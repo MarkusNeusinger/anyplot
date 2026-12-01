@@ -2,128 +2,128 @@ library: pygal
 language: python
 specification_id: psychrometric-basic
 created: '2026-03-15T21:54:03Z'
-updated: '2026-06-16T23:30:31Z'
-generated_by: claude-opus
-workflow_run: 27653922073
+updated: '2026-12-01T13:40:45Z'
+generated_by: claude-sonnet
+workflow_run: 46657754817
 issue: 4583
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/pygal/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Complete psychrometric feature set: saturation curve emphasized (stroke width
-    6.0), RH curves 10-100%, dashed wet-bulb, dash-dot enthalpy, dotted specific-volume,
-    comfort-zone polygon, and a red cooling+dehumidification process path with A/B
-    state markers.'
-  - ASHRAE 2017 saturation-pressure formulas with correct sea-level pressure (101.325
-    kPa) produce physically accurate, neutral, real-world HVAC data.
-  - Direct on-chart labels rotated to each line's local slope, with a page-background
-    halo (paint-order stroke) keeping them legible where they cross dense line families.
-  - Distinct hue family per property type (blue RH, cyan wet-bulb, lavender specific-volume,
-    ochre enthalpy, green comfort, red process) plus differing dash patterns give
-    strong CVD-safe separation.
-  - 'Correct title format, theme-adaptive chrome (#FAF8F1 / #1A1A17), data colors
-    identical across both themes, and exact 3200x1800 canvas.'
-  - Clean KISS linear script, deterministic, only-used imports; clever but well-commented
-    SVG post-processing to achieve direct labels pygal cannot natively place.
+  - 'Complete psychrometric chart computed from ASHRAE 2017 formulas at 101.325 kPa:
+    RH 10–100%, wet-bulb, enthalpy and specific-volume families, the comfort-zone
+    polygon and an A→B cooling and dehumidification path with dots at the true state
+    points'
+  - The saturation curve (about 6 px) and the process path (about 5 px) now stand
+    out from the about 2 px property lines, set through pygal's own css config option
+    with an inline rule
+  - Direct labels rotated to each line's local slope and placed through pygal's kept
+    view transform (PYGAL_KEEP_STATE, chart.view), with a page-colored paint-order
+    halo that keeps them legible over the line web in both themes
+  - One Imprint hue plus one dash rhythm per property family keeps the nearly parallel
+    wet-bulb and enthalpy lines apart in both themes
+  - Theme-correct chrome in both renders; ticks balanced at 44 px; no text collides
+    with other text
   weaknesses:
-  - 'Central region is crowded: ''Comfort Zone'', ''B - 24°C, 50% RH'', the 40%/60%
-    RH labels and ''Tw 15°C'' cluster tightly near the comfort polygon. Halo strokes
-    keep each individually readable but the band is busy — consider nudging the comfort-zone
-    and B-state labels apart or lowering the comfort label further.'
-  - In-chart property labels are small (30-36 source px); at the ~400 px mobile thumbnail
-    they become hard to read. Axis/title text scales fine, but the dense in-chart
-    annotations are the weak point when downscaled.
-  - Specific-volume (lavender) labels sit low-left in a tight area; v lines and labels
-    are the least visually prominent family.
+  - 'Suggestion: label the 10%, 30%, 50%, 70% and 90% RH curves and the remaining
+    specific-volume lines too, so every curve can be read without counting.'
+  - 'Suggestion: the blue RH labels are the lowest-contrast labels on the dark background;
+    a slightly brighter halo or a heavier weight would lift them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct.
-      Chrome: title "psychrometric-basic · python · pygal · anyplot.ai" in dark ink, x-title "Dry-Bulb Temperature (°C)", y-title "Humidity Ratio (g/kg)", tick labels -10..50 and 0..30 all clearly readable; grid subtle and visible.
-      Data: blue RH curves (saturation/100% thickest), cyan dashed wet-bulb (Tw), ochre dash-dot enthalpy (h), lavender dotted specific-volume (v), green comfort-zone polygon (first series = #009E73), red A→B cooling/dehumidification path with state dots. All families distinguishable.
-      Legibility verdict: PASS — all text readable; central labels crowded but legible via halo strokes.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'psychrometric-basic · python · pygal · anyplot.ai' in dark ink centered at the top; x title 'Dry-Bulb Temperature (°C)', y title 'Humidity Ratio (g/kg)'; ticks -10..50 and 0..30 at one size; subtle dotted grid. All text readable.
+      Data: ten blue RH curves, the saturation curve drawn at about 6 px as the prominent upper boundary; cyan dashed wet-bulb lines, ochre dash-dot enthalpy lines, lavender dotted specific-volume lines at a steeper angle; green #009E73 comfort-zone polygon (first series, about 16% fill) over 20–26 °C / 30–60% RH; bold red A (35 °C, 60% RH, about 21.4 g/kg) → B (24 °C, 50% RH, about 9.3 g/kg) path at about 5 px with dots. Bold haloed direct labels 100/80/60/40/20%, Tw 5/15/25 °C, h=30/50/70 kJ/kg, v=0.88/0.92 m³/kg, Comfort Zone, A and B, rotated to their lines; no text collides with other text.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct.
-      Chrome: title and axis/tick labels in light ink, clearly readable; grid subtle and visible. No dark-on-dark failures.
-      Data: identical data colors to the light render — only chrome flipped. Brand green still visible; red/cyan/lavender/ochre/blue all hold on the dark surface.
-      Legibility verdict: PASS — all text readable; same mild central crowding as light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, readable; grid subtle. No dark-on-dark text.
+      Data: categorical colors identical to the light render (blue, cyan, ochre, lavender, green, red); the label halos switch to the dark page color. The thick saturation curve and the red path remain clearly visible; brand green comfort zone visible. Blue RH labels are the lowest-contrast text but readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set, readable both themes; in-chart labels small
-          at 400px thumbnail
+        comment: Title 66, axis titles, ticks 44 px; direct labels now 38–42 px and
+          read clearly beside the ticks in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Central comfort/B/RH/Tw labels crowded but individually legible via
-          halo strokes
+        comment: No text collides with other text; labels crossing lines are carried
+          by a page-colored halo
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Saturation curve emphasized; dash patterns distinguish line families
+        comment: Saturation curve about 6 px and process path about 5 px stand out
+          from the about 2 px property lines; state dots prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hue families + dash patterns, CVD-safe
+        comment: Each family has its own hue and dash pattern; the red path also carries
+          dots, so no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, nothing cut off
+        comment: Plot fills the 3200x1800 canvas; balanced ticks; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units
+        comment: '''Dry-Bulb Temperature (°C)'' and ''Humidity Ratio (g/kg)'', descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Comfort first = #009E73; Imprint-derived hues; correct theme backgrounds'
+        comment: 'Comfort zone (first series) #009E73; all families Imprint colors,
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Per-property palette, slope-rotated labels, halo strokes, prominent
-          saturation
+        comment: 'Beyond baseline: bold slope-rotated direct labels with a paint-order
+          halo, one hue plus one dash rhythm per property family'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle theme-adaptive grid, clean layout
+        comment: Labels set along each line at its local angle, staggered RH labels,
+          comfort fill softened to 16% so RH curves read through it
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Comfort zone + red A→B process path create clear focal points
+        comment: 'Default: the emphasised saturation curve, comfort zone and A→B path
+          are the focal points the Notes prescribe; no further hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -133,25 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric XY chart
+        comment: Correct psychrometric chart on a pygal XY; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All curves, process path, comfort zone, direct labels present
+        comment: 'All Notes and C1–C5 met: prominent saturation curve, diagonal families
+          with distinct styles, direct labels with values, highlighted process path
+          and shaded comfort zone, nothing extra'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=dry-bulb, y=humidity ratio over full range
+        comment: x = dry-bulb −10..50 °C, y = humidity ratio 0..30 g/kg; every line
+          at its computed values, nothing displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; direct labels instead of legend
+        comment: Title 'psychrometric-basic · python · pygal · anyplot.ai'; legend
+          hidden, families keyed by direct labels
     data_quality:
       score: 15
       max: 15
@@ -161,19 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All psychrometric property families shown
+        comment: All four property families, RH 10–100%, comfort zone, process path
+          with two state points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ASHRAE formulas, sea-level pressure, neutral
+        comment: 'Real HVAC context: cooling and dehumidification 35 °C/60% → 24 °C/50%
+          at sea-level pressure'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -10..50°C, 0..30 g/kg sensible for domain
+        comment: 'Checked: W_sat(30 °C) ≈ 27.3 g/kg on the 100% curve, A ≈ 21.4 g/kg
+          and B ≈ 9.3 g/kg read off the axis, v=0.88 meeting w=0 near 23 °C — all
+          match ASHRAE values'
     code_quality:
       score: 10
       max: 10
@@ -183,66 +191,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions/classes
+        comment: Reads top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no randomness
+        comment: Fully deterministic (computed, no randomness)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: math, os, cairosvg, numpy, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Necessary SVG post-processing, well-commented; no fake UI
+        comment: Vectorised ASHRAE computation; SVG post-processing limited to label
+          text and one fill opacity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + .html
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: pygal.XY + Style + stroke_style; necessary manual SVG for direct
-          labels
+        comment: 'Default: pygal.XY with Style tokens, per-series stroke_style and
+          the css config option; direct labels are hand-written SVG text'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Interactive HTML output, per-series dasharrays, XY chart
+        comment: Per-series stroke_style dasharray patterns, the css config with an
+          inline rule, and the kept view transform (PYGAL_KEEP_STATE, chart.view)
+          mapping data to pixels; interactive HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T13:37:40Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
+  - custom-css
+  - svg-post-processing
   - direct-labeling
-  - svg-postprocessing
-  - dashed-lines
-  - rotated-labels
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - interpolation
-  - coordinate-transform
-  - psychrometric-equations
+  - physics-formulas
   styling:
+  - alpha-blending
+  - dashed-lines
   - publication-ready
-  - theme-adaptive
-  - custom-palette
