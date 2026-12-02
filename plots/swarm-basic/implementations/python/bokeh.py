@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -29,7 +29,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 CANVAS_W, CANVAS_H = 3200, 1800
 BORDER_L, BORDER_R, BORDER_T, BORDER_B = 180, 50, 110, 160  # room for tick labels, axis labels and title
-MARKER_SIZE = 12
+MARKER_SIZE = 30
 MIN_GAP_PX = MARKER_SIZE + 1  # marker diameter + a hairline so edges never touch
 MAX_OFFSET = 0.42  # stays clear of the neighboring category's column
 
