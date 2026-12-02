@@ -2,133 +2,115 @@ library: plotnine
 language: python
 specification_id: step-basic
 created: '2025-12-23T20:49:34Z'
-updated: '2026-07-25T15:42:57Z'
+updated: '2026-12-02T14:45:35Z'
 generated_by: claude-sonnet
-workflow_run: 30163921557
+workflow_run: 46905406435
 issue: 956
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Correct post-style step (direction="hv") matches the cumulative-sales semantics
-    — value holds until the next month then jumps
-  - 'Target reference line (geom_hline) + annotation gives the plot an immediate story:
-    sales cross the 100k target in November'
-  - 'Distinct colors for the step line (Imprint #009E73) vs. the change-point markers
-    (#C475FD) plus a muted dashed target line create clear visual hierarchy without
-    breaking palette rules'
-  - Clean theme_minimal() base with subtle major-only gridlines (alpha=0.15) and only
-    left/bottom axis lines — no clutter
-  - Explicit font sizes for every text role (title 12pt, axis titles 10pt, axis text
-    8pt, annotation) and both themes are fully readable
-  - Fully deterministic, realistic monotonic cumulative-sales data with varied step
-    sizes and flat plateaus
+  - 'Correct post-style geom_step(direction=''hv''): each month''s cumulative total
+    held flat until the next jump, jumps on the data''s x values'
+  - Single step line with change-point markers and a subtle major grid, exactly the
+    basic variant's scope
+  - Explicit font sizes and theme tokens threaded through every chrome element; both
+    themes fully readable
+  - Month abbreviations as x breaks via scale_x_continuous(breaks, labels) read from
+    df
   weaknesses:
-  - Data is monotonic non-decreasing throughout (only flat or up steps) — a small
-    down-tick (e.g. an inventory-style correction) would demonstrate more of the step
-    plot's range of behavior, though it is not required for this sales scenario
-  - Layered composition (step + point + hline + annotate) is idiomatic ggplot2/plotnine
-    grammar but not a feature that is difficult to replicate in another library —
-    a more distinctive plotnine-only touch (e.g. faceting, a custom scale, or geom_step's
-    direction parameter called out more deliberately) would raise Library Mastery
-    further
-  - Visual refinement is good but stops at a subtle grid tweak — no further polish
-    such as a lighter/removed axis line or a secondary label near the target line's
-    right edge to reinforce the story
+  - 'Suggestion: a small dip (for example a returns correction) would show a down-step
+    as well as up-steps.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "step-basic · python · plotnine · anyplot.ai" centered at top; y-axis title "Cumulative Sales (thousands)" rotated on the left; x-axis title "Month" below; Jan-Dec tick labels along the bottom in dark gray; subtle horizontal gridlines at 25-unit intervals; only left and bottom axis lines drawn (no full box). Dashed gray horizontal line at y=100 with "Annual target: 100k" label in muted gray text near the top-left.
-      Data: Green (#009E73) step line running post-style (horizontal-then-vertical) through 12 monthly points, with purple (#C475FD) circular markers at every data point marking the exact month-to-month values. Steps rise from 12k in January to 120k in December, crossing the 100k target line in November.
-      Legibility verdict: PASS — all title, axis, and tick text is clearly dark-on-light and easily readable; annotation text has sufficient contrast against the light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'step-basic · python · plotnine · anyplot.ai' centred; y title 'Cumulative Sales (thousands)', x title 'Month'; ticks 0-125 by 25 and Jan-Dec in dark grey; subtle major grid; left and bottom axis lines only. All readable.
+      Data: one #009E73 post-style step line through 12 monthly values (12k to 120k) with #C475FD markers at every point; plateaus Jan-Feb, Mar-Apr, Jun-Jul, Sep-Oct.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as light — title, axis titles, and tick labels all rendered in light off-white/gray tones; gridlines and dashed target line rendered in light gray, still subtle but visible against the dark background; annotation text in a slightly dimmer light-gray tone.
-      Data: Step line and markers use the identical #009E73 green and #C475FD purple as the light render — confirmed unchanged across themes.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every text element (title, axis labels, ticks, annotation) is light-colored and clearly legible against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in off-white, ticks light grey, grid faint but visible; no dark-on-dark text.
+      Data: identical #009E73 line and #C475FD markers as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis titles 10pt, axis
-          text 8pt); readable in both themes, well-proportioned title width
+        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt, set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, axes, target annotation, or data elements
+        comment: No text collisions; markers sit on the line corners without hiding
+          anything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse data points with prominent markers (size=2.5) and a 1.0-width
-          step line, both clearly visible
+        comment: 12 sparse points with prominent markers; 1.0 step line clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line vs. purple markers vs. gray dashed target line are all
-          distinguishable, no red-green reliance
+        comment: Green line, purple markers; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a healthy majority of the 3200x1800 canvas with balanced
-          margins
+        comment: 3200x1800; plot area fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis states units ("thousands"); x-axis month labels are self-descriptive
+        comment: '''Month'' and ''Cumulative Sales (thousands)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, marker color is a valid Imprint palette member,
-          backgrounds #FAF8F1/#1A1A17, chrome theme-correct in both renders'
+        comment: 'Series #009E73, markers Imprint #C475FD, backgrounds #FAF8F1/#1A1A17,
+          theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful, intentional color roles for line/marker/reference line
-          — clearly above default styling
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle major-only grid, minimal axis chrome, generous whitespace;
-          stops short of full polish
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Target line + annotation creates a clear focal narrative (sales cross
-          target in November)
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,52 +120,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step plot via geom_step
+        comment: geom_step single series, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Post-style step direction, markers at data points, gridlines for
-          tracing values — all spec notes addressed
+        comment: Post step style (hv), markers at data points, grid lines; C1-C4 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x, cumulative sales on y, all 12 points visible
+        comment: Month on x, sales on y, all 12 points at their values; jumps on the
+          data's x values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed for single
-          series
+        comment: Mandated title; single series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows varied step sizes and flat plateaus; lacks any decrease which
-          would show more range of step-plot behavior
+        comment: Jumps of different heights and flat plateaus (repeated values)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business scenario (monthly cumulative sales
-          vs. annual target)
+        comment: Monthly cumulative sales, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monotonic non-decreasing cumulative values, plausible magnitudes,
-          target crossed near year-end
+        comment: 12k to 120k cumulative, monotonic; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,56 +172,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> constants -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported symbol is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately concise, no fake functionality
+        comment: Concise, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current plot.save() API
+        comment: plot.save to plot-{THEME}.png
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic grammar-of-graphics layering (geom_step + geom_point +
-          geom_hline + annotate), high-level theme() API
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Declarative multi-layer composition is a plotnine/ggplot2 strength,
-          but geom_step itself is not unique to this library
+        comment: Grammar-of-graphics layering with geom_step + geom_point, theme();
+          the default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T14:42:55Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
-  - manual-ticks
-  - layer-composition
+  techniques: []
   patterns:
   - data-generation
   dataprep: []
