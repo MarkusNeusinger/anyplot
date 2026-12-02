@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
