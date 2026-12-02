@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-07-24
@@ -17,8 +17,9 @@ del _here
 alt = importlib.import_module("altair")
 np = importlib.import_module("numpy")
 pd = importlib.import_module("pandas")
+Image = importlib.import_module("PIL.Image")
 
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -26,206 +27,160 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Square canonical inner view (see prompts/library/altair.md "Canvas"). Width and
-# height differ (unlike the data domain, which is symmetric), so the x domain is
-# widened by the same ratio to keep the polar grid circular instead of elliptical.
-VIEW_W, VIEW_H = 500, 460
-TARGET_W, TARGET_H = 2400, 2400
+# Constants
+MAX_VAL = 100  # the shared value scale runs from 0 at the center to this at the rim
+RING_LEVELS = [20, 40, 60, 80, 100]  # gridline rings
 
-categories = ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"]
-n = len(categories)
-MAX_VAL = 100
+# Columns: set these to your table's column names
+SKILL = "Skill"  # role: category
+SCORES = ["Alice", "Bob"]  # role: value
 
-alice_vals = [85, 90, 75, 88, 70, 82]
-bob_vals = [72, 78, 88, 75, 85, 68]
-
-angles = np.linspace(0, 2 * np.pi, n, endpoint=False).tolist()
-
-
-def to_xy(values):
-    scaled = [v / MAX_VAL for v in values]
-    return (
-        [s * np.cos(a - np.pi / 2) for s, a in zip(scaled, angles, strict=True)],
-        [s * np.sin(a - np.pi / 2) for s, a in zip(scaled, angles, strict=True)],
-    )
-
-
-def to_xy_closed(values):
-    x, y = to_xy(values)
-    return x + [x[0]], y + [y[0]]
-
-
-# Grid rings (hexagonal at 5 levels)
-grid_data = []
-for level in [20, 40, 60, 80, 100]:
-    ls = level / MAX_VAL
-    for i, angle in enumerate(angles):
-        grid_data.append(
-            {"x": ls * np.cos(angle - np.pi / 2), "y": ls * np.sin(angle - np.pi / 2), "level": level, "order": i}
-        )
-    grid_data.append(
-        {"x": ls * np.cos(angles[0] - np.pi / 2), "y": ls * np.sin(angles[0] - np.pi / 2), "level": level, "order": n}
-    )
-df_grid = pd.DataFrame(grid_data)
-
-# Spokes from center to outer edge
-spokes_data = []
-for cat, angle in zip(categories, angles, strict=True):
-    spokes_data.extend(
-        [
-            {"x": 0.0, "y": 0.0, "cat": cat, "ord": 0},
-            {"x": np.cos(angle - np.pi / 2), "y": np.sin(angle - np.pi / 2), "cat": cat, "ord": 1},
-        ]
-    )
-df_spokes = pd.DataFrame(spokes_data)
-
-# Outer axis labels
-label_off = 1.24
-df_labels = pd.DataFrame(
-    [
-        {"x": label_off * np.cos(a - np.pi / 2), "y": label_off * np.sin(a - np.pi / 2), "label": c}
-        for c, a in zip(categories, angles, strict=True)
-    ]
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
+    {
+        SKILL: ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"],
+        "Alice": [85, 90, 75, 88, 70, 82],
+        "Bob": [72, 78, 88, 75, 85, 68],
+    }
 )
 
-# Grid ring value annotations along the top (vertical) spoke
-df_ring_labels = pd.DataFrame(
-    [{"x": 0.05, "y": level / MAX_VAL, "label": str(level)} for level in [20, 40, 60, 80, 100]]
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+skills = list(dict.fromkeys(df[SKILL]))
+n = len(skills)
+angle = {s: 2 * np.pi * i / n - np.pi / 2 for i, s in enumerate(skills)}
+people = list(SCORES)
+EMPLOYEE, SCORE = "Employee", "Score"  # names of the long-format columns built here
+
+# Polar to Cartesian: one row per skill and series, on its skill's spoke at score / MAX_VAL
+long = df.melt(id_vars=SKILL, value_vars=SCORES, var_name=EMPLOYEE, value_name=SCORE)
+marks = long.assign(
+    x=long[SKILL].map(angle).pipe(np.cos) * long[SCORE] / MAX_VAL,
+    y=long[SKILL].map(angle).pipe(np.sin) * long[SCORE] / MAX_VAL,
+    order=range(len(long)),
 )
 
-# Series line data (closed polygons for outlines)
-series_line_rows = []
-for name, vals in [("Alice", alice_vals), ("Bob", bob_vals)]:
-    x_c, y_c = to_xy_closed(vals)
-    for i, (x, y) in enumerate(zip(x_c, y_c, strict=True)):
-        series_line_rows.append({"Employee": name, "x": x, "y": y, "order": i})
-df_series_line = pd.DataFrame(series_line_rows)
+# Grid rings: one closed polygon per level through the same spokes
+rings = pd.DataFrame({"level": np.repeat(RING_LEVELS, n), "order": np.tile(np.arange(n), len(RING_LEVELS))})
+ring_angle = np.array(list(angle.values()))[rings["order"]]
+rings["x"] = rings["level"] / MAX_VAL * np.cos(ring_angle)
+rings["y"] = rings["level"] / MAX_VAL * np.sin(ring_angle)
 
-# Series point data (unclosed, for tooltips and click selection)
-pts_rows = []
-for name, vals in [("Alice", alice_vals), ("Bob", bob_vals)]:
-    x_p, y_p = to_xy(vals)
-    for x, y, v, cat in zip(x_p, y_p, vals, categories, strict=True):
-        pts_rows.append({"Employee": name, "x": x, "y": y, "value": v, "category": cat})
-df_pts = pd.DataFrame(pts_rows)
+# Spokes and outer labels share the spoke angles
+spokes = pd.DataFrame({"label": skills, "a": list(angle.values())})
+spokes = spokes.assign(
+    x2=np.cos(spokes["a"]), y2=np.sin(spokes["a"]), lx=1.24 * np.cos(spokes["a"]), ly=1.24 * np.sin(spokes["a"])
+)
+spokes["x"] = spokes["y"] = 0.0
 
-# Click-based interactive selection: click a vertex point to highlight its series
-selection = alt.selection_point(fields=["Employee"])
+# Ring values along the top spoke
+ring_labels = pd.DataFrame(
+    {"x": 0.05, "y": [lv / MAX_VAL for lv in RING_LEVELS], "label": [str(lv) for lv in RING_LEVELS]}
+)
 
-color_scale = alt.Scale(domain=["Alice", "Bob"], range=[IMPRINT[0], IMPRINT[1]])
+# Equal x and y domains in a square view keep the grid circular; the margin leaves
+# room for the widest outer label.
+domain_y = [-1.55, 1.55]
+domain_x = [-1.55, 1.55]
+x_scale = alt.Scale(domain=domain_x)
+y_scale = alt.Scale(domain=domain_y)
+x_enc = alt.X("x:Q", axis=None, scale=x_scale)
+y_enc = alt.Y("y:Q", axis=None, scale=y_scale)
 
-# y domain is shifted +0.10 (not centered on 0) to tighten the margin below the
-# lowest label and ease the margin above the highest one — the title sits above
-# the view (not mirrored below it), so a symmetric domain left more empty
-# canvas below the grid than above it once the PNG was padded to a square.
-domain_y = [-1.35, 1.55]
-domain_x = [-1.45 * VIEW_W / VIEW_H, 1.45 * VIEW_W / VIEW_H]
-
-# Static grid rings
 grid_lines = (
-    alt.Chart(df_grid)
-    .mark_line(strokeWidth=1.5, color=INK_SOFT, opacity=0.3)
+    alt.Chart(rings)
+    .mark_line(strokeWidth=1.5, color=INK_SOFT, opacity=0.3, interpolate="linear-closed")
+    .encode(x=x_enc, y=y_enc, detail="level:N", order="order:O")
+)
+
+spoke_lines = (
+    alt.Chart(spokes)
+    .mark_rule(strokeWidth=1, color=INK_SOFT, opacity=0.25)
+    .encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q")
+)
+
+color_scale = alt.Scale(domain=people, range=IMPRINT_PALETTE)
+legend = alt.Legend(
+    titleFontSize=22,
+    titleFontWeight="bold",
+    labelFontSize=20,
+    symbolSize=300,
+    symbolStrokeWidth=4,
+    symbolOpacity=1.0,
+    orient="top-right",
+    offset=10,
+)
+legend_color = alt.Color(
+    EMPLOYEE.translate(ESCAPE), type="nominal", title=EMPLOYEE, sort=None, scale=color_scale, legend=legend
+)
+selection = alt.selection_point(fields=[EMPLOYEE])
+
+# Translucent filled polygons, closed by joining the last point back to the first
+fills = (
+    alt.Chart(marks)
+    .mark_line(interpolate="linear-closed", fillOpacity=0.25, filled=True, strokeWidth=0)
     .encode(
-        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=domain_x)),
-        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=domain_y)),
-        detail="level:N",
+        x=x_enc,
+        y=y_enc,
         order="order:O",
+        fill=alt.Fill(EMPLOYEE.translate(ESCAPE), type="nominal", title=EMPLOYEE, scale=color_scale, legend=legend),
     )
 )
 
-# Static spokes
-spokes = (
-    alt.Chart(df_spokes)
-    .mark_line(strokeWidth=1, color=INK_SOFT, opacity=0.25)
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), detail="cat:N", order="ord:O")
-)
-
-# Filled polygons — mark_line with interpolate="linear-closed" draws a closed fill
-# from the same df_series_line data and quantitative x/y scale as the outline layer
-# below, so fill and outline are always coordinate-identical (a prior mark_geoshape +
-# identity-projection approach fit its own bounding box independently of the shared
-# scale, causing the fill to render oversized relative to the outline). fill/fillOpacity
-# are static mark properties (not data-driven encodings) so they cannot collide with
-# the Employee color legend defined on the series_lines layer below.
-alice_fill = (
-    alt.Chart(df_series_line[df_series_line["Employee"] == "Alice"])
-    .mark_line(interpolate="linear-closed", fill=IMPRINT[0], fillOpacity=0.25, stroke=None)
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), order="order:O")
-)
-
-bob_fill = (
-    alt.Chart(df_series_line[df_series_line["Employee"] == "Bob"])
-    .mark_line(interpolate="linear-closed", fill=IMPRINT[1], fillOpacity=0.25, stroke=None)
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), order="order:O")
-)
-
-# Interactive polygon outlines — click a series to highlight it (dims the other)
-series_lines = (
-    alt.Chart(df_series_line)
-    .mark_line(strokeWidth=3.5)
+# Polygon outlines: click a series to highlight it (dims the other)
+outlines = (
+    alt.Chart(marks)
+    .mark_line(strokeWidth=3.5, interpolate="linear-closed")
     .encode(
-        x=alt.X("x:Q", axis=None),
-        y=alt.Y("y:Q", axis=None),
-        color=alt.Color(
-            "Employee:N",
-            scale=color_scale,
-            legend=alt.Legend(
-                title="Employee",
-                titleFontSize=22,
-                titleFontWeight="bold",
-                labelFontSize=20,
-                symbolSize=300,
-                symbolStrokeWidth=4,
-                symbolOpacity=1.0,
-                orient="top-right",
-                offset=10,
-            ),
-        ),
-        detail="Employee:N",
+        x=x_enc,
+        y=y_enc,
+        color=legend_color,
+        detail=EMPLOYEE.translate(ESCAPE) + ":N",
         order="order:O",
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.15)),
     )
 )
 
-# Interactive vertex points with hover tooltips — click to select series
+# Vertex markers with hover tooltips; clicking one selects its series
 points = (
-    alt.Chart(df_pts)
+    alt.Chart(marks)
     .mark_point(filled=True, size=350)
     .encode(
-        x=alt.X("x:Q"),
-        y=alt.Y("y:Q"),
-        color=alt.Color("Employee:N", scale=color_scale, legend=None),
+        x=x_enc,
+        y=y_enc,
+        color=alt.Color(EMPLOYEE.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.10)),
         tooltip=[
-            alt.Tooltip("Employee:N", title="Employee"),
-            alt.Tooltip("category:N", title="Competency"),
-            alt.Tooltip("value:Q", title="Score"),
+            alt.Tooltip(EMPLOYEE.translate(ESCAPE), type="nominal", title=EMPLOYEE),
+            alt.Tooltip(SKILL.translate(ESCAPE), type="nominal", title=SKILL),
+            alt.Tooltip(SCORE.translate(ESCAPE), type="quantitative", title=SCORE),
         ],
     )
     .add_params(selection)
 )
 
-# Outer axis category labels
 axis_labels = (
-    alt.Chart(df_labels)
-    .mark_text(fontSize=23, fontWeight="bold")
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N", color=alt.value(INK))
+    alt.Chart(spokes)
+    .mark_text(fontSize=23, fontWeight="bold", color=INK)
+    .encode(x=alt.X("lx:Q", scale=x_scale, axis=None), y=alt.Y("ly:Q", scale=y_scale, axis=None), text="label:N")
 )
 
-# Grid ring value annotations (20, 40, 60, 80, 100) along the top spoke
-ring_labels = (
-    alt.Chart(df_ring_labels)
-    .mark_text(fontSize=19, align="left")
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N", color=alt.value(INK_MUTED))
+ring_text = (
+    alt.Chart(ring_labels)
+    .mark_text(fontSize=19, align="left", color=INK_MUTED)
+    .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
 chart = (
-    alt.layer(grid_lines, spokes, alice_fill, bob_fill, series_lines, points, axis_labels, ring_labels)
+    alt.layer(grid_lines, spoke_lines, fills, outlines, points, axis_labels, ring_text)
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             text="radar-basic · python · altair · anyplot.ai", fontSize=29, color=INK, fontWeight="bold", offset=24
@@ -233,33 +188,18 @@ chart = (
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=20,
-        titleFontSize=22,
-        padding=16,
-        cornerRadius=4,
+        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=16, cornerRadius=4
     )
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# PAD-only to the canonical (2400, 2400) target — never crop (see prompts/library/altair.md "Canvas").
-from PIL import Image
-
-
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TARGET_W or _h > TARGET_H:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TARGET_W}x{TARGET_H}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TARGET_W or _h < TARGET_H:
-    _canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-    _canvas.paste(_img, ((TARGET_W - _w) // 2, (TARGET_H - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
+# Pad-only to the canonical (2400, 2400) target, never crop
+TARGET = (2400, 2400)
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != TARGET:
+    canvas = Image.new("RGB", TARGET, PAGE_BG)
+    canvas.paste(img, ((TARGET[0] - img.width) // 2, (TARGET[1] - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
