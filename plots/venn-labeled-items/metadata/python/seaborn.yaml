@@ -2,137 +2,149 @@ library: seaborn
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:10:07Z'
-updated: '2026-06-25T11:41:01Z'
+updated: '2026-12-02T09:19:07Z'
 generated_by: claude-sonnet
-workflow_run: 28165984825
+workflow_run: 46848330814
 issue: 5364
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - Three-circle Venn layout is symmetric, correctly sized, and uses semi-transparent
-    Imprint palette fills (positions 1-3) for the circles
-  - Dual hue+size seaborn encoding for overlap depth creates clear visual hierarchy
-    with 'Sourdough' appropriately emphasized in bold red
-  - Serif editorial font and colored category labels outside the circles echo the
-    Chartgeist/magazine aesthetic specified
-  - All 8 zones (A, B, C, AB, AC, BC, ABC, outside) are populated with relatable,
-    witty tech-and-culture items
-  - 'Correct Imprint palette throughout: circles use positions 1-3, scatter depth
-    uses positions 4-5, semantic anchors for outside/baseline items'
-  - Theme-adaptive chrome works correctly in both renders — dark render flips background/text
-    with no dark-on-dark failures
-  - Code is clean flat KISS structure with all font sizes explicitly set and no bbox_inches='tight'
+  - Magazine-style serif typography with bold category names colored by their circle
+    and an italic subtitle gives a clear editorial hierarchy
+  - Item labels are spaced 0.25 apart so no text touches a neighbouring dot, at sizes
+    readable in both themes
+  - Category names sit outside each circle on its outer side, and the outside item
+    is set apart in muted italic with its own hint
+  - 'Idiomatic seaborn: one scatterplot on the tidy df with hue and size on the same
+    ordered variable, dict palette and sizes'
+  - Theme tokens threaded through all chrome; both renders readable with correct backgrounds
   weaknesses:
-  - Approximately 20% of the bottom canvas is empty whitespace — the Venn geometry
-    (xlim ±2.35, ylim -1.50 to 1.85) creates a wide-but-short data footprint inside
-    a square canvas, leaving a band below the 'Actually Useful' / 'Secretly Loved'
-    labels; consider extending ylim bottom to -1.15 and shifting elements up slightly
-    to reduce waste
-  - Legend and outside-hint text sizes (7pt and 8pt) are marginally small — at ~400px
-    mobile scaling these approach the legibility floor; raising to 8pt and 9pt respectively
-    would help
-  - 'Minor visual crowding in the central AB/AC/ABC triangle: ''ChatGPT'' (AB) and
-    the bold ''Sourdough'' (ABC) text are close enough that the eye has to work to
-    separate them; a small horizontal nudge of AB items toward -0.65 would add breathing
-    room'
+  - 'VQ-05 (both): about a quarter of the square canvas below ''Actually Useful''/''Secretly
+    Loved'' and a band under the subtitle stay empty while the Venn holds the middle
+    → enlarge the diagram to fill the vertical space (about -0.2 on the bottom ylim,
+    or shift the subtitle down/ylim top lower). Likely cause: ax.set_ylim(-1.40, 1.80)
+    with fixed suptitle/subtitle positions.'
+  - 'VQ-07 (both): the ordered overlap-depth levels (none/1/2/3 circles) are drawn
+    in muted grey, soft grey, ochre #BD8233 and red #AE3030 - an ad-hoc mix, not steps
+    of one Imprint ramp, and ''no circle'' vs ''1 circle'' greys are nearly indistinguishable
+    → ordered steps of the SEQ_MARKS ramp of imprint_seq in natural order (or drop
+    the depth hue and keep plain small ink markers). Likely cause: the DEPTH_PALETTE
+    dict.'
+  - 'SC-02 (both): several labels straddle their zone boundary, missing C3 - ''Pumpkin
+    Spice'' runs from AC into C-only past circle A''s right edge, ''IKEA Meatballs''
+    and ''Dolly Parton'' extend beyond the BC lens into B-only and C-only, ''Google
+    Maps'' sits partly in the triple zone, ''Sourdough'' spans into AB and AC → keep
+    each label''s box inside its zone (smaller font for long labels in narrow lenses,
+    two-line labels, or spread items horizontally within the zone). Likely cause:
+    one vertical column per zone center with no width check.'
+  - 'DQ-02 (both): ''Dolly Parton'' and ''Bob Ross'' are real people, which the spec''s
+    Notes exclude (''never a real person'') → replace with products, foods, places
+    or trends (e.g. ''Crossword Puzzles'', ''Instant Noodles''). Likely cause: the
+    item list in the Data block.'
+  - 'Suggestion: the dashed highlight ring around the triple-zone dot adds little
+    beyond the bold label and could go.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, no pure white
-      Chrome: Title "venn-labeled-items · python · seaborn · anyplot.ai" in dark ink at 13pt serif, clearly readable. Italic subtitle in INK_SOFT color. Category labels "Overhyped" (green), "Actually Useful" (lavender), "Secretly Loved" (blue) rendered bold outside their respective circles. Overlap depth legend in upper-right corner with styled frame. "(outside all)" italic annotation in muted color near Jury Duty.
-      Data: Three overlapping circles — green (#009E73), lavender (#C475FD), blue (#4467A3) with alpha=0.18 fills. Scatter dots use Imprint ochre (#BD8233) for 2-circle items and matte red (#AE3030) for the 3-circle "Sourdough" item, with muted/soft chrome colors for outside and single-circle items. "Sourdough" rendered in bold larger text at center with prominent red dot. Item labels placed above their dot markers.
-      Legibility verdict: PASS — all text readable against light background; legend (7pt) and outside hint (8pt) are small but legible at full resolution.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title 'venn-labeled-items · python · seaborn · anyplot.ai' (~75% width) and italic subtitle in soft ink; bold category names 'Overhyped' (green, top), 'Actually Useful' (purple, lower left), 'Secretly Loved' (blue, lower right) outside their circles; legend 'Overlap depth' top right at 9pt on an elevated fill. All readable.
+      Data: three equal translucent circles (#009E73, #C475FD, #4467A3 at alpha 0.18) in the symmetric layout; 18 items as dots + labels stacked in columns per zone; grey dots for single zones, ochre for pairs, a larger red dot with bold 'Sourdough' in the triple zone; 'Jury Duty' outside in muted italic under '(none of the above)'. Labels clear of neighbouring dots, but Pumpkin Spice, IKEA Meatballs, Dolly Parton, Google Maps and Sourdough spill over zone borders. About a quarter of the canvas at the bottom is empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title, subtitle, and all item labels flip to light-colored text (#F0EFE8 / #B8B7B0 range). Category labels retain their circle colors (green/lavender/blue) which read well on dark bg. Legend frame uses elevated dark background. No dark-on-dark failures observed — all text has adequate contrast.
-      Data: Circle colors are identical to light render — green, lavender, and blue circles with the same semi-transparent fills. Ochre and red scatter dots for 2- and 3-circle items unchanged. The visual depth hierarchy is maintained.
-      Legibility verdict: PASS — full theme adaptation successful; no unreadable elements; brand green #009E73 remains visible on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, item labels and legend text in light ink; legend frame on #242420; no dark-on-dark text.
+      Data: circle colors, ochre and red dots identical to light; the single-zone and outside dots flip to light greys (theme tokens). Same layout and spill-overs as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; legend (7pt)
-          and outside-hint (8pt) marginally small at mobile scale
+        comment: Title 13pt, items 10-11pt, category names 12pt bold, legend 9pt -
+          all at or above reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor crowding in AB/AC/ABC intersection area; no actual pixel overlap
+        comment: Item labels clear of the dots above them (0.25 spacing); no text
+          collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker sizes well-adapted to data density; all circles and dots clearly
-          visible
+        comment: Dots sized by overlap depth (55-160) are prominent for 18 sparse
+          items; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; adequate luminance contrast between all
-          elements
+        comment: Circle hues (green/purple/blue) are CVD-separable; labels are high-contrast
+          ink on light fills
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
-        passed: true
-        comment: ~20% empty whitespace at bottom of square canvas due to wide-but-short
-          Venn geometry; otherwise well-proportioned
+        passed: false
+        comment: Diagram fills the middle well, but about a quarter of the canvas
+          below the bottom category names and a band under the subtitle stay empty
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes off is correct for Venn; category labels serve as axis equivalents;
-          descriptive subtitle adds context
+        comment: No axes for a Venn (correct); category names and legend title 'Overlap
+          depth' read as text for a reader
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Imprint positions 1-3 for circles, 4-5 for overlap depth; semantic
-          anchors for outside/baseline; correct backgrounds in both themes
+        passed: false
+        comment: Circles use Imprint 1-3 and both backgrounds are correct, but the
+          ordered overlap-depth levels use muted grey, soft grey, ochre and red instead
+          of steps of one Imprint ramp (defect line)
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: serif editorial font, colored category labels, dual
-          encoding hierarchy, dashed triple-overlap highlight ring'
+        comment: 'Beyond baseline: serif editorial typography, bold category names
+          in their circle''s color, italic subtitle in INK_SOFT, muted italic outside
+          group - a deliberate magazine hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axes off, no grid, styled legend frame, subtle dashed convergence
-          ring; good overall polish
+        comment: 'Beyond baseline: outside item set apart in muted italic with its
+          own hint, thin 0.5 legend frame on an elevated fill; whitespace use is uneven'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point on Sourdough (bold+red); overlap depth hierarchy
-          guides viewer; editorial categorization is memorable
+        comment: 'Chosen focal point: Sourdough in the triple zone set in larger bold
+          text with the largest marker'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,28 +152,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct three-circle Venn with all 7 interior zones and outside zone
+        comment: Correct three-circle symmetric Venn with labeled items
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Semi-transparent fills, category names outside circles, item labels
-          with markers, outside zone handled
+        passed: false
+        comment: Semi-transparent fills, outer category names, outside zone and markers
+          present; several labels straddle their zone's boundary, missing C3 (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All items correctly placed in their designated zones
+        comment: Every item sits in its assigned zone (dot positions checked against
+          circle geometry); outside item clearly in whitespace
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; overlap depth legend properly labeled
+        comment: Mandated title exact; legend title and entries readable
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +183,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 8 zones populated; full range from single-circle to triple-overlap
-          demonstrated
+        comment: All seven interior zones plus outside populated (1-3 items each)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Real tech & pop-culture items; witty but neutral categorization;
-          no controversial content
+        passed: false
+        comment: Witty tech/pop-culture taxonomy, but two items are real people (Dolly
+          Parton, Bob Ross), which the spec's Notes exclude (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 17 items within 10-25 spec range; zone assignments are editorially
-          plausible
+        comment: 18 items within the 10-25 range; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,7 +206,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → tokens → data → plot → styling → save'
+        comment: Flat Imports -> tokens -> constants -> Data -> Plot -> Save; only
+          lambdas passed to map
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,21 +219,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports are used
+        comment: os, plt, pd, sns, Circle all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and idiomatic; legend dedup logic is correct and concise
+        comment: Appropriate complexity; zone stacking computed with groupby transform/cumcount
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; current API
+        comment: Saves plot-{THEME}.png at the fixed 2400x2400 canvas; current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -228,28 +241,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good idiomatic seaborn: hue+size scatterplot, sns.set_theme rc dict,
-          legend handle dedup pattern; matplotlib patches for circles is the correct
-          approach'
+        comment: sns.scatterplot on the tidy df with hue+size on one variable, dict
+          palette/sizes and hue_order/size_order; sns.set_theme rc for chrome
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Dual hue+size categorical encoding is a seaborn-distinctive pattern;
-          hue_order/size_order/sizes dict control are library-specific; but core Venn
-          structure is matplotlib-driven
+        comment: No seaborn feature beyond the mandated scatterplot/set_theme usage;
+          circles are matplotlib patches
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T09:14:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
   - custom-legend
+  - patches
   patterns:
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
+  - publication-ready
