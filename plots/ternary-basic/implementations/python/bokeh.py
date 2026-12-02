@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Created: 2026-12-02
+Quality: 83/100 | Created: 2026-12-02
 """
 
 import os
@@ -119,11 +119,11 @@ for pct in np.arange(0, 101, GRID_STEP):
 # Vertex labels
 label_offset = 0.08
 vertex_labels = [
-    (SAND, -label_offset, -label_offset, "top"),
-    (SILT, 1 + label_offset, -label_offset, "top"),
-    (CLAY, 0.5, np.sqrt(3) / 2 + label_offset, "bottom"),
+    (f"{SAND} (%)", -label_offset, -1.3 * label_offset, "top", "left"),
+    (f"{SILT} (%)", 1 + label_offset, -1.3 * label_offset, "top", "right"),
+    (f"{CLAY} (%)", 0.5, np.sqrt(3) / 2 + label_offset, "bottom", "center"),
 ]
-for name, lx, ly, baseline in vertex_labels:
+for name, lx, ly, baseline, align in vertex_labels:
     p.add_layout(
         Label(
             x=lx,
@@ -132,7 +132,7 @@ for name, lx, ly, baseline in vertex_labels:
             text_font_size="42pt",
             text_font_style="bold",
             text_color=INK,
-            text_align="center",
+            text_align=align,
             text_baseline=baseline,
         )
     )

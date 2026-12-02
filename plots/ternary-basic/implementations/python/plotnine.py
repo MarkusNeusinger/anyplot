@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -83,7 +83,7 @@ zero_t = np.zeros_like(ticks)
 sand_x, sand_y = to_xy(ticks, zero_t, 1 - ticks)
 silt_x, silt_y = to_xy(1 - ticks, ticks, zero_t)
 clay_x, clay_y = to_xy(zero_t, 1 - ticks, ticks)
-offset = 0.04
+offset = 0.05
 tick_df = pd.DataFrame(
     {
         "x": np.concatenate([sand_x - offset * H, silt_x, clay_x + offset * H]),
@@ -93,15 +93,15 @@ tick_df = pd.DataFrame(
 )
 
 # Vertex labels name the component that is 100 % there
-vertex_labels = pd.DataFrame({"x": [-0.03, 1.03, 0.5], "y": [-0.075, -0.075, H + 0.05], "label": [SAND, SILT, CLAY]})
+vertex_labels = pd.DataFrame({"x": [0.04, 0.96, 0.5], "y": [-0.12, -0.12, H + 0.05], "label": [SAND, SILT, CLAY]})
 
 plot = (
     ggplot()
-    + geom_polygon(data=vertices, mapping=aes(x="x", y="y"), fill=PAGE_BG, color=BRAND, size=1.4)
+    + geom_polygon(data=vertices, mapping=aes(x="x", y="y"), fill=PAGE_BG, color=INK_SOFT, size=1.0)
     + geom_segment(data=grid_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=INK, size=0.4, alpha=0.15)
     + geom_point(data=df, mapping=aes(x="x", y="y"), color=BRAND, size=4, alpha=0.8)
-    + geom_text(data=tick_df, mapping=aes(x="x", y="y", label="label"), size=5, color=INK_SOFT)
-    + geom_text(data=vertex_labels, mapping=aes(x="x", y="y", label="label"), size=7, fontweight="bold", color=INK)
+    + geom_text(data=tick_df, mapping=aes(x="x", y="y", label="label"), size=8, color=INK_SOFT)
+    + geom_text(data=vertex_labels, mapping=aes(x="x", y="y", label="label"), size=10, fontweight="bold", color=INK)
     + labs(title="ternary-basic · python · plotnine · anyplot.ai")
     + coord_fixed(ratio=1)
     + theme_void()
