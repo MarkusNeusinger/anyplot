@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:59Z'
-updated: '2026-12-02T10:49:40Z'
+updated: '2026-12-02T10:57:07Z'
 generated_by: claude-sonnet
-workflow_run: 46863964662
+workflow_run: 46865290589
 issue: 990
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,50 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - 'Theme tokens threaded through every chrome element: correct backgrounds and readable
     text in both renders'
   - Fruchterman-Reingold layout with weight-scaled attraction, weak gravity and annealing,
     seeded for reproducibility
+  - Preferential-attachment data per department gives an irregular network with real
+    hubs and peripheral nodes
+  - Labels on the six highest-degree hubs, drawn with geom_text on a hub subset frame,
+    stay readable outside the clusters
   - Solid intra-team vs dashed cross-team edges make the community structure and its
-    bridges readable at a glance
+    bridges readable
   - Legend ordered by the clusters' spatial position via an ordered pd.Categorical
     and guide_legend(override_aes=...)
-  - Caption decodes node size (degree) and edge dashing, so every encoding has a key
   weaknesses:
-  - 'VQ-02 (both): the legend entry ''Engineering'' runs into the legend frame''s
-    right edge with no padding → at least ~6 px of clearance inside the frame (+6
-    px). Likely cause: the legend box is sized tightly around the 8 pt entries; add
-    legend_margin / legend_box_margin padding in theme().'
-  - 'SC-02 (both): no node carries a label, so the C5 property (labels on hubs or
-    key nodes) is missing → label the few highest-degree hubs with a person''s name
-    in geom_text/geom_label beside the node. Likely cause: the node frame has no label
-    column and no text layer.'
-  - 'DQ-01 (both): all four departments are built from one identical 22-edge template
-    (lines 57-81), so every cluster is the same graph with the same degree sequence,
-    which is the fabricated symmetry C3 warns against → per-department edges with
-    differing sizes, densities and hubs. Likely cause: the `for s in (0, 10, 20, 30)`
-    loop reusing one edge list.'
-  - 'Suggestion: the degree range maps to a narrow size range (3.0 + 0.4 x degree),
-    so hubs are only slightly larger than peripheral nodes; a wider size range would
-    make degree easier to read.'
+  - 'Suggestion: the node size range (3.0 + 0.4 x degree) stays narrow, so only the
+    biggest hubs stand out by size; a wider range would make degree easier to compare.'
+  - 'Suggestion: the repulsion and attraction loops could be vectorized with numpy
+    broadcasting to shorten the layout block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid
-      Chrome: title 'network-force-directed · python · plotnine · anyplot.ai' centered at top in dark ink; 'Department' legend top-left on an elevated surface with a thin frame (entry 'Engineering' touches the frame's right edge); muted caption at the bottom '40 people · 95 collaborations · node size ∝ degree · dashed = cross-team'. All readable.
-      Data: four clusters, Engineering #009E73 lower-left, Marketing #4467A3 top-center, Design #C475FD bottom-center, Sales #BD8233 right; solid grey intra-team edges with weight-scaled width, dashed darker grey bridges between clusters; nodes sized by degree with a narrow range. No node labels.
+      Chrome: title 'network-force-directed · python · plotnine · anyplot.ai' centered at top in dark ink; 'Department' legend top-left on an elevated surface with a thin frame and comfortable padding (Design, Sales, Engineering, Marketing); muted caption at the bottom '40 people · 70 collaborations · node size ∝ degree · dashed = cross-team'. Bold dark hub labels Ben, Dev, Ivo, Rhea, Noor, Wren above their nodes. All readable.
+      Data: four irregular communities: Engineering #009E73 upper right (dense), Marketing #4467A3 lower right with the large hub Wren, Design #C475FD lower left as a sprawling chain with hubs Noor and Rhea, Sales #BD8233 upper left, sparse; solid grey weight-scaled internal edges, dashed muted bridges; nodes sized by degree.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title in light ink, legend on the #242420 elevated surface with light text and a light frame, caption in muted light grey. No dark-on-dark text.
+      Chrome: title, legend title and hub labels in light ink, legend entries in soft light grey on the #242420 elevated surface with a light frame, caption in muted light grey. No dark-on-dark text.
       Data: identical department colors and layout to the light render; edges switch to the light ink tokens and stay lighter than the nodes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,36 +54,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend title 10 pt, legend entries 8 pt, caption 8 pt;
-          all readable in both themes
+        comment: Title 12 pt, legend title 10 pt, legend entries and caption 8 pt,
+          bold hub labels; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The legend entry 'Engineering' runs into the legend frame's right
-          edge in both renders (defect line); no other text collisions
+        passed: true
+        comment: 'No text collisions: legend entries now clear of the frame, the six
+          hub labels sit above their nodes clear of the other labels'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 40 nodes prominent at a sparse density; edges visible but lighter
-          than nodes; legend dots visible in both themes
+        comment: 40 sparse nodes drawn prominently, edges visible but lighter than
+          the nodes, legend dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues (green, lavender, blue, ochre); department
-          is never told by red/green alone
+        comment: Four distinct Imprint hues; department never told by red/green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the 3200x1800 canvas with balanced margins; legend
-          sits in the empty upper-left corner; caption below the graph
+        comment: Network fills the 3200x1800 canvas; legend in the empty upper-left
+          corner, caption below the graph; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,9 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering (first department) = #009E73, then #C475FD, #4467A3,
-          #BD8233 in canonical order; backgrounds #FAF8F1 / #1A1A17; chrome flips
-          correctly'
+        comment: 'Engineering (first department in the data) = #009E73, then #C475FD,
+          #4467A3, #BD8233; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
       score: 11
       max: 20
@@ -116,26 +105,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: elevated legend surface, muted caption that decodes
-          every encoding, edges in ink tokens that stay behind the nodes'
+        passed: false
+        comment: 'Above default: elevated legend surface, muted caption decoding every
+          encoding, edges in ink tokens kept behind the nodes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above default: solid internal vs dashed bridge edges set a clear
-          two-level edge hierarchy; legend ordered by the clusters'' left-to-right
-          position'
+        passed: false
+        comment: 'Slightly above default: legend ordered by the clusters'' left-to-right
+          position, generous legend padding'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Above default: dashed cross-team bridges against solid team clusters
-          make the team vs cross-team story the focal reading'
+        passed: false
+        comment: 'Slightly above default: solid team edges against dashed cross-team
+          bridges give the reading a team-vs-bridge structure; the hub labels themselves
+          are what C5 requires'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,51 +135,52 @@ review:
         comment: Correct force-directed graph from a Fruchterman-Reingold simulation
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Degree-scaled nodes, weight-scaled edges, 250 iterations, seeded
-          layout present; C5 missed: no hub or key node carries a label (defect line)'
+        passed: true
+        comment: Degree-scaled nodes, weight-scaled edges, 250 iterations, seeded
+          layout, labels on the six highest-degree hubs (C5); every Notes and C bullet
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; all 40 nodes and 95 edges drawn at their
-          layout positions, axis limits fitted to the node cloud
+        comment: Layout-positioned type; all 40 nodes and 70 edges at their layout
+          positions; limits fitted to the node cloud
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title matches the mandated format; color has a legend; size and dashing
-          are decoded in the caption
+          decoded in the caption
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Clusters, bridges, degree and weight variation shown; but the four
-          departments repeat one identical 22-edge template, so every cluster is the
-          same graph (C3, defect line)
+        passed: true
+        comment: Departments differ in size (12/9/11/8) and density; preferential
+          attachment gives real hubs (Wren, Ben, Noor) and peripheral nodes; bridges
+          and weights vary
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 40-person organization over Engineering, Design, Marketing and Sales;
-          neutral and plausible
+        comment: 40-person organization with named people across Engineering, Design,
+          Marketing, Sales; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '40 nodes inside the 20-200 range, weights 1-3; checked: 4 x 22 intra
-          edges + 15 bridges = 95 matches the caption'
+        comment: 'Checked: 12+9+11+8 = 40 people; 36 spanning-tree edges + 20 extra
+          + 14 bridges = 70, matching the caption; weights 1-3'
     code_quality:
       score: 10
       max: 10
@@ -200,14 +190,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom: imports, tokens, data, layout, frames, plot,
-          save; no functions or classes'
+        comment: Flat top-to-bottom; the add_edge helper is a short data-generation
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) before the random initial positions
+        comment: np.random.default_rng(42) for data and initial positions
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written FR layout is needed: no installed package computes
-          it (networkx is not in the compute list)'
+        comment: 'Hand-written FR layout is needed: networkx is not available to compute
+          with'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,29 +225,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: layered geom_segment/geom_point with aes mappings, scale_color_manual,
-          theme(); the layout itself is numpy'
+        passed: false
+        comment: 'Default: layered geom_segment / geom_point / geom_text with aes
+          mappings, scale_color_manual, theme(); the layout itself is numpy'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Slightly above default: guide_legend(override_aes=...) and scale_size_identity
-          with an ordered pd.Categorical driving the legend order'
+        passed: false
+        comment: 'Slightly above default: guide_legend(override_aes=...), scale_size_identity,
+          ordered pd.Categorical driving the legend order'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T10:46:07Z'
+  rendered_at: '2026-12-02T10:53:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - normalization
   styling:
