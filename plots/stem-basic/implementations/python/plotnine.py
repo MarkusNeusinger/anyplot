@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stem-basic: Basic Stem Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-25
@@ -14,7 +14,6 @@ from plotnine import (
     element_rect,
     element_text,
     geom_hline,
-    geom_line,
     geom_point,
     geom_segment,
     ggplot,
@@ -24,36 +23,34 @@ from plotnine import (
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
+# Imprint palette: single series, so the first position
 BRAND = "#009E73"
 
-# Data - Damped sinusoidal discrete signal (signal processing example)
+# Columns: set these to your table's column names
+SAMPLE = "Sample Index"  # role: x
+AMPLITUDE = "Amplitude (normalized)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("signal.csv")
 np.random.seed(42)
 n = 30
 t = np.arange(n)
-decay = np.exp(-t / 12.0)
-signal = decay * np.cos(0.55 * t)
+df = pd.DataFrame({SAMPLE: t, AMPLITUDE: np.exp(-t / 12.0) * np.cos(0.55 * t)})
 
-df = pd.DataFrame({"t": t, "signal": signal, "zero": 0.0})
+# Plot: reads only df and the constants above
+df["baseline"] = 0.0
 
-# Fine-resolution decay envelope, plotted as a reference curve so the
-# amplitude decay is visually explicit rather than only implied by the stems.
-t_env = np.linspace(0, n - 1, 200)
-envelope = pd.DataFrame({"t": t_env, "upper": np.exp(-t_env / 12.0), "lower": -np.exp(-t_env / 12.0)})
-
-# Plot
 plot = (
-    ggplot(df, aes(x="t"))
-    + geom_line(envelope, aes(x="t", y="upper"), color=INK_SOFT, alpha=0.5, linetype="dashed", size=0.6)
-    + geom_line(envelope, aes(x="t", y="lower"), color=INK_SOFT, alpha=0.5, linetype="dashed", size=0.6)
+    ggplot(df, aes(x=SAMPLE))
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
-    + geom_segment(aes(x="t", xend="t", y="zero", yend="signal"), color=BRAND, size=1.0)
-    + geom_point(aes(y="signal"), color=BRAND, size=3.0, stroke=0.5)
-    + labs(x="Sample Index", y="Amplitude (normalized)", title="stem-basic · python · plotnine · anyplot.ai")
+    + geom_segment(aes(x=SAMPLE, xend=SAMPLE, y="baseline", yend=AMPLITUDE), color=BRAND, size=1.0)
+    + geom_point(aes(y=AMPLITUDE), color=BRAND, size=3.0, stroke=0.5)
+    + labs(y=AMPLITUDE, title="stem-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
