@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -145,9 +145,9 @@ plot = (
     + annotate(
         "text",
         x=x_hi * 0.03,
-        y=y_hi * 0.115,
+        y=y_hi * 0.09,
         label="0.2% offset",
-        size=5.0,
+        size=7.5,
         color=INK_SOFT,
         fontstyle="italic",
         ha="left",
@@ -160,30 +160,30 @@ plot = (
         y=yield_y - y_hi * 0.1,
         ha="left",
         label="Yield point\n(0.2% offset)",
-        size=5.0,
+        size=7.5,
         color=INK,
         fontweight="bold",
     )
-    + annotate("text", x=uts_x, y=uts_y + y_hi * 0.06, label="UTS", size=5.0, color=INK, fontweight="bold")
+    + annotate("text", x=uts_x, y=uts_y + y_hi * 0.06, label="UTS", size=7.5, color=INK, fontweight="bold")
     + annotate(
         "text",
         x=frac_x - x_hi * 0.035,
         y=frac_y + y_hi * 0.06,
         label="Fracture",
-        size=5.0,
+        size=7.5,
         color=INK,
         fontweight="bold",
     )
     # Region labels, each at the part of the curve it names
     + annotate(
-        "text", x=x_hi * 0.01, y=y_hi * 0.76, ha="left", label="Elastic", size=5.0, color=INK_SOFT, fontstyle="italic"
+        "text", x=x_hi * 0.03, y=y_hi * 0.2, ha="left", label="Elastic", size=7.5, color=INK_SOFT, fontstyle="italic"
     )
     + annotate(
         "text",
         x=(elastic_end + uts_x) / 2,
         y=curve_at((elastic_end + uts_x) / 2) - y_hi * 0.14,
         label="Strain\nhardening",
-        size=5.0,
+        size=7.5,
         color=INK_SOFT,
         fontstyle="italic",
     )
@@ -192,18 +192,18 @@ plot = (
         x=(uts_x + frac_x) / 2,
         y=curve_at((uts_x + frac_x) / 2) + y_hi * 0.09,
         label="Necking",
-        size=5.0,
+        size=7.5,
         color=INK_SOFT,
         fontstyle="italic",
     )
     # Elastic modulus as text annotation
     + annotate(
         "text",
-        x=x_hi * 0.075,
-        y=y_hi * 0.32,
+        x=x_hi * 0.03,
+        y=y_hi * 0.27,
         ha="left",
         label=f"E = {modulus / 1000:.0f} GPa",
-        size=5.0,
+        size=7.5,
         color=IMPRINT_PALETTE[2],
         fontweight="bold",
     )
