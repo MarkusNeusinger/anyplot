@@ -12,41 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses are fully resolved: the annotation arrow now terminates
-    cleanly at the top of the Mobile bar without crossing the "224" value label, x-axis
-    gridlines are removed (y-axis-only grid per style guide), and the legend box border
-    is dropped'
-  - Correct grouped-bar layout with canonical Imprint palette order (green/lavender/blue)
-    applied consistently to Desktop/Mobile/Tablet across both themes
-  - Theme-adaptive chrome fully threaded through title, axes, legend, and annotation
-    across both renders — no dark-on-dark or light-on-light failures
-  - 'Genuine data storytelling: the annotation''s "2.3× desktop" claim is mathematically
-    correct (224/96 ≈ 2.33) and the arrow now points precisely at the relevant bar'
-  - Canvas gate passed (3200×1800); title format matches the mandated string exactly
-    with generous breathing room (~40% width)
-  - hovertemplate + hovermode="x unified" is a nice touch for the HTML detail view
-  - Value labels on every bar aid precise comparison per the spec's notes
+  - 'Correct grouped layout: three bars per cluster, wider gaps between clusters than
+    within, groups in the same order everywhere, shared zero baseline'
+  - Categories ordered by total sessions descending (Organic Search 796 → Referral
+    253), a meaningful order per the spec
+  - Theme tokens threaded through title, axes, legend, value labels and callout; both
+    renders fully legible, data colors identical
+  - hovertemplate with hovermode='x unified' gives a per-source breakdown in the HTML
+    view
   weaknesses:
-  - Legend still carries a subtle elevated-background fill rectangle (no border, but
-    a filled box) behind the swatches — could be dropped entirely (bgcolor=None) for
-    a fully chrome-free legend, though this is a minor polish item, not a defect
-  - 'Design excellence is solid but not yet publication-tier: the chart is a competently
-    styled grouped bar with one annotation — a second layer of emphasis (e.g. bolding/highlighting
-    the Social Media group, or a subtitle framing the insight) would push it further'
+  - 'Suggestion: a legend title naming the grouping (''Device'') would echo the column
+    constant already defined.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Title "bar-grouped · python · plotly · anyplot.ai" centered at top in dark ink, fully legible. Axis titles ("Traffic Source", "Monthly Sessions (thousands)") and tick labels readable in dark/soft-gray ink. Only y-axis (horizontal) gridlines present, subtle and thin — x-axis gridlines have been removed since Attempt 1. Legend sits top-center with a borderless, faintly-tinted background box; text fully readable.
-      Data: Bars grouped in triples per category using canonical Imprint order — Desktop #009E73 (green), Mobile #C475FD (lavender), Tablet #4467A3 (blue) — identical to Attempt 1. Numeric value labels sit above each bar. The annotation callout ("Social skews mobile-first — 2.3× desktop sessions") now points its arrow cleanly to the top of the Social Media/Mobile bar, landing beside/below the "224" label rather than crossing through it — the Attempt-1 overlap is resolved.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-grouped · python · plotly · anyplot.ai' centered in dark ink (~42% width); axis titles 'Traffic Source' and 'Monthly Sessions (thousands)' and ticks 0-400 in dark/soft ink; subtle y-only grid; horizontal legend (Desktop, Mobile, Tablet) on an elevated fill above the plot.
+      Data: 5 clusters (Organic Search, Direct, Social Media, Paid Search, Referral) of three bars - Desktop #009E73, Mobile #C475FD, Tablet #4467A3 - with value labels above each bar; boxed callout 'Social skews mobile-first — 2.3× desktop sessions' with an arrow to the Mobile 224 bar. The y-range reaches about 470, leaving headroom above the 420 label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: All chrome (title, axis titles, tick labels, legend, callout box, y-axis-only gridlines) correctly flips to light-toned ink and remains fully readable — no dark-on-dark failures. Legend box background is a subtle darker-than-bg fill, borderless, text legible.
-      Data: Bar colors are pixel-identical to the light render (green/lavender/blue), confirming only chrome changed between themes. The same fixed annotation-arrow trajectory (no longer crossing the "224" label) is present here too.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend text, value labels and callout text all in light ink; grid subtle; legend and callout on the dark elevated fill; no dark-on-dark text.
+      Data: bar colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,71 +48,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes, well-proportioned
-          title with breathing room
+        comment: All font sizes set explicitly (title 19, axis titles 15, ticks/legend
+          12, value labels 11); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation-arrow/value-label collision from Attempt 1 is fixed; arrow
-          now lands cleanly on the bar top
+        comment: No text collisions; the callout box sits in empty space right of
+          the Social Media cluster and its arrow ends beside the 224 label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars well-sized and clearly visible for 5 categories x 3 groups
+        comment: 15 bars clearly sized for 5x3 data; value labels fit above their
+          bars; legend swatches match the bar colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, no red-green-only signal
+        comment: Green/lavender/blue are CVD-distinguishable with good contrast on
+          both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, good canvas utilization
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (thousands)
+        comment: '''Traffic Source'' and ''Monthly Sessions (thousands)'' are descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders'
+        comment: 'Imprint canonical order, first series #009E73; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful colors, custom annotation, clearly above library defaults;
-          not yet publication-tier
+        comment: 'Beyond baseline: callout box on the elevated surface token with
+          a soft-ink border, title/axis/tick hierarchy 19/15/12'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: page-colored bar outlines separate adjacent bars,
+          x grid dropped for a y-only grid, legend placed horizontally above the plot'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Y-axis-only subtle grid and borderless legend fixed since Attempt
-          1; a lingering legend background fill keeps it from a perfect score
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Data-driven annotation with a mathematically correct 2.3x claim,
-          now visually clean
+        comment: 'Focal point chosen by the implementation: a callout on Social Media,
+          the one source where mobile outpaces desktop (2.3x), the rank swap the chart
+          exists to show'
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped bar chart
+        comment: Grouped bar chart with barmode='group'; not a -basic id, so the callout
+          is no variant creep
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, consistent bar widths/spacing, value
-          labels
+        comment: Distinct colors with legend, consistent widths, wider gaps between
+          clusters than within (C2), categories ordered by total sessions descending
+          (C4), value labels above bars (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all groups visible
+        comment: Category on x, value on y from a shared zero baseline (C1); all bars
+          at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches mandated string exactly; legend labels match
-          data
+        comment: Title matches the mandated format; legend entries Desktop/Mobile/Tablet
+          match the groups
     data_quality:
       score: 15
       max: 15
@@ -162,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 categories x 3 groups with varied relative magnitudes, including
-          a reversal (Social Media mobile > desktop)
+        comment: 5 categories x 3 groups with varied magnitudes and a rank swap (Social
+          Media)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral web-analytics scenario
+        comment: Neutral, plausible web-analytics scenario with real traffic-source
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible session counts and device-mix proportions
+        comment: 'Session counts in thousands plausible; checked the 2.3x claim: 224/96
+          = 2.33, computed from the table'
     code_quality:
       score: 10
       max: 10
@@ -185,50 +185,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects used
+        comment: Only os and plotly.graph_objects, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no over-engineering, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html via current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current write_image/write_html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic go.Bar/barmode=group usage, correct but not maximally leveraging
-          plotly's higher-level helpers
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses hovertemplate + hovermode=x unified and add_annotation, moderately
-          distinctive to plotly's interactive model
+        comment: go.Bar per group with barmode='group', textposition='outside'; the
+          library prompt's pattern, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: hovertemplate with hovermode='x unified' for the HTML view, beyond
+          what the prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16805
+    code: no_visible_improvement
+    note: '#16805 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
