@@ -2,134 +2,128 @@ library: altair
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:54:19Z'
-updated: '2026-08-04T23:15:08Z'
+updated: '2026-12-02T22:58:07Z'
 generated_by: claude-sonnet
-workflow_run: 30958013116
+workflow_run: 46989076766
 issue: 1012
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Word count fix from attempt 1 landed cleanly: 44 realistic developer-conference
-    terms (up from 23), comfortably mid-range of the spec''s 20-200 guidance, with
-    no new overlaps introduced'
-  - Imprint palette applied in canonical order (Languages/Data & AI/Cloud & Infra/Practices
-    -> green/purple/blue/ochre), identical across light and dark, with a correctly-labeled
-    "Topic" legend
-  - Theme-adaptive chrome threaded correctly end-to-end -- title, legend fill/stroke/text
-    all flip appropriately; both renders pass the light/dark legibility check with
-    no dark-on-dark or light-on-light failures
-  - Deterministic elliptical spiral-packing algorithm (no RNG) with 90-degree word
-    rotation on select low-frequency terms -- a genuinely idiomatic-for-altair solution
-    given the library has no native wordcloud mark
-  - Word sizes scale cleanly with frequency (9-32pt), and the biggest terms ("Python",
-    "Kubernetes", "Analytics", "DevOps") clearly read as the visual focal point
+  - Fit autosize at 800x450 fills the 3200x1800 canvas with a centred title and balanced
+    margins
+  - 'Words sized 12-46 px from Mentions: the top terms dominate and the smallest stay
+    readable in both themes'
+  - Spiral packer reserves the in-view legend box (orient='none', legendX/legendY)
+    so nothing collides
+  - Imprint palette in canonical order by topic, identical across themes, with a titled
+    legend
+  - Escaped column constants with explicit types and titled tooltips (Term, Topic,
+    Mentions) in the HTML
   weaknesses:
-  - The fill-space gap from attempt 1 is improved but not resolved -- it has moved
-    rather than closed. Roughly 15-18% of canvas width on the right edge (beyond "Load
-    Balancing"/"Neural Networks") and ~12% of canvas height at the bottom (below "Monitoring"/"Automation"/"Observability")
-    remain empty background. Consider widening the spiral search to bias placement
-    toward the canvas edges once the center is dense, or nudging canvas_w/canvas_h
-    (within the +/-20px altair allowance) to better match the elliptical packing's
-    natural aspect ratio so it reaches all four edges more evenly.
-  - The smallest words (Firewall, Elixir, C++, Caching at ~9-11pt) are legible at
-    full render size but will be very small at the ~400px mobile thumbnail scale used
-    elsewhere on the site. Raising min_size slightly (e.g. 9 -> 11) would help mobile
-    legibility without meaningfully hurting the packing density.
+  - 'SC-02 (both): common words keep title case (Analytics, Security, Database, Testing,
+    Machine Learning, Load Balancing, ...) though the spec''s Notes and C3 ask for
+    common words in lowercase → lowercase common terms, keep acronyms and proper nouns
+    (AWS, API, Python, Kubernetes) as they are. Likely cause: the rows list''s spellings
+    in the Data block.'
+  - 'Suggestion: the small Cloud & Infra words in #4467A3 (Caching, Firewall, Networking)
+    read dimmer than the other topics on the dark page; a slightly larger MIN_SIZE
+    would lift them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1
-      Chrome: title "wordcloud-basic · python · altair · anyplot.ai" in bold dark ink top-left, clearly readable; "Topic" legend top-right on a cream box with dark-ink swatches/labels (Languages/Data & AI/Cloud & Infra/Practices), clearly readable
-      Data: 44 words, size scaled 9-32pt by frequency, colored by category (green #009E73 Languages, purple #C475FD Data & AI, blue #4467A3 Cloud & Infra, ochre #BD8233 Practices); dominant terms Python/Kubernetes/Analytics/DevOps/JavaScript; several words rotated 90 degrees (Microservices, GCP, Load Balancing, Firewall, Networking, Caching, Data Pipeline) to fill vertical gaps; no overlaps
-      Legibility verdict: PASS (smallest words ~9-11pt are legible at full size but marginal at mobile thumbnail scale -- noted as weakness, not a FAIL)
-      Layout note: right ~15-18% of canvas width and bottom ~12% of canvas height are empty background (fill-space gap, relocated from attempt 1's bottom band)
+      Background: warm off-white #FAF8F1 across the full canvas
+      Chrome: centred bold title "wordcloud-basic · python · altair · anyplot.ai" in dark ink; "Topic" legend top-right inside the view on an elevated cream box (Languages, Data & AI, Cloud & Infra, Practices), all readable
+      Data: 44 bold words, Python (#009E73) largest at centre with Analytics, Kubernetes, JavaScript, DevOps around it; color by topic (green / purple / blue / ochre); every fourth lower-ranked word rotated 90°; no overlaps, nothing cut off; cloud spans the view
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17
-      Chrome: title flips to light ink (#F0EFE8), legend flips to elevated dark fill with light stroke and soft light-grey text; both clearly readable, no dark-on-dark failures anywhere
-      Data: identical colors, sizes, positions, and rotations as the light render -- confirmed only chrome flipped
+      Background: warm near-black #1A1A17
+      Chrome: title in light ink, legend box flips to #242420 with light stroke and light-grey labels; no dark-on-dark text
+      Data: identical positions, sizes and topic colors to the light render; small blue words (Caching, Firewall) a little dimmer but readable
       Legibility verdict: PASS
-      Layout note: same right-edge and bottom-strip empty-space pattern as the light render
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; smallest terms (~9-11pt)
-          marginal at mobile thumbnail scale
+        comment: Title 16 px, legend 11/12 px, words 12-46 px at scale 4 (smallest
+          ~48 source px, above the 10 px reference); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Spiral-packing collision detection scales cleanly to 44 words with
-          zero overlaps
+        comment: No word touches another, the legend box or the edge; packer keeps
+          a 5 px gap and reserves the legend box
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Font sizes scale 9-32pt with frequency; smallest terms borderline
-          small
+        comment: Size range 12-46 px makes the hierarchy plain; legend swatches visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 distinct hues, no red-green-only signal
+        comment: Four distinct Imprint hues, size carries the frequency, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: ~15-18% of canvas width (right edge) and ~12% of height (bottom)
-          remain empty background
+        passed: true
+        comment: fit autosize at 800x450 fills the 3200x1800 canvas; cloud spans the
+          view with balanced margins, title centred
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for word cloud; title format correct
+        comment: No axes by design; mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette canonical order, identical across themes, correct
-          theme-adaptive backgrounds
+        comment: 'Languages = #009E73 first, Imprint canonical order, identical across
+          themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Category color-coding, rotation variety, clean typography, genuine
-          collision-avoidance spiral
+        comment: Bold type throughout, legend titled in INK over INK_SOFT labels on
+          an elevated box tucked into the view's top-right corner
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Lopsided whitespace (heavy on the right) undercuts balanced margins
+        passed: true
+        comment: The packer reserves the legend's box so the legend sits inside the
+          view without colliding; even edge margin (MARGIN) and inter-word padding
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Size + color create clear hierarchy and focal point
+        comment: Top three terms are never rotated, so the focal words read horizontally
+          at the centre; topic color groups the vocabulary
     spec_compliance:
       score: 14
       max: 15
@@ -139,51 +133,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implemented as size/color-encoded text-mark word cloud
-          with spiral placement
+        comment: Text-mark word cloud placed by a spiral layout; no extra layers
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: Size encodes frequency, color encodes category; "fill available space"
-          only partially met
+        comment: 'C1, C2, C4, C5 met; C3 missed: common words keep title case (Analytics,
+          Security, Testing, Machine Learning, ...) (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y are packing coordinates, correct for this plot type
+        comment: Layout-positioned type; size maps linearly to Mentions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format correct; legend matches category names
+        comment: Title format correct; legend 'Topic' lists the four topics
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Frequency sizing, category coloring, rotation fill technique all
-          present
+        comment: 44 words, wide frequency range, category color, rotation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral developer-conference term frequencies
+        comment: Developer-conference terms, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 44 words comfortably mid-range of spec's 20-200 typical range, fixed
-          from attempt 1's 23
+        comment: Mentions 9-100, sensible for talk-title term counts; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,34 +185,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: 'Top to bottom, no functions; Data block bounded by # Data / # Plot'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic spiral-packing algorithm, no RNG
+        comment: Deterministic spiral, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os/sys for path fix, altair/numpy/pandas/PIL all used
+        comment: os, sys, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real collision-avoidance algorithm, no fake functionality
+        comment: Spiral packing is needed (no word-cloud call in altair); compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to exact target) and plot-{THEME}.html,
-          current altair API
+        comment: Saves plot-{THEME}.png (fit block) and plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,26 +219,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: mark_text with alt.Size/alt.Angle/alt.Color encodings plus custom
-          packing layer -- correct idiomatic approach given no native wordcloud mark
+        comment: mark_text with Size(scale=None), Angle(scale=None), escaped fields
+          with explicit type/title, fit autosize per the library prompt
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Rotation via alt.Angle, frequency-scaled alt.Size, category-semantic
-          coloring, rich tooltips
+        passed: false
+        comment: Legend placed in-view with orient='none' + legendX/legendY; titled
+          tooltips (Term/Topic/Mentions) in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T22:54:44Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - publication-ready
+  - minimal-chrome
