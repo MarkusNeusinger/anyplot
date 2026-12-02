@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-07-24
@@ -16,6 +16,7 @@ import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from bokeh.io import output_file, save  # noqa: E402
 from bokeh.models import ColumnDataSource, HoverTool, TapTool  # noqa: E402
 from bokeh.plotting import figure  # noqa: E402
@@ -34,26 +35,39 @@ BRAND = IMPRINT_PALETTE[0]  # Imprint palette position 1 — ALWAYS first series
 
 IMPL_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Data — hourly outdoor temperature over a 24-hour cycle
+# Constants
+PERIOD = 24  # hours in one full turn of the clock face
+
+# Columns: set these to your table's column names
+HOUR = "Hour of day"  # role: theta
+TEMPERATURE = "Temperature (°C)"  # role: radius
+
+# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 np.random.seed(42)
 hours = np.arange(24)
-theta = hours * (2 * np.pi / 24)
-base_temp = 15 + 8 * np.sin(theta - 5 * np.pi / 6)  # peak ~16:00, trough ~04:00
-temperature = base_temp + np.random.normal(0, 0.7, 24)
-min_temp = temperature.min()
-radius = temperature - min_temp + 2  # shift to strictly positive values
+base_temp = 15 + 8 * np.sin(hours * 2 * np.pi / 24 - 5 * np.pi / 6)  # peak ~16:00, trough ~04:00
+df = pd.DataFrame({HOUR: hours, TEMPERATURE: base_temp + np.random.normal(0, 0.7, 24)})
 
+# Plot: reads only df and the constants above
 # Bokeh has no native polar projection — convert to Cartesian manually.
 # Midnight (0h) sits at the top and hours advance clockwise, like a clock face.
-angle = np.pi / 2 - theta
-x = radius * np.cos(angle)
-y = radius * np.sin(angle)
-x_closed = np.append(x, x[0])
-y_closed = np.append(y, y[0])
+min_temp = df[TEMPERATURE].min()
+radius = df[TEMPERATURE] - min_temp + 2  # shift to strictly positive values
+angle = np.pi / 2 - df[HOUR] * (2 * np.pi / PERIOD)
+plot_df = pd.DataFrame(
+    {
+        "x": radius * np.cos(angle),
+        "y": radius * np.sin(angle),
+        "label": df[HOUR].map(lambda h: "" if pd.isna(h) else f"{int(h):02d}:00"),
+        "value": df[TEMPERATURE].round(1),
+    }
+)
+x_closed = np.append(plot_df["x"], plot_df["x"].iloc[0])
+y_closed = np.append(plot_df["y"], plot_df["y"].iloc[0])
 
-source = ColumnDataSource(data={"x": x, "y": y, "hour": [f"{h:02d}:00" for h in hours], "temp": temperature.round(1)})
+source = ColumnDataSource(plot_df)
 
-# Plot — square canvas suits the chart's radial symmetry
+# Square canvas suits the chart's radial symmetry
 max_radius = np.ceil(radius.max()) + 1
 label_r = max_radius + 1.6
 canvas_limit = label_r + 2.5
@@ -72,7 +86,7 @@ p = figure(
 # Concentric radial gridlines with temperature scale labels — placed along the
 # lowest-value spoke so the label column stays clear of the filled area no
 # matter where the curve's minimum happens to fall.
-label_angle = angle[np.argmin(radius)]
+label_angle = angle.iloc[int(np.argmin(radius))]
 label_align = "left" if np.cos(label_angle) >= 0 else "right"
 grid_radii = np.linspace(0, max_radius, 5)[1:]
 circle_theta = np.linspace(0, 2 * np.pi, 120)
@@ -89,8 +103,8 @@ for r in grid_radii:
     )
 
 # Spoke gridlines + hour labels at 3-hour intervals
-for h in range(0, 24, 3):
-    a = np.pi / 2 - h * (2 * np.pi / 24)
+for h in range(0, PERIOD, 3):
+    a = np.pi / 2 - h * (2 * np.pi / PERIOD)
     p.line([0, max_radius * np.cos(a)], [0, max_radius * np.sin(a)], line_color=INK, line_width=2, line_alpha=0.10)
     p.text(
         x=[label_r * np.cos(a)],
@@ -122,7 +136,7 @@ points = p.scatter(
     nonselection_line_alpha=0.55,
 )
 
-p.add_tools(HoverTool(renderers=[points], tooltips=[("Hour", "@hour"), ("Temperature", "@temp °C")]))
+p.add_tools(HoverTool(renderers=[points], tooltips=[(HOUR, "@label"), (TEMPERATURE, "@value")]))
 p.add_tools(TapTool(renderers=[points]))
 
 # Style
@@ -158,6 +172,10 @@ driver.get(f"file://{Path(os.path.join(IMPL_DIR, f'plot-{THEME}.html')).resolve(
 # headless Chrome's --window-size sets the OUTER window; pin the viewport via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# paint the page in the theme colour so the anti-aliased canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(os.path.join(IMPL_DIR, f"plot-{THEME}.png"))
