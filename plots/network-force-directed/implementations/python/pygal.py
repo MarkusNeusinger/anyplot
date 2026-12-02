@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 83/100 | Created: 2026-07-01
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 84/100 | Created: 2026-12-02
 """
 
 import sys
@@ -15,6 +15,7 @@ sys.path = [p for p in sys.path if p != _script_dir]
 import os  # noqa: E402
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -28,58 +29,53 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — first data series always #009E73
 IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
 
+# Columns: set these to your table's column names
+SOURCE = "Source protein"  # role: edges
+TARGET = "Target protein"  # role: extra
+MODULE = "Functional module"  # role: nodes
+TARGET_MODULE = "Target module"  # role: extra
+BRIDGE = "Cross-module"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
+# Protein-protein interaction network with three functional modules (nodes = proteins,
+# edges = confirmed physical interactions from co-IP experiments). A protein without
+# interactions is a row with an empty target.
 np.random.seed(42)
-
-# Data: Protein-protein interaction network with three functional modules
-# Nodes = proteins; edges = confirmed physical interactions from co-IP experiments
-module_sizes = [15, 13, 10]  # Metabolism, Signaling, Gene Regulation
 module_names = ["Metabolism", "Signaling", "Gene Regulation"]
-nodes = []
-edges = []
+module_sizes = [15, 13, 10]
+module_of = [name for name, size in zip(module_names, module_sizes, strict=True) for _ in range(size)]
+bounds = np.cumsum([0, *module_sizes])
+pairs = []
+for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):  # dense within functional groups
+    for i in range(lo, hi):
+        for j in range(i + 1, hi):
+            if np.random.random() < 0.25:
+                pairs.append((i, j, False))
+# Sparse bridges: crosstalk between pathways
+pairs += [(i, j, True) for i, j in [(0, 15), (5, 18), (10, 22), (15, 28), (20, 32), (25, 35), (3, 30)]]
+linked = {p for pair in pairs for p in pair[:2]}
+rows = [(i, j, module_of[i], module_of[j], flag) for i, j, flag in pairs]
+rows += [(i, None, module_of[i], None, False) for i in range(len(module_of)) if i not in linked]
+df = pd.DataFrame(rows, columns=[SOURCE, TARGET, MODULE, TARGET_MODULE, BRIDGE])
 
-node_id = 0
-for mod_idx, size in enumerate(module_sizes):
-    for _ in range(size):
-        nodes.append({"id": node_id, "module": mod_idx})
-        node_id += 1
+# Plot: nodes, degrees and the layout are derived from df
+linked_rows = df[df[TARGET].notna()]
+edges = [(int(s), int(t)) for s, t in zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True)]
+bridge_edges = [e for e, flag in zip(edges, linked_rows[BRIDGE], strict=True) if flag]
+module_by_node = dict(zip(df[SOURCE], df[MODULE], strict=True))
+module_by_node.update(zip(linked_rows[TARGET].astype(int), linked_rows[TARGET_MODULE], strict=True))
+module_names = list(dict.fromkeys(module_by_node[p] for p in sorted(module_by_node)))
+n = len(module_by_node)
+nodes = [{"id": p, "module": module_names.index(module_by_node[p])} for p in sorted(module_by_node)]
 
-# Intra-module edges (dense within functional groups)
-for i in range(15):
-    for j in range(i + 1, 15):
-        if np.random.random() < 0.25:
-            edges.append((i, j))
-
-for i in range(15, 28):
-    for j in range(i + 1, 28):
-        if np.random.random() < 0.25:
-            edges.append((i, j))
-
-for i in range(28, 38):
-    for j in range(i + 1, 38):
-        if np.random.random() < 0.25:
-            edges.append((i, j))
-
-# Cross-module interactions (sparse bridges — crosstalk between pathways)
-bridge_edges = [
-    (0, 15),
-    (5, 18),
-    (10, 22),  # Metabolism ↔ Signaling
-    (15, 28),
-    (20, 32),
-    (25, 35),  # Signaling ↔ Gene Regulation
-    (3, 30),  # Metabolism ↔ Gene Regulation
-]
-edges.extend(bridge_edges)
-
-# Force-directed layout (Fruchterman-Reingold)
-n = len(nodes)
+# Force-directed layout (Fruchterman-Reingold) with a weak pull towards the centre
 positions = np.random.rand(n, 2) * 2 - 1
-
-k = 1.1  # Increased from 0.95 — better node separation in dense clusters
+k = 1.1
+gravity = 1.2
 iterations = 320
 
 for iteration in range(iterations):
-    displacement = np.zeros((n, 2))
+    displacement = -gravity * positions
 
     # Repulsive forces between all node pairs
     for i in range(n):
@@ -105,10 +101,12 @@ for iteration in range(iterations):
         if disp_norm > 0:
             positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
 
-# Normalize positions with ~15% margin on each side to keep clusters away from canvas edges
+# Normalize positions onto the canvas with a margin on each side
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 9 + 1.5
+span = 9
+margin = 1.5
+positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * span + margin
 pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
 
 # Node degrees (for size encoding)
@@ -118,9 +116,9 @@ for src, tgt in edges:
     degrees[tgt] += 1
 
 # Style — module series use Imprint positions 1-3; intra edges use INK_MUTED; bridge edges use Imprint[3]
-module_colors = IMPRINT[: len(module_names)]
+module_colors = tuple(IMPRINT[i] for i in range(len(module_names)))
 BRIDGE_COLOR = IMPRINT[3]  # #BD8233 amber — visually distinct cross-module connector
-series_colors = module_colors + (INK_MUTED, BRIDGE_COLOR)  # nodes first → Metabolism gets #009E73
+series_colors = (*module_colors, INK_MUTED, BRIDGE_COLOR)  # nodes first → Metabolism gets #009E73
 
 custom_style = Style(
     background=PAGE_BG,
@@ -130,7 +128,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=series_colors,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -158,8 +156,8 @@ chart = pygal.XY(
     legend_at_bottom_columns=5,
     legend_box_size=24,
     margin=60,
-    range=(0, 12),
-    xrange=(0, 12),
+    range=(0, span + 2 * margin),
+    xrange=(0, span + 2 * margin),
 )
 
 # Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73
