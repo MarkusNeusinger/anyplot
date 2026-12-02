@@ -1,10 +1,11 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-07-24
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,7 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_color_gradient,
+    scale_color_gradientn,
     theme,
     theme_minimal,
 )
@@ -36,35 +37,53 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Data - 2D rotation vector field: u = -y, v = x (circular flow pattern)
-grid_size = 15
-x_range = np.linspace(-3, 3, grid_size)
-y_range = np.linspace(-3, 3, grid_size)
-X, Y = np.meshgrid(x_range, y_range)
-X = X.flatten()
-Y = Y.flatten()
+# Imprint sequential ramp for marks (single-polarity magnitude), as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Vector components (rotation field: u = -y, v = x)
-U = -Y
-V = X
 
-magnitude = np.sqrt(U**2 + V**2)
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
-# Grid spacing is 6/(grid_size-1) ~= 0.43; scale_factor keeps the longest
-# scaled arrow (at the outer ring, magnitude ~4.24) shorter than that
-# spacing so shafts/heads stay visually separated.
-scale_factor = 0.08
-U_scaled = U * scale_factor
-V_scaled = V * scale_factor
 
-df = pd.DataFrame({"x": X, "y": Y, "xend": X + U_scaled, "yend": Y + V_scaled, "magnitude": magnitude, "u": U, "v": V})
+# Columns: set these to your table's column names
+X = "X Position (m)"  # role: x
+Y = "Y Position (m)"  # role: y
+U = "u (m/s)"  # role: u
+V = "v (m/s)"  # role: v
+MAGNITUDE = "Magnitude (m/s)"  # role: extra
+X_END = "x end"  # role: extra
+Y_END = "y end"  # role: extra
 
-# Theme-adaptive chrome
+# Data: replace this block with your own table, for example df = pd.read_csv("field.csv")
+# 2D rotation vector field on a 15 x 15 grid: u = -y, v = x (circular flow)
+grid = np.linspace(-3, 3, 15)
+gx, gy = np.meshgrid(grid, grid)
+df = pd.DataFrame({X: gx.ravel(), Y: gy.ravel(), U: -gy.ravel(), V: gx.ravel()})
+
+# Plot
+df[MAGNITUDE] = np.hypot(df[U], df[V])
+
+# One length scale for the whole field: the longest arrow takes 80 % of the grid spacing
+spacing = np.diff(np.sort(df[X].unique())).min()
+scale_factor = 0.8 * spacing / df[MAGNITUDE].max()
+df[X_END] = df[X] + df[U] * scale_factor
+df[Y_END] = df[Y] + df[V] * scale_factor
+
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.15),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
@@ -75,14 +94,18 @@ anyplot_theme = theme(
     legend_title=element_text(color=INK, size=12),
 )
 
-# Plot — magnitude is single-polarity (>= 0), so the Imprint sequential gradient applies
-segment_tooltips = layer_tooltips().line("Position|(@x, @y)").line("u, v|(@u, @v)").line("Magnitude|@magnitude")
+segment_tooltips = (
+    layer_tooltips()
+    .line(f"Position|(@{{{X}}}, @{{{Y}}})")
+    .line(f"u, v|(@{{{U}}}, @{{{V}}})")
+    .line(f"{MAGNITUDE}|@{{{MAGNITUDE}}}")
+)
 
 plot = (
-    ggplot(df, aes(x="x", y="y", xend="xend", yend="yend", color="magnitude"))
+    ggplot(df, aes(x=X, y=Y, xend=X_END, yend=Y_END, color=MAGNITUDE))
     + geom_segment(arrow=arrow(angle=20, length=8, type="closed"), size=1.2, tooltips=segment_tooltips)
-    + scale_color_gradient(low="#009E73", high="#4467A3", name="Magnitude")
-    + labs(x="X Position (m)", y="Y Position (m)", title="quiver-basic · python · letsplot · anyplot.ai")
+    + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])
+    + labs(title="quiver-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme_minimal()
     + anyplot_theme
