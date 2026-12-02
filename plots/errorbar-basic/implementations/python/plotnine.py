@@ -1,7 +1,7 @@
 """ anyplot.ai
 errorbar-basic: Basic Error Bar Plot
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-06-30
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -13,18 +13,19 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
-    geom_crossbar,
+    geom_errorbar,
+    geom_point,
     ggplot,
     labs,
     position_dodge,
     scale_color_manual,
-    scale_fill_manual,
     scale_x_discrete,
     theme,
     theme_minimal,
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -32,77 +33,50 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — three analytical methods measuring nitrate concentration across six sampling sites
-data = pd.DataFrame(
+# Columns: set these to your table's column names
+SITE = "Sampling Site"  # role: x
+METHOD = "Method"  # role: extra
+CONCENTRATION = "Nitrate Concentration (mg/L)"  # role: y
+ERROR = "Standard error (mg/L)"  # role: error
+
+# Data: replace this block with your own table, for example df = pd.read_csv("nitrate.csv")
+df = pd.DataFrame(
     {
-        "site": ["Site A", "Site B", "Site C", "Site D", "Site E", "Site F"] * 3,
-        "method": ["Standard"] * 6 + ["Enhanced"] * 6 + ["Automated"] * 6,
-        "concentration": [
-            # Standard: baseline sensitivity, tight precision
-            36.2,
-            39.8,
-            42.1,
-            37.5,
-            43.6,
-            40.4,
-            # Enhanced: ~35% higher detection
-            48.5,
-            52.3,
-            55.7,
-            49.2,
-            56.1,
-            51.8,
-            # Automated: highest values, greatest variability
-            61.4,
-            65.8,
-            69.2,
-            58.6,
-            67.3,
-            63.5,
-        ],
-        "se": [
-            1.8,
-            2.1,
-            1.6,
-            2.3,
-            1.9,
-            2.0,  # Standard: SE ±1.6–2.3
-            3.2,
-            2.8,
-            3.5,
-            3.0,
-            2.6,
-            3.4,  # Enhanced: SE ±2.6–3.5
-            5.1,
-            6.3,
-            4.8,
-            7.2,
-            5.5,
-            6.0,  # Automated: SE ±4.8–7.2
-        ],
+        SITE: ["Mill Creek", "Oak Ford", "Heron Bend", "Stone Weir", "Alder Pool", "Reed Lock"] * 3,
+        METHOD: ["Standard"] * 6 + ["Enhanced"] * 6 + ["Automated"] * 6,
+        CONCENTRATION: [36.2, 39.8, 42.1, 37.5, 43.6, 40.4]
+        + [48.5, 52.3, 55.7, 49.2, 56.1, 51.8]
+        + [61.4, 65.8, 69.2, 58.6, 67.3, 63.5],
+        ERROR: [1.8, 2.1, 1.6, 2.3, 1.9, 2.0] + [3.2, 2.8, 3.5, 3.0, 2.6, 3.4] + [5.1, 6.3, 4.8, 7.2, 5.5, 6.0],
     }
 )
 
-data["ymin"] = data["concentration"] - data["se"]
-data["ymax"] = data["concentration"] + data["se"]
+# Plot: reads only df and the constants above
+df["ymin"] = df[CONCENTRATION] - df[ERROR]
+df["ymax"] = df[CONCENTRATION] + df[ERROR]
 
-# Sort sites by Standard-method concentration so all three methods trend upward left→right
-site_order = data[data["method"] == "Standard"].set_index("site")["concentration"].sort_values().index.tolist()
+methods = df[METHOD].unique().tolist()
+reference = df[df[METHOD] == methods[0]]
+site_order = reference.sort_values(CONCENTRATION)[SITE].tolist()
+spread_ratio = df[df[METHOD] == methods[-1]][ERROR].mean() / reference[ERROR].mean()
 
 dodge = position_dodge(width=0.6)
 
 title = "errorbar-basic · python · plotnine · anyplot.ai"
-subtitle = "Automated sampling shows 3–4× wider uncertainty than Standard across all sites"
+subtitle = (
+    f"{methods[-1]} sampling shows about {spread_ratio:.0f}× wider uncertainty than {methods[0]} across all sites"
+)
 
 plot = (
-    ggplot(data, aes(x="site", y="concentration", color="method", fill="method", group="method"))
-    + geom_crossbar(aes(ymin="ymin", ymax="ymax"), width=0.18, fatten=3, size=0.9, alpha=0.2, position=dodge)
-    + scale_color_manual(values=IMPRINT, name="Method")
-    + scale_fill_manual(values=IMPRINT, name="Method")
+    ggplot(df, aes(x=SITE, y=CONCENTRATION, color=METHOD, group=METHOD))
+    + geom_errorbar(aes(ymin="ymin", ymax="ymax"), width=0.18, size=1.1, position=dodge)
+    + geom_point(size=3, position=dodge)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=methods)
     + scale_x_discrete(limits=site_order)
-    + labs(x="Sampling Site", y="Nitrate Concentration (mg/L)", title=title, subtitle=subtitle)
+    + labs(title=title, subtitle=subtitle)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -121,7 +95,7 @@ plot = (
         plot_title=element_text(size=12, color=INK, weight="bold"),
         plot_subtitle=element_text(size=9, color=INK_MUTED),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
-        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=8, color=INK),
         legend_position="right",
