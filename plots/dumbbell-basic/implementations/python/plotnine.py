@@ -1,6 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
-Library: plotnine 0.15.7 | Python 3.13.14
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
