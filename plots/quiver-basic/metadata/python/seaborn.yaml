@@ -12,49 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 79
 review:
   strengths:
-  - Peak current speed reduced to ~2.1 m/s (from ~4.2 m/s), now a plausible mesoscale-ocean-eddy
-    magnitude that matches the colorbar range.
-  - Dead `np.random.seed(42)` line removed; the deterministic u=-0.05y, v=0.05x field
-    no longer carries misleading randomness setup.
-  - 'Clever, coherent workaround for seaborn''s lack of a native quiver primitive:
-    shafts via `sns.lineplot` (continuous hue = magnitude, `units=segment`, `estimator=None`)
-    with matching triangular-arrowhead `Polygon` patches colored from the same normalization.'
-  - Correct continuous-data palette (`imprint_seq`, single-polarity) with data colors
-    identical between light and dark renders — only chrome flips.
-  - Right canvas choice (square 2400x2400) for this aspect-equal symmetric vector
-    field; canvas gate passed.
-  - Realistic, neutral domain (idealized ocean eddy) with properly labeled/unit'd
-    axes and colorbar; arrow length remains genuinely magnitude-proportional.
+  - Shafts drawn by sns.lineplot with units=, estimator=None and a continuous hue_norm,
+    one hue-mapped line per arrow
+  - One shared length scale (longest arrow 0.85 of the grid spacing) keeps lengths
+    proportional to speed without collisions
+  - Neutral, plausible ocean-eddy scenario with units on both axes and the colorbar
   weaknesses:
-  - 'The attempt-1 fix for arrowhead legibility (min_head_length = 0.35 * head_ratio
-    * max_seg_length) is numerically too small to read as a triangle: at 400 dpi with
-    linewidth=1.6, the clamped head width is roughly the same size as the shaft''s
-    own round line-cap, so low-magnitude arrows near the vortex center still render
-    as plain rounded capsules with zero visible direction, and even mid-radius arrows
-    (~15 km out) show only a faint fishtail notch instead of a clean triangle. Fix:
-    increase the min_head_length coefficient substantially (e.g. 3-4x current value,
-    or express it as a fixed multiple of linewidth such as 6-8x linewidth-in-data-units)
-    so the head is unambiguously wider than the shaft''s cap at every magnitude, or
-    switch to `FancyArrowPatch`/`mutation_scale` which decouples head size from shaft
-    length entirely.'
-  - Direction is still not conveyed for the innermost 1-2 rings of the vortex despite
-    those vectors having a well-defined (non-zero) direction in the data — this is
-    a rendering shortfall, not a data limitation.
+  - 'VQ-03 (both): arrowheads are about as wide as the shaft''s round cap, so most
+    arrows show only a faint notch and the inner rings none → a head clearly wider
+    than the shaft on every arrow. Likely cause: min_head_length = 0.35 * head_ratio
+    * max_seg_length is too small.'
+  - 'VQ-07 (both): the magnitude ramp is a two-stop #009E73 to #4467A3 gradient, identical
+    in both themes, not imprint_seq with the theme''s marks stops → SEQ_MARKS stops
+    per theme. Likely cause: LinearSegmentedColormap.from_list with two fixed colors.'
+  - 'SC-02 (both): C1 missed: for the inner half of the eddy the heads do not make
+    the direction readable, so the rotation sense is ambiguous there → a readable
+    head on every arrow. Likely cause: the head-length floor tied to a small fraction
+    of the longest arrow.'
+  - 'Suggestion: a key arrow giving the length scale (allowed by the spec) would let
+    a reader read speeds off arrow length.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "quiver-basic · python · seaborn · anyplot.ai" in dark ink, centered, not clipped. Axis labels "Distance East (km)" / "Distance North (km)" and tick labels (-30 to 30) in dark/soft-dark ink, all legible. Subtle gray gridlines at low alpha. Colorbar labeled "Current Speed (m/s)" with readable tick labels (0.00-2.00+).
-      Data: 20x20 grid (400 candidate arrows, low-magnitude ones near center thinned) forming a clear rotational eddy pattern, colored from Imprint green (#009E73, low magnitude) to Imprint blue (#4467A3, high magnitude ~2.1 m/s) via the labeled colorbar. Perimeter and mid-radius arrows show length proportional to magnitude; however, zoomed inspection confirms arrows near the vortex center (magnitude near zero) render as plain rounded-cap line segments with no visible triangular arrowhead, and even one grid-ring further out the arrowhead is only a faint notch rather than a clean triangle.
-      Legibility verdict: PASS (all text/chrome readable; the arrowhead-visibility issue is a data-encoding/element-visibility concern, not a text-legibility one).
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: mandated title, axis titles "Distance East (km)" / "Distance North (km)", ticks, subtle grid and colorbar "Current Speed (m/s)" all in readable dark/soft ink.
+      Data: 20x20 tail-anchored arrows forming a counter-clockwise eddy, colored from #009E73 to #4467A3 by speed. Heads are tiny notches barely wider than the 1.6-width shaft on most arrows; the inner rings are headless stubs and dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and axis/tick text now in light ink, fully legible against the dark background — no dark-on-dark failures observed. Grid subtle but visible. Colorbar tick labels light-colored and legible.
-      Data: Colors are visually identical to the light render (only chrome flipped, as required) — same green-to-blue magnitude mapping, same eddy pattern, same center arrowhead-visibility weakness reproduced here.
-      Legibility verdict: PASS (all text/chrome readable in both themes; the recurring weakness is loss of directional legibility for near-zero-magnitude arrows at the vortex center, not a theme/contrast problem).
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels, ticks and colorbar text in light ink, all readable; no dark-on-dark.
+      Data: identical colors to the light render (same two-stop green-to-blue gradient), so the high-speed #4467A3 arrows have modest contrast on the dark page; same faint-head issue.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 27
@@ -62,77 +53,73 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, ticks, and colorbar label all readable in both
-          themes
+        comment: All text readable in both themes at explicit sizes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or colorbar
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 4
         max: 6
         passed: true
-        comment: Low-magnitude arrows near the vortex center still lack a visible
-          triangular arrowhead despite the attempt-1 min_head_length clamp; the clamp
-          is too small relative to linewidth to read as a triangle
+        comment: Arrowheads are barely wider than the shaft on most arrows and absent
+          on the inner rings (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential cmap, adequate contrast, not red-green
+        comment: Green-to-blue ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas gate passed; good proportions, nothing cut
-          off
+        comment: Square canvas, field fills the axes, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km, m/s)
+        comment: Descriptive labels with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: imprint_seq continuous cmap for magnitude, correct theme-adaptive
-          backgrounds in both renders
+        comment: 'Two-stop #009E73 to #4467A3 ramp, not the theme''s SEQ_MARKS stops;
+          identical in dark (defect line)'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom-built quiver via lineplot + matched arrowhead patches shows
-          real design intent
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (top/right), subtle grid, generous whitespace
+        comment: Axis limits padded about one grid spacing beyond the field so edge
+          arrows have room
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dual length+color magnitude encoding, though center-arrowhead ambiguity
-          undercuts the story slightly
+        passed: false
+        comment: No hierarchy beyond the Notes' magnitude coloring
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,50 +127,48 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct quiver/vector-field visualization
+        comment: Quiver plot
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: x, y, u, v all present; 20x20 grid matches spec's suggested size
+        comment: 'C1 missed: heads do not make the direction readable for much of
+          the field (defect line); C2-C4, C6 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly mapped; full grid extent shown
+        comment: Arrows at their grid points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; colorbar serves as the legend
-          for magnitude
+        comment: Mandated title; named colorbar
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Direction still not visually conveyed near the vortex center despite
-          well-defined non-zero vectors there
+        comment: Rotation, magnitude gradient and calm center shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Idealized ocean eddy is realistic and neutral
+        comment: Idealized ocean eddy, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak ~2.1 m/s is now a plausible mesoscale-eddy speed (fixed from
-          ~4.2 m/s in attempt 1)
+        comment: Peak ~2.1 m/s, plausible
     code_quality:
       score: 10
       max: 10
@@ -193,34 +178,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic function of x, y; no randomness
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; unused np.random.seed(42) from attempt 1 removed
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for a custom quiver
-          workaround
+        comment: Appropriate complexity for seaborn's missing quiver primitive
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with correct facecolor and no bbox_inches='tight'
+        comment: plot-{THEME}.png, no bbox_inches
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -228,17 +212,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Good use of sns.lineplot's continuous hue_norm + units/estimator=None
-          pattern
+        comment: sns.lineplot with units=, estimator=None and a continuous hue_norm
+          draws one hue-mapped shaft per arrow
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Matching seaborn hue-mapped shafts with matplotlib arrowhead patches
-          is a distinctive workaround for seaborn's lack of a native quiver, though
-          the arrowhead execution is still imperfect
+        passed: false
+        comment: Nothing beyond the lineplot idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16593
+    code: criterion_below
+    note: '#16593 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Unused IMPRINT_PALETTE constant (defect line).
+      Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
