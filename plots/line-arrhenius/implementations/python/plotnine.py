@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-24
@@ -40,66 +40,65 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"
 BLUE = "#4467A3"
 
-# Data — first-order decomposition, 300–600 K with realistic experimental scatter
+# Columns: set these to your table's column names
+TEMP = "Temperature (K)"  # role: temperature_K
+RATE = "Rate constant k (1/s)"  # role: rate_constant_k
+INV_T = "1/T (K⁻¹)"  # role: extra
+LN_K = "ln(k)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rates.csv")
+# First-order decomposition, 300–600 K with realistic experimental scatter
 temperature_K = np.array([300, 350, 400, 450, 500, 550, 600])
 noise = np.array([0.22, -0.18, 0.25, -0.14, 0.19, -0.21, 0.15])
-rate_constant_k = np.exp(-4878.0 / temperature_K + 9.5 + noise)
+df = pd.DataFrame({TEMP: temperature_K, RATE: np.exp(-4878.0 / temperature_K + 9.5 + noise)})
 
-inv_T = 1.0 / temperature_K
-ln_k = np.log(rate_constant_k)
+# Plot: reads only df and the constants above
+R_GAS = 8.314
+df[INV_T] = 1.0 / df[TEMP]
+df[LN_K] = np.log(df[RATE])
 
 # Regression statistics
-coeffs = np.polyfit(inv_T, ln_k, 1)
-slope, intercept = coeffs
-ln_k_pred = np.polyval(coeffs, inv_T)
-ss_res = np.sum((ln_k - ln_k_pred) ** 2)
-ss_tot = np.sum((ln_k - ln_k.mean()) ** 2)
+slope, intercept = np.polyfit(df[INV_T], df[LN_K], 1)
+ss_res = np.sum((df[LN_K] - (slope * df[INV_T] + intercept)) ** 2)
+ss_tot = np.sum((df[LN_K] - df[LN_K].mean()) ** 2)
 r_squared = 1 - ss_res / ss_tot
-
-R_gas = 8.314
-Ea_kJ = -slope * R_gas / 1000
-
-df = pd.DataFrame({"inv_T": inv_T, "ln_k": ln_k})
+Ea_kJ = -slope * R_GAS / 1000
 
 # Regression line with 95% confidence band
-inv_T_fine = np.linspace(inv_T.min(), inv_T.max(), 200)
-ln_k_fit = np.polyval(coeffs, inv_T_fine)
-
-n = len(inv_T)
+n = len(df)
+inv_T_fine = np.linspace(df[INV_T].min(), df[INV_T].max(), 200)
+ln_k_fit = slope * inv_T_fine + intercept
 se_residual = np.sqrt(ss_res / (n - 2))
-inv_T_mean = inv_T.mean()
-inv_T_ss = np.sum((inv_T - inv_T_mean) ** 2)
-se_fit = se_residual * np.sqrt(1.0 / n + (inv_T_fine - inv_T_mean) ** 2 / inv_T_ss)
+inv_T_ss = np.sum((df[INV_T] - df[INV_T].mean()) ** 2)
+se_fit = se_residual * np.sqrt(1.0 / n + (inv_T_fine - df[INV_T].mean()) ** 2 / inv_T_ss)
 t_val = t_dist.ppf(0.975, n - 2)
-ci_lower = ln_k_fit - t_val * se_fit
-ci_upper = ln_k_fit + t_val * se_fit
+FIT, LOWER, UPPER = "ln(k) fit", "lower 95%", "upper 95%"
+df_fit = pd.DataFrame(
+    {INV_T: inv_T_fine, FIT: ln_k_fit, LOWER: ln_k_fit - t_val * se_fit, UPPER: ln_k_fit + t_val * se_fit}
+)
 
-df_fit = pd.DataFrame({"inv_T": inv_T_fine, "ln_k_fit": ln_k_fit, "ci_lower": ci_lower, "ci_upper": ci_upper})
-
-# X-axis ticks with dual annotation (1/T + temperature in K)
-tick_temps = [300, 400, 500, 600]
-tick_positions = [1.0 / t for t in tick_temps]
-tick_labels = [f"{1.0 / t:.2e}\n({t} K)" for t in tick_temps]
+# X-axis ticks with dual annotation (1/T + temperature in K), every other measured temperature
+tick_temps = df[TEMP].iloc[::2]
+tick_positions = (1.0 / tick_temps).tolist()
+tick_labels = [f"{1.0 / t:.2e}\n({t:.0f} K)" for t in tick_temps]
 
 # Annotation placement — upper-left quadrant
-anno_x = inv_T.min() + 0.35 * (inv_T.max() - inv_T.min())
-anno_y_top = ln_k.max() - 0.2
+anno_x = df[INV_T].min() + 0.35 * (df[INV_T].max() - df[INV_T].min())
+anno_y_top = df[LN_K].max() - 0.2
 
 anno_r2 = f"R² = {r_squared:.4f}"
 anno_ea = f"Eₐ = {Ea_kJ:.1f} kJ/mol"
 anno_slope = f"slope = −Eₐ/R = {slope:.0f} K"
 
 title = "line-arrhenius · python · plotnine · anyplot.ai"
+BAND_ALPHA = 0.12 if THEME == "light" else 0.2
 
-# Plot
 plot = (
-    ggplot(df, aes(x="inv_T", y="ln_k"))
-    + geom_ribbon(
-        aes(x="inv_T", ymin="ci_lower", ymax="ci_upper"), data=df_fit, fill=BRAND, alpha=0.12, inherit_aes=False
-    )
-    + geom_line(aes(x="inv_T", y="ln_k_fit"), data=df_fit, color=BLUE, size=1.5, inherit_aes=False)
+    ggplot(df, aes(x=INV_T, y=LN_K))
+    + geom_ribbon(aes(x=INV_T, ymin=LOWER, ymax=UPPER), data=df_fit, fill=BRAND, alpha=BAND_ALPHA, inherit_aes=False)
+    + geom_line(aes(x=INV_T, y=FIT), data=df_fit, color=BLUE, size=1.5, inherit_aes=False)
     + geom_point(color=BRAND, size=4.5, stroke=0.8, shape="o")
-    + scale_x_continuous(breaks=tick_positions, labels=tick_labels, expand=(0.05, 0))
+    + scale_x_continuous(breaks=tick_positions, labels=tick_labels, minor_breaks=[], expand=(0.05, 0))
     + scale_y_continuous(expand=(0.08, 0))
     + annotate(
         "label",
@@ -126,7 +125,7 @@ plot = (
         fontstyle="italic",
         ha="center",
     )
-    + labs(x="1/T (K⁻¹)", y="ln(k)", title=title)
+    + labs(x=INV_T, y=LN_K, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
