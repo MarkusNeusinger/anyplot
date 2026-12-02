@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -53,6 +53,7 @@ node_width = 18
 node_padding = 6
 fill_ratio = 0.84  # leaves headroom so the last node never brushes the view edge
 margin = 8
+label_pad = 105  # room outside each node column for its label
 curve_points = 40
 
 sources = df[SOURCE].unique().tolist()
@@ -87,7 +88,7 @@ for name in sources + targets:
             "y": pos["y"],
             "y2": pos["y"] + pos["height"],
             "color": source_colors[name] if is_source else INK,
-            "label_x": node_width + 8 if is_source else layout_w - node_width - 8,
+            "label_x": -8 if is_source else layout_w + 8,
             "label_y": pos["y"] + pos["height"] / 2,
             "total": source_totals[name] if is_source else target_totals[name],
             "side": "source" if is_source else "target",
@@ -121,7 +122,7 @@ for _, row in df.iterrows():
         )
 flows_df = pd.DataFrame(band_rows)
 
-x_scale = alt.Scale(domain=[0, layout_w])
+x_scale = alt.Scale(domain=[-label_pad, layout_w + label_pad])
 y_scale = alt.Scale(domain=[0, layout_h])
 
 # Flow polygons colored by source; a square legend swatch reads as a filled band
@@ -158,7 +159,7 @@ nodes_chart = (
     )
 )
 
-# Source labels sit right of the left nodes, target labels left of the right nodes
+# Labels sit outside the node columns: sources left of the left nodes, targets right of the right nodes
 label_layers = [
     alt.Chart(nodes_df[nodes_df["side"] == side])
     .mark_text(fontSize=12, fontWeight="bold", align=align, baseline="middle")
@@ -168,7 +169,7 @@ label_layers = [
         text="name:N",
         color=alt.value(INK),
     )
-    for side, align in (("source", "left"), ("target", "right"))
+    for side, align in (("source", "right"), ("target", "left"))
 ]
 
 chart = (
