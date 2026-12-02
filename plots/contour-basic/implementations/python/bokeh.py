@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -104,11 +104,11 @@ contour = p.contour(
 
 colorbar = contour.construct_color_bar(
     title=ELEVATION,
-    title_text_font_size="26pt",
+    title_text_font_size="42pt",
     title_text_color=INK,
     title_text_font_style="normal",
     title_standoff=20,
-    major_label_text_font_size="22pt",
+    major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
     background_fill_color=PAGE_BG,
     border_line_color=None,
@@ -140,7 +140,7 @@ for _i in LABELED_LEVELS:
                 x=float(x[_ix]),
                 y=float(y[_iy]),
                 text=f"{int(round(levels[_i]))}",
-                text_font_size="22pt",
+                text_font_size="34pt",
                 text_color=INK,
                 text_align="center",
                 text_baseline="middle",
