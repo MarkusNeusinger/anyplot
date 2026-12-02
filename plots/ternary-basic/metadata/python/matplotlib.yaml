@@ -12,141 +12,119 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - 'Theme-adaptive chrome is fully correct: Imprint brand green (#009E73) markers
-    are pixel-identical between renders, and background/text/grid flip correctly to
-    #FAF8F1 (light) / #1A1A17 (dark) with no dark-on-dark or light-on-light failures'
-  - Correct 2400x2400 square canvas via explicit figsize=(6,6), dpi=400 — matches
-    the canonical square-format target for a symmetric plot type, fixing the sizing
-    issue from the prior attempt
-  - 'Hand-built ternary geometry (matplotlib has no native ternary support) is executed
-    cleanly: equilateral triangle outline, 20% dashed internal grid, and dual tick
-    labels on all three edges satisfy the spec''s ''grid lines at regular intervals''
-    and ''tick marks along each edge'' notes'
-  - Realistic, neutral soil-science dataset (sand/silt/clay) summing exactly to 100%
-    via Dirichlet([1,1,1]) sampling, giving good coverage of corners, edges, and center
-    of the simplex
-  - Marker edge color set to PAGE_BG creates a halo effect that keeps overlapping
-    points visually distinct in both themes; clean KISS-adjacent structure with explicit
-    np.random.seed(42) and correct plot-{THEME}.png output
+  - 'Correct ternary geometry: equilateral triangle, every point at its true position,
+    20 % grid for all three components parallel to the side opposite each vertex'
+  - Edge scale numbers run in the grid's steps and increase toward their component's
+    vertex on each edge (Sand up the left, Silt leftward along the base, Clay down
+    the right)
+  - Page-colored marker outlines with alpha 0.75 keep the clustered points separable
+    in both themes
+  - 'Theme tokens threaded through every element: title, vertex labels, scale numbers,
+    outline and grid flip correctly; brand green identical in both renders'
   weaknesses:
-  - 'The ''Loam'' soil-classification zone (Polygon patch + italic label) added specifically
-    to address the previous review''s DE-01/DE-03/LM-02 feedback does not appear in
-    either rendered PNG. Pixel inspection at the patch''s data-space centroid (display
-    px ~(1043, 1361) on the 2400x2400 canvas) shows only the plain page background
-    or an overlapping scatter marker, never the expected ochre #BD8233-tinted fill
-    (verified: zero pixels anywhere in either image match the expected alpha-blended
-    tan/dark-brown color). ax.add_patch(loam_patch) and the ''Loam'' ax.text() call
-    are present in the code with correct facecolor/zorder/clip settings, but the intended
-    visual is invisible in the shipped artifact. Root-cause and fix: try moving add_patch/label
-    calls after ax.set_xlim/ax.set_ylim are finalized, verify the Polygon isn''t being
-    clipped or overpainted by a later-drawn artist, and confirm the patch survives
-    the actual savefig() pipeline (not just an interactive render) — then re-verify
-    the tan fill and ''Loam'' text are visible in the saved PNG at both themes.'
-  - 'Because the Loam zone doesn''t render, Data Storytelling is still generic: the
-    60-point Dirichlet scatter has no visual hierarchy or focal point — the exact
-    weakness flagged in the previous review round remains effectively unresolved in
-    the shipped image'
-  - A small to_xy() helper function is defined, a minor deviation from strict KISS
-    (imports -> data -> plot -> save, no functions/classes) — acceptable given it's
-    a tiny coordinate-conversion utility, but worth inlining if simplicity is prioritized
-  - Scatter points overlap heavily in a few dense clusters (e.g., near mid-triangle
-    and along the lower Clay-heavy edge), making individual points hard to distinguish
-    at full resolution — consider a slightly smaller marker size or lower alpha in
-    the densest region
+  - 'VQ-05 (both): the triangle spans about 52 % of the 2400 px canvas width, with
+    an empty band of about 400 px below the Silt/Clay labels and about 200 px between
+    title and Sand label → let the triangle and its labels fill about 70 % of the
+    width (about +35 % scale). Likely cause: loose ax.set_xlim(-0.28, 1.28) / ax.set_ylim(-0.22,
+    1.15).'
+  - 'CQ-04 (code): the Loam Polygon patch and its italic label (lines 51-56, 113-128)
+    produce no visible element in either render, and the grid and tick blocks (lines
+    64-110) repeat the conversion formula inline although to_xy exists → delete the
+    Loam block (a shaded classification region is excluded by the basic variant) and
+    build the endpoints with to_xy. Likely cause: an abandoned storytelling layer
+    and a grid block written before the helper.'
+  - 'Suggestion: short tick marks on each edge, angled along the grid direction, would
+    make it clearer which grid line each scale number belongs to.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 exactly (sampled pixel (250,248,241)) — not pure white.
-      Chrome: Title "ternary-basic · python · matplotlib · anyplot.ai" centered in dark ink, comfortably sized (~55-60% of canvas width). Bold vertex labels "Sand (%)" (top), "Silt (%)" (bottom-left), "Clay (%)" (bottom-right) in dark ink, clearly readable. Triangle outline in soft gray-ink. Dashed 20%-interval grid lines inside the triangle, subtle. Numeric tick labels (0-100 by 20) along all three edges in soft gray, readable. No orange/ochre "Loam" classification patch or italic label is visible anywhere in the triangle, despite being present in the source code (Polygon + ax.text) — confirmed by pixel search: zero pixels in the entire image match the expected alpha-blended tan color (~239,227,207) that facecolor="#BD8233", alpha=0.18 should produce.
-      Data: 60 scatter points in brand green #009E73, semi-transparent with a cream (page-background-colored) edge halo, spread across the full simplex (corners, edges, center) per Dirichlet([1,1,1]) sampling. First/only series correctly uses Imprint position 1 (#009E73).
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "ternary-basic · python · matplotlib · anyplot.ai" in dark ink at the top; bold dark vertex labels Sand (%) above the apex, Silt (%) bottom-left, Clay (%) bottom-right; triangle outline in soft ink; dashed light-grey 20 % grid inside the triangle; soft-ink scale numbers 0-100 along all three edges. All readable.
+      Data: 60 brand-green #009E73 points (alpha 0.75, page-colored outline) spread over the whole simplex, some overlapping in clusters. The triangle occupies about half of the canvas width with wide empty bands above and below.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 exactly (sampled pixel (26,26,23)) — not pure black.
-      Chrome: Same title and vertex labels, now rendered in light/off-white ink, fully readable. Triangle outline and tick labels rendered in a lighter gray tone appropriate for the dark surface. Dashed grid lines remain subtle and visible. The "Loam" patch/label is likewise absent here — same pixel-search method (expected blended color ~55,45,28) found zero matches anywhere in the image.
-      Data: Same 60 points in identical Imprint brand green (#009E73) at the same coordinates as the light render — confirms only chrome flips, not data color.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures observed (title, vertex labels, and tick labels all use light ink tokens).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and vertex labels in light ink, outline and scale numbers in light soft ink, dashed grid subtle but visible; no dark-on-dark text.
+      Data: same 60 points in the identical #009E73 at identical positions; outlines now in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (tick=10pt, vertex labels=16pt, title=12pt);
-          well-proportioned, readable in both themes
+        comment: Explicit sizes (title 12, vertex labels 16 bold, ticks 10); all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text or data; scatter overlap is a density
-          issue, not a text-overlap issue
+        comment: No text collides with text or data; point overlap is permitted by
+          the spec and handled with alpha and a page-colored outline
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: s=130, alpha=0.75 fits the 30-100 point density guideline; a few
-          dense clusters make individual points slightly hard to distinguish
+        comment: 60 points at s=130, alpha 0.75 are prominent; grid lighter than points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green with cream edge halo gives strong contrast
-          on both surfaces, CVD-safe
+        comment: Single brand-green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Triangle plus labels use a good share of the 2400x2400 canvas with
-          no cut-off; margins slightly generous on top/bottom
+        comment: Triangle spans only about half the canvas width with wide empty bands
+          above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels are descriptive with units (%)
+        comment: Vertex labels name components with units (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 identical across themes; background hexes exactly
-          #FAF8F1/#1A1A17; chrome fully theme-correct in both renders'
+        comment: '#009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful hand-built triangle/grid/tick system, clearly above library
-          defaults, though the intended loam-zone highlight fails to render
+        comment: 'Deliberate three-level type hierarchy: bold 16 pt ink vertex labels
+          over 10 pt soft-ink scale numbers and a medium-weight title'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines replaced by custom triangle outline, subtle dashed grid,
-          generous whitespace
+        comment: Page-colored marker outlines keep overlapping points separable; scale
+          numbers offset clear of the edges
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Loam classification zone intended to create a focal point is invisible
-          in the shipped image, so the scatter reads as an undifferentiated data dump
-          — same gap flagged in the prior review
+        comment: Data displayed, no hierarchy chosen beyond the Notes (appropriate
+          for the basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -156,112 +134,112 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary/simplex plot with full triangle structure
+        comment: Ternary plot, single series, no extra encoding or layer in the render
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid at 20% intervals, labeled vertices, distinct markers, and edge
-          tick labels all present
+        comment: 20% grid for all three components, labeled vertices, distinct markers,
+          edge tick labels in grid steps
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Components sum to 100%, correctly mapped to Cartesian simplex coordinates
-          for all three axes
+        comment: Points at true ternary positions; scales increase toward their vertex
+          on each edge
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted for
-          single-series data
+        comment: Mandated title; legend N/A for a single series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dirichlet([1,1,1]) sampling gives good coverage of corners, edges,
-          and center; would score higher with the intended classification-zone context
-          visible
+        comment: Compositions near vertices, along edges and in the interior
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soil composition (sand/silt/clay) is a real, neutral scientific application
-          directly named in the spec
+        comment: Soil sand/silt/clay texture, named in the spec, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Components sum exactly to 100% by construction; realistic soil-texture
-          percentages
+        comment: 'Checked: Dirichlet*100 makes every row sum to 100 by construction;
+          ticks 0-100'
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear imports -> data -> plot -> save, but defines a small
-          to_xy() helper function
+        comment: Top to bottom; to_xy is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before Dirichlet sampling
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, matplotlib.pyplot, numpy, Polygon — all used
+        comment: All imports used (Polygon included)
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: true
-        comment: No fake UI, but the Polygon/text intended to highlight the loam zone
-          doesn't produce any visible effect in the saved PNG — dead code relative
-          to its stated purpose
+        comment: The Loam Polygon and its label (lines 51-56, 113-128) have no visible
+          effect in either render, and the grid and tick blocks repeat the to_xy formula
+          inline three times (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no deprecated calls, bbox_inches left at
-          default
+        comment: Saves plot-{THEME}.png, bbox_inches default, current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Consistent Axes-level API (ax.scatter/ax.plot/ax.text/ax.add_patch),
-          the recommended pattern given matplotlib's lack of native ternary support
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses matplotlib.patches.Polygon for the (currently non-rendering)
-          classification zone — a distinctive technique in principle, but its value
-          is unrealized since it doesn't appear in the output
+        comment: Axes-level API (ax.scatter, ax.plot, ax.text) throughout; nothing
+          beyond the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the Polygon patch
+          is an excluded classification region and earns no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 16774
+    code: no_visible_improvement
+    note: '#16774 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
