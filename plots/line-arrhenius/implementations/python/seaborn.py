@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -116,17 +116,19 @@ if abs(residuals[worst]) > OUTLIER_Z * residuals.std(ddof=1):
     )
 
 # Annotation box with extracted kinetic parameters
-annotation_text = f"$R^2$ = {r_squared:.4f}\nSlope = {slope:.0f} K\n$E_a$ = {Ea_extracted / 1000:.1f} kJ/mol"
-ax.text(
-    0.03,
-    0.38,
+annotation_text = f"$R^2$ = {r_squared:.4f}\nSlope = $-E_a/R$ = {slope:.0f} K\n$E_a$ = {Ea_extracted / 1000:.1f} kJ/mol"
+inv_T_mid = inv_T.mean()
+ax.annotate(
     annotation_text,
-    transform=ax.transAxes,
+    xy=(inv_T_mid, intercept + slope * inv_T_mid),
+    xytext=(0.52, 0.88),
+    textcoords="axes fraction",
     fontsize=8,
     verticalalignment="top",
     horizontalalignment="left",
     color=INK,
     bbox={"boxstyle": "round,pad=0.6", "facecolor": ELEVATED_BG, "edgecolor": BRAND, "alpha": 0.95, "linewidth": 1.5},
+    arrowprops={"arrowstyle": "-", "color": BRAND, "lw": 1.5},
 )
 
 # Secondary x-axis — temperature in Kelvin for chemical context
