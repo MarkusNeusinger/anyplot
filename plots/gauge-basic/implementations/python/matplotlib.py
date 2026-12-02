@@ -72,7 +72,7 @@ for i in range(len(zone_boundaries) - 1):
         theta1=ANGLE_RANGE - end_norm * ANGLE_RANGE,
         theta2=ANGLE_RANGE - start_norm * ANGLE_RANGE,
         width=0.3,
-        facecolor=ZONE_COLORS[i],
+        facecolor=ZONE_COLORS[i % len(ZONE_COLORS)],
         edgecolor=PAGE_BG,
         linewidth=2,
     )
@@ -85,12 +85,12 @@ for i in range(len(zone_boundaries) - 1):
     ax.text(
         0.85 * np.cos(mid_rad),
         0.85 * np.sin(mid_rad),
-        ZONE_LABELS[i],
+        ZONE_LABELS[i % len(ZONE_LABELS)],
         ha="center",
         va="center",
         fontsize=8,
         fontweight="bold",
-        color=ZONE_LABEL_COLORS[i],
+        color=ZONE_LABEL_COLORS[i % len(ZONE_LABEL_COLORS)],
         rotation=mid_angle - 90,
     )
 
@@ -148,7 +148,16 @@ ax.add_patch(plt.Circle((0, 0), 0.09, facecolor=INK, edgecolor="none", zorder=10
 ax.add_patch(plt.Circle((0, 0), 0.035, facecolor=PAGE_BG, edgecolor="none", zorder=11))
 
 # Value label (in the color of the zone the value falls in) and context
-ax.text(0, -0.36, f"{value:g}", ha="center", va="center", fontsize=56, fontweight="bold", color=ZONE_COLORS[zone_index])
+ax.text(
+    0,
+    -0.36,
+    f"{value:g}",
+    ha="center",
+    va="center",
+    fontsize=56,
+    fontweight="bold",
+    color=ZONE_COLORS[zone_index % len(ZONE_COLORS)],
+)
 ax.text(0, -0.6, VALUE, ha="center", va="center", fontsize=18, color=INK_MUTED)
 
 # Title
@@ -157,9 +166,9 @@ ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=20)
 
 # Frame — square axes to match square canvas
 ax.set_aspect("equal")
-ax.set_xlim(-1.5, 1.5)
-ax.set_ylim(-1.15, 1.85)
+ax.set_xlim(-1.4, 1.4)
+ax.set_ylim(-0.8, 1.3)
 ax.axis("off")
 
-fig.subplots_adjust(left=0.03, right=0.97, top=0.88, bottom=0.05)
+fig.subplots_adjust(left=0.03, right=0.97, top=0.92, bottom=0.03)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
