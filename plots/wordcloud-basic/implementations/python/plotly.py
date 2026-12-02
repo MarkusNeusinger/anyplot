@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-08-04
@@ -6,6 +6,7 @@ Quality: 89/100 | Updated: 2026-08-04
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -16,43 +17,23 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette (colorblind-safe, canonical order) — one color per tool category
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#2ABCCD"]
+# Imprint palette, all eight positions in canonical order: one color per tool category
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - data-science tool ecosystem, grouped into categories (encoded via color)
-# word: (frequency, category index, x, y) — positions solved by a bounding-box
-# nearest-to-center packing pass so no two words overlap on the 800x450 canvas
-word_data = {
-    "NumPy": (95, 0, 0.500, 0.498),
-    "Pandas": (92, 0, 0.500, 0.677),
-    "SQL": (92, 0, 0.500, 0.320),
-    "Git": (88, 3, 0.393, 0.326),
-    "TensorFlow": (88, 1, 0.500, 0.843),
-    "PyTorch": (85, 1, 0.500, 0.154),
-    "Scikit-learn": (82, 1, 0.728, 0.333),
-    "Matplotlib": (80, 2, 0.267, 0.498),
-    "AWS": (80, 4, 0.638, 0.498),
-    "Jupyter": (78, 2, 0.298, 0.646),
-    "SciPy": (78, 0, 0.674, 0.646),
-    "Plotly": (75, 2, 0.688, 0.191),
-    "XGBoost": (75, 1, 0.298, 0.179),
-    "Google Cloud": (75, 4, 0.185, 0.357),
-    "Apache Spark": (72, 3, 0.736, 0.056),
-    "Keras": (70, 1, 0.739, 0.498),
-    "Docker": (70, 3, 0.275, 0.781),
-    "Tableau": (68, 2, 0.730, 0.775),
-    "Azure": (68, 4, 0.300, 0.050),
-    "Power BI": (65, 2, 0.736, 0.892),
-    "Kubernetes": (62, 3, 0.253, 0.898),
-    "OpenCV": (60, 4, 0.500, 0.025),
-    "Airflow": (58, 3, 0.528, 0.972),
-    "Hugging Face": (55, 1, 0.832, 0.609),
-    "Dask": (52, 0, 0.435, 0.965),
-    "MLflow": (50, 3, 0.618, 0.965),
-    "NLTK": (48, 4, 0.402, 0.038),
-    "Statsmodels": (45, 0, 0.326, 0.990),
-}
-categories = [
+# Constants
+CATEGORY_COLORS = [
+    c for c in IMPRINT_PALETTE if c != "#AE3030"
+]  # red is kept for negative meaning, so categories skip it
+MIN_SIZE, MAX_SIZE = 16, 40  # font sizes in pt on the 800x450 logical canvas (scale=4 -> 3200x1800 px)
+
+# Columns: set these to your table's column names
+WORD = "Word"  # role: word
+FREQUENCY = "Frequency"  # role: frequency
+CATEGORY = "Category"  # role: extra
+X = "X"  # role: extra
+Y = "Y"  # role: extra
+
+CATEGORIES = [
     "Data Wrangling",
     "ML & Deep Learning",
     "Visualization & BI",
@@ -60,39 +41,164 @@ categories = [
     "Cloud & AI Toolkits",
 ]
 
-# Scale font sizes for the 800x450 logical canvas (scale=4 -> 3200x1800 source px)
-min_size, max_size = 16, 40
-freqs_all = [v[0] for v in word_data.values()]
-min_freq, max_freq = min(freqs_all), max(freqs_all)
+# Data: replace this block with your own table, for example df = pd.read_csv("words.csv")
+# Data-science tool ecosystem; positions were solved by a bounding-box nearest-to-center
+# packing pass so no two words overlap on the 800x450 canvas.
+df = pd.DataFrame(
+    {
+        WORD: [
+            "NumPy",
+            "Pandas",
+            "SQL",
+            "SciPy",
+            "Dask",
+            "Statsmodels",
+            "TensorFlow",
+            "PyTorch",
+            "Scikit-learn",
+            "XGBoost",
+            "Keras",
+            "Hugging Face",
+            "Matplotlib",
+            "Jupyter",
+            "Plotly",
+            "Tableau",
+            "Power BI",
+            "Git",
+            "Apache Spark",
+            "Docker",
+            "Kubernetes",
+            "Airflow",
+            "MLflow",
+            "AWS",
+            "Google Cloud",
+            "Azure",
+            "OpenCV",
+            "NLTK",
+        ],
+        FREQUENCY: [
+            95,
+            92,
+            92,
+            78,
+            52,
+            45,
+            88,
+            85,
+            82,
+            75,
+            70,
+            55,
+            80,
+            78,
+            75,
+            68,
+            65,
+            88,
+            72,
+            70,
+            62,
+            58,
+            50,
+            80,
+            75,
+            68,
+            60,
+            48,
+        ],
+        CATEGORY: [
+            CATEGORIES[c] for c in [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4]
+        ],
+        X: [
+            0.5,
+            0.5,
+            0.5,
+            0.674,
+            0.435,
+            0.326,
+            0.5,
+            0.5,
+            0.728,
+            0.298,
+            0.739,
+            0.832,
+            0.267,
+            0.298,
+            0.688,
+            0.73,
+            0.736,
+            0.393,
+            0.736,
+            0.275,
+            0.253,
+            0.528,
+            0.618,
+            0.638,
+            0.185,
+            0.3,
+            0.5,
+            0.402,
+        ],
+        Y: [
+            0.498,
+            0.677,
+            0.32,
+            0.646,
+            0.965,
+            0.99,
+            0.843,
+            0.154,
+            0.333,
+            0.179,
+            0.498,
+            0.609,
+            0.498,
+            0.646,
+            0.191,
+            0.775,
+            0.892,
+            0.326,
+            0.056,
+            0.781,
+            0.898,
+            0.972,
+            0.965,
+            0.498,
+            0.357,
+            0.05,
+            0.025,
+            0.038,
+        ],
+    }
+)
 
-# Create figure — one trace per category so the legend groups words by theme
+# Plot: reads only df and the constants above
+min_freq, max_freq = df[FREQUENCY].min(), df[FREQUENCY].max()
+bold_from = df[FREQUENCY].median()
+
+# One trace per category so the legend groups words by theme
 # and doubles as a click-to-toggle filter (Plotly's native legend interactivity)
 fig = go.Figure()
-
-for cat_idx, cat_name in enumerate(categories):
-    entries = [(word, freq, x, y) for word, (freq, c, x, y) in word_data.items() if c == cat_idx]
-    words = [e[0] for e in entries]
-    freqs = [e[1] for e in entries]
-    xs = [e[2] for e in entries]
-    ys = [e[3] for e in entries]
-    sizes = [min_size + (f - min_freq) / (max_freq - min_freq) * (max_size - min_size) for f in freqs]
+for i, (category, rows) in enumerate(df.groupby(CATEGORY, sort=False)):
+    freqs = rows[FREQUENCY]
+    sizes = MIN_SIZE + (freqs - min_freq) / (max_freq - min_freq) * (MAX_SIZE - MIN_SIZE)
     # Heavier weight for the most frequent tools adds a hierarchy cue beyond size alone
-    families = ["Arial Black" if f >= 75 else "Arial" for f in freqs]
+    families = ["Arial Black" if bold else "Arial" for bold in (freqs >= bold_from).fillna(False)]
 
     fig.add_trace(
         go.Scatter(
-            x=xs,
-            y=ys,
+            x=rows[X],
+            y=rows[Y],
             mode="text",
-            text=words,
-            textfont=dict(size=sizes, family=families, color=IMPRINT[cat_idx]),
+            text=rows[WORD],
+            textfont=dict(size=list(sizes), family=families, color=CATEGORY_COLORS[i % len(CATEGORY_COLORS)]),
             customdata=freqs,
-            hovertemplate="<b>%{text}</b><br>Frequency: %{customdata}<extra></extra>",
-            name=cat_name,
+            hovertemplate="<b>%{text}</b><br>" + FREQUENCY + ": %{customdata}<extra></extra>",
+            name=str(category),
         )
     )
 
-# Style — theme-adaptive chrome; axes hidden since position fills space, not a data scale
+# Style: theme-adaptive chrome; axes hidden since position fills space, not a data scale
 fig.update_layout(
     autosize=False,
     width=800,
