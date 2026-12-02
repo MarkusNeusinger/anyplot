@@ -1,7 +1,7 @@
 """ anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Created: 2026-12-02
+Quality: 86/100 | Created: 2026-12-02
 """
 
 import os
@@ -68,8 +68,8 @@ line = pd.DataFrame({LABEL: "Stock Price", YEAR: years, PRICE: price, DIRECTION:
 df = pd.concat([spans, line], ignore_index=True)
 
 # Plot: reads only df and the constants above
-spans = df[df[YEAR].isna()]
-series = df[df[YEAR].notna()]
+spans = df[df[YEAR].isna()].dropna(subset=[START, END])
+series = df[df[YEAR].notna()].dropna(subset=[PRICE])
 x_lo, x_hi = series[YEAR].min() - 0.5, series[YEAR].max() + 0.6
 y_lo, y_hi = series[PRICE].min() - 20, series[PRICE].max() + 15
 
@@ -81,7 +81,10 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=(*[SPAN_COLORS.get(d, IMPRINT_PALETTE[i + 1]) for i, d in enumerate(spans[DIRECTION])], PRICE_COLOR),
+    colors=(
+        *[SPAN_COLORS.get(d, IMPRINT_PALETTE[(i + 1) % len(IMPRINT_PALETTE)]) for i, d in enumerate(spans[DIRECTION])],
+        PRICE_COLOR,
+    ),
     opacity=SPAN_OPACITY,
     opacity_hover=".5",
     title_font_size=66,
@@ -115,11 +118,13 @@ chart = pygal.XY(
     css=("file://style.css", "file://graph.css", "inline:.axis .line { stroke-opacity: .25; }"),
 )
 
+# pygal pads the plot area by about 2% of the range on each side, and spans must reach its frame
+x_pad, y_pad = 0.021 * (x_hi - x_lo), 0.021 * (y_hi - y_lo)
 for _, span in spans.iterrows():
     if span[DIRECTION] == VERTICAL:
-        x0, x1, y0, y1 = span[START], span[END], y_lo, y_hi
+        x0, x1, y0, y1 = span[START], span[END], y_lo - y_pad, y_hi + y_pad
     else:
-        x0, x1, y0, y1 = x_lo, x_hi, span[START], span[END]
+        x0, x1, y0, y1 = x_lo - x_pad, x_hi + x_pad, span[START], span[END]
     chart.add(span[LABEL], [(x0, y0), (x0, y1), (x1, y1), (x1, y0), (x0, y0)])
 
 # Main line: dict format gives each point a formatted tooltip label in the HTML export
