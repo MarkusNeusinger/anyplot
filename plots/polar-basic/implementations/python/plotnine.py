@@ -70,7 +70,7 @@ grid_max = math.ceil(df[RADIUS].max() * 1.15 / 10) * 10
 grid_radii = [grid_max / 4, grid_max / 2, 3 * grid_max / 4, grid_max]
 spoke_radius = grid_max * 1.05
 hour_label_radius = grid_max * 1.22
-axis_limit = grid_max * 1.45
+axis_limit = grid_max * 1.32
 
 # Circular gridlines
 ring_angles = np.linspace(0, 2 * math.pi, 101)
@@ -115,7 +115,7 @@ plot = (
     + geom_segment(aes(x=X0, y=Y0, xend=X1, yend=Y1), data=spoke_df, color=INK_SOFT, size=0.4, alpha=0.4)
     + geom_path(aes(x=X, y=Y), data=points_closed, color=BRAND, size=1.5, alpha=0.9)
     + geom_point(aes(x=X, y=Y), data=points, color=PAGE_BG, fill=BRAND, size=4, stroke=1.5)
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=11, color=INK_SOFT)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=9, color=INK_SOFT)
     + geom_text(aes(x=X, y=Y, label=LABEL), data=radius_label_df, size=8, color=INK_MUTED, ha="left")
     + geom_text(aes(x=X, y=Y, label=LABEL), data=axis_title_df, size=8, color=INK_MUTED, ha="left", fontweight="bold")
     + coord_fixed(ratio=1)
