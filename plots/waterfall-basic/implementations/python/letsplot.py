@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
+    scale_color_identity,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -93,8 +94,13 @@ bars = pd.DataFrame(
     }
 )
 bars["label_y"] = (bars["ymin"] + bars["ymax"]) / 2
-bars["label"] = np.where(is_total, [f"${v:,.0f}" for v in values], [f"{v:+,.0f}" for v in values])
-bars["tooltip_change"] = np.where(is_total, "Starting/ending total", bars["label"])
+bars["running"] = np.where(is_end, values, running)
+bars["delta_label"] = np.where(is_total, "", [f"{v:+,.0f}" for v in values])
+bars["total_label"] = [f"${v:,.0f}" for v in bars["running"]]
+# Delta sits inside a change bar: dark text on the green fill, light text on the red and blue fills
+bars["delta_color"] = np.where(~is_total & (values >= 0), "#1A1A17", "#FAF8F1")
+bars["tooltip_change"] = np.where(is_total, "Starting/ending total", bars["delta_label"])
+label_gap = bars["ymax"].max() * 0.02
 
 # Connector lines: each bar's post-change running total, carried to the next bar
 connector_df = pd.DataFrame(
@@ -125,8 +131,24 @@ plot = (
         size=0.6,
         linetype="dashed",
     )
-    # Value labels on bars
-    + geom_text(data=bars, mapping=aes(x="x_pos", y="label_y", label="label"), color=INK, size=4, fontface="bold")
+    # Change inside each change bar, colored to contrast with its fill
+    + geom_text(
+        data=bars[~is_total],
+        mapping=aes(x="x_pos", y="label_y", label="delta_label", color="delta_color"),
+        size=4,
+        fontface="bold",
+    )
+    + scale_color_identity()
+    # Running total above every bar
+    + geom_text(
+        data=bars,
+        mapping=aes(x="x_pos", y="ymax", label="total_label"),
+        color=INK,
+        size=4,
+        fontface="bold",
+        nudge_y=label_gap,
+        vjust="bottom",
+    )
     # Colors: Imprint palette with a profit/loss semantic exception
     + scale_fill_manual(
         values={"positive": BRAND, "negative": NEGATIVE, "total": TOTAL},
@@ -136,7 +158,7 @@ plot = (
     # X axis with category labels
     + scale_x_continuous(breaks=x_positions, labels=list(df[STEP]))
     # Y axis
-    + scale_y_continuous(format="${,.0f}")
+    + scale_y_continuous(format="${,.0f}", limits=[0, bars["ymax"].max() * 1.1])
     # Labels
     + labs(title="waterfall-basic · python · letsplot · anyplot.ai", x="", y=AMOUNT)
     # Theme
