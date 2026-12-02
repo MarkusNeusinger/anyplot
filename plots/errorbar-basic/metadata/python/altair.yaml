@@ -2,123 +2,125 @@ library: altair
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:24Z'
-updated: '2026-06-30T20:39:46Z'
+updated: '2026-12-02T09:31:41Z'
 generated_by: claude-sonnet
-workflow_run: 28473279872
+workflow_run: 46850824530
 issue: 973
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-dark.html
-quality_score: 94
+quality_score: 83
 review:
   strengths:
-  - Conditional encoding (alt.condition with alt.datum) simultaneously controls color
-    and point size for Treatment D — idiomatic Altair creating immediate visual hierarchy
-  - Asymmetric error bars (separate error_lower/error_upper columns) correctly implement
-    the spec requirement for skewed distribution handling
-  - 'Full theme-adaptive chrome: background, axis labels, grid, and spines all switch
-    correctly between light and dark renders'
-  - PIL-based canvas padding with overflow guard (SystemExit on overshoot) ensures
-    exact 3200x1800 target is always hit safely
-  - Both HTML and PNG outputs saved correctly per the altair library spec
+  - Fills the 3200x1800 canvas via autosize fit; balanced margins and large, readable
+    text in both themes
+  - 'Clean basic variant: one color, opaque markers on top of capped error bars, asymmetric
+    errors shown for Treatment C and D'
+  - Value axis domain computed from the data bounds with 8 % padding so every error
+    bar is spanned in full
+  - Idiomatic layering from a shared base chart, with native formatted tooltips in
+    the HTML output
   weaknesses:
-  - Annotation 'Peak response' at fontSize=10 (italic) is the smallest text element
-    — at mobile scaling (~400px wide) it may be borderline readable; consider bumping
-    to fontSize=11-12
-  - No explicit configure_title(color=INK) call — title color set via alt.Title(color=INK)
-    which works but differs from the canonical library guide snippet; minor consistency
-    issue only
+  - 'DQ-02 (both): the measured quantity is labelled ''Response value (units)'' and
+    the groups ''Treatment A-E'', which read as an abstract placeholder → name a concrete
+    measure and unit (for example ''Systolic blood pressure reduction (mmHg)''). Likely
+    cause: the RESPONSE column name and the groups list.'
+  - 'Suggestion: the caps render at Vega-Lite''s default tick opacity 0.7 and look
+    lighter than the stems; opacity=1 on mark_tick would match them.'
+  - 'Suggestion: mark_errorbar(ticks=True) with y/y2 on the bounds could replace the
+    rule and two tick layers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "errorbar-basic · python · altair · anyplot.ai" in dark ink, left-aligned, clearly readable. Y-axis label "Response Value (units)" and X-axis label "Experimental Group" in dark INK, clearly readable. Tick labels (15, 20, 25, 30, 35, 40, 45, 50, 55 on Y; six group names on X) all readable in INK_SOFT. Subtle horizontal grid lines. Axis domain transparent (no visible spine frame). "Peak response" italic annotation in ochre above Treatment D is readable.
-      Data: Primary series in brand green #009E73; Treatment D (peak) in Imprint ochre #BD8233 with larger marker. Asymmetric error bars visible — Treatment C has wider downward extent. All caps (mark_tick) clearly visible.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: left-anchored bold title 'errorbar-basic · python · altair · anyplot.ai' in near-black; axis titles 'Experimental group' and 'Response value (units)' bold dark; tick labels 25-50 and six group names in dark grey; subtle horizontal grid; all readable.
+      Data: six #009E73 opaque circles with green stems and wide caps (caps slightly lighter, default tick opacity); Treatment C has a long lower arm, Treatment D a long lower arm too; axis spans ~22-52.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels all rendered in light-colored text (#F0EFE8 / #B8B7B0), clearly readable against the dark background. Grid lines are subtle. No dark-on-dark issues observed. "Peak response" annotation in ochre slightly low-contrast but identifiable.
-      Data: Colors identical to light render — brand green #009E73 and Imprint ochre #BD8233 unchanged between themes as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light #F0EFE8, tick labels light grey; grid subtle; no dark-on-dark text.
+      Data: identical #009E73 markers and stems; caps read slightly darker green against the dark page; same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All sizes explicitly set (title 16, axis 12, ticks 11, annotation
-          10). Minor deduction: annotation at fontSize=10 is small for mobile scaling.'
+        comment: Title 20, axis titles 16, tick labels 14 set explicitly; all text
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements.
+        comment: No text collisions; markers and caps never touch labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data with well-sized markers (size 280/480) and strokeWidth=3
-          error bars.
+        comment: Six sparse points at size 380 with 3 px stems and caps are prominent
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green and Imprint ochre are CVD-distinguishable. No red-green
-          reliance.
+        comment: Single brand-green series, no color-only signal; good contrast on
+          both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Balanced margins, good whitespace.
+        comment: autosize fit fills the 3200x1800 canvas; balanced margins, nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Response Value (units) includes units; Experimental Group is descriptive.
+        comment: '''Experimental group'' and ''Response value (units)'' are reader-facing
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Treatment D uses Imprint ochre #BD8233. Correct
-          backgrounds. Chrome flips between themes.'
+        comment: 'All marks #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: conditional color+size, asymmetric errors, annotation,
-          theme-adaptive tokens. Clearly above defaults.'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit font sizes, left-anchored
+          title; nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: domainOpacity=0 removes spines, gridOpacity=0.13 subtle grid, stroke=None
-          removes border. Clean layout.
+        passed: false
+        comment: 'Spines removed (domainOpacity=0), subtle grid, view stroke off:
+          the baseline, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point on Treatment D via color, size, annotation. Asymmetric
-          error on Treatment C conveys variance story.
+        passed: false
+        comment: Data displayed plainly; no hierarchy chosen beyond the Notes (correct
+          for a -basic spec).
     spec_compliance:
       score: 15
       max: 15
@@ -128,31 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct error bar chart with center points, vertical rules, and capped
-          ends.
+        comment: Point-with-capped-whiskers error bar chart; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, consistent bar widths, asymmetric error bars, color
-          differentiation all present.
+        comment: Caps at both ends with one width and weight (C2); opaque marker on
+          top of each bar (C3); one color only (C4); value axis spans all bars (C1).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categorical groups on x-axis, quantitative values on y-axis, error_lower/upper
-          correctly mapped.
+        comment: Groups on x, mean on y, lower/upper bounds on y/y2; computed 8% padded
+          domain spans every bar; markers at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'errorbar-basic · python · altair · anyplot.ai'.
-          Peak response annotation substitutes legend effectively.
+        comment: Title exactly 'errorbar-basic · python · altair · anyplot.ai'; single
+          series needs no legend (N/A).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -160,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows symmetric and asymmetric errors, varying magnitudes, center
-          points, capped ends, color differentiation.
+        comment: Shows symmetric and asymmetric errors of differing length (Treatment
+          C, D) and caps.
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Clinical trial scenario (Control + Treatment A-E) is real-world,
-          neutral, and scientifically plausible.
+        passed: false
+        comment: Treatment-vs-control experiment is plausible and neutral, but the
+          measured quantity is abstract (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 25-48 with errors 2-6.5 units are plausible for experimental
-          response data.
+        comment: Means 25-48 with errors 2-6.5 are sensible; no Check values in the
+          Notes.
     code_quality:
       score: 10
       max: 10
@@ -185,59 +186,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> data -> plot -> save. No functions or classes.'
+        comment: Imports -> theme -> data -> plot -> save, top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Fully deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used (importlib loading avoids the file shadowing the
+          altair package).
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: alt.condition with alt.datum is clean and idiomatic. No fake interactivity.
+        comment: Appropriate complexity; layered rule + tick + circle; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (PIL-padded to exact target) and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
+          Altair 6 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of alt.layer(), shorthand encoding types, alt.condition(),
-          alt.datum predicate.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'alt.condition(alt.datum.category == ''Treatment D'') with simultaneous
-          conditional color+size is distinctively Vega-Lite/Altair. Slight deduction:
-          no selections or multi-view binding.'
+        passed: false
+        comment: Shared base chart with x encoding reused across four layers via alt.layer;
+          escaped field names with explicit types; configure_* on the layer.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Native Vega-Lite tooltips with formatted bounds in the HTML output;
+          no other library-distinctive feature.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T09:28:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
