@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:30:42Z'
-updated: '2026-12-02T09:22:27Z'
+updated: '2026-12-02T09:33:17Z'
 generated_by: claude-sonnet
-workflow_run: 46849016821
+workflow_run: 46850546985
 issue: 5364
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - Symmetric three-circle layout from an equilateral triangle of centers, equal radii,
     alpha-0.22 Imprint fills so all seven zones read through each other in both themes
   - 'Item positions computed from the membership table: each zone''s anchor is the
-    mean of its circle centers pushed away from the other circles, and items stack
-    on an even ROW_GAP rhythm'
-  - Category names in their circle's Imprint color, placed outside on each circle's
-    outer side (above the upper pair, below the lower circle)
+    mean of its circle centers pushed away from the other circles, items stacked on
+    an even ROW_GAP rhythm'
+  - Category names in their circle's Imprint color, outside each circle on its outer
+    side (above the upper pair, below the lower circle)
   - Theme tokens (PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED) carried through
     every layer; no dark-on-dark text
   - 'Idiomatic plotnine grammar: geom_polygon grouped by circle, identity scales for
-    palette hexes, coord_fixed for true circles, geom_label with label_size=0 for
-    borderless label boxes'
+    palette hexes, coord_fixed for true circles'
   weaknesses:
-  - 'SC-02 (both): the ''Avocado Toast'' box (zone AB) is wider than its lens at that
-    height, so ''Av'' sits in the A-only region and ''st'' in the B-only region; the
-    ''Greek Yogurt'' box (zone BC) runs about 25 px past circle C''s right outline
-    into B-only → every item box fully inside its zone. Likely cause: zone_anchor
-    places the AB anchor 0.85*0.45*RADIUS toward the narrow top of the lens and the
-    BC anchor near the lens rim; move pairwise anchors toward the lens''s widest part
-    (closer to the mean of the two centers) or reduce ROW_GAP stacking width there.'
+  - 'SC-02 (both): the ''Greek Yogurt'' box (zone BC) starts about 20 px left of circle
+    A''s outline, so its ''G'' sits in the triple-overlap zone ABC → the whole box
+    inside BC (about +25 px to the right, or one row lower where the lens is wider).
+    Likely cause: zone_anchor''s 0.65 pull for pairwise zones puts the BC anchor near
+    A''s outline, and the upper of the two stacked rows lands where the lens narrows.'
   - 'Suggestion: family=''serif'' falls back to a sans face in both renders; naming
     an installed serif (e.g. ''DejaVu Serif'') would deliver the magazine look the
     Notes describe.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: bold italic title 'Food Trend Taxonomy' in near-black; muted grey id line 'venn-labeled-items · python · plotnine · anyplot.ai'; category names 'Peak Instagram' (green #009E73) and 'Actually Nutritious' (lilac #C475FD) above the upper circles, 'Surprisingly Addictive' (blue #4467A3) below the bottom circle. All readable.
-      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes, stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). 'Avocado Toast' runs past the narrow top of the A∩B lens and 'Greek Yogurt' slightly past circle C's right outline.
+      Chrome: bold italic title 'Food Trend Taxonomy' in near-black; muted grey id line 'venn-labeled-items · python · plotnine · anyplot.ai'; category names 'Peak Instagram' (#009E73) and 'Actually Nutritious' (#C475FD) above the upper circles, 'Surprisingly Addictive' (#4467A3) below the bottom circle. All readable.
+      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). 'Avocado Toast' now fits inside the A∩B lens; the 'Greek Yogurt' box starts just left of circle A's outline, its 'G' in the triple zone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title near-white, id line light grey, outlines light grey; category names in the same Imprint hues as light. No dark-on-dark text.
-      Data: circle colors identical to light (darker blend only from the page beneath the alpha); #242420 label boxes with light text at the same positions as light; zones distinguishable.
+      Chrome: title near-white, id line light grey, circle outlines light grey; category names in the same Imprint hues as light. No dark-on-dark text.
+      Data: circle colors identical to light (darker blend only from the page under the alpha); #242420 label boxes with light text at the same positions; zones distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,22 +57,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 26, category names 18, subtitle 14, items 9
-          pt); every text readable in both themes, item labels on ELEVATED_BG boxes
+        comment: Explicit sizes (title 26, category names 18, id line 14, items 8);
+          every text readable in both themes, item labels on ELEVATED_BG boxes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the 17 item boxes stand clear of
+        comment: No text collides with other text; all 17 item boxes stand clear of
           each other in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle outlines in INK_SOFT and alpha-0.22 fills visible on both
-          pages; item boxes clear
+        comment: INK_SOFT circle outlines and alpha-0.22 fills visible on both pages;
+          item boxes clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +84,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square used well; diagram, category names and title fill
+        comment: 2400x2400 square used well; title, category names and diagram fill
           the canvas without clipping
       - id: VQ-06
         name: Axis Labels & Title
@@ -110,7 +107,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: bold italic display title over a muted id line,
           category names colored to match their circles, borderless elevated label
           boxes'
@@ -119,8 +116,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: labels stacked on one vertical rhythm per zone
-          and centered on computed zone anchors, giving an orderly, even spacing'
+        comment: 'Beyond baseline: labels stacked on one vertical rhythm per zone,
+          centered on computed zone anchors'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,8 +140,8 @@ review:
         max: 4
         passed: true
         comment: 'Semi-transparent fills, names outside circles, gridless page present;
-          C3 partly missed: ''Avocado Toast'' and ''Greek Yogurt'' boxes run past
-          their zone boundaries (defect line)'
+          C3 partly missed: the ''Greek Yogurt'' box runs past circle A''s outline
+          into the triple zone (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -217,9 +214,9 @@ review:
         max: 1
         passed: true
         comment: plot.save('plot-{THEME}.png', dpi=400, 6x6 in); current plotnine
-          0.15 API
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -232,23 +229,22 @@ review:
           theme element_blank for a void canvas'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: geom_label with label_size=0 and label_padding for borderless label
-          boxes
+        comment: geom_label with label_size=0 is the only touch beyond the mandated
+          baseline; nothing distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T09:18:58Z'
+  rendered_at: '2026-12-02T09:27:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
-  - groupby-aggregation
+  - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
