@@ -94,10 +94,10 @@ p <- ggplot() +
   # Node labels rotated below baseline
   geom_text(
     data = node_df, aes(x = x, y = -0.15, label = name),
-    color = INK_SOFT, size = 3.0, angle = 40, hjust = 1, vjust = 1
+    color = INK_SOFT, size = 3.5, angle = 40, hjust = 1, vjust = 1
   ) +
   scale_color_manual(values = rel_colors, name = "Relationship") +
-  scale_x_continuous(expand = expansion(mult = c(0.04, 0.12))) +
+  scale_x_continuous(expand = expansion(mult = c(0.08, 0.08))) +
   coord_cartesian(ylim = c(-0.8, 2.8), clip = "off") +
   labs(title = plot_title) +
   theme_void() +
@@ -114,7 +114,7 @@ p <- ggplot() +
     legend.background = element_rect(fill = ELEVATED_BG, color = NA),
     legend.key        = element_rect(fill = NA, color = NA),
     legend.margin     = margin(2, 8, 4, 8),
-    plot.margin       = margin(20, 20, 10, 20)
+    plot.margin       = margin(20, 20, 20, 20)
   )
 
 ggsave(
