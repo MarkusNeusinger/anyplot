@@ -2,54 +2,46 @@ library: matplotlib
 language: python
 specification_id: sudoku-basic
 created: '2025-12-23T12:22:32Z'
-updated: '2026-06-25T07:49:18Z'
+updated: '2026-12-02T08:38:04Z'
 generated_by: claude-sonnet
-workflow_run: 28154111379
+workflow_run: 46842318581
 issue: 1311
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Perfect spec compliance — thick 3×3 box boundaries, thin cell lines, centered
-    bold numbers, and blank empty cells all correctly implemented
-  - Elegant alternating chessboard box shading enhances 3×3 region navigation — a
-    deliberate design choice beyond the spec minimum
-  - Crisp line corners via solid_capstyle='butt' show attention to matplotlib-specific
-    rendering detail
-  - Both light (#FAF8F1) and dark (#1A1A17) renders are correctly themed with INK/INK_SOFT
-    tokens applied throughout
-  - Clean, minimal code — KISS structure with no functions/classes, deterministic
-    data, only necessary imports
-  - Square canvas (2400×2400 px) is correctly chosen for the symmetric 9×9 grid; canvas
-    gate passed
+  - 'Clear line-weight hierarchy: 3.5 thick box borders in INK against 1.0 thin cell
+    lines in INK_SOFT, distinct in both themes'
+  - Givens are centered bold 28 pt digits that read clearly on both surfaces; empty
+    cells are truly blank
+  - Faint alternating box tint (alpha 0.06 of INK) helps navigate the 3x3 regions
+    while staying within the monochrome scope
+  - Theme tokens are threaded through every element; the square 2400x2400 canvas is
+    filled well
+  - Linear, deterministic code with only the imports it needs
   weaknesses:
-  - 'DE-03: Visual hierarchy is functional (thick vs thin lines, bold numbers) but
-    the plot does not visually distinguish pre-filled clue numbers from conceptually
-    empty cells beyond them simply existing — a subtle shade or weight difference
-    on clue cells would elevate storytelling'
-  - 'DE-02: plt.tight_layout() is used instead of explicit fig.subplots_adjust() —
-    leaves marginal polish on the table compared to a hand-tuned layout'
-  - 'LM-02: solid_capstyle=''butt'' and zorder are useful but relatively modest distinctive
-    features; a LineCollection or PatchCollection approach would show deeper matplotlib
-    mastery for the grid-drawing pattern'
+  - 'Suggestion: draw the thick border segments so that they join at the outer corners
+    (for example with projecting caps or one closed rectangle) to remove the small
+    corner notches'
+  - 'Suggestion: ax.hlines/ax.vlines or a LineCollection could draw each grid weight
+    in a single call instead of per-line ax.plot loops'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "sudoku-basic · python · matplotlib · anyplot.ai" at top in dark ink, clearly readable (~75% canvas width at fontsize=12). No axis labels, ticks, or spines (all hidden — appropriate for a grid-based plot).
-      Data: 9×9 Sudoku grid with thick outer and 3×3 boundary lines (~3.5pt, dark INK color) and thin inner cell lines (~1pt, INK_SOFT). Alternating chessboard box shading — every other 3×3 region has a very subtle light-gray tint (alpha=0.06 of INK). Bold black numbers (fontsize=28, INK color) centered in filled cells; empty cells left blank as specified. Numbers clearly distinguish from background.
-      Legibility verdict: PASS — all text (title + numbers) is clearly readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole canvas, neither pure white nor dark.
+      Chrome: title 'sudoku-basic · python · matplotlib · anyplot.ai' centered at the top in dark ink at about 65% of the width; no axes, ticks or spines (permitted by the spec). All text is clearly readable.
+      Data: 9x9 grid with thick near-black (INK) borders on the 3x3 boxes and the frame, and thin dark-grey (INK_SOFT) cell lines; the two weights are clearly distinct. Faint alternating tint on boxes (0,1), (1,0), (1,2) and (2,1). 30 givens in bold dark digits, centered in their cells; empty cells are blank. Monochrome, with no categorical colors.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8) clearly visible at top. No axis elements.
-      Data: Same Sudoku grid; grid lines now appear as lighter strokes on the dark background. Alternating box shading produces a subtly lighter dark tint (INK=#F0EFE8 at alpha=0.06 on dark bg). Numbers rendered in light INK color (#F0EFE8) — clearly readable against the near-black background.
-      Data colors: Identical to light render — monochromatic design with no Imprint categorical colors needed; only chrome flips.
-      Legibility verdict: PASS — no dark-on-dark issues. Numbers and title are fully legible in the dark theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light cream, clearly readable; no dark-on-dark text anywhere.
+      Data: same grid with cream thick borders and light-grey thin lines, both distinct; the alternating box tint renders as a slightly lighter near-black. Givens are cream bold digits, fully legible. The design is monochrome, so only the ink tokens flip, as expected.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,81 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title fontsize computed via formula,
-          numbers at 28pt). Both renders fully readable. No overflow. Well-proportioned
-          at 2400x2400.
+        comment: Title at 12 pt and givens at 28 pt bold, set explicitly; all text
+          reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements — numbers well-centered in cells with no
-          collision.
+        comment: Digits sit centered in their cells, clear of thin and thick lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bold numbers (fontsize=28) are prominent and clearly visible. Grid
-          lines crisp with clear thick/thin differentiation.
+        comment: Thin 1.0 lines in INK_SOFT and thick 3.5 lines in INK are distinct
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochromatic design with high-contrast ink-on-background. CVD-safe
-          by design.
+        comment: Monochrome, high contrast ink on page; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas (2400x2400) is correct for symmetric 9x9 grid. Canvas
-          gate passed. Grid fills plot area well with balanced margins.
+        comment: Square 2400x2400 canvas; the grid fills it with balanced margins;
+          title at about 65% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title is exactly 'sudoku-basic · python · matplotlib · anyplot.ai'.
-          No axis labels needed for a Sudoku grid.
+        comment: N/A for axis labels (no data axes, permitted by the spec); title
+          present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Theme-correct backgrounds: #FAF8F1 (light), #1A1A17 (dark). Monochromatic
-          design — no categorical palette needed. Chrome tokens correctly applied
-          in both renders.'
+        comment: 'Monochrome as the spec asks; #FAF8F1 / #1A1A17 backgrounds; chrome
+          theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: alternating chessboard box shading (deliberate
-          design choice, not a library default), theme-adaptive monochromatic styling,
-          butt-cap line corners for craft. Strong design for this visualization type.'
+        comment: 'Beyond baseline: line-weight hierarchy reinforced by two ink tones
+          (INK for box borders, INK_SOFT for cell lines) and bold givens'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All four spines hidden, no ticks, no axis labels — full decoration
-          removal. Generous whitespace around grid. plt.tight_layout() instead of
-          hand-tuned subplots_adjust leaves some polish potential.
+        comment: Faint alternating box tint at alpha 0.06 and butt-capped lines; the
+          thick borders still show small notches at the outer corners
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Clear visual hierarchy via thick (3.5pt) vs thin (1pt) line ratio.
-          Alternating shading guides the viewer to 3x3 regions. Bold numbers create
-          focal emphasis. Slightly above default — no explicit storytelling annotation
-          but hierarchy is present.
+        comment: The chosen alternating box tint guides the eye to the 3x3 regions,
+          which the spec allows but does not require
     spec_compliance:
       score: 15
       max: 15
@@ -144,28 +128,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Sudoku grid visualization.
+        comment: Basic unsolved 9x9 Sudoku with no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick 3x3 box boundaries, thin cell lines, centered bold numbers,
-          blank empty cells (no zeros displayed), monochrome design — all present.
+        comment: Thick box borders, thin cell lines, centered givens, blank empty
+          cells, monochrome; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 9x9 grid correctly mapped. Coordinate transform (j+0.5, 8-i+0.5)
-          correctly places numbers in cells.
+        comment: Givens placed at (j+0.5, 8-i+0.5), each in the correct cell
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'sudoku-basic · python · matplotlib · anyplot.ai'.
-          No legend needed for a single-element grid.
+        comment: Title matches the required format; no legend is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,22 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Sudoku grid aspects: thick/thin line differentiation,
-          filled and empty cells, all 9x9 positions, 3x3 box structure.'
+        comment: Filled and empty cells in all nine boxes; both line weights shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Uses the classic Wikipedia Sudoku example puzzle — the most recognizable
-          Sudoku grid, neutral and universally understood.
+        comment: Well-known classic 30-given puzzle; neutral content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All values correctly 0-9, exactly 9x9 cells. A valid partially-filled
-          Sudoku puzzle with a known solution.
+        comment: Checked every row, column and box for repeated givens and found none;
+          values are 0-9 on a 9x9 grid
     code_quality:
       score: 10
       max: 10
@@ -200,54 +180,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Linear: imports -> theme tokens -> data
-          -> plot -> save.'
+        comment: 'Linear: imports, tokens, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded puzzle data, no randomness.
+        comment: Deterministic hard-coded grid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy — all used.
+        comment: os, pyplot, numpy are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable nested loops for grid drawing. No over-engineering,
-          no fake UI.
+        comment: Short readable loops; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight' in savefig. Current
-          matplotlib API.
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct ax-method usage (not plt methods). Proper ax.set_aspect('equal')
-          for square grid. zorder management for correct layering. Above default.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: solid_capstyle='butt' for crisp line corners is a matplotlib-specific
-          rendering feature. zorder layering with 4 distinct levels (fill, thin lines,
-          thick lines, text). Uses some library-specific features.
+        comment: 'Axes-method API with set_aspect(''equal'') and zorder layering:
+          the standard idioms, nothing beyond them'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: solid_capstyle is a minor detail; nothing distinctive beyond what
+          the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T08:35:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,7 +235,6 @@ impl_tags:
   patterns:
   - matrix-construction
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
