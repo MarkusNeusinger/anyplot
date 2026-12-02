@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -16,6 +16,7 @@ from plotnine import (
     element_text,
     geom_point,
     geom_segment,
+    geom_text,
     ggplot,
     guide_legend,
     guides,
@@ -47,71 +48,56 @@ SOURCE_DEPT = "Source department"  # role: extra
 TARGET_DEPT = "Target department"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("collaborations.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 
-# 40-person organization across 4 departments (10 each); node ids run 0..39
-departments = ["Engineering", "Design", "Marketing", "Sales"]
-edges: list[tuple[int, int, int]] = []
+# 40-person organization; departments differ in size and in how densely they collaborate
+people = {
+    "Engineering": ["Ada", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana", "Ivo", "Jun", "Kai", "Lena"],
+    "Design": ["Maya", "Noor", "Omar", "Pia", "Quin", "Rhea", "Sven", "Tara", "Uma"],
+    "Marketing": ["Vik", "Wren", "Xia", "Yara", "Zane", "Abe", "Bea", "Cal", "Dina", "Eric", "Flo"],
+    "Sales": ["Gia", "Hugo", "Ines", "Jax", "Kira", "Leo", "Mina", "Nils"],
+}
+extra_edges = {"Engineering": 9, "Design": 3, "Marketing": 6, "Sales": 2}  # beyond a spanning tree
+edge_rows: list[tuple[str, str, int, str, str]] = []
+seen: set[frozenset[str]] = set()
+degree_count = {name: 0 for names in people.values() for name in names}
 
-# Intra-department edges (dense clique-like pattern, repeated per department)
-for s in (0, 10, 20, 30):
-    edges.extend(
-        [
-            (s + 0, s + 1, 3),
-            (s + 0, s + 2, 2),
-            (s + 0, s + 3, 2),
-            (s + 1, s + 2, 3),
-            (s + 1, s + 4, 2),
-            (s + 2, s + 3, 2),
-            (s + 2, s + 5, 1),
-            (s + 3, s + 4, 3),
-            (s + 3, s + 6, 2),
-            (s + 4, s + 5, 2),
-            (s + 4, s + 7, 1),
-            (s + 5, s + 6, 3),
-            (s + 5, s + 8, 2),
-            (s + 6, s + 7, 2),
-            (s + 6, s + 9, 1),
-            (s + 7, s + 8, 3),
-            (s + 7, s + 9, 2),
-            (s + 8, s + 9, 2),
-            (s + 0, s + 9, 1),
-            (s + 1, s + 8, 1),
-        ]
-    )
 
-# Cross-department bridges (weaker connections)
-edges.extend(
-    [
-        (0, 10, 1),
-        (2, 12, 1),
-        (5, 15, 1),  # Engineering ↔ Design
-        (10, 20, 1),
-        (14, 24, 1),
-        (18, 28, 1),  # Design ↔ Marketing
-        (20, 30, 1),
-        (23, 33, 1),
-        (27, 37, 1),  # Marketing ↔ Sales
-        (9, 39, 1),
-        (4, 34, 1),  # Engineering ↔ Sales
-        (3, 23, 1),
-        (7, 27, 1),  # Engineering ↔ Marketing
-        (13, 33, 1),
-        (16, 36, 1),  # Design ↔ Sales
-    ]
-)
-df = pd.DataFrame(
-    {
-        SOURCE: [src for src, _, _ in edges],
-        TARGET: [tgt for _, tgt, _ in edges],
-        WEIGHT: [weight for _, _, weight in edges],
-        SOURCE_DEPT: [departments[src // 10] for src, _, _ in edges],
-        TARGET_DEPT: [departments[tgt // 10] for _, tgt, _ in edges],
-    }
-)
+def add_edge(src: str, tgt: str, weight: int, src_dept: str, tgt_dept: str) -> bool:
+    pair = frozenset((src, tgt))
+    if src == tgt or pair in seen:
+        return False
+    seen.add(pair)
+    degree_count[src] += 1
+    degree_count[tgt] += 1
+    edge_rows.append((src, tgt, weight, src_dept, tgt_dept))
+    return True
+
+
+for dept, names in people.items():
+    # Preferential attachment: each newcomer links to an existing member, favouring well-connected ones
+    for i in range(1, len(names)):
+        w = np.array([degree_count[m] + 1.0 for m in names[:i]])
+        target = names[rng.choice(i, p=w / w.sum())]
+        add_edge(names[i], target, int(rng.integers(2, 4)), dept, dept)
+    added = 0
+    while added < extra_edges[dept]:
+        src, tgt = rng.choice(names, size=2, replace=False)
+        added += add_edge(str(src), str(tgt), int(rng.integers(1, 4)), dept, dept)
+
+# Cross-department bridges: weak ties between random members
+dept_list = list(people)
+bridges = 0
+while bridges < 14:
+    d1, d2 = rng.choice(len(dept_list), size=2, replace=False)
+    src = str(rng.choice(people[dept_list[d1]]))
+    tgt = str(rng.choice(people[dept_list[d2]]))
+    bridges += add_edge(src, tgt, 1, dept_list[d1], dept_list[d2])
+
+df = pd.DataFrame(edge_rows, columns=[SOURCE, TARGET, WEIGHT, SOURCE_DEPT, TARGET_DEPT])
 
 # Plot: reads only df and the constants above
-node_ids = sorted(set(df[SOURCE]) | set(df[TARGET]))
+node_ids = list(dict.fromkeys(df[SOURCE].tolist() + df[TARGET].tolist()))
 index_of = {node: i for i, node in enumerate(node_ids)}
 node_dept = {
     **dict(zip(df[SOURCE], df[SOURCE_DEPT], strict=True)),
@@ -125,7 +111,7 @@ edge_weight = df[WEIGHT].to_numpy()
 
 # Fruchterman-Reingold layout with weak centering gravity to avoid empty core
 n = len(node_ids)
-positions = np.random.rand(n, 2) * 2 - 1
+positions = np.random.default_rng(42).random((n, 2)) * 2 - 1
 k = 0.28
 gravity = 0.06
 iterations = 250
@@ -181,8 +167,10 @@ node_df = pd.DataFrame(
         "y": positions[:, 1],
         "group": pd.Categorical(node_depts, categories=legend_order, ordered=True),
         "size": 3.0 + degrees * 0.4,
+        "name": node_ids,
     }
 )
+hubs = node_df.iloc[np.argsort(-degrees, kind="stable")[:6]]
 
 # Split edges into internal (solid) vs. cross-department bridges (dashed)
 is_internal = (df[SOURCE_DEPT] == df[TARGET_DEPT]).to_numpy()
@@ -225,6 +213,7 @@ plot = (
     )
     # Nodes on top, sized by degree
     + geom_point(data=node_df, mapping=aes(x="x", y="y", color="group", size="size"), alpha=0.95, stroke=0.5)
+    + geom_text(data=hubs, mapping=aes(x="x", y="y", label="name"), color=INK, size=7, nudge_y=0.045, fontweight="bold")
     + scale_color_manual(values=dept_colors, breaks=legend_order)
     + scale_size_identity()
     + guides(color=guide_legend(override_aes={"size": 3}))
@@ -248,6 +237,7 @@ plot = (
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position=(0.02, 0.98),
         legend_direction="vertical",
+        legend_margin=8,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.5),
         legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         axis_title=element_blank(),
