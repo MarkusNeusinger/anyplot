@@ -2,47 +2,41 @@ library: plotly
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:03:11Z'
-updated: '2026-06-30T20:47:59Z'
+updated: '2026-12-02T09:44:21Z'
 generated_by: claude-sonnet
-workflow_run: 28473053865
+workflow_run: 46852986395
 issue: 973
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Full visual quality (30/30): all font sizes explicitly set, both light and dark
-    themes pass readability with no light-on-light or dark-on-dark failures'
-  - 'Principled Imprint palette application: correctly skips slot 5 (#AE3030) for
-    neutral treatment-group categories, following the deferred-semantic-red rule'
-  - Effective data storytelling through control reference band, dashed baseline, and
-    Peak response annotation — creates clear clinical context without overcrowding
-  - 'Full spec compliance: asymmetric 95% CI error bars with visible caps, per-group
-    color coding, clinical domain data within the 3-20 group spec limit'
+  - Native plotly error_y with symmetric=False and array/arrayminus draws the asymmetric
+    95% intervals with uniform caps (width 12, thickness 3)
+  - 'Six groups in canonical Imprint order starting at #009E73, identical in both
+    themes; chrome flips cleanly between #FAF8F1 and #1A1A17'
+  - 'Hover template written for the values shown: group, response and the computed
+    interval bounds in the HTML output'
+  - Page-colored marker outline separates each marker from its whisker in both themes
   weaknesses:
-  - 'LM-02 limited scope: add_hrect and custom hover templates are solid plotly-specific
-    features but miss an opportunity to use layout buttons or updatemenus (group toggling
-    / filter) that are distinctively plotly-native'
-  - 'DE-01 ceiling: design is clearly above defaults (reference band, annotations,
-    white-border markers) but lacks typographic weight variation — title vs axis labels
-    use the same font_family at the same weight (400), missing hierarchy reinforcement
-    that would push toward FiveThirtyEight polish level'
+  - 'Suggestion: the gap between the title and the top of the plot area could be tightened
+    slightly (margin t).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct, not pure white
-      Chrome: title "Clinical Response by Group · errorbar-basic · python · plotly · anyplot.ai" centered at ~80% plot width — expected for the longer mandated title; axis labels "Experimental Group" (x) and "Response (mg/dL)" (y) clearly visible in dark ink; tick labels in INK_SOFT readable on light background
-      Data: 6 scatter markers with asymmetric error bars — Control (#009E73 brand green), Treatment A (#C475FD lavender), Treatment B (#4467A3 blue), Treatment C (#BD8233 ochre), Treatment D (#2ABCCD cyan), Treatment E (#954477 rose); control reference band as subtle gray-fill horizontal strip; dashed baseline at control mean; "Peak response" annotation callout pointing to Treatment D; "Control baseline" label at right edge
-      Legibility verdict: PASS — all text clearly readable, no crowding or overflow issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Clinical Response by Group · errorbar-basic · python · plotly · anyplot.ai" centered, about 63% of the width, dark ink; axis titles "Experimental Group" and "Response (mg/dL)" in dark ink; tick labels (Control, Treatment A-E; 40-75) in INK_SOFT, all readable; subtle horizontal grid only; left and bottom axis lines; no legend (group names are the x tick labels).
+      Data: six round markers (size 20, page-colored outline) with asymmetric error bars and caps of one width and weight, in canonical Imprint order: Control #009E73, Treatment A #C475FD, Treatment B #4467A3, Treatment C #BD8233, Treatment D #AE3030, Treatment E #2ABCCD. Y range about 35-79 spans every bar in full.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct, not pure black
-      Chrome: title, axis labels, tick labels all rendered in light ink (#F0EFE8 / #B8B7B0) — high contrast against dark background; no dark-on-dark failures observed; legend text and annotation text clearly readable
-      Data: data colors identical to light render — Control #009E73, Treatment A #C475FD, Treatment B #4467A3, Treatment C #BD8233, Treatment D #2ABCCD, Treatment E #954477; control reference band is subtly visible (rgba fill adapts to dark bg); brand green #009E73 clearly visible on dark surface
-      Legibility verdict: PASS — all text readable in dark theme, no chrome adaptation failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels in light INK_SOFT, grid subtle but visible, axis lines light; no dark-on-dark text.
+      Data: categorical colors identical to the light render; markers carry a dark page-colored outline; brand green #009E73 clearly visible; caps visible in every color, including the matte red of Treatment D.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -53,79 +47,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis=12, tick=10, annotations=10);
-          both themes pass readability; proportions well-balanced
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks 10); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; legend placed in top-right
-          without interfering with data
+        comment: No text collisions; markers and error bars of neighbouring groups
+          stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6 sparse data points with marker size=20 (80 source-px) — correct
-          for sparse density; error bar thickness=3 and cap width=12 clearly visible
+        comment: Six sparse markers at size 20 with page-colored outline; error bars
+          thickness 3, caps width 12, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; white marker borders add redundant encoding
-          beyond hue alone
+        comment: Distinct Imprint hues; each group is also named on the x axis, so
+          color is never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; plot fills ~65% of canvas area; balanced margins
-          (l=80, r=80, t=80, b=60); nothing clipped
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Response (mg/dL)'' with units; X-axis: ''Experimental
-          Group'' descriptive'
+        comment: '''Response (mg/dL)'' with units and ''Experimental Group'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Control=#009E73; 6-color Imprint subset skipping slot
-          5 (#AE3030) correctly — treatment groups are neutral categories, not error/loss
-          semantic; backgrounds #FAF8F1/#1A1A17 correct in both themes'
+        comment: 'First series #009E73, six groups in canonical Imprint order 1-6,
+          backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: control reference band (add_hrect), dashed baseline,
-          styled annotation callbox, white-border markers — clearly above configured
-          defaults; short of FiveThirtyEight level due to uniform font weight across
-          hierarchy'
+        passed: false
+        comment: Clean style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis grid only at subtle opacity; X-axis no grid; Plotly default
-          removes top/right frame; white marker borders; generous margins
+        passed: false
+        comment: Spine and grid rules met (y grid only, ticks off); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Control reference band contextualizes all groups vs baseline; Peak
-          response annotation highlights key finding; color differentiation guides
-          reader through groups
+        passed: false
+        comment: Data displayed plainly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +121,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct error bar chart using go.Scatter with error_y
+        comment: Correct error bar plot; only points and error bars, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps (width=12), asymmetric errors, consistent widths, different
-          colors per group — all spec requirements met
+        comment: Visible caps at both ends (C2), one width and weight, markers on
+          top of whiskers (C3), one color per group as the Notes allow (C4), axis
+          spans every bar (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: categorical groups; Y: response values in mg/dL; all 6 data points
-          visible'
+        comment: Categorical x, response on y; data-derived range covers every error
+          bar; markers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Clinical Response by Group · errorbar-basic · python ·
-          plotly · anyplot.ai'' — correct format; legend labels match group names'
+        comment: Mandated title format with descriptive prefix; no legend needed because
+          colors repeat the x tick labels
     data_quality:
       score: 15
       max: 15
@@ -166,22 +153,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all error bar aspects: visible caps, asymmetric errors, varying
-          means, varying error magnitudes, multiple groups'
+        comment: Asymmetric intervals of very different lengths and overlapping neighbours
+          show the plot type fully
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinical trial response data — real, neutral, comprehensible scenario;
-          Control + 5 Treatment groups
+        comment: 'Clinical trial response with a control arm and five treatment arms:
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in mg/dL (42-72 range) are realistic for clinical measurements;
-          6 groups within spec 3-20 range
+        comment: Responses 42-72 mg/dL with arms of 3.6-9.3 mg/dL plausible; checked
+          bounds on the axis (Control ~38.2-47.7, Treatment D ~67.7-76.0)
     code_quality:
       score: 10
       max: 10
@@ -191,64 +178,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear script: imports → theme tokens → data → traces → annotations
-          → layout → save'
+        comment: Imports -> theme tokens -> columns -> data -> plot -> save, all top
+          level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded clinical data values, no random generation
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib/os/sys necessary for plotly path workaround; go and np
-          are the only plotting/numerical deps; all used
+        comment: os, pandas and plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: zip with strict=False for multi-array iteration; clean loop for per-group
-          traces; no over-engineering
+        comment: Appropriate complexity; one trace per group so each error bar takes
+          its group color
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; uses write_image with
-          width/height/scale; current Plotly API
+        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html;
+          current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses go.Scatter with error_y (idiomatic for per-group error bars);
-          add_hrect, add_hline, add_annotation are high-level idiomatic layout methods
+        passed: false
+        comment: Native error_y with type='data', symmetric=False, array/arrayminus
+          for asymmetric intervals rather than drawn shapes
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses plotly-specific features: add_hrect for reference band, customdata
-          with hovertemplate for rich hover, HTML output with CDN plotlyjs — reaches
-          ''some library-specific features'' but not ''couldn''t be replicated elsewhere'''
+        passed: false
+        comment: Hover template written for the values shown, including the computed
+          interval bounds, in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T09:41:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - edge-highlighting
+  - grid-styling

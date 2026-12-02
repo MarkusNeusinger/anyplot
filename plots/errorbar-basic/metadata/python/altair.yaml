@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:24Z'
-updated: '2026-12-02T09:31:41Z'
+updated: '2026-12-02T09:38:09Z'
 generated_by: claude-sonnet
-workflow_run: 46850824530
+workflow_run: 46852082662
 issue: 973
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,37 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 82
 review:
   strengths:
-  - Fills the 3200x1800 canvas via autosize fit; balanced margins and large, readable
-    text in both themes
-  - 'Clean basic variant: one color, opaque markers on top of capped error bars, asymmetric
-    errors shown for Treatment C and D'
-  - Value axis domain computed from the data bounds with 8 % padding so every error
-    bar is spanned in full
+  - Fills the 3200x1800 canvas through autosize fit with balanced margins and large,
+    readable text in both themes
+  - 'A clean basic variant: one color, opaque markers drawn on top of capped error
+    bars, asymmetric errors shown for Manure and Mycorrhiza'
+  - The value-axis domain is computed from the data bounds with 8 % padding, so every
+    error bar fits in full
   - Idiomatic layering from a shared base chart, with native formatted tooltips in
     the HTML output
   weaknesses:
-  - 'DQ-02 (both): the measured quantity is labelled ''Response value (units)'' and
-    the groups ''Treatment A-E'', which read as an abstract placeholder → name a concrete
-    measure and unit (for example ''Systolic blood pressure reduction (mmHg)''). Likely
-    cause: the RESPONSE column name and the groups list.'
-  - 'Suggestion: the caps render at Vega-Lite''s default tick opacity 0.7 and look
-    lighter than the stems; opacity=1 on mark_tick would match them.'
+  - 'Suggestion: the caps render at Vega-Lite''s default tick opacity of 0.7, so they
+    look lighter than the stems (and darker on the dark page); opacity=1 on mark_tick
+    would match them.'
   - 'Suggestion: mark_errorbar(ticks=True) with y/y2 on the bounds could replace the
-    rule and two tick layers.'
+    rule and the two tick layers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: left-anchored bold title 'errorbar-basic · python · altair · anyplot.ai' in near-black; axis titles 'Experimental group' and 'Response value (units)' bold dark; tick labels 25-50 and six group names in dark grey; subtle horizontal grid; all readable.
-      Data: six #009E73 opaque circles with green stems and wide caps (caps slightly lighter, default tick opacity); Treatment C has a long lower arm, Treatment D a long lower arm too; axis spans ~22-52.
+      Chrome: left-anchored bold title 'errorbar-basic · python · altair · anyplot.ai' in near-black; axis titles 'Soil treatment' and 'Seedling height after 4 weeks (cm)' bold dark; tick labels 25-50 and the six treatment names (Control, Compost, Biochar, Manure, Mycorrhiza, Seaweed) dark grey; subtle horizontal grid; all readable.
+      Data: six opaque #009E73 circles on green stems with wide caps (caps slightly lighter at the default tick opacity); Manure and Mycorrhiza have longer lower arms (asymmetric); the axis spans ~22-52.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light #F0EFE8, tick labels light grey; grid subtle; no dark-on-dark text.
-      Data: identical #009E73 markers and stems; caps read slightly darker green against the dark page; same layout.
+      Chrome: title and axis titles in light #F0EFE8, tick labels light grey, subtle grid; no dark-on-dark text.
+      Data: identical #009E73 markers and stems; caps read slightly darker green on the dark page; same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,13 +58,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers and caps never touch labels.
+        comment: No text collisions; markers and caps clear of all labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six sparse points at size 380 with 3 px stems and caps are prominent
+        comment: Six sparse points at size 380 with 3 px stems and caps, prominent
           in both themes.
       - id: VQ-04
         name: Color Accessibility
@@ -88,8 +85,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Experimental group'' and ''Response value (units)'' are reader-facing
-          with units.'
+        comment: '''Soil treatment'' and ''Seedling height after 4 weeks (cm)'': reader-facing
+          with a real unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -130,7 +127,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Point-with-capped-whiskers error bar chart; no unasked layers.
+        comment: Points with capped whiskers; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
@@ -143,8 +140,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Groups on x, mean on y, lower/upper bounds on y/y2; computed 8% padded
-          domain spans every bar; markers at their values.
+        comment: Groups on x, mean on y, bounds on y/y2; 8% padded domain spans every
+          bar; markers at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -153,7 +150,7 @@ review:
         comment: Title exactly 'errorbar-basic · python · altair · anyplot.ai'; single
           series needs no legend (N/A).
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -161,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows symmetric and asymmetric errors of differing length (Treatment
-          C, D) and caps.
+        comment: Symmetric and asymmetric errors of differing length plus caps.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Treatment-vs-control experiment is plausible and neutral, but the
-          measured quantity is abstract (defect line).
+        passed: true
+        comment: Soil-amendment seedling trial, plausible and neutral, with a concrete
+          measure and unit.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means 25-48 with errors 2-6.5 are sensible; no Check values in the
-          Notes.
+        comment: Means 25-48 with errors 2-6.5 sensible for the domain; no Check values
+          in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -186,56 +182,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme -> data -> plot -> save, top to bottom; no functions
+        comment: Imports -> theme -> data -> plot -> save top to bottom; no functions
           or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (importlib loading avoids the file shadowing the
-          altair package).
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; layered rule + tick + circle; no fake UI.
+        comment: Appropriate complexity; rule + tick + circle layers; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
-          Altair 6 API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API.
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Shared base chart with x encoding reused across four layers via alt.layer;
-          escaped field names with explicit types; configure_* on the layer.
+        comment: Shared base chart reused across layers via alt.layer, explicit encoding
+          types; default idiomatic level.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Native Vega-Lite tooltips with formatted bounds in the HTML output;
-          no other library-distinctive feature.
+        comment: Native Vega-Lite formatted tooltips in the HTML output; nothing beyond.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T09:28:11Z'
+  rendered_at: '2026-12-02T09:35:22Z'
 impl_tags:
   dependencies:
   - pillow
@@ -246,4 +239,5 @@ impl_tags:
   patterns: []
   dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling
