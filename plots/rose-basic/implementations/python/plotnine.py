@@ -1,7 +1,7 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import math
@@ -21,6 +21,7 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
+    geom_label,
     geom_path,
     geom_polygon,
     geom_text,
@@ -72,8 +73,8 @@ n_arc_points = 30
 gap = 0.02
 wedge_rows = []
 for i, (month, value) in enumerate(zip(df[MONTH], df[RAINFALL], strict=True)):
-    start_angle = math.pi / 2 - i * sector + gap
-    end_angle = math.pi / 2 - (i + 1) * sector - gap
+    start_angle = math.pi / 2 - i * sector - gap
+    end_angle = math.pi / 2 - (i + 1) * sector + gap
     wedge_rows.append({X: 0, Y: 0, GROUP: month, RAINFALL: value, ORDER: 0})
     for j, angle in enumerate(np.linspace(start_angle, end_angle, n_arc_points)):
         wedge_rows.append(
@@ -113,7 +114,7 @@ label_df = pd.DataFrame(
 )
 
 # Value labels along the Dec/Jan spoke
-value_label_df = pd.DataFrame({LABEL: [str(r) for r in rings], X: ring_max * 0.06, Y: rings + ring_max * 0.04})
+value_label_df = pd.DataFrame({LABEL: [str(r) for r in rings], X: 0.0, Y: rings.astype(float)})
 
 limit = ring_max * 1.44
 plot = (
@@ -121,8 +122,10 @@ plot = (
     + geom_path(aes(x=X, y=Y, group=GROUP), data=grid_df, color=INK_SOFT, size=0.4, alpha=0.15, linetype="dashed")
     + geom_path(aes(x=X, y=Y, group=GROUP), data=spoke_df, color=INK_SOFT, size=0.3, alpha=0.12)
     + geom_polygon(aes(x=X, y=Y, alpha=RAINFALL, group=GROUP), data=wedge_df, fill=BRAND, color=PAGE_BG, size=0.3)
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=16, fontweight="bold", color=INK)
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=value_label_df, size=10, color=INK_MUTED)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=11, fontweight="bold", color=INK)
+    + geom_label(
+        aes(x=X, y=Y, label=LABEL), data=value_label_df, size=8, color=INK_SOFT, fill=PAGE_BG, label_size=0, alpha=0.9
+    )
     + scale_alpha_continuous(range=(0.35, 1.0), guide=None)
     + scale_x_continuous(limits=(-limit, limit))
     + scale_y_continuous(limits=(-limit, limit))
