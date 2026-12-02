@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -206,12 +206,42 @@ for node in nodes:
             # stand out as a clear focal point rather than a subtle size nudge.
             "size": 6 + degree * 1.8,
             "degree": degree,
-            # Top-row departments label above, bottom-row below, so a label
-            # never lands on the neighbouring department's node.
-            "label_y": y + 0.095 if node["group"] < 2 else y - 0.095,
         }
     )
 df_nodes = pd.DataFrame(node_data)
+
+
+# Label placement: above, below, left or right of each node, whichever side keeps
+# the label centre farthest from every edge (straight-line approximation).
+def seg_dist(p, a, b):
+    ab, ap = b - a, p - a
+    t = np.clip(np.dot(ap, ab) / max(np.dot(ab, ab), 1e-9), 0, 1)
+    return np.linalg.norm(p - (a + t * ab))
+
+
+label_x, label_y = [], []
+for node in nodes:
+    x, y = pos[node["id"]]
+    half_w = 0.011 * len(node["label"]) + 0.03
+    best, best_score = None, -1.0
+    for dx, dy in [(0, 0.095), (0, -0.095), (-half_w, 0), (half_w, 0)]:
+        p = np.array([x + dx, y + dy])
+        # sample along the label's width so a passing edge is detected anywhere on it
+        probes = [p + np.array([s * 0.011 * len(node["label"]) / 2, 0]) for s in (-1, 0, 1)]
+        score = min(seg_dist(q, np.array(pos[s]), np.array(pos[t])) for q in probes for s, t in edges)
+        # also keep clear of other nodes and of labels already placed
+        others = [np.array(pos[o["id"]]) for o in nodes if o["id"] != node["id"]]
+        others += [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
+        score = min(score, min(np.linalg.norm(q - o) * 0.6 for q in probes for o in others))
+        # keep labels inside the panel
+        if not (-0.03 < p[0] < 1.03 and -0.1 < p[1] < 1.08):
+            continue
+        if score > best_score:
+            best, best_score = (p[0], p[1]), score
+    label_x.append(best[0])
+    label_y.append(best[1])
+df_nodes["label_x"] = label_x
+df_nodes["label_y"] = label_y
 
 # Plot — no coord_fixed so the network fills the full 16:9 landscape canvas
 plot = (
@@ -231,7 +261,7 @@ plot = (
         stroke=1.5,
         alpha=0.95,
     )
-    + geom_text(aes(x="x", y="label_y", label="label"), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
+    + geom_text(aes(x="label_x", y="label_y", label="label"), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
     + scale_color_manual(values=IMPRINT, name="Department")
     + scale_size_identity()
     + scale_x_continuous(limits=(-0.05, 1.05))
