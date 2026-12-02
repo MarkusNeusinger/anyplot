@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -109,12 +109,20 @@ fig.add_trace(
     )
 )
 
-# Activation energy annotation
+# Activation energy annotation, anchored on the fit line at its middle and tying the slope to -Ea/R
+mid_x = float(inv_T.mean())
 fig.add_annotation(
-    x=inv_T.mean(),
-    y=ln_k.max() - 0.014 * (ln_k.max() - ln_k.min()),
-    text=f"<b>E<sub>a</sub> = {Ea_extracted / 1000:.1f} kJ/mol</b><br>R² = {r_squared:.4f}",
-    showarrow=False,
+    x=mid_x,
+    y=slope * mid_x + intercept,
+    ax=0,
+    ay=110,
+    arrowcolor=INK_SOFT,
+    arrowwidth=1.5,
+    arrowhead=2,
+    text=(
+        f"<b>slope = −E<sub>a</sub>/R = −{abs(slope):.1f}×10<sup>3</sup> K</b><br>"
+        f"<b>E<sub>a</sub> = {Ea_extracted / 1000:.1f} kJ/mol</b>"
+    ),
     font={"size": 14, "color": INK},
     bgcolor=ELEVATED_BG,
     bordercolor=INK_SOFT,
@@ -140,7 +148,7 @@ fig.update_layout(
         "linewidth": 1,
         "ticks": "outside",
         "tickcolor": INK_SOFT,
-        "autorange": "reversed",
+        "range": x_range_reversed,
     },
     xaxis2={
         "tickfont": {"size": 10, "color": INK_SOFT},
