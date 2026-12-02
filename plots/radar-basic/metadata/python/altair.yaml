@@ -2,145 +2,140 @@ library: altair
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:32Z'
-updated: '2026-07-24T16:28:20Z'
+updated: '2026-12-02T12:48:17Z'
 generated_by: claude-sonnet
-workflow_run: 30107666215
+workflow_run: 46883332976
 issue: 744
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Manual polar-coordinate radar layout via a trigonometric x/y transform is a genuinely
-    sophisticated technique that works around Vega-Lite's lack of a native radar/polar
-    mark.
-  - 'Whitespace is now balanced: measured top/bottom content margins are 182px vs
-    243px of a 2400px canvas, fixing attempt 1''s bottom-heavy imbalance (previously
-    flagged in VQ-05/DE-02).'
-  - 'Title is now fully spec-compliant: "radar-basic · python · altair · anyplot.ai",
-    with fontSize correctly reduced (32→29) to compensate for the added language segment.'
-  - 'Palette fully compliant: Alice = Imprint #009E73 (first series), Bob = canonical
-    position 2 #C475FD, pixel-identical across both themes — only chrome flips.'
-  - Real interactive click-to-select highlighting via selection_point + alt.condition
-    on opacity is a genuine Altair/Vega-Lite-native interactive feature, not a static
-    fake.
-  - Realistic, neutral employee-performance-review scenario with genuinely varied
-    per-axis values for both series (no flat/identical profiles).
+  - 'Polygons are built idiomatically: the wide table is melted to long form and mark_line(interpolate="linear-closed")
+    closes both the fills and the outlines, so the last point joins the first without
+    duplicated rows.'
+  - One fill encoding with the shared Imprint color scale draws both translucent fills
+    (fillOpacity=0.25), so a new series in the table gets its fill, outline and legend
+    entry with no extra layer.
+  - 'The fit autosize fills the 2400x2400 canvas: the radar is large, the hexagonal
+    grid is close to regular and the six bold category labels sit clear of the rings.'
+  - 'Native Vega-Lite interactivity in the HTML: selection_point click highlighting
+    tied to opacity through alt.condition, plus hover tooltips naming employee, skill
+    and score.'
+  - 'Theme tokens reach every element: ring labels in INK_MUTED, category labels in
+    INK, legend on the ELEVATED_BG card, all readable on #FAF8F1 and #1A1A17; Alice
+    is #009E73 and Bob #C475FD in both renders.'
   weaknesses:
-  - Two small helper functions (to_xy, to_xy_closed) are still present, deviating
-    from the strict KISS "no functions/classes" pattern — inline the trig transform
-    for full CQ-01 compliance.
-  - Ring-value labels (fontSize=19) are the smallest text element on the chart; legibility
-    at ~400px mobile width is not fully proven — consider a slightly larger size or
-    bolder weight.
-  - Data storytelling relies only on the two overlaid profiles for visual hierarchy
-    — no explicit emphasis (e.g., a callout) on which competency shows the largest
-    Alice/Bob gap.
+  - 'VQ-02 (both): Alice''s Problem Solving outline (from the 88 vertex) runs straight
+    through the "80" ring label on the top spoke, and Bob''s 75 vertex marker sits
+    right under it, so the 8 is partly covered → keep the ring labels clear of the
+    data, for example by labelling the rings along the gap between two spokes instead
+    of on the top spoke (an x offset of about half a spoke angle). Likely cause: ring_labels
+    at x=0.05 on the Problem Solving spoke, where both series have high values.'
+  - 'SC-03 (both): the hexagonal grid is stretched about 10 % horizontally (about
+    1045 px wide against the 946 px of a regular hexagon 1092 px tall), so the spokes
+    are not evenly spaced (about 62° between Problem Solving and Teamwork, 55° between
+    Teamwork and Technical Skills, against 60°) → equal pixel units per data unit
+    on both axes. Likely cause: equal x/y domains [-1.55, 1.55] on a view that type="fit"
+    makes shorter than it is wide once the title takes its height; size the y domain
+    by the view''s aspect ratio or let the title height count.'
+  - 'Suggestion: label the ring values in a smaller muted weight next to the spoke
+    rather than on it, so the scale reads as chrome.'
+  - 'Suggestion: start the first variable at the top (angle +π/2 instead of −π/2)
+    so the reading order runs clockwise from 12 o''clock.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches spec.
-      Chrome: Bold dark title "radar-basic · python · altair · anyplot.ai" top-left; six bold dark
-        category labels around a hexagonal polar grid (Communication, Technical Skills, Teamwork,
-        Problem Solving, Leadership, Creativity); muted-grey ring-value labels (20/40/60/80/100)
-        along the top spoke; legend box top-right with "Employee" title and Alice/Bob swatches on an
-        elevated fill with a visible border. All chrome text is clearly readable against the light
-        background. Measured content margins: top 182px, bottom 243px, left 137px, right 138px (of a
-        2400px canvas) — balanced, no clipping.
-      Data: Two overlapping filled polygons at fillOpacity=0.25 — Alice in brand green (#009E73) and
-        Bob in lavender (#C475FD) — each with large vertex markers (size=350). Zoomed crop of the
-        "100"/"80" ring labels near Alice's Problem Solving vertex confirmed a visible gap, no overlap.
+      Background: warm off-white #FAF8F1 over the full 2400x2400 canvas, not pure white.
+      Chrome: bold near-black title "radar-basic · python · altair · anyplot.ai" across the top (~90 % width, not clipped); six bold dark category labels at the spoke ends (Problem Solving top, Teamwork upper right, Technical Skills lower right, Communication bottom, Creativity lower left, Leadership upper left); muted grey ring values 20/40/60/80/100 along the top spoke; five subtle hexagonal grid rings and six spokes; legend card top right ("Employee", Alice, Bob) on an elevated fill with a thin border. All text readable. Alice's outline crosses the "80" ring label.
+      Data: two translucent filled hexagons with 3.5 px outlines and large vertex markers — Alice #009E73 (first series), Bob #C475FD; overlap area mixes to a blue-grey. The grid is slightly wider than a regular hexagon.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches spec.
-      Chrome: Same title, category labels, and ring-value labels now rendered in light cream / muted
-        light-grey against the dark surface; legend uses a darker elevated fill (#242420) with light
-        text and a visible border. No dark-on-dark or light-on-light failures observed anywhere.
-      Data: Alice (#009E73) and Bob (#C475FD) fills/markers are pixel-identical in hue to the light
-        render — only chrome flipped, as required by the palette rules.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and category labels in light cream, ring values in light muted grey, grid rings and spokes subtle grey and visible; legend card on #242420 with a light border and light text. No dark-on-dark text anywhere.
+      Data: Alice #009E73 and Bob #C475FD identical to the light render; only chrome flipped. Same "80" label crossing as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes; ring labels (fontSize=19)
-          are the smallest element and not fully proven at mobile width
+        comment: All font sizes explicit (title 29, labels 23 bold, ring values 19,
+          legend 20/22) and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Zoomed-crop check confirms '100'/'80' ring labels do not overlap
-          Alice's vertex marker
+        comment: Alice's outline crosses the "80" ring label on the top spoke (defect
+          line); category labels clear of the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers/lines well-suited to the sparse 12-point dataset
+        comment: 12 sparse vertices with prominent markers; legend line glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe, good hue separation
+        comment: Green vs lavender separates by hue and lightness, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Whitespace now balanced (top 182px vs bottom 243px of 2400px); left/right
-          symmetric at 137/138px
+        comment: fit autosize fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Six category labels fully descriptive; 0-100 ring scale matches spec
+        comment: Readable skill names at every spoke, scale values on the rings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Alice=#009E73 (first series), Bob=canonical position 2 #C475FD,
-          theme-correct chrome in both renders'
+        comment: 'Alice #009E73, Bob #C475FD in canonical order; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom manual polar layout, intentional typography hierarchy, Imprint
-          color harmony — clearly above a configured default
+        comment: Clear three-level type hierarchy (bold ink category labels, muted
+          ring values, elevated legend card with rounded corners) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid/spokes, styled legend box, and now-balanced whitespace
-          — the attempt-1 bottom-heavy imbalance is resolved
+        comment: Grid rings and spokes at distinct low opacities so they recede behind
+          the fills; generous label offset (1.24) keeps labels clear of the rim
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Two clearly differentiated profiles create hierarchy through shape/color
-          contrast without needing annotations
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,113 +143,117 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar/spider chart with filled polygons
+        comment: Basic radar with filled polygons, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha-blended fills, gridlines at 20/40/60/80/100, outer axis labels,
-          distinct colors + legend, closed polygons all present
+        comment: Translucent fills (0.25), rings at 20-100 labelled, outer axis labels,
+          distinct colors with legend, closed polygons; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Categories/values correctly mapped to spokes
+        comment: Grid stretched ~10 % horizontally so spokes are not evenly spaced
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads 'radar-basic · python · altair · anyplot.ai' — fully
-          spec-compliant; legend labels correct
+        comment: Mandated title; legend "Employee" with Alice/Bob
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Both series show genuine per-axis variation
+        comment: Two series that cross each other on several axes show strengths and
+          weaknesses
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral employee-performance-review scenario
+        comment: Neutral employee competency review, the spec's first application
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 performance scores realistic and internally consistent
+        comment: Scores 68-90 on a 0-100 scale; no Check values in the Notes; vertices
+          read off the rings match the data (e.g. Alice Technical Skills 90, Bob Teamwork
+          88)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (to_xy, to_xy_closed) still deviate slightly
-          from strict no-functions KISS
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only altair/numpy/pandas/PIL, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; interactivity is real, not fake
+        comment: Vectorised polar transform, one layer per role
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html via current Altair API
+        comment: plot-{THEME}.png and .html, current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic layered charts, correct encoding types, current selection_point
-          API
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Declarative click-to-select interaction tied to opacity encoding
-          is a genuine Vega-Lite/Altair-signature capability
+        comment: Long-form melt, interpolate="linear-closed", one fill encoding with
+          a shared scale merging into one legend, escaped fields with explicit types
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point with alt.condition opacity for click-to-highlight,
+          Vega-Lite tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T12:44:05Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - polar-projection
+  - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
+  - wide-to-long
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
