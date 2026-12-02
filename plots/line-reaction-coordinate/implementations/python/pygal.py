@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -36,19 +36,10 @@ n_points = 300
 reaction_coord = np.linspace(0, 10, n_points)
 sigma = 1.2
 peak_at = 5.0
-base_curve = 50.0 + (120.0 - 50.0) * np.exp(-0.5 * ((reaction_coord - peak_at) / sigma) ** 2)
-t_raw = np.clip((reaction_coord - 6.5) / 2.0, 0.0, 1.0)
+gauss = np.exp(-0.5 * ((reaction_coord - peak_at) / sigma) ** 2)
+t_raw = np.clip((reaction_coord - peak_at) / 3.5, 0.0, 1.0)
 smooth_t = t_raw * t_raw * (3 - 2 * t_raw)
-base_curve = base_curve * (1 - smooth_t) + 20.0 * smooth_t
-base_curve = np.where(reaction_coord < 1.5, 50.0, base_curve)
-base_curve = np.where(reaction_coord > 8.5, 20.0, base_curve)
-kernel = np.ones(17) / 17
-energy_curve = base_curve.copy()
-for _ in range(3):
-    padded = np.pad(energy_curve, 17, mode="edge")
-    energy_curve = np.convolve(padded, kernel, mode="same")[17:-17]
-# Smoothing flattens the peak; lift it back to the 120 kJ/mol transition state
-energy_curve = energy_curve + (120.0 - energy_curve.max()) * np.exp(-0.5 * ((reaction_coord - peak_at) / sigma) ** 2)
+energy_curve = (50.0 + (120.0 - 50.0) * gauss) * (1 - smooth_t) + 20.0 * smooth_t
 df = pd.DataFrame({REACTION_COORD: reaction_coord, ENERGY: energy_curve})
 
 # Plot
@@ -65,22 +56,23 @@ curve_points = list(zip(df[REACTION_COORD].tolist(), df[ENERGY].tolist(), strict
 
 # Schematic positions along the reaction coordinate (energies stay at their data values)
 re_x = x_min + 0.10 * span
-dh_x = x_min + 0.85 * span
-pr_x = x_min + 0.95 * span
-ea_x = peak_pos
+dh_x = x_min + 0.80 * span
+pr_x = x_min + 0.96 * span
+ea_x = peak_pos - 0.1 * span
 
 # Series colors: Imprint palette positions assigned by role
-EA_COLOR = "#2ABCCD"  # Ea indicator — Imprint pos 6 (cyan/teal)
-DH_COLOR = "#BD8233"  # ΔH indicator — Imprint pos 4 (ochre/warm)
+EA_COLOR = "#C475FD"  # Ea indicator — Imprint pos 2
+DH_COLOR = "#4467A3"  # ΔH indicator — Imprint pos 3
 SERIES_COLORS = (
     "#009E73",  # Energy Profile — Imprint pos 1 (brand green)
     INK_MUTED,  # Reference line at reactant level (theme-adaptive muted)
     INK_MUTED,  # Reference line at product level (theme-adaptive muted)
     EA_COLOR,  # Ea indicator
+    INK_MUTED,  # Reference line at the transition state level
     DH_COLOR,  # ΔH indicator
-    "#C475FD",  # Transition State — Imprint pos 2 (lavender)
-    "#4467A3",  # Reactants — Imprint pos 3 (blue)
-    "#AE3030",  # Products — Imprint pos 5 (matte red)
+    "#BD8233",  # Transition State — Imprint pos 4
+    "#AE3030",  # Reactants — Imprint pos 5
+    "#2ABCCD",  # Products — Imprint pos 6
 )
 
 custom_style = Style(
@@ -123,6 +115,7 @@ chart = pygal.XY(
     range=(product_energy * 0.25, transition_energy * 1.08),
     xrange=(x_min - 0.02 * span, x_max + 0.02 * span),
     truncate_legend=-1,
+    legend_box_size=40,
     tooltip_border_radius=8,
 )
 
@@ -144,7 +137,6 @@ chart.add(
 )
 
 # Ea and ΔH vertical indicators — no endpoint circles; arrowheads injected via SVG
-ea_x = peak_pos
 chart.add(
     f"Ea = {activation_energy:.0f} kJ/mol",
     [(ea_x, reactant_energy), (ea_x, transition_energy)],
@@ -152,6 +144,12 @@ chart.add(
     show_dots=False,
 )
 
+chart.add(
+    None,
+    [(ea_x, transition_energy), (peak_pos, transition_energy)],
+    stroke_style={"width": 3, "dasharray": "16, 8"},
+    show_dots=False,
+)
 chart.add(
     f"ΔH = {enthalpy_change:.0f} kJ/mol",
     [(dh_x, reactant_energy), (dh_x, product_energy)],
@@ -264,7 +262,7 @@ if ts_sx is not None and re_sx is not None:
         f"Transition State (‡)</text>"
         f'<text x="{re_ax + 30:.1f}" y="{re_ay - 30:.1f}" text-anchor="start">'
         f"Reactants</text>"
-        f'<text x="{pr_ax - 30:.1f}" y="{pr_ay - 30:.1f}" text-anchor="end">'
+        f'<text x="{pr_ax + 10:.1f}" y="{pr_ay - 40:.1f}" text-anchor="end">'
         f"Products</text>"
         f"</g>"
     )
