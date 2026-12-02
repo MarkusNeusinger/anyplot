@@ -2,127 +2,122 @@ library: matplotlib
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:13:42Z'
-updated: '2026-07-23T21:40:00Z'
+updated: '2026-12-02T11:18:11Z'
 generated_by: claude-sonnet
-workflow_run: 30045612459
+workflow_run: 46869018366
 issue: 1010
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Attempt 1''s typographic-hierarchy weakness is resolved: weekday/month tick labels
-    are now 12pt, clearly subordinate to the 18pt title'
-  - New italic caption explicitly narrates both data moments (late-March deadline
-    crunch, August vacation break), directly answering the Attempt 1 "no callout"
-    weakness and improving both DE-03 and overall vertical balance
-  - 'Correct GitHub-style calendar layout: weekdays on the y-axis, months along the
-    top, weeks as columns — matches the spec''s Notes exactly'
-  - Missing/zero-activity days render as true empty cells via NaN + cmap.set_bad(PAGE_BG),
-    so the vacation gap reads as a clear visual gap rather than a low-value cell
-  - 'Both renders remain fully theme-correct: warm off-white/near-black backgrounds,
-    all chrome uses theme-adaptive tokens with no dark-on-dark or light-on-light failures,
-    identical data colors across themes'
-  - Clean, fully vectorized KISS structure with np.random.seed(42), no manual loops
-    for grid construction, all imports used
+  - 'Uses imprint_seq with the theme''s fields stops: pale mint to dark violet on
+    light, dark olive to pale blue on dark, so high-commit cells stand out in both
+    renders'
+  - pcolormesh with explicit cell edges and page-coloured edgecolors gives an equal-sized,
+    cleanly tiled calendar grid; month labels sit at each month's first week
+  - Masked array + Colormap.set_bad(PAGE_BG) renders no-activity days as empty cells,
+    so the August vacation reads as a clear gap
+  - Flat, vectorized code with named column constants and a replaceable data block;
+    all chrome threaded through theme tokens
   weaknesses:
-  - Title fontsize (18pt) is too generous for its 51-character length — it now spans
-    ~86.5% of the canvas width with only ~6-8% margin on each side, a squeezed look
-    with little breathing room. Reduce to ~13-14pt so it comfortably occupies closer
-    to 60-70% of the width while remaining the clear typographic anchor.
-  - The narrative caption states the two data moments in text but doesn't visually
-    point at the specific grid cells (e.g. a subtle arrow or bracket near the March/August
-    columns) — the last increment toward excellent data storytelling.
+  - 'Suggestion: integer colour-bar ticks (e.g. MaxNLocator(integer=True)) would suit
+    a count better than 2.5, 7.5, 12.5.'
+  - 'Suggestion: ax.set_aspect(''equal'') with a tighter layout would give the square
+    cells of a classic contribution calendar instead of tall slivers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 (confirmed via pixel inspection).
-      Chrome: Title "heatmap-calendar · python · matplotlib · anyplot.ai" in dark ink at 18pt, spans ~86.5% of canvas width (measured via pixel analysis: cols 181-2949 of 3200px). Month labels (Jan-Dec) along top and weekday labels (Mon-Sun) on y-axis at 12pt, clearly subordinate to title. Colorbar below labeled "Daily Commits" with readable ticks. Italic caption at bottom narrates the deadline crunch and vacation break. All fully legible.
-      Data: Continuous green (#009E73) -> blue (#4467A3) sequential gradient (imprint_seq). Empty cells (background-colored) for zero-activity days create a clear August vacation gap; deep-blue cluster visible in late March (deadline spike).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-calendar · python · matplotlib · anyplot.ai' at 14 pt in dark ink (~63% of width); Jan-Dec month labels along the top, Mon-Sun on the left, horizontal colour bar below titled 'Daily Commits (blank = none)' with ticks 2.5-20.0; all INK_SOFT, readable.
+      Data: 366 equal cells in a 7x53 grid, imprint_seq fields ramp pale mint -> brand green #009E73 -> deep blue -> dark violet; late-March deadline column and a few spikes dark blue/violet; zero days and the August vacation as blank page-coloured cells; ragged first/last week.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17.
-      Chrome: Same title now in light ink (#F0EFE8), same month/weekday labels in light gray (#B8B7B0), same colorbar and caption styling — all clearly legible against the dark surface. No dark-on-dark failures.
-      Data: Identical green-to-blue gradient and identical cell values/positions as the light render (same vacation gap, same deadline spike) — confirms only chrome flipped between themes. Brand green remains vivid on dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout; title in light ink, month/weekday/colour-bar text in light grey #B8B7B0; no dark-on-dark text.
+      Data: same cells and values with the dark fields stops: dark olive -> brand green -> pale blue, high values brighten; low olive cells remain distinguishable from the blank cells; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/tick hierarchy fixed (12pt ticks vs 18pt title); title itself
-          is oversized for its length (see VQ-05)
+        comment: 'Explicit sizes: 14 pt title, 12 pt weekday, month and colour-bar
+          text, all above the style-guide references; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend elements
+        comment: No text collisions; cells separated by page-coloured gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Calendar cells appropriately sized, empty cells clearly distinguishable
+        comment: 366 equal cells clearly visible in both themes; low olive cells on
+          dark stay distinct from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient, no red-green as sole signal
+        comment: Single sequential lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Title measures ~86.5% of canvas width at only 51 characters — fontsize
-          too generous for its length, tight side margins
+        comment: Grid spans the width, colour bar centred below, balanced margins,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive month/weekday labels and colorbar label with units-equivalent
-          context (Daily Commits)
+        comment: Weekday and month labels self-explanatory; colour bar titled with
+          the measure
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient, correct theme backgrounds in both renders
+        comment: 'imprint_seq with the theme''s fields stops (light: mint to violet;
+          dark: olive to pale blue); backgrounds #FAF8F1 / #1A1A17; chrome from theme
+          tokens'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom sequential colormap, styled colorbar, and new narrative caption
-          push above generic-with-polish
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, vertical whitespace balance improved by the new caption
+        comment: 'Beyond the spine rules: page-coloured 1.5 px tile gaps, tick marks
+          removed (length=0), slim shrunk colour bar'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Caption explicitly names both narrative moments; a visual pointer
-          to the specific cells would reach excellent
+        comment: 'The chosen data builds two focal points: the late-March deadline
+          crunch as the darkest column and the blank two-week August vacation gap'
     spec_compliance:
       score: 15
       max: 15
@@ -132,25 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct calendar heatmap
+        comment: 'Calendar heatmap: weekdays as rows, weeks as columns, no unasked
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All spec features present
+        comment: Mon-Sun y labels, month labels on top at each month's first week,
+          light-to-dark sequential ramp, empty cells, colour bar (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Week/day grid correctly mapped
+        comment: Each day at its own weekday/week cell; colour-bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches mandated pattern, colorbar labeled
+        comment: Title format correct; colour-bar label 'Daily Commits (blank = none)'
+          keys the empty cells
     data_quality:
       score: 15
       max: 15
@@ -160,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekday labels, month labels, sequential colormap, missing-day handling,
-          and colorbar legend all present
+        comment: Weekday bias, weekend dip, off days, spikes, a vacation gap and a
+          deadline crunch over a full year
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic commit-activity pattern with weekday bias, vacation dip,
-          deadline spike
+        comment: Daily commit counts of a developer, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible daily-commit value range
+        comment: 'Checked: 366 days of leap year 2024, Tuesday Dec 31 alone in the
+          53rd column, 1-21 commits a day; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat vectorized script
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,15 +200,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, vectorized grid construction
+        comment: Vectorized grid assignment, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, current API, no bbox_inches
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -218,27 +216,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pcolormesh with explicit x/y edges is the right idiomatic tool for
-          a masked calendar grid
+        comment: pcolormesh with explicit cell edges and edgecolors for the tile gaps,
+          fig.colorbar with shrink/aspect, xaxis.tick_top()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Masked-array + cmap.set_bad() handling, not a rare technique
+        comment: Masked array + Colormap.set_bad() renders no-activity days as page-coloured
+          cells, a matplotlib masking idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T11:15:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-colormap
   - manual-ticks
-  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   - explicit-figure
   dataprep:
   - time-series
+  - matrix-construction
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
