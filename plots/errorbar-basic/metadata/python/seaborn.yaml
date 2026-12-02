@@ -12,178 +12,172 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 73
 review:
   strengths:
-  - 'Complete spec compliance: error bars with visible caps, correct SD representation,
-    categorical grouping, proper title format'
-  - 'Effective two-color storytelling: lavender highlight on top performer creates
-    immediate visual focal point'
-  - 'Full theme-adaptive chrome: all non-data elements correctly flip between light
-    and dark; no dark-on-dark failures'
-  - 'Modern seaborn API usage throughout: errorbar=''sd'', hue/palette dict, capsize
-    — no deprecated patterns'
-  - Informative subtitle delivers the key insight without requiring reader effort
+  - sns.barplot computes the SD whiskers itself from the raw samples (errorbar='sd',
+    capsize, err_kws)
+  - Chrome flips cleanly between themes; whiskers switch to light ink on the dark
+    page
   weaknesses:
-  - 'DQ-01: All regular dose groups share the same brand green, reducing per-group
-    distinguishability — spec suggests considering distinct colors per group (could
-    use Imprint positions 1→5 for the 5 non-highlighted groups)'
-  - 'DE-01/DE-03: No direct value annotations on bars; readers must trace to y-axis
-    to get exact values — adding mean labels above each bar would strengthen data
-    storytelling'
-  - 'DE-02: Bar edges use INK_SOFT which creates subtle outlines, but the top/right
-    spine removal isn''t complemented by removing bottom tick marks — minor refinement
-    opportunity'
+  - 'SC-01 (both): bars are drawn beneath the error bars and the 50 mg bar is highlighted
+    in lavender with a legend entry and a subtitle callout, layers the basic variant
+    excludes (C4) → points with error bars only, in one color. Likely cause: sns.barplot
+    with a hue/palette dict built from top_performer, the legend patches and the subtitle
+    fig.text.'
+  - 'SC-02 (both): no marker marks the central value of any group, so each reads as
+    a bar with a whisker rather than a point with whiskers (C1, C3) → a distinct marker
+    at every mean, drawn on top of its error bar. Likely cause: barplot instead of
+    pointplot(linestyle=''none'').'
+  - 'SC-04 (both): the title reads ''errorbar-basic · seaborn · anyplot.ai'' without
+    the language segment → ''errorbar-basic · python · seaborn · anyplot.ai''. Likely
+    cause: the fig.text title string.'
+  - 'VQ-07 (both): the bars render a muted green near #158B6C instead of #009E73,
+    and a muted lavender → the exact Imprint colors. Likely cause: seaborn barplot''s
+    default saturation=0.75.'
+  - 'VQ-02 (both): the legend box covers the lower part of the 50 mg and 100 mg bars
+    → place it clear of the data. Likely cause: loc=''lower right'' inside the axes.'
+  - 'DQ-03 (both): the subtitle names 50 mg as the highest mean, but the sample means
+    drawn put 100 mg (about 60.9) above 50 mg (about 60.7), a signed delta of about
+    +0.2 → a claim that matches the drawn values. Likely cause: top_performer is taken
+    from the target means while the bars show means of random draws.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title 'errorbar-basic · python · seaborn · anyplot.ai' in dark INK at 12pt; subtitle in INK_MUTED at 9pt; axis labels 'Dose Group' / 'Symptom Reduction (%)' in INK at 10pt; tick labels in INK_SOFT at 8pt — all readable
-      Data: Six bars — brand green (#009E73) for Control, Placebo, 10mg, 25mg, 100mg; lavender (#C475FD) for top performer 50mg. Error bars with horizontal caps visible in dark INK. Legend in lower-right with elevated background.
+      Background: warm off-white #FAF8F1
+      Chrome: title 'errorbar-basic · seaborn · anyplot.ai' and grey subtitle 'Bars show mean ± 1 SD — 50 mg achieves the highest mean symptom reduction', axis titles 'Dose Group' / 'Symptom Reduction (%)', y axis 0-70; all readable
+      Data: six bars from zero in a muted green, the 50 mg bar in muted lavender, black SD whiskers with caps; legend 'Dose group' / 'Top performer (50 mg)' in the lower right over the 50 mg and 100 mg bars
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels in near-white (#F0EFE8 / #B8B7B0 tones) — all clearly readable against dark background. No dark-on-dark failures detected. Legend uses elevated dark surface (#242420).
-      Data: Colors identical to light render — same brand green and lavender bars. Error bars appear white/light-colored and clearly visible. Grid lines subtle and appropriate.
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, axis titles and ticks in light ink; no dark-on-dark text
+      Data: same bar colors as light; whiskers and caps flip to light ink; legend on an elevated dark surface
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; 12pt title, 10pt axis labels, 8pt
-          ticks — all legible. Subtitle at 9pt is smallest element but clear at canvas
-          resolution.
+        comment: Title 12 pt, subtitle 9 pt, axis titles 10 pt, ticks 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Clean layout; legend not touching bars; all tick labels well-separated;
-          error bar caps do not clash with adjacent elements.
+        passed: false
+        comment: The legend box sits on the lower part of the 50 mg and 100 mg bars
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars prominent, error bar caps clearly visible (capsize=0.25), lavender
-          top-performer bar immediately draws the eye.
+        comment: Bars and caps clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1 (green) and 2 (lavender) are CVD-safe; no red-green-only
-          signal.
+        comment: Green and lavender are CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; 3200x1800 correct. subplots_adjust provides generous
-          headroom for two-line title/subtitle.
+        comment: Fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Dose Group'' and ''Symptom Reduction (%)'' are descriptive with
-          unit annotation.'
+        comment: '''Dose Group'' and ''Symptom Reduction (%)'' descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73, highlight uses Imprint position 2 (#C475FD).
-          Backgrounds #FAF8F1/#1A1A17 correct. Data colors identical across themes.'
+        passed: false
+        comment: 'Bars render a muted green, not #009E73, and a muted lavender (defect
+          line); backgrounds correct'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Clear intentional hierarchy via two-color strategy; subtitle encodes
-          data insight. Above defaults but no direct value labels.
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed; y-axis-only grid at alpha=0.15; subtle
-          bar edges; elevated legend background.
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Lavender highlight creates focal point; subtitle delivers takeaway;
-          dose-response trend visible. No direct value annotations.
+        passed: false
+        comment: The top-performer highlight and subtitle are variant creep on a -basic
+          spec and earn no credit
     spec_compliance:
-      score: 15
+      score: 9
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Bar chart with error bars is a correct standard form of error bar
-          plot.
+        passed: false
+        comment: Bars beneath the error bars instead of points, plus a highlighted
+          50 mg bar with legend and subtitle callout (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Error bars with visible caps, consistent widths, SD-based uncertainty,
-          categorical grouping all present.
+        passed: false
+        comment: 'No marker at the central values: C1 and C3 missed (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Dose categories, y=Symptom Reduction (%), error=SD via errorbar='sd'.
-          All 6 groups displayed.
+        comment: x = dose, y = mean of samples, SD whiskers; bar axis from zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title follows 'errorbar-basic · python · seaborn · anyplot.ai' format.
-          Legend explains two-color scheme.
+        passed: false
+        comment: Title lacks the 'python' segment (defect line)
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Error bars, caps, grouped categories, color differentiation present.
-          Minor gap: all non-top-performer groups share same green, reducing per-group
-          distinguishability.'
+        comment: Six groups with differing SDs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinical trial dose-response scenario is realistic, neutral, and
-          professionally appropriate. Values plausible for pharmacological study.
+        comment: Neutral dose-response trial
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Y-axis 0-70% range appropriately frames the data. Error magnitudes
-          proportional to group means.
+        passed: false
+        comment: Subtitle names 50 mg the highest mean, but the drawn sample means
+          put 100 mg slightly above it (defect line)
     code_quality:
       score: 10
       max: 10
@@ -193,53 +187,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean top-level procedural script.
+        comment: Top-level script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unnecessary packages.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: List comprehension for data generation, zip(strict=True), palette
-          dict — idiomatic and clean.
+        comment: Raw samples let barplot compute the SD itself
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; uses current seaborn
-          0.12+ API.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Modern seaborn API: errorbar=''sd'', hue+palette dict, capsize,
-          err_kws. sns.set_theme for global theming. Correct hue+legend=False pattern.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: seaborn's built-in errorbar integration (errorbar='sd', capsize,
-          err_kws) is a genuine distinctive strength. Palette dict for semantic highlight
-          is seaborn-native.
+        passed: false
+        comment: 'sns.barplot with errorbar=''sd'', capsize and err_kws: the standard
+          call, default score'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: The hue/palette highlight is excluded by the variant and earns nothing;
+          default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16433
+    code: criterion_below
+    note: '#16433 was kept because it scored below the live version''s re-score on
+      these criteria: LM-01 0 < 3: The file draws the data: matplotlib''s ax.errorbar
+      draws every mark, seaborn only sets the theme (defect line); LM-02 0 < 1: No
+      seaborn plotting call; route gives 0. Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies: []
   techniques:

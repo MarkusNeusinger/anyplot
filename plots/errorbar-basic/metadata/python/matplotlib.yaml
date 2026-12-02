@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:03Z'
-updated: '2026-12-02T09:27:01Z'
+updated: '2026-12-02T09:33:39Z'
 generated_by: claude-sonnet
-workflow_run: 46850085616
+workflow_run: 46851279346
 issue: 973
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'One ax.errorbar call per group with an asymmetric yerr pair: markers at their
-    central values, error bars from lower to upper bound, caps at both ends with one
-    cap width (capsize=7) and one line weight (elinewidth=capthick=2.5) everywhere'
-  - Markers carry a page-colored edge ring so each point reads on top of its whisker
-    in both themes
-  - Y-limits computed from the data (min lower bound to max upper bound plus 8 % padding),
-    so every error bar is shown in full without a typed range
-  - Legend uses matplotlib's native ErrorbarContainer handles, so each key shows a
-    marker with capped whiskers exactly like the data marks
-  - 'Tidy df with column constants feeds axis labels and legend title; flat Imports
-    → Data → Plot → Save structure with clean theme tokens that flip correctly between
-    #FAF8F1 and #1A1A17'
+  - A single ax.errorbar call with an asymmetric yerr pair draws every marker at its
+    central value with whiskers from lower to upper bound, caps at both ends, one
+    cap width (capsize=7) and one line weight (elinewidth=capthick=2.5) for all six
+    machines
+  - Markers carry a page-colored edge ring (markeredgecolor=PAGE_BG) so each point
+    reads on top of its whisker in both themes
+  - Y-limits computed from the data (lowest lower bound to highest upper bound plus
+    8 % padding), so every error bar is shown in full without a typed range
+  - One color (#009E73) for the single series, as the basic variant asks; no legend
+    needed since the x tick labels name each machine
+  - 'Tidy df with column constants feeding the axis labels; flat Imports → Data →
+    Plot → Save structure with theme tokens that flip correctly between #FAF8F1 and
+    #1A1A17'
   weaknesses:
-  - 'SC-01 (both): on errorbar-basic the points are colored by a Compliance status
-    (In-spec green / Out-of-spec red), a fourth variable the spec''s Data (x, y, error)
-    does not ask for, which turns machines 4–6 into highlighted points that C4 excludes
-    → draw all six machines in one color (#009E73) and drop the Compliance legend,
-    or use real series groups the Notes allow. Likely cause: the STATUS column and
-    the SEMANTIC color map driving one errorbar call per status.'
-  - 'Suggestion: with a single color the legend becomes unnecessary; the x tick labels
-    already name each machine.'
+  - 'Suggestion: the unused ELEVATED_BG token could be dropped now that no legend
+    frame uses it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "errorbar-basic · python · matplotlib · anyplot.ai" in dark ink, centered, ~50 % of width; axis titles "Production Machine" and "Fill Weight (g)" in dark ink; tick labels Machine 1–6 and 495–525 in INK_SOFT; subtle horizontal grid; top/right spines removed; legend upper left titled "Compliance" with ELEVATED_BG fill. All text readable.
-      Data: six markers with capped error bars; machines 1–3 in brand green #009E73 with small symmetric bars, machines 4–6 in matte red #AE3030 with longer asymmetric bars (upper arm longer). Markers have a page-colored edge ring; caps and line weights identical across points. Y-axis 494–529 spans every bar.
+      Chrome: title "errorbar-basic · python · matplotlib · anyplot.ai" in dark ink, centered, about 50 % of the width; axis titles "Production Machine" and "Fill Weight (g)" in dark ink; tick labels Machine 1–6 and 495–525 in INK_SOFT; subtle horizontal grid; top and right spines removed; no legend. All text readable.
+      Data: six brand-green #009E73 markers with capped error bars; machines 1–3 with short symmetric bars, machines 4–6 with longer asymmetric bars (upper arm longer). Markers have a page-colored edge ring and sit on top of their whiskers; caps and line weights identical across points. Y-axis about 494–529 spans every bar in full.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles in light ink #F0EFE8, ticks and legend text in #B8B7B0, legend frame #242420 with light edge, faint grid. No dark-on-dark text.
-      Data: identical green #009E73 and red #AE3030 to the light render, same geometry; caps clearly visible on the dark page.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, faint grid, light spines. No dark-on-dark text.
+      Data: identical #009E73 markers and error bars to the light render, same geometry; caps clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,34 +53,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt; all readable in
-          both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in empty upper-left space; no text collisions
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 pt markers, 2.5 pt bars and caps prominent for 6 points; legend
-          glyphs match the marks
+        comment: 8 pt markers, 2.5 pt bars and caps prominent for 6 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red semantic anchors differ in luminance; position separates
-          groups too
+        comment: Single green series, strong contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins via subplots_adjust, nothing cut off
+        comment: 3200x1800, plot fills the canvas with balanced margins via subplots_adjust,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #AE3030 for the semantic Out-of-spec label; correct
-          backgrounds and chrome tokens'
+        comment: '#009E73 for the single series; correct backgrounds and chrome tokens
+          in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -114,33 +108,32 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Page-colored marker edge ring separating each point from its whisker;
-          data-fitted y-limits with padding
+        comment: Page-colored marker edge ring separating each point from its whisker,
+          a refinement chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Focal emphasis comes from the compliance color channel, which the
-          basic variant excludes, so no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Correct error bar plot, but colored by a derived Compliance status
-          the basic variant excludes (defect line)
+        comment: 'Correct basic error bar plot: points and capped error bars only,
+          one color'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Visible caps at both ends, consistent cap width and line weight,
-          marker on top of each bar
+          marker on top of each bar (C1-C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -152,7 +145,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; legend title and entries readable text
+        comment: Exact title format; single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,13 +155,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Symmetric and asymmetric error bars, bars of varying length
+        comment: Symmetric and asymmetric error bars, bars of clearly varying length
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral manufacturing fill-weight calibration
+        comment: Neutral manufacturing fill-weight calibration scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -203,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native legend from errorbar labels
+        comment: Appropriate complexity; a single errorbar call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,8 +213,7 @@ review:
         max: 5
         passed: true
         comment: Axes API, errorbar with fmt/capsize/capthick and an asymmetric yerr
-          pair, set_xticks(x, labels), label= feeding the native ErrorbarContainer
-          legend
+          pair, set_xticks(x, labels)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,17 +223,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T09:23:34Z'
+  rendered_at: '2026-12-02T09:30:38Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - error-bars
-  - custom-legend
+  techniques: []
   patterns:
-  - data-generation
-  - iteration-over-groups
-  - columns-config
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
