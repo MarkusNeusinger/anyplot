@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Quality: 90/100 | Updated: 2026-12-02
 """
 
 import os
@@ -70,6 +70,15 @@ annot_df = pd.DataFrame(
     {"x": [domain[0] + 0.02 * span], "y": [domain[1] - 0.02 * span], "label": [f"r = {r_value:.3f}"]}
 )
 
+# Direct labels for the two lines, near their upper ends (the fit's end value from a least-squares line)
+slope = r_value * pairs[y_name].std() / pairs[x_name].std()
+intercept = pairs[y_name].mean() - slope * pairs[x_name].mean()
+diag_x = domain[1] - 0.04 * span  # top-right end of the diagonal
+fit_x = pairs[x_name].max()  # right end of the fit
+line_labels = pd.DataFrame(
+    {"x": [diag_x, fit_x], "y": [diag_x, slope * fit_x + intercept], "label": ["y = x", "OLS fit"]}
+)
+
 title_str = "scatter-lag · python · altair · anyplot.ai"
 subtitle_str = f"AR(1) process | lag = {lag} | n = {len(pairs)}"
 
@@ -122,8 +131,14 @@ annotation = (
     .encode(x="x:Q", y="y:Q", text="label:N")
 )
 
+label_style = {"align": "right", "fontSize": 11, "fontWeight": "bold", "color": INK_SOFT}
+label_encoding = {"x": "x:Q", "y": "y:Q", "text": "label:N"}
+line_label_marks = alt.Chart(line_labels.iloc[[0]]).mark_text(dy=-10, **label_style).encode(
+    **label_encoding
+) + alt.Chart(line_labels.iloc[[1]]).mark_text(dx=8, **{**label_style, "align": "left"}).encode(**label_encoding)
+
 chart = (
-    (reference_line + points + regression_line + annotation)
+    (reference_line + points + regression_line + annotation + line_label_marks)
     .properties(
         width=800,
         height=450,
