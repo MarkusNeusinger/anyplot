@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-08-05
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-12-02
 """
 
 import os
@@ -23,21 +23,28 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1
 AMBER = "#DDCC77"  # semantic warning anchor — tail-risk callout
 
-# Data - simulated stock daily returns: a calm regime plus a stress regime
-# (large drawdowns) and a short rally, producing visible left-skew and a
-# heavy left tail that the KDE overlay reveals more clearly than raw bins.
+# Constants
+TAIL_CUTOFF = -5.0  # illustrative "stress day" cutoff: returns beyond this are the fat left tail
+BINS = 35
+
+# Columns: set these to your table's column names
+VALUE = "Daily Return (%)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
+# Simulated stock daily returns: a calm regime plus a stress regime (large
+# drawdowns) and a short rally, producing visible left-skew and a heavy left
+# tail that the KDE overlay reveals more clearly than raw bins.
 np.random.seed(42)
 returns = np.concatenate(
     [np.random.normal(0.001, 0.015, 400), np.random.normal(-0.02, 0.03, 50), np.random.normal(0.02, 0.025, 50)]
 )
-returns = returns * 100
-mean_return = float(np.mean(returns))
+df = pd.DataFrame({VALUE: returns * 100})
 
-df = pd.DataFrame({"Daily Return (%)": returns})
-
-# Illustrative "stress day" cutoff: returns beyond this are the fat left tail
-tail_cutoff = -5.0
-tail_band = pd.DataFrame({"xmin": [returns.min() - 1], "xmax": [tail_cutoff]})
+# Plot
+mean_return = float(df[VALUE].mean())
+tail_band = pd.DataFrame({"xmin": [df[VALUE].min() - 1], "xmax": [TAIL_CUTOFF]})
+# Annotation height sits just above the tallest bar
+label_y = np.histogram(df[VALUE].dropna(), bins=BINS, density=True)[0].max() * 1.08
 
 anyplot_theme = (
     theme_minimal()  # noqa: F405
@@ -58,13 +65,13 @@ anyplot_theme = (
 )
 
 plot = (
-    ggplot(df, aes(x="Daily Return (%)"))  # noqa: F405
+    ggplot(df, aes(x=VALUE))  # noqa: F405
     # Tail-risk callout band drawn first so bars/KDE sit on top of it
     + geom_rect(  # noqa: F405
         aes(xmin="xmin", xmax="xmax"),  # noqa: F405
         data=tail_band,
         ymin=0,
-        ymax=0.28,
+        ymax=label_y * 1.03,
         fill=AMBER,
         color="rgba(221,204,119,0)",
         alpha=0.12,
@@ -72,7 +79,7 @@ plot = (
     )
     + geom_histogram(  # noqa: F405
         aes(y="..density.."),  # noqa: F405
-        bins=35,
+        bins=BINS,
         fill=BRAND,
         alpha=0.55,
         color=BRAND,
@@ -91,13 +98,13 @@ plot = (
         xintercept=mean_return, color=INK, linetype="dashed", size=0.8
     )
     + geom_text(  # noqa: F405
-        x=mean_return + 0.4, y=0.27, label=f"mean {mean_return:+.1f}%", color=INK, size=3.2, hjust=0
+        x=mean_return + 0.4, y=label_y, label=f"mean {mean_return:+.1f}%", color=INK, size=3.8, hjust=0
     )
     + geom_text(  # noqa: F405
-        x=tail_cutoff - 0.3, y=0.27, label="stress tail", color=INK_SOFT, size=3.2, hjust=1
+        x=TAIL_CUTOFF - 0.3, y=label_y, label="stress tail", color=INK_SOFT, size=3.8, hjust=1
     )
     + labs(  # noqa: F405
-        x="Daily Return (%)", y="Density", title="histogram-kde · letsplot · anyplot.ai"
+        x=VALUE, y="Density", title="histogram-kde · python · letsplot · anyplot.ai"
     )
     + ggsize(800, 450)  # noqa: F405
     + anyplot_theme
