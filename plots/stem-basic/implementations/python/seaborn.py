@@ -1,7 +1,7 @@
 """ anyplot.ai
 stem-basic: Basic Stem Plot
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-07-25
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -37,46 +37,30 @@ sns.set_theme(
     },
 )
 
-# Data - Discrete signal samples (damped sinusoidal impulse response)
-np.random.seed(42)
+# Columns: set these to your table's column names
+SAMPLE = "Sample Index (n)"  # role: x
+AMPLITUDE = "Amplitude"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("signal.csv")
+# Discrete signal samples (damped sinusoidal impulse response)
 n_samples = 30
-x = np.arange(n_samples)
-y = np.exp(-0.1 * x) * np.sin(0.5 * x) * 2.5
-envelope = np.exp(-0.1 * x) * 2.5
+index = np.arange(n_samples)
+df = pd.DataFrame({SAMPLE: index, AMPLITUDE: np.exp(-0.1 * index) * np.sin(0.5 * index) * 2.5})
 
-df = pd.DataFrame({"Sample Index": x, "Amplitude": y, "Magnitude": np.abs(y)})
-peak_idx = df["Magnitude"].idxmax()
-
+# Plot: reads only df and the constants above
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# Decay envelope - traces the impulse-response narrative behind the samples
-sns.lineplot(x=x, y=envelope, ax=ax, color=INK_SOFT, linewidth=1.2, linestyle="--", alpha=0.4, zorder=1)
-sns.lineplot(x=x, y=-envelope, ax=ax, color=INK_SOFT, linewidth=1.2, linestyle="--", alpha=0.4, zorder=1)
+# Stems: thin vertical lines from the zero baseline to each data value
+ax.vlines(x=df[SAMPLE], ymin=0, ymax=df[AMPLITUDE], color=BRAND, linewidth=1.5, alpha=0.8, zorder=2)
 
-# Stems (thin vertical lines from baseline y=0 to data values)
-ax.vlines(x=df["Sample Index"], ymin=0, ymax=df["Amplitude"], color=BRAND, linewidth=1.5, alpha=0.8, zorder=2)
-
-# Markers - uniform size per the spec's "consistent marker size" requirement;
-# plain dots with no background-colored edge.
-sns.scatterplot(
-    data=df, x="Sample Index", y="Amplitude", s=200, color=BRAND, edgecolor="none", legend=False, ax=ax, zorder=3
-)
+# Markers: one uniform size per the spec's "consistent marker size" requirement
+sns.scatterplot(data=df, x=SAMPLE, y=AMPLITUDE, s=200, color=BRAND, edgecolor="none", legend=False, ax=ax, zorder=3)
 
 # Baseline at y=0
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.75, alpha=0.5, zorder=1)
 
-# Annotate the peak sample to guide the viewer through the decay narrative
-ax.annotate(
-    "Peak amplitude",
-    xy=(df["Sample Index"][peak_idx], df["Amplitude"][peak_idx]),
-    xytext=(df["Sample Index"][peak_idx] + 3, df["Amplitude"][peak_idx] + 0.3),
-    fontsize=8,
-    color=INK_SOFT,
-    arrowprops={"arrowstyle": "-", "color": INK_SOFT, "alpha": 0.6, "linewidth": 0.75},
-)
-
-ax.set_xlabel("Sample Index (n)", fontsize=10)
-ax.set_ylabel("Amplitude", fontsize=10)
+ax.set_xlabel(SAMPLE, fontsize=10)
+ax.set_ylabel(AMPLITUDE, fontsize=10)
 ax.set_title("stem-basic · python · seaborn · anyplot.ai", fontsize=12)
 ax.tick_params(axis="both", labelsize=8)
 
