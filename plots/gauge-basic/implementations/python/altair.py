@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
@@ -43,7 +43,7 @@ def to_angle(v):
 
 
 # Pixel geometry of the view (the view is 580 px wide; units are view pixels)
-R_OUT, R_IN = 255, 160
+R_OUT, R_IN = 272, 170
 X_HALF = 290
 Y_BOTTOM, Y_TOP = -283.5, 278.5
 x_scale = alt.Scale(domain=[-X_HALF, X_HALF])
@@ -97,13 +97,13 @@ hub_inner = (
 
 # Prominent value label, colored like the zone the value falls in
 value_color = ZONE_COLORS[zone_idx[np.searchsorted(thresholds, value, side="right")]]
-value_df = pd.DataFrame([{"x": 0.0, "y": -125.0, "text": f"{value:g}"}])
+value_df = pd.DataFrame([{"x": 0.0, "y": -140.0, "text": f"{value:g}"}])
 value_label = (
     alt.Chart(value_df)
     .mark_text(fontSize=64, fontWeight="bold", color=value_color, baseline="middle")
     .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
-metric_df = pd.DataFrame([{"x": 0.0, "y": -200.0, "text": METRIC}])
+metric_df = pd.DataFrame([{"x": 0.0, "y": -225.0, "text": METRIC}])
 metric_label = (
     alt.Chart(metric_df)
     .mark_text(fontSize=20, color=INK_MUTED, baseline="middle")
