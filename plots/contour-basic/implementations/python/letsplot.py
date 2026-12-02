@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -36,7 +36,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-RULE = "#D6D3C7" if THEME == "light" else "#3A3A34"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint diverging ramp for fields: the midpoint is the page color
 DIV_MID_FIELDS = PAGE_BG
@@ -44,11 +44,11 @@ DIV_MID_FIELDS = PAGE_BG
 # Constants
 N_LEVELS = 12
 
-X_COORD = "X Coordinate"  # role: x
-Y_COORD = "Y Coordinate"  # role: y
-HEIGHT = "Surface Height"  # role: z
+X_COORD = "Easting (km)"  # role: x
+Y_COORD = "Northing (km)"  # role: y
+HEIGHT = "Elevation (km)"  # role: z
 
-# Data: 2D Gaussian surface with two peaks and a depression on a regular grid
+# Data: terrain elevation with two hills and a hollow on a regular grid
 grid = np.linspace(-3, 3, 80)
 X, Y = np.meshgrid(grid, grid)
 Z = (
@@ -63,7 +63,7 @@ title = "contour-basic · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot(df.dropna(), aes(x=X_COORD, y=Y_COORD, z=HEIGHT))
-    + geom_contourf(aes(fill="..level.."), bins=N_LEVELS, tooltips=layer_tooltips().line("Surface height: @..level.."))
+    + geom_contourf(aes(fill="..level.."), bins=N_LEVELS, tooltips=layer_tooltips().line("Elevation (km): @..level.."))
     + geom_contour(color=INK, size=0.4, alpha=0.35, bins=N_LEVELS)
     + scale_fill_gradient2(low="#AE3030", mid=DIV_MID_FIELDS, high="#4467A3", midpoint=0, name=HEIGHT)
     + labs(title=title)
@@ -72,7 +72,7 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_border=element_blank(),
-        panel_grid_major=element_line(color=RULE, size=0.3),
+        panel_grid_major=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         axis_line=element_line(color=INK_SOFT, size=0.5),
         axis_ticks=element_line(color=INK_SOFT),
