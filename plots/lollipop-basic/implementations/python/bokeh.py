@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -58,7 +58,7 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 df = df.sort_values(SPEND, ascending=False, kind="stable").reset_index(drop=True)
 df["baseline"] = 0
-df["label"] = [f"${v // 1000:.0f}K" for v in df[SPEND]]
+df["label"] = [f"${int(v / 1000 + 0.5)}K" for v in df[SPEND]]
 source = ColumnDataSource(df)
 
 p = figure(
