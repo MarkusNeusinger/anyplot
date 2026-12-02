@@ -2,59 +2,48 @@ library: pygal
 language: python
 specification_id: qq-basic
 created: '2025-12-23T18:13:02Z'
-updated: '2026-07-24T07:13:58Z'
+updated: '2026-12-02T12:05:06Z'
 generated_by: claude-sonnet
-workflow_run: 30073800587
+workflow_run: 46875075125
 issue: 977
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/pygal/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - 'First series uses brand green #009E73, outliers use the amber #DDCC77 semantic
-    anchor, and the reference line uses the theme-adaptive ink/neutral token — textbook
-    Imprint palette usage with correct semantic anchors'
-  - Outlier points now have their own explicit legend entry ('Outlier (>2σ)') and
-    the reference line is labeled 'Reference (Normal Fit)', making both the deviation
-    story and the fitted-line convention self-explanatory in the static PNG
-  - Y-axis title shortened to 'Sample Quantiles (ms)', fixing the previous awkward
-    mid-parenthesis line wrap
-  - Grid restrained to y-axis guides only (show_x_guides=False), a deliberate visual-refinement
-    touch beyond the prior configured-default look
-  - All font sizes explicitly set via the Style object, legible at full size in both
-    light and dark renders with no dark-on-dark/light-on-light failures
-  - Realistic, neutral API-latency scenario with a genuine right-skewed tail — exactly
-    the deviation a QQ plot exists to reveal
-  - Fully reproducible (seed=42), clean KISS structure, correct pygal.XY API usage
-    with per-series color/tooltip separation for outliers
-  - No overlapping elements, no edge clipping, good canvas utilization, legend positioned
-    close to the plot
+  - 'Points via pygal.XY with stroke=False and the fitted reference line as a second
+    XY series with stroke=True, show_dots=False: the library draws both marks'
+  - Reference line y = mean + std * z on a standard-normal axis, the probplot convention
+    the Notes allow, runs along the whole point pattern
+  - 'Theme threaded through Style: grid from INK_MUTED, the line in the theme ink,
+    text readable in both renders'
+  - Tick labels on both axes at one size (label_font_size and major_label_font_size
+    both 44)
+  - Realistic API-latency sample with a slow tail that the right-skewed pattern reveals
+    without any annotation
+  - Reproducible data (seed 42) and a top-to-bottom script that saves PNG and interactive
+    HTML per theme
   weaknesses:
-  - Design Excellence, while improved, still reads as a well-executed configured default
-    rather than a fully publication-level composition — consider one more deliberate
-    flourish (e.g. a subtitle stating the fitted-line formula, or a subtle annotation
-    pointing at the outlier cluster) to push aesthetic sophistication further.
-  - Library Mastery is solid but generic to XY-style libraries generally; leaning
-    further into a pygal-only capability (e.g. per-point tooltip value formatting
-    via `value_formatter`, or `interpolate` styling) would raise distinctiveness.
+  - 'Suggestion: a faint pointwise confidence envelope around the reference line,
+    which the Notes allow, would show which tail departures exceed sampling noise.'
+  - 'Suggestion: a slightly heavier reference line (about 3.5 instead of 2.5) would
+    give it more presence against the 13 px points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "qq-basic · python · pygal · anyplot.ai" centered at top in dark ink, fully visible with no clipping. Axis titles "Theoretical Quantiles" (x) and "Sample Quantiles (ms)" (y) are dark, single-line, and clearly legible. Tick labels on both axes are dark and readable. A subtle horizontal (y-axis only) gridline set runs across the plot. Legend sits bottom-left with three entries: green "API Response Time", amber "Outlier (>2σ)", and dark "Reference (Normal Fit)".
-      Data: First series (API Response Time) renders in brand green #009E73 tracking the ink-colored fitted reference line closely through the low-to-mid quantile range, curving above the line in the upper tail. The uppermost ~5 points are colored amber #DDCC77 (Outlier >2σ), clearly separated from the green cluster and furthest from the reference line — the intended right-skew signal is immediately visible.
-      Legibility verdict: PASS — all text readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "qq-basic · python · pygal · anyplot.ai" centered at top in dark ink; x title "Theoretical Quantiles", y title "Sample Quantiles (ms)"; tick labels -2.8..2.8 and 80..240 in one size; muted dotted horizontal grid; bottom legend "Sample" (green swatch) and "Reference (Normal Fit)" (ink swatch). Nothing clipped.
+      Data: 100 #009E73 points follow a thin dark fitted line through the core, sit above it in the lower tail and bend well above it in the upper tail (right skew up to ~243 ms).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, both axis titles, and all tick labels render in light/off-white ink, fully legible. The reference line correctly flips to a light/off-white tone (theme-adaptive neutral/ink token) so it stays visible against the dark surface. The y-axis gridlines are a subtle light-gray tone. Legend renders identically at bottom-left, fully legible.
-      Data: The green (#009E73) and amber (#DDCC77) data-point colors are pixel-identical to the light render — only the chrome (background, text, grid, reference line) flipped, per the theme-adaptive contract.
-      Legibility verdict: PASS — all text readable against the dark background, no dark-on-dark failures.
-
-    Both renders pass the theme-readability check (5c) and no AR-09 edge clipping was observed on either render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels and legend in light ink, all readable; grid lines a muted gray, subtle but visible; the reference line flips to light ink. No dark-on-dark text.
+      Data: points identical #009E73 to the light render; only chrome and the ink line flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -65,70 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style object; readable in both
-          themes; y-axis title shortened, no more awkward wrap
+        comment: All font sizes set via Style; tick labels on both axes at one size
+          (label and major label 44); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: No text collisions; points in the dense core touch along the line,
+          which hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: dots_size=13, stroke=False well-sized for ~100 points
+        comment: dots_size=13 suits 100 points; legend swatches visible in both themes
+          and match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, no red-green-only signal
+        comment: Green points against a neutral ink line; high contrast, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, balanced margins, legend near plot
+        comment: Drawing fills the canvas; margins hold the title, tick labels and
+          legend; no overflow or clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units (ms)
+        comment: '''Theoretical Quantiles'' and ''Sample Quantiles (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, amber semantic anchor for outliers, theme-adaptive
-          neutral reference line, theme-correct chrome in both renders
+        comment: 'Points #009E73, reference line in the theme ink, backgrounds #FAF8F1/#1A1A17,
+          grid from INK_MUTED visible in both themes'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful semantic palette use, clearly above library defaults,
-          not yet full publication-level polish
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Grid now restrained to y-axis guides only, addressing prior feedback;
-          still room for one more refinement touch
+        passed: false
+        comment: Y-only guides and plain axes meet the grid rule; nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Explicit 'Outlier (>2σ)' legend entry makes the right-skew story
-          self-explanatory in the static PNG
+        passed: false
+        comment: Data displayed; the skew is visible from the pattern alone, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,49 +131,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct QQ scatter with reference line
+        comment: One sample against one normal reference, points plus a fitted line;
+          no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference line now explicitly labeled 'Reference (Normal Fit)', clarifying
-          the fitted-line convention relative to spec's y=x wording
+        comment: Reference line drawn, axis labels as the Notes ask; all A-good-version
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical quantiles on x, sample quantiles on y, correctly mapped
+        comment: Standard-normal quantiles on x at (i-0.5)/n, sorted sample on y;
+          line y = mean + std*x spans the whole pattern; both tails inside
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; all three legend labels correct and descriptive
+        comment: Title in the mandated format; legend 'Sample' and 'Reference (Normal
+          Fit)' explain both marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clearly shows right-skew/heavy-tail deviation; single deviation type,
-          reasonable for a 'basic' spec
+        comment: Right-skewed tail shows the departure a Q-Q plot reveals; the core
+          follows the line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: API response-time latency analysis, real and neutral
+        comment: API response times in ms, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and proportions align with realistic API latency figures
+        comment: Core around 150 ms with an 18 ms spread and a slow tail up to ~245
+          ms; plausible latencies (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -190,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes
+        comment: Imports, theme tokens, data, plot, save top to bottom; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,45 +200,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: Every import used (sys for the path guard, pandas for df)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: Direct quantile computation via statistics.NormalDist; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          3 API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct pygal.XY + Style usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Multi-series XY split for outliers plus native HTML tooltip export
-          is pygal-specific, but usage remains fairly generic overall
+        passed: false
+        comment: pygal.XY with stroke=False for points and a per-series stroke=True
+          line; Style carries the theme; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Native HTML tooltips only; nothing beyond what the library prompt
+          mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T12:01:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
+  - hover-tooltips
+  - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - quantile-calculation
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
   - grid-styling
