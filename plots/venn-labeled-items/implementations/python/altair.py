@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -67,7 +67,7 @@ df = pd.DataFrame(
             "Vinyl Records",
             "Avocado Toast",
             "Google Maps",
-            "Dolly Parton",
+            "Crocs",
             "Sourdough",
             "Coffee",
         ],
