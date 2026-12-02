@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-24
@@ -7,6 +7,7 @@ Quality: 90/100 | Updated: 2026-06-24
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -18,43 +19,51 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette
+# Imprint palette (position 1 for the data, position 2 for the fit)
 BRAND = "#009E73"  # position 1 — data markers
 LINE_COLOR = "#C475FD"  # position 2 — regression line
 
-# Data — first-order decomposition reaction rate constants at various temperatures
+# Constants
+R_GAS = 8.314  # J/(mol·K), gas constant
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature_K
+RATE = "Rate constant k (s⁻¹)"  # role: rate_constant_k
+
+# Data: first-order decomposition reaction rate constants at various temperatures;
+# replace this block with your own table, for example df = pd.read_csv("kinetics.csv")
 temperature_K = np.array([300, 330, 360, 400, 440, 480, 520, 560, 600])
 activation_energy = 75000  # J/mol (75 kJ/mol)
-R_gas = 8.314  # J/(mol·K)
 pre_exponential = 1.2e10  # s⁻¹
 
 np.random.seed(42)
-rate_constant_k = pre_exponential * np.exp(-activation_energy / (R_gas * temperature_K))
+rate_constant_k = pre_exponential * np.exp(-activation_energy / (R_GAS * temperature_K))
 rate_constant_k *= np.exp(np.random.normal(0, 0.20, len(temperature_K)))
+df = pd.DataFrame({TEMPERATURE: temperature_K, RATE: rate_constant_k})
 
+# Plot: reads only df and the constants above
 # Arrhenius transform (use 1000/T for cleaner axis values)
-inv_T = 1000 / temperature_K
-ln_k = np.log(rate_constant_k)
+inv_T = 1000 / df[TEMPERATURE].to_numpy()
+ln_k = np.log(df[RATE].to_numpy())
 
 # Linear regression
-coeffs = np.polyfit(inv_T, ln_k, 1)
-slope, intercept = coeffs[0], coeffs[1]
+slope, intercept = np.polyfit(inv_T, ln_k, 1)
 ln_k_pred = slope * inv_T + intercept
 ss_res = np.sum((ln_k - ln_k_pred) ** 2)
 ss_tot = np.sum((ln_k - np.mean(ln_k)) ** 2)
 r_squared = 1 - ss_res / ss_tot
-Ea_extracted = -slope * R_gas * 1000  # factor of 1000 from using 1000/T
+Ea_extracted = -slope * R_GAS * 1000  # factor of 1000 from using 1000/T
 
-# Fit line for display
-inv_T_fit = np.linspace(inv_T.min() - 0.05, inv_T.max() + 0.05, 200)
+# Fit line for display, padded a little beyond the data
+inv_T_pad = 0.03 * (inv_T.max() - inv_T.min())
+inv_T_fit = np.linspace(inv_T.min() - inv_T_pad, inv_T.max() + inv_T_pad, 200)
 ln_k_fit = slope * inv_T_fit + intercept
 
-# Secondary x-axis tick values — temperature in K
-temp_ticks = np.array([300, 350, 400, 450, 500, 550, 600])
+# Secondary x-axis tick values: seven evenly spaced temperatures in K across the data range
+temp_ticks = np.linspace(df[TEMPERATURE].min(), df[TEMPERATURE].max(), 7)
 inv_T_ticks = 1000 / temp_ticks
 x_range_reversed = [inv_T_fit.max(), inv_T_fit.min()]
 
-# Plot
 fig = go.Figure()
 
 # Regression line (behind markers)
@@ -83,7 +92,7 @@ fig.add_trace(
             "ln(k): %{y:.2f}<br>"
             "k: %{customdata[1]:.2e} s⁻¹<extra></extra>"
         ),
-        customdata=np.column_stack([temperature_K, rate_constant_k]),
+        customdata=np.column_stack([df[TEMPERATURE], df[RATE]]),
     )
 )
 
@@ -103,7 +112,7 @@ fig.add_trace(
 # Activation energy annotation
 fig.add_annotation(
     x=inv_T.mean(),
-    y=ln_k.max() - 0.3,
+    y=ln_k.max() - 0.014 * (ln_k.max() - ln_k.min()),
     text=f"<b>E<sub>a</sub> = {Ea_extracted / 1000:.1f} kJ/mol</b><br>R² = {r_squared:.4f}",
     showarrow=False,
     font={"size": 14, "color": INK},
@@ -161,9 +170,9 @@ fig.update_layout(
     legend={
         "font": {"size": 10, "color": INK_SOFT},
         "x": 0.02,
-        "y": 0.02,
+        "y": 0.98,
         "xanchor": "left",
-        "yanchor": "bottom",
+        "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
