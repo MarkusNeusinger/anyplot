@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: pending | Updated: 2026-06-30
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
