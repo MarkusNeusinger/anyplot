@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-07-24
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -206,7 +206,9 @@ for node in nodes:
             # stand out as a clear focal point rather than a subtle size nudge.
             "size": 6 + degree * 1.8,
             "degree": degree,
-            "label_y": y + 0.095,
+            # Top-row departments label above, bottom-row below, so a label
+            # never lands on the neighbouring department's node.
+            "label_y": y + 0.095 if node["group"] < 2 else y - 0.095,
         }
     )
 df_nodes = pd.DataFrame(node_data)
@@ -233,8 +235,8 @@ plot = (
     + scale_color_manual(values=IMPRINT, name="Department")
     + scale_size_identity()
     + scale_x_continuous(limits=(-0.05, 1.05))
-    + scale_y_continuous(limits=(-0.05, 1.05))
-    + labs(title="Office Social Network · network-basic · letsplot · anyplot.ai")
+    + scale_y_continuous(limits=(-0.12, 1.1))
+    + labs(title="Office Social Network · network-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
