@@ -2,58 +2,53 @@ library: bokeh
 language: python
 specification_id: heatmap-chromagram
 created: '2026-03-17T22:28:50Z'
-updated: '2026-06-24T13:34:09Z'
+updated: '2026-12-02T01:28:07Z'
 generated_by: claude-sonnet
-workflow_run: 28100828163
+workflow_run: 46786394331
 issue: 4564
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: all 12 pitch classes shown with clear labels, colorbar
-    present with ''Energy'' title, time axis in seconds, chord progressions correctly
-    simulated'
-  - 'Correct imprint_seq colormap built from #009E73 to #4467A3 — mathematically verified
-    linear interpolation, single-polarity energy data mapped appropriately'
-  - 'Excellent chord progression annotations: dashed Span boundaries at t=2/4/6s with
-    Label overlays (C major, G major, A minor, F major) provide clear musical narrative'
-  - 'Both themes pass readability checks: #FAF8F1 light background with dark text,
-    #1A1A17 dark background with light text, all chrome tokens correctly applied'
-  - 'Idiomatic Bokeh usage: image glyph for seamless heatmap (no cell gaps), invisible
-    rect overlay for HoverTool interactivity, ColumnDataSource for full hover capability'
-  - 'Perfect code quality: KISS structure, np.random.seed(42), all imports used, CDP
-    viewport override for reliable 2400×2400 PNG output'
+  - 'Imprint sequential fields ramp built from the theme''s stops with ramp_color:
+    pale mint to dark violet on light, dark olive to pale blue on dark, so high energy
+    stands out in both themes'
+  - Gapless raster via Bokeh's image glyph with LinearColorMapper and a ColorBar titled
+    Energy
+  - 'Chord segmentation drawn from the data (groupby on the Chord column): dashed
+    Spans at each change and a chord name per segment make the I-V-vi-IV progression
+    readable'
+  - All 12 pitch classes labeled C to B top-down via FixedTicker and major_label_overrides
+  - HoverTool gives per-cell pitch, time and energy tooltips in the HTML output
+  - 'Readable in both themes: theme tokens threaded through title, axes, ticks and
+    colorbar'
   weaknesses:
-  - 'Design Excellence is moderate (13/20): chord annotations are functional but the
-    annotation styling (plain background fill boxes) could be more elegant — consider
-    thinner dashed lines and smaller annotation font or positioning labels above the
-    plot area to avoid overlapping the C pitch class row'
-  - Colorbar tick label font size (34pt) and title font size (36pt) are slightly large
-    relative to the colorbar width (60px) — the colorbar area feels crowded; reducing
-    to ~28pt tick labels and ~30pt title would improve proportions
-  - No grid reference lines on the Y-axis between pitch classes — a very subtle y-axis
-    grid (opacity ~0.1) would help distinguish rows, especially for the middle pitch
-    classes (F, F#, G) which can appear ambiguous in the green baseline
+  - 'VQ-02 (both): the four chord-name labels are drawn inside the plot on top of
+    the C row''s cells, hiding part of its energy values under a 65 % page-colored
+    box → keep the cells clear, for example by placing the labels in the border above
+    the frame. Likely cause: Label y=n_pitch - 0.6 with background_fill_alpha=0.65.'
+  - 'Suggestion: the colorbar''s 34pt tick labels and 36pt title could be tuned to
+    the 60 px bar width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "heatmap-chromagram · python · bokeh · anyplot.ai" bold dark text spans ~75% width, clearly readable; Y-axis label "Pitch Class" and X-axis label "Time (seconds)" in dark INK; tick labels (C, C#, D, ... B and 0, 2, 4, 6, 8) in INK_SOFT dark gray; colorbar on right with "Energy" title and 0–1 scale — all readable
-      Data: Heatmap uses imprint_seq from #009E73 (low energy, teal/green baseline) to #4467A3 (high energy, blue/indigo). Active chord notes appear as blue rectangular regions against green background. C and G rows show high energy in first segment (C major); G and B in second (G major); A and C/E in third (A minor); F and A in fourth (F major). Dashed vertical boundary lines at t=2, 4, 6s with chord labels "C major", "G major", "A minor", "F major" overlaid on top of heatmap with semi-transparent PAGE_BG backgrounds
-      Legibility verdict: PASS — all text clearly readable against warm off-white background, no light-on-light issues
+      Background: warm off-white #FAF8F1 around a 2400x2400 square canvas.
+      Chrome: bold dark title 'heatmap-chromagram · python · bokeh · anyplot.ai' at about 67 % width; italic 'Pitch class' and 'Time (seconds)' axis titles; ticks C..B top-down and 0-8 s; colorbar at right 0-1 titled 'Energy'; four chord labels (C major, G major, A minor, F major) in grey on semi-transparent boxes over the C row; dashed boundaries at about 2, 4, 6 s. All readable.
+      Data: imprint_seq fields ramp, pale mint (low) through brand green #009E73 to deep blue and dark violet (high). Chord tones form dark horizontal bands: C/E/G, then G/B/D, then A/C/E, then F/A/C.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in light INK (#F0EFE8), clearly visible against dark background; axis labels in light INK; tick labels in INK_SOFT (#B8B7B0) light gray; colorbar labels and "Energy" title in light colors — all readable, no dark-on-dark failures observed
-      Data: Data colors are identical to light render — same teal/green for low energy, same blue/indigo for high energy. The imprint_seq palette positions are theme-invariant as required. Chord annotations have PAGE_BG (#1A1A17) background fill at 0.65 alpha blending with dark background; text is INK_SOFT light gray — readable
-      Legibility verdict: PASS — all text clearly readable against near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks and colorbar labels in light grey; chord labels light grey on dark semi-transparent boxes; dashed boundaries light grey. No dark-on-dark text.
+      Data: dark-theme imprint_seq fields stops, dark olive (low) through #009E73 to pale blue (high); the same chord bands appear as bright pale-blue stripes. Continuous ramp correctly flips per theme.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,77 +56,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: 50pt title, 42pt axis labels, 34pt
-          ticks. Both themes fully readable with correct proportions. No overflow.'
-      - id: VQ-02
-        name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text collisions. Chord annotation labels have background fill
-          to prevent readability issues when overlapping heatmap cells.
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, colorbar 34/36pt, chord
+          labels 28pt; all readable in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells clearly visible with good color contrast between green
-          (low energy) and blue/indigo (high energy). All 12 pitch classes distinguishable.
-      - id: VQ-04
-        name: Color Accessibility
-        score: 2
-        max: 2
-        passed: true
-        comment: imprint_seq (green to blue) is CVD-safe. No red-green as sole signal.
+        comment: 80 frames x 12 rows tile the plot seamlessly via the image glyph;
+          every cell visible
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400). Heatmap fills plot area well. min_border
-          values provide generous margins. Colorbar correctly positioned.
+        comment: Square 2400x2400 canvas used well; heatmap, axes and colorbar fit
+          with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title: ''heatmap-chromagram · python · bokeh · anyplot.ai''. X:
-          ''Time (seconds)''. Y: ''Pitch Class''. Colorbar: ''Energy''.'
+        comment: '''Time (seconds)'' with unit, pitch-class axis, colorbar titled
+          Energy'
+      - id: VQ-02
+        name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: Chord-name labels sit on top of the C row cells (defect line)
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: imprint_seq fields ramp spans wide lightness; CVD-safe, no red-green
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq correctly built: #009E73 to #4467A3. Single-polarity
-          sequential for energy data. Light bg #FAF8F1, dark bg #1A1A17. All theme-adaptive
-          chrome correct.'
+        comment: 'imprint_seq fields stops per theme sampled with ramp_color; backgrounds
+          #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: custom imprint_seq colormap, thoughtful chord annotations
-          with dashed boundaries, semi-transparent annotation backgrounds. Professional
-          but not FiveThirtyEight-level polish.'
+        comment: 'Style-guide baseline: theme tokens, explicit fonts, Imprint ramp;
+          the semi-transparent chord-label boxes add nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid disabled (appropriate for heatmap), all 4 spines kept (correct
-          for enclosed grid), generous margins, colorbar well-integrated.
+        passed: false
+        comment: Grid off and frame outline kept, as the style guide implies for a
+          field; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chord progression annotations (I-V-vi-IV: C major, G major, A minor,
-          F major) create clear musical narrative. Dashed boundaries provide temporal
-          segmentation. Viewer immediately understands harmonic structure.'
+        comment: 'Chose a chord segmentation the Notes do not prescribe: dashed boundaries
+          at each chord change and a chord name per segment guide the reader through
+          the progression'
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct heatmap chromagram with pitch classes vs time, color=energy.
+        comment: 'Correct chromagram heatmap: pitch class rows x time frames, color
+          = energy'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 12 pitch classes labeled, sequential colormap, colorbar with
-          energy scale, time axis in seconds, realistic chord progressions.
+        comment: 'All Notes and A-good-version bullets met: 12 labeled rows C..B top
+          to bottom, seconds axis, sequential map, colorbar, chord bands (C1-C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time in seconds, Y=pitch class, color=energy. All data visible.
+        comment: Cells sit at their frame times; x range fitted to the frames, energy
+          scale 0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-chromagram · python · bokeh · anyplot.ai'. Colorbar
-          labeled 'Energy'.
+        comment: Title in the mandated format; colorbar titled Energy; single colormap
+          needs no further key
     data_quality:
       score: 15
       max: 15
@@ -171,62 +165,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 12 pitch classes with varied energy patterns across 4 chord
-          sections. Both high-energy active notes and low-energy background. Smooth
-          chord transitions.
+        comment: Shows chord bands, overtone leakage (+fifth), dark off-chord rows
+          and chord changes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic I-V-vi-IV chord progression (C-G-Am-F) — the most common
-          pop music progression. Realistic MIR context, neutral topic.
+        comment: 'I-V-vi-IV progression (C-G-Am-F) in a short passage: plausible,
+          neutral MIR scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '80 frames over 8 seconds (10fps) realistic for chroma extraction.
-          Energy 0-1 normalized. Chord notes correctly match music theory (C major:
-          C/E/G, G major: G/B/D, etc.).'
+        comment: No Check values in the Notes; checked chord tones against music theory
+          (C-E-G, G-B-D, A-C-E, F-A-C) and 80 frames over 8 s (10 fps), energy normalized
+          0-1
     code_quality:
       score: 10
       max: 10
       items:
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: 'Flat script: imports → data → plot → save. No functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. No extra imports.
-      - id: CQ-04
-        name: Code Elegance
-        score: 2
-        max: 2
-        passed: true
-        comment: Clean Pythonic code. No fake UI elements. CDP override for viewport
-          is a sound engineering choice.
+        comment: All imports used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Bokeh 3.9.1
-          API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Bokeh
+          3 API
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat Imports -> Data -> Plot -> Save; ramp_color is the library prompt's
+          mandated helper
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; data reshaped with pivot_table, chord segments
+          from groupby
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,19 +228,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses ColumnDataSource, image glyph for seamless heatmap, LinearColorMapper,
-          FixedTicker with major_label_overrides, add_layout for annotations. Strong
-          Bokeh patterns throughout.
+        comment: 'Idiomatic Bokeh: image glyph with LinearColorMapper for a gapless
+          raster, ColorBar layout, FixedTicker with major_label_overrides, Span/Label
+          annotations via add_layout'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses multiple Bokeh-distinctive features: Span for boundary lines,
-          Label for overlay annotations, HoverTool with custom tooltips, image glyph
-          (no cell gaps), invisible rect overlay pattern for interactivity on a raster
-          layer.'
+        passed: false
+        comment: HoverTool on an invisible rect layer gives per-cell pitch/time/energy
+          tooltips over the raster in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T01:24:40Z'
 impl_tags:
   dependencies:
   - selenium
@@ -258,9 +253,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - columndatasource
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - pivot-table
   styling:
   - custom-colormap
