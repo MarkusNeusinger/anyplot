@@ -12,148 +12,111 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - Per-wedge alpha scaled by value (0.55–0.95) creates an intuitive “single color
-    with varying saturation” effect exactly as the spec calls for, drawing the eye
-    to the wettest months without leaving brand green
-  - 'Peak-month callout (“Peak: Jul 180mm”) is placed cleanly outside the data ring
-    but inside the plot''s outer spine, with generous headroom (ylim × 1.32) so it
-    never collides with a wedge or clips the canvas — genuine data storytelling with
-    a clear focal point'
-  - Radial tick labels correctly relocated to the 15° gap (avoiding the default 0°
-    collision with the Jan wedge) and title fontsize dynamically scaled to the extended
-    (descriptive-title + language) string length, avoiding overflow on the square
-    canvas
-  - 'Correct polar-chart mechanics: 12 o''clock start (theta_zero_location=''N''),
-    clockwise direction, equal angular width per month, radius (not area) proportional
-    to value — matches every spec requirement'
-  - Theme-adaptive chrome fully correct on both renders — text, grid, spine, and annotation
-    colors flip appropriately between light/dark; brand green data color stays pixel-identical
-    across themes
+  - 'Correct polar mechanics: Jan at 12 o''clock, clockwise, equal-angle wedges, radius
+    proportional to value from zero'
+  - Subtle dashed grid at alpha 0.2 stays lighter than the wedges in both themes
+  - Theme-adaptive chrome correct in both renders
   weaknesses:
-  - 'PIPELINE ISSUE: the plot_images/plot-light.png and plot-dark.png supplied for
-    this review are stale — they predate the latest commit ab49e4c9a ("fix(matplotlib):
-    address review feedback for rose-basic") and are missing “python” from the title,
-    the peak-month annotation, and the per-wedge alpha gradient that are present in
-    the current matplotlib.py. Scoring against those images would have graded a superseded
-    artifact (and wrongly flagged SC-04 for a missing language token). This review
-    was conducted against renders regenerated locally from the current implementation
-    file so the score reflects the code that will actually merge; the render/promotion
-    step should be checked to make sure the images it ships always match the final
-    commit.'
-  - Radial tick label ‘50’ (rlabel_position=15°) sits just inside the Feb wedge's
-    angular start and overlaps its fill instead of landing cleanly in the inter-wedge
-    gap — nudge rlabel_position a degree or two further from 15°, or reduce it, so
-    all radial labels clear the wedge fills the way 100/150/200 already do.
-  - Grid uses linestyle="--" (dashed); the style guide's Grid Guidelines call for
-    solid thin lines at 15–25% opacity — switch to linestyle="-" for closer compliance.
-  - 'LM-02: the per-wedge alpha loop and annotate() callout are nice touches but not
-    features unique to matplotlib — could push further with a matplotlib-specific
-    technique (e.g. a colormap-driven radial gradient or PolyCollection) to earn a
-    higher distinctiveness score next time.'
+  - 'SC-04 (both): the title reads ''Monthly Rainfall (mm) · rose-basic · matplotlib
+    · anyplot.ai'' without the language segment → ''Monthly Rainfall (mm) · rose-basic
+    · python · matplotlib · anyplot.ai''. Likely cause: the title string as rendered
+    predates the language segment.'
+  - 'VQ-02 (both): the ''25'' and ''50'' radial tick labels at rlabel_position 15°
+    sit across the Feb wedge''s start edge, the wedge boundary cutting through the
+    digits → keep each label clear of the wedge fill, e.g. with a page-colored bbox
+    behind the tick labels. Likely cause: ax.set_rlabel_position(15) with unboxed
+    tick labels.'
+  - 'Suggestion: a solid grid instead of the dashed one would match the style guide''s
+    examples more closely.'
   image_description: |-
-    NOTE: The pipeline-supplied plot_images/plot-light.png and plot-dark.png were stale (pre-date commit ab49e4c9a and are missing "python" in the title, the peak annotation, and the alpha gradient). The descriptions below are from renders regenerated locally from the current plots/rose-basic/implementations/python/matplotlib.py, i.e. what the merged code actually produces.
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Monthly Rainfall (mm) · rose-basic · matplotlib · anyplot.ai' (no language segment). Bold dark-grey month labels, Jan at 12 o'clock, clockwise. Muted radial ticks 25-200 along the 15° line; the '25' and '50' labels sit across the Feb wedge's start edge, '200' sits just left of the 'Feb' label. Dark outer spine.
+      Data: 12 brand-green wedges with slight transparency (uniform lighter green), separated by angular gaps; dashed grid at low alpha, subtle.
+      Legibility verdict: PASS (the 25/50 labels are crossed by the wedge edge but still readable)
 
-    Light render (plot-light.png, regenerated from current code):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Bold dark title "Monthly Rainfall (mm) · rose-basic · python · matplotlib · anyplot.ai" at top, clearly readable, dynamically shrunk to fit the square canvas without overflow. Month labels (Jan-Dec) bold dark text around the circumference, radial value ticks (25/50/75.../200) in muted gray positioned in the 15° gap between Jan and Feb. Bold dark "Peak: Jul 180mm" annotation with a thin connector line sits just inside the outer spine below the Jul wedge.
-      Data: 12 equal-angle wedges in Imprint brand green #009E73, radius proportional to monthly rainfall (72mm Feb to 180mm Jul), with per-wedge alpha (0.55-0.95) scaling by value so wetter months read visually "deeper" green — a legitimate single-hue saturation effect, not a second color.
-      Legibility verdict: PASS — all text readable; one minor issue: the "50" radial tick label overlaps the Feb wedge fill (still legible, gray text with unbroken cream-side too, but not fully in the clear gap like the other tick labels).
-
-    Dark render (plot-dark.png, regenerated from current code):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same title/month-label/tick-label/annotation layout as light, all rendered in light-colored ink (title/annotation in near-white INK, tick labels in muted light gray INK_MUTED) — fully readable against the dark surface, no dark-on-dark failures anywhere.
-      Data: Identical brand-green wedges and identical per-wedge alpha gradient as the light render — confirms data colors are theme-independent, only chrome flipped.
-      Legibility verdict: PASS — same minor "50" tick label / Feb wedge overlap as light render, otherwise clean.
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title, light-grey month labels and radial ticks, light spine; no dark-on-dark text.
+      Data: same green wedges as light; subtle dashed grid.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title dynamically scaled, 9pt month
-          labels, 8pt ticks/annotation); readable in both themes; title fits without
-          overflow despite the extended descriptive+language string
+        comment: 'Explicit sizes: 9 pt bold month labels, 8 pt radial ticks, title
+          fits; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: 'Minor: the ''50'' radial tick label overlaps the Feb wedge fill
-          instead of sitting cleanly in the inter-wedge gap; everything else (title,
-          month labels, peak annotation) is clear'
+        comment: The '25' and '50' radial labels sit across the Feb wedge's start
+          edge (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse categories with wide, prominent wedges and a clear alpha
-          gradient for emphasis — well adapted to the data density
+        comment: 12 wide wedges, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue encoding with radius as the primary (accessible) value
-          signal; alpha is a redundant, non-essential emphasis layer, not the sole
-          distinguishing feature
+        comment: Single hue; value by radius
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circular chart fills a good, balanced portion of the square canvas
-          with generous, even margins; peak annotation sits cleanly in the outer margin
-          without crowding
+        comment: Polar disc fills the square canvas with even margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title states units ('Monthly Rainfall (mm)'); radial ticks are numeric
-          magnitude values consistent with rose-chart convention
+        comment: Descriptive title prefix with unit (mm)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73 in both renders; backgrounds and
-          all chrome are theme-correct (#FAF8F1 light / #1A1A17 dark)'
+        comment: 'Brand green #009E73 wedges, theme-correct backgrounds and chrome'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Value-scaled alpha and deliberate tick repositioning show intentional
-          hierarchy clearly above library defaults, though palette stays single-hue
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid (alpha 0.2), thoughtfully placed radial ticks, generous
-          whitespace; docked a point for dashed grid (style guide prefers solid) and
-          the tick/wedge overlap
+        passed: false
+        comment: Subtle dashed grid at alpha 0.2; the spine and grid rules met, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Alpha gradient plus an explicit ''Peak: Jul 180mm'' callout give
-          the chart a clear, immediate focal point — the viewer doesn''t have to find
-          the story themselves'
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -161,29 +124,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rose/coxcomb chart with equal-angle wedges and radius proportional
-          to value
+        comment: Correct basic rose; no callout visible in the renders
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 12 o'clock start, clockwise direction, radial gridlines, single-color-with-varying-saturation
-          scheme all present per spec
+        comment: 'C1-C5 met in the renders: zero-based radius, Jan at top clockwise,
+          radial gridlines with labels, single color with gaps'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months correctly mapped to angle, rainfall correctly mapped to radius
+        comment: Months to angle, rainfall to radius from zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title is 'Monthly Rainfall (mm) · rose-basic · python · matplotlib
-          · anyplot.ai' — correct format; legend correctly omitted for single-series
-          chart
+        passed: false
+        comment: Title lacks the 'python' language segment (defect line); legend N/A
     data_quality:
       score: 15
       max: 15
@@ -193,22 +153,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full annual cycle shown with realistic seasonal variation (72mm-180mm),
-          clear low/high months
+        comment: Full 12-month cycle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible real-world scenario (monthly rainfall / climate
-          data)
+        comment: Monthly rainfall, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and the summer-peak seasonal shape are physically plausible
-          for a wet-summer climate
+        comment: 72-180 mm plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -218,35 +175,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → data → plot → save, no functions/classes
+        comment: Linear imports, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only matplotlib.pyplot, numpy, os — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, well-commented on non-obvious choices
-          (fontsize formula, rlabel gap, headroom math), no fake functionality
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via current savefig API, no deprecated
-          calls
+        comment: Saves plot-{THEME}.png
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -254,16 +209,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper polar-projection subplot_kw, theta_zero_location/theta_direction,
-          set_rlabel_position — idiomatic polar API usage
+        comment: Polar projection with set_theta_zero_location/set_theta_direction/set_rlabel_position
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Per-bar alpha mutation loop and annotate()-with-arrow callout are
-          matplotlib-specific touches, but not features unreplicable in other libraries
+        passed: false
+        comment: Nothing distinctive beyond the polar API
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 16649
+    code: regression
+    note: '#16649 was kept because the review found it worse than the live version
+      here: Grid went from a subtle dashed alpha 0.2 to solid alpha 0.35 drawn on
+      top of the wedges, so it now competes with the data (rings and spokes across
+      the wedges, both renders (most visible as dark bands. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
