@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -90,7 +90,7 @@ plot = (
         position=position_dodge(width=0.75),
         format_string="${:.0f}",
         va="bottom",
-        size=3.5,
+        size=7.5,
         color=INK_SOFT,
     )
     + scale_x_discrete(limits=df[REGION].unique().tolist())
