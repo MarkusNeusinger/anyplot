@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -75,7 +75,7 @@ total_flow = df[VALUE].sum()
 node_gap = 0.04
 x_left = 0.18
 x_right = 0.82
-x_pad = 0.4 * (x_right - x_left)
+x_pad = 0.3 * (x_right - x_left)
 
 # Position nodes (sources left, targets right)
 source_positions = {}
@@ -204,7 +204,7 @@ plot = (
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
-    + scale_x_continuous(limits=[x_left - 2 * x_pad, x_right + 2 * x_pad])
+    + scale_x_continuous(limits=[x_left - x_pad, x_right + x_pad])
     + scale_y_continuous(limits=[-0.02, y_top])
     + ggsize(800, 450)
 )
