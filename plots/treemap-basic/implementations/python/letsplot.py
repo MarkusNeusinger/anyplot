@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-08-04
@@ -36,248 +36,149 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette for consistent color mapping across categories
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions, one per main category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Budget allocation with two-level hierarchy
-# Departments (main) and projects/teams (sub) for realistic budget breakdown
-data = {
-    "category": [
-        "Engineering",
-        "Engineering",
-        "Engineering",
-        "Marketing",
-        "Marketing",
-        "Sales",
-        "Sales",
-        "Operations",
-        "HR",
-        "Finance",
-    ],
-    "subcategory": [
-        "Backend",
-        "Frontend",
-        "DevOps",
-        "Digital",
-        "Events",
-        "Enterprise",
-        "SMB",
-        "Infrastructure",
-        "Recruiting",
-        "Planning",
-    ],
-    "value": [15, 12, 5, 14, 8, 12, 6, 12, 7, 5],
-}
+# Constants
+DARK_INK = "#1A1A17"
+LIGHT_INK = "#F0EFE8"
+CANVAS_RATIO = 1.6  # width : height of the treemap box, matching the drawn panel
 
-df_data = pd.DataFrame(data)
-df_data = df_data.sort_values("value", ascending=False).reset_index(drop=True)
+# Columns: set these to your table's column names
+CATEGORY = "Department"  # role: category
+SUBCATEGORY = "Cost center"  # role: subcategory
+VALUE = "Budget (share of total)"  # role: value
 
-
-def squarify(values, x, y, width, height):
-    """Compute treemap rectangles using squarify algorithm.
-
-    Tracks a running remaining-total and remaining width/height (rather than
-    the fixed global values) so consumed area always matches the actual
-    remaining container, guaranteeing the tiling fully fills the bounding box.
-    """
-    if len(values) == 0:
-        return []
-
-    remaining_total = sum(values)
-    if remaining_total == 0:
-        return []
-
-    rects = []
-    remaining_values = list(values)
-    remaining_x, remaining_y = x, y
-    remaining_w, remaining_h = width, height
-
-    while remaining_values:
-        if remaining_w >= remaining_h:
-            row_values = []
-            row_sum = 0
-            best_ratio = float("inf")
-
-            for v in remaining_values:
-                test_values = row_values + [v]
-                test_sum = row_sum + v
-                row_width = (test_sum / remaining_total) * remaining_w if remaining_total > 0 else 0
-
-                if row_width > 0:
-                    worst_ratio = 0
-                    for rv in test_values:
-                        rect_height = (rv / test_sum) * remaining_h if test_sum > 0 else 0
-                        ratio = (
-                            max(row_width / rect_height, rect_height / row_width) if rect_height > 0 else float("inf")
-                        )
-                        worst_ratio = max(worst_ratio, ratio)
-
-                    if worst_ratio <= best_ratio:
-                        best_ratio = worst_ratio
-                        row_values = test_values
-                        row_sum = test_sum
-                    else:
-                        break
-                else:
-                    row_values = test_values
-                    row_sum = test_sum
-
-            row_width = (row_sum / remaining_total) * remaining_w if remaining_total > 0 else 0
-            current_y = remaining_y
-            for rv in row_values:
-                rect_height = (rv / row_sum) * remaining_h if row_sum > 0 else 0
-                rects.append((remaining_x, current_y, row_width, rect_height))
-                current_y += rect_height
-
-            remaining_x += row_width
-            remaining_w -= row_width
-            remaining_total -= row_sum
-            remaining_values = remaining_values[len(row_values) :]
-        else:
-            col_values = []
-            col_sum = 0
-            best_ratio = float("inf")
-
-            for v in remaining_values:
-                test_values = col_values + [v]
-                test_sum = col_sum + v
-                col_height = (test_sum / remaining_total) * remaining_h if remaining_total > 0 else 0
-
-                if col_height > 0:
-                    worst_ratio = 0
-                    for cv in test_values:
-                        rect_width = (cv / test_sum) * remaining_w if test_sum > 0 else 0
-                        ratio = (
-                            max(col_height / rect_width, rect_width / col_height) if rect_width > 0 else float("inf")
-                        )
-                        worst_ratio = max(worst_ratio, ratio)
-
-                    if worst_ratio <= best_ratio:
-                        best_ratio = worst_ratio
-                        col_values = test_values
-                        col_sum = test_sum
-                    else:
-                        break
-                else:
-                    col_values = test_values
-                    col_sum = test_sum
-
-            col_height = (col_sum / remaining_total) * remaining_h if remaining_total > 0 else 0
-            current_x = remaining_x
-            for cv in col_values:
-                rect_width = (cv / col_sum) * remaining_w if col_sum > 0 else 0
-                rects.append((current_x, remaining_y, rect_width, col_height))
-                current_x += rect_width
-
-            remaining_y += col_height
-            remaining_h -= col_height
-            remaining_total -= col_sum
-            remaining_values = remaining_values[len(col_values) :]
-
-    return rects
-
-
-# Compute treemap layout
-rects = squarify(df_data["value"].tolist(), 0, 0, 100, 100)
-
-# Build rectangle dataframe
-rect_df = pd.DataFrame(
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
     {
-        "xmin": [r[0] for r in rects],
-        "ymin": [r[1] for r in rects],
-        "xmax": [r[0] + r[2] for r in rects],
-        "ymax": [r[1] + r[3] for r in rects],
-        "category": df_data["category"].tolist(),
-        "subcategory": df_data["subcategory"].tolist(),
-        "value": df_data["value"].tolist(),
+        CATEGORY: ["Engineering"] * 3 + ["Marketing"] * 2 + ["Sales"] * 2 + ["Operations", "HR", "Finance"],
+        SUBCATEGORY: ["Backend", "Frontend", "DevOps", "Digital", "Events", "Enterprise", "SMB"]
+        + ["Infrastructure", "Recruiting", "Planning"],
+        VALUE: [15, 12, 5, 14, 8, 12, 6, 12, 7, 5],
     }
 )
 
-# Calculate label positions
-rect_df["label_x"] = (rect_df["xmin"] + rect_df["xmax"]) / 2
-rect_df["label_y"] = (rect_df["ymin"] + rect_df["ymax"]) / 2
-rect_df["width"] = rect_df["xmax"] - rect_df["xmin"]
-rect_df["height"] = rect_df["ymax"] - rect_df["ymin"]
 
-# Shading intensity by nesting depth: within each department, the largest
-# cost center is fully opaque and successive ones step down in alpha, giving
-# a visual cue for the subcategory hierarchy beyond color alone.
-rect_df["subcat_rank"] = rect_df.groupby("category")["value"].rank(ascending=False, method="first") - 1
-rect_df["shade_alpha"] = (0.95 - 0.15 * rect_df["subcat_rank"]).clip(lower=0.55)
-
-# Create adaptive labels for improved readability
-total_value = df_data["value"].sum()
-
-
-def make_label(row):
-    w, h = row["width"], row["height"]
-    pct = row["value"] / total_value * 100
-    # Large rectangles: show both category and subcategory with percentage
-    if w > 20 and h > 12:
-        return f"{row['category']}\n{row['subcategory']}\n{pct:.0f}%"
-    # Medium rectangles: subcategory and percentage
-    elif w > 12 and h > 8:
-        return f"{row['subcategory']}\n{pct:.0f}%"
-    # Small rectangles: just subcategory
-    elif w > 8 and h > 6:
-        return f"{row['subcategory']}"
-    # Very small: no label (visible in legend)
-    return ""
-
-
-rect_df["label"] = rect_df.apply(make_label, axis=1)
-
-# Map categories to Okabe-Ito colors
-unique_categories = df_data["category"].unique().tolist()
-category_colors = {cat: IMPRINT[i % len(IMPRINT)] for i, cat in enumerate(unique_categories)}
-color_values = [category_colors[cat] for cat in unique_categories]
-
-# Per-swatch label color: pick whichever of near-black/near-white ink gives
-# the higher WCAG contrast against that category's fill, so labels stay
-# legible on both light swatches (e.g. lavender) and dark ones (e.g. red).
-DARK_INK = "#1A1A17"
-LIGHT_INK = "#F0EFE8"
+# Plot: reads only df and the constants above
+def squarify(values, x, y, w, h):
+    """Squarified treemap: one (x, y, w, h) rectangle per value, tiling the box exactly."""
+    areas = [v * w * h / sum(values) for v in values]
+    rects = []
+    while areas:
+        short = min(w, h)
+        count, best = 0, float("inf")
+        for n in range(1, len(areas) + 1):
+            row = areas[:n]
+            worst = max(short**2 * max(row) / sum(row) ** 2, sum(row) ** 2 / (short**2 * min(row)))
+            if worst > best:
+                break
+            count, best = n, worst
+        row, areas = areas[:count], areas[count:]
+        thick = sum(row) / short
+        offset = 0.0
+        for a in row:
+            length = a / thick
+            if w >= h:
+                rects.append((x, y + offset, thick, length))
+            else:
+                rects.append((x + offset, y, length, thick))
+            offset += length
+        if w >= h:
+            x, w = x + thick, w - thick
+        else:
+            y, h = y + thick, h - thick
+    return rects
 
 
 def relative_luminance(hex_color):
-    r, g, b = (int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4))
-
-    def channel(c):
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
-    r, g, b = channel(r), channel(g), channel(b)
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def contrast_ratio(lum_a, lum_b):
-    lighter, darker = max(lum_a, lum_b), min(lum_a, lum_b)
-    return (lighter + 0.05) / (darker + 0.05)
+def tint(hex_color, share):
+    """The color mixed with white by the given share."""
+    return "#" + "".join(f"{round(int(hex_color[i : i + 2], 16) * (1 - share) + 255 * share):02X}" for i in (1, 3, 5))
 
 
 def best_label_color(bg_hex):
-    bg_lum = relative_luminance(bg_hex)
-    dark_contrast = contrast_ratio(bg_lum, relative_luminance(DARK_INK))
-    light_contrast = contrast_ratio(bg_lum, relative_luminance(LIGHT_INK))
-    return DARK_INK if dark_contrast >= light_contrast else LIGHT_INK
+    """Whichever of the dark and light ink has the higher WCAG contrast on the fill."""
+    lum = relative_luminance(bg_hex)
+    dark = (lum + 0.05) / (relative_luminance(DARK_INK) + 0.05)
+    light = (relative_luminance(LIGHT_INK) + 0.05) / (lum + 0.05)
+    return DARK_INK if dark >= light else LIGHT_INK
 
 
-label_colors = {cat: best_label_color(color) for cat, color in category_colors.items()}
-rect_df["label_color"] = rect_df["category"].map(label_colors)
-TEXT_SIZE = 7
+# Two-level layout: departments tile the box, then each department's cost centers tile its block
+total = df[VALUE].sum()
+departments = df.groupby(CATEGORY, sort=False)[VALUE].sum().sort_values(ascending=False)
+box_w = 100 * CANVAS_RATIO
+dept_rects = squarify(departments.tolist(), 0, 0, box_w, 100)
 
-# Create the plot
+rows, blocks = [], []
+for i, (dept, (x, y, w, h)) in enumerate(zip(departments.index, dept_rects, strict=True)):
+    members = df[df[CATEGORY] == dept].sort_values(VALUE, ascending=False)
+    blocks.append({"xmin": x, "ymin": y, "xmax": x + w, "ymax": y + h})
+    for rank, ((_, member), (sx, sy, sw, sh)) in enumerate(
+        zip(members.iterrows(), squarify(members[VALUE].tolist(), x, y, w, h), strict=True)
+    ):
+        pct = member[VALUE] / total * 100
+        if sw > 0.2 * box_w and sh > 20:
+            label = f"{dept}\n{member[SUBCATEGORY]}\n{pct:.0f}%"
+        elif sw > 0.12 * box_w and sh > 12:
+            label = f"{member[SUBCATEGORY]}\n{pct:.0f}%"
+        elif sw > 0.1 * box_w and sh > 8:
+            label = member[SUBCATEGORY]
+        else:
+            label = ""
+        rows.append(
+            {
+                "xmin": sx,
+                "ymin": sy,
+                "xmax": sx + sw,
+                "ymax": sy + sh,
+                "label_x": sx + sw / 2,
+                "label_y": sy + sh / 2,
+                "label": label,
+                # shading intensity by nesting depth: the largest cost center keeps the full color, the rest get lighter
+                "tint": min(0.2 * rank, 0.4),
+                CATEGORY: dept,
+                "label_color": best_label_color(tint(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], min(0.2 * rank, 0.4))),
+            }
+        )
+
+rect_df = pd.DataFrame(rows)
+block_df = pd.DataFrame(blocks)
+rect_df[CATEGORY] = pd.Categorical(rect_df[CATEGORY], categories=departments.index)
+
 plot = (
-    ggplot(rect_df)
+    ggplot()
     + geom_rect(
-        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", fill="category", alpha="shade_alpha"),
-        color=INK_SOFT,
-        size=0.7,
+        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", fill=CATEGORY), data=rect_df, color=INK_SOFT, size=0.5
     )
-    + geom_text(aes(x="label_x", y="label_y", label="label", color="label_color"), size=TEXT_SIZE, fontface="bold")
-    + scale_fill_manual(values=color_values)
+    + geom_rect(
+        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", alpha="tint"),
+        data=rect_df,
+        fill="#FFFFFF",
+        color="rgba(0,0,0,0)",
+        size=0,
+        show_legend=False,
+    )
+    + geom_rect(
+        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"),
+        data=block_df,
+        fill="rgba(0,0,0,0)",
+        color=INK,
+        size=1.6,
+    )
+    + geom_text(
+        aes(x="label_x", y="label_y", label="label", color="label_color"), data=rect_df, size=7, fontface="bold"
+    )
+    + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_color_identity()
     + scale_alpha_identity()
-    + labs(title="Budget Breakdown · treemap-basic · python · letsplot · anyplot.ai", fill="Department")
+    + labs(title="Budget Breakdown · treemap-basic · python · letsplot · anyplot.ai", fill=CATEGORY)
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
