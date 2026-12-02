@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 87/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -24,22 +25,24 @@ KDE_COLOR = "#C475FD"  # Imprint palette position 2
 # Fill is a touch stronger on dark so it doesn't read as pure background there
 KDE_FILL = "rgba(196,117,253,0.12)" if THEME == "light" else "rgba(196,117,253,0.22)"
 
-# Data - Stock returns simulation with realistic distribution
-np.random.seed(42)
-# Mix of normal returns with slight negative skew (typical for stock returns)
-returns = np.concatenate(
-    [
-        np.random.normal(0.05, 0.8, 400),  # Main distribution
-        np.random.normal(-1.5, 0.5, 80),  # Left tail (market drops)
-        np.random.normal(1.2, 0.4, 70),  # Right tail (gains)
-    ]
-)
-# Shuffle to mix
-np.random.shuffle(returns)
+# Column constants
+RETURN = "Daily Return (%)"  # role: values
 
-# Calculate KDE (plotly has no built-in KDE, so scipy provides the smooth curve)
-kde = stats.gaussian_kde(returns)
-x_kde = np.linspace(returns.min() - 0.5, returns.max() + 0.5, 300)
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
+# Stock returns: a main component plus a left tail (market drops) and a right tail (gains)
+np.random.seed(42)
+returns = np.concatenate(
+    [np.random.normal(0.05, 0.8, 400), np.random.normal(-1.5, 0.5, 80), np.random.normal(1.2, 0.4, 70)]
+)
+np.random.shuffle(returns)
+df = pd.DataFrame({RETURN: returns})
+
+# Plot
+values = df[RETURN].dropna().to_numpy()
+
+# KDE (plotly has no built-in KDE, so scipy provides the smooth curve)
+kde = stats.gaussian_kde(values)
+x_kde = np.linspace(values.min() - 0.5, values.max() + 0.5, 300)
 y_kde = kde(x_kde)
 
 # Create figure
@@ -49,7 +52,7 @@ fig = go.Figure()
 # binning, edge matches page background for subtle bar separation
 fig.add_trace(
     go.Histogram(
-        x=returns,
+        x=values,
         histnorm="probability density",
         nbinsx=35,
         marker={"color": BRAND, "opacity": 0.5, "line": {"color": PAGE_BG, "width": 1}},
@@ -82,7 +85,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Daily Return (%)", "font": {"size": 12, "color": INK}},
+        "title": {"text": RETURN, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": True,
@@ -120,9 +123,10 @@ fig.update_layout(
 
 # Callouts naming the two tail components so the skew/tail story the
 # spec calls out is explicit, not just visible in the shape
+x_left, x_right = np.quantile(values, [0.07, 0.93])
 fig.add_annotation(
-    x=-1.5,
-    y=float(kde(-1.5)[0]),
+    x=x_left,
+    y=float(kde(x_left)[0]),
     text="Left tail: market drops",
     showarrow=True,
     arrowhead=2,
@@ -132,8 +136,8 @@ fig.add_annotation(
     font={"size": 10, "color": INK_SOFT},
 )
 fig.add_annotation(
-    x=1.2,
-    y=float(kde(1.2)[0]),
+    x=x_right,
+    y=float(kde(x_right)[0]),
     text="Right tail: gains",
     showarrow=True,
     arrowhead=2,
