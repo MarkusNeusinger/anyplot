@@ -1,23 +1,16 @@
 """ anyplot.ai
 polar-basic: Basic Polar Chart
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-07-24
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-02
 """
 
-import importlib
 import os
-import sys
 
 import numpy as np
+import pandas as pd
+import pygal
+from pygal.style import Style
 
-
-# Remove script dir so 'pygal' resolves to the installed package, not this file
-_d = os.path.abspath(os.path.dirname(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _d]
-os.chdir(_d)
-
-pygal = importlib.import_module("pygal")
-Style = importlib.import_module("pygal.style").Style
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -25,55 +18,47 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series always brand green
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint palette: first series is always brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — hourly temperature readings over a 24-hour cycle
+# Columns: set these to your table's column names
+HOUR = "Hour of day"  # role: theta
+TEMPERATURE = "Temperature (°C)"  # role: radius
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
 np.random.seed(42)
 hours = np.arange(24)
 base_temp = 15 + 8 * np.sin((hours - 6) * np.pi / 12)  # peak at noon
-temperature = base_temp + np.random.randn(24) * 1.5
-peak_idx = int(np.argmax(temperature))
+df = pd.DataFrame({HOUR: hours, TEMPERATURE: base_temp + np.random.randn(24) * 1.5})
 
-# Angular labels at standard cardinal intervals (00:00, 06:00, 12:00, 18:00),
-# plus a callout on the peak hour to emphasize the diurnal cycle's high point
-# — dense per-hour labels would crowd a circular axis, so every other point
-# stays unlabeled.
-cardinal_hours = {0, 6, 12, 18}
+# Plot
+# Angular labels at four regular intervals; per-hour labels would crowd the circle
+label_step = max(len(df) // 4, 1)
+chart_labels = [f"{int(h):02d}:00" if i % label_step == 0 else "" for i, h in enumerate(df[HOUR])]
 
-
-def _hour_label(h):
-    if h == peak_idx:
-        return f"{h:02d}:00 (peak)"
-    if h in cardinal_hours:
-        return f"{h:02d}:00"
-    return ""
-
-
-hour_labels = [_hour_label(h) for h in hours]
-
-# Style — canonical pygal sizing for the 2400x2400 canvas (native-pixel family)
+# Style: canonical pygal sizing for the 2400x2400 canvas
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
 )
 
-# Plot — radar chart for cyclical polar data
 chart = pygal.Radar(
     style=custom_style,
     width=2400,
     height=2400,
-    title="Hourly Temperature (°C) · polar-basic · python · pygal · anyplot.ai",
+    title=f"{TEMPERATURE} by hour · polar-basic · python · pygal · anyplot.ai",
     show_legend=False,
     fill=True,
     dots_size=9,
@@ -82,8 +67,8 @@ chart = pygal.Radar(
     margin_top=140,
 )
 
-chart.x_labels = hour_labels
-chart.add("Temperature (°C)", [float(t) for t in temperature])
+chart.x_labels = chart_labels
+chart.add(TEMPERATURE, df[TEMPERATURE].astype(float).tolist())
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
