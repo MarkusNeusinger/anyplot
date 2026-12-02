@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-30
@@ -36,24 +36,37 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+ZONE_INK = "#1A1A17"  # zone fills are identical in both themes, so their labels use dark ink in both
 
 # Imprint palette — semantic exception for gauge zones
 # bad/low → matte red (#AE3030), caution/medium → amber (#DDCC77), good/high → brand green (#009E73)
 zone_colors_map = {"Low": "#AE3030", "Medium": "#DDCC77", "High": "#009E73"}
 
-# Sales performance gauge data
-value = 72
-min_value = 0
-max_value = 100
-thresholds = [30, 70]
+# Constants
+ZONE_NAMES = ["Low", "Medium", "High"]  # one name per zone between the thresholds
+THRESHOLDS = [30, 70]  # zone boundaries between min and max
+SUBTITLE = "Sales Performance Score"
+
+# Columns: set these to your table's column names
+VALUE = "value"  # role: value
+MIN_VALUE = "min_value"  # role: min_value
+MAX_VALUE = "max_value"  # role: max_value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+
+# Plot: reads only df and the constants above
+value = df[VALUE].iloc[0]
+min_value = df[MIN_VALUE].iloc[0]
+max_value = df[MAX_VALUE].iloc[0]
 
 # Gauge geometry parameters
 inner_radius = 0.5
 outer_radius = 1.0
 n_points = 50
 
-zone_boundaries = [min_value] + thresholds + [max_value]
-zone_names = ["Low", "Medium", "High"]
+zone_boundaries = [min_value, *THRESHOLDS, max_value]
+zone_names = ZONE_NAMES
 
 # Build arc polygon for each zone (semi-circle: 180° → 0°)
 polygons_data = []
@@ -99,9 +112,9 @@ df_circle = pd.DataFrame(
 )
 
 # Text elements
-df_label = pd.DataFrame({"x": [0], "y": [-0.22], "label": [f"{value}%"]})
-df_subtitle = pd.DataFrame({"x": [0], "y": [-0.40], "label": ["Sales Performance Score"]})
-df_min_max = pd.DataFrame({"x": [-1.08, 1.08], "y": [-0.08, -0.08], "label": [str(min_value), str(max_value)]})
+df_label = pd.DataFrame({"x": [0], "y": [-0.22], "label": [f"{value:g}%"]})
+df_subtitle = pd.DataFrame({"x": [0], "y": [-0.40], "label": [SUBTITLE]})
+df_min_max = pd.DataFrame({"x": [-1.08, 1.08], "y": [-0.08, -0.08], "label": [f"{min_value:g}", f"{max_value:g}"]})
 
 zone_label_radius = 0.73
 df_zone_labels_rows = []
@@ -124,10 +137,10 @@ plot = (
     + geom_text(aes(x="x", y="y", label="label"), data=df_label, size=14, color=INK, fontface="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_subtitle, size=7, color=INK_MUTED)
     + geom_text(aes(x="x", y="y", label="label"), data=df_min_max, size=7, color=INK_SOFT)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_zone_labels, size=7, color=INK_SOFT, fontface="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=df_zone_labels, size=7, color=ZONE_INK, fontface="bold")
     + labs(title="gauge-basic · python · letsplot · anyplot.ai")
-    + xlim(-1.4, 1.4)
-    + ylim(-0.55, 1.15)
+    + xlim(-1.4 * outer_radius, 1.4 * outer_radius)
+    + ylim(-0.55 * outer_radius, 1.15 * outer_radius)
     + theme(
         axis_title=element_blank(),
         axis_text=element_blank(),
