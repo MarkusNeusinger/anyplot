@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-05
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -20,7 +20,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -39,38 +39,34 @@ sns.set_theme(
     },
 )
 
+# Constants
+DEPARTMENT = "Department"  # role: category
+SCORE = "Satisfaction Score"  # role: value
+
 # Data — employee satisfaction scores by department
 np.random.seed(42)
+rows = []
+for dept, groups in {
+    "Engineering": [(78, 8, 35)],
+    "Marketing": [(72, 12, 40)],
+    "Sales": [(65, 6, 25), (80, 5, 15)],
+    "HR": [(68, 10, 30)],
+}.items():
+    scores = np.clip(np.concatenate([np.random.normal(mu, sd, n) for mu, sd, n in groups]), 40, 100)
+    rows.append(pd.DataFrame({DEPARTMENT: dept, SCORE: scores}))
+df = pd.concat(rows, ignore_index=True)
 
-departments = ["Engineering", "Marketing", "Sales", "HR"]
-records = []
-
-for dept in departments:
-    if dept == "Engineering":
-        scores = np.random.normal(78, 8, 35)
-    elif dept == "Marketing":
-        scores = np.random.normal(72, 12, 40)
-    elif dept == "Sales":
-        scores = np.concatenate([np.random.normal(65, 6, 25), np.random.normal(80, 5, 15)])
-    else:  # HR
-        scores = np.random.normal(68, 10, 30)
-
-    scores = np.clip(scores, 40, 100)
-    for s in scores:
-        records.append({"Department": dept, "Satisfaction Score": s})
-
-df = pd.DataFrame(records)
-
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for canvas + sizing values
+# Plot
+n_groups = df[DEPARTMENT].nunique()
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 sns.stripplot(
     data=df,
-    x="Department",
-    y="Satisfaction Score",
-    hue="Department",
-    palette=IMPRINT,
+    x=DEPARTMENT,
+    y=SCORE,
+    hue=DEPARTMENT,
+    palette=IMPRINT_PALETTE[:n_groups],
     alpha=0.6,
     size=6,
     jitter=0.3,
@@ -80,12 +76,11 @@ sns.stripplot(
     legend=False,
 )
 
-# Group means as diamond markers — seaborn pointplot overlay, no connecting line/error bars
-# Background-colored edge stroke keeps the diamond from swallowing points behind it
+# Group means as diamond markers, no connecting line or error bars
 sns.pointplot(
     data=df,
-    x="Department",
-    y="Satisfaction Score",
+    x=DEPARTMENT,
+    y=SCORE,
     color=INK,
     markers="D",
     markersize=8,
@@ -96,38 +91,19 @@ sns.pointplot(
     ax=ax,
 )
 
-# Storytelling touch — faint overall-mean reference line + callout on the top department
-group_means = df.groupby("Department")["Satisfaction Score"].mean()
-overall_mean = df["Satisfaction Score"].mean()
-top_dept = group_means.idxmax()
-top_x = departments.index(top_dept)
-
-ax.axhline(overall_mean, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.4, zorder=0)
-ax.annotate(
-    f"{top_dept} leads · {group_means[top_dept]:.0f} avg",
-    xy=(top_x, group_means[top_dept]),
-    xytext=(top_x + 0.35, group_means[top_dept] + 12),
-    fontsize=8,
-    color=INK_SOFT,
-    ha="left",
-    arrowprops={"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.8, "alpha": 0.6},
-)
-
 # Style
-ax.set_xlabel("Department", fontsize=10, color=INK)
-ax.set_ylabel("Satisfaction Score", fontsize=10, color=INK)
 ax.set_title("strip-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+ax.set_xlabel(DEPARTMENT, fontsize=10, color=INK)
+ax.set_ylabel(SCORE, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
-ax.set_ylim(35, 105)
+ax.set_ylim(df[SCORE].min() - 5, df[SCORE].max() + 5)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 sns.despine(ax=ax)
-ax.spines["left"].set_color(INK_SOFT)
-ax.spines["bottom"].set_color(INK_SOFT)
 
-# Legend for mean reference marker
+# Legend for the group-mean marker
 ax.plot([], [], marker="D", linestyle="none", color=INK, markersize=8, label="Group Mean")
 ax.legend(fontsize=8, loc="upper right", framealpha=1)
 
-# Save — bbox_inches MUST stay default (None); "tight" trims the canvas off-target
+# Save
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
