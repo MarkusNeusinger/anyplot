@@ -2,60 +2,45 @@ library: altair
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:14:02Z'
-updated: '2026-07-24T14:46:31Z'
+updated: '2026-12-02T12:29:04Z'
 generated_by: claude-sonnet
-workflow_run: 30101033944
+workflow_run: 46880278582
 issue: 1002
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/altair/plot-dark.html
-quality_score: 95
+quality_score: 87
 review:
   strengths:
-  - 'Correct, faithful Marimekko construction: bar widths are exactly proportional
-    to region totals (groupby + cumulative widths) and segment heights exactly proportional
-    to each product''s share within the region — the core spec requirement is implemented
-    precisely, not approximated'
-  - 'Excellent Imprint palette compliance: Electronics=#009E73 (position 1), Clothing/Food/Home
-    follow canonical positions 2-4 identically across both light and dark renders;
-    theme chrome (background, text, grid, legend box) is fully theme-correct in both
-    renders'
-  - 'Thoughtful typographic detail: per-segment label text color (white vs. ink) is
-    chosen based on background luminance (e.g. ink text on the light lavender Clothing
-    segments instead of white), which most implementations get wrong'
-  - 'Genuine data-storytelling touch: the single largest segment (North America Electronics,
-    $120M) gets a dashed outline to draw the eye to the standout data point without
-    adding fake annotations'
-  - Real, functioning interactivity via alt.selection_point(bind='legend') + alt.condition
-    — clicking a legend swatch isolates that product line across all regions in the
-    HTML export; this is idiomatic, distinctive Altair/Vega-Lite declarative interaction,
-    not decoration
-  - 'Clean data quality: totals sum correctly per region (e.g. 120+80+60+40=300),
-    values are realistic revenue figures, and the four regions have genuinely different
-    totals (300/300/240/130) and different product mixes, giving good feature coverage'
-  - No overlap, no clipping, generous and balanced whitespace at both 3200x1800 and
-    the 400px mobile thumbnail — verified all text remains legible when scaled down
+  - 'Faithful Marimekko geometry: widths are region totals over the grand total and
+    heights within-region shares, computed with pandas groupby/cumsum, so every segment''s
+    area is its revenue'
+  - Value-label ink is computed from each fill's relative luminance, keeping all 16
+    labels legible on every Imprint fill in both themes
+  - Region names with their totals sit centered under each variable-width bar, anchored
+    with alt.Y(datum=0) to the plot's bottom edge
+  - fit autosize fills the 3200x1800 canvas with balanced margins in both themes
+  - Legend-bound alt.selection_point with alt.condition opacity isolates a product
+    line in the HTML, with tooltips for region, product, revenue and share
   weaknesses:
-  - 'Design Excellence is strong but stops short of publication-grade: the layout,
-    palette, and highlight are all mandated/standard choices applied well rather than
-    a truly bespoke composition — a subtitle or short insight callout (e.g. noting
-    North America''s outsized Electronics share) would push Data Storytelling further'
-  - Legend-bound selection interactivity is a nice touch but is invisible in the static
-    PNG review artifact — only verifiable in the HTML export
+  - 'Suggestion: drop rows with a missing value before computing totals, so a table
+    with gaps renders instead of failing on the value-label text'
+  - 'Suggestion: the bottom padding of 30 leaves a slightly deeper band below the
+    region labels than above the title; padding of 10 on all sides would balance it'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "marimekko-basic · python · altair · anyplot.ai" in bold dark ink, centered, ~51% of plot width (well within bounds, no overflow). Y-axis title "Product Mix (%)" bold dark ink with clear units. X-axis region names + "($XXXM)" totals in bold dark ink, well spaced under each bar with no overlap. Tick labels and axis domain lines in soft ink-gray. Legend "Product Line" in a rounded off-white card, title bold dark, labels soft gray, circular swatches. All chrome elements clearly readable.
-      Data: Four variable-width columns (Asia Pacific, North America, Europe, Latin America) stacked with four variable-height product segments each (Electronics=#009E73 green first series, Clothing=#C475FD lavender, Food=#4467A3 blue, Home=#BD8233 ochre) — exact canonical Imprint order. Each segment carries a bold value label ($XXM) in white or ink text chosen per-segment for contrast (ink text on the light lavender Clothing segments, white elsewhere). The largest segment (North America Electronics, $120M) has a black dashed outline drawing the eye to the standout value.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: centered bold title 'marimekko-basic · python · altair · anyplot.ai' (~42 % of width) in dark ink near the top edge; y-axis title 'Share of region revenue (%)' with ticks 0–100 every 10 in soft ink; bold two-line region labels with totals centered under each bar (Asia Pacific $300M, North America $300M, Europe $240M, Latin America $130M); legend card 'Product line' top right with circle swatches. All text readable.
+      Data: four variable-width bars, widest first, each split into Electronics #009E73 (bottom), Clothing #C475FD, Food #4467A3, Home #BD8233 with 2 px page-colored gutters; every segment carries a bold $-value label, dark ink on green, lavender and ochre, white on blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis title, tick labels, and region labels all flip to light cream/off-white text, fully readable against the dark background. Legend card flips to a dark elevated fill (#242420-ish) with a light gray border, title in bright cream, labels in soft light gray. No dark-on-dark text anywhere — every chrome element was verified individually (legend crop, x-axis crop, y-axis crop).
-      Data: Identical four-color segment palette (#009E73/#C475FD/#4467A3/#BD8233) to the light render — only the chrome flipped, data colors are pixel-identical. The dashed highlight outline on the top segment switches to a light dashed stroke, still clearly visible against the green fill.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, axis title and region labels in light cream; tick labels and legend labels in soft light grey; legend card on the elevated dark fill with a light border. No dark-on-dark text.
+      Data: segment colors identical to the light render; gutters now in the dark page color; value-label colors unchanged and readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,77 +52,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable at full 3200x1800 and confirmed
-          legible at the 400px mobile thumbnail; no overflow, balanced axis label
-          sizes
+        comment: All sizes set explicitly (title 16, axis title 13, ticks 11, legend
+          13/11, region labels 12, value labels 11), at or above the style-guide references;
+          segment label ink follows each fill's luminance; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collides with other text or with segment edges in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segment sizes are appropriate for the ~16 data cells; all clearly
-          visible and distinct
+        comment: 16 segments with 2 px page-colored gaps; all 16 value labels fit
+          their segments; legend circles match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-segment label text color (white vs ink) chosen for contrast against
-          each fill; CVD-safe Imprint palette
+        comment: Imprint colors separated by luminance as well as hue, plus every
+          segment value-labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Content bounding box spans ~97% width / ~85% height of canvas; balanced
-          margins, legend sits adjacent to plot, nothing cut off
+        comment: 'fit autosize: the chart fills the 3200x1800 canvas, title near the
+          top, legend beside the plot, balanced margins'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Product Mix (%)' has units; x-axis shows region + total revenue
+        comment: '''Share of region revenue (%)'' is descriptive with its unit; the
+          bars carry region names with totals'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Electronics=#009E73 (position 1), Clothing/Food/Home = canonical
-          positions 2-4, identical across themes; backgrounds theme-correct in both
-          renders
+        comment: 'Electronics #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          order, identical across themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful per-segment text-color choice, custom Imprint palette,
-          intentional highlight — strong design, clearly above configured-default
-          level, short of full publication-grade custom composition
+        comment: 'Beyond baseline: value-label ink computed from each fill''s luminance;
+          bold region labels that carry the column total on a second line; legend
+          card with rounded circles'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Rounded segment corners, subtle 10% grid opacity, no x-axis clutter
-          (axis=None), soft-ink domain/tick colors, rounded legend card
+        comment: 'Beyond baseline: page-colored 2 px gutters with small corner radius
+          separate the tiles; x axis replaced by labels centered under each variable-width
+          bar'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Dashed outline on the single largest segment creates a clear focal
-          point guiding the viewer to the standout value; value labels aid direct
-          interpretation without a full annotated insight callout
+        comment: Data displayed with value labels; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Marimekko/mosaic construction with true variable-width AND
-          variable-height segments
+        comment: 'True Marimekko: width proportional to region total, height proportional
+          to within-region share; no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Width ∝ column total, height ∝ within-column share, color-coded legend,
-          value labels on segments — all present
+        comment: Widths ∝ totals (C1), full-height bars split by share (C2), one color
+          per product in fixed order with legend (C3), names centered under bars (C4),
+          value labels allowed by Notes (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=region (width-encoded), Y=product share (height-encoded), all data
-          visible
+        comment: Segments at their computed coordinates; 0–100 % share axis with ticks
+          every 10
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match product
-          names
+        comment: Title 'marimekko-basic · python · altair · anyplot.ai'; legend 'Product
+          line' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -179,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four regions with genuinely different totals (300/300/240/130) and
-          different product mixes per region — no uniform/flat data
+        comment: Four regions of different totals (300/300/240/130) and different
+          product mixes, so boundaries shift between bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, comprehensible business scenario: revenue by region and
-          product line'
+        comment: 'Neutral business scenario: revenue by world region and product line'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All region totals sum correctly from their segment values; plausible
-          revenue magnitudes
+        comment: 'Checked: region totals 120+80+60+40=300 etc. match the labels; North
+          America Electronics 120/300 = 40 % reads at 40 on the axis; Latin America
+          Electronics 40/130 ≈ 31 % reads at ~31'
     code_quality:
       score: 10
       max: 10
@@ -204,13 +191,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> transform -> plot -> save, no functions/classes
+        comment: Imports → constants → Data → Plot → Save at top level; only the short
+          label_ink helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,48 +210,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for manual Marimekko coordinate construction;
-          no fake UI
+        comment: pandas groupby/cumsum compute the geometry; no dead code, no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and .html correctly via current altair/vl-convert
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Layered charts (alt.layer), typed encodings, alt.Title/Axis/Legend
-          objects — expert idiomatic Altair
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: alt.selection_point(bind='legend') + alt.condition for legend-driven
-          cross-filtering is a genuinely distinctive Vega-Lite/Altair declarative
-          interaction feature
+        comment: Layered chart of typed encodings with x2/y2 rects, scale=None for
+          literal label colors, alt.Y(datum=0) to anchor region labels, shared scales
+          across layers
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: alt.selection_point(bind='legend') with alt.condition opacity for
+          legend-driven isolation of a product line in the HTML, plus Vega-Lite tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T12:25:16Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
-  - alpha-blending
   - edge-highlighting
