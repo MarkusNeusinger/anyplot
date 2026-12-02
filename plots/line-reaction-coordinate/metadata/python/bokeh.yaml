@@ -2,55 +2,50 @@ library: bokeh
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:47:10Z'
-updated: '2026-06-24T08:00:32Z'
+updated: '2026-12-02T00:33:57Z'
 generated_by: claude-sonnet
-workflow_run: 28082882854
+workflow_run: 46778910116
 issue: 4409
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Full spec compliance: all required elements present — smooth energy curve, double-headed
-    Ea and ΔH arrows with distinct Imprint colors, horizontal dashed reference lines,
-    direct state labels, and transition state marker'
-  - 'Intentional color coding: brand green (#009E73) for the main curve, ochre (#BD8233)
-    for activation energy, blue (#4467A3) for enthalpy change — semantically meaningful
-    and Imprint-compliant'
-  - 'Both themes fully functional: INK/INK_SOFT tokens applied to all chrome elements;
-    area fill alpha adjusted for dark mode; all text readable in light and dark renders'
-  - 'Idiomatic Bokeh usage: ColumnDataSource, Arrow/NormalHead, Span, Label via add_layout(),
-    varea() — expert use of Bokeh''s annotation model system'
-  - 'Perfect canvas setup: 3200×1800, toolbar_location=None, correct min_border_*
-    values, Selenium screenshot with crop to exact dims'
+  - 'All spec elements present and exact: the Ea arrow runs from the 50 kJ/mol reactant
+    level to the 120 kJ/mol peak and the ΔH arrow between 50 and 20, with the values
+    computed from the data'
+  - 'Color-paired annotation system: ochre arrow + ochre Ea label, blue arrow + blue
+    ΔH label, green curve — Imprint colors identical across themes'
+  - Theme-adaptive chrome via INK/INK_SOFT tokens and a theme-tuned area-fill alpha;
+    both renders fully legible with no frame artifacts
+  - 'Idiomatic Bokeh: ColumnDataSource from a tidy df, line/varea/scatter glyphs,
+    Span, Label and Arrow/NormalHead annotation models'
   weaknesses:
-  - 'DE-01 (5/8): Design is purposeful but not yet publication-ready — consider adding
-    a subtle spine-removal pattern (top/right axis lines hidden) and increasing visual
-    hierarchy between primary data and secondary annotations'
-  - 'LM-02 (3/5): Bokeh-specific annotation models used well but no interactive HTML
-    affordance beyond the base export — adding a HoverTool to the HTML artifact or
-    using CDSView for emphasis would demonstrate more library distinctiveness'
-  - 'VQ-01 minor: State labels (Reactants, Transition State, Products) at 28pt bold
-    are slightly large relative to the Ea/ΔH annotation labels at 24pt — a tighter
-    size differential (e.g. 26pt/22pt) would improve typographic hierarchy'
+  - 'VQ-01 (both): the Ea/ΔH labels at 24pt and the state labels at 28pt sit below
+    the 34pt tick-label reference and read small beside the 34pt ticks, though they
+    carry the plot''s key values → 34pt (+10pt annotations, +6pt state labels). Likely
+    cause: text_font_size="24pt" in the arrow Label and "28pt" in state_kwargs.'
+  - 'CQ-04 (code): lines 111–116 build each double-headed arrow from two single-headed
+    Arrow models in a nested loop → one Arrow(start=NormalHead(...), end=NormalHead(...),
+    ...) per arrow. Likely cause: the inner for y_from, y_to loop.'
+  - 'Suggestion: a HoverTool on the curve would let the HTML artifact read the energy
+    at any point of the path.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: title "line-reaction-coordinate · python · bokeh · anyplot.ai" in dark INK (#1A1A17), spanning ~55-60% of plot width at 50pt; x-axis label "Reaction Coordinate" and y-axis label "Potential Energy (kJ/mol)" in INK at 42pt; tick labels in INK_SOFT (#4A4A44) at 34pt — all clearly readable
-      Data: brand green (#009E73) smooth energy curve with subtle teal area fill (alpha=0.08); transition state circle marker with glow effect at peak (~x=0.44, y=120); orange/ochre (#BD8233) double-headed Ea arrow from y=50 to y=120 at x=0.18 labeled "Ea = 70 kJ/mol"; blue (#4467A3) double-headed ΔH arrow from y=50 to y=20 at x=0.85 labeled "ΔH = −30 kJ/mol"; dashed horizontal reference lines at y=50 (Reactants) and y=20 (Products); bold state labels "Reactants", "Transition State", "Products" in dark INK
-      Subtle y-axis grid lines at 15% opacity; no x-grid
-      Legibility verdict: PASS — all text readable, no light-on-light issues, all annotations visible
+      Background: warm off-white #FAF8F1, no frame lines
+      Chrome: title 'line-reaction-coordinate · python · bokeh · anyplot.ai' (~50% width), axis titles 'Reaction Coordinate' and 'Potential Energy (kJ/mol)', ticks 0–1 and 0–140 in dark ink; subtle y-grid, no x-grid; all readable
+      Data: #009E73 smooth curve with light green area fill, rising from 50 to a peak at exactly 120 (halo + dot) at x≈0.44 and falling to 20; ochre Ea double arrow 50→120 at x=0.18 labeled 'Ea = 70 kJ/mol'; blue ΔH double arrow 50→20 at x=0.85 labeled 'ΔH = −30 kJ/mol'; dashed gray lines at 50 and 20; bold labels Reactants, Transition State, Products next to their curve parts. Annotation labels read a little small beside the ticks
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — correct, not pure black
-      Chrome: same title and axis labels now rendered in off-white (#F0EFE8) — clearly legible against dark background; tick labels in INK_SOFT (#B8B7B0) — readable; state labels ("Reactants", "Transition State", "Products") in off-white (#F0EFE8 per INK token) — all visible
-      Data: brand green (#009E73) energy curve identical to light render; area fill alpha slightly stronger (0.14) for dark visibility; Ea arrow in ochre (#BD8233) and ΔH arrow in blue (#4467A3) — colors identical to light render as required; dashed reference lines in INK_SOFT (#B8B7B0)
-      Y-axis grid lines at 15% opacity using INK (#F0EFE8) — subtle but visible; no x-grid
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures; brand green remains visible and vivid on dark surface
+      Background: warm near-black #1A1A17, no frame lines
+      Chrome: title, axis titles and state labels in off-white, ticks in light gray — no dark-on-dark text
+      Data: curve, arrows and labels in the same Imprint colors as the light render; area fill slightly stronger; dashed lines light gray; blue ΔH label is the dimmest element but readable
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -60,84 +55,79 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set at style-guide values (50pt title,
-          42pt axis labels, 34pt ticks, 28pt state labels, 24pt annotation labels).
-          All readable in both themes. Minor: state labels at 28pt bold vs annotation
-          labels at 24pt creates a slightly uneven typographic hierarchy.'
+        passed: false
+        comment: Title 50pt, axis titles 42pt, ticks 34pt as the style guide sets;
+          the Ea/ΔH labels (24pt) and state labels (28pt) sit below the 34pt tick-label
+          reference and read small beside the ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render. Labels, arrows,
-          and curve well spaced.
+        comment: No text collides with text or data in either render; the Transition
+          State label sits clear above the peak marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400-point smooth line highly visible; transition state marker (glow
-          + dot) prominent; Ea and DH arrows clearly distinguishable with distinct
-          Imprint colors; area fill adds depth without obscuring.
+        comment: 400-point curve at line_width 6 is prominent; arrows (width 3, 20
+          px heads) and the peak marker are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used — CVD-safe by design. Three distinct hue families
-          (green, ochre, blue) with sufficient luminance contrast.
+        comment: Green curve, ochre Ea and blue ΔH differ in hue and luminance; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, toolbar_location=None, min_border_bottom=160/left=180/top=110/right=60
-          — all elements within bounds, generous margins, canvas gate passed.
+        comment: Drawing fills the canvas with balanced margins; nothing cut off;
+          title ~50% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis includes units 'kJ/mol'. X-axis 'Reaction Coordinate' is descriptive.
-          Title follows correct anyplot format.
+        comment: '''Potential Energy (kJ/mol)'' with units and ''Reaction Coordinate'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main curve in #009E73 (Imprint position 1). Ea arrow in #BD8233
-          (Imprint position 4). DH arrow in #4467A3 (Imprint position 3). Light bg
-          #FAF8F1, dark bg #1A1A17. All chrome theme-adaptive via INK/INK_SOFT tokens.'
+        comment: 'Curve #009E73 (Imprint 1), ΔH #4467A3 and Ea #BD8233 Imprint positions
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17 with no frame line;
+          chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above library defaults: intentional semantic color assignments (green=curve,
-          ochre=Ea, blue=DH), area fill for depth, glow+dot transition state emphasis.
-          Professional scientific aesthetic. Not yet FiveThirtyEight-level publication-ready.'
+        passed: false
+        comment: Annotation system color-paired (ochre arrow + ochre Ea label, blue
+          arrow + blue ΔH label) and bold state labels set a clear hierarchy above
+          the normal-weight chrome
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-grid only at 15% opacity, x-grid disabled, outline removed, minor
-          ticks removed, generous min_border margins. Clearly above default — good
-          refinement.
+        passed: false
+        comment: Theme-tuned area fill alpha (0.08 light / 0.14 dark) and arrows placed
+          in the empty space flanking the barrier; x-grid dropped for this schematic
+          axis
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: energy curve (focal point) > transition
-          state marker (emphasis) > Ea/DH annotation arrows (secondary). Dashed reference
-          lines anchor energy levels. Color contrast guides viewer through reactants→TS→products
-          narrative.'
+        passed: false
+        comment: Peak marked with a halo + dot as the focal point; the barrier and
+          the downhill step are read at a glance through the paired arrows
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: smooth line plot of potential energy vs reaction coordinate.'
+        comment: Smooth line of energy against reaction progress — correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: state labels, Ea double-headed arrow,
-          DH double-headed arrow, smooth curve with clear TS maximum, horizontal dashed
-          reference lines, clean minimal scientific style.'
+        comment: 'All Notes and good-version bullets met: direct labels, Ea arrow
+          from the 50 level exactly to the 120 peak, ΔH arrow 50→20, dashed level
+          lines lighter than the curve and reaching both arrows, smooth curve with
+          clear TS maximum'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X=reaction coordinate (0-1), Y=potential energy (kJ/mol). 400 points
-          for smooth curve. Values match spec example: reactants=50, TS=120, products=20
-          kJ/mol.'
+        comment: X = reaction coordinate, Y = energy; energy axis to scale with 0
+          baseline under the area fill
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-reaction-coordinate · python · bokeh · anyplot.ai' correct.
-          No legend needed — state labels serve as direct annotations.
+        comment: Title in the mandated format; no legend needed — all elements directly
+          labeled (N/A)
     data_quality:
       score: 15
       max: 15
@@ -180,26 +170,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: energy curve, activation energy barrier, enthalpy
-          change, state labels, reference lines, TS emphasis.'
+        comment: Shows reactant plateau, a single barrier with a clear TS maximum,
+          exothermic drop to products, Ea and ΔH
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Single-step exothermic reaction with Ea=70 kJ/mol and DH=-30 kJ/mol
-          — physically plausible values for a typical organic reaction. Neutral educational
-          chemistry context.
+        comment: 'Neutral educational chemistry: single-step exothermic reaction with
+          plausible Ea = 70 and ΔH = −30 kJ/mol'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Energy range 0-155 kJ/mol appropriate for the displayed values. Gaussian+sigmoid
-          combination produces a physically realistic energy profile. Correct mathematical
-          representation of activation energy and enthalpy.
+        comment: 'Checked: reactants 50, TS peak 120 (normalised in code so the curve
+          maximum lands on 120), products 20 kJ/mol; Ea=70 and ΔH=−30 computed from
+          the data, not typed'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -207,61 +196,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: imports → theme tokens → data → figure → glyphs →
-          annotations → chrome → save. No functions or classes.'
+        comment: 'Reads top to bottom: imports, tokens, data, plot, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: uses mathematical functions (gaussian+sigmoid)
-          with no random elements.'
+        comment: Fully deterministic analytic curve
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: io, os, sys, time, Path, numpy, bokeh models,
-          PIL, selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean Pythonic code, no over-engineering, no fake UI elements.
+        passed: false
+        comment: Each double-headed arrow is built from two single-headed Arrow models
+          (defect line); bokeh's Arrow takes start= and end= heads
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses current Bokeh
-          3.9.1 API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expert Bokeh usage: ColumnDataSource, figure() with all params,
-          p.line/scatter/varea, Arrow+NormalHead, Span, Label via add_layout(). Follows
-          the canonical Bokeh annotation model pattern.'
+        passed: false
+        comment: ColumnDataSource glyphs (line, varea, scatter) plus the annotation
+          models Span, Label, Arrow/NormalHead via add_layout — idiomatic Bokeh
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses Bokeh-specific features: Arrow+NormalHead annotation models,
-          Span for infinite reference lines, add_layout() for model attachment, varea()
-          for filled area, HTML export as interactive artifact. Some library-specific
-          features used; HoverTool on HTML artifact would push to 4-5.'
+        passed: false
+        comment: Span for infinite reference lines and the Arrow/NormalHead annotation
+          model are Bokeh-specific; no further distinctive feature (HoverTool) used
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T00:30:09Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - annotations
   - html-export
@@ -271,3 +257,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
