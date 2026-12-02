@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-24
@@ -15,6 +15,7 @@ sys.path.pop(0)
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -25,37 +26,48 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — single-step exothermic reaction
-reactant_energy = 50.0
-transition_energy = 120.0
-product_energy = 20.0
-activation_energy = transition_energy - reactant_energy  # Ea = 70 kJ/mol
-enthalpy_change = product_energy - reactant_energy  # ΔH = -30 kJ/mol
+# Columns: set these to your table's column names
+REACTION_COORD = "Reaction Coordinate"  # role: reaction_coordinate
+ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 
-# Generate smooth energy profile
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
 n_points = 300
 reaction_coord = np.linspace(0, 10, n_points)
-
 sigma = 1.2
-peak_pos = 5.0
-base_curve = reactant_energy + (transition_energy - reactant_energy) * np.exp(
-    -0.5 * ((reaction_coord - peak_pos) / sigma) ** 2
-)
-
+peak_at = 5.0
+base_curve = 50.0 + (120.0 - 50.0) * np.exp(-0.5 * ((reaction_coord - peak_at) / sigma) ** 2)
 t_raw = np.clip((reaction_coord - 6.5) / 2.0, 0.0, 1.0)
 smooth_t = t_raw * t_raw * (3 - 2 * t_raw)
-base_curve = base_curve * (1 - smooth_t) + product_energy * smooth_t
-
-base_curve = np.where(reaction_coord < 1.5, reactant_energy, base_curve)
-base_curve = np.where(reaction_coord > 8.5, product_energy, base_curve)
-
+base_curve = base_curve * (1 - smooth_t) + 20.0 * smooth_t
+base_curve = np.where(reaction_coord < 1.5, 50.0, base_curve)
+base_curve = np.where(reaction_coord > 8.5, 20.0, base_curve)
 kernel = np.ones(17) / 17
 energy_curve = base_curve.copy()
 for _ in range(3):
     padded = np.pad(energy_curve, 17, mode="edge")
     energy_curve = np.convolve(padded, kernel, mode="same")[17:-17]
+# Smoothing flattens the peak; lift it back to the 120 kJ/mol transition state
+energy_curve = energy_curve + (120.0 - energy_curve.max()) * np.exp(-0.5 * ((reaction_coord - peak_at) / sigma) ** 2)
+df = pd.DataFrame({REACTION_COORD: reaction_coord, ENERGY: energy_curve})
 
-curve_points = list(zip(reaction_coord.tolist(), energy_curve.tolist(), strict=True))
+# Plot
+x_min, x_max = df[REACTION_COORD].min(), df[REACTION_COORD].max()
+span = x_max - x_min
+reactant_energy = df[ENERGY].iloc[0]
+product_energy = df[ENERGY].iloc[-1]
+peak_row = df[ENERGY].idxmax()
+transition_energy = df[ENERGY].iloc[peak_row]
+peak_pos = df[REACTION_COORD].iloc[peak_row]
+activation_energy = transition_energy - reactant_energy
+enthalpy_change = product_energy - reactant_energy
+curve_points = list(zip(df[REACTION_COORD].tolist(), df[ENERGY].tolist(), strict=True))
+
+# Schematic positions along the reaction coordinate (energies stay at their data values)
+re_x = x_min + 0.10 * span
+dh_x = x_min + 0.85 * span
+pr_x = x_min + 0.95 * span
+ea_x = peak_pos
 
 # Series colors: Imprint palette positions assigned by role
 EA_COLOR = "#2ABCCD"  # Ea indicator — Imprint pos 6 (cyan/teal)
@@ -77,9 +89,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=SERIES_COLORS,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -91,8 +105,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="line-reaction-coordinate · python · pygal · anyplot.ai",
-    x_title="Reaction Coordinate",
-    y_title="Potential Energy (kJ/mol)",
+    x_title=REACTION_COORD,
+    y_title=ENERGY,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=3,
@@ -106,8 +120,8 @@ chart = pygal.XY(
     margin_right=120,
     margin_bottom=200,
     margin_top=80,
-    range=(5, 130),
-    xrange=(-0.2, 10.2),
+    range=(product_energy * 0.25, transition_energy * 1.08),
+    xrange=(x_min - 0.02 * span, x_max + 0.02 * span),
     truncate_legend=-1,
     tooltip_border_radius=8,
 )
@@ -118,13 +132,13 @@ chart.add("Energy Profile", curve_points, stroke_style={"width": 6}, show_dots=F
 # Horizontal reference lines at key energy levels
 chart.add(
     None,
-    [(0.0, reactant_energy), (10.0, reactant_energy)],
+    [(x_min, reactant_energy), (x_max, reactant_energy)],
     stroke_style={"width": 3, "dasharray": "16, 8"},
     show_dots=False,
 )
 chart.add(
     None,
-    [(0.0, product_energy), (10.0, product_energy)],
+    [(x_min, product_energy), (x_max, product_energy)],
     stroke_style={"width": 3, "dasharray": "16, 8"},
     show_dots=False,
 )
@@ -138,7 +152,6 @@ chart.add(
     show_dots=False,
 )
 
-dh_x = 8.5
 chart.add(
     f"ΔH = {enthalpy_change:.0f} kJ/mol",
     [(dh_x, reactant_energy), (dh_x, product_energy)],
@@ -155,13 +168,13 @@ chart.add(
 )
 chart.add(
     f"Reactants ({reactant_energy:.0f} kJ/mol)",
-    [{"value": (1.0, reactant_energy), "node": {"r": 16}}],
+    [{"value": (re_x, reactant_energy), "node": {"r": 16}}],
     stroke_style={"width": 0},
     dots_size=16,
 )
 chart.add(
     f"Products ({product_energy:.0f} kJ/mol)",
-    [{"value": (9.5, product_energy), "node": {"r": 16}}],
+    [{"value": (pr_x, product_energy), "node": {"r": 16}}],
     stroke_style={"width": 0},
     dots_size=16,
 )
@@ -170,8 +183,14 @@ chart.add(
 chart.y_labels = [
     {"label": f"{product_energy:.0f}", "value": product_energy},
     {"label": f"{reactant_energy:.0f}", "value": reactant_energy},
-    {"label": "80", "value": 80},
-    {"label": "100", "value": 100},
+    {
+        "label": f"{round(reactant_energy + 0.43 * activation_energy, -1):.0f}",
+        "value": round(reactant_energy + 0.43 * activation_energy, -1),
+    },
+    {
+        "label": f"{round(reactant_energy + 0.71 * activation_energy, -1):.0f}",
+        "value": round(reactant_energy + 0.71 * activation_energy, -1),
+    },
     {"label": f"{transition_energy:.0f}", "value": transition_energy},
 ]
 
@@ -224,18 +243,18 @@ extra_svg = ""
 
 if ts_sx is not None and re_sx is not None:
     # Derive linear data → SVG coordinate transform from two known points
-    scale_x = (ts_sx - re_sx) / (5.0 - 1.0)
-    offset_x = ts_sx - scale_x * 5.0
-    scale_y = (ts_sy - re_sy) / (120.0 - 50.0)
-    offset_y = ts_sy - scale_y * 120.0
+    scale_x = (ts_sx - re_sx) / (peak_pos - re_x)
+    offset_x = ts_sx - scale_x * peak_pos
+    scale_y = (ts_sy - re_sy) / (transition_energy - reactant_energy)
+    offset_y = ts_sy - scale_y * transition_energy
 
     def xy(dx, dy):
         return scale_x * dx + offset_x, scale_y * dy + offset_y
 
     # Direct on-plot text labels
     ts_ax, ts_ay = xy(peak_pos, transition_energy)
-    re_ax, re_ay = xy(1.0, reactant_energy)
-    pr_ax, pr_ay = xy(9.5, product_energy)
+    re_ax, re_ay = xy(re_x, reactant_energy)
+    pr_ax, pr_ay = xy(pr_x, product_energy)
     fs = 46
 
     extra_svg += (
