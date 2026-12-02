@@ -2,122 +2,108 @@ library: plotly
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:43Z'
-updated: '2026-07-25T14:23:14Z'
+updated: '2026-12-02T14:29:15Z'
 generated_by: claude-sonnet
-workflow_run: 30161175939
+workflow_run: 46901342029
 issue: 980
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Both span directions are demonstrated — a vertical add_vrect for the 2008-2009
-    recession (time-range highlight) and a horizontal add_hrect for the 105-115 target
-    zone (value-range highlight) — directly covering the spec's 'direction' categorical
-    field.
-  - 'Thoughtful semantic color mapping: recession span uses the Imprint palette''s
-    deferred semantic-red anchor (#AE3030, position 5, bad/loss role) and the target
-    zone uses the canonical lavender (#C475FD, position 2), with the reasoning documented
-    in a code comment.'
-  - Theme-adaptive chrome is threaded consistently through title, axis titles, tick
-    labels, gridlines, legend, and even the span annotation text — both light and
-    dark renders are fully legible with no dark-on-dark or light-on-light failures.
-  - Realistic, neutral economic-index dataset (recession dip 2008-2009, recovery into
-    a growth target band by 2013) with plausible real-world scale and shape.
-  - Span fill opacity is 0.25, correctly inside the spec's recommended 0.2-0.3 alpha
-    range, keeping the underlying line data visible through both shaded regions.
-  - Idiomatic plotly usage — add_hrect/add_vrect with integrated annotation_text/annotation_position
-    avoid manual shape+text boilerplate that other libraries would require.
+  - Uses plotly's native add_hrect/add_vrect span API with integrated annotation_text
+    and annotation_position, so each span carries its own label inside its region
+  - 'Both span directions shown: a full-height vertical recession band and a full-width
+    horizontal target zone, at alpha 0.25 inside the spec''s 0.2-0.3 range'
+  - 'Semantic color choice: the recession takes the Imprint red anchor and the target
+    zone lavender, while the series keeps brand green'
+  - Theme tokens threaded through title, axes, ticks, grid, legend and span labels;
+    both renders fully legible
+  - Neutral, plausible economic-index data whose dip falls inside the recession span
+    and whose recovery climbs through the target zone
   weaknesses:
-  - Design Excellence is solid but not exceptional — the plot reads as a well-executed
-    default (subtle grid, clean line/marker styling with a background-colored marker
-    edge halo) rather than a fully custom, publication-grade composition. Consider
-    a more deliberate typographic hierarchy or a distinctive layout touch to push
-    DE-01 further.
-  - Grid lines run on both axes at the same subtle opacity; a y-axis-only grid (or
-    an even lighter x-axis grid) would sharpen the visual refinement further.
-  - Tick label fontsize (10pt at the pre-scale layout size) is legible at full 3200x1800
-    resolution but may get thin when the PNG is scaled down to a ~400px mobile thumbnail
-    — consider bumping tick fontsize slightly for better small-viewport legibility.
-  - Distinctive-feature usage (LM-02) is present (integrated shape annotations) but
-    modest — leaning on a more plotly-specific capability (e.g., range slider, custom
-    hover templates surfaced in the HTML export) would strengthen library mastery
-    beyond what add_hrect/add_vrect alone demonstrates.
+  - 'SC-02 (both): the line and markers change color inside both spans (the #009E73
+    series turns teal in the lavender target zone and olive in the red recession band,
+    and darker still where the two overlap) because the translucent span rectangles
+    are painted on top of the trace, so the series is not unchanged inside the span
+    as the spec''s characteristic bullet asks → draw both spans beneath the trace
+    so the line and markers keep their own color while the gridlines stay visible
+    through the fill. Likely cause: fig.add_hrect/fig.add_vrect without layer="below"
+    (plotly shapes default to layer="above").'
+  - 'Suggestion: a thin edge line on each span boundary, which the Notes allow, would
+    sharpen where the recession starts and ends.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "span-basic · python · plotly · anyplot.ai" centered at top in dark ink, clearly readable. "Year" x-axis title and "Economic Index (base = 100)" y-axis title both in dark ink at moderate size. Tick labels (years 2005-2014, index values 90/100/110/120) in a slightly softer dark gray, all legible. Subtle light gridlines visible but not dominant. Legend box ("Economic Index") bottom-left with a light bordered box, readable dark text.
-      Data: A green (#009E73) line-plus-marker series traces the economic index across 2005-2014, dipping sharply through a red-tinted vertical band labeled "Recession (2008-2009)" and later crossing into a lavender-tinted horizontal band labeled "Target Zone (105-115)". Markers have a thin light-colored edge (page-background color) creating a subtle cutout/halo effect. Both span labels are rendered in dark ink and are fully readable against their tinted fills.
-      Legibility verdict: PASS — all text (title, axis titles, ticks, legend, span annotations) reads clearly against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'span-basic · python · plotly · anyplot.ai' in dark ink; axis titles 'Year' and 'Economic Index (base = 100)' dark; tick labels 2005-2014 and 90-120 in soft dark gray; subtle gridlines both axes; left and bottom axis lines; legend 'Economic Index' bottom-left on an elevated box. All readable.
+      Data: #009E73 line with 10 large markers (page-colored outline) dips from ~112 in 2007 to ~84 in 2009 and recovers to ~122 in 2014. A translucent red vertical span 2007.5-2009.5 labelled 'Recession (2008-2009)' at its top-left, a translucent lavender horizontal span 105-115 labelled 'Target Zone (105-115)'; their overlap is a mixed pink patch. The spans sit above the trace, so the line and markers read teal inside the lavender band and olive inside the red band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, and tick labels all rendered in light ink (near-white/soft gray), clearly visible against the dark background. Gridlines are faint light lines at low opacity, present but unobtrusive. Legend box bottom-left uses an elevated dark surface with a light border and light text, easily distinguished from the page background.
-      Data: The line/marker series is the identical #009E73 green as the light render (confirmed by side-by-side comparison — hue and saturation unchanged). The recession span is the same matte-red (#AE3030) tint and the target-zone span the same lavender (#C475FD) tint as light mode; only the fill appears slightly more saturated purely from being layered over black, not from a hex change. Span annotation text ("Recession (2008-2009)", "Target Zone (105-115)") is rendered in light ink and fully legible — no dark-on-dark failures anywhere, including where the recession band overlaps the target band.
-      Legibility verdict: PASS — every text element (title, axes, ticks, legend, annotations) is clearly readable in light ink against the dark surface; no dark-on-dark or unreadable regions found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink; faint light gridlines; legend on a dark elevated box with light border and text. No dark-on-dark text; span labels in light ink are readable on both fills.
+      Data: same #009E73 series and same red/lavender span hues as the light render (they read deeper over black); same tinting of the series inside the spans.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 16, axis titles 12, ticks 10,
-          annotations 12, legend 10); readable and well-proportioned in both themes
-          at full resolution. Minor concern: 10pt tick labels may thin out at ~400px
-          mobile thumbnail scale.'
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, span labels 12,
+          legend 10); all text reads clearly in both themes, span labels in INK on
+          the fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, axis text, legend, span annotations, or
-          data markers in either render.
+        comment: No text collides with text or data; the two span labels sit in empty
+          corners of their spans
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 10-point series uses prominent markers (size 13) and a thick
-          line (3.5px), well-adapted to low data density.
+        comment: 10 sparse points at size 13 with a 3.5 px line; legend glyph matches
+          the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line, red span, and lavender span are three distinct CVD-safe
-          hues from the Imprint palette; no red-green-only signaling.
+        comment: Green series, red and lavender spans differ in hue and lightness;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart area fills roughly 60-65% of the canvas with balanced, content-driven
-          margins; nothing clipped or isolated.
+        comment: 3200x1800 canvas, plot area fills it with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Year'' and ''Economic Index (base = 100)'' are descriptive with
-          units/context.'
+        comment: '''Year'' and ''Economic Index (base = 100)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; span fills use Imprint positions 5 (semantic
-          red, recession) and 2 (lavender, target); backgrounds #FAF8F1/#1A1A17; chrome
-          theme-correct in both renders.'
+        comment: 'Series #009E73; recession on the semantic red anchor #AE3030, target
+          zone lavender #C475FD; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -125,27 +111,26 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Thoughtful semantic color reasoning and a subtle marker-edge halo
-          lift it above a bare default, but overall composition still reads as a well-configured
-          default rather than a fully custom design.
+        comment: Style-guide baseline with a semantic color choice for the spans;
+          nothing beyond it in typography
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle low-opacity gridlines, effectively single left/bottom axis
-          lines (no full box), refined marker edges — some refinement visible but
-          grid runs on both axes and margins are only content-driven, not deliberately
-          generous.
+        passed: false
+        comment: Page-colored marker outlines separate the points from the line and
+          spans; legend placed in the empty lower-left corner on an elevated surface;
+          span labels set in the free top-left of each span
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: The two labeled spans (recession dip, target-zone recovery) give
-          the chart an immediate, legible narrative beyond a plain data dump.
+        passed: false
+        comment: The data is shaped so the dip falls inside the recession band and
+          the recovery climbs through the target zone, giving the two spans a readable
+          story
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -153,29 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct span-plot pattern: shaded regions over a base line chart,
-          both vertical (x-range) and horizontal (y-range) variants shown.'
+        comment: Line chart with one vertical and one horizontal translucent span;
+          no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: start/end/direction all represented; alpha 0.25 within the 0.2-0.3
-          spec range; text labels used in lieu of edge lines (spec allows either).
+        passed: false
+        comment: 'Alpha 0.25, full-height and full-width spans, in-span labels present;
+          C3 missed: the spans sit above the trace and tint the series inside them
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: add_vrect correctly spans x0/x1 on the x-axis; add_hrect correctly
-          spans y0/y1 on the y-axis; line data maps Year to x, Economic Index to y.
+        comment: Year on x, index on y; spans from 2007.5-2009.5 and 105-115; autorange
+          shows all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'span-basic · python · plotly · anyplot.ai';
-          legend label 'Economic Index' matches the series.
+        comment: Title 'span-basic · python · plotly · anyplot.ai'; legend 'Economic
+          Index'; spans directly labelled
     data_quality:
       score: 15
       max: 15
@@ -185,23 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both direction variants (vertical time-range, horizontal value-range)
-          are demonstrated within the same plot, covering the full feature space of
-          the categorical field.
+        comment: Both directions shown, including their overlap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business/economics scenario (recession dip
-          and recovery into a growth target).
+        comment: Neutral economic index with a 2008-2009 recession and a target band
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index values and recession-era dip magnitude are plausible for a
-          macroeconomic indicator base=100 series.
+        comment: Index 84-122 around base 100 is plausible; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -211,59 +194,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> theme tokens -> data -> figure -> save, no functions/classes.
+        comment: Top to bottom; one loop over the span rows, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before random data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects imported, all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise and appropriately complex; no fake UI or over-engineering.
+        comment: Concise; no fake UI, nothing a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via write_image and plot-{THEME}.html via
-          write_html; current API (add_hrect/add_vrect).
+        comment: write_image plot-{THEME}.png at 800x450 scale 4 and write_html plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses plotly's high-level add_hrect/add_vrect convenience methods
-          and go.Scatter with update_layout theming — idiomatic, recommended patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Integrated shape annotations (annotation_text/annotation_position
-          on add_hrect/add_vrect) are a plotly-specific convenience, though not a
-          uniquely irreplaceable feature.
+        passed: false
+        comment: 'go.Scatter trace plus add_hrect/add_vrect with annotation_text:
+          the call every plotly span would use; default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the spec and library prompt require; default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T14:26:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
