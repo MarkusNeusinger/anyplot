@@ -2,132 +2,123 @@ library: seaborn
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:47:31Z'
-updated: '2026-07-25T23:31:19Z'
+updated: '2026-12-02T15:21:21Z'
 generated_by: claude-sonnet
-workflow_run: 30179218348
+workflow_run: 46912351827
 issue: 981
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Labels-as-axis technique (direct endpoint annotations replace a shared y-axis)
-    is a genuine Economist/Tufte-style slopegraph refinement, not a library default
-  - 'Correct semantic color mapping: Increase = Imprint position 1 (#009E73 brand
-    green), Decrease = Imprint position 5 (#AE3030 matte red) — matches the style
-    guide''s finance profit/loss semantic exception exactly'
-  - Direction is redundantly encoded through both color AND line slope, so the red/green
-    choice isn't a sole-hue CVD risk
-  - annotation_clip=False fix is called out in a comment explaining a prior truncation
-    bug it prevents — good engineering awareness
-  - Data shows 4 genuine rank crossings across 8 entities, exercising the slope chart's
-    core value (spotting rank changes) rather than a monotonic, uninteresting dataset
-  - Theme-adaptive chrome (INK, INK_SOFT, PAGE_BG) correctly threaded through title,
-    ticks, guide lines, and legend in both renders
-  - All font sizes explicitly set; KISS script structure with no functions/classes;
-    deterministic hardcoded data (no seed needed)
+  - End labels in each line's direction color carry both the entity name and its value,
+    so the value axis can go and every end is read directly
+  - sns.lineplot with hue, units=COMPANY and estimator=None draws one unaggregated
+    line per entity from a melted long table, the seaborn idiom for slopegraphs
+  - 'Direction colors use the Imprint semantic pair (#009E73 gain, #AE3030 loss),
+    identical in both themes, with slope and printed values as redundant cues'
+  - Theme tokens threaded through title, column headers, guides and legend; both renders
+    fully legible
+  - Data with four rank crossings and varied steepness exercises what a slopegraph
+    is for
   weaknesses:
-  - With only 8 entities (sparse data), markersize=7 / linewidth=2.2 leave visible
-    headroom — bumping to ~9-10 markersize and ~2.6-3.0 linewidth would give the lines
-    more prominence given how much whitespace the layout has
-  - Red/green as the direction-coding pair is the classic worst case for deuteranopia/protanopia;
-    consider a redundant marker-shape distinction (e.g. triangle vs circle) for maximum
-    accessibility, even though slope direction already provides a redundant cue
-  - Distinctive-feature usage (hue + units + estimator=None for per-entity lines)
-    is a real seaborn idiom but is still replicable with a manual matplotlib loop
-    with modest effort — a library-unique feature (e.g. FacetGrid small multiples
-    for >15 entities) would push Library Mastery further
+  - 'Suggestion: let seaborn build the direction legend from hue instead of the hand-made
+    Line2D handles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "slope-basic · python · seaborn · anyplot.ai" in dark ink at top; "Q1 Revenue ($M)" / "Q4 Revenue ($M)" column headers along the top of two thin vertical guide lines; "Increase"/"Decrease" legend directly below the title. All chrome text is dark-on-light and clearly legible.
-      Data: 8 entity slopes connecting Q1 (left) to Q4 (right) values, each line colored green (#009E73, Increase) or red/matte-red (#AE3030, Decrease). Endpoint annotations ("Entity (value)") sit directly beside each node in the line's own color, doubling as the value axis — no separate y-axis or tick marks. Four visible rank-crossings (e.g., TechVault/LogicGrid swap, ByteFlow/CodeBase swap) demonstrate the chart's core purpose.
-      Legibility verdict: PASS — no overlapping text, no clipped labels, all annotations fully readable.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: title 'slope-basic · python · seaborn · anyplot.ai' centered at top in dark ink; legend 'Increase'/'Decrease' below it; column headers 'Q1 Revenue ($M)' and 'Q4 Revenue ($M)' above two faint vertical guides; no y-axis, no spines. All text dark on light and readable.
+      Data: 8 straight lines from Q1 (left) to Q4 (right) with circle markers; 4 increases in #009E73, 4 decreases in #AE3030; labels 'Name (value)' on the left and '(value) Name' on the right in each line's color; four visible crossings. Nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, column headers, and legend, now rendered in light ink (#F0EFE8-family) against the dark surface. Guide lines and text are all clearly visible, no dark-on-dark elements.
-      Data: Same 8 entity slopes with identical green (#009E73) and red (#AE3030) hues as the light render — confirms data colors are held constant across themes and only chrome inverted.
-      Legibility verdict: PASS — all title, header, legend, and endpoint-annotation text is legible against the dark background; no dark-on-dark failures observed.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: same title, legend and column headers in light ink; guides a soft grey; no dark-on-dark text anywhere.
+      Data: same lines, markers (now with a light outline) and labels; green and red identical to the light render, still well readable on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (9.5-12pt), well-proportioned, readable
-          in both themes, no overflow
+        comment: All sizes set explicitly (title 12 pt, column headers 10 pt, end
+          labels 9.5 pt, legend 9 pt); readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions; end labels sit clear of each other and of the
+          lines in both renders
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers/lines visible but could be slightly larger given only 8 sparse
-          entities and ample whitespace
+        comment: 8 entities with 7 pt markers and 2.2 pt lines, clearly visible; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green distinguishable without hue alone thanks to redundant slope-direction
-          encoding and adjacent text labels
+        comment: 'Green/red direction is never the sole cue: slope direction and the
+          end values carry it too; strong contrast on both surfaces'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization, nothing cut off
+        comment: Canvas gate passed (3200x1800); drawing plus label columns fill the
+          width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Q1/Q4 Revenue ($M) column headers include units
+        comment: Column headers 'Q1 Revenue ($M)' / 'Q4 Revenue ($M)' name the time
+          points with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Increase=Imprint #009E73 (position 1), Decrease=Imprint #AE3030
-          (position 5, semantic loss anchor); theme-correct chrome in both renders'
+        comment: 'Increase = #009E73 (position 1), Decrease = #AE3030 (semantic loss
+          anchor); backgrounds #FAF8F1 / #1A1A17; colors identical across themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Labels-as-axis technique and semantic color mapping are clearly above
-          library defaults
+        comment: 'End labels in the line''s own color double as the value axis, replacing
+          a y-axis: a typographic decision beyond the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: All spines removed, subtle guide lines, generous whitespace
+        comment: Value axis removed in favour of labelled values; faint column guides
+          instead of a grid; mirrored 'Name (value)' / '(value) Name' label alignment
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color-coded direction immediately surfaces which entities rose vs
-          fell, and rank crossings are visually obvious
+        comment: Data chosen with four rank crossings; colored end labels tie every
+          name to its direction so rises and falls read at once
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct slope chart / slopegraph
+        comment: Slopegraph, one straight line per entity, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Endpoint labels, direction color-coding, labeled vertical axes all
-          present
+        comment: 'C1-C5 all met: shared value scale, labels at both ends, time-point
+          axis names, direction colors with a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Period on x, revenue on y, all 8 entities shown at both time points
+        comment: Line ends sit at their values; labels are not displaced; every value
+          is printed at its end
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match Increase/Decrease
-          semantics
+        comment: Mandated title exact; legend 'Increase'/'Decrease' keys the direction
+          colors
     data_quality:
       score: 15
       max: 15
@@ -167,19 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both increases and decreases plus 4 rank crossings
+        comment: Increases, decreases, crossings and different steepness all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible tech-company Q1 vs Q4 revenue scenario
+        comment: Neutral, plausible fictional software companies' quarterly revenue
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue values and quarter-over-quarter deltas are realistic in magnitude
+        comment: Revenues of 50-430 $M and quarter changes of up to ~65 $M are plausible;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,51 +182,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot/save script, no functions or classes
+        comment: Imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib, pandas, seaborn, Line2D — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with bbox_inches left at default, current
-          seaborn API
+        comment: Saves plot-{THEME}.png at default bbox with fig.subplots_adjust;
+          current seaborn 0.13 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: hue + units + estimator=None is the recommended seaborn idiom for
-          per-entity line plots without aggregation
+        comment: 'sns.lineplot with hue + units + estimator=None on a melted long
+          table: the seaborn idiom for one unaggregated line per entity'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Seaborn-specific units/estimator combo is somewhat distinctive but
-          replicable via a manual matplotlib loop
+        passed: false
+        comment: Nothing beyond the idiom above; the legend is built by hand with
+          Line2D
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T15:18:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,3 +243,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
