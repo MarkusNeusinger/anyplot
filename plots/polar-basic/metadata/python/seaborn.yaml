@@ -2,65 +2,47 @@ library: seaborn
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:43:22Z'
-updated: '2026-07-24T23:47:15Z'
+updated: '2026-12-02T13:11:14Z'
 generated_by: claude-sonnet
-workflow_run: 30133652523
+workflow_run: 46887628875
 issue: 800
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - Correct polar mapping (theta = hour-of-day, radius = traffic) with 12-o'clock
-    start and clockwise direction, exactly matching the spec's guidance for time-based
-    cyclical data
-  - 'Effective dual color-encoding: solid brand-green line/fill traces the 24-hour
-    silhouette while the scatter markers use the Imprint `imprint_seq` sequential
-    colormap (green -> blue) to encode traffic magnitude per hour, reinforcing the
-    story without adding a redundant series'
-  - Theme-adaptive chrome is threaded through every non-data element (background,
-    ticks, grid, spines, colorbar, annotation text) and the Imprint data colors are
-    pixel-identical between light and dark renders
-  - Reproducible synthetic data (np.random.seed(42)) with a plausible bimodal daily
-    pattern (morning + evening peaks) that genuinely demonstrates the periodicity
-    the spec calls for
-  - 'Peak-value callout ("Peak: 215/hr") on the evening maximum gives the otherwise
-    purely descriptive plot a clear focal point'
+  - 'Correct polar mapping for time-of-day data: 00:00 at the top, clockwise, 12 regular
+    HH:00 labels and a radial scale from 0 to 1.15× the maximum that spreads the data'
+  - Single brand-green series (#009E73) with translucent fill and page-colored marker
+    halos, identical in both themes while every chrome element follows the theme tokens
+  - Radial tick labels placed in the quiet 225° wedge so they never collide with markers
+    or angular labels
+  - seaborn draws the data from the tidy df through column constants (sns.lineplot
+    with sort=False, estimator=None; sns.scatterplot), keeping the file adaptable
   weaknesses:
-  - 'PIPELINE ISSUE (flagging for the workflow, not the implementation): the plot_images/plot-light.png
-    and plot-dark.png supplied for this review attempt do not match the current commit
-    -- they are missing "python" from the mandated title and completely lack the "Peak:
-    XXX/hr" annotation + leader line that commit a6a69bf04 (the attempt-1 fix) added
-    to the source. This review was scored against a freshly-rendered copy of the actual
-    committed seaborn.py to avoid judging stale output; recommend checking why the
-    image-generation step didn''t re-run after the latest commit before the next attempt.'
-  - 'The "Peak: 215/hr" callout leader line is quite long and crosses the outer polar
-    spine into the figure margin before reaching the label -- shrinking the xytext
-    radial offset (currently peak_traffic + 55, i.e. ~270 against an rmax of ~247)
-    to something like peak_traffic + 15-20 would keep the label closer to the point
-    and read as a tighter, more integrated callout.'
-  - 'Library Mastery is only moderate: aside from seaborn''s continuous hue/palette
-    mapping on the scatter call, the polar-specific work (theta offset/direction,
-    rlabel position, manual colorbar via ScalarMappable) is all plain matplotlib --
-    seaborn isn''t leveraged much beyond scatterplot/lineplot wrappers.'
+  - 'VQ-05 (both): the mandated title at 12 pt spans about 93 % of the canvas width
+    (x ≈ 68–1862 of 1932 px), beyond the ~90 % limit and far wider than the polar
+    axes → about 11 pt (−1 pt) so it stays under 90 %. Likely cause: ax.set_title
+    fontsize=12.'
+  - 'Suggestion: place the radial axis title next to the radial tick labels in the
+    225° wedge instead of the bottom-left canvas corner, so it reads as part of the
+    radial scale.'
   image_description: |-
-    NOTE: plot_images/plot-light.png and plot_images/plot-dark.png as supplied by the workflow are STALE -- they do not reflect the current commit (missing "python" from the title, and completely missing the "Peak: XXX/hr" annotation that commit a6a69bf04 added). The descriptions below are from a freshly-rendered copy of the actual current plots/polar-basic/implementations/python/seaborn.py, produced independently to score the real implementation rather than outdated output.
-
-    Light render (plot-light.png, re-rendered from current source):
+    Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: title "Website Traffic by Hour · polar-basic · python · seaborn · anyplot.ai" fully visible and centered, dark ink text; 12 angular hour labels (00:00-22:00) around the rim; 4 radial value ticks (50/100/150/200) in soft gray in the lower-left wedge; "Visitors/hr" and colorbar label "Traffic Volume" both clearly readable; "Peak: 215/hr" annotation floats in the top-left margin outside the circular frame with a thin leader line down to the evening-peak marker.
-      Data: closed 24-point polygon, brand-green (#009E73) line and translucent fill; scatter markers colored via the Imprint imprint_seq colormap (green -> blue) by traffic magnitude, white/cream edge strokes for contrast.
-      Legibility verdict: PASS -- all text readable against the light background, no dark-on-light or light-on-light failures.
+      Chrome: title 'Website Traffic by Hour · polar-basic · python · seaborn · anyplot.ai' in dark ink across the top (about 93 % of the width, not clipped); 12 angular labels 00:00–22:00 in soft gray around the rim, 00:00 at the top, clockwise; radial ticks 50/100/150/200 in the lower-left wedge; 'Traffic (visitors/hr)' in the bottom-left corner; subtle radial and angular gridlines; dark polar spine.
+      Data: 24 brand-green #009E73 markers with cream halos joined by a closed green line over a translucent green fill; evening peak near 20:00, morning bulge near 10–11:00, trough overnight.
+      Legibility verdict: PASS
 
-    Dark render (plot-dark.png, re-rendered from current source):
+    Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: same title, tick labels, "Visitors/hr", "Traffic Volume", and "Peak: 215/hr" callout, all rendered in light ink/soft-gray tokens -- fully legible against the dark surface, no dark-on-dark failures observed.
-      Data: identical brand-green line/fill and imprint_seq scatter gradient as the light render -- confirmed pixel-identical data colors, only chrome (background, text, grid, colorbar box) flipped.
-      Legibility verdict: PASS -- all text readable against the dark background.
+      Chrome: same title, labels and ticks in light ink / soft gray, all readable; no dark-on-dark text; light-gray spine, faint grid still visible.
+      Data: identical #009E73 markers, line and fill as the light render; marker halos switch to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -68,75 +50,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set, title fits without clipping, readable
-          in both themes; minor: relies on visual inspection at full size only'
+        comment: Title 12 pt, angular ticks 10 pt, radial ticks 9 pt, radial title
+          11 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render
+        comment: No text collisions; radial tick labels in the 225° wedge sit clear
+          of the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=160 markers and 2.5pt line well-suited to 24 sparse points
+        comment: 24 sparse points at s=160 with page-colored halo and a 2.5 pt line;
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient + white edge strokes give good contrast, not
-          red-green dependent
+        comment: Single brand-green series, strong contrast on both surfaces, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well-utilized, colorbar and callout balanced,
-          nothing cut off
+        comment: Polar axes fill the square canvas well, but the title spans about
+          93 % of the canvas width (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Visitors/hr" and "Traffic Volume" descriptive; hour ticks as HH:MM'
+        comment: Radial title 'Traffic (visitors/hr)' with unit; angular labels in
+          HH:00
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/only categorical series #009E73; continuous data correctly
-          uses imprint_seq; theme-correct chrome in both renders'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; theme-correct
+          chrome in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful dual color-encoding (solid brand line + continuous magnitude
-          gradient) clearly above library defaults
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, styled spine/colorbar, generous whitespace; leader line
-          on the Peak callout is a bit long
+        comment: Radial tick labels deliberately placed in the quiet 225° wedge and
+          page-colored marker halos separating points from the line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-encoded magnitude plus explicit peak callout create a clear
-          focal point
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -146,51 +129,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True polar projection, theta=hour / radius=traffic
+        comment: True polar projection, points + closed line, one color, no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Subtle radial gridlines, standard-interval angular labels, top-start
-          clockwise direction per spec note, non-compressed radial scale
+        comment: Subtle radial gridlines, 12 regular hour labels, 00:00 at top clockwise,
+          radius spread to 1.15×max; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 24 hours mapped and visible, closed polygon
+        comment: theta = hour angle, radius = traffic, all 24 points at their values,
+          radial axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches {Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai format; colorbar substitutes appropriately for a single continuous
-          series (no legend needed)
+        comment: Title 'Website Traffic by Hour · polar-basic · python · seaborn ·
+          anyplot.ai' in the mandated format; single series, legend N/A
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full 24h cycle with morning + evening peaks and overnight trough
-          demonstrates periodicity well
+        comment: Full 24-hour cycle with overnight trough, morning and evening peaks
+          shows the periodicity
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral website-traffic scenario
+        comment: Hourly website traffic, a plausible neutral scenario the spec lists
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20-215 visitors/hr is a sensible range for a small-to-medium site
+        comment: Roughly 90–215 visitors/hr, sensible for a small site; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports → data → plot → save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,52 +197,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; appropriate complexity for a polar chart with
-          colorbar + annotation
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current matplotlib/seaborn
-          API
+        comment: Saves plot-{THEME}.png at 2400×2400, no bbox_inches='tight'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: sns.scatterplot + sns.lineplot correctly combined with a matplotlib
-          polar Axes and seaborn's continuous hue/palette mapping
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Continuous hue-on-scatter via palette= is a real seaborn feature,
-          but the rest of the polar-specific work is plain matplotlib
+        comment: sns.lineplot (sort=False, estimator=None) and sns.scatterplot on
+          a matplotlib polar Axes from data=df with column constants; library default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T13:07:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
-  - annotations
-  - manual-ticks
   - polar-projection
+  - manual-ticks
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling
