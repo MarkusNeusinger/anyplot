@@ -2,60 +2,51 @@ library: altair
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:48:15Z'
-updated: '2026-06-24T08:03:43Z'
+updated: '2026-12-02T00:38:29Z'
 generated_by: claude-sonnet
-workflow_run: 28082979260
+workflow_run: 46779553079
 issue: 4409
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - 'Excellent semantic color coding: green for reaction path (#009E73), red for Ea
-    barrier (#AE3030), blue for ΔH (#4467A3) — Imprint palette used with clear semantic-exception
-    rationale'
-  - 'Complete spec compliance: smooth curve, double-headed arrows with value labels
-    (Ea=70 kJ/mol, ΔH=−30 kJ/mol), dashed energy-level reference lines, bold species
-    labels at all three key positions'
-  - 'Perfect theme adaptation: all chrome (title, axis labels, tick labels, background,
-    view border) correctly flips between light and dark; data colors are identical
-    across both renders'
-  - 'Strong Altair layer composition: 9 layers combined with alt.layer(), detail encoding
-    for grouped reference lines, shape encoding for distinct arrowhead directions,
-    scale=None for direct hex color mapping from data'
-  - Physically realistic energy values (reactants 50 kJ/mol → TS 120 kJ/mol → products
-    20 kJ/mol); correct deterministic data with smooth Gaussian+sigmoid construction
+  - Arrowheads use an explicit shape-scale domain and range, so both Ea and ΔH arrows
+    have solid outward-pointing heads whose bases sit on the reactant, peak and product
+    levels
+  - Dashed level lines are cut to reach exactly the arrows they serve, including a
+    separate reactant-level segment for the ΔH arrow, and stay lighter than the curve
+    in both themes
+  - 'Clear typographic hierarchy: bold species labels, bold arrow-coloured Ea/ΔH values,
+    muted italic level values'
+  - Ea and ΔH are computed from df rather than typed, and every position and the axis
+    domain derive from the data
+  - 'Idiomatic Altair: shared-scale alt.layer, detail channel for grouped segments,
+    scale=None identity colours, tooltips and interactive() in the HTML'
   weaknesses:
-  - '"Transition State ‡" bold label (x≈0.40, y≈125 kJ/mol) and "120 kJ/mol" italic
-    annotation (x≈0.62, y≈124 kJ/mol) are at nearly identical y-positions and close
-    in x — potential visual crowding at the peak. Consider nudging the italic label
-    to y=129 or repositioning to avoid near-overlap.'
-  - 'DE-01 limited to 6/8: the arrow-head markers (triangle-up/down, size=250) appear
-    slightly oversized relative to the arrow line thickness (strokeWidth=2.5), creating
-    a visual imbalance. Reducing marker size to ~150–180 would improve proportionality.'
-  - 'DE-03 limited to 4/6: the Ea and ΔH annotations convey magnitude but the chart
-    lacks a single clear narrative focal point that immediately tells the exothermic
-    story. Consider adding a subtle shaded fill between the reactant and product energy
-    levels to visualise the net ΔH = −30 kJ/mol directly on the curve.'
+  - 'Suggestion: the 21 numeric ticks on the schematic reaction-coordinate axis could
+    be thinned or hidden, since only the energies are data.'
+  - 'Suggestion: the Ea arrow line crosses the curve''s rising flank at x=0.16; placing
+    it slightly left would keep the arrow clear of the curve.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface, clearly not pure white.
-      Chrome: Title "line-reaction-coordinate · python · altair · anyplot.ai" centered in dark ink (#1A1A17), clearly readable. Subtitle "Exothermic Reaction · Single-Step Energy Profile" in secondary ink (#4A4A44). Y-axis label "Energy (kJ/mol)" and X-axis label "Reaction Coordinate" both in dark ink at matching font sizes. Tick labels in INK_SOFT, clearly readable. No grid lines (grid=False).
-      Data: Smooth green (#009E73, strokeWidth=4) bell-shaped curve from reactants (~50 kJ/mol) through transition state peak (~120 kJ/mol) down to products (~20 kJ/mol). Red (#AE3030) double-headed Ea arrow at x≈0.16 with "Ea = 70 kJ/mol" label. Blue (#4467A3) double-headed ΔH arrow at x≈0.82 with "ΔH = −30 kJ/mol" label. Three dashed horizontal reference lines at 50/120/20 kJ/mol in muted ink. Bold labels "Reactants", "Transition State ‡", "Products" at key positions. Italic energy-level annotations "50 kJ/mol", "120 kJ/mol", "20 kJ/mol" in tertiary ink.
-      Legibility verdict: PASS — all text elements clearly readable against the warm cream background. Minor crowding between "Transition State ‡" and "120 kJ/mol" at the peak (same y-level, close x) but both remain readable.
+      Background: warm off-white #FAF8F1 filling the 3200x1800 canvas.
+      Chrome: title 'line-reaction-coordinate · python · altair · anyplot.ai' bold dark ink, subtitle 'Exothermic Reaction · Single-Step Energy Profile' in soft ink; y title 'Energy (kJ/mol)', x title 'Reaction Coordinate'; ticks 20-120 and 0.00-1.05 in soft ink; no grid, left and bottom domain only. All readable.
+      Data: #009E73 curve from 50 kJ/mol over a 120 kJ/mol peak at x≈0.39 down to 20 kJ/mol. Red #AE3030 Ea arrow at x=0.16 from 50 to 120 with outward triangle heads, label 'Ea = 70 kJ/mol' to its left. Blue #4467A3 ΔH arrow at x=0.82 from 20 to 50, label 'ΔH = −30 kJ/mol' to its right. Grey dashed lines at 50 (left segment to the Ea arrow, right segment to the ΔH arrow), 120 (Ea arrow to past the peak) and 20 (0.68 to 1.0). Bold labels Reactants / Transition State ‡ / Products; italic 50, 120, 20 kJ/mol values.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface, not pure black.
-      Chrome: Title and all text elements are in light-colored ink (#F0EFE8 / #B8B7B0 / #A8A79F). All axis labels, tick labels, title, and subtitle are clearly visible against the dark background. No dark-on-dark failures detected. The dashed reference lines (INK_SOFT at opacity=0.45) remain visible as subtle guides.
-      Data: Energy curve remains #009E73 (identical to light render). Ea arrow remains #AE3030, ΔH arrow remains #4467A3 — all data colors are theme-independent and visually consistent across both renders.
-      Legibility verdict: PASS — all text readable on dark surface. No "dark-on-dark" failures. Species labels in INK (#F0EFE8) stand out clearly. Arrow value labels in their semantic colors (red/blue) remain legible on the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, species labels and axis titles in light ink, ticks and subtitle in soft light grey; no dark-on-dark text.
+      Data: curve, Ea and ΔH colours identical to the light render; dashed lines visible as subtle grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,90 +54,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (16px title, 15px species labels, 13px
-          arrow labels, 12px energy annotations, 12px axis titles, 10px tick labels).
-          Well-proportioned, readable in both themes at full and mobile widths.
+        comment: Explicit sizes (title 16, species 15, arrow values 13, level values
+          12, axis titles 12, ticks 10) at the style-guide references; all readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'All text readable. Minor crowding: ''Transition State ‡'' (x≈0.40,
-          y≈125) and ''120 kJ/mol'' (x≈0.62, y≈124) are at nearly identical y-positions,
-          creating near-overlap at the peak area. Both remain readable.'
+        comment: Ea label sits left of its arrow, clear of the curve; TS label, 120
+          kJ/mol, ΔH and 20 kJ/mol labels all clear of each other and of the curve.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Energy curve clearly visible (strokeWidth=4, #009E73). Arrow lines
-          and triangle arrowheads prominent. All annotation text visible. Dashed reference
-          lines visible in both themes.'
+        comment: 4 px curve, 2.5 px arrows with solid outward-pointing heads, dashed
+          level lines at 0.45 opacity visible but lighter than the curve in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three-color scheme from Imprint palette (green/red/blue). CVD-safe
-          with sufficient luminance contrast. Arrow direction also encodes information
-          redundantly.
+        comment: Red Ea and blue ΔH arrows are each labelled directly; colour is never
+          the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). Chart fills
-          ~60-70% of 3200x1800 canvas with appropriate padding. Good margins. No clipping
-          at canvas edges.
+        comment: autosize fit fills the 3200x1800 canvas; balanced margins, nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Reaction Coordinate'' (descriptive). Y: ''Energy (kJ/mol)''
-          (descriptive with units). Both clear.'
+        comment: '''Energy (kJ/mol)'' with unit, ''Reaction Coordinate''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'curve_color=#009E73 (Imprint pos 1, first/only data series). ea_color=#AE3030
-          (semantic red for activation barrier, Imprint pos 5 used with semantic exception).
-          dh_color=#4467A3 (Imprint pos 3). Backgrounds #FAF8F1 light / #1A1A17 dark.
-          All chrome theme-adaptive. Both renders correct.'
+        comment: 'Curve #009E73; Ea #AE3030 and ΔH #4467A3 from Imprint; backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: intentional semantic color coding across Imprint
-          palette, clean subtitle framing, layered annotation system with typographic
-          hierarchy (bold labels > bold colored arrow values > italic energy annotations).
-          Clearly above defaults. Not quite 8/8 due to slight visual imbalance in
-          arrowhead size relative to line thickness.'
+        comment: 'Three-tier typographic hierarchy chosen beyond the baseline: bold
+          ink species labels, bold arrow-coloured value labels, muted italic level
+          values; descriptive subtitle.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Grid explicitly disabled. View border removed (strokeWidth=0). Dashed
-          reference lines at energy levels replace grid elegantly. Background and
-          all chrome theme-adaptive. Generous whitespace. Subtle opacity on reference
-          lines (0.45). Good but not perfectly polished in every detail.
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Visual hierarchy guides viewer: green curve is the path, red marks
-          the cost (Ea), blue marks the thermodynamic outcome (ΔH). Direct labeling
-          removes ambiguity. Missing a strong single narrative focal point (e.g.,
-          a shaded ΔH region or highlighted exothermic arrow) that would immediately
-          communicate the reaction''s exothermic nature at a glance.'
+        comment: Dashed level segments cut to start/stop at the arrows they serve
+          (separate reactant-right segment for ΔH), TS line from the Ea arrow to just
+          past the peak; labels placed in open space.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Value labels coloured like their arrows tie each magnitude to its
+          arrow; barrier vs. net change read at a glance.
     spec_compliance:
       score: 15
       max: 15
@@ -156,31 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reaction coordinate energy diagram with smooth curve showing
-          reactant → transition state → product energy profile.
+        comment: Reaction coordinate energy diagram with one smooth curve.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: direct labels for reactants/products/TS,
-          Ea double-headed arrow, ΔH double-headed arrow, horizontal dashed lines
-          at all energy levels, smooth curve with clear maximum, clean minimal style.'
+        comment: Reactants/TS/Products labelled directly; Ea and ΔH double-headed
+          arrows with outward heads ending on the levels and labelled; dashed reactant
+          and product lines reaching the arrows (C1-C5 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: reaction coordinate (0 to 1 range). Y: energy in kJ/mol. All
-          data visible within scale domain.'
+        comment: Energy axis to scale, 50/120/20 at their values; domain derived from
+          df.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-reaction-coordinate · python · altair · anyplot.ai''
-          — correct format. No legend needed (semantic color explanations provided
-          via arrow value labels directly on chart).'
+        comment: Mandated title format; no legend needed (direct labels).
     data_quality:
       score: 15
       max: 15
@@ -190,24 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all aspects: activation energy barrier, enthalpy change,
-          transition state, reactant and product energy levels, exothermic profile.
-          Both kinetic (Ea) and thermodynamic (ΔH) information displayed.'
+        comment: Barrier, transition state, exothermic net change all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Single-step exothermic chemical reaction — fundamental neutral scientific
-          topic. Real chemistry context with ‡ symbol for transition state.
+        comment: Single-step exothermic reaction, the spec's example values.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ea=70 kJ/mol and ΔH=−30 kJ/mol are physically realistic values for
-          an exothermic reaction. Energy values (20–120 kJ/mol) match real-world activation
-          energies and reaction enthalpies.
+        comment: 'Checked: reactants 50, TS 120, products 20 kJ/mol read off the axis;
+          Ea = 70 and ΔH = −30 computed from df (peak − first, last − first), not
+          typed.'
     code_quality:
       score: 10
       max: 10
@@ -217,69 +189,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: imports → tokens → data → chart layers →
-          save. No functions or classes.'
+        comment: Top to bottom; short helpers xy/enc/arrow above first use, arrow
+          is one small step repeated for two arrows.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: no random data, all energy values explicitly
-          defined, numpy linspace for smooth curve.'
+        comment: Deterministic linspace data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os (THEME env), altair (charts), numpy (curve
-          generation), pandas (DataFrames), PIL (canvas padding).'
+        comment: os, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic Altair. Multiple layers logically ordered. Arrow
-          construction (line + heads separately) is the correct Altair pattern. No
-          over-engineering.
+        comment: Appropriate complexity; positions derived from df.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses Altair 6.2.2 current
-          API. Padding-only canvas logic (no crop).
+        comment: plot-{THEME}.png and .html, Altair 6 API, fit-to-canvas block.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert layered chart composition with alt.layer() across 9 sub-charts.
-          Correct use of alt.Scale for shared axis domains, configure_* for global
-          styling, alt.Title for title+subtitle, shared x/y scales across all layers.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses Altair-distinctive features: detail:N encoding for grouped
-          reference lines without legend, shape:N encoding with custom scale for bidirectional
-          arrowheads, color:N with scale=None for direct hex mapping from data column,
-          interactive() + tooltip encoding, HTML export alongside PNG.'
+        comment: alt.layer over shared scales, escaped field constants with explicit
+          type/title, detail channel to group dashed segments, autosize fit.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Shape scale with explicit domain/range for arrowheads, scale=None
+          identity colour channel, tooltips + interactive() in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T00:34:45Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready
