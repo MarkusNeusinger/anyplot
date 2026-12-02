@@ -2,142 +2,135 @@ library: plotly
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:55:15Z'
-updated: '2026-07-26T07:18:08Z'
+updated: '2026-12-02T16:04:48Z'
 generated_by: claude-sonnet
-workflow_run: 30191944155
+workflow_run: 46920891661
 issue: 974
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Custom greedy-beeswarm collision algorithm (swarm_offsets) properly implements
-    the spec''s ''points spread horizontally to avoid overlap'' requirement — verified
-    visually: the mid-band clusters in Room B and Room D that overlapped in Attempt
-    1 now pack cleanly with tangent, non-overlapping circles.'
-  - Title fixed to the exact mandated format 'swarm-basic · python · plotly · anyplot.ai'
-    (Attempt 1 was missing the language token).
-  - 'Well-composed multi-layer chart: de-emphasized go.Box spread guide (transparent
-    fill, faint alpha=0.35 outline) + diamond mean markers per category + an annotation
-    calling out Room C''s bimodal distribution — genuine data storytelling on top
-    of the raw swarm.'
-  - 'Theme-adaptive chrome verified pixel-correct on both renders (sampled the annotation
-    callout box: #242420/#F0EFE8-ish text on dark, #FFFDF6/#1A1A17 text on light)
-    — no dark-on-dark or light-on-light failures anywhere.'
-  - Canvas confirmed exactly 3200x1800 with no clipping at any edge (title, legend,
-    axis labels, tick labels all fully inside bounds); Imprint palette used in canonical
-    order with brand green first for Room A.
+  - 'True beeswarm layout: a greedy pixel-space packing places every observation at
+    its score and pushes it sideways only as far as needed, so each swarm is widest
+    at its densest values (Room D near 80, Room C''s two clusters)'
+  - 'Variant kept to the basic swarm: no box, violin or callout, only the subtle per-category
+    mean the Notes allow, in neutral ink against the Imprint-colored swarms'
+  - 'Clean theme threading: PAGE_BG/INK/INK_SOFT/GRID tokens make both renders fully
+    legible; data colors identical across themes'
+  - Axis ranges and scales derived from df (y padded 10 % from min/max), data held
+    in one tidy df with column constants
+  - 'Native plotly interactivity: per-trace hovertemplate shows each exact score and
+    the group mean in the HTML'
   weaknesses:
-  - The diamond mean marker is drawn as a separate trace and isn't included in the
-    swarm_offsets() collision set, so it can partially occlude a swarm point directly
-    behind it (visible in Room C and Room D) — include the mean position in the collision
-    check, or nudge it slightly off the packed points.
-  - Legend keeps a bordered box (bordercolor/borderwidth); the style guide's decoration-removal
-    checklist recommends dropping box frames around legends for a cleaner look.
-  - The swarm_offsets() helper function is a justified exception to the flat-script
-    KISS default since plotly has no native beeswarm trace, but it does add real code
-    complexity beyond the library's basic API — acceptable trade-off, not something
-    to simplify away.
+  - 'VQ-02 (both): the opaque mean bars (line-ew, size 30, width 3.5, full INK) are
+    drawn on top of the swarm and partly hide the points at the mean in Room A (~77)
+    and Room D (~79) → a thinner or semi-transparent bar (about width 2, opacity 0.6)
+    so the points beneath stay visible. Likely cause: mean trace marker line width
+    3.5 at full opacity, added after the points.'
+  - 'SC-04 (both): the black/white mean bars carry no key or label in the PNG, so
+    a reader cannot tell whether they mark the mean or the median → name the marker,
+    e.g. a single legend entry ''Class mean'' or an axis-title note. Likely cause:
+    showlegend=False with the mean only named in the hovertemplate.'
+  - 'Suggestion: Room A–D could carry real-sounding classroom names (e.g. ''Grade
+    9 · Room 104'') for a more concrete scenario.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches the required light-theme page surface.
-      Chrome: Title "swarm-basic · python · plotly · anyplot.ai" in dark ink, centered, clearly readable (confirmed the language token is now present). Axis labels "Classroom" (x) and "Test Score (points)" (y) in dark ink. Tick labels in a softer dark gray. Subtle horizontal (y-axis-only) gridlines at low opacity. Legend box (top right) has a light elevated fill with a dark border, swatches and labels all readable. Annotation callout box ("Bimodal: two skill clusters") has a light fill with dark border and dark text, pointing an arrow at Room C's mean diamond.
-      Data: Four categories (Room A green #009E73, Room B lavender #C475FD, Room C blue #4467A3, Room D ochre #BD8233) rendered as beeswarm-packed points inside a de-emphasized, near-transparent box (faint colored outline only, no fill) that acts as a spread guide. Each category has a diamond mean marker in its series color with a light stroke. Points in the previously-overlapping mid-bands (Room B, Room D) now pack tightly but distinctly, tangent rather than overlapping — the custom swarm_offsets() collision algorithm visibly fixed the Attempt 1 overlap issue. One minor nit: the mean diamond in Room C/Room D sits close enough to a neighboring point that it partially covers it.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title "swarm-basic · python · plotly · anyplot.ai" in dark ink; axis titles "Classroom" and "Test Score (points)" dark; tick labels in soft dark gray; y-only gridlines faint; L-shaped axis lines. All readable.
+      Data: four beeswarms (Room A #009E73, Room B #C475FD, Room C #4467A3, Room D #BD8233), size-9 points with a page-colored outline, packed without overlap; Room C clearly bimodal (~60 and ~80), Room B has a low tail to ~37, Room D widest row near 80. A near-black horizontal mean bar per room sits on top of the points. Clear gaps between swarms.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches the required dark-theme page surface.
-      Chrome: Title in light/white ink, centered, clearly readable, same corrected format. Axis labels and tick labels in light gray/white tones, clearly readable against the dark background — no dark-on-dark failures observed. Gridlines are faint light lines at low opacity, subtle but visible. Legend box has a dark elevated fill (#242420) with a light border and light text, fully legible. Pixel-sampled the annotation callout box background directly: RGB(36,36,32) ≈ #242420 (dark ELEVATED_BG) with light text — confirmed correctly theme-adaptive, not a dark-on-dark failure.
-      Data: Colors are identical to the light render (same green/lavender/blue/ochre hexes and diamond mean markers) — only the chrome (background, text, grid, legend/callout fills) flips between themes, as required. Same fixed non-overlapping swarm packing as the light render.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark issues found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels light gray, gridlines faint light; no dark-on-dark text.
+      Data: point colors identical to the light render; mean bars flip to light ink (#F0EFE8) and stay visible. Same layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text legible in both themes at 16/12/10px sizes matching the
-          style-guide table exactly; no dark-on-dark or light-on-light failures.
+        comment: Title 16, axis titles 12, ticks 10 (the library prompt's sizes);
+          all text readable in both themes, INK/INK_SOFT tokens flip correctly
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: 'Attempt-1 overlap issue is fixed: mid-band clusters in Room B/Room
-          D now pack tangent, not overlapping, thanks to the swarm_offsets() collision
-          algorithm. Minor: the mean diamond can partially occlude one nearby point
-          in Room C/Room D.'
+        comment: No text collisions; the opaque 3.5-px mean bars are drawn on top
+          of the swarm and partly hide points at the mean in Room A and Room D (defect
+          line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Points individually distinguishable across all categories after the
-          packing fix; the diamond-occludes-point nit is the only visibility ding.
+        comment: 180 points at size 9 with a page-colored outline, each point distinct;
+          no legend to check
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used, no red-green-only signal, adequate contrast
-          for solid data markers.
+        comment: Imprint colors, categories also separated by position; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed (no canvas-gate failure file), good margins,
-          nothing clipped at any edge (checked all four sides).
+        comment: 3200x1800, no gate file; plot area spans the full width, y range
+          fitted to the data, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Classroom'' and ''Test Score (points)'' are descriptive with units.'
+        comment: '''Classroom'' and ''Test Score (points)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for abstract room
-          labels, correct theme backgrounds verified by pixel sampling in both renders.'
+        comment: 'Room A #009E73, then #C475FD, #4467A3, #BD8233 in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: De-emphasized box guide, diamond mean markers, and callout annotation
-          show clear design intent; overlap that previously undercut the polish is
-          now fixed.
+        comment: Drops the legend that would only repeat the category axis and sets
+          the means in neutral ink against the colored swarms, a clear two-level hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle y-only grid, generous whitespace; docked
-          slightly for the bordered legend box (style guide recommends removing legend
-          frames).
+        comment: x grid switched off for the categorical axis, y range padded 10 %
+          from the data so the swarms fill the plot; otherwise baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Bimodal annotation and diamond means create a clear focal point and
-          guide the viewer to Room C's distinctive shape.
+        comment: Data displayed with the mean marker the Notes allow; no focal point
+          chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,29 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine beeswarm behavior now confirmed — points spread to avoid
-          overlap via the custom packing algorithm.
+        comment: True beeswarm (greedy pixel-space packing), swarms only plus the
+          allowed mean marker; no box, callout or extra layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent point sizes, per-category mean marker, color-coded categories,
-          and clear spacing between groups — the 'excessive overlap' violation from
-          Attempt 1 is resolved.
+        comment: C1 swarms widest at dense values (Room D row near 80), C2 one point
+          size, C3 clear gaps between neighboring swarms, C4 swarms only; color by
+          category, subtle mean marker
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Classroom, Y=Test Score, axes show full data range.
+        comment: Points at their scores; sideways offsets are swarm layout (exempt);
+          y range derived from data min/max
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title now reads 'swarm-basic · python · plotly · anyplot.ai', matching
-          the required format. Legend labels match category names.
+        passed: false
+        comment: Title correct; categories labelled on the axis; the mean bars have
+          no key or label in the PNG, so a reader cannot tell mean from median (defect
+          line)
     data_quality:
       score: 15
       max: 15
@@ -177,83 +172,84 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows spread, per-category mean, and a bimodal shape callout; point-level
-          clarity is no longer limited by overlap.
+        comment: Shows a bimodal group (Room C), a long low tail (Room B), a tight
+          group (Room D) and a high cluster (Room A)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Student test scores by classroom — plausible and neutral.
+        comment: Test scores by classroom, one of the spec's applications; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Score range (~37-95, axis 30-110) is sensible for a test-score domain.
+        comment: Scores about 37-95 on a 0-100 test, 180 observations within the 20-300
+          range; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Adds one helper function (swarm_offsets) to implement the collision-avoidance
-          packing — a justified exception since plotly has no native beeswarm trace,
-          but it is a deviation from the flat-script default.
+        comment: Top-down Imports -> Data -> Plot -> Save; swarm_offsets is a pure
+          layout helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, plotly.graph_objects, os, sys (path-shadow workaround)
-          used.
+        comment: sys, os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; the added complexity directly serves the
-          swarm-packing technique.
+        comment: Plotly has no beeswarm trace and no installed package computes the
+          packing; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current write_image/write_html
-          API.
+        comment: write_image plot-{THEME}.png at 800x450 scale 4 plus write_html
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic go.Figure + go.Box/go.Scatter combo, correct theme-token
-          mapping per the library prompt.
+        comment: go.Figure with one go.Scatter per df.groupby group, layout via update_layout;
+          default
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: Genuine custom beeswarm-packing algorithm (pixel-space collision
-          detection) is a strong plotly-specific workaround for the library's lack
-          of a native swarm trace — an upgrade over Attempt 1's random-jitter approach.
+        comment: Plotly's 'line-ew' marker symbol for the mean bar and per-trace hovertemplate
+          with exact scores in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T16:00:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -261,5 +257,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
