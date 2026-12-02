@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecdf-basic: Basic ECDF Plot
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-06-25
@@ -13,6 +13,7 @@ import sys
 sys.path = [p for p in sys.path if p not in ("", os.path.dirname(os.path.abspath(__file__)))]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,71 +24,36 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
-ANYPLOT_AMBER = "#DDCC77"  # annotation accent
 
-# Data: HTTP API response latencies (ms) for 400 requests to a web service
-np.random.seed(42)
-n_requests = 400
-# Lognormal distribution models real-world latency well (long right tail)
-latency_ms = np.random.lognormal(mean=4.8, sigma=0.5, size=n_requests)
+# Imprint palette: first series is always brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# ECDF
-sorted_latency = np.sort(latency_ms)
-cumulative_proportion = np.arange(1, n_requests + 1) / n_requests
+# Columns: set these to your table's column names
+LATENCY = "Response time (ms)"  # role: values
 
-# Key percentiles
-p50 = np.percentile(sorted_latency, 50)
-p90 = np.percentile(sorted_latency, 90)
-p99 = np.percentile(sorted_latency, 99)
-x_max = np.percentile(sorted_latency, 99.5)
+# Data: replace this block with your own table, for example df = pd.read_csv("latency.csv")
+# HTTP API response times for 400 requests; lognormal gives the long right tail of real latency
+rng = np.random.default_rng(42)
+df = pd.DataFrame({LATENCY: rng.lognormal(mean=4.8, sigma=0.5, size=400)})
 
 # Plot
-fig = go.Figure()
+sorted_values = np.sort(df[LATENCY].dropna().to_numpy())
+n = len(sorted_values)
+# Start at 0 on the smallest observation, then step by 1/n at every data point
+x = np.concatenate([sorted_values[:1], sorted_values])
+y = np.concatenate([[0.0], np.arange(1, n + 1) / n])
 
-# ECDF line
+fig = go.Figure()
 fig.add_trace(
     go.Scatter(
-        x=sorted_latency,
-        y=cumulative_proportion,
+        x=x,
+        y=y,
         mode="lines",
-        line={"color": BRAND, "width": 2.5, "shape": "hv"},
-        hovertemplate="<b>Latency</b>: %{x:.1f} ms<br><b>Cumulative</b>: %{y:.1%}<extra></extra>",
+        line={"color": IMPRINT_PALETTE[0], "width": 2.5, "shape": "hv"},
+        hovertemplate="<b>Response time</b>: %{x:.1f} ms<br><b>Cumulative</b>: %{y:.1%}<extra></extra>",
         showlegend=False,
     )
 )
-
-# Percentile reference lines (dashed horizontal)
-for pct_val, pct_label, y_pct in [(p50, "P50", 0.50), (p90, "P90", 0.90), (p99, "P99", 0.99)]:
-    fig.add_shape(
-        type="line",
-        x0=0,
-        x1=pct_val,
-        y0=y_pct,
-        y1=y_pct,
-        line={"color": INK_SOFT, "width": 1, "dash": "dot"},
-        layer="below",
-    )
-    fig.add_shape(
-        type="line",
-        x0=pct_val,
-        x1=pct_val,
-        y0=0,
-        y1=y_pct,
-        line={"color": INK_SOFT, "width": 1, "dash": "dot"},
-        layer="below",
-    )
-    fig.add_annotation(
-        x=pct_val,
-        y=y_pct,
-        text=f"<b>{pct_label}</b> {pct_val:.0f} ms",
-        showarrow=False,
-        xanchor="left",
-        yanchor="bottom",
-        xshift=6,
-        yshift=4,
-        font={"size": 10, "color": INK_SOFT},
-    )
 
 # Style
 title_text = "HTTP API Latency · ecdf-basic · python · plotly · anyplot.ai"
@@ -95,7 +61,7 @@ fig.update_layout(
     autosize=False,
     title={"text": title_text, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center", "y": 0.95},
     xaxis={
-        "title": {"text": "Response Time (ms)", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": LATENCY, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -103,10 +69,9 @@ fig.update_layout(
         "zeroline": False,
         "showline": False,
         "mirror": False,
-        "range": [0, x_max],
     },
     yaxis={
-        "title": {"text": "Cumulative Proportion of Requests", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": "Cumulative proportion", "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -115,7 +80,7 @@ fig.update_layout(
         "showline": False,
         "mirror": False,
         "range": [0, 1.02],
-        "tickformat": ".0%",
+        "tickformat": ".1f",
         "dtick": 0.1,
     },
     paper_bgcolor=PAGE_BG,
