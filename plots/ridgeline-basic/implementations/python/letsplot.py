@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -81,15 +81,20 @@ means = df.groupby(MONTH, observed=True)[TEMPERATURE].mean()
 span = means.max() - means.min()
 month_colors = {m: ramp_color(SEQ_MARKS, (means[m] - means.min()) / span if span > 0 else 0.0) for m in months}
 
+pad = (df[TEMPERATURE].max() - df[TEMPERATURE].min()) * 0.06  # room for each ridge's tails to taper
+
 plot = (
     ggplot(df, aes(x=TEMPERATURE, y=MONTH, fill=MONTH))  # noqa: F405
     + geom_area_ridges(  # noqa: F405
         scale=1.2,  # Overlap amount (>1 means overlap)
         alpha=0.85,
+        trim=False,
+        tails_cutoff=3,  # extend each density past its data so the tails reach the baseline
         size=1.0,  # Border thickness
         color=PAGE_BG,  # Border matches page background for clean ridge separation
     )
     + scale_fill_manual(values=month_colors)  # noqa: F405
+    + scale_x_continuous(limits=[df[TEMPERATURE].min() - pad, df[TEMPERATURE].max() + pad])  # noqa: F405
     + labs(  # noqa: F405
         x=TEMPERATURE, y="", title="Monthly Temperature Distribution · ridgeline-basic · python · letsplot · anyplot.ai"
     )
