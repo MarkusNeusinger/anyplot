@@ -2,140 +2,131 @@ library: pygal
 language: python
 specification_id: contour-basic
 created: '2026-04-24T01:37:51Z'
-updated: '2026-06-25T04:09:28Z'
+updated: '2026-12-02T08:28:07Z'
 generated_by: claude-sonnet
-workflow_run: 28145014195
+workflow_run: 46839465297
 issue: 855
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Correct Imprint sequential colormap (#009E73 → #4467A3) applied via per-cell
-    interpolation — exactly the imprint_seq spec with no forbidden cmaps'
-  - 'Full contour feature set: filled regions, minor (50 m) and major (200 m) contour
-    lines, labeled major levels, colorbar with elevation units, and annotated peak
-    markers'
-  - 'Clever coordinate-system bootstrapping: renders a pygal XY chart first, parses
-    the rendered SVG to extract exact pixel positions of peak dots, then reverse-engineers
-    the affine transform to align all custom SVG elements with pygal coords'
-  - 'Both themes fully adaptive — background, text, contour-line color, and halo fills
-    all flip correctly between #FAF8F1 and #1A1A17'
-  - Realistic neutral topographic scenario (10 km × 10 km mountain region) with sensible
-    elevation range (~322 – 1221 m); math-backed Gaussian peaks give smooth, geographically
-    plausible contours
-  - 'HTML output preserved: pygal interactive tooltips on peak markers (Primary/Secondary
-    Peak with elevation in metres) survive into plot-{THEME}.html'
-  weaknesses: []
+  - pygal.XY draws every isoline from chart.add(), one series per chained marching-squares
+    polyline, with stroke_style widths for a major/minor hierarchy
+  - 'Correct imprint_seq fields stops per theme for fills and color bar: pale mint
+    -> green -> deep blue -> violet on light, dark olive -> green -> pale blue on
+    dark'
+  - Isoline colors follow their level and are pushed toward ink or page by luminance,
+    so lines stay visible on both the pale and the dark end of the ramp in both themes
+  - Key-level labels (every 200 m) on page-colored plates, spread along the lines
+    by a farthest-point placement
+  - 'Adaptable data block: column constants, a tidy df, and a pivot back to the grid'
+  weaknesses:
+  - 'SC-03 (both): the color bar is labelled at 322, 502, 682, 862, 1041 and 1221
+    m, values a reader cannot use as reference levels → round ticks such as 400, 600,
+    800, 1000, 1200 m spanning the bar, matching the labelled isolines. Likely cause:
+    np.linspace(0, 1, 6) over z_min..z_max for the color bar labels instead of multiples
+    of major_step.'
+  - 'Suggestion: the filled field is drawn as one flat rect per grid cell, so cell
+    steps show along steep slopes near the peaks; banding the fill by contour level,
+    or a finer resampled grid, would read smoother.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, no pure white.
-      Chrome: Title "contour-basic · python · pygal · anyplot.ai" at 66 px — dark ink, clearly readable. X-axis label "Distance East (km)" and Y-axis label "Distance North (km)" visible in dark INK at 44 px. Tick labels 0–10 on both axes at 38 px — readable. Colorbar values (322, 502, 682, 862, 1041, 1221) and "Elevation (m)" rotated label visible at 38–40 px. All text dark on light bg — no light-on-light failures.
-      Data: Smooth gradient fill from brand green #009E73 at low elevations to blue #4467A3 at high elevations — correct imprint_seq. Minor contour lines (1.5 px, white, low opacity) and major contour lines (3 px, white) visible throughout. Major level labels: "400 m" (lower region), "600 m" (right), "800 m" (middle-right), "1000 m" (near primary peak), "1200 m" (inside primary peak ellipse) — all legible with ink-halo backing. Primary peak (7,7) marked with PAGE_BG-filled white halo circle + dark INK dot; secondary peak (2.5,3) with white halo + darker dot.
-      Legibility verdict: PASS — all text and data elements readable against #FAF8F1 background.
+      Background: warm off-white #FAF8F1 around the plot; plot area fully covered by the filled field.
+      Chrome: title 'contour-basic · python · pygal · anyplot.ai' in dark ink, axis titles 'Distance East (km)' / 'Distance North (km)', ticks 0-10 on both axes, color bar 322-1221 with rotated 'Elevation (m)' — all dark text, all readable. L-shaped frame.
+      Data: filled field on the light imprint_seq fields ramp (pale mint lowlands, brand green #009E73 mid slopes, deep blue and dark violet at the 1221 m summit near (7,7)); secondary peak near (2.5,3) in teal-blue. 18 isolines every 50 m, dark thin lines on the pale ground and light grey lines over the dark summit, major lines every 200 m heavier; labels 400, 600, 800, 1000, 1200 m on light rounded plates spread across both hills. Saddle between the peaks visible as the hourglass of the 450-500 m lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct.
-      Chrome: Title readable in light #F0EFE8 ink. Axis labels and tick labels visible in light INK_SOFT (#B8B7B0). Colorbar values and "Elevation (m)" label visible. No dark-on-dark text failures detected — all chrome flipped correctly to light tones.
-      Data: Gradient fill and contour lines identical in color to light render (imprint_seq green→blue, data colors unchanged). Contour level labels render in near-white INK (#F0EFE8) — readable against the teal gradient fill. Peak marker halos: PAGE_BG on dark is #1A1A17 (same as bg), so halo fill merges into background; only the INK_SOFT ring border (#B8B7B0) remains visible as a gray circle. Primary peak dot (INK = #F0EFE8) appears as a light dot inside the ring — visible. Secondary peak dot (INK_MUTED = #A8A79F) visible as a medium-gray dot.
-      Legibility verdict: PASS — all text readable on dark background; no dark-on-dark failures. Minor: dark-render halo rings are less visible than light-render white halos (cosmetic, not a legibility failure).
+      Background: warm near-black #1A1A17 around the plot.
+      Chrome: title, axis titles, ticks, color bar values and title all in light ink — readable, no dark-on-dark.
+      Data: dark imprint_seq fields ramp (dark olive lowlands → brand green slopes → pale blue summit) as the style guide prescribes for the dark theme; isolines light on the dark lowlands and dark over the pale summit; level labels in light text on dark plates. Same geometry and labels as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 66px, axis labels 44px, tick
-          labels 38px, colorbar 38-40px, contour labels 38px). Both themes readable.
-          Minor concern: at mobile scale (~400px) contour labels at ~5px become unreadable
-          — inherent to dense contour plots but worth noting.'
+        comment: All sizes explicit (title 66 px, axis titles 44 px, ticks 38 px,
+          level labels 38 px bold); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Label placement algorithm effectively separates contour labels. Slight
-          crowding near '1200 m' inside the dense primary-peak ellipse — text is readable
-          but barely has breathing room.
+        comment: No text collisions; level labels sit on page-colored rounded boxes
+          over their own isolines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled contour regions, major/minor contour lines, labeled levels,
-          colorbar, and peak markers all clearly visible in both renders.
+        comment: Isolines 2 px minor / 4 px major, colored per level and pushed toward
+          ink or page so they stay visible on both ends of the ramp in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe per Imprint palette design.
-          No red-green sole signal. Contour lines in white with opacity variation
-          distinguish major vs minor levels.
+        comment: imprint_seq varies in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Correct 3200×1800 landscape canvas (canvas gate passed). Good proportions:
-          generous margins, plot fills ~75% of canvas, colorbar positioned within
-          right margin. L-shaped frame correctly placed.'
+        comment: 3200x1800, plot area and color bar use the canvas well, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title: ''contour-basic · python · pygal · anyplot.ai'' correct.
-          X: ''Distance East (km)'', Y: ''Distance North (km)'', colorbar: ''Elevation
-          (m)'' — all descriptive with units.'
+        comment: 'Distance East (km), Distance North (km), Elevation (m): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Sequential continuous colormap: #009E73 (low elevation) → #4467A3
-          (high elevation) — correct imprint_seq, no forbidden cmaps. Background #FAF8F1
-          (light) / #1A1A17 (dark). All chrome theme-adaptive. Data colors identical
-          across both renders.'
+        comment: 'imprint_seq with the theme''s fields stops (SEQ_FIELDS light 4-stop
+          / dark 3-stop) for the fills and color bar; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design clearly above library defaults: custom Imprint sequential
-          colormap with smooth per-cell gradient, major/minor contour line visual
-          hierarchy, annotated peak markers with halos, clean L-frame. Professional
-          and polished.'
+        passed: false
+        comment: 'Beyond baseline: per-level isoline colors contrast-adapted against
+          the fill, rounded semi-opaque label plates, a clear weight hierarchy of
+          major and minor levels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped frame (top/right spines removed), major contour lines at
-          3px vs minor at 1.5px creates visual separation, no unnecessary grid, generous
-          whitespace, colorbar cleanly framed. Good attention to detail.
+        passed: false
+        comment: Major lines twice the weight of minor ones and every fourth level
+          labelled; labels spread by a farthest-point placement; no grid over the
+          field
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dual-peak topographic narrative clearly communicated through the
-          gradient, contour density, and labeled peaks. Major/minor contour distinction
-          guides the eye to high-elevation areas. Viewer immediately reads 'two mountains.'
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour plot implementing both filled regions and contour
-          isolines.
+        comment: Filled contour plus isolines; no unasked layers (no peak markers,
+          no reference lines)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sequential colormap (imprint_seq), colorbar, filled+lined contours,
-          labeled major levels, 80×80 grid resolution — all spec requirements met.
+        comment: Sequential colormap, color bar, filled regions plus lines, key-level
+          labels, 80x80 grid; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y as spatial km coordinates, Z as elevation. Full 10×10 km meshgrid
-          shown.
+        passed: false
+        comment: x/y/z mapped correctly and the full grid shown, but the color bar
+          is labelled at 322, 502, 682, 862, 1041, 1221 rather than round values (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'contour-basic · python · pygal · anyplot.ai' correct. Colorbar
-          serves as legend for continuous data; no separate legend needed.
+        comment: Title in the mandated format; single-field plot, color bar acts as
+          the key
     data_quality:
       score: 15
       max: 15
@@ -175,98 +167,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all contour plot aspects: filled regions, major/minor
-          isolines, level labels, colorbar, peak markers as overlay.'
+        comment: 'Two peaks, a saddle, flat ground and steep slopes: closed rings,
+          crowding and spacing all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral topographic elevation map of a 10 km × 10 km mountain region.
-          Real-world plausible science context.
+        comment: Neutral topographic elevation map of a 10 x 10 km region
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevation range ~322–1221 m for a mountain landscape — factually
-          correct for a mid-sized mountain region.
+        comment: Elevations 322-1221 m over 10 km are plausible; spec has no Check
+          values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: No functions or classes, clear linear flow. However at ~434 lines
-          it is substantially longer than a typical plot implementation. The embedded
-          marching-squares case table is justified (pygal has no native contour) but
-          adds length.
+        comment: Top to bottom; only short top-level helpers (hex_rgb, ramp_rgb, rgb_hex,
+          luminance, to_px)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data is also analytically deterministic.
+        comment: Fully deterministic analytic field
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, re, sys, cairosvg, numpy, pygal, Style — all used. sys.path.pop(0)
-          workaround for script-name collision is correctly noted.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Creative SVG injection approach is the correct solution given pygal's
-          lack of native contour support. Coordinate extraction from rendered circle
-          positions is clever and well-executed.
+        comment: Marching squares written out, but no available non-plotting call
+          extracts contours; no dead blocks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html for both themes. Current
-          pygal API used.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct use of pygal.XY, Style object, add() with value dicts and
-          tooltip labels. The main rendering bypasses pygal in favour of custom SVG
-          — so the library's actual drawing capabilities are minimally exercised.
+        passed: false
+        comment: pygal.XY draws the isolines from chart.add() with per-series stroke_style
+          and a themed Style; default credit
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Distinctive use of pygal's SVG rendering pipeline as a coordinate
-          calculator — parsing rendered circle cx/cy to reverse-engineer the affine
-          transform is a creative and library-specific technique. HTML interactivity
-          preserved for peak tooltips.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T08:23:57Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - colorbar
   - annotations
-  - html-export
   - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - long-to-wide
   - matrix-construction
-  - iteration-over-groups
   dataprep:
+  - interpolation
   - normalization
   styling:
   - custom-colormap
+  - gradient-fill
