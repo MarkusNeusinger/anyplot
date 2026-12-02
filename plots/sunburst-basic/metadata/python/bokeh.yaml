@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:55:32Z'
-updated: '2026-12-02T15:48:01Z'
+updated: '2026-12-02T16:03:20Z'
 generated_by: claude-sonnet
-workflow_run: 46917129244
+workflow_run: 46919243081
 issue: 821
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Correct three-ring hierarchy: each ring''s angles come from cumulative value
@@ -28,48 +28,45 @@ review:
   - Chrome is fully theme-adaptive and the page is painted PAGE_BG before the screenshot,
     so the dark render has no stray canvas edge
   weaknesses:
-  - 'VQ-01 (both): outer-ring labels at 21pt, legend department names at 22pt, legend
-    totals at 19pt and ring captions at 20pt are 12-15pt below bokeh''s 34pt tick/legend
-    reference and read small beside the 50pt title and 30pt centre labels → about
-    28pt for outer labels where the wedge allows and 30-34pt for the legend text (+7
-    to +15pt). Likely cause: the ring ''font'' values and the legend Label text_font_size
-    values.'
+  - 'VQ-01 (both): team-ring labels (Backend, Frontend, DevOps, Digital, Content,
+    Enterprise, Support) at 26pt sit 8pt below bokeh''s 34pt reference and read smaller
+    than the 28pt project labels outside them, inverting the ring hierarchy → about
+    30pt where the wedges allow (+4pt). Likely cause: the middle ring''s "font": "26pt".'
   - 'Suggestion: tighten the legend row (swatches, name and total sit about 150-200
     px apart) and place the Department/Team/Project captions nearer the rings they
     name.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 edge to edge, not pure white.
-      Chrome: bold dark title 'sunburst-basic · python · bokeh · anyplot.ai' centred at top, all letters intact; grey ring captions Department/Team/Project below the right half of the circle; legend row of four shade triplets with bold department names and dollar totals ($410K/$150K/$170K/$95K). All chrome text dark on light and readable.
-      Data: three touching rings (radius 1.0) with white separators tapering 3/2/1 px. Inner ring: Engineering #009E73 (first series), Marketing #C475FD, Sales #4467A3, Operations #BD8233 with bold labels Eng./Mktg/Sales/Ops in white or near-black by fill luminance. Middle ring: team wedges in a 35% tint (Backend, Frontend, DevOps, Digital, Content, Enterprise, Support labelled; SMB, HR not). Outer ring: project wedges in a 68% tint, labelled above 4% of the total; Blog, Tier 2, Recruiting unlabeled. Outer labels (21pt) and legend text (19-22pt) read small beside the 50pt title.
+      Chrome: bold dark 50pt title 'sunburst-basic · python · bokeh · anyplot.ai' centred at top, all letters intact; grey ring captions Department/Team/Project below the right half of the circle; legend row of four shade triplets with bold department names (32pt) and dollar totals (30pt: $410K/$150K/$170K/$95K). All chrome text dark on light and readable.
+      Data: three touching rings with white separators tapering 3/2/1 px. Inner ring: Engineering #009E73 (first series), Marketing #C475FD, Sales #4467A3, Operations #BD8233 with bold labels Eng./Mktg/Sales/Ops in white or near-black by fill luminance. Middle ring in a 35% tint with team labels at 26pt; outer ring in a 68% tint with project labels at 28pt (Blog, Tier 2, Recruiting and SMB/HR unlabeled). Team labels read slightly smaller than the project labels outside them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 edge to edge, no stray frame or edge line.
-      Chrome: title, ring captions, legend names and totals flip to light tokens (#F0EFE8 / #B8B7B0 / #A8A79F); all readable, no dark-on-dark text.
-      Data: wedge fills and legend swatches identical to the light render; segment label colours stay fixed (they follow the fills, not the theme) and read on every wedge.
+      Chrome: title, ring captions, legend names and totals flip to light tokens; all readable, no dark-on-dark text.
+      Data: wedge fills and legend swatches identical to the light render; segment label colours stay fixed (they follow the fills) and read on every wedge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: false
-        comment: All sizes explicitly set and readable in both themes, but the outer-ring
-          labels (21pt), legend names (22pt), legend totals (19pt) and ring captions
-          (20pt) sit well below bokeh's 34pt tick/legend reference and read small
-          beside the 50pt title and 30pt centre labels (defect line).
+        comment: Sizes explicitly set and readable in both themes; outer labels 28pt,
+          legend 30-32pt, captions 28pt, but the team-ring labels at 26pt read small
+          beside the 28pt outer labels (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with other text; every segment label sits inside
-          its own wedge, DevOps included.
+          its own wedge, Social Media and Infrastructure included.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,7 +86,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; rings plus legend fill the frame, nothing
+        comment: Square 2400x2400 canvas; rings plus legend row fill the frame, nothing
           cut off, title within width.
       - id: VQ-06
         name: Axis Labels & Title
@@ -116,23 +113,22 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: per-branch tint families (base/35%/68% toward white)
-          and a type hierarchy that steps down by ring (30pt bold, 26pt, 21pt).'
+          and bold short department names in the centre ring.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Separator weight tapers by ring (3/2/1 px) and label text colour
-          follows each fill's luminance; the legend row still spreads swatch, name
-          and total over large vertical gaps.
+          follows each fill's luminance; the legend row still leaves wide vertical
+          gaps.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Legend carries each department's total next to its shade triplet,
-          so the reader gets the top-level split at a glance; no further hierarchy
-          chosen.
+        comment: Legend carries each department's total under its shade triplet, giving
+          the top-level split at a glance; no further hierarchy chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -181,16 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral org budget: Engineering/Marketing/Sales/Operations with
-          real team and project names.'
+        comment: 'Neutral organisational budget: Engineering/Marketing/Sales/Operations
+          with real team and project names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; checked that the legend totals fall
-          out of the sums ($410K/$150K/$170K/$95K) and that the angles match the value
-          shares.
+        comment: No Check values in the Notes; checked that legend totals fall out
+          of the sums ($410K/$150K/$170K/$95K) and that angles match the value shares.
     code_quality:
       score: 10
       max: 10
@@ -248,20 +243,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T15:44:12Z'
+  rendered_at: '2026-12-02T16:00:06Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
-  - manual-legend
+  - custom-legend
+  - annotations
   patterns:
-  - columndatasource
   - iteration-over-groups
+  - columndatasource
+  - explicit-figure
   dataprep:
-  - hierarchical-data
   - groupby-aggregation
+  - cumulative-sum
   styling:
   - custom-colormap
   - minimal-chrome

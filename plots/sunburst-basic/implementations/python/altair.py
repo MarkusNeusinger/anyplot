@@ -1,7 +1,7 @@
 """ anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -113,7 +113,6 @@ for ring in (ring_depts, ring_teams):
 radii = [(40, 118), (124, 180), (186, 230)]
 
 ANGLE = alt.Scale(domain=[0, 2 * np.pi])
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 order = ring_depts["name"].tolist()
 dept_scale = alt.Scale(domain=order, range=[hue[d] for d in order])
 

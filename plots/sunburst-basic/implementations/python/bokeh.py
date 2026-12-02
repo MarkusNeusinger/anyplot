@@ -1,7 +1,7 @@
 """ anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -104,7 +104,7 @@ rings = [
         "r": (0.66, R_OUT),
         "tint": 0.68,
         "line": 1,
-        "font": "21pt",
+        "font": "28pt",
         "min_share": 0.04,
     },
 ]
@@ -171,7 +171,7 @@ for ring in rings:
             x=(r_in + r_out) / 2,
             y=-R_OUT - 0.14,
             text=keys[-1],
-            text_font_size="20pt",
+            text_font_size="28pt",
             text_color=INK_MUTED,
             text_align="center",
             text_baseline="middle",
@@ -196,7 +196,7 @@ for i, dept in enumerate(departments):
             x=cx,
             y=-1.59,
             text=dept,
-            text_font_size="22pt",
+            text_font_size="32pt",
             text_color=INK,
             text_font_style="bold",
             text_align="center",
@@ -208,7 +208,7 @@ for i, dept in enumerate(departments):
             x=cx,
             y=-1.74,
             text=f"${df.loc[df[LEVEL_1] == dept, VALUE].sum():,.0f}K",
-            text_font_size="19pt",
+            text_font_size="30pt",
             text_color=INK_SOFT,
             text_align="center",
             text_baseline="middle",

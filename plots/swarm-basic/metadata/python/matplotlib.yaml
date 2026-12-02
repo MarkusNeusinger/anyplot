@@ -2,59 +2,55 @@ library: matplotlib
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:54:23Z'
-updated: '2026-07-26T07:16:36Z'
+updated: '2026-12-02T16:09:07Z'
 generated_by: claude-sonnet
-workflow_run: 30191826304
+workflow_run: 46921618317
 issue: 974
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'The core swarm-collision bug from attempt 1 is fully fixed: the pixel-space transData-based
-    greedy nearest-fit search now fans points into the signature diamond/beeswarm
-    shape in both renders, revealing genuine per-department distribution shape, spread,
-    and outliers instead of a collapsed column.'
-  - Y-axis label now reads 'Performance Score (0-100)' with an explicit unit/scale
-    qualifier, closing the VQ-06 gap flagged in the previous review.
-  - 'Theme-adaptive chrome remains flawless across both renders: identical Imprint
-    data colors (#009E73/#C475FD/#4467A3/#BD8233), correctly flipped background, text,
-    grid, spines, and legend frame, with no dark-on-dark or light-on-light failures.'
-  - Thoughtful legend construction — per-category diamond mean markers plus a dedicated
-    invisible-proxy scatter entry for a clean, non-crowding 'Mean' legend row — combined
-    with a subtle edge-highlighting cutout effect (edgecolors=PAGE_BG) that visually
-    separates touching points.
-  - Realistic, varied HR/performance-review dataset with genuine outliers (two low
-    Sales scores) and distinct means/spreads per department.
+  - 'Genuine beeswarm layout in both renders: each of the 190 observations sits at
+    its exact score, offset sideways only as far as the pixel-space collision search
+    needs, so each swarm is widest where scores are densest (Support''s 65-80 band,
+    Marketing''s 78-86 band) and the two low Sales outliers stand alone.'
+  - Collision testing runs in real screen pixels via ax.transData after tight_layout()
+    and fig.canvas.draw(), so the marker diameter and the very different x/y data
+    scales are compared correctly - a sound use of matplotlib's transform pipeline
+    for a plot type it has no native call for.
+  - 'Theme-adaptive chrome is complete: page and elevated legend surfaces, INK title
+    and axis labels, INK_SOFT ticks, spines and legend text flip correctly while the
+    four Imprint category colors stay identical across both renders.'
+  - The y-range is fitted to the data and the legend is a single horizontal row in
+    a slim band above the 100 line, so the swarms use nearly the full plot height.
+  - 'Follows the adaptable-code zones: tidy DataFrame read through DEPARTMENT/SCORE
+    column constants, axis labels and legend title set from those constants, groups
+    taken from the data in its own order.'
   weaknesses:
-  - Marker size (s=90) for ~40-55 points per category sits slightly below the style
-    guide's recommended 100-200 range for 30-100-point density — points are clearly
-    visible but could be marginally more prominent.
-  - The mean diamond marker is placed at offset=0 (category center, zorder=5), which
-    is usually the densest part of the swarm, so it visually obscures a handful of
-    individual points directly underneath it in each category.
-  - The hand-rolled O(n x 100) nearest-candidate collision-search loop is verbose
-    relative to a simpler approach, though the complexity is justified since matplotlib
-    has no native beeswarm/swarm API.
+  - 'Suggestion: the legend title ''Department'' and the four category entries repeat
+    what the x-axis already names; the legend could be reduced to the Mean entry alone.'
+  - 'Suggestion: the mean diamonds (s=200, 2 px outline) could be a touch smaller
+    so they cover fewer swarm points around the center.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "swarm-basic · matplotlib · anyplot.ai" centered at top in dark ink, comfortably within the plot width. X-axis label "Department" and y-axis label "Performance Score (0-100)" in dark ink, both with clear unit/scale context. Tick labels and axis spines in a softer dark gray. Subtle horizontal gridlines at y=30..100. A legend (Engineering/Sales/Marketing/Support/Mean, with color swatches and a diamond for Mean) sits inside the plot's upper-right corner in an elevated cream box, positioned above the y=100 data ceiling so it never overlaps the swarm data. All text is clearly readable against the light background.
-      Data: Four vertical swarm columns (Engineering=green #009E73, Sales=lavender #C475FD, Marketing=blue #4467A3, Support=ochre #BD8233), each showing a genuine diamond-shaped beeswarm fan-out — individual points spread horizontally by density instead of stacking, so the true per-department distribution shape (spread, skew, denser middle) is now visible, along with a large diamond mean marker per category and two clear low outliers in the Sales column (~32, ~42).
-      Legibility verdict: PASS — all text and all data elements are readable, and the swarm collision-avoidance now works correctly (the core issue from the previous review is resolved).
+      Background: warm off-white matching #FAF8F1, not pure white.
+      Chrome: title "swarm-basic · python · matplotlib · anyplot.ai" centered in dark ink at about 47 % of the width; x-axis label "Department" and y-axis label "Performance Score (0-100)" in dark ink; tick labels (Engineering/Sales/Marketing/Support; 30-100 by 10) in soft dark gray. Top/right spines removed, faint horizontal grid. One-row legend centered in a slim band above the 100 line on a cream elevated surface with gray frame: title "Department", entries Engineering, Sales, Marketing, Support (colored circles) and Mean (gray diamond). The y-range ends at about 113, so the swarms use nearly the full plot height. All text readable.
+      Data: four beeswarm swarms - Engineering #009E73 green, Sales #C475FD lavender, Marketing #4467A3 blue, Support #BD8233 ochre - points at alpha 0.75 with thin page-colored edges, spread sideways by density (Support widest around 70-73 and with a second band at 55-58, Marketing widest at 80-86), clear gaps between neighbouring swarms, two isolated low Sales outliers at ~42 and ~33. A category-colored diamond with dark-gray outline marks each mean (~75, ~73, ~81, ~69).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title/axis labels/ticks now rendered in light ink/off-white and soft light gray respectively, fully legible against the dark background. No dark-on-dark text anywhere. Gridlines are faint light lines. Legend box uses the elevated dark surface (#242420-like) with light gray border/text, still positioned clear of the data.
-      Data: Identical Imprint data colors to the light render (green/lavender/blue/ochre unchanged, confirming palette consistency across themes), same diamond mean markers now outlined in light gray, and the same correctly fanned-out swarm shape with the same two Sales outliers visible.
-      Legibility verdict: PASS — text and data elements are both readable; the swarm shape/collision-avoidance fix carries over correctly to the dark theme with no regressions.
+      Background: warm near-black matching #1A1A17, not pure black.
+      Chrome: title and axis labels in light off-white ink; ticks, spines and legend text in light gray; faint light-gray grid; legend on the dark elevated surface with a light gray frame. No dark-on-dark text anywhere.
+      Data: identical Imprint category colors to the light render (green, lavender, blue, ochre), the same swarm layout and outliers; mean diamonds outlined in light gray and clearly visible; the Mean legend glyph is light gray.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,77 +58,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title fits
-          comfortably without overflow.
+        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt set explicitly;
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap; legend sits above the y=100 data ceiling
-          so it never collides with the swarm.
+        comment: No text collisions; the legend sits in the margin above the 100 line
+          and touches no point.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Swarm collision-avoidance now works correctly and points are clearly
-          visible/spread; marker size (s=90) is slightly below the 100-200 guideline
-          for this density, and the mean diamond obscures a few underlying points.
+        comment: s=90 points with alpha 0.75 and page-colored edges are clearly visible
+          at 40-55 points per swarm; legend glyphs visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 CVD-safe hues, no red-green-only signal, alpha + edge color aid
-          separation of touching points.
+        comment: Four CVD-safe Imprint hues; categories are also separated by x position.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Swarm columns now use their allotted horizontal slot well; balanced
-          margins, legend near the plot.
+        comment: The y-range is fitted to the data (about 28-113) with a slim legend
+          band on top; the swarms use the full plot height.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis label now includes the unit qualifier '(0-100)', fixing the
-          prior gap.
+        comment: '''Department'' and ''Performance Score (0-100)'' are descriptive
+          and give the scale.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders.'
+        comment: 'Imprint canonical order starting with #009E73; backgrounds #FAF8F1
+          / #1A1A17; both renders theme-correct.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful custom beeswarm layout, diamond mean markers, and edge-highlighting
-          cutout effect clearly above library defaults.
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
+          nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle y-axis grid, legend neatly framed; whitespace
-          is generous but not maximally polished.
+        comment: 'Beyond the spine/grid rules: page-colored marker edges separate
+          touching points, the legend sits on the elevated surface token with a matched
+          frame.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diamond mean markers create a clear focal point per category, and
-          the now-correct swarm shape lets the viewer immediately compare both central
-          tendency and spread across departments.
+        passed: false
+        comment: Mean markers are the Notes' own option; no further hierarchy chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine swarm/beeswarm chart type with correct collision-avoidance
-          spread, all subtypes present.
+        comment: Genuine swarm plot; only the Notes-allowed mean marker added, no
+          box/violin or reference layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent point sizes, per-category mean markers, color distinguishes
-          categories, and points now spread to avoid overlap as required.
+        comment: C1 density-driven sideways spread, C2 one point size, C3 clear gaps
+          between swarms, C4 color by category plus mean marker - all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all data visible within axis bounds.
+        comment: Category on x, score on y; all 190 points visible at their values;
+          sideways offsets are swarm layout (exempt).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match categories plus an accurate
-          Mean entry.
+        comment: Title 'swarm-basic · python · matplotlib · anyplot.ai' correct; legend
+          entries match the categories plus Mean.
     data_quality:
       score: 15
       max: 15
@@ -173,20 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different means/spreads per department, genuine outliers in Sales,
-          and the distribution shape itself is now visible thanks to the swarm fix.
+        comment: Different centers and spreads, a two-cluster Support swarm and isolated
+          Sales outliers show what a swarm reveals.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible HR/performance-review scenario.
+        comment: Employee performance scores by department - neutral, from the spec's
+          applications, real department names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 clipped scores with realistic means/ranges per department.
+        comment: Scores clipped to 0-100, means 68-82, 40-55 per group, 190 total
+          inside the spec's 20-300; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -196,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes.
+        comment: Imports -> tokens -> columns -> data -> plot -> save, no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,23 +205,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy — all used.
+        comment: os, matplotlib.pyplot, numpy, pandas - all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The collision-search loop is now correct (previous silent fallback-to-zero
-          bug is fixed); complexity is justified given matplotlib has no native beeswarm
-          API.
+        comment: The collision search is the swarm layout itself; matplotlib has no
+          beeswarm call to replace it.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current API, bbox_inches left default.
+        comment: Saves plot-{THEME}.png; current API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,17 +228,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct Axes-method usage throughout, plus proper use of fig.canvas.draw()
-          + transData for real pixel-space geometry.
+        comment: Axes API throughout plus fig.canvas.draw() before reading ax.transData
+          so the offsets use the final layout.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: The transData pixel-space collision-avoidance algorithm is a genuinely
-          matplotlib-specific technique that now actually delivers correct swarm behavior,
-          unlike a generic scatter.
+        passed: false
+        comment: Uses matplotlib's transform pipeline (transData data-to-pixel) to
+          compute the swarm in screen space.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T16:03:40Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,3 +254,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
