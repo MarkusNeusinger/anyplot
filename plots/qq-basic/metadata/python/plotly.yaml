@@ -2,126 +2,127 @@ library: plotly
 language: python
 specification_id: qq-basic
 created: '2025-12-23T18:13:50Z'
-updated: '2026-07-24T07:05:10Z'
+updated: '2026-12-02T11:49:43Z'
 generated_by: claude-sonnet
-workflow_run: 30073371930
+workflow_run: 46873984399
 issue: 977
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Both weaknesses flagged in Attempt 1 were directly addressed: an explicit "Right-tail
-    deviation" annotation now calls out the tail bow, and the confidence-band trace
-    now carries its own hovertemplate instead of hoverinfo=''skip'''
-  - 'Statistically rigorous: Blom''s plotting positions with Winitzki erfinv approximation
-    plus an asymptotic 95% confidence envelope, well beyond a bare scatter+line Q-Q
-    plot'
-  - Sample data mixes two normal components so the plot visibly demonstrates the S-curve/heavy-tail
-    deviation called out in the spec's Notes section, and the new annotation makes
-    that deviation explicit
-  - Theme tokens threaded consistently through paper, chrome, axis lines, legend,
-    and the new annotation; both renders pass the light/dark readability check, including
-    at 400px mobile scale
-  - Canvas is exactly 3200x1800 (width=800/height=450/scale=4, autosize=False, pinned
-    margins) per the plotly hard rule, canvas gate passed
+  - 'Reference line drawn as a dashed INK trace and the envelope as a fill=''toself''
+    polygon trace in INK_MUTED at 0.15 opacity: the line is distinct from the green
+    points and the band stays fainter than them in both themes'
+  - Theme tokens threaded through paper, plot area, axis lines, ticks, legend fill
+    and border; both renders pass the readability check
+  - Blom plotting positions plus an asymptotic 95% pointwise envelope from the variance
+    of normal order statistics
+  - Per-trace hovertemplate gives theoretical/sample values in the HTML view, and
+    legendrank orders the legend points-first
+  - Mixture sample makes the right-skew bow and the tail departures visible, as the
+    plot type is meant to show
   weaknesses:
-  - Confidence band and reference line still lean entirely on neutral/muted chrome
-    tokens rather than any second brand-adjacent color, correct per palette rules
-    but leaves the plot feeling slightly monochrome outside the green markers (minor
-    DE-01 opportunity)
-  - Reference-line trace still uses hoverinfo="skip", so the HTML detail view offers
-    no interactive read of the y=x line itself (minor, band/marker traces already
-    cover the interactive story)
+  - 'CQ-04 (code): lines 53-58 write out a Winitzki erfinv approximation and line
+    61 the normal pdf, about 7 lines → `scipy.stats.norm.ppf(probabilities)` and `scipy.stats.norm.pdf(theoretical_quantiles)`
+    (scipy). Likely cause: the quantile block avoids scipy.'
+  - 'DQ-02 (both): the sample is an anonymous column named ''Sample'' with values
+    around 50 that measure nothing → a named measured quantity (e.g. a part diameter
+    or a reaction time) in the SAMPLE constant and the data comment. Likely cause:
+    SAMPLE = "Sample" and the abstract generator comment.'
+  - 'Suggestion: the 80 px top margin leaves a visible empty band between title and
+    plot area; t near 60 would give the plot that height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title "qq-basic · python · plotly · anyplot.ai" top-left in dark ink; axis titles "Theoretical Quantiles" / "Sample Quantiles" and tick labels in dark/soft-dark ink; bordered legend box (top-left) with dark text listing Sample Quantiles, Reference (y=x), 95% Confidence Band. New "Right-tail deviation" annotation with arrow, dark-soft text, clearly visible. All readable.
-      Data: ~100 green (#009E73) markers along a diagonal path, black dashed y=x reference line, light-grey 95% confidence envelope. First/only categorical series correctly uses Imprint position 1 (#009E73).
+      Background: warm off-white, #FAF8F1 for paper and plot area.
+      Chrome: title 'qq-basic · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Theoretical Quantiles' / 'Sample Quantiles' dark; tick labels -2..2 and -3..3 in soft dark ink; subtle grid; left and bottom axis lines; boxed legend upper-left (Sample Quantiles, Reference (y=x), 95% Confidence Band). All readable.
+      Data: about 100 #009E73 markers along the diagonal with a right-skew bow (points above the line near x=1, below at the right end, above at the left end); black dashed y=x line across the full range; light grey envelope widening at both tails.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Title, axis titles, and tick labels flip to light ink/off-white, clearly legible, no dark-on-dark issues. Legend uses dark elevated fill with light border and light-grey text. "Right-tail deviation" annotation remains legible in light ink on dark background.
-      Data: Same #009E73 green markers (confirmed identical to light render). Reference line flips to white/off-white dashes; confidence band renders as a darker grey region appropriate to the dark surface.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, axis titles and ticks flip to light ink and read clearly; legend has an elevated dark fill with light border and text; no dark-on-dark text.
+      Data: identical #009E73 markers; reference line flips to off-white dashes; envelope is a slightly lighter grey band, still fainter than the points.
       Legibility verdict: PASS
-
-    Also checked plot-light_400.png and plot-dark_400.png (mobile/thumbnail scale): text remains legible in both themes at 400px, though compact.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, including at 400px mobile scale
+        comment: Title 16, axis titles 12, ticks 10 px set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, legend, or annotation
+        comment: No text collisions; legend sits in empty upper-left corner clear
+          of points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers sized appropriately (size=10, opacity=0.85) for n=100 sample
+        comment: 100 markers at size 10, opacity 0.85; dashed reference line and faint
+          band visible; legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, not reliant on red-green
+        comment: Green points vs neutral ink line, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no overflow, balanced margins
+        comment: 3200x1800 canvas, plot fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels match spec exactly
+        comment: Theoretical Quantiles / Sample Quantiles as the spec asks (standardized,
+          unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, backgrounds theme-correct in both renders'
+        comment: 'Points #009E73, reference line INK, band INK_MUTED; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Confidence envelope, legendrank hierarchy, custom erfinv-based quantile
-          math
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines effectively absent, subtle theme-adaptive grid, generous margins
+        passed: false
+        comment: Spine and grid rules met; boxed legend is baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New Right-tail deviation annotation makes the skew an explicit story
-          beat
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes (envelope is
+          an allowed option)
     spec_compliance:
       score: 15
       max: 15
@@ -131,50 +132,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Q-Q plot
+        comment: Q-Q plot, one sample vs normal, only the allowed reference line and
+          envelope
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference line, distribution comparison, confidence band
+        comment: y=x reference line clearly visible along the whole pattern, required
+          axis labels, faint optional envelope; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical quantiles on x, sample quantiles on y
+        comment: Theoretical on x, standardized sample on y, y=x valid; both tails
+          inside the plot area
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly, legend labels clear
+        comment: Mandated title; legend entries readable
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mixture distribution demonstrates skewness/tail deviation from spec
-          Notes
+        comment: Two-component mixture shows a visible right-skew bow and tail departures
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Plausible, neutral generic sample
+        passed: false
+        comment: Neutral but the sample is an anonymous 'Sample' column with no measured
+          quantity (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=100, within 30-500 recommended range
+        comment: n=100 inside the 30-500 range; standardized values span about -2.2
+          to 2.1; no Check values in Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,45 +199,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, plotly.graph_objects, os
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Reasonable complexity for erfinv-based quantile calc
+        passed: false
+        comment: Lines 53-61 hand-roll a Winitzki erfinv approximation and the normal
+          pdf that scipy.stats.norm.ppf/pdf compute (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image at correct dims plus write_html
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Figure/go.Scatter usage idiomatic for confidence-band composition
+        passed: false
+        comment: go.Figure with go.Scatter traces; envelope as a native fill='toself'
+          polygon trace
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: fill=toself band, legendrank, per-trace hovertemplate now extended
-          to band trace
+        passed: false
+        comment: Per-trace hovertemplate and legendrank ordering in the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T11:46:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
