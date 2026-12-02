@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 from matplotlib.patches import Circle
 
 
@@ -20,8 +21,14 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: circles take positions 1-3, overlap depth positions 4-5
+# Imprint palette: circles take positions 1-3; overlap depth steps through the Imprint marks ramp
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 sns.set_theme(
     style="white",
@@ -42,25 +49,21 @@ RADIUS = 0.85
 CIRCLE_CENTERS = [(0.00, 0.55), (-0.476, -0.275), (0.476, -0.275)]
 OUTSIDE = "outside"
 ZONE_CENTERS = {
-    "A": (0.00, 0.98),
-    "B": (-1.00, -0.62),
-    "C": (1.00, -0.62),
+    "A": (0.00, 0.93),
+    "B": (-0.85, -0.55),
+    "C": (0.85, -0.55),
     "AB": (-0.58, 0.32),
-    "AC": (0.58, 0.32),
-    "BC": (0.00, -0.65),
-    "ABC": (0.00, 0.05),
-    OUTSIDE: (-1.95, 1.30),
+    "AC": (0.50, 0.32),
+    "BC": (0.00, -0.58),
+    "ABC": (0.00, 0.00),
+    OUTSIDE: (-1.25, 1.20),
 }
-ITEM_SPACING = 0.25  # vertical gap between labels stacked in one zone
+ITEM_SPACING = 0.22  # vertical gap between labels stacked in one zone
 LABEL_OFFSET = 0.07  # label sits just above its dot
 DEPTH_LABELS = ["no circle", "1 circle", "2 circles", "3 circles"]
 DEPTH_SIZES = {"no circle": 55, "1 circle": 75, "2 circles": 110, "3 circles": 160}
-DEPTH_PALETTE = {
-    DEPTH_LABELS[0]: INK_MUTED,  # semantic muted anchor: other/rest
-    DEPTH_LABELS[1]: INK_SOFT,  # secondary chrome: baseline items
-    DEPTH_LABELS[2]: IMPRINT_PALETTE[3],  # ochre: bridging items
-    DEPTH_LABELS[3]: IMPRINT_PALETTE[4],  # matte red: convergence hot-spot
-}
+# Ordered levels take evenly spaced steps of the Imprint marks ramp, low to high
+DEPTH_PALETTE = {label: to_hex(imprint_seq(step / (len(DEPTH_LABELS) - 1))) for step, label in enumerate(DEPTH_LABELS)}
 
 # Columns: set these to your table's column names
 LABEL = "Item"  # role: label
@@ -82,15 +85,15 @@ df = pd.DataFrame(
         ("Web3", "A", None),
         ("Spreadsheets", "B", None),
         ("Calculators", "B", None),
+        ("Sticky Notes", "B", None),
         ("Karaoke", "C", None),
-        ("Bob Ross", "C", None),
+        ("Instant Noodles", "C", None),
         ("Crypto", "AB", None),
         ("ChatGPT", "AB", None),
         ("TikTok", "AC", None),
-        ("Pumpkin Spice", "AC", None),
-        ("Google Maps", "BC", None),
-        ("Dolly Parton", "BC", None),
+        ("Oat Milk", "AC", None),
         ("IKEA Meatballs", "BC", None),
+        ("Google Maps", "BC", None),
         ("Sourdough", "ABC", None),
         ("Jury Duty", OUTSIDE, None),
     ],
@@ -114,6 +117,7 @@ items[DEPTH] = items[ZONE].map(lambda z: DEPTH_LABELS[len(z) if z in ZONE_CENTER
 
 # Square canvas for the symmetric Venn layout (2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.90)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
 
@@ -179,10 +183,10 @@ for i, row in circles.iloc[: len(CIRCLE_CENTERS)].iterrows():
     cx, cy = CIRCLE_CENTERS[i]
     color = IMPRINT_PALETTE[i]
     if i == 0:
-        ax.text(cx, cy + RADIUS + 0.12, row[CIRCLE], ha="center", va="bottom", color=color, **label_style)
+        ax.text(cx, cy + RADIUS + 0.10, row[CIRCLE], ha="center", va="bottom", color=color, **label_style)
     else:
         side = 1 if cx > 0 else -1
-        ax.text(side * 1.45, cy - 0.75, row[CIRCLE], ha="center", va="top", color=color, **label_style)
+        ax.text(side * 1.30, cy - 0.80, row[CIRCLE], ha="center", va="top", color=color, **label_style)
 
 # Item labels placed slightly above their dot markers
 for _, row in items.iterrows():
@@ -194,7 +198,7 @@ for _, row in items.iterrows():
         row[LABEL],
         ha="center",
         va="bottom",
-        fontsize=11 if is_triple else 10,
+        fontsize=10,
         fontweight="bold" if is_triple else "normal",
         color=INK_MUTED if is_outside else INK,
         style="italic" if is_outside else "normal",
@@ -221,8 +225,8 @@ fig.text(
     style="italic",
 )
 
-ax.set_xlim(-2.15, 2.15)
-ax.set_ylim(-1.40, 1.80)
+ax.set_xlim(-1.72, 1.72)
+ax.set_ylim(-1.32, 1.72)
 ax.axis("off")
 
 # Save — bbox_inches omitted (defaults to None) to preserve the exact 2400×2400 canvas
