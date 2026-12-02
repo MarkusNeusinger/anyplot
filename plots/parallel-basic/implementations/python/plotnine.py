@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: pending | Updated: 2026-07-24
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
