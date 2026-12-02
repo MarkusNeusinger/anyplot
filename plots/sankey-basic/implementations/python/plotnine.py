@@ -47,6 +47,7 @@ HEIGHT_SCALE = 0.8  # share of the panel height that the flows fill
 CAPTION_Y = -0.05  # y of the "Sources" / "Sectors" captions
 MIN_LABEL_SHARE = 0.0625  # flows below this share of the total get no value label
 N_POINTS = 50  # samples along each ribbon
+LABEL_T = 0.2  # share of the span where value labels sit: near the source, ribbons are still stacked and do not cross
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -157,16 +158,12 @@ flow_x_left = x_left + node_width
 flow_x_right = x_right - node_width
 n_points = N_POINTS
 
-# Stagger the label sample point along each source's outgoing flows so
-# labels for flows sharing a source/target pair don't collide, while still
-# sitting exactly on that flow's own curve (not an arbitrary offset).
 target_rank = {tgt: rank for rank, tgt in enumerate(targets)}
 for src in sources:
     # Stack each source's flows in target order so ribbons cross as little as possible
     src_flows = df[df[SOURCE] == src].sort_values(TARGET, key=lambda col: col.map(target_rank))
     src_flows = src_flows.reset_index(drop=True)
-    n_src_flows = len(src_flows)
-    for i, row in src_flows.iterrows():
+    for _, row in src_flows.iterrows():
         tgt = row[TARGET]
         val = row[VALUE]
 
@@ -196,9 +193,8 @@ for src in sources:
         for j in range(len(x_polygon)):
             flow_polygons.append({"x": x_polygon[j], "y": y_polygon[j], "flow_id": f"{src}_{tgt}", "origin": src})
 
-        # Sample the label position from a point that actually lies on this
-        # flow's ribbon, staggered by index so co-sourced flows don't overlap.
-        t_label = 0.35 + (i / max(n_src_flows - 1, 1)) * 0.3 if n_src_flows > 1 else 0.5
+        # Sample the label position from a point that lies on this flow's own ribbon
+        t_label = LABEL_T
         label_idx = int(round(t_label * (n_points - 1)))
         label_x = x_top[label_idx]
         label_y = (y_top[label_idx] + y_bottom[n_points - 1 - label_idx]) / 2

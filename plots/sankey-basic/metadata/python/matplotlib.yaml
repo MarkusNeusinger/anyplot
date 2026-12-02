@@ -2,112 +2,109 @@ library: matplotlib
 language: python
 specification_id: sankey-basic
 created: '2025-12-23T19:45:16Z'
-updated: '2026-07-25T12:32:01Z'
+updated: '2026-12-02T14:25:09Z'
 generated_by: claude-sonnet
-workflow_run: 30156615215
+workflow_run: 46900892067
 issue: 810
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 82
 review:
   strengths:
-  - 'The two overlap issues flagged in the previous review are resolved: ''Industrial
-    80 TWh'' and ''Transport 20 TWh'' now have a clear gap between them, and no arrowhead
-    pierces any label text.'
-  - No AR-09 edge clipping in either render — 'Commercial 45 TWh' and 'Residential
-    55 TWh' sit close to the right/bottom canvas edges but every pixel of every letter
-    is fully visible with a comfortable margin, confirmed via pixel-level crop inspection.
-  - 'Correct Imprint palette (brand green #009E73 first, lavender #C475FD second),
-    fully theme-adaptive chrome, and data colors are pixel-identical between light
-    and dark renders.'
-  - Realistic, neutral energy-flow dataset (TWh scale) with a programmatically verified
-    conservation balance (assert total_primary == net_delivered + losses).
-  - Clean, fully reproducible KISS code — no randomness, proper Sankey add()/connect()
-    multi-diagram pattern, no fake interactivity.
+  - 'Uses matplotlib.sankey.Sankey idiomatically: one diagram per hub chained with
+    prior/connect, labels styled from the texts finish() returns'
+  - 'Data-driven construction: hubs, inflows and outflows are derived from the df
+    edge list, and the link widths come from a computed scale'
+  - 'Theme-correct chrome in both renders, brand green #009E73 for the generation
+    stage and Imprint lavender for the distribution stage, identical across themes'
+  - Realistic, balanced energy-flow data (300 TWh in = 100 losses + 200 delivered;
+    55+45+80+20 = 200)
+  - Labels for Natural Gas, Transport and Residential now sit clear of the links and
+    of each other
   weaknesses:
-  - 'The ''Natural Gas / 90 TWh'' label is still crossed by a ribbon: the thin vertical
-    Renewables-inflow segment runs directly through the ''s'' in ''Gas'' and through
-    the ''90 TWh'' line beneath it, in both renders. This is the same defect flagged
-    in the previous review (then described as the ribbon''s bend crossing the label)
-    — the repair shifted the label but a different, thinner segment of the same ribbon
-    still overlaps it. Nudge the label further left/down via LABEL_OFFSETS, or shorten
-    the Renewables inbound pathlength so its vertical run doesn''t pass through the
-    label''s bounding box.'
-  - Only two colors differentiate the 8 flow categories (brand green for all sources,
-    lavender for all sectors) rather than distinguishing individual source categories,
-    which the spec explicitly requests ('Use distinct colors for different source
-    categories or flow types'). The code comment documents this as an intentional
-    two-stage design tradeoff, which is a defensible reading of the spec, but it is
-    only a partial fulfillment of that specific requirement.
+  - 'VQ-02, SC-02 (both): the Losses arrowhead runs about 30 px into the ''es'' of
+    its own ''Losses'' label, so the label is not clear of its link (C3) → place the
+    label below the arrow tip with at least 20 px clearance (about −0.15 diagram units
+    further down). Likely cause: LOSS_NUDGE = (-0.4, -0.05) has too small a dy.'
+  - 'SC-02 (both): no node is drawn as a bar as tall as its links (C1); sources and
+    sectors are bare arrow ends and Generation and Grid are only junctions → draw
+    a node bar at each stage, e.g. a Rectangle per node whose height is its total
+    link width. Likely cause: matplotlib.sankey draws flow arrows only.'
+  - 'SC-02 (both): the hub nodes Generation and Grid carry no label (C3: every node
+    named by a label) → label both hubs beside their junction. Likely cause: the joining
+    flows are added with label "" and hubs get no text.'
+  - 'Suggestion: per-source link colors (Coal, Natural Gas, Nuclear, Renewables in
+    Imprint positions 1–4) would let each source be followed separately.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "sankey-basic · python · matplotlib · anyplot.ai" is dark, bold-medium, centered, fully within canvas bounds. All 9 node labels (Coal, Natural Gas, Nuclear, Renewables, Losses, Residential, Commercial, Industrial, Transport) are dark, bold, 18pt text, readable against the light background.
-      Data: Two-stage Sankey. Brand-green (#009E73) ribbons carry 4 primary sources (Coal 120, Natural Gas 90, Nuclear 60, Renewables 30 TWh) into a generation hub; hub splits into a Losses branch (100 TWh, green) and a lavender (#C475FD) net-delivered flow fanning to Residential (55), Commercial (45), Industrial (80), Transport (20 TWh). Ribbons render as clean continuous shapes with no seam artifacts. First series is confirmed brand green.
-      Legibility verdict: FAIL (minor) — the thin vertical Renewables-inflow ribbon segment crosses directly through the letters of "Natural Gas" ('s' in "Gas") and "90 TWh" ('9'/'0'); the characters remain identifiable but a data element visibly overlaps the text. All other 8 labels are fully clear of ribbons and of each other, including the previously-flagged Industrial/Transport pair which now has a clean gap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'sankey-basic · python · matplotlib · anyplot.ai' dark, centered at the top; nine bold dark node labels with TWh values (Renewables, Nuclear, Industrial, Transport, Commercial, Natural Gas, Coal, Losses, Residential), all readable. No axes.
+      Data: brand-green (#009E73, alpha 0.85) generation stage: Natural Gas enters from the left, Coal from below, Nuclear and Renewables from above, merging into a hub that sends Losses (100) down and 200 TWh right into the lavender (#C475FD) grid stage, which fans out to Industrial and Transport (up), Commercial (right) and Residential (down). The Losses arrowhead touches the 'es' of the Losses label; all other labels clear of links.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title and 9 node labels rendered in light ink (#F0EFE8), fully readable against the dark background. No dark-on-dark failures anywhere.
-      Data: Identical ribbon geometry and identical brand-green / lavender data colors to the light render — confirms only chrome flipped between themes.
-      Legibility verdict: FAIL (minor) — same "Natural Gas / 90 TWh" ribbon-crossing-text defect reproduces identically in this render (geometry-driven, not theme-driven). No other legibility failures; Commercial and Residential sit close to the right/bottom canvas edges respectively but are not clipped (verified via pixel crop — comfortable margin present in both themes).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title and labels in light ink #F0EFE8, fully readable; no dark-on-dark text.
+      Data: identical geometry and the same green and lavender hues (alpha blending with the darker page makes them read slightly deeper); same Losses label/arrowhead contact.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Explicit 18pt bold labels, readable in both themes; one label ('Natural
-          Gas/90 TWh') has a thin ribbon crossing its characters but remains identifiable
+        comment: Title 12 pt and bold 18 pt node labels readable in both themes; INK
+          on both backgrounds
       - id: VQ-02
         name: No Overlap
-        score: 3
-        max: 6
-        passed: false
-        comment: '''Natural Gas/90 TWh'' label still crossed by a ribbon segment (a
-          different part of the same ribbon flagged last review); Industrial/Transport
-          collision from the previous review is now fully resolved'
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
+        passed: false
+        comment: The Losses arrowhead runs into the 'es' of its own label (defect
+          line); all other labels clear
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
         passed: true
-        comment: Ribbon widths proportional to flow values, clean continuous shapes,
-          no seam artifacts
+        comment: Ribbons clearly visible; the 20 TWh Transport link is thin but visible
+          (permitted by the spec)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe two-color scheme
+        comment: Green/lavender stage colors with strong contrast against both surfaces;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), nothing clipped at edges, reasonable
-          margins with some unused whitespace bottom-right
+        comment: Diagram fills the 3200x1800 canvas with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format exactly
+        comment: N/A axes (hidden for a flow diagram); title in mandated format; values
+          with TWh units on every label
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, Imprint position-2 lavender second, theme-correct
-          backgrounds, identical data colors across themes
+        comment: 'Brand green #009E73 first, Imprint position 2 #C475FD second; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -117,23 +114,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-tuned pathlengths/gap/radius/shoulder and per-label manual offsets,
-          but the recurring label/ribbon collision undercuts polish
+        comment: 'Style-guide baseline: bold node labels, Imprint colors, no extra
+          typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Seam-free ribbons and hidden axes, but the same class of defect (text
-          crossed by a ribbon) has now persisted across two consecutive review-repair
-          cycles
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Clear two-stage generation-to-distribution hierarchy with a distinct
-          losses branch
+        comment: Per-flow label placement keeps eight of nine labels clear of links
+          and of each other, rounded bends tuned via radius/shoulder
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed in two stages; no focal hierarchy chosen beyond the
+          data
     spec_compliance:
       score: 13
       max: 15
@@ -143,49 +139,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Sankey diagram using matplotlib.sankey.Sankey
+        comment: Correct Sankey diagram drawn with matplotlib.sankey.Sankey, single
+          connected flow, no unasked layers
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: Spec explicitly requires labels not overlap links (still violated
-          for one label) and distinct colors per source category (only stage-based
-          two-color scheme used)
+        comment: Misses C1 node bars and C3 labels for the Generation and Grid hubs;
+          Losses label touched by its link (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Flow widths map correctly to values; energy balance verified in code
+        comment: Link widths proportional to values via a computed scale; marks at
+          their values (only labels are offset)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; node labels serve as direct data labels
+        comment: Title matches '{spec-id} · python · matplotlib · anyplot.ai'; node
+          labels act as direct labels, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Multiple sources, a losses stage, and multiple end-use sectors shown
+        comment: 'Several sources, a loss branch and several end-use sectors: inflow,
+          split and fan-out all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral real-world energy-flow data
+        comment: Neutral, plausible energy-flow scenario in TWh
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible TWh magnitudes, balance asserted in code
+        comment: 'Checked: inputs 120+90+60+30=300 = Losses 100 + Grid 200; Grid 200
+          = 55+45+80+20'
     code_quality:
       score: 10
       max: 10
@@ -195,33 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded values, no randomness
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pyplot, and Sankey imported and used
+        comment: Only used imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: 'Appropriate complexity: a data-driven hub loop builds the Sankey
+          stages from df'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with bbox_inches left at default
+        comment: Saves plot-{THEME}.png, bbox_inches default; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,21 +230,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper multi-diagram add()/connect() pattern, idiomatic Sankey usage
+        comment: Idiomatic Sankey add() with prior/connect chaining and styling diagram.texts
+          from finish()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Tuned gap/radius/shoulder/pathlengths plus manual per-label text-position
-          offsets beyond library defaults
+        comment: Uses matplotlib's distinctive Sankey flow-arrow model (orientations,
+          pathlengths, radius/shoulder, prior/connect between diagrams)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T14:21:34Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - annotations
   patterns:
-  - explicit-figure
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - publication-ready
