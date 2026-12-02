@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-05
@@ -9,6 +9,7 @@ import os
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.lines import Line2D
 
@@ -42,18 +43,22 @@ sns.set_theme(
     },
 )
 
-# Data: Test score distribution (quality control scenario)
+# Column constants
+VALUES = "Test Score (%)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 # Mix of different student performance patterns
-test_scores = np.concatenate(
+scores = np.concatenate(
     [
         np.random.normal(72, 8, 300),  # Most students in 60-85 range
         np.random.normal(92, 5, 80),  # High-performing students
         np.random.normal(45, 10, 40),  # Struggling students
     ]
 )
-test_scores = np.clip(test_scores, 0, 100)  # Bound to valid range
-np.random.shuffle(test_scores)
+scores = np.clip(scores, 0, 100)  # Bound to valid range
+np.random.shuffle(scores)
+df = pd.DataFrame({VALUES: scores})
 
 # Plot — canvas locked to figsize x dpi = 3200x1800, see prompts/library/seaborn.md
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -61,7 +66,8 @@ ax.set_facecolor(PAGE_BG)
 
 # Histogram with semi-transparent bars
 sns.histplot(
-    test_scores,
+    data=df,
+    x=VALUES,
     bins=26,
     kde=False,
     stat="density",
@@ -74,15 +80,15 @@ sns.histplot(
 )
 
 # Rug plot surfaces the individual observations beneath the histogram
-sns.rugplot(test_scores, color=HISTOGRAM_COLOR, alpha=0.3, height=0.03, ax=ax)
+sns.rugplot(data=df, x=VALUES, color=HISTOGRAM_COLOR, alpha=0.3, height=0.03, ax=ax)
 
 # KDE overlay for smooth density curve
-sns.kdeplot(test_scores, color=KDE_COLOR, linewidth=3, ax=ax, label="KDE")
+sns.kdeplot(data=df, x=VALUES, color=KDE_COLOR, linewidth=3, ax=ax, label="KDE")
 
 # Style
-ax.set_xlabel("Test Score (%)", fontsize=10, color=INK)
+ax.set_xlabel(VALUES, fontsize=10, color=INK)
 ax.set_ylabel("Density", fontsize=10, color=INK)
-ax.set_title("histogram-kde · python · seaborn · anyplot.ai", fontsize=11, fontweight="medium", color=INK)
+ax.set_title("histogram-kde · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 # Trimmed, offset spines — idiomatic seaborn polish beyond the plain L-frame
