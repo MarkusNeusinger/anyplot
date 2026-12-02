@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -16,7 +16,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Span
+from bokeh.models import HoverTool, Legend, LegendItem, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -63,17 +63,6 @@ df_norm = (df[DIMENSIONS] - lo) / (hi - lo)
 species_list = list(df[SPECIES].unique())
 colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(species_list)}
 
-# One multi-line source: each row of xs/ys is a single observation's polyline
-x_coords = list(range(len(DIMENSIONS)))
-source = ColumnDataSource(
-    data={
-        "xs": [x_coords] * len(df),
-        "ys": df_norm.values.tolist(),
-        SPECIES: df[SPECIES],
-        "color": [colors[s] for s in df[SPECIES]],
-    }
-)
-
 # Create figure (3200x1800 px landscape canvas)
 title = "parallel-basic · python · bokeh · anyplot.ai"
 p = figure(
@@ -92,22 +81,31 @@ p = figure(
 )
 
 # Plot parallel coordinates - one polyline per observation, colored by species.
-# line_alpha=0.4 (down from 0.5) eases the densest crossover region (Sepal Width)
-# while still preserving the crossing pattern. muted_alpha lets a legend click
-# isolate a single species - a bokeh-distinctive touch beyond the plain HoverTool.
-renderer = p.multi_line(
-    xs="xs",
-    ys="ys",
-    source=source,
-    line_color="color",
-    line_alpha=0.4,
-    line_width=2.5,
-    legend_field=SPECIES,
-    muted_alpha=0.05,
-)
+# line_alpha=0.4 eases the densest crossover region (Sepal Width) while preserving
+# the crossing pattern. Each species gets its own multi_line plus an empty opaque,
+# thicker line that only serves as the legend key, so the key stays readable on
+# both pages. muted_alpha lets a legend click isolate a single species.
+x_coords = list(range(len(DIMENSIONS)))
+renderers = []
+legend_items = []
+for name, color in colors.items():
+    rows = df_norm[df[SPECIES] == name]
+    lines = p.multi_line(
+        xs=[x_coords] * len(rows),
+        ys=rows.values.tolist(),
+        line_color=color,
+        line_alpha=0.4,
+        line_width=2.5,
+        muted_alpha=0.05,
+        name=name,
+    )
+    key = p.line(x=[np.nan], y=[np.nan], line_color=color, line_width=6)
+    renderers.append(lines)
+    legend_items.append(LegendItem(label=name, renderers=[key, lines]))
+p.add_layout(Legend(items=legend_items))
 
 # Hover shows which species a given line belongs to - bokeh's signature interactive feature
-hover = HoverTool(renderers=[renderer], tooltips=[(SPECIES, f"@{SPECIES}")], line_policy="nearest")
+hover = HoverTool(renderers=renderers, tooltips=[(SPECIES, "$name")], line_policy="nearest")
 p.add_tools(hover)
 
 # Vertical axis line per dimension - bolder than the shared 0.15-alpha grid so
@@ -123,9 +121,9 @@ p.legend.title_text_font_size = "32pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = None
 p.legend.glyph_height = 40
-p.legend.glyph_width = 40
+p.legend.glyph_width = 60
 p.legend.label_standoff = 16
-p.legend.padding = 20
+p.legend.padding = 28
 p.legend.label_text_color = INK_SOFT
 p.legend.title_text_color = INK
 
