@@ -1,7 +1,7 @@
 """ anyplot.ai
 sankey-basic: Basic Sankey Diagram
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-07-25
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -38,69 +38,69 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette for source categories (canonical order, first = #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette (canonical order, first = #009E73)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Energy flow data: sources -> sectors (realistic energy distribution)
-flows = [
-    ("Coal", "Industrial", 28),
-    ("Coal", "Residential", 8),
-    ("Natural Gas", "Industrial", 22),
-    ("Natural Gas", "Residential", 35),
-    ("Natural Gas", "Commercial", 18),
-    ("Nuclear", "Industrial", 16),
-    ("Nuclear", "Commercial", 12),
-    ("Renewable", "Residential", 14),
-    ("Renewable", "Commercial", 10),
-    ("Renewable", "Industrial", 6),
-]
+SOURCE = "Energy Source"  # role: source
+TARGET = "Sector"  # role: target
+VALUE = "Flow (TWh)"  # role: value
 
-sources = ["Coal", "Natural Gas", "Nuclear", "Renewable"]
-targets = ["Industrial", "Residential", "Commercial"]
-source_color_map = dict(zip(sources, IMPRINT, strict=True))
+# Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
+df = pd.DataFrame(
+    [
+        ("Coal", "Industrial", 28),
+        ("Coal", "Residential", 8),
+        ("Natural Gas", "Industrial", 22),
+        ("Natural Gas", "Residential", 35),
+        ("Natural Gas", "Commercial", 18),
+        ("Nuclear", "Industrial", 16),
+        ("Nuclear", "Commercial", 12),
+        ("Renewable", "Residential", 14),
+        ("Renewable", "Commercial", 10),
+        ("Renewable", "Industrial", 6),
+    ],
+    columns=[SOURCE, TARGET, VALUE],
+)
 
-# The single largest flow gets a callout to give the diagram a point of view
-dominant_source, dominant_target, dominant_value = max(flows, key=lambda f: f[2])
+# Plot
+sources = list(dict.fromkeys(df[SOURCE]))
+targets = list(dict.fromkeys(df[TARGET]))
+source_color_map = {s: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, s in enumerate(sources)}
 
-# Calculate totals for each node
-source_totals = {}
-for src, _, val in flows:
-    source_totals[src] = source_totals.get(src, 0) + val
-
-target_totals = {}
-for _, tgt, val in flows:
-    target_totals[tgt] = target_totals.get(tgt, 0) + val
+source_totals = df.groupby(SOURCE)[VALUE].sum()
+target_totals = df.groupby(TARGET)[VALUE].sum()
 
 # Layout parameters
-total_flow = sum(v for _, _, v in flows)
+total_flow = df[VALUE].sum()
 node_gap = 0.04
 x_left = 0.18
 x_right = 0.82
+x_pad = 0.4 * (x_right - x_left)
 
-# Position source nodes (left side)
+# Position nodes (sources left, targets right)
 source_positions = {}
 y_offset = 0.05
 for src in sources:
-    height = source_totals.get(src, 0) / total_flow * 0.85
+    height = source_totals[src] / total_flow * 0.85
     source_positions[src] = {"y0": y_offset, "y1": y_offset + height, "x": x_left}
     y_offset += height + node_gap
 
-# Position target nodes (right side)
 target_positions = {}
 y_offset = 0.05
 for tgt in targets:
-    height = target_totals.get(tgt, 0) / total_flow * 0.85
+    height = target_totals[tgt] / total_flow * 0.85
     target_positions[tgt] = {"y0": y_offset, "y1": y_offset + height, "x": x_right}
     y_offset += height + node_gap
 
+y_top = max(y_offset, max(p["y1"] for p in source_positions.values())) + 0.02
+
 # Track flow offsets within each node
-source_offsets = dict.fromkeys(sources, 0)
-target_offsets = dict.fromkeys(targets, 0)
+source_offsets = dict.fromkeys(sources, 0.0)
+target_offsets = dict.fromkeys(targets, 0.0)
 
 # Build flow polygons with smooth cubic bezier curves
 flow_data = []
-
-for src, tgt, val in flows:
+for src, tgt, val in df[[SOURCE, TARGET, VALUE]].itertuples(index=False):
     flow_height = val / total_flow * 0.85
 
     src_y0 = source_positions[src]["y0"] + source_offsets[src]
@@ -112,115 +112,66 @@ for src, tgt, val in flows:
     target_offsets[tgt] += flow_height
 
     n_points = 40
-    x_vals_top, y_vals_top = [], []
-    x_vals_bottom, y_vals_bottom = [], []
-
+    x_vals, y_top_edge, y_bottom_edge = [], [], []
     for i in range(n_points + 1):
         t = i / n_points
-        x = x_left + t * (x_right - x_left)
         ease = t * t * (3 - 2 * t)
-        x_vals_top.append(x)
-        y_vals_top.append(src_y1 + ease * (tgt_y1 - src_y1))
-        x_vals_bottom.append(x)
-        y_vals_bottom.append(src_y0 + ease * (tgt_y0 - src_y0))
+        x_vals.append(x_left + t * (x_right - x_left))
+        y_top_edge.append(src_y1 + ease * (tgt_y1 - src_y1))
+        y_bottom_edge.append(src_y0 + ease * (tgt_y0 - src_y0))
 
-    x_polygon = x_vals_top + x_vals_bottom[::-1]
-    y_polygon = y_vals_top + y_vals_bottom[::-1]
-    is_dominant = src == dominant_source and tgt == dominant_target and val == dominant_value
+    x_polygon = x_vals + x_vals[::-1]
+    y_polygon = y_top_edge + y_bottom_edge[::-1]
 
-    for x, y in zip(x_polygon, y_polygon, strict=False):
-        flow_data.append(
-            {
-                "x": x,
-                "y": y,
-                "flow_id": f"{src} → {tgt}",
-                "source": src,
-                "target": tgt,
-                "value": val,
-                "highlight": is_dominant,
-            }
-        )
+    for x, y in zip(x_polygon, y_polygon, strict=True):
+        flow_data.append({"x": x, "y": y, "flow_id": f"{src} → {tgt}", SOURCE: src, TARGET: tgt, VALUE: val})
 
 df_flows = pd.DataFrame(flow_data)
 
-# Build node rectangles
-node_rects = []
+# Node rectangles and labels with node totals
 node_width = 0.025
-
-for src in sources:
-    pos = source_positions[src]
-    node_rects.append(
-        {
-            "xmin": pos["x"] - node_width / 2,
-            "xmax": pos["x"] + node_width / 2,
-            "ymin": pos["y0"],
-            "ymax": pos["y1"],
-            "name": src,
-            "total": source_totals[src],
-        }
-    )
-
-for tgt in targets:
-    pos = target_positions[tgt]
-    node_rects.append(
-        {
-            "xmin": pos["x"] - node_width / 2,
-            "xmax": pos["x"] + node_width / 2,
-            "ymin": pos["y0"],
-            "ymax": pos["y1"],
-            "name": tgt,
-            "total": target_totals[tgt],
-        }
-    )
+label_gap = node_width + 0.015
+node_rects = []
+left_labels, right_labels = [], []
+for labels, direction, names, positions, totals in (
+    (left_labels, -1, sources, source_positions, source_totals),
+    (right_labels, 1, targets, target_positions, target_totals),
+):
+    for name in names:
+        pos = positions[name]
+        node_rects.append(
+            {
+                "xmin": pos["x"] - node_width / 2,
+                "xmax": pos["x"] + node_width / 2,
+                "ymin": pos["y0"],
+                "ymax": pos["y1"],
+                "name": name,
+                "total": totals[name],
+            }
+        )
+        labels.append(
+            {
+                "x": pos["x"] + direction * label_gap,
+                "y": (pos["y0"] + pos["y1"]) / 2,
+                "label": f"{name}\n({totals[name]} TWh)",
+            }
+        )
 
 df_nodes = pd.DataFrame(node_rects)
+df_labels_left = pd.DataFrame(left_labels)
+df_labels_right = pd.DataFrame(right_labels)
 
-# Build labels with flow totals
-labels = []
-for src in sources:
-    pos = source_positions[src]
-    labels.append(
-        {
-            "x": pos["x"] - node_width - 0.015,
-            "y": (pos["y0"] + pos["y1"]) / 2,
-            "label": f"{src}\n({source_totals[src]} TWh)",
-            "side": "left",
-        }
-    )
-
-for tgt in targets:
-    pos = target_positions[tgt]
-    labels.append(
-        {
-            "x": pos["x"] + node_width + 0.015,
-            "y": (pos["y0"] + pos["y1"]) / 2,
-            "label": f"{tgt}\n({target_totals[tgt]} TWh)",
-            "side": "right",
-        }
-    )
-
-df_labels = pd.DataFrame(labels)
-
-flow_tooltips = layer_tooltips().line("@flow_id").line("@value TWh")
+flow_tooltips = layer_tooltips().line("@flow_id").line(f"@{{{VALUE}}} TWh")
 node_tooltips = layer_tooltips().line("@name").line("@total TWh")
 
-# Plot
 plot = (
     ggplot()
     + geom_polygon(
-        aes(x="x", y="y", group="flow_id", fill="source"),
-        data=df_flows[~df_flows["highlight"]],
+        aes(x="x", y="y", group="flow_id", fill=SOURCE),
+        data=df_flows,
         alpha=0.6,
         color=PAGE_BG,
         size=0.2,
-        tooltips=flow_tooltips,
-    )
-    + geom_polygon(
-        aes(x="x", y="y", group="flow_id", fill="source"),
-        data=df_flows[df_flows["highlight"]],
-        alpha=0.9,
-        color=INK,
-        size=0.6,
         tooltips=flow_tooltips,
     )
     + geom_rect(
@@ -232,32 +183,18 @@ plot = (
         tooltips=node_tooltips,
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=df_labels[df_labels["side"] == "left"],
-        size=5.5,
-        hjust=1,
-        color=INK_SOFT,
-        family="sans-serif",
+        aes(x="x", y="y", label="label"), data=df_labels_left, size=5.5, hjust=1, color=INK_SOFT, family="sans-serif"
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=df_labels[df_labels["side"] == "right"],
-        size=5.5,
-        hjust=0,
-        color=INK_SOFT,
-        family="sans-serif",
+        aes(x="x", y="y", label="label"), data=df_labels_right, size=5.5, hjust=0, color=INK_SOFT, family="sans-serif"
     )
-    + scale_fill_manual(values=[source_color_map[s] for s in sources], name="Energy Source   ")
-    + labs(
-        title="sankey-basic · python · letsplot · anyplot.ai",
-        subtitle=f"Largest flow: {dominant_source} → {dominant_target} ({dominant_value} TWh)",
-    )
+    + scale_fill_manual(values=[source_color_map[s] for s in sources], name=f"{SOURCE}   ")
+    + labs(title="sankey-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_title=element_text(size=20, face="bold", color=INK),
-        plot_subtitle=element_text(size=13, color=INK_SOFT),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
@@ -267,8 +204,8 @@ plot = (
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
-    + scale_x_continuous(limits=[-0.22, 1.22])
-    + scale_y_continuous(limits=[-0.02, 1.02])
+    + scale_x_continuous(limits=[x_left - 2 * x_pad, x_right + 2 * x_pad])
+    + scale_y_continuous(limits=[-0.02, y_top])
     + ggsize(800, 450)
 )
 
