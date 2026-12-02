@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-04
@@ -10,6 +10,7 @@ import sys
 
 _orig_path = sys.path[:]
 sys.path = [p for p in sys.path if p != os.path.dirname(__file__) and p != os.getcwd()]
+import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 
 
@@ -22,35 +23,56 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Imprint palette
-COLOR_POSITIVE = "#009E73"  # brand green (first series) — increases
-COLOR_NEGATIVE = "#AE3030"  # matte red — decreases (semantic loss anchor)
-COLOR_TOTAL = "#4467A3"  # blue — start/end totals
+# Imprint palette (semantic roles: increase, decrease, total)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COLOR_POSITIVE = IMPRINT_PALETTE[0]  # brand green (first series) — increases
+COLOR_NEGATIVE = IMPRINT_PALETTE[4]  # matte red — decreases (semantic loss anchor)
+COLOR_TOTAL = IMPRINT_PALETTE[2]  # blue — start/end totals
 
-# Data - Quarterly financial breakdown from revenue to net income
-categories = ["Revenue", "Product Costs", "Operating Expenses", "Marketing", "Other Income", "Taxes", "Net Income"]
+# Columns: set these to your table's column names
+CATEGORY = "Category"  # role: category
+AMOUNT = "Amount ($)"  # role: value
 
-# Values: positive for increases, negative for decreases
-# Revenue is the starting total, Net Income is the ending total
-values = [500000, -180000, -95000, -45000, 25000, -51250, 153750]
+# Data: replace this block with your own table, for example df = pd.read_csv("breakdown.csv")
+# Quarterly financial breakdown from revenue to net income. The first row is the
+# starting total, the last row the ending total, the rows between are changes.
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Revenue",
+            "Product Costs",
+            "Operating Expenses",
+            "Marketing",
+            "Other Income",
+            "Taxes",
+            "Net Income",
+        ],
+        AMOUNT: [500000, -180000, -95000, -45000, 25000, -51250, 153750],
+    }
+)
 
-# Define measure types: absolute for start, relative for changes, total for end
-measures = ["absolute", "relative", "relative", "relative", "relative", "relative", "total"]
+# Plot: reads only df and the constants above
+categories = df[CATEGORY].tolist()
+values = df[AMOUNT].tolist()
+
+# Measure types: absolute for the start, relative for changes, total for the end
+measures = ["absolute"] + ["relative"] * (len(df) - 2) + ["total"]
 
 # Running/cumulative total after each step, so intermediate bars can display it
 running_totals = []
 cumulative = 0
-for value, measure in zip(values, measures, strict=True):
-    cumulative = value if measure != "relative" else cumulative + value
+for i, value in enumerate(values):
+    is_anchor = i in (0, len(values) - 1)
+    cumulative = value if is_anchor else cumulative + value
     running_totals.append(cumulative)
 
 # Bar labels: delta amount for relative steps (with the running total below it),
 # and the total itself for the absolute/total anchor bars
 bar_labels = [
     f"${value:,.0f}"
-    if measure != "relative"
+    if i in (0, len(values) - 1)
     else f"{'+' if value >= 0 else '-'}${abs(value):,.0f}<br>(${running_total:,.0f})"
-    for value, measure, running_total in zip(values, measures, running_totals, strict=True)
+    for i, (value, running_total) in enumerate(zip(values, running_totals, strict=True))
 ]
 
 # Create waterfall chart using Plotly's native Waterfall trace
@@ -122,13 +144,13 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Category", "font": {"size": 12, "color": INK}},
+        "title": {"text": CATEGORY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "linecolor": INK_SOFT,
         "showgrid": False,
     },
     yaxis={
-        "title": {"text": "Amount ($)", "font": {"size": 12, "color": INK}},
+        "title": {"text": AMOUNT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": "$,.0f",
         "showgrid": True,
