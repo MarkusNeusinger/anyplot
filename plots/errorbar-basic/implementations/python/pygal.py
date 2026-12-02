@@ -33,11 +33,11 @@ BRAND = IMPRINT_PALETTE[0]  # position 1, always the first series
 CAP_HALF_WIDTH = 0.16  # one cap width for every error bar, in x units
 
 DOSE = "Dose"  # role: x
-RESPONSE = "Response Value (units)"  # role: y
-ERROR_LOW = "Lower error (units)"  # role: error
-ERROR_HIGH = "Upper error (units)"  # role: extra
+RESPONSE = "Tumor growth inhibition (%)"  # role: y
+ERROR_LOW = "Lower error (%)"  # role: error
+ERROR_HIGH = "Upper error (%)"  # role: extra
 
-# Data: replace this block with your own table, for example df = pd.read_csv("responses.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("inhibition.csv")
 # Dose-response study: vehicle control + escalating doses; 10 and 30 mg/kg have asymmetric errors
 df = pd.DataFrame(
     {
