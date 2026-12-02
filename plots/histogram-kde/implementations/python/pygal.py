@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -60,14 +61,9 @@ temperatures = df[TEMPERATURE].dropna().to_numpy()
 n_bins = 28
 counts, bin_edges = np.histogram(temperatures, bins=n_bins, density=True)
 
-# Compute KDE using a Gaussian kernel (Scott's rule for bandwidth)
+# Gaussian KDE (Scott's rule for bandwidth) on the same density scale
 x_range = np.linspace(temperatures.min() - 1, temperatures.max() + 1, 200)
-n = len(temperatures)
-bandwidth = n ** (-1 / 5) * np.std(temperatures)
-kde = np.zeros_like(x_range)
-for xi in temperatures:
-    kde += np.exp(-0.5 * ((x_range - xi) / bandwidth) ** 2)
-kde /= n * bandwidth * np.sqrt(2 * np.pi)
+kde = gaussian_kde(temperatures)(x_range)
 
 # Histogram bars as a filled step path so pygal's XY chart can draw them
 hist_xy = [(float(bin_edges[0]), 0.0)]
@@ -111,6 +107,7 @@ custom_style = Style(
     opacity=0.5,
     opacity_hover=0.7,
     stroke_opacity=1,
+    stroke_width=8,
 )
 
 # Create XY chart. Pygal-distinctive tooltip formatters give the interactive
