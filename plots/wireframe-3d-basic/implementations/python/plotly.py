@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-08-04
@@ -7,6 +7,7 @@ Quality: 86/100 | Updated: 2026-08-04
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,57 +18,67 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Imprint diverging colormap - height is a signed deviation around z=0
-imprint_div = [[0.0, "#AE3030"], [0.5, PAGE_BG], [1.0, "#4467A3"]]
+# Imprint palette: the first categorical colour, kept for reference by the style guide
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - 24x24 grid with ripple function z = sin(sqrt(x^2 + y^2))
-x = np.linspace(-5, 5, 24)
-y = np.linspace(-5, 5, 24)
-X, Y = np.meshgrid(x, y)
-R = np.sqrt(X**2 + Y**2)
-Z = np.sin(R)
+# Imprint diverging marks ramp: height is a signed deviation around z=0, drawn as lines
+imprint_div = [[0.0, "#AE3030"], [0.5, "#6B6A63" if THEME == "light" else "#686762"], [1.0, "#4467A3"]]
+
+# Column constants
+X = "Radius (x)"  # role: x
+Y = "Radius (y)"  # role: y
+Z = "Height (z)"  # role: z
+
+# Data: replace this block with your own table, for example df = pd.read_csv("surface.csv")
+# One row per grid point of the ripple function z = sin(sqrt(x^2 + y^2)) on a 24x24 grid
+grid = np.linspace(-5, 5, 24)
+gx, gy = np.meshgrid(grid, grid)
+df = pd.DataFrame({X: gx.ravel(), Y: gy.ravel(), Z: np.sin(np.hypot(gx, gy)).ravel()})
+
+# Plot
+surface = df.pivot(index=Y, columns=X, values=Z)
+xs, ys, zs = surface.columns.to_numpy(), surface.index.to_numpy(), surface.to_numpy()
+zlim = np.nanmax(np.abs(zs))
 
 fig = go.Figure()
 
-# Lines along the x-direction (rows), height-mapped via the Imprint diverging scale
-for i in range(Z.shape[0]):
-    z_values = Z[i, :]
+# Lines along the x-direction (rows) and the y-direction (columns), coloured by height
+for i in range(len(ys)):
     fig.add_trace(
         go.Scatter3d(
-            x=X[i, :],
-            y=Y[i, :],
-            z=z_values,
+            x=xs,
+            y=np.full(len(xs), ys[i]),
+            z=zs[i, :],
             mode="lines",
             line={
-                "color": z_values,
+                "color": zs[i, :],
                 "colorscale": imprint_div,
                 "showscale": False,
                 "width": 3.5,
-                "cmin": -1,
-                "cmax": 1,
+                "cmin": -zlim,
+                "cmax": zlim,
             },
             showlegend=False,
             hovertemplate="<b>Point</b><br>X: %{x:.2f}<br>Y: %{y:.2f}<br>Z: %{z:.3f}<extra></extra>",
         )
     )
 
-# Lines along the y-direction (columns) - the last one carries the shared colorbar
-for j in range(Z.shape[1]):
-    z_values = Z[:, j]
-    is_last = j == Z.shape[1] - 1
+# The last column line carries the shared colorbar
+for j in range(len(xs)):
+    is_last = j == len(xs) - 1
     fig.add_trace(
         go.Scatter3d(
-            x=X[:, j],
-            y=Y[:, j],
-            z=z_values,
+            x=np.full(len(ys), xs[j]),
+            y=ys,
+            z=zs[:, j],
             mode="lines",
             line={
-                "color": z_values,
+                "color": zs[:, j],
                 "colorscale": imprint_div,
                 "showscale": is_last,
                 "width": 3.5,
-                "cmin": -1,
-                "cmax": 1,
+                "cmin": -zlim,
+                "cmax": zlim,
                 "colorbar": {
                     "title": {"text": "Height", "font": {"size": 14, "color": INK}},
                     "tickfont": {"size": 11, "color": INK_SOFT},
@@ -76,7 +87,7 @@ for j in range(Z.shape[1]):
                     "bgcolor": ELEVATED_BG,
                     "len": 0.6,
                     "thickness": 18,
-                    "x": 0.8,
+                    "x": 0.87,
                 }
                 if is_last
                 else None,
@@ -86,6 +97,13 @@ for j in range(Z.shape[1]):
         )
     )
 
+axis_style = {
+    "tickfont": {"size": 11, "color": INK_SOFT},
+    "gridcolor": GRID,
+    "zerolinecolor": INK_SOFT,
+    "linecolor": INK_SOFT,
+    "backgroundcolor": PAGE_BG,
+}
 fig.update_layout(
     autosize=False,
     title={
@@ -94,45 +112,21 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    # Short axis titles avoid rotated-label collisions on the mandated canvas;
-    # the formula lives in the annotation below instead of the z-axis title.
     scene={
-        "xaxis": {
-            "title": {"text": "Radius (x)", "font": {"size": 14, "color": INK}},
-            "tickfont": {"size": 11, "color": INK_SOFT},
-            "gridcolor": GRID,
-            "zerolinecolor": INK_SOFT,
-            "linecolor": INK_SOFT,
-            "backgroundcolor": PAGE_BG,
-        },
-        "yaxis": {
-            "title": {"text": "Radius (y)", "font": {"size": 14, "color": INK}},
-            "tickfont": {"size": 11, "color": INK_SOFT},
-            "gridcolor": GRID,
-            "zerolinecolor": INK_SOFT,
-            "linecolor": INK_SOFT,
-            "backgroundcolor": PAGE_BG,
-        },
-        "zaxis": {
-            "title": {"text": "Height (z)", "font": {"size": 14, "color": INK}},
-            "tickfont": {"size": 11, "color": INK_SOFT},
-            "gridcolor": GRID,
-            "zerolinecolor": INK_SOFT,
-            "linecolor": INK_SOFT,
-            "backgroundcolor": PAGE_BG,
-        },
-        "camera": {
-            "eye": {"x": 1.6, "y": 1.6, "z": 1.0}  # ~30° elevation, ~45° azimuth
-        },
+        "xaxis": {"title": {"text": X, "font": {"size": 14, "color": INK}}, **axis_style},
+        "yaxis": {"title": {"text": Y, "font": {"size": 14, "color": INK}}, **axis_style},
+        "zaxis": {"title": {"text": Z, "font": {"size": 14, "color": INK}}, **axis_style},
+        "camera": {"eye": {"x": 1.65, "y": 1.65, "z": 1.0}},  # ~30° elevation, ~45° azimuth
         "aspectmode": "cube",
-        "domain": {"x": [0.0, 0.78], "y": [0.0, 0.94]},
+        "domain": {"x": [0.02, 0.84], "y": [0.0, 0.94]},
     },
     annotations=[
         {
             "text": "z = sin(√(x² + y²))",
             "font": {"size": 12, "color": INK_SOFT},
             "x": 0.5,
-            "y": 0.95,
+            "y": 0.97,
+            "yanchor": "top",
             "xref": "paper",
             "yref": "paper",
             "showarrow": False,
@@ -140,9 +134,8 @@ fig.update_layout(
     ],
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 20, "r": 110, "t": 90, "b": 30},
+    margin={"l": 10, "r": 60, "t": 50, "b": 10},
 )
 
-# Save PNG (3200x1800) and interactive HTML
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
