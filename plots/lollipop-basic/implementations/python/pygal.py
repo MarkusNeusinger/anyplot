@@ -1,20 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-01
 """
 
 import os
-import sys
-from pathlib import Path
 
-
-# Remove script directory from path to avoid name collision with pygal package
-_script_dir = str(Path(__file__).parent)
-sys.path = [p for p in sys.path if p != _script_dir]
-
-import pygal  # noqa: E402
-from pygal.style import Style  # noqa: E402
+import pandas as pd
+import pygal
+from pygal.style import Style
 
 
 # Theme tokens
@@ -23,47 +17,50 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-BRAND = "#009E73"  # Imprint palette position 1
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — product sales by consumer electronics category (sorted descending)
-categories = ["Smartphones", "Laptops", "Tablets", "Headphones", "Smartwatches", "Cameras", "Speakers", "Gaming"]
-values = [892, 654, 478, 312, 287, 198, 156, 134]
+# Columns: set these to your table's column names
+CATEGORY = "Product Category"  # role: category
+VALUE = "Sales (units)"  # role: value
 
-sorted_data = sorted(zip(categories, values, strict=True), key=lambda x: x[1], reverse=True)
-categories = [item[0] for item in sorted_data]
-values = [item[1] for item in sorted_data]
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: ["Smartphones", "Laptops", "Tablets", "Headphones", "Smartwatches", "Cameras", "Speakers", "Gaming"],
+        VALUE: [892, 654, 478, 312, 287, 198, 156, 134],
+    }
+)
 
+# Plot: horizontal lollipop via one two-point XY series per category, stem from x=0 to the value
+rows = df.dropna(subset=[VALUE]).sort_values(VALUE, ascending=False, kind="stable")
+categories = rows[CATEGORY].astype(str).tolist()
+values = rows[VALUE].tolist()
 n = len(categories)
 
-# Colors — top-ranked item in brand green, rest in Imprint muted anchor for visual hierarchy
-colors = (BRAND,) + (INK_MUTED,) * (n - 1)
-
-# Style — theme-adaptive chrome, Imprint palette hierarchy
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=colors,
+    colors=[IMPRINT_PALETTE[0]] * n,  # basic variant: one color for every stem and marker
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    value_label_font_size=36,
     stroke_width=6,
     opacity=1,
     opacity_hover=0.9,
 )
 
-# Plot — horizontal lollipop via XY: stem from x=0 to value, baseline node hidden
 chart = pygal.XY(
     width=3200,
     height=1800,
     title="lollipop-basic · python · pygal · anyplot.ai",
-    x_title="Sales (units)",
-    y_title="Product Category",
+    x_title=VALUE,
+    y_title=CATEGORY,
     style=custom_style,
     show_legend=False,
     dots_size=20,
@@ -75,10 +72,8 @@ chart = pygal.XY(
     range=(0.5, n + 0.5),
     y_labels=[{"label": cat, "value": n - i} for i, cat in enumerate(categories)],
 )
-
 for i, (cat, val) in enumerate(zip(categories, values, strict=True)):
-    y_pos = n - i
-    chart.add(cat, [{"value": (0, y_pos), "node": {"r": 0}}, {"value": (val, y_pos)}])
+    chart.add(cat, [{"value": (0, n - i), "node": {"r": 0}}, (val, n - i)])
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
