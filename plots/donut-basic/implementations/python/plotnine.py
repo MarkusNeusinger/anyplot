@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-basic: Basic Donut Chart
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-25
@@ -39,81 +39,78 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — positions 1–5; brand green is always first series
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 LABEL_ON_WEDGE = "#F0EFE8"
 
-# Data — annual budget allocation by department (USD thousands)
-categories = ["Engineering", "Marketing", "Operations", "Sales", "Support"]
-values = [480, 210, 155, 125, 55]
-total = sum(values)
-
-# Ring geometry
-INNER_R = 0.62
+# Constants
+INNER_R = 0.55
 OUTER_R = 1.00
-LABEL_R = 1.32  # category labels outside ring — pushed further out to prevent overlap
-PCT_R = 0.75  # pct labels slightly inside ring midpoint for better separation
+LABEL_R = 1.44  # category labels outside the ring
+PCT_R = 0.775  # percentage labels inside the ring
 SMALL_THRESHOLD = 0.08  # segments under 8%: combine pct into category label
+GAP = 0.008  # angular gap between wedges (radians)
+N_ARC = 80  # points per arc
+X_LIM = 1.85
+Y_LIM = 1.6
+TITLE_PREFIX = "Budget by Department"
+
+# Columns: set these to your table's column names
+CATEGORY = "Department"  # role: category
+VALUE = "Budget (USD thousand)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {CATEGORY: ["Engineering", "Marketing", "Operations", "Sales", "Support"], VALUE: [480, 210, 155, 125, 55]}
+)
+
+# Plot: reads only df and the constants above
+total = df[VALUE].sum()
+share = (df[VALUE] / total).to_numpy(dtype=float)
+stop = math.pi / 2 - 2 * math.pi * np.cumsum(share)  # clockwise from 12 o'clock
+start = stop + 2 * math.pi * share
+mid = (start + stop) / 2
 
 wedge_rows = []
-label_rows = []
-pct_rows = []
+for i, category in enumerate(df[CATEGORY]):
+    inner_arc = np.linspace(stop[i] + GAP, start[i] - GAP, N_ARC)
+    outer_arc = inner_arc[::-1]
+    xs = np.concatenate([INNER_R * np.cos(inner_arc), OUTER_R * np.cos(outer_arc)])
+    ys = np.concatenate([INNER_R * np.sin(inner_arc), OUTER_R * np.sin(outer_arc)])
+    wedge_rows.append(pd.DataFrame({"x": xs, "y": ys, CATEGORY: category, "color": IMPRINT[i % len(IMPRINT)]}))
+wedge_df = pd.concat(wedge_rows, ignore_index=True)
 
-start_angle = math.pi / 2  # Start at 12 o'clock, clockwise
-for category, value, color in zip(categories, values, IMPRINT, strict=True):
-    sweep = (value / total) * 2 * math.pi
-    end_angle = start_angle - sweep
-
-    gap = 0.008
-    a0, a1 = end_angle + gap, start_angle - gap
-    n_pts = 80
-    inner_arc = np.linspace(a0, a1, n_pts)
-    outer_arc = np.linspace(a1, a0, n_pts)
-
-    points = [(INNER_R * math.cos(a), INNER_R * math.sin(a)) for a in inner_arc]
-    points += [(OUTER_R * math.cos(a), OUTER_R * math.sin(a)) for a in outer_arc]
-
-    for order, (x, y) in enumerate(points):
-        wedge_rows.append({"x": x, "y": y, "segment": category, "order": order, "fill": color})
-
-    mid = (start_angle + end_angle) / 2
-    pct = value / total
-    if pct < SMALL_THRESHOLD:
-        label_rows.append(
-            {"x": LABEL_R * math.cos(mid), "y": LABEL_R * math.sin(mid), "label": f"{category} {pct * 100:.1f}%"}
-        )
-    else:
-        label_rows.append({"x": LABEL_R * math.cos(mid), "y": LABEL_R * math.sin(mid), "label": category})
-        pct_rows.append({"x": PCT_R * math.cos(mid), "y": PCT_R * math.sin(mid), "label": f"{pct * 100:.1f}%"})
-
-    start_angle = end_angle
-
-wedge_df = pd.DataFrame(wedge_rows)
-label_df = pd.DataFrame(label_rows)
-pct_df = pd.DataFrame(pct_rows)
+is_small = share < SMALL_THRESHOLD
+label_df = pd.DataFrame(
+    {
+        "x": LABEL_R * np.cos(mid),
+        "y": LABEL_R * np.sin(mid),
+        "label": [f"{c} {p * 100:.1f}%" if s else c for c, p, s in zip(df[CATEGORY], share, is_small, strict=True)],
+    }
+)
+pct_df = pd.DataFrame(
+    {"x": PCT_R * np.cos(mid), "y": PCT_R * np.sin(mid), "label": [f"{p * 100:.1f}%" for p in share]}
+)[~is_small]
 
 # Title with scaled fontsize for the mandated ~67-char title
-TITLE = "Budget by Department · donut-basic · python · plotnine · anyplot.ai"
-n = len(TITLE)
-ratio = 67 / n if n > 67 else 1.0
-title_size = max(8, round(12 * ratio))
+TITLE = f"{TITLE_PREFIX} · donut-basic · python · plotnine · anyplot.ai"
+title_size = max(8, round(12 * min(1.0, 67 / len(TITLE))))
 
-# Plot
 plot = (
     ggplot()
-    + geom_polygon(aes(x="x", y="y", group="segment", fill="fill"), data=wedge_df, color=PAGE_BG, size=1.0)
+    + geom_polygon(aes(x="x", y="y", group=CATEGORY, fill="color"), data=wedge_df, color=PAGE_BG, size=1.0)
     # Percentage labels inside ring — bold, on-wedge colour
-    + geom_text(aes(x="x", y="y", label="label"), data=pct_df, size=16, fontweight="bold", color=LABEL_ON_WEDGE)
+    + geom_text(aes(x="x", y="y", label="label"), data=pct_df, size=13, fontweight="bold", color=LABEL_ON_WEDGE)
     # Category labels outside ring — regular weight, ink colour
     + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=14, color=INK)
     # Center metric — prominent value
-    + annotate("text", x=0, y=0.12, label=f"${total:,}K", size=26, fontweight="bold", color=INK, ha="center")
+    + annotate("text", x=0, y=0.12, label=f"${total:,.0f}K", size=21, fontweight="bold", color=INK, ha="center")
     # Center sub-label — softer, smaller
     + annotate("text", x=0, y=-0.10, label="Total Budget", size=14, color=INK_SOFT, ha="center")
     + scale_fill_identity()
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-1.65, 1.65))
-    + scale_y_continuous(limits=(-1.55, 1.55))
+    + scale_x_continuous(limits=(-X_LIM, X_LIM))
+    + scale_y_continuous(limits=(-Y_LIM, Y_LIM))
     + labs(title=TITLE)
     + theme(
         figure_size=(6, 6),
