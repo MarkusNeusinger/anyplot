@@ -1,7 +1,7 @@
 """ anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -24,7 +24,6 @@ from selenium.webdriver.chrome.options import Options
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-BRAND_GREEN = "#009E73"
 
 # Data: 9x9 Sudoku puzzle (0 = empty); replace with your own square grid
 grid = [
@@ -43,7 +42,7 @@ grid = [
 n = len(grid)
 box = round(n**0.5)
 
-# Alternating box fills: brand-green tint (stronger in dark mode) on every other box
+# Alternating box fills: faint ink tint (stronger in dark mode) on every other box, monochrome for printing
 BOX_TINT_ALPHA = 0.10 if THEME == "light" else 0.20
 box_rects = {"x": [], "y": [], "fill_color": [], "fill_alpha": []}
 for box_row in range(box):
@@ -51,11 +50,11 @@ for box_row in range(box):
         box_rects["x"].append(box_col * box + box / 2)
         box_rects["y"].append((box - 1 - box_row) * box + box / 2)
         tinted = (box_row + box_col) % 2 == 0
-        box_rects["fill_color"].append(BRAND_GREEN if tinted else PAGE_BG)
+        box_rects["fill_color"].append(INK if tinted else PAGE_BG)
         box_rects["fill_alpha"].append(BOX_TINT_ALPHA if tinted else 1.0)
 box_source = ColumnDataSource(box_rects)
 
-# Given numbers in brand green; empty cells (0) get no label
+# Given numbers in ink; empty cells (0) get no label
 number_rows = {"x": [], "y": [], "text": []}
 for row in range(n):
     for col in range(n):
@@ -120,7 +119,7 @@ p.rect(
 p.segment(x0="x0", y0="y0", x1="x1", y1="y1", source=thin_lines, line_width=3, line_color=INK)
 p.segment(x0="x0", y0="y0", x1="x1", y1="y1", source=thick_lines, line_width=10, line_color=INK)
 
-# Centered bold numbers — text_color per-glyph from source (brand green for given clues)
+# Centered bold numbers for the given clues
 p.add_layout(
     LabelSet(
         x="x",
@@ -131,7 +130,7 @@ p.add_layout(
         text_font_style="bold",
         text_align="center",
         text_baseline="middle",
-        text_color=BRAND_GREEN,
+        text_color=INK,
     )
 )
 
