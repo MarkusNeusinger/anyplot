@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-02
@@ -86,7 +86,7 @@ for iteration in range(200):
 
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.86 + 0.07
+positions = (positions - pos_min) / (pos_max - pos_min + 1e-6)
 pos = dict(zip(nodes[NODE], positions, strict=True))
 
 # Node degrees
@@ -117,7 +117,7 @@ fig.add_trace(
     )
 )
 
-# Bridge edges: thicker dotted lines — highlight cross-team connections
+# Bridge edges: dotted lines of the same width — highlight cross-team connections
 bridge_x, bridge_y = [], []
 for src, tgt in edges_bridge:
     x0, y0 = pos[src]
@@ -130,7 +130,7 @@ fig.add_trace(
         x=bridge_x,
         y=bridge_y,
         mode="lines",
-        line={"width": 2.2, "color": INK_MUTED, "dash": "dot"},
+        line={"width": 1.2, "color": INK_MUTED, "dash": "dot"},
         opacity=0.65,
         hoverinfo="none",
         name="Cross-team link",
@@ -173,21 +173,57 @@ hub_annotations = []
 for comm_name in team_names:
     top_node = max(nodes.loc[nodes[TEAM] == comm_name, NODE], key=lambda nid: degrees[nid])
     x, y = pos[top_node]
+    # Label box (about 0.24 x 0.06 data units) goes to the nearest spot that covers no node
+    half_w, half_h = 0.12, 0.03
+    candidates = sorted(
+        ((dx, dy) for dx in np.linspace(-0.3, 0.3, 25) for dy in np.linspace(-0.2, 0.2, 21)),
+        key=lambda d: np.hypot(d[0] * 0.6, d[1]),
+    )
+    for dx, dy in candidates:
+        cx, cy = x + dx, y + dy
+        covers_node = np.any(
+            (np.abs(positions[:, 0] - cx) < half_w + 0.03) & (np.abs(positions[:, 1] - cy) < half_h + 0.03)
+        )
+        inside = half_w - 0.04 < cx < 1.04 - half_w and half_h - 0.04 < cy < 1.04 - half_h
+        if inside and not covers_node and np.hypot((dx) * 0.6, dy) > 0.07:
+            break
     hub_annotations.append(
         {
             "x": x,
-            "y": y + 0.055,
+            "y": y,
+            "ax": cx,
+            "ay": cy,
+            "axref": "x",
+            "ayref": "y",
             "text": f"{comm_name} hub",
-            "showarrow": False,
+            "showarrow": True,
+            "arrowwidth": 1,
+            "arrowcolor": INK_SOFT,
+            "arrowhead": 0,
+            "standoff": 0,
             "font": {"size": 12, "color": INK, "family": "Arial"},
             "bgcolor": ELEVATED_BG,
             "bordercolor": INK_SOFT,
             "borderwidth": 1,
             "borderpad": 4,
             "xanchor": "center",
-            "yanchor": "bottom",
+            "yanchor": "middle",
         }
     )
+
+hub_annotations.append(
+    {
+        "xref": "paper",
+        "yref": "paper",
+        "x": 0.5,
+        "y": -0.01,
+        "text": "Node size = number of connections (degree); dotted lines link teams",
+        "showarrow": False,
+        "font": {"size": 12, "color": INK_SOFT, "family": "Arial"},
+        "xanchor": "center",
+        "yanchor": "top",
+    }
+)
 
 fig.update_layout(
     autosize=False,
@@ -195,19 +231,21 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.05, 1.05]},
-    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.05, 1.05]},
+    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
+    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
     legend={
         "title": {"text": TEAM, "font": {"size": 12, "color": INK}},
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
-        "y": 0.98,
+        "x": 0.98,
+        "y": 0.02,
+        "xanchor": "right",
+        "yanchor": "bottom",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
     annotations=hub_annotations,
-    margin={"l": 40, "r": 40, "t": 80, "b": 40},
+    margin={"l": 30, "r": 30, "t": 70, "b": 55},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
