@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-06-24
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Band, ColumnDataSource, Label, Legend, LegendItem, Span, Whisker
 from bokeh.plotting import figure
@@ -25,68 +26,72 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series always #009E73
-COLOR_A = "#009E73"  # brand green — Compound A
-COLOR_B = "#C475FD"  # lavender — Compound B
+# Imprint palette — first series always #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Constants
+CI_SAMPLES = 200  # parameter draws behind the 95% confidence band
+GRID_ALPHA = 0.15
+
+# Columns: set these to your table's column names
+CONCENTRATION = "Concentration (M)"  # role: concentration
+RESPONSE = "Response (%)"  # role: response
+COMPOUND = "Compound"  # role: compound
+RESPONSE_SEM = "Response SEM (%)"  # role: response_sem
+
+# Data: replace this block with your own table, for example df = pd.read_csv("dose_response.csv")
 np.random.seed(42)
+conc_grid = np.array([1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4])
+n_conc = len(conc_grid)
 
-concentrations = np.array([1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4])
+
+def sample_4pl(x, bottom, top, ec50, hill):
+    return bottom + (top - bottom) / (1 + (ec50 / x) ** hill)
+
+
+# Compound A — potent agonist with EC50 ~100 nM; Compound B — less potent, EC50 ~1 µM
+true_a = sample_4pl(conc_grid, 5, 95, 1e-7, 1.2)
+sem_a = np.random.uniform(2, 5, n_conc)
+raw_a = true_a + np.random.normal(0, 3, n_conc)
+true_b = sample_4pl(conc_grid, 8, 85, 1e-6, 1.5)
+sem_b = np.random.uniform(2, 6, n_conc)
+raw_b = true_b + np.random.normal(0, 3, n_conc)
+
+df = pd.DataFrame(
+    {
+        COMPOUND: ["Compound A"] * n_conc + ["Compound B"] * n_conc,
+        CONCENTRATION: np.concatenate([conc_grid, conc_grid]),
+        RESPONSE: np.concatenate([raw_a, raw_b]),
+        RESPONSE_SEM: np.concatenate([sem_a, sem_b]),
+    }
+)
+
+# Plot: reads only df and the constants above
+UPPER = f"{RESPONSE} + SEM"
+LOWER = f"{RESPONSE} - SEM"
+df[UPPER] = df[RESPONSE] + df[RESPONSE_SEM]
+df[LOWER] = df[RESPONSE] - df[RESPONSE_SEM]
 
 
 def logistic_4pl(x, bottom, top, ec50, hill):
     return bottom + (top - bottom) / (1 + (ec50 / x) ** hill)
 
 
-# Compound A — potent agonist with EC50 ~100 nM
-true_params_a = [5, 95, 1e-7, 1.2]
-response_a_mean = logistic_4pl(concentrations, *true_params_a)
-response_a_sem = np.random.uniform(2, 5, len(concentrations))
-response_a_raw = response_a_mean + np.random.normal(0, 3, len(concentrations))
+compounds = list(df[COMPOUND].dropna().unique())
+x_lo = df[CONCENTRATION].min() / 10**0.5
+x_hi = df[CONCENTRATION].max() * 10**0.5
+conc_smooth = np.logspace(np.log10(x_lo), np.log10(x_hi), 300)
 
-# Compound B — less potent agonist with EC50 ~1 µM
-true_params_b = [8, 85, 1e-6, 1.5]
-response_b_mean = logistic_4pl(concentrations, *true_params_b)
-response_b_sem = np.random.uniform(2, 6, len(concentrations))
-response_b_raw = response_b_mean + np.random.normal(0, 3, len(concentrations))
-
-# Fit 4PL to noisy data
-popt_a, pcov_a = curve_fit(logistic_4pl, concentrations, response_a_raw, p0=[0, 100, 1e-7, 1], maxfev=10000)
-popt_b, pcov_b = curve_fit(logistic_4pl, concentrations, response_b_raw, p0=[0, 100, 1e-6, 1], maxfev=10000)
-
-# Smooth fitted curves
-conc_smooth = np.logspace(-9.5, -3.5, 300)
-fit_a = logistic_4pl(conc_smooth, *popt_a)
-fit_b = logistic_4pl(conc_smooth, *popt_b)
-
-# 95% CI for Compound A via parameter covariance sampling
-n_samples = 200
-ci_samples = np.zeros((n_samples, len(conc_smooth)))
-for i in range(n_samples):
-    sampled_params = np.random.multivariate_normal(popt_a, pcov_a)
-    ci_samples[i] = logistic_4pl(conc_smooth, *sampled_params)
-ci_lower_a = np.percentile(ci_samples, 2.5, axis=0)
-ci_upper_a = np.percentile(ci_samples, 97.5, axis=0)
-
-# EC50 and half-response values from fitted parameters
-ec50_a = popt_a[2]
-ec50_b = popt_b[2]
-half_response_a = popt_a[0] + (popt_a[1] - popt_a[0]) / 2
-half_response_b = popt_b[0] + (popt_b[1] - popt_b[0]) / 2
-fold_diff = ec50_b / ec50_a
-
-# Plot — 3200×1800 canonical landscape canvas
 title = "curve-dose-response · python · bokeh · anyplot.ai"
 
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Concentration (M)",
-    y_axis_label="Response (%)",
+    x_axis_label=CONCENTRATION,
+    y_axis_label=RESPONSE,
     x_axis_type="log",
-    x_range=(3e-10, 3e-4),
+    x_range=(x_lo, x_hi),
     y_range=(-5, 108),
     toolbar_location=None,
     min_border_bottom=160,
@@ -95,152 +100,141 @@ p = figure(
     min_border_right=50,
 )
 
-# Confidence band — Compound A 95% CI
-band_source = ColumnDataSource(data={"conc": conc_smooth, "lower": ci_lower_a, "upper": ci_upper_a})
-band = Band(
-    base="conc",
-    lower="lower",
-    upper="upper",
-    source=band_source,
-    fill_alpha=0.15,
-    fill_color=COLOR_A,
-    line_color=COLOR_A,
-    line_alpha=0.0,
-)
-p.add_layout(band)
+fits = {}
+legend_items = []
+for i, compound in enumerate(compounds):
+    color = IMPRINT_PALETTE[i]
+    rows = df[df[COMPOUND] == compound].dropna(subset=[CONCENTRATION, RESPONSE, RESPONSE_SEM])
+    if len(rows) <= 4:  # a 4PL needs more points than parameters
+        continue
+    popt, pcov = curve_fit(
+        logistic_4pl,
+        rows[CONCENTRATION].to_numpy(),
+        rows[RESPONSE].to_numpy(),
+        p0=[rows[RESPONSE].min(), rows[RESPONSE].max(), rows[CONCENTRATION].median(), 1],
+        maxfev=10000,
+    )
+    first_fit = not fits
+    fits[compound] = popt
+    bottom, top, ec50, hill = popt
+    half_response = bottom + (top - bottom) / 2
 
-# Fitted curves
-source_a = ColumnDataSource(data={"conc": conc_smooth, "response": fit_a})
-source_b = ColumnDataSource(data={"conc": conc_smooth, "response": fit_b})
-line_a = p.line("conc", "response", source=source_a, line_width=5, line_color=COLOR_A)
-line_b = p.line("conc", "response", source=source_b, line_width=5, line_color=COLOR_B)
+    # Confidence band — first compound, 95% CI via parameter covariance sampling
+    if first_fit:
+        ci_samples = np.array(
+            [logistic_4pl(conc_smooth, *np.random.multivariate_normal(popt, pcov)) for _ in range(CI_SAMPLES)]
+        )
+        band_source = ColumnDataSource(
+            data={
+                "conc": conc_smooth,
+                "lower": np.percentile(ci_samples, 2.5, axis=0),
+                "upper": np.percentile(ci_samples, 97.5, axis=0),
+            }
+        )
+        p.add_layout(
+            Band(
+                base="conc",
+                lower="lower",
+                upper="upper",
+                source=band_source,
+                fill_alpha=0.15,
+                fill_color=color,
+                line_color=color,
+                line_alpha=0.0,
+            )
+        )
 
-# Data points with SEM error bars
-pts_source_a = ColumnDataSource(
-    data={
-        "conc": concentrations,
-        "response": response_a_raw,
-        "upper": response_a_raw + response_a_sem,
-        "lower": response_a_raw - response_a_sem,
-    }
-)
-pts_source_b = ColumnDataSource(
-    data={
-        "conc": concentrations,
-        "response": response_b_raw,
-        "upper": response_b_raw + response_b_sem,
-        "lower": response_b_raw - response_b_sem,
-    }
-)
+    # Fitted curve
+    curve_source = ColumnDataSource(data={"conc": conc_smooth, "response": logistic_4pl(conc_smooth, *popt)})
+    line = p.line("conc", "response", source=curve_source, line_width=5, line_color=color)
 
-whisker_a = Whisker(
-    base="conc", upper="upper", lower="lower", source=pts_source_a, line_color=COLOR_A, line_width=3, line_alpha=0.7
-)
-whisker_a.upper_head.line_color = COLOR_A
-whisker_a.upper_head.size = 14
-whisker_a.lower_head.line_color = COLOR_A
-whisker_a.lower_head.size = 14
-p.add_layout(whisker_a)
+    # Data points with SEM error bars
+    points = ColumnDataSource(rows)
+    whisker = Whisker(
+        base=CONCENTRATION, upper=UPPER, lower=LOWER, source=points, line_color=color, line_width=3, line_alpha=0.7
+    )
+    whisker.upper_head.line_color = color
+    whisker.upper_head.size = 14
+    whisker.lower_head.line_color = color
+    whisker.lower_head.size = 14
+    p.add_layout(whisker)
+    scatter = p.scatter(CONCENTRATION, RESPONSE, source=points, size=18, color=color, line_color=PAGE_BG, line_width=2)
 
-whisker_b = Whisker(
-    base="conc", upper="upper", lower="lower", source=pts_source_b, line_color=COLOR_B, line_width=3, line_alpha=0.7
-)
-whisker_b.upper_head.line_color = COLOR_B
-whisker_b.upper_head.size = 14
-whisker_b.lower_head.line_color = COLOR_B
-whisker_b.lower_head.size = 14
-p.add_layout(whisker_b)
+    # EC50 reference lines — vertical and horizontal meeting on the curve
+    p.add_layout(
+        Span(location=ec50, dimension="height", line_color=color, line_width=2, line_dash="dashed", line_alpha=0.5)
+    )
+    p.line(
+        [x_lo, ec50], [half_response, half_response], line_color=color, line_width=2, line_dash="dashed", line_alpha=0.5
+    )
+    p.add_layout(
+        Label(
+            x=ec50 * 2.5,
+            y=half_response + 6,
+            text=f"EC₅₀ = {ec50:.1e} M",
+            text_font_size="28pt",
+            text_color=color,
+            text_font_style="bold",
+        )
+    )
+    legend_items.append(LegendItem(label=f"{compound} (Hill = {hill:.1f})", renderers=[line, scatter]))
 
-scatter_a = p.scatter("conc", "response", source=pts_source_a, size=18, color=COLOR_A, line_color=PAGE_BG, line_width=2)
-scatter_b = p.scatter("conc", "response", source=pts_source_b, size=18, color=COLOR_B, line_color=PAGE_BG, line_width=2)
+# Asymptote reference lines and labels (first compound)
+if fits:
+    first_compound = next(iter(fits))
+    bottom_a, top_a = fits[first_compound][:2]
+    for level in (top_a, bottom_a):
+        p.add_layout(
+            Span(
+                location=level,
+                dimension="width",
+                line_color=INK_MUTED,
+                line_width=2,
+                line_dash="dotted",
+                line_alpha=0.5,
+            )
+        )
+    p.add_layout(
+        Label(
+            x=fits[first_compound][2] / 10,
+            y=top_a + 2,
+            text=f"Top asymptote ({top_a:.0f}%)",
+            text_font_size="22pt",
+            text_color=INK_MUTED,
+            text_font_style="italic",
+        )
+    )
+    p.add_layout(
+        Label(
+            x=x_hi / 3,
+            y=bottom_a - 7,
+            text=f"Bottom asymptote ({bottom_a:.0f}%)",
+            text_align="right",
+            text_font_size="22pt",
+            text_color=INK_MUTED,
+            text_font_style="italic",
+        )
+    )
 
-# EC50 reference lines — Compound A
-ec50_vline_a = Span(
-    location=ec50_a, dimension="height", line_color=COLOR_A, line_width=2, line_dash="dashed", line_alpha=0.5
-)
-p.add_layout(ec50_vline_a)
-ec50_hline_src_a = ColumnDataSource(data={"x": [3e-10, ec50_a], "y": [half_response_a, half_response_a]})
-p.line("x", "y", source=ec50_hline_src_a, line_color=COLOR_A, line_width=2, line_dash="dashed", line_alpha=0.5)
-
-# EC50 reference lines — Compound B
-ec50_vline_b = Span(
-    location=ec50_b, dimension="height", line_color=COLOR_B, line_width=2, line_dash="dashed", line_alpha=0.5
-)
-p.add_layout(ec50_vline_b)
-ec50_hline_src_b = ColumnDataSource(data={"x": [3e-10, ec50_b], "y": [half_response_b, half_response_b]})
-p.line("x", "y", source=ec50_hline_src_b, line_color=COLOR_B, line_width=2, line_dash="dashed", line_alpha=0.5)
-
-# Asymptote reference lines (Compound A)
-top_asymptote = Span(
-    location=popt_a[1], dimension="width", line_color=INK_MUTED, line_width=2, line_dash="dotted", line_alpha=0.5
-)
-bottom_asymptote = Span(
-    location=popt_a[0], dimension="width", line_color=INK_MUTED, line_width=2, line_dash="dotted", line_alpha=0.5
-)
-p.add_layout(top_asymptote)
-p.add_layout(bottom_asymptote)
-
-# Asymptote labels
-top_asym_label = Label(
-    x=1e-4,
-    y=popt_a[1] + 2,
-    text=f"Top asymptote ({popt_a[1]:.0f}%)",
-    text_font_size="22pt",
-    text_color=INK_MUTED,
-    text_font_style="italic",
-    text_align="right",
-)
-bottom_asym_label = Label(
-    x=5e-10,
-    y=popt_a[0] - 7,
-    text=f"Bottom asymptote ({popt_a[0]:.0f}%)",
-    text_font_size="22pt",
-    text_color=INK_MUTED,
-    text_font_style="italic",
-)
-p.add_layout(top_asym_label)
-p.add_layout(bottom_asym_label)
-
-# EC50 annotations
-ec50_a_label = Label(
-    x=ec50_a * 2.5,
-    y=half_response_a + 6,
-    text=f"EC₅₀ = {ec50_a:.1e} M",
-    text_font_size="28pt",
-    text_color=COLOR_A,
-    text_font_style="bold",
-)
-ec50_b_label = Label(
-    x=ec50_b * 2.5,
-    y=half_response_b + 6,
-    text=f"EC₅₀ = {ec50_b:.1e} M",
-    text_font_size="28pt",
-    text_color=COLOR_B,
-    text_font_style="bold",
-)
-p.add_layout(ec50_a_label)
-p.add_layout(ec50_b_label)
-
-# Potency comparison annotation
-potency_label = Label(
-    x=2e-5,
-    y=20,
-    text=f"Compound A is {fold_diff:.0f}× more potent",
-    text_font_size="24pt",
-    text_color=INK_MUTED,
-    text_font_style="italic",
-)
-p.add_layout(potency_label)
+# Potency comparison: the compound with the lowest EC50 versus the highest
+by_ec50 = sorted(fits, key=lambda c: fits[c][2])
+if len(by_ec50) > 1:
+    fold_diff = fits[by_ec50[-1]][2] / fits[by_ec50[0]][2]
+    p.add_layout(
+        Label(
+            x=x_hi / 15,
+            y=20,
+            text=f"{by_ec50[0]} is {fold_diff:.0f}× more potent",
+            text_font_size="24pt",
+            text_color=INK_MUTED,
+            text_font_style="italic",
+        )
+    )
 
 # Legend — top-left avoids crowding near the plateau (top-right)
-legend = Legend(
-    items=[
-        LegendItem(label="Compound A (Hill = {:.1f})".format(popt_a[3]), renderers=[line_a, scatter_a]),
-        LegendItem(label="Compound B (Hill = {:.1f})".format(popt_b[3]), renderers=[line_b, scatter_b]),
-    ],
-    location="top_left",
-)
+legend = Legend(items=legend_items, location="top_left")
 legend.label_text_font_size = "34pt"
+legend.label_text_color = INK_SOFT
 legend.background_fill_color = ELEVATED_BG
 legend.background_fill_alpha = 0.95
 legend.border_line_color = INK_SOFT
@@ -279,8 +273,8 @@ p.yaxis.major_tick_line_color = INK_SOFT
 p.xaxis.minor_tick_line_color = None
 p.yaxis.minor_tick_line_color = None
 
-p.xgrid.grid_line_alpha = 0.15
-p.ygrid.grid_line_alpha = 0.15
+p.xgrid.grid_line_alpha = GRID_ALPHA
+p.ygrid.grid_line_alpha = GRID_ALPHA
 p.xgrid.grid_line_color = INK
 p.ygrid.grid_line_color = INK
 
@@ -305,6 +299,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"mobile": False, "width": W, "height": H, "deviceScaleFactor": 1}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
