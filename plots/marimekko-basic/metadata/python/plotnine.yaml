@@ -2,160 +2,126 @@ library: plotnine
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:14:07Z'
-updated: '2026-07-24T14:45:56Z'
+updated: '2026-12-02T12:25:51Z'
 generated_by: claude-sonnet
-workflow_run: 30101176032
+workflow_run: 46879912496
 issue: 1002
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Correct Imprint palette assignment retained: brand green #009E73 on Electronics,
-    canonical positions 2-4 for Software/Services/Hardware, identical across both
+  - 'Correct marimekko geometry computed with vectorised groupby/cumsum: bar widths
+    proportional to region totals, segment heights proportional to within-region share'
+  - 'Imprint palette applied by position with limits taken from the data, so Electronics
+    gets #009E73 and the legend follows the stacking order; colors identical across
     themes'
-  - 'Mathematically correct marimekko geometry: bar widths proportional to per-region
-    totals, segment heights proportional to within-region share, matching the spec
-    definition exactly'
-  - The Asia Pacific/Electronics segment called out in the subtitle is now visually
-    differentiated with a bold ink-colored 1.8pt outline on all four edges vs. the
-    thin theme-background gaps elsewhere — confirmed by pixel inspection in both light
-    and dark renders, this directly fixes the attempt-1 weakness that the highlight
-    was text-only
-  - 'Theme-adaptive chrome correctly threaded through in both renders: background,
-    title/subtitle/axis/tick/legend text, and grid all flip correctly with no dark-on-dark
-    or light-on-light failures'
-  - geom_label used for value annotations with plotnine-specific rounded-box parameters
-    (label_size, label_r, label_padding) instead of plain geom_text, a small but genuine
-    plotnine-idiomatic touch over the generic geom_rect approach
-  - Descriptive subtitle callout adds real narrative context, and the underlying numbers
-    are internally consistent (200/380 = 53%, matching the rendered subtitle)
-  - Clean KISS script structure with deterministic hardcoded data, only used imports,
-    and correct plot-{theme}.png output naming
+  - 'Theme tokens threaded through all chrome: title, axis, tick, legend text and
+    geom_label boxes flip cleanly with no dark-on-dark or light-on-light text'
+  - Value labels in rounded geom_label boxes on the elevated surface, with page-colored
+    gutters separating every segment
+  - Clean top-to-bottom script with a replaceable data block and role-named column
+    constants
   weaknesses:
-  - 'The attempt-1 fix for the legend box frame did NOT work: legend_background=element_rect(fill=ELEVATED_BG,
-    color=None) still renders a clearly visible gray/dark border around the entire
-    legend box in both light and dark renders (verified by pixel crop — a solid rectangular
-    frame surrounds ''Product Line'' + all four entries). In plotnine''s matplotlib
-    backend, passing color=None to the legend''s element_rect does not suppress the
-    frame edge the way it does for other element_rect fills — it falls back to matplotlib''s
-    default legend frame edge color. Fix by setting color to match the fill exactly
-    (e.g. legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG)) or
-    by disabling the frame via the legend''s linewidth/edge property so no border
-    pixels render at all.'
-  - The alpha=0.6 intended to dim the 15 non-highlighted segments relative to the
-    highlighted one does not visibly render — pixel sampling shows the 'dimmed' segments
-    (e.g. Europe Electronics) are the exact same RGB (0,158,115) as the fully-opaque
-    highlighted segment, with no blending toward the page background visible. The
-    differentiation currently works only through the border-width/color change, not
-    the alpha as coded; either remove the now-redundant alpha param or investigate
-    why plotnine/matplotlib isn't compositing it (e.g. z-order/rasterization) so the
-    intended dimming actually shows.
-  - 'LM-02 remains only lightly distinctive: geom_label''s rounded-box params are
-    a small plotnine-specific touch, but the core marimekko construction (geom_rect
-    + manual cumulative-position math) is still the same generic ggplot2-family technique
-    flagged in the prior review — consider a more plotnine-specific mastery signal
-    (e.g. leveraging position adjustments or coord_cartesian tuning) to move beyond
-    generic usage.'
+  - 'VQ-01 (both): the segment value labels render at geom_label size=4.5 (about 4.5
+    pt), well below the 8 pt tick labels, and read small inside large segments → about
+    7-8 pt (+2.5 to +3.5). Likely cause: geom_label(size=4.5).'
+  - 'Suggestion: set legend_key=element_rect(fill=ELEVATED_BG, color=''none'') so
+    the swatches sit on the legend''s own fill instead of darker key tiles in the
+    dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white — correct.
-      Chrome: Bold black title "Market Share by Region · marimekko-basic · python · plotnine · anyplot.ai" (~79% of canvas width, within the expected 70-85% band for the mandated long title), dark-gray subtitle below calling out the Asia Pacific/Electronics insight. Axis titles ("Market Segment (width = total market size)" and "Product Share (%)") in dark ink, tick labels (region names, 0%/25%/50%/75%/100%) in soft dark-gray. Legend "Product Line" at right with four swatches (Electronics, Hardware, Services, Software) — legend still has a visible gray box-frame border around it (see weaknesses).
-      Data: Four variable-width columns (Asia Pacific, Europe, Latin America, North America) each stacked with four colored segments (Electronics green #009E73, Software lavender #C475FD, Services blue #4467A3, Hardware ochre #BD8233) separated by thin off-white gaps. The Asia Pacific/Electronics segment ($200M) — the one called out in the subtitle — has a distinctly thicker, dark ink-colored outline on all four edges, clearly setting it apart from the thin off-white seams on every other segment. Dollar-value labels in dark text sit inside each segment ≥10% height.
-      Legibility verdict: PASS — all title, subtitle, axis, tick, and legend text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Market Share by Region · marimekko-basic · python · plotnine · anyplot.ai' at ~80% width; axis titles 'Market Segment (width = total market size)' and 'Product Share (%)' in ink; region names centered under bars and 0-100% ticks in soft ink; legend 'Product Line' at right on the elevated surface. All readable.
+      Data: four variable-width columns (Asia Pacific, Europe, Latin America, North America), each stacked Electronics #009E73 (bottom), Software #C475FD, Services #4467A3, Hardware #BD8233, separated by page-colored gutters; every segment carries a small bold dollar label in a white rounded box.
+      Legibility verdict: PASS (value labels small but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black — correct.
-      Chrome: Same title/subtitle rendered in light/off-white text, axis titles in light ink, tick labels in light soft-gray. Legend box now has a light-gray border (same unresolved box-frame issue as the light render), swatches unchanged. Gridlines subtle, barely visible against the dark background.
-      Data: Identical four-color segment palette (green/lavender/blue/ochre) in the same regions and stacking order as the light render — data colors did not shift between themes, only chrome (background, text, grid, legend border) flipped as expected. The Asia Pacific/Electronics highlighted segment again shows a clearly thicker, near-black outline distinguishing it from the thin gaps around the other 15 segments. Value labels render in light off-white text, clearly visible against every segment color.
-      Legibility verdict: PASS — all chrome text is light-colored and reads clearly against the near-black background; no dark-on-dark failures found. Brand green segment remains clearly visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, readable; legend on #242420 with light text; no dark-on-dark text.
+      Data: identical categorical colors and stacking as the light render; gutters now near-black; value labels light text in dark rounded boxes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set via theme(); title fontsize scaled
-          to the mandated-title length formula. Readable in both themes at full res;
-          small data-value labels (geom_label size=3.2) are still legible.
+        passed: false
+        comment: Theme text at style-guide sizes (title 11 pt scaled for the prefix,
+          axis titles 10, ticks/legend 8) and readable in both themes; the geom_label
+          value labels at size 4.5 read small beside the 8 pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or segment collisions in either render.
+        comment: No text collisions; every value label sits inside its segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 segments across 4 columns, all clearly visible with gap separation
-          and value labels.
+        comment: 16 segments clearly visible with page-colored gutters; legend swatches
+          match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus off-white gaps between segments give redundant
-          boundary cues beyond color alone.
+        comment: Four distinct Imprint hues plus gutters between segments; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses a large, balanced share of the canvas; legend sits
-          near the plot, not isolated.
+        comment: Plot fills the landscape canvas, legend close at the right, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles are descriptive with units/context (%, 'width =
-          total market size').
+        comment: Axis titles descriptive with units and the width encoding explained
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Electronics = #009E73, remaining series use canonical
-          Imprint positions 2-4, identical across themes; backgrounds are theme-correct
-          in both renders.'
+        comment: 'Electronics #009E73 first, Imprint positions 1-4 via limits from
+          the data, identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Correct palette and mekko styling with an added highlight accent
-          read as thoughtful, but the unresolved legend frame and non-functioning
-          alpha dimming undercut the polish.
+        passed: true
+        comment: Value labels in elevated-surface rounded boxes with bold ink text,
+          legend on ELEVATED_BG — a considered annotation style beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Subtle grid and generous whitespace, but the legend still shows a
-          visible box frame in both renders despite the attempted fix (color=None)
-          — the decoration-removal guideline is still violated.
+        comment: Page-colored 1 pt gutters separate every segment, x grid removed
+          for the categorical axis
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: The Asia Pacific/Electronics segment named in the subtitle now carries
-          a bold ink-colored outline distinguishing it from all 15 other segments,
-          reinforcing the caption visually instead of relying on text alone.
+        passed: false
+        comment: Data displayed cleanly, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -165,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct marimekko/mekko chart with variable-width, variable-height
-          stacked segments.
+        comment: Correct marimekko with variable widths and heights; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bar widths proportional to region totals, segment heights proportional
-          to within-region share, legend, and value labels on larger segments all
-          present.
+        comment: 'C1-C5 met: widths proportional to totals, full-height bars split
+          by share, one color per product in a legend, region names centered under
+          bars, value labels on larger segments'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = region (width-encoded), y = product share % — correctly mapped,
-          all data visible.
+        comment: Rect geometry computed from cumulative shares; marks at their values;
+          0-100% axis with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; legend
-          labels match the product categories.
+        comment: Title in mandated format with descriptive prefix; legend 'Product
+          Line' with reader-friendly entries
     data_quality:
       score: 15
       max: 15
@@ -198,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Regions show varied distributions — Asia Pacific Electronics-dominant
-          (53%), Latin America comparatively balanced across all four product lines.
+        comment: Regions of different size and different product mixes (Asia Pacific
+          Electronics-heavy, Europe Services-heavy, Latin America balanced)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral business scenario (regional market share by product
-          line).
+        comment: Plausible neutral regional revenue by product line
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Region and segment totals match the inline comments and the rendered
-          subtitle percentage exactly (200/380 = 53%).
+        comment: 'Checked: totals 380/360/150/450 give widths 28.1/26.6/11.1/33.3%
+          matching the render; Asia Pacific Electronics 200/380 = 52.6% matches the
+          ~53% boundary'
     code_quality:
       score: 10
       max: 10
@@ -223,63 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> transform -> plot -> save, no functions/classes.
+        comment: Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness to seed.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported plotnine symbol is used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the manual mekko rect computation plus
-          highlight split; no fake functionality.
+        comment: Vectorised groupby cumsum for the geometry; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save() with current API.
+        comment: Saves plot-{THEME}.png with current plotnine API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: geom_rect + scale_fill_manual is the recommended grammar-of-graphics
-          approach for a marimekko chart, since plotnine has no native geom for it.
+        comment: geom_rect + scale_fill_manual with limits from the data — the standard
+          grammar route, nothing beyond it
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_label's rounded-box params (label_size, label_r, label_padding)
-          are a small plotnine-specific touch added since the last review, but the
-          core rect-construction technique is still generic to the ggplot2 family.
+        comment: geom_label rounded-box parameters (label_r, label_padding, label_size)
+          — a small plotnine-native touch
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T12:22:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
   patterns:
   - groupby-aggregation
-  - iteration-over-groups
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
-  - publication-ready
   - edge-highlighting
-  - alpha-blending
+  - grid-styling
