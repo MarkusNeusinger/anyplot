@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:04:31Z'
-updated: '2026-12-02T09:51:49Z'
+updated: '2026-12-02T09:59:05Z'
 generated_by: claude-sonnet
-workflow_run: 46854180897
+workflow_run: 46855477461
 issue: 857
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
   - 'Semantic traffic-light zones with the Imprint anchors green #009E73, amber #DDCC77
@@ -25,20 +25,20 @@ review:
     the needle in both themes
   - Data in a tidy one-row-per-zone DataFrame with named column roles, so the gauge
     adapts to other zone tables
+  - 'seaborn draws the data: the zone bands are one sns.lineplot with hue=Zone and
+    a zone->color palette dict, dividers and needle sns.lineplot with units= and estimator=None,
+    the hub sns.scatterplot'
   weaknesses:
-  - 'LM-01 (code): seaborn draws nothing; the arc zones, dividers, needle, hub and
-    labels are matplotlib Wedge, ax.plot and ax.text calls (lines 106-169) and seaborn
-    only sets the theme (sns.set_theme, line 85) → hand the data to a seaborn plotting
-    call that draws the marks, for example the arc or needle through sns.lineplot
-    on the zone/needle coordinates. Likely cause: the gauge geometry is built entirely
-    from matplotlib patches.'
   - 'Suggestion: a few intermediate scale ticks (20, 40, 60, 80) along the arc would
     let the reader place the thresholds on the dial.'
+  - 'Suggestion: the ring thickness is converted to points with a hand-tuned factor
+    (ring_pt = 0.15 * 6 * 72 * 0.87, line 119); deriving it from ax.transData would
+    keep the band width exact if the canvas changes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: title 'gauge-basic · python · seaborn · anyplot.ai' in dark ink at the top; scale ends '0' and '100' in INK_SOFT below the arc ends; bold '83%' value centered below the hub with a muted 'CPU Utilization' caption. All readable.
-      Data: semi-circular dial with three zones, green #009E73 Normal (0-40), amber #DDCC77 Moderate (40-80), red #AE3030 High (80-100), thin dark radial dividers at 40 and 80; zone labels white bold with a dark halo, readable on all fills. Near-black needle from an ink hub with a page-colored ring points into the red zone at 83%.
+      Chrome: title 'gauge-basic · python · seaborn · anyplot.ai' in dark ink at the top; scale ends '0' and '100' in INK_SOFT below the arc ends; bold '83%' centered below the hub with a muted 'CPU Utilization' caption. All readable.
+      Data: semi-circular dial with three zones, green #009E73 Normal (0-40), amber #DDCC77 Moderate (40-80), red #AE3030 High (80-100), thin dark radial dividers at 40 and 80; white bold zone labels with a dark halo; near-black needle from an ink hub with a page-colored ring points into the red zone at 83 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,14 +56,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All text explicitly sized and readable in both themes; zone labels
-          white with a dark #1A1A17 halo read on green, amber and red'
+        comment: All text explicitly sized (12 pt title, 32 pt bold value, 11 pt caption
+          and zone labels, 10 pt scale ends) and readable in both themes; white zone
+          labels with a dark halo read on green, amber and red
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; needle passes clear of the High label
+        comment: No text collisions; the needle passes clear of the High label
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,21 +85,22 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 canvas; the dial spans most of the width with balanced
-          margins
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Metric caption 'CPU Utilization' and % unit on the value; min/max
-          ends labeled
+        comment: Metric caption 'CPU Utilization', % unit on the value, min/max ends
+          labeled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Semantic anchors green #009E73 / amber #DDCC77 / red #AE3030 for
-          a traffic-light scale; backgrounds correct in both renders'
+          the traffic-light zones, identical in both renders; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -108,16 +110,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: clear typographic hierarchy (32 pt bold value,
-          11 pt muted caption), page-colored ring around the hub separating it from
-          the needle'
+        comment: 'Beyond baseline: clear typographic hierarchy (32 pt bold value over
+          an 11 pt muted caption, 10 pt soft scale ends) and a page-colored ring separating
+          hub and needle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: thin INK_SOFT radial dividers at the thresholds,
-          axes fully removed, generous even whitespace'
+          axes removed entirely, even whitespace around the dial'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,15 +149,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Needle at 83% of the 180-degree arc; zones change exactly at 40 and
-          80
+        comment: Needle at 83 % of the 180-degree arc; zones change exactly at 40
+          and 80
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'gauge-basic · python · seaborn · anyplot.ai'; zones labeled
-          directly
+          directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,20 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows value, range, three threshold zones and needle
+        comment: Shows value, range, three threshold zones and the needle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Server CPU utilization, a neutral canonical gauge scenario
+        comment: Server CPU utilization with Normal/Moderate/High bands, a neutral
+          canonical gauge scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 83% on 0-100 with 40/80 thresholds; checked needle angle (180-0.83*180
-          = 30.6 deg) and zone boundaries in code and render
+        comment: 83 % on 0-100 with thresholds 40/80; checked the needle angle (180
+          - 0.83*180 = 30.6 deg) in code and render and the zone boundaries at 72
+          and 144 deg; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save
+        comment: Flat Imports -> Data -> Plot -> Save; only the short arc_points helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,42 +211,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; nothing an available call computes is written
+          out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png with the default bbox, current API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: every mark is a matplotlib Wedge/plot/text;
-          seaborn contributes only sns.set_theme() (defect line)'
+        comment: 'The library draws the data: the three zone bands are one sns.lineplot
+          with hue=Zone and a palette dict (lines 120-133), dividers and needle are
+          sns.lineplot with units=/estimator=None (150-175), the hub sns.scatterplot;
+          correct usage, but a thick butt-capped line standing in for a ring (ring_pt
+          conversion, line 119) is not seaborn''s best pattern'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 'The file draws the data: no seaborn plotting call'
+        comment: 'Beyond default: hue mapped through a zone->color palette dict and
+          units= with estimator=None to draw separate segments from one tidy frame,
+          seaborn''s semantic-mapping idioms'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-02T09:48:21Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-02T09:55:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
   patterns:
-  - explicit-figure
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
