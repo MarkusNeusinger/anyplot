@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-25
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from bokeh.core.property.vectorization import value as bk_value
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -24,75 +24,65 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1-3 for the three circles
-COLOR_A = "#009E73"  # Overhyped — brand green (Imprint position 1)
-COLOR_B = "#C475FD"  # Actually Useful — lavender (Imprint position 2)
-COLOR_C = "#4467A3"  # Secretly Loved — blue (Imprint position 3)
+# Imprint palette: circles take positions 1-3 in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Geometry — equilateral triangle of centers (apex pointing down)
-r = 1.0
-s = 1.1
-h_low = s * np.sqrt(3) / 6
-center_a = (-s / 2, h_low)
-center_b = (s / 2, h_low)
-center_c = (0.0, -2 * h_low)
+# Constants
+R = 1.0  # circle radius
+SPACING = 1.1  # distance between circle centers: an equilateral triangle, apex pointing down
+JOIN = " + "  # joins circle names in the name of a shared zone
 
-# Data — circle categories with editorial labels positioned outside each circle
-circles = [
-    {"name": "Overhyped", "color": COLOR_A, "center": center_a, "label_xy": (-1.65, 1.45), "align": "right"},
-    {"name": "Actually Useful", "color": COLOR_B, "center": center_b, "label_xy": (1.35, 1.50), "align": "left"},
-    {"name": "Secretly Loved", "color": COLOR_C, "center": center_c, "label_xy": (0.0, -1.90), "align": "center"},
-]
+# Columns: set these to your table's column names
+LABEL = "Item"  # role: label
+ZONE = "Zone"  # role: zone
+NAME = "Circle"  # role: name
+ITEMS = "things"  # role: items
+CIRCLES = "feelings"  # role: circles
+X = "x"  # role: extra
+Y = "y"  # role: extra
 
-# Items across all seven zones — ColumnDataSource for idiomatic Bokeh + HoverTool
-items_data = {
-    "label": [
-        # A only — Overhyped
-        "NFTs",
-        "Metaverse",
-        "Web3",
-        # B only — Actually Useful
-        "Google Maps",
-        "Sticky Notes",
-        # C only — Secretly Loved
-        "Karaoke",
-        "Postcards",
-        # AB — Overhyped + Actually Useful
-        "Smartphones",
-        "Email",
-        # AC — Overhyped + Secretly Loved
-        "Crocs",
-        "Pumpkin Spice",
-        # BC — Actually Useful + Secretly Loved
-        "Spotify",
-        "Dolly Parton",
-        # ABC — all three
-        "Sourdough",
-        "TikTok",
-    ],
-    "x": [-1.42, -1.50, -1.30, 1.42, 1.40, -0.45, 0.45, 0.00, 0.00, -0.78, -0.55, 0.78, 0.55, 0.00, 0.00],
-    "y": [0.88, 0.32, -0.05, 0.88, 0.30, -1.30, -1.30, 0.92, 0.62, -0.18, -0.50, -0.18, -0.50, 0.10, -0.20],
-    "zone": [
-        "Overhyped only",
-        "Overhyped only",
-        "Overhyped only",
-        "Actually Useful only",
-        "Actually Useful only",
-        "Secretly Loved only",
-        "Secretly Loved only",
-        "Overhyped + Actually Useful",
-        "Overhyped + Actually Useful",
-        "Overhyped + Secretly Loved",
-        "Overhyped + Secretly Loved",
-        "Actually Useful + Secretly Loved",
-        "Actually Useful + Secretly Loved",
-        "All three zones",
-        "All three zones",
-    ],
-}
-source = ColumnDataSource(data=items_data)
+# Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
+# A zone is one circle name or several joined by " + "; single-circle zones come first, in circle order.
+df = pd.DataFrame(
+    {
+        LABEL: [
+            "NFTs",
+            "Metaverse",
+            "Web3",
+            "Google Maps",
+            "Sticky Notes",
+            "Karaoke",
+            "Postcards",
+            "Smartphones",
+            "Email",
+            "Crocs",
+            "Pumpkin Spice",
+            "Spotify",
+            "Dolly Parton",
+            "Sourdough",
+            "TikTok",
+        ],
+        ZONE: (
+            ["Overhyped"] * 3
+            + ["Actually Useful"] * 2
+            + ["Secretly Loved"] * 2
+            + ["Overhyped + Actually Useful"] * 2
+            + ["Overhyped + Secretly Loved"] * 2
+            + ["Actually Useful + Secretly Loved"] * 2
+            + ["Overhyped + Actually Useful + Secretly Loved"] * 2
+        ),
+        X: [-1.42, -1.50, -1.30, 1.42, 1.40, -0.45, 0.45, 0.00, 0.00, -0.78, -0.55, 0.78, 0.55, 0.00, 0.00],
+        Y: [0.88, 0.32, -0.05, 0.88, 0.30, -1.30, -1.30, 0.92, 0.62, -0.18, -0.50, -0.18, -0.50, 0.10, -0.20],
+    }
+)
 
-# Plot — square canvas suits the radial Venn layout
+# Plot: reads only df and the constants above
+# One circle per single-circle zone; centers sit on an equilateral triangle
+names = [zone for zone in df[ZONE].unique() if JOIN not in str(zone)]
+h_low = SPACING * np.sqrt(3) / 6
+centers = [(-SPACING / 2, h_low), (SPACING / 2, h_low), (0.0, -2 * h_low)]
+source = ColumnDataSource(df)
+
 title = "venn-labeled-items · python · bokeh · anyplot.ai"
 p = figure(
     width=2400,
@@ -107,56 +97,52 @@ p = figure(
     min_border_right=110,
 )
 
-# Invisible scatter points for HoverTool — shows zone membership in the HTML artifact
-item_renderer = p.scatter(x="x", y="y", source=source, size=30, fill_alpha=0, line_color=None)
-hover = HoverTool(renderers=[item_renderer], tooltips=[("Item", "@label"), ("Zone", "@zone")])
-p.add_tools(hover)
+# Invisible scatter points for HoverTool: shows zone membership in the HTML artifact
+item_renderer = p.scatter(x=X, y=Y, source=source, size=30, fill_alpha=0, line_color=None)
+p.add_tools(HoverTool(renderers=[item_renderer], tooltips=[(LABEL, f"@{{{LABEL}}}"), (ZONE, f"@{{{ZONE}}}")]))
 
-# Three semi-transparent circles
-for circle in circles:
-    cx, cy = circle["center"]
+# Semi-transparent circles; each name sits outside its circle, away from the diagram's center
+for i, (name, (cx, cy)) in enumerate(zip(names, centers, strict=False)):
+    color = IMPRINT_PALETTE[i]
     p.ellipse(
         x=cx,
         y=cy,
-        width=2 * r,
-        height=2 * r,
-        fill_color=circle["color"],
+        width=2 * R,
+        height=2 * R,
+        fill_color=color,
         fill_alpha=0.22,
-        line_color=circle["color"],
+        line_color=color,
         line_width=4,
         line_alpha=0.85,
     )
-
-# Category names outside each circle in the circle's own color
-for circle in circles:
-    lx, ly = circle["label_xy"]
+    side = 0 if abs(cx) < 0.3 else int(np.sign(cx))
+    label_x, label_y = (cx + side * 0.85, cy + 1.15) if side else (cx, cy - R - 0.3)
     p.add_layout(
         Label(
-            x=lx,
-            y=ly,
-            text=circle["name"],
+            x=label_x,
+            y=label_y,
+            text=name,
             text_font="serif",
             text_font_size="52pt",
             text_font_style="italic",
-            text_color=circle["color"],
-            text_align=circle["align"],
+            text_color=color,
+            text_align={-1: "right", 0: "center", 1: "left"}[side],
             text_baseline="middle",
         )
     )
 
-# Item labels — p.text() with ColumnDataSource is the idiomatic Bokeh pattern
-# Set visual props on .glyph to pass literal values (not column refs) in Bokeh 3.x
+# Item labels: p.text() on the ColumnDataSource; the font is a literal value, not a column name
 text_renderer = p.text(
-    x="x",
-    y="y",
-    text="label",
+    x=X,
+    y=Y,
+    text=LABEL,
     source=source,
     text_font_size="46pt",
     text_color=INK,
     text_align="center",
     text_baseline="middle",
 )
-text_renderer.glyph.text_font = bk_value("serif")
+text_renderer.glyph.text_font = {"value": "serif"}
 
 # Editorial titles — witty header above diagram, subtitle below
 p.add_layout(
@@ -176,7 +162,7 @@ p.add_layout(
     Label(
         x=0.0,
         y=-2.45,
-        text="A field guide to fifteen things, three feelings, and seven overlapping truths",
+        text=f"A field guide to {len(df)} {ITEMS}, {len(names)} {CIRCLES}, and {2 ** len(names) - 1} overlapping truths",
         text_font="serif",
         text_font_size="28pt",
         text_font_style="italic",
@@ -222,6 +208,13 @@ inner_w = driver.execute_script("return window.innerWidth")
 inner_h = driver.execute_script("return window.innerHeight")
 driver.set_window_size(W + (W - inner_w), H + (H - inner_h))
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly and paint the page in the theme color so no light edge line shows
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
