@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: waterfall-basic
 created: '2025-12-24T09:58:59Z'
-updated: '2026-12-02T16:57:48Z'
+updated: '2026-12-02T17:16:17Z'
 generated_by: claude-sonnet
-workflow_run: 46927492015
+workflow_run: 46930368010
 issue: 777
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,39 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - 'Correct basic waterfall geometry: totals from zero, floating change bars at the
-    running totals, dashed connectors touching every bar in both themes'
-  - Imprint semantic exception (green gains, matte red losses, blue totals) identical
-    across themes with theme-correct chrome
+  - 'Correct basic waterfall geometry: both totals rise from zero, each change bar
+    floats from the previous running total, and dashed connectors join every bar edge
+    in both themes'
+  - Every bar carries its running total above it and every change bar its signed delta
+    inside, with the delta text following its fill (dark on green, light on red) so
+    all labels read in both themes
+  - 'Imprint semantic exception (green #009E73 gains, matte red #AE3030 losses, blue
+    #4467A3 totals) identical across both renders with theme-correct chrome'
   - layer_tooltips() exposes step, change and running total on hover in the HTML export
-  - 'Adaptable flat script: column constants, a clean # Data block and vectorised
+  - 'Flat adaptable script: column constants, a clean # Data block and vectorised
     np.cumsum positions'
   weaknesses:
-  - 'VQ-01 (light): the bar value labels are near-black #1A1A17 on the dark matte
-    red #AE3030 (about 2.7:1) and blue #4467A3 (about 3:1) fills → light text on those
-    fills (or a color that follows each fill) so labels stay readable in both themes.
-    Likely cause: geom_text color=INK, one color for all fills.'
-  - 'SC-02 (both): the five change bars show only their delta (+35,000 … -12,000),
-    no running total, which the Notes and the spec''s running-total bullet ask for
-    on every bar → add the post-change running total (e.g. ''$85,000'') to each change
-    bar''s label, with the delta beside it. Likely cause: bars[''label''] builds only
-    the signed change for non-total rows.'
+  - 'VQ-07 (both): the y grid is drawn in opaque INK_SOFT (#4A4A44 light / #B8B7B0
+    dark) at size 0.4, a high-contrast grid that competes with the bars instead of
+    the style guide''s 15 % ink grid token → rgba(26,26,23,0.15) light / rgba(240,239,232,0.15)
+    dark at about size 0.3. Likely cause: panel_grid_major_y=element_line(color=INK_SOFT,
+    size=0.4).'
+  - 'Suggestion: place a decrease bar''s running total at its lower end (where the
+    running total actually lands, e.g. $81,000 under Operating Costs) so each label
+    sits at the level it names.'
   - 'Suggestion: lets_plot.bistro.waterfall_plot() computes the waterfall geometry,
     connectors and labels natively and would show more of the library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'waterfall-basic · python · letsplot · anyplot.ai' top-left in dark ink, y-axis 'Amount ($)' with $0-$100,000 ticks, seven x categories rotated 30 degrees, 'Change Type' legend (Increase/Decrease/Total) on an elevated box at right. All chrome readable.
-      Data: blue #4467A3 total bars Starting Balance ($50,000) and Net Profit ($61,000) from zero; green #009E73 Product Sales (+35,000) and Service Revenue (+18,000); red #AE3030 Operating Costs (-22,000), Marketing (-8,000), Taxes (-12,000); dashed ink-soft connectors touch every bar edge. Bold near-black value labels centered in each bar; on the red and blue fills they are low-contrast but still readable.
-      Legibility verdict: PASS (with the bar-label contrast deduction)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'waterfall-basic · python · letsplot · anyplot.ai' top-left in dark ink; y-axis 'Amount ($)' with $0-$110,000 ticks; seven x categories rotated 30 degrees; 'Change Type' legend (Increase/Decrease/Total) on an elevated box at right. All chrome readable. The y grid lines are fairly dark solid gray.
+      Data: blue #4467A3 total bars Starting Balance and Net Profit from zero; green #009E73 Product Sales (+35,000) and Service Revenue (+18,000); red #AE3030 Operating Costs (-22,000), Marketing (-8,000), Taxes (-12,000). Dashed ink-soft connectors touch every bar edge. Bold running-total labels above every bar ($50,000, $85,000, $103,000, $81,000, $73,000, $61,000, $61,000) in dark ink; deltas inside change bars, near-black on green and off-white on red, all with good contrast. No label collides with a connector.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout, title and axis title in light ink, ticks and legend text in light ink-soft, legend box on #242420; no dark-on-dark text.
-      Data: green, red and blue fills identical to the light render; bar outlines and connectors flip to light gray. Bar labels flip to light ink, readable on all three fills.
+      Chrome: same layout; title and axis title in light ink, ticks and legend text in light ink-soft, legend box on #242420; no dark-on-dark text. Grid lines light gray and fairly prominent.
+      Data: green, red and blue fills identical to the light render; bar outlines and connectors flip to light gray. Running totals in light ink above every bar; deltas dark on green and light on red, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,41 +56,38 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Sizes set explicitly (title 16, axis titles 12, ticks 10, bar labels
-          size 4 bold) and readable in both themes, but the bar labels use the theme
-          ink instead of following their fill: in the light render the near-black
-          labels sit on the matte red (#AE3030, about 2.7:1) and blue (#4467A3, about
-          3:1) fills (defect line)'
+        passed: true
+        comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, labels
+          size 4 bold); every label readable in both themes, deltas follow their fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, connectors or bars in either render
+        comment: No text collides with other text, connectors or bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seven wide bars with ink-soft outlines, dashed connectors visible
-          in both themes; legend swatches match the bars
+        comment: Wide outlined bars, visible dashed connectors, legend swatches match
+          the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red/blue plus explicit +/- signs and a legend, so color is
-          not the sole signal
+        comment: Green/red/blue plus explicit +/- signs and a legend; color is not
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 3200x1800, plot fills the canvas with the legend at right; nothing
-          cut off; title ~45% of width
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,11 +96,12 @@ review:
         comment: Y title 'Amount ($)' with unit; x categories self-explanatory
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Semantic exception: #009E73 gains, #AE3030 losses, #4467A3 totals,
-          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
+        passed: false
+        comment: Semantic exception colors identical in both renders and correct backgrounds,
+          but the y grid uses opaque INK_SOFT instead of the 15 % ink grid token (defect
+          line)
     design_excellence:
       score: 8
       max: 20
@@ -109,9 +110,9 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: bordered bars and theme tokens, nothing typographic
-          beyond it'
+        passed: false
+        comment: 'Style-guide baseline: bordered bars, theme tokens, bold labels;
+          nothing typographic beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -125,7 +126,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,29 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic waterfall: start total from zero, floating change
-          bars, end total from zero; no extra layers'
+        comment: Correct basic waterfall; no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Colors by sign, distinct totals, connectors present; but change bars
-          carry only their delta, not the running total the Notes and C4 ask for on
-          every bar (defect line)
+        passed: true
+        comment: Sign colors, distinct totals, connectors and a running total on every
+          bar with the delta inside each change bar (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars sit at their running totals; zero baseline shown; dollar ticks
-          readable
+        comment: Bars sit at their running totals; zero baseline; dollar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend 'Change Type' with Increase/Decrease/Total
+        comment: Mandated title; legend 'Change Type' with Increase/Decrease/Total
     data_quality:
       score: 15
       max: 15
@@ -171,14 +169,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral quarterly P&L breakdown
+        comment: Plausible neutral P&L breakdown with concrete line items
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 50,000+35,000+18,000-22,000-8,000-12,000 = 61,000, matches
-          the Net Profit bar and the $61,000 label; peak 103,000 on the axis'
+        comment: 'Checked: 50,000+35,000+18,000-22,000-8,000-12,000 = 61,000, matching
+          the Net Profit bar and its $61,000 label; peak $103,000 label at the axis'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat notebook flow with column constants and a # Data / # Plot split;
-          np.cumsum vectorised positions'
+        comment: Flat Imports -> Data -> Plot -> Save flow, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Vectorised cumsum positions; appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,33 +219,31 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Grammar layering geom_rect + geom_segment + geom_text + scale_fill_manual
-          + theme; default, rectangles fed from precomputed coordinates
+          + theme; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: layer_tooltips() with custom lines (step, change, running total)
-          in the HTML export — a lets-plot specific interactive feature
+          in the HTML export, a lets-plot specific feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T16:42:17Z'
+  rendered_at: '2026-12-02T17:04:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - manual-ticks
   - hover-tooltips
   - html-export
-  patterns:
-  - dataset-loading
+  patterns: []
   dataprep:
   - cumulative-sum
   styling:
-  - minimal-chrome
   - edge-highlighting
   - grid-styling
