@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -19,8 +20,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: all eight positions, one per speed bin in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint marks ramp (sequential): the ordered speed bins take discrete steps of it, low to high
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction"  # role: theta
@@ -58,10 +63,12 @@ df = pd.DataFrame(
 directions = df[DIRECTION].unique()
 stack_total = df.groupby(DIRECTION, sort=False)[FREQUENCY].sum()
 radial_max = int(np.ceil(stack_total.max() / 5) * 5)
-radial_tickvals = list(range(0, radial_max + 5, 5))
+radial_tickvals = list(range(5, radial_max + 5, 5))
 # Fold the axis label into the outermost tick text so it never overlaps the tick values
 radial_ticktext = [f"{v}%" for v in radial_tickvals]
 radial_ticktext[-1] = f"{FREQUENCY} {radial_ticktext[-1]}"
+
+speed_colors = sample_colorscale(SEQ_MARKS, np.linspace(0, 1, df[SPEED_BIN].nunique()))
 
 fig = go.Figure()
 for i, (label, rows) in enumerate(df.groupby(SPEED_BIN, sort=False)):
@@ -70,7 +77,7 @@ for i, (label, rows) in enumerate(df.groupby(SPEED_BIN, sort=False)):
             r=rows[FREQUENCY],
             theta=rows[DIRECTION],
             name=str(label),
-            marker={"color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], "line": {"color": PAGE_BG, "width": 1}},
+            marker={"color": speed_colors[i], "line": {"color": PAGE_BG, "width": 1}},
             hovertemplate=f"<b>%{{theta}}</b><br>{label}: %{{r:.1f}}%<extra></extra>",
         )
     )
@@ -88,6 +95,7 @@ fig.update_layout(
         "bgcolor": PAGE_BG,
         "radialaxis": {
             "visible": True,
+            "range": [0, radial_max],
             "tickmode": "array",
             "tickvals": radial_tickvals,
             "ticktext": radial_ticktext,
