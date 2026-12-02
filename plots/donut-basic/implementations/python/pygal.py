@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-basic: Basic Donut Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-25
@@ -14,6 +14,7 @@ import sys
 sys.path.pop(0)
 
 import cairosvg  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -25,20 +26,27 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series is always brand green
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
-
-# Data — model portfolio allocation (USD thousands)
-categories = ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"]
-values = [450, 200, 200, 80, 70]
-total = sum(values)
+# Imprint palette: all eight positions in canonical order, first series is brand green
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
-
 title = "Portfolio Allocation · donut-basic · python · pygal · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
-title_font_size = max(44, round(66 * ratio))
+
+# Columns: set these to your table's column names
+CATEGORY = "Asset class"  # role: category
+VALUE = "Value (USD thousand)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("portfolio.csv")
+df = pd.DataFrame(
+    {CATEGORY: ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"], VALUE: [450, 200, 200, 80, 70]}
+)
+
+# Plot
+categories = df[CATEGORY].tolist()
+values = df[VALUE].tolist()
+total = df[VALUE].sum()
+
+title_font_size = 56
 
 custom_style = Style(
     background=PAGE_BG,
@@ -46,7 +54,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
+    colors=IMPRINT_PALETTE,
     font_family=font,
     title_font_family=font,
     label_font_family=font,
@@ -55,7 +63,7 @@ custom_style = Style(
     tooltip_font_family=font,
     value_font_family=font,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     tooltip_font_size=36,
@@ -123,7 +131,7 @@ center_text = (
     f'x2="{cx + divider_half:.2f}" y2="{divider_y:.2f}" '
     f'stroke="{INK_MUTED}" stroke-width="1.5" opacity="0.5"/>'
     f'<text x="{cx:.2f}" y="{value_y:.2f}" text-anchor="middle" '
-    f'fill="{INK}" style="font-size:148px;font-weight:700;font-family:{font};">${total:,}K</text>'
+    f'fill="{INK}" style="font-size:148px;font-weight:700;font-family:{font};">${total:,.0f}K</text>'
     f"</g>"
 )
 
