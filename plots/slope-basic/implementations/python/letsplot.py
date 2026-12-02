@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
