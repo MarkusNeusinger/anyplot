@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-24
@@ -26,10 +26,20 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap for continuous single-polarity energy data
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+# Imprint sequential ramp for fields (colored cells that fill the plot): (position, hex) stops, low -> high
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data - simulate a chromagram with chord progressions
+# Columns: set these to your table's column names
+TIME = "Time (seconds)"  # role: time
+TIME_END = "Frame end (seconds)"  # role: extra
+PITCH_CLASS = "Pitch Class"  # role: pitch_class
+ENERGY = "Energy"  # role: energy
+
+# Data: replace this block with your own table, for example df = pd.read_csv("chroma.csv")
 np.random.seed(42)
 
 pitch_classes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -63,46 +73,48 @@ for i in range(1, n_frames):
 # Normalize to 0-1
 energy = energy / energy.max()
 
-# Build long-form dataframe with bin edges for proper rect rendering
-rows = []
-for t_idx, t_val in enumerate(time_seconds):
-    for p_idx, pitch in enumerate(pitch_classes):
-        rows.append(
-            {
-                "t1": round(t_val, 3),
-                "t2": round(t_val + frame_width, 3),
-                "Pitch Class": pitch,
-                "Energy": round(energy[p_idx, t_idx], 3),
-            }
-        )
+# Long-form table with frame start and end for rect rendering
+df = pd.DataFrame(
+    {
+        TIME: np.repeat(np.round(time_seconds, 3), 12),
+        TIME_END: np.repeat(np.round(time_seconds + frame_width, 3), 12),
+        PITCH_CLASS: pitch_classes * n_frames,
+        ENERGY: np.round(energy.T.ravel(), 3),
+    }
+)
 
-df = pd.DataFrame(rows)
-
-# Plot
-title_text = "heatmap-chromagram · python · altair · anyplot.ai"
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+t_end = df[TIME_END].max()
+lo, hi = df[ENERGY].min(), df[ENERGY].max()
 
 heatmap = (
     alt.Chart(df)
     .mark_rect()
     .encode(
         x=alt.X(
-            "t1:Q",
-            title="Time (seconds)",
-            axis=alt.Axis(labelFontSize=12, titleFontSize=13, titlePadding=10, values=list(range(0, 25, 2))),
-            scale=alt.Scale(domain=[0, 24.2]),
+            TIME.translate(ESCAPE),
+            type="quantitative",
+            title=TIME,
+            axis=alt.Axis(labelFontSize=12, titleFontSize=13, titlePadding=10, values=list(np.arange(0, t_end, 2))),
+            scale=alt.Scale(domain=[df[TIME].min(), t_end]),
         ),
-        x2="t2:Q",
+        x2=alt.X2(TIME_END.translate(ESCAPE)),
         y=alt.Y(
-            "Pitch Class:N",
-            title="Pitch Class",
-            sort=pitch_classes,
+            PITCH_CLASS.translate(ESCAPE),
+            type="nominal",
+            title=PITCH_CLASS,
+            sort=None,
             axis=alt.Axis(labelFontSize=12, titleFontSize=13, titlePadding=10),
         ),
         color=alt.Color(
-            "Energy:Q",
-            scale=alt.Scale(range=IMPRINT_SEQ),
+            ENERGY.translate(ESCAPE),
+            type="quantitative",
+            title=ENERGY,
+            scale=alt.Scale(
+                domain=[lo + p * (hi - lo) for p, _ in SEQ_FIELDS], range=[c for _, c in SEQ_FIELDS], interpolate="rgb"
+            ),
             legend=alt.Legend(
-                title="Energy",
                 titleFontSize=12,
                 labelFontSize=11,
                 gradientLength=280,
@@ -113,20 +125,22 @@ heatmap = (
             ),
         ),
         tooltip=[
-            alt.Tooltip("Pitch Class:N"),
-            alt.Tooltip("t1:Q", title="Time (s)", format=".1f"),
-            alt.Tooltip("Energy:Q", format=".3f"),
+            alt.Tooltip(PITCH_CLASS.translate(ESCAPE), type="nominal", title=PITCH_CLASS),
+            alt.Tooltip(TIME.translate(ESCAPE), type="quantitative", title=TIME, format=".1f"),
+            alt.Tooltip(ENERGY.translate(ESCAPE), type="quantitative", title=ENERGY, format=".3f"),
         ],
     )
 )
 
 chart = (
     heatmap.properties(
-        width=420,
-        height=440,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            title_text,
+            "heatmap-chromagram · python · altair · anyplot.ai",
             subtitle="Pitch class energy · C → G → Am → F chord progression",
             fontSize=16,
             subtitleFontSize=12,
@@ -135,27 +149,22 @@ chart = (
             anchor="start",
             offset=16,
         ),
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
     )
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=420, continuousHeight=440)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, grid=False, labelColor=INK_SOFT, titleColor=INK)
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save PNG then pad to exact canonical target (2400 × 2400 — square for heatmaps)
+# Save PNG: 600 x 600 at scale 4 gives the canonical 2400 x 2400
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
