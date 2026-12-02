@@ -1,13 +1,14 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-07-25
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -31,20 +32,37 @@ DECREASE_COLOR = "#AE3030"  # Imprint position 5 (matte red, semantic anchor)
 LABEL_INCREASE_COLOR = "#006644" if THEME == "light" else INCREASE_COLOR  # deeper green: 6.6:1 on light bg
 LABEL_DECREASE_COLOR = "#E86A6A" if THEME == "dark" else DECREASE_COLOR  # lighter red: 5.6:1 on dark bg
 
-products = [
-    "Wireless Earbuds",
-    "Smart Thermostat",
-    "Espresso Machine",
-    "Standing Desk",
-    "Air Purifier",
-    "Bluetooth Speaker",
-    "Robot Vacuum",
-    "Desk Lamp",
-    "Water Bottle",
-    "Backpack",
-]
-q1_sales = [85, 72, 91, 45, 68, 53, 78, 62, 40, 88]
-q4_sales = [92, 65, 88, 71, 74, 48, 95, 58, 67, 82]
+# Columns: set these to your table's column names (the two value columns double as the time point labels)
+PRODUCT = "Product"  # role: entity
+Q1 = "Q1"  # role: value_start
+Q4 = "Q4"  # role: value_end
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        PRODUCT: [
+            "Wireless Earbuds",
+            "Smart Thermostat",
+            "Espresso Machine",
+            "Standing Desk",
+            "Air Purifier",
+            "Bluetooth Speaker",
+            "Robot Vacuum",
+            "Desk Lamp",
+            "Water Bottle",
+            "Backpack",
+        ],
+        Q1: [85, 72, 91, 45, 68, 53, 78, 62, 40, 88],
+        Q4: [92, 65, 88, 71, 74, 48, 95, 58, 67, 82],
+    }
+)
+
+# Plot: reads only df and the constants above
+products = df[PRODUCT].tolist()
+q1_sales = df[Q1].tolist()
+q4_sales = df[Q4].tolist()
+y_low = min(q1_sales + q4_sales) - 12
+y_high = max(q1_sales + q4_sales) + 5
 
 colors = [INCREASE_COLOR if end > start else DECREASE_COLOR for start, end in zip(q1_sales, q4_sales, strict=True)]
 label_colors = [
@@ -79,7 +97,7 @@ p = figure(
     height=1800,
     title=title,
     x_range=(-0.5, 1.5),
-    y_range=(28, 100),
+    y_range=(y_low, y_high),
     toolbar_location=None,
     min_border_bottom=100,
     min_border_left=180,
@@ -112,10 +130,16 @@ p.ygrid.grid_line_color = INK_SOFT
 p.ygrid.grid_line_alpha = 0.10
 
 # Time point column labels
-for x_pos, label in [(0, "Q1"), (1, "Q4")]:
+for x_pos, label in [(0, Q1), (1, Q4)]:
     p.add_layout(
         Label(
-            x=x_pos, y=30, text=label, text_font_size="28pt", text_align="center", text_baseline="top", text_color=INK
+            x=x_pos,
+            y=y_low + 2,
+            text=label,
+            text_font_size="28pt",
+            text_align="center",
+            text_baseline="top",
+            text_color=INK,
         )
     )
 
@@ -126,7 +150,7 @@ for product, start, end, color in zip(products, q1_sales, q4_sales, colors, stri
     scatter_data["y"].extend([start, end])
     scatter_data["color"].extend([color, color])
     scatter_data["product"].extend([product, product])
-    scatter_data["period"].extend(["Q1", "Q4"])
+    scatter_data["period"].extend([Q1, Q4])
     scatter_data["value"].extend([start, end])
 
 source = ColumnDataSource(data=scatter_data)
@@ -164,7 +188,7 @@ for i, (product, start, end, color, label_color, direction) in enumerate(
 dots = p.scatter(x="x", y="y", size=18, color="color", source=source, alpha=0.9)
 p.add_tools(
     HoverTool(
-        renderers=[dots], tooltips=[("Product", "@product"), ("Period", "@period"), ("Sales", "@value{0} thousand")]
+        renderers=[dots], tooltips=[(PRODUCT, "@product"), ("Period", "@period"), ("Sales", "@value{0} thousand")]
     )
 )
 
@@ -210,6 +234,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # Override the viewport directly via CDP for an exact WxH capture.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
