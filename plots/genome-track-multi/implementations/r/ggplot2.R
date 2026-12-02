@@ -35,13 +35,13 @@ REGION_END   <- 1100000L
 TRACK_LEVELS <- c("Genes", "Coverage", "Variants", "Regulatory")
 
 # --- Genes track data -------------------------------------------------------
-# Two genes: RAPH1 (+ strand, 3 exons) and KRAS2 (− strand, 2 exons)
+# Two fictional genes: TRPL1 (+ strand, 3 exons) and KLHX2 (− strand, 2 exons)
 exons_df <- data.frame(
   xmin  = c(1010000, 1025000, 1045000, 1070000, 1082000),
   xmax  = c(1018000, 1035000, 1060000, 1078000, 1095000),
   ymin  = 0.15,
   ymax  = 0.65,
-  gene  = c("RAPH1 (+)", "RAPH1 (+)", "RAPH1 (+)", "KRAS2 (−)", "KRAS2 (−)"),
+  gene  = c("TRPL1 (+)", "TRPL1 (+)", "TRPL1 (+)", "KLHX2 (−)", "KLHX2 (−)"),
   track = factor("Genes", levels = TRACK_LEVELS),
   stringsAsFactors = FALSE
 )
@@ -57,7 +57,7 @@ gene_bodies <- data.frame(
 gene_labels <- data.frame(
   x     = c(1034000, 1082500),
   y     = 0.88,
-  label = c("RAPH1", "KRAS2"),
+  label = c("TRPL1", "KLHX2"),
   track = factor("Genes", levels = TRACK_LEVELS),
   stringsAsFactors = FALSE
 )
@@ -130,9 +130,12 @@ reg_labels <- data.frame(
 # x-range anchors ensure all 4 facets share the same genomic coordinate range
 x_anchor <- data.frame(
   position = rep(c(REGION_START, REGION_END), 4),
-  y_dummy  = rep(c(1.05, 0, 0, 0), each = 2),  # headroom above the gene labels
+  y_dummy  = rep(c(1.05, 0, 105, 0), each = 2),  # headroom above gene labels and the top variant
   track    = factor(rep(TRACK_LEVELS, each = 2), levels = TRACK_LEVELS)
 )
+
+# Value ticks only on the quantitative tracks (depth, quality); Genes and Regulatory are layout
+value_breaks <- function(lim) if (max(lim) < 2) numeric(0) else pretty(c(0, lim[2]), n = 3)
 
 # --- Plot -------------------------------------------------------------------
 p <- ggplot() +
@@ -201,14 +204,14 @@ p <- ggplot() +
     labels = function(x) sprintf("%.3f", x / 1e6),
     expand = c(0.02, 0)
   ) +
-  scale_y_continuous(name = NULL, breaks = NULL) +
+  scale_y_continuous(name = NULL, breaks = value_breaks) +
 
   # Imprint fill scale: gene strands + regulatory element types
   scale_fill_manual(
     name   = NULL,
     values = c(
-      "RAPH1 (+)"    = IMPRINT_PALETTE[1],
-      "KRAS2 (−)" = IMPRINT_PALETTE[2],
+      "TRPL1 (+)"    = IMPRINT_PALETTE[1],
+      "KLHX2 (−)" = IMPRINT_PALETTE[2],
       "Promoter"     = IMPRINT_PALETTE[5],
       "Enhancer"     = IMPRINT_PALETTE[6]
     )
@@ -236,8 +239,8 @@ p <- ggplot() +
     axis.title.x       = element_text(color = INK, size = 10,
                                       margin = margin(t = 6)),
     axis.text.x        = element_text(color = INK_SOFT, size = 8),
-    axis.text.y        = element_blank(),
-    axis.ticks.y       = element_blank(),
+    axis.text.y        = element_text(color = INK_SOFT, size = 7),
+    axis.ticks.y       = element_line(color = INK_SOFT, linewidth = 0.3),
     plot.title         = element_text(color = INK, size = 12, face = "plain",
                                       margin = margin(b = 10)),
     strip.placement    = "outside",
