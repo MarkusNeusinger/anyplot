@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -44,7 +44,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 RADIUS = 1.5  # circle radius in plot units; the three circles are equally sized
 CENTER_GAP = 1.7  # distance between neighbouring circle centers (equilateral triangle)
-ROW_GAP = 0.46  # vertical gap between stacked item labels of one zone
+ROW_GAP = 0.4  # vertical gap between stacked item labels of one zone
 HALF_SPAN = 3.5  # the square plot area spans -HALF_SPAN..HALF_SPAN on both axes
 # Symmetric three-circle layout: centers form an equilateral triangle
 CENTERS = np.array([[-CENTER_GAP / 2, 0.5], [CENTER_GAP / 2, 0.5], [0.0, 0.5 - CENTER_GAP * np.sqrt(3) / 2]])
@@ -52,6 +52,7 @@ CENTERS = np.array([[-CENTER_GAP / 2, 0.5], [CENTER_GAP / 2, 0.5], [0.0, 0.5 - C
 # Columns: set these to your table's column names
 ITEM = "Item"  # role: label
 CIRCLE = "Circle"  # role: name
+ZONE = "zone"  # role: zone
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
 # One row per item and circle it sits in: an item in two circles has two rows (its zone is that pair).
@@ -96,18 +97,18 @@ def zone_anchor(members):
         return inside
     others = [i for i in range(len(circle_names)) if i not in members]
     away = inside - (centers[others].mean(axis=0) if len(members) > 1 else centroid)
-    return inside + 0.45 * RADIUS * away / np.linalg.norm(away) * (0.85 if len(members) > 1 else 1.2)
+    return inside + 0.45 * RADIUS * away / np.linalg.norm(away) * (0.65 if len(members) > 1 else 1.2)
 
 
 # An item's zone is the tuple of circle indices it belongs to
 member_rows = df[df[CIRCLE].isin(circle_names)]
 zone_of = member_rows.groupby(ITEM, sort=False)[CIRCLE].agg(lambda s: tuple(sorted(circle_names.index(c) for c in s)))
-items_df = zone_of.rename("zone").reset_index()
-anchors = {zone: zone_anchor(list(zone)) for zone in items_df["zone"].unique()}
-row = items_df.groupby("zone", sort=False).cumcount()
-size = items_df.groupby("zone", sort=False)[ITEM].transform("count")
-items_df["x"] = items_df["zone"].map(lambda z: anchors[z][0])
-items_df["y"] = items_df["zone"].map(lambda z: anchors[z][1]) + ((size - 1) / 2 - row) * ROW_GAP
+items_df = zone_of.rename(ZONE).reset_index()
+anchors = {zone: zone_anchor(list(zone)) for zone in items_df[ZONE].unique()}
+row = items_df.groupby(ZONE, sort=False).cumcount()
+size = items_df.groupby(ZONE, sort=False)[ITEM].transform("count")
+items_df["x"] = items_df[ZONE].map(lambda z: anchors[z][0])
+items_df["y"] = items_df[ZONE].map(lambda z: anchors[z][1]) + ((size - 1) / 2 - row) * ROW_GAP
 
 # Category names sit outside each circle, on its outer side (above for the upper circles, below for the lower)
 above = centers[: len(circle_names), 1] > centroid[1]
@@ -140,11 +141,11 @@ plot = (
     + geom_label(
         data=items_df,
         mapping=aes(x="x", y="y", label=ITEM),
-        size=9,
+        size=8,
         color=INK,
         fill=ELEVATED_BG,
         label_size=0,
-        label_padding=0.12,
+        label_padding=0.08,
         family="serif",
     )
     + geom_text(
