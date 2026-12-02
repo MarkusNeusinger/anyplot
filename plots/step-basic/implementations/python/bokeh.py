@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 step-basic: Basic Step Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -58,7 +58,7 @@ p = figure(
 p.step(x=MONTH, y=SALES, source=source, line_width=4, color=BRAND, mode="after")
 
 # Markers at data points to highlight where changes occur
-marker_glyph = p.scatter(x=MONTH, y=SALES, source=source, size=14, color=BRAND, line_color=PAGE_BG, line_width=3)
+marker_glyph = p.scatter(x=MONTH, y=SALES, source=source, size=26, color=BRAND, line_color=PAGE_BG, line_width=3)
 
 # Hover - Bokeh's signature interactive feature, surfaces exact month/value pairs
 hover = HoverTool(
