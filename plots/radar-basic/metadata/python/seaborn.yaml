@@ -2,123 +2,129 @@ library: seaborn
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:32:28Z'
-updated: '2026-07-24T16:05:44Z'
+updated: '2026-12-02T12:34:53Z'
 generated_by: claude-sonnet
-workflow_run: 30107103649
+workflow_run: 46881408316
 issue: 744
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 78
 review:
   strengths:
-  - Two-panel composition (radar dominant + companion bar ranking) reinforces the
-    comparison without diluting the primary radar chart type
-  - Correct closed-polygon geometry, alpha=0.25 fills, and canonical Imprint palette
-    order (#009E73 first)
-  - Clean theme-adaptive chrome - both light and dark renders fully legible, data
-    colors identical across themes
-  - Deterministic, realistic budget-vs-premium product dataset
+  - Closed translucent polygons (alpha 0.25) with 3 px outlines and s=90 vertex markers
+    keep both series readable through each other in both themes
+  - Radial value labels sit in the gap between the Price and Quality spokes with a
+    page-colored halo, and category labels are padded clear of the outer ring
+  - 'Clean theme-token threading: every text and grid element flips correctly, data
+    colors identical across renders'
+  - 'Adaptable data block: one tidy DataFrame with column constants and a loop over
+    series'
   weaknesses:
-  - Radial tick labels (20/40/60/80/100), positioned via set_rlabel_position(180/n_vars)
-    in the Price-Quality gap, sit close to the Budget Model's descending polygon edge
-    in that gap - nudge further into the gap or reduce label opacity slightly to fully
-    clear the line
-  - Markers (s=60) could be sized slightly larger (e.g. 70-80) given the generous
-    square canvas and only 6 points per series
-  - Companion bar chart repeats the same six category labels already shown on the
-    radar spokes - a reasonable trade-off for numeric-ranking clarity, but adds some
-    label redundancy
+  - 'VQ-02 (both): the radial value label "60" sits under the Budget Model''s Price-Quality
+    edge; the green line crosses its "6" → place the radial labels where no polygon
+    edge passes over them, or draw them above the data lines. Likely cause: set_rlabel_position(180
+    / n_vars) puts the labels at 30°, where the Budget edge runs at about r=60, and
+    the tick labels stay below the lines'' zorder.'
+  - 'LM-01, LM-02 (code): seaborn draws none of the data. It only sets the theme in
+    sns.set_theme(), and ax.fill / ax.plot / ax.scatter on lines 71-76 draw the polygons
+    with matplotlib → hand the closed long-format table to sns.lineplot(data=...,
+    x=angle, y=value, hue=series, sort=False, ax=ax) on the polar axes (with fill_between
+    or ax.fill for the translucent area) so seaborn draws the outlines. Likely cause:
+    the radar loop is written in matplotlib calls only.'
+  - 'Suggestion: a slightly smaller legend inset closer to the plot corner would ease
+    the gap between the title and the legend box.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "radar-basic · python · seaborn · anyplot.ai" in dark ink, fully readable. Radar axis category labels (Price, Quality, Durability, Usability, Design, Warranty) in dark ink at outer edge. Radial tick labels (20/40/60/80/100) in soft gray, legend box top-right with dark text on elevated cream background. Bar chart tick labels and "Score" axis label dark/soft-gray, all readable.
-      Data: Budget Model in #009E73 (green), Premium Model in #C475FD (violet), filled polygons alpha~0.25, closed. Bar chart uses identical colors.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "radar-basic · python · seaborn · anyplot.ai" dark, centered; six attribute labels (Price, Quality, Durability, Usability, Design, Warranty) dark at the spoke ends, padded clear of the outer ring; radial labels 20-100 in soft gray in the Price-Quality gap; legend "Product" top right on an elevated cream box. All readable; the "60" label is crossed by the green Budget edge.
+      Data: Budget Model #009E73 and Premium Model #C475FD, closed polygons with alpha 0.25 fills, 3 px outlines and vertex markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis category labels, and legend text in light ink - clearly visible. Radial tick labels and bar-axis labels in lighter soft gray. No dark-on-dark issues found.
-      Data: Same #009E73 green and #C475FD violet as light render, confirmed identical across themes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, attribute labels and legend text in light ink; radial labels light gray; rings and spokes subtle but visible. No dark-on-dark text.
+      Data: same #009E73 and #C475FD as the light render, fills darker through alpha on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, all readable in both themes; radial
-          tick labels slightly small but legible
+        comment: Title 14 pt, category labels 13 pt, radial ticks 10 pt, legend 11
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Radial tick labels sit close to Budget Model's descending edge between
-          Price and Quality spokes - borderline soft overlap
+        passed: false
+        comment: Radial label "60" is crossed by the Budget Model's Price-Quality
+          edge (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers (s=60) and linewidth=3 adequate for sparse 6-point series;
-          could be slightly larger
+        comment: Markers s=90 and 3 px lines prominent for 6 vertices per series;
+          legend line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/violet pairing avoids red-green confusion axis
+        comment: Green/violet pair, distinct in lightness and hue, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas correct for symmetric radar, gate passed, no cutoff
+        comment: Square 2400x2400 canvas, radar fills it with room for title and legend;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format correct, axis categories labeled at outer edge
+        comment: Spokes labeled with readable attribute names; legend titled Product
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, backgrounds correct in both
-          themes'
+        comment: 'Budget #009E73, Premium #C475FD; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom rc theme, intentional radar+bar hierarchy, Imprint-consistent
-          palette
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Bar panel despined, subtle grid; polar spine only lightly softened
+        passed: false
+        comment: Radial value labels placed in the gap between spokes with a page-colored
+          halo, category labels padded clear of the outer ring
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Companion bar chart gives direct numeric ranking alongside radar's
-          holistic shape comparison
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Radar/spider chart dominant, correctly implemented via polar projection
+        comment: Pure radar chart, no extra layers or panels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons alpha~0.25, gridlines at 20/40/60/80/100, axis labels
-          at outer edge, legend, closed polygon
+        comment: Translucent fills (alpha 0.25), rings at 20-100, labels at outer
+          edge, legend, closed polygons; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on axes, 0-100 scale, all axes shown
+        comment: Vertices on spokes at their values on a shared 0-100 scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match data
+        comment: Title in mandated format; legend entries match series
     data_quality:
       score: 15
       max: 15
@@ -157,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multi-series, gridlines, closed polygons, distinct colors, legend
-          all present
+        comment: Two series with crossing strengths shows overlap and contrast of
+          shapes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral budget-vs-premium product scenario
+        comment: Plausible, neutral budget-vs-premium product comparison
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 scale as recommended by spec
+        comment: 0-100 scores, as the spec recommends
     code_quality:
       score: 10
       max: 10
@@ -180,19 +186,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script, zones in order, one loop over series
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, plt, numpy, pandas, seaborn) used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -204,35 +210,38 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current API
+        comment: Saves plot-{THEME}.png, no bbox_inches tight, current API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Matplotlib polar projection (seaborn has no radar geom) + seaborn
-          high-level API for companion panel
+        passed: false
+        comment: The file draws the data with matplotlib; seaborn only sets the theme
+          (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: sns.barplot(hue, palette) + sns.despine combination alongside polar
-          companion
+        passed: false
+        comment: The file draws the data; no seaborn feature shown
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T12:31:24Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
-  - subplots
+  - legends
   patterns:
-  - explicit-figure
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
