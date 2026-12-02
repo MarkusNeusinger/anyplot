@@ -2,59 +2,52 @@ library: plotnine
 language: python
 specification_id: strip-basic
 created: '2025-12-23T21:54:54Z'
-updated: '2026-08-05T05:58:06Z'
+updated: '2026-12-02T23:52:03Z'
 generated_by: claude-sonnet
-workflow_run: 30978789242
+workflow_run: 46997611515
 issue: 975
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Panel border removed in favor of the style guide's L-shaped left/bottom axis lines
-    only — fixes the prior Design Excellence deduction
-  - Markers now use a theme-adaptive background-colored edge stroke (color=PAGE_BG,
-    stroke=0.3) which visually separates overlapping points in dense clusters without
-    adding a harsh outline
-  - Title bumped to size=18 bold, now fills ~70-75% of plot width — well within the
-    expected proportion for the mandated title
-  - 'Correct Imprint palette in canonical order via scale_fill_manual, first series
-    is #009E73, identical data colors across light/dark renders'
-  - Theme-adaptive chrome fully threaded through (background, text, grid, axis lines,
-    crossbars, annotation all flip correctly)
-  - Mean-reference crossbars plus the 'Fastest response' annotation directly implement
-    the spec's suggested optional feature and add a clear takeaway
-  - Clean, reproducible KISS code (np.random.seed(42) + position_jitter random_state=42)
-    with correct canvas dimensions and file naming
+  - 'Grammar-of-graphics layering: geom_point with position_jitter(width=0.25, height=0,
+    random_state=42) keeps every point at its value and the jitter reproducible, and
+    stat_summary(geom=''crossbar'') computes the Notes-allowed group means in-layer'
+  - 'Imprint palette in data order (scale_x_discrete / scale_fill_manual limits from
+    df) with Placebo at #009E73; data colors identical across both renders'
+  - 'Theme tokens threaded through all chrome; text readable on #FAF8F1 and #1A1A17,
+    mean crossbars flip INK to stay visible'
+  - Points of one size at alpha 0.65 with a page-colored outline, so piled-up values
+    read darker while overlapping points stay separable
+  - 'Adaptable code: column constants with role comments, a replaceable Data block,
+    title and limits derived from df'
   weaknesses:
-  - Dense point clusters (bottom of Drug B / Drug C, and the tight Drug A cluster
-    around 35-40) still overlap heavily even with the new edge stroke — individual
-    points are hard to distinguish in the densest spots
-  - Design Excellence still reads as a well-executed but fairly standard strip plot
-    rather than a distinctive, publication-level design — the palette and layered
-    stat_summary are the main flourishes
-  - Data Storytelling relies only on the mean crossbars and single 'Fastest response'
-    annotation; no additional emphasis (e.g. highlighting the Placebo outliers or
-    the Drug C decreasing trend) to deepen the narrative
+  - 'DQ-02 (both): the treatment arms are labelled ''Drug A'', ''Drug B'', ''Drug
+    C'', generic placeholder names beside a real Placebo arm → name the arms as a
+    trial would (e.g. drug or dose names such as ''Low dose'', ''High dose'', or compound
+    names). Likely cause: the keys of the distributions dict.'
+  - 'Suggestion: a slightly thicker mean crossbar (size 0.6) would separate it more
+    clearly from the densest point clusters.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold size-18 title "strip-basic · plotnine · anyplot.ai" spans ~70-75% of plot width, clearly visible in dark ink. Axis titles "Treatment Group" (x) and "Response Time (seconds)" (y) render in dark ink, balanced in size. Tick labels (category names on x, numeric values 20/40/60 on y) render in a softer gray, legible. Only left/bottom axis lines are present — no full panel border (L-shaped frame, per style guide). Subtle horizontal/vertical grid lines are visible but do not compete with data.
-      Data: Four jittered strip columns (Placebo, Drug A, Drug B, Drug C) colored green/lavender/blue/ochre in canonical Imprint order, first series (Placebo) correctly #009E73. Markers have a thin background-colored edge stroke that helps separate overlapping points. Black horizontal crossbars mark each group's mean; a bold "Fastest response" annotation sits near the bottom of the Drug C column, clear of data points.
-      Legibility verdict: PASS — all text clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title "strip-basic · python · plotnine · anyplot.ai" in dark ink spanning ~74% of the width; axis titles "Treatment Group" and "Response Time (seconds)" in dark ink, tick labels (Placebo, Drug A, Drug B, Drug C; 20/40/60) in INK_SOFT gray; L-shaped left/bottom axis lines, subtle major and fainter minor grid. All readable.
+      Data: four jittered strips of ~40 points each in Imprint order — Placebo #009E73 green, Drug A lavender #C475FD, Drug B blue #4467A3, Drug C ochre #BD8233 — translucent with a thin page-colored outline; a black mean crossbar across each strip (≈42, 32, 28, 25 s). Clear gaps between strips, no callouts or other layers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/axis/tick chrome now rendered in light ink (title, axis titles, tick labels), clearly visible against the dark background. Crossbars flip to white. The "Fastest response" annotation is light-colored and remains fully legible. No panel border, matching the light render's L-shaped frame.
-      Data: Data colors are pixel-identical to the light render (#009E73 green, lavender, blue, ochre) — only chrome flipped as required. Marker edge strokes now render as the dark background color, preserving the same separation effect.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text and data remain clearly distinguishable from the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light gray; axis lines and grid flipped to light tones, subtle. No dark-on-dark text.
+      Data: same jitter positions and the same four Imprint colors (they read deeper because alpha 0.65 blends over the dark page); outlines now in the dark page color; mean crossbars flip to near-white and stay clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,71 +55,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; title now fills ~70-75% of width, balanced
-          axis label and tick sizes, readable in both themes
+        comment: All sizes explicit (title 18 bold, axis titles 10, ticks 8); title
+          fills ~74% of width as expected for the mandated title; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; annotation clear of data and crossbars
+        comment: No text collisions; mark overlap is light and handled by alpha 0.65
+          plus a page-colored outline (permitted by the spec)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Edge stroke helps separate overlapping markers, but densest clusters
-          (Drug B/C low end) are still hard to fully resolve
+        comment: About 40 points per strip at size 2.5 with alpha 0.65 — prominent,
+          piled-up values read darker; mean crossbars visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, alpha and edge stroke aid overlap distinction
+        comment: Imprint hues distinguishable, no red-green signal; categories also
+          named on the x axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, balanced margins, nothing cut off
+        comment: 3200x1800 canvas, plot area fills it with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (seconds)
+        comment: '''Treatment Group'' and ''Response Time (seconds)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders'
+        comment: 'Imprint order with Placebo #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips, data colors identical'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful edge-stroke technique and bold title hierarchy, above
-          a bare default but not yet publication-level
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit font
+          sizes — nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: L-shaped frame restored (panel border removed), subtle grid, generous
-          whitespace
+        comment: L-shaped frame and subtle grid per the style guide; no refinement
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Mean crossbars + 'Fastest response' annotation create a clear takeaway
-          beyond raw points
+        comment: Points and the Notes-allowed mean lines only; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +133,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct strip plot with per-point jitter; mean crossbars match the
-          spec's suggested optional reference lines
+        comment: Correct strip plot; mean crossbars are the per-category mean lines
+          the Notes allow; no other layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width 0.25 and alpha 0.65 both within spec's recommended ranges
+        comment: 'Jitter width 0.25 (0.1-0.3), alpha 0.65 (0.5-0.7); C1-C4 met: one
+          size, translucent, strips with clear gaps, means only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=treatment category, y=response_time numeric, correctly assigned
+        comment: x = treatment category in data order, y = response time; automatic
+          y axis spans all values; marks at their values with categorical jitter only
+          (height=0)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend correctly omitted since x-axis category
-          labels already identify groups
+        comment: Title 'strip-basic · python · plotnine · anyplot.ai' exact; legend
+          N/A (fill repeats the x categories, legend suppressed)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Differing spreads and outliers per group (Placebo high outliers,
-          Drug B/A low outliers)
+        comment: Different centers and spreads per group, outliers in Placebo and
+          Drug A/B, uneven counts 38-45
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Neutral, plausible clinical scenario (patient response times across
-          drug treatments)
+        passed: false
+        comment: Plausible neutral clinical scenario, but the arms are labelled Drug
+          A / B / C (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values clipped to a sensible 5-80s range, means decrease plausibly
-          across groups
+        comment: 'Checked: means ~42/32/28/25 s, values clipped to 5-80 s; plausible
+          response times; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> tokens -> columns -> data -> plot -> save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,21 +204,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity; means computed by stat_summary, no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ggsave-equivalent plot.save
+        comment: plot.save to plot-{THEME}.png at 400 dpi, current 0.15 API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -225,20 +227,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering (geom_point + stat_summary + annotate),
-          theme_minimal base
+        comment: 'Grammar layering: geom_point with position_jitter(height=0, random_state)
+          and stat_summary(geom=''crossbar'') computing the group means in-layer instead
+          of precomputing them; data-order limits via scale_x_discrete/scale_fill_manual'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: stat_summary crossbar layer leverages plotnine's layered-stat model,
-          distinctive to the ggplot family
+        comment: 'Default: nothing beyond what the library prompt mandates is distinctive
+          to plotnine'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T23:49:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
   patterns:
   - data-generation
