@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -109,6 +109,7 @@ fig.add_trace(
             + ": %{y:.1f} °C<extra></extra>"
         ),
         customdata=time_index,
+        showlegend=False,
     )
 )
 
@@ -119,7 +120,6 @@ fig.add_trace(
         y=[line_min, line_max],
         mode="lines",
         line={"color": INK_MUTED, "width": 1.5, "dash": "dot"},
-        showlegend=False,
         hoverinfo="skip",
         name="y = x",
     )
@@ -132,9 +132,8 @@ fig.add_trace(
         y=y_fit,
         mode="lines",
         line={"color": IMPRINT_PALETTE[2], "width": 2.5},
-        showlegend=False,
         hoverinfo="skip",
-        name="trend",
+        name="Least-squares fit",
     )
 )
 
@@ -145,7 +144,7 @@ fig.update_layout(
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.975,
     },
     xaxis={
         "title": {"text": f"{VALUE} at time t", "font": {"size": 12, "color": INK}},
@@ -172,8 +171,18 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    showlegend=False,
-    margin={"l": 110, "r": 150, "t": 90, "b": 90},
+    showlegend=True,
+    legend={
+        "x": 0.98,
+        "y": 0.04,
+        "xanchor": "right",
+        "yanchor": "bottom",
+        "bgcolor": ELEVATED_BG,
+        "bordercolor": INK_SOFT,
+        "borderwidth": 1,
+        "font": {"size": 12, "color": INK_SOFT},
+    },
+    margin={"l": 110, "r": 150, "t": 70, "b": 55},
 )
 
 # Subtitle annotation
