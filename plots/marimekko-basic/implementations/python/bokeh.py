@@ -86,8 +86,8 @@ segments = pd.DataFrame(
         for i, product in enumerate(products)
     ]
 )
-segments["percentage"] = segments["share"].mul(100).round(1).map("{:.1f}%".format)
-segments["text"] = "$" + segments["value"].map("{:.0f}B".format)
+segments["percentage"] = [f"{share * 100:.1f}%" for share in segments["share"]]
+segments["text"] = [f"${value:.0f}B" for value in segments["value"]]
 segments["text_color"] = segments["fill"].map(label_color)
 
 # Extra headroom above (legend) and below (region labels) the [0, 1] share band
