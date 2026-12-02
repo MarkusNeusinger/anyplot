@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -29,7 +29,7 @@ TEMPERATURE = "Temperature (°C)"  # role: radius
 np.random.seed(42)
 hours = np.arange(24)
 base_temp = 15 + 8 * np.sin((hours - 6) * np.pi / 12)  # peak at noon
-df = pd.DataFrame({HOUR: hours, TEMPERATURE: base_temp + np.random.randn(24) * 1.5})
+df = pd.DataFrame({HOUR: hours, TEMPERATURE: base_temp + np.random.randn(24) * 0.5})
 
 # Plot
 # Angular labels at four regular intervals; per-hour labels would crowd the circle
@@ -52,6 +52,8 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
+    opacity="0.25",
+    opacity_hover="0.4",
 )
 
 chart = pygal.Radar(
