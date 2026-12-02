@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:18Z'
-updated: '2026-12-02T12:42:18Z'
+updated: '2026-12-02T12:50:28Z'
 generated_by: claude-sonnet
-workflow_run: 46882570560
+workflow_run: 46883970913
 issue: 744
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,44 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Idiomatic go.Scatterpolar traces with fill='toself' and 0.25-alpha Imprint fills
     keep both polygons visible through each other in both themes
-  - Radial axis placed at 3 o'clock (radialaxis.angle=0) in the gap between spoke
-    labels, so the 20-100 ring values never collide with a category label
+  - Radial axis at 3 o'clock (radialaxis.angle=0) sits in the gap between spoke labels,
+    so the 20-100 ring values never collide with a category label
   - Ink-outlined markers keep the near-coincident Teamwork vertices distinguishable
+  - Enlarged polar domain lets the chart fill the square canvas with the six spoke
+    labels near the edges and nothing clipped
   - Theme tokens threaded through title, ticks, grid, legend box and marker outlines;
     dark render fully readable
-  - Per-trace hovertemplate gives clean value readout in the HTML view
+  - Per-trace hovertemplate gives a clean value readout in the HTML view
   weaknesses:
-  - 'VQ-02 (both): the radial tick label ''60'' touches the Junior Developer polygon
-    edge between Technical Skills and Teamwork → keep the tick labels clear of the
-    data lines by a few pixels. Likely cause: radialaxis tick labels drawn inside
-    the polygon area at angle 0 with the default tick label position; set radialaxis.ticklabelstep/side
-    or a tickangle so the labels sit clear of the edges.'
-  - 'VQ-05 (both): the polar area spans only about 56 % of the canvas width and leaves
-    a band of about 300 px of empty space between the title and the Communication
-    label → enlarge the polar domain to about 70 % of the width (+14 %). Likely cause:
-    polar.domain y=[0.12, 0.88] together with the 90 px top margin.'
+  - 'VQ-02 (both): the radial tick label ''60'' is crossed by the Junior Developer
+    edge between Technical Skills and Teamwork → keep every ring value clear of the
+    polygon edges by a few pixels. Likely cause: radialaxis.angle=0 puts the tick
+    labels on a line that the junior polygon crosses at about 62; choose a radialaxis.angle
+    where no polygon edge passes through a tick value, or a slightly smaller radial
+    tickfont.'
   - 'Suggestion: a light radial axis title such as ''Score (0-100)'' would tell a
     reader what the ring values measure.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'radar-basic · python · plotly · anyplot.ai' centered in dark ink; six spoke labels (Communication, Technical Skills, Teamwork, Problem Solving, Leadership, Creativity) at the outer ring in dark ink; radial ticks 20-100 in soft gray along the 3 o'clock axis; subtle gray ring and spoke grid; horizontal legend in an elevated box at the bottom. All readable.
-      Data: Senior Developer polygon in #009E73 (3.5 px line, 0.25 fill), Junior Developer in #C475FD (2.5 px line, 0.25 fill), markers outlined in ink. Polygons cross at Teamwork where the purple marker sits partly over the green one. The '60' tick touches the purple edge.
+      Chrome: title 'radar-basic · python · plotly · anyplot.ai' centered in dark ink; six spoke labels (Communication, Technical Skills, Teamwork, Problem Solving, Leadership, Creativity) at the outer ring in dark ink; radial ticks 20-100 in soft gray above the 3 o'clock axis line; subtle gray rings and spokes; horizontal legend in an elevated box at the bottom. The polar area fills about two thirds of the width. All readable.
+      Data: Senior Developer polygon in #009E73 (3.5 px line, 0.25 fill), Junior Developer in #C475FD (2.5 px line, 0.25 fill), markers outlined in ink. Polygons cross at Teamwork. The '60' tick label is crossed by the purple edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, spoke labels in light ink; ticks and legend text in light soft gray; grid subtle but visible; legend box #242420 with light border. No dark-on-dark text.
+      Chrome: title and spoke labels in light ink, ticks and legend text light soft gray, grid subtle but visible, legend box #242420 with light border. No dark-on-dark text.
       Data: identical #009E73 and #C475FD series colors; marker outlines flip to light ink. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20, spoke labels 16, radial ticks and legend
-          13 at scale 4); all text readable in both themes
+        comment: Explicit sizes (title 20, spoke labels 16, ticks and legend 13 at
+          scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: The radial tick label '60' touches the Junior Developer polygon edge
+        comment: The radial tick label '60' is crossed by the Junior Developer edge
           between Technical Skills and Teamwork (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six sparse vertices per series with 11 px markers outlined in ink;
-          lines 3.5/2.5 px; legend glyphs show line, marker and fill in both themes
+        comment: Six vertices per series with 11 px ink-outlined markers, 3.5/2.5
+          px lines; legend glyphs show line, marker and fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,19 +80,17 @@ review:
         comment: Green vs purple differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, nothing clipped, but the polar area fills
-          only about 56 % of the width with a wide empty band under the title (defect
-          line)
+        comment: Square 2400x2400; polar area fills about two thirds of the width
+          with labels reaching near the sides; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Spoke labels are readable competency names; title in the mandated
-          format
+        comment: Spoke labels are readable competency names; mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -110,22 +107,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Clean style-guide baseline: theme tokens, elevated legend box; nothing
-          beyond it'
+        comment: Style-guide baseline with theme tokens and an elevated legend box;
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Radial axis set at 3 o'clock in the gap between Technical Skills
-          and Teamwork so the tick values clear every spoke label
+        comment: Radial axis placed at 3 o'clock in the gap between Technical Skills
+          and Teamwork so ring values never collide with a spoke label
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Heavier 3.5 px line for the first series against 2.5 px for the second
-          sets a reading order between the two profiles
+          sets a reading order between the profiles
     spec_compliance:
       score: 15
       max: 15
@@ -141,22 +138,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Translucent fills (0.25), gridlines at 20-100, labels at the outer
-          edge, distinct colors with legend, polygons closed; C1-C5 all met
+        comment: 0.25 translucent fills, rings at 20-100 with values, labels at the
+          outer edge, distinct colors with legend, closed polygons; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices on their spokes at the data values, range 0-100 starting
-          at the center, straight edges (no smoothing)
+        comment: Vertices on their spokes at the data values, 0-100 from the center,
+          straight edges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'radar-basic · python · plotly · anyplot.ai'; legend entries
-          'Senior Developer' / 'Junior Developer' match the series
+        comment: Mandated title; legend entries Senior Developer / Junior Developer
+          match the series
     data_quality:
       score: 15
       max: 15
@@ -166,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six axes, two series that cross at Teamwork; shows overlap through
+        comment: Six axes, two series that cross at Teamwork; overlap visible through
           translucent fills
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Employee competency review: plausible, neutral'
+        comment: 'Employee competency review: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 55-92 on a 0-100 scale; no Check values in the spec
+        comment: Scores 55-92 on a 0-100 scale; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -207,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One loop over the series builds both traces; nothing written out
-          that a call computes
+        comment: One loop over the series builds both traces; nothing hand-computed
+          that a call provides
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,18 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatterpolar with fill='toself', polar layout axis configuration
-          (rotation, direction, angle) — idiomatic plotly
+        comment: go.Scatterpolar with fill='toself' and polar layout axis configuration
+          (rotation, direction, angle, tickvals) — idiomatic plotly
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-trace hovertemplate for the HTML view; radialaxis.angle placement
+        comment: Per-trace hovertemplate for value readout in the HTML view; polar
+          radialaxis.angle placement
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T12:38:50Z'
+  rendered_at: '2026-12-02T12:47:31Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -244,7 +242,6 @@ impl_tags:
   - html-export
   patterns:
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
