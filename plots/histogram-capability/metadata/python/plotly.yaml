@@ -2,132 +2,133 @@ library: plotly
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:46:39Z'
-updated: '2026-06-20T15:13:23Z'
+updated: '2026-12-01T22:28:29Z'
 generated_by: claude-sonnet
-workflow_run: 27874656454
+workflow_run: 46758475697
 issue: 4552
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - 'Perfect spec compliance: all required elements (histogram, normal fit, LSL, USL,
-    target, Cp/Cpk annotations) correctly implemented and calibrated from sample statistics'
-  - 'Semantic color usage with Imprint anchors: matte red (#AE3030) for rejection
-    boundaries, amber (#DDCC77) for target — domain-appropriate and communicates meaning
-    without explanation'
-  - Rejection zone background shading immediately establishes spatial context for
-    pass/fail regions before reading any numbers
-  - 'Full dual-theme correctness: INK-adaptive normal fit curve (black light / cream
-    dark), all chrome tokens properly wired, data colors constant across themes'
-  - Process Capability card with elevated styling delivers all key metrics (Cp, Cpk,
-    mu, sigma, status) in one focal point
+  - The curve is scaled with the same explicit xbins width the histogram uses (bin_width
+    × n), so the fitted normal follows the bar outline and is centered on the sample
+    mean
+  - Cp and Cpk are computed from the data, and the card values match the formulas
+    (Cp = 0.10/0.0672 = 1.49, Cpk = (10.05−10.0095)/0.0336 = 1.21)
+  - 'fig.add_vline with annotation_text and annotation_position=''top'' draws the
+    LSL, USL and target lines with their name-and-value labels in one loop: the native
+    plotly idiom'
+  - Legend and Process Capability card both sit inside the empty rejection zones beyond
+    the limits, so neither covers the bars, the curve or any of the three reference
+    lines
+  - Matte red dashed limits against a lavender dashdot target differ in both hue and
+    line style; the target label is set in INK so it reads on both pages
+  - 'Theme tokens reach every chrome element: the fit curve flips ink to cream, card
+    and legend use the elevated surface in both themes; hovertemplate gives exact
+    diameter and count in the HTML'
   weaknesses:
-  - Subtitle fontsize at 12px spans only ~45% of canvas width; increasing to 14px
-    would better fill the 50-70% proportional target
-  - X-axis range starts at 9.925 creating a ~25% empty left-side rejection zone; narrowing
-    to 9.94 would reduce dead space while still clearly showing the LSL boundary
-  - Legend border (borderwidth=1, bordercolor=INK_SOFT) adds visual noise for a 2-item
-    legend; a borderless legend (borderwidth=0) would be cleaner
+  - 'Suggestion: the BRAND constant is declared but the marker color repeats it as
+    an rgba literal; deriving the bar color from BRAND would keep one source for the
+    hue.'
+  - 'Suggestion: a borderless legend would match the lighter weight of the plot chrome.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Bold title "Shaft Diameter Process Capability" in dark INK at 16px, subtitle "histogram-capability · python · plotly · anyplot.ai" in INK_MUTED at 12px. X-axis "Shaft Diameter (mm)" and Y-axis "Frequency" in INK at 12px. Tick labels in INK_SOFT at 10px. All readable.
-      Data: Brand green (#009E73 at alpha=0.75) histogram bars with white edge separators, normal distribution curve in black INK (width=3), matte red (#AE3030) dashed LSL/USL vertical lines, amber (#DDCC77) dashdot target line, light red rejection zone shading. Process Capability card top-right on #FFFDF6 elevated background. First series = #009E73 confirmed.
-      Legibility verdict: PASS — all text clearly readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1, with faint red-tinted rejection zones from 9.90 to 9.95 and from 10.05 to 10.10.
+      Chrome: bold title 'Shaft Diameter Process Capability' over the muted subtitle 'histogram-capability · python · plotly · anyplot.ai'; x-axis 'Shaft diameter (mm)' with ticks 9.90–10.10 every 0.01, y-axis 'Frequency' 0–30; subtle horizontal grid only. Line labels 'LSL 9.95', 'Target 10.00', 'USL 10.05' stacked above the plot area. All text dark and readable.
+      Data: contiguous #009E73 bars (alpha 0.75, page-colored separators) peaking at 29 near 10.013, a 3 px black normal-fit curve that follows the bar outline, red #AE3030 dashed LSL/USL lines and a lavender #C475FD dashdot target line. Bordered legend (Measurements / Normal Fit) in the left rejection zone, Process Capability card (Cp = 1.49, Cpk = 1.21, μ = 10.0095 mm, σ = 0.0112 mm, 'Marginal [WARN]') in the right rejection zone; neither touches a line, bar or the curve.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title and axis labels in #F0EFE8 (INK in dark mode) — fully readable. Subtitle in #A8A79F (INK_MUTED) — readable. Tick labels in #B8B7B0 (INK_SOFT) — readable. Legend and annotation card text in light colors on #242420 (ELEVATED_BG) — readable. No dark-on-dark failures.
-      Data: Histogram bars remain same brand green (#009E73) — identical to light render. Normal distribution curve adapts to #F0EFE8 (INK in dark mode), providing excellent contrast. LSL/USL remain #AE3030. Target remains #DDCC77. Rejection zones appear as deeper red-tinted areas.
-      Legibility verdict: PASS — all text clearly readable against dark background, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17 with dark red-tinted rejection zones.
+      Chrome: title, axis titles and target label in light ink, ticks in soft light grey, subtitle muted grey; legend and card on #242420 with light text and light border. No dark-on-dark text; the red LSL/USL labels stay readable.
+      Data: identical #009E73 bars, #AE3030 limits and #C475FD target as the light render; the fit curve flips to cream #F0EFE8. Same legend and card placement.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 16px, axes 12px, ticks 10px,
-          annotations 11px); readable in both themes. Minor: subtitle at 12px spans
-          ~45% canvas width, slightly below the 50-70% recommendation.'
+        comment: Sizes set explicitly (title 16, subtitle 12, axis titles 12, ticks
+          10, labels and card 11); all text readable in both themes, target label
+          in INK
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: USL annotation and Process Capability box in close proximity but
-          no pixel overlap detected. All text fully readable.
+        comment: Line labels sit above the plot area; legend and card sit in the empty
+          rejection zones clear of every line, bar and the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200-point medium-density histogram well-sized; normal curve at width=3
-          prominently visible; all reference lines and shading clearly distinguishable.
+        comment: Contiguous bars, a 3 px fit curve and 2.5 px reference lines all
+          clearly visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with alpha-blended bars; red/green semantic roles
-          follow domain convention; CVD-safe.
+        comment: Green bars, red limits and lavender target differ in hue and line
+          style (dash vs dashdot); no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Good landscape utilization. Minor: large empty rejection zone on
-          left (9.93-9.97) consumes ~25% of x-axis range with no data.'
+        comment: Compact title block, line labels in the top margin; the space beyond
+          the limits carries the legend and card, and the spec permits wide margins
+          around a capable process
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Shaft Diameter (mm) and Frequency with units. Two-line title embeds
-          histogram-capability · python · plotly · anyplot.ai.
+        comment: '''Shaft diameter (mm)'' with units and ''Frequency'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73. Matte red #AE3030 as semantic anchor for
-          rejection boundaries. Amber #DDCC77 for target. Backgrounds #FAF8F1/#1A1A17.
-          Both themes correct.'
+        comment: 'Bars #009E73, limits #AE3030 (semantic reject), target Imprint position
+          2 #C475FD; backgrounds correct in both themes'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Clearly above defaults: rejection zone shading, semantic colors
-          (red=danger, amber=caution, green=data), styled Process Capability card
-          with elevated background — professional engineering look.'
+        passed: false
+        comment: Two-tier title with a muted spec subtitle, elevated capability card
+          with bold heading and status line, ink-colored fit curve as the structural
+          layer
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Y-axis grid only at 15% opacity (subtle), bar edge separators, annotation
-          boxes with ELEVATED_BG. Legend border adds minor noise for 2-item legend.
+        passed: false
+        comment: Page-colored bar separators, name-over-value labels above each line
+          in the margin, legend and card placed into the empty rejection zones
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Clear 6-layer visual hierarchy guides viewer from raw data to interpretation.
-          Marginal [WARN] status delivers immediate verdict. Well-executed but could
-          further emphasize the process centering offset.
+        passed: false
+        comment: Shaded rejection zones plus a 'Marginal [WARN]' verdict give the
+          capability conclusion at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with normal fit and spec limits — exact match.
+        comment: Histogram with fitted normal curve and specification lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: LSL/USL (red dashed), target (amber dashdot), Cp/Cpk calculated and
-          annotated, normal fit from sample stats — all present.
+        comment: 'C1–C4 all met: contiguous bars with scaled fit, three labelled lines
+          on an axis spanning both limits, distinct limit vs target styling, Cp/Cpk
+          card clear of bars, curve and lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: shaft diameter (mm); Y: frequency. All 200 measurements shown.'
+        comment: Same explicit bin width for bars and curve scaling; spline over 300
+          pdf samples shows no overshoot; y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Two-line title with descriptive heading + histogram-capability ·
-          python · plotly · anyplot.ai subtitle. Legend labels accurate.
+        comment: Descriptive title plus 'histogram-capability · python · plotly ·
+          anyplot.ai'; legend Measurements / Normal Fit; lines labelled directly
     data_quality:
       score: 15
       max: 15
@@ -167,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects demonstrated: histogram shape, normal fit, symmetric
-          spec limits, off-center mean (Cp != Cpk), capability status, rejection zones.'
+        comment: Off-center mean makes Cp differ from Cpk; every aspect of the capability
+          plot shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter (mm) is classic manufacturing QC scenario; tight tolerances
-          (±0.05mm); Marginal [WARN] is realistic and instructive.
+        comment: Shaft diameter with ±0.05 mm tolerance, neutral manufacturing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 measurements (within spec 50-500); mean=10.0095mm, sigma=0.0112mm;
-          Cp=1.49, Cpk=1.21 — realistic process centering offset values.
+        comment: 'Checked: σ = 0.0112 → Cp = 0.10/0.0672 = 1.49, Cpk = (10.05−10.0095)/0.0336
+          = 1.21, both computed in code and matching the card; 200 points within 50–500'
     code_quality:
       score: 10
       max: 10
@@ -192,55 +194,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data → calcs → traces → layout
-          → save. No functions or classes.'
+        comment: Linear imports → tokens → columns → data → plot → layout → save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects, scipy.stats — all used.
+        comment: os, numpy, pandas, plotly.graph_objects, scipy.stats all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized token definitions; appropriate use of add_vrect,
-          add_shape, add_annotation; no over-engineering.
+        comment: Reference lines with labels in one add_vline loop; norm.pdf for the
+          fit
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html generated; autosize=False
-          with explicit width/height; include_plotlyjs=cdn.
+        comment: plot-{THEME}.png at 800×450×4 and plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert Plotly usage: add_vrect for shading, yref=paper for spanning
-          annotations, layer=below for z-ordering, hovertemplate, comprehensive update_layout.'
+        comment: go.Histogram with explicit xbins dict, add_vline with annotation_text/annotation_position,
+          add_vrect with layer='below'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Plotly-specific: add_vrect for zone shading, hovertemplate for custom
-          interactive tooltips, HTML export with include_plotlyjs=cdn, paper/data
-          mixed coordinate system. Solid but not maximally exploiting Plotly''s interactive
-          capabilities.'
+        passed: false
+        comment: Custom hovertemplate for diameter and count in the HTML; add_vline's
+          attached annotations
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T22:24:32Z'
 impl_tags:
   dependencies:
   - scipy
@@ -248,9 +250,11 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - alpha-blending
-  - edge-highlighting
+  - grid-styling

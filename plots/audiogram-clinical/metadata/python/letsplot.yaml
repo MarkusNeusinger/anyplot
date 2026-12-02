@@ -12,130 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - 'Perfect spec compliance — all required audiogram features present: inverted Y-axis
-    (0 dB HL at top), logarithmic X-axis (125–8 kHz), clinical O/X marker shapes,
-    six severity bands with labels, legend, and correctly-unitised axis titles.'
-  - 'Clinically realistic data: noise-induced high-frequency sensorineural notch is
-    a medically representative pattern, illustrated across both ears with slight asymmetry.'
-  - Valid semantic color exception applied correctly — red (#AE3030, Imprint position
-    5) for right ear, blue (#4467A3, Imprint position 3) for left ear follows universal
-    audiometric convention; redundant shape encoding (O vs X) further aids CVD safety.
-  - Both light and dark renders are theme-adaptive with all chrome tokens correctly
-    applied; no dark-on-dark or light-on-light failures.
-  - Clean, idiomatic lets-plot grammar-of-graphics code with proper KISS structure;
-    uses scale_x_log10, scale_y_reverse, scale_fill_identity, and scale_alpha_identity
-    idiomatically.
+  - 'The defining audiogram conventions are all native lets-plot scales: scale_y_reverse
+    puts 0 dB HL at the top, and scale_x_log10 with explicit octave breaks and kHz
+    labels gives evenly spaced ticks 125 to 8k.'
+  - 'Ear identity is double-encoded through scale_color_manual and scale_shape_manual
+    on one mapped column: red open circles for the right ear and blue crosses for
+    the left ear, with a merged legend that maps both symbols.'
+  - The severity bands are one geom_rect layer driven by a data frame with scale_fill_identity
+    and scale_alpha_identity, so each band carries its own Imprint tint and opacity.
+  - 'The theme tokens are threaded through every chrome element: title, axis text,
+    legend and panel border read cleanly on #FAF8F1 and #1A1A17.'
+  - Clinically plausible bilateral high-frequency sensorineural loss, with slight
+    asymmetry between the ears and a crossover between 2k and 4k.
   weaknesses:
-  - Severity band labels (geom_text size=3mm ≈ 8.5 pt) are small; at mobile widths
-    (~400 px) they may be difficult to read — consider increasing to size=3.5–4mm
-    for better mobile legibility.
-  - 'Design excellence ceiling: the plot follows clinical convention faithfully but
-    lacks a focal-point device (e.g., a subtle shaded region or annotation highlighting
-    the 4k notch). A light call-out around the notch would elevate storytelling from
-    ''displays data'' to ''tells the clinical story''.'
-  - 'LM-02: the implementation uses grammar-of-graphics patterns available identically
-    in plotnine or ggplot2; the lets-plot HTML export is used but no lets-plot-specific
-    features (e.g., custom tooltip text showing ear/frequency/threshold) are exploited.'
+  - 'VQ-01 (both): the six severity-band labels (Normal … Profound) render at about
+    half the height of the 10 px tick labels and read small at the right edge → at
+    least the 10 px tick-label reference (geom_text size about 3.5 to 4, +0.5 to +1).
+    Likely cause: geom_text(size=3.0) on line 89.'
+  - 'VQ-07 (both): the major grid is drawn in full-opacity INK_SOFT, and each severity
+    band gets a heavy dark default outline, so bold rules at -10/25/40/55/70/90/120
+    dB compete with the ear lines (most visible in the light render) → grid in the
+    style guide''s 15 % ink token and band rects with no stroke. Likely cause: panel_grid_major=element_line(color=INK_SOFT)
+    and geom_rect(color=None), where None keeps the default stroke.'
+  - 'Suggestion: lets-plot''s layer_tooltips() on geom_point could show ear, frequency
+    and dB HL in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — confirmed, not pure white.
-      Chrome: Title "audiogram-clinical · python · letsplot · anyplot.ai" in dark ink at top, clearly readable. Y-axis label "Hearing Level (dB HL)" and X-axis label "Frequency (Hz)" in dark text with appropriate sizes. Y-axis tick labels (-10 through 120 in 10 dB steps) and X-axis tick labels (125, 250, 500, 1k, 2k, 4k, 8k) are clearly readable in dark gray. Grid lines are subtle. Band labels ("Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound") on the right side of the plot area are small but legible. Legend box ("Right Ear", "Left Ear") on right side is readable.
-      Data: Six horizontal severity bands from top to bottom: light green tint (Normal, -10–25 dB), light yellow-green (Mild, 25–40 dB), light orange (Moderate, 40–55 dB and Mod. Severe, 55–70 dB), light red (Severe, 70–90 dB), deeper red (Profound, 90–120 dB). Right ear: red (#AE3030) circle (O) markers connected by red solid line, showing normal hearing at low frequencies degrading to 70–75 dB at 4k–8k Hz. Left ear: blue (#4467A3) X markers connected by blue line, similar but slightly better at high frequencies. First data color is not #009E73 (valid semantic exception for clinical audiogram convention).
-      Legibility verdict: PASS — all text fully readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 page and panel; not pure white.
+      Chrome: the title "audiogram-clinical · python · letsplot · anyplot.ai" is in dark ink at the top left. The axis titles "Frequency (Hz)" and "Hearing Level (dB HL)" and the ticks (-10 to 120 every 10, inverted; 125, 250, 500, 1k, 2k, 4k, 8k on a log axis) are in dark gray and readable. The legend box at the right shows "Right Ear" (red O) and "Left Ear" (blue X). Grid lines are full-opacity dark gray, and heavy dark band outlines form strong horizontal rules at 25/40/55/70/90 dB. The band labels Normal…Profound at the right edge are muted and small but legible.
+      Data: six tinted bands (green normal, yellow-green mild, two tan moderate bands, light red severe, deeper red profound). The right ear is drawn as red #AE3030 open circles on a solid red line, and the left ear as blue #4467A3 crosses on a solid blue line. Both run 10–20 dB at low frequencies down to 65–75 dB at 4k–8k, with O and X coinciding at 500 Hz / 20 dB. The semantic clinical colors are used instead of #009E73, a valid exception.
+      Legibility verdict: PASS (band labels small).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — confirmed, not pure black.
-      Chrome: Title in light/near-white text, clearly readable at top. Axis labels and tick labels in light gray tone, all readable against the dark background. Grid lines are subtle gray. Band labels ("Normal", "Mild", etc.) appear in muted light-gray tone, readable. Legend text "Right Ear" and "Left Ear" are readable in the legend box. No dark-on-dark failures detected — all chrome elements use light-colored tokens.
-      Data: Severity band fill colors appear darker/more muted against the near-black background but retain their hue identity (green→olive at top, yellow-green, orange-browns in middle, dark red at bottom). Data series colors are identical to light render: right ear in red (#AE3030) circle markers, left ear in blue (#4467A3) X markers. The audiometric pattern (high-frequency loss) is clearly visible.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17; not pure black.
+      Chrome: the title, axis titles and ticks are in light ink and readable, and the legend is on an elevated #242420 box with light text. The grid is light gray and fairly prominent. The band outlines are dark gray rules. There is no dark-on-dark text.
+      Data: the ear colors red #AE3030 and blue #4467A3 are identical to the light render. The bands read as dark green, olive, brown and maroon tints and can be told apart, and the markers and lines stay clearly visible.
+      Legibility verdict: PASS (band labels small).
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title=16, axis_title=12, axis_text=10,
-          legend=10, band labels=3mm). All text readable in both themes. Minor: band
-          labels (geom_text size=3mm) are on the small side for mobile readability.'
+        passed: false
+        comment: Title, axis and legend text are set explicitly and readable in both
+          themes; the severity band labels (geom_text size 3) are below the 10 px
+          tick reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap. Data point coincidence at 500 Hz (both ears at 20
-          dB) is a data phenomenon, not a layout flaw; O and X shapes remain distinguishable.
+        comment: No text collisions; the O/X coincidence at 500 Hz is permitted by
+          the spec and both symbols stay distinct
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers (size=4.5, stroke=1.5) are prominent and well-sized for 7
-          points per ear. Lines clearly visible in both themes.
+        comment: Markers size 4.5 / stroke 1.5 are prominent for 7 points per ear;
+          the lines and legend glyphs are visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red (#AE3030) vs blue (#4467A3) with redundant shape encoding (O
-          vs X) is fully CVD-safe.
+        comment: Red vs blue is backed by O vs X shapes, so the ears do not rely on
+          color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas (2400x2400) fills the plot well. Balanced margins.
-          Legend positioned cleanly to the right. No content cut off.
+        comment: Square 2400x2400 canvas used well; the legend sits right and nothing
+          is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Frequency (Hz)'', Y: ''Hearing Level (dB HL)'' — both descriptive
-          with units.'
+        comment: '''Frequency (Hz)'' and ''Hearing Level (dB HL)'' with units, as
+          the spec asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Valid semantic exception: right=red (#AE3030, Imprint position 5),
-          left=blue (#4467A3, Imprint position 3) — universal clinical audiogram convention.
-          Backgrounds correct (#FAF8F1 light, #1A1A17 dark). Chrome theme-adaptive
-          in both renders.'
+        passed: false
+        comment: Semantic red/blue ear colors from Imprint and correct backgrounds;
+          the grid is in full-opacity ink instead of the 15 % token, and the band
+          rects carry heavy default outlines (defect line)
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above configured defaults: clinical marker shapes, semantic palette
-          assignment, graduated severity band fills with varying alpha. Professional
-          and domain-appropriate. Not FiveThirtyEight-level but clearly intentional.'
+        passed: false
+        comment: Clean, conventional styling at the style-guide baseline; nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid appropriately present for clinical precision reading (required
-          by audiometric convention). Panel border maintained (clinical standard).
-          Minor grid disabled. Some refinement visible.
+        passed: false
+        comment: Panel border and major grid kept; heavy band outlines add clutter,
+          no refinement beyond baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Severity band progression (Normal→Profound) creates immediate visual
-          classification. High-frequency loss pattern is clearly visible. The audiometric
-          notch story is evident though no explicit annotation highlights it.
+        passed: false
+        comment: Data displayed with the spec's bands; no focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,30 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct clinical audiogram with all subtypes: inverted Y, log X,
-          O/X markers, connecting lines per ear, severity bands.'
+        comment: Correct clinical audiogram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: inverted Y-axis, log X from 125-8kHz,
-          correct tick labels, O (right) and X (left) markers, solid lines per ear,
-          six severity bands with labels, legend.'
+        comment: 'Inverted y, log x 125-8k with octave ticks, O/X markers, per-ear
+          solid lines, six labelled bands, legend, required axis titles: all present
+          (C1-C5 met)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on log X, threshold on inverted Y. All 7 data points per
-          ear shown correctly.
+        comment: Frequency on log x and threshold on reversed y; every point at its
+          value; axis -10 to 120 dB
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''audiogram-clinical · python · letsplot · anyplot.ai'' correct.
-          Legend: ''Right Ear'' / ''Left Ear'' correct.'
+        comment: Title in the mandated format; the legend reads Right Ear / Left Ear
+          with both symbols
     data_quality:
       score: 15
       max: 15
@@ -178,24 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all audiogram features: bilateral loss, asymmetry between
-          ears, frequency-dependent pattern, multiple severity bands traversed (Normal→Severe),
-          classic high-frequency notch.'
+        comment: Both ears, asymmetry, a crossover and a sloping loss across four
+          severity bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Noise-induced high-frequency sensorineural loss is a clinically representative,
-          medically neutral, real-world scenario (occupational audiometry).
+        comment: Noise-induced high-frequency sensorineural loss is a neutral, real
+          clinical scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Threshold values medically plausible. Normal low-frequency hearing
-          degrading to 70-75 dB at 4k-8k Hz correctly represents noise-induced hearing
-          loss progression.
+        comment: Thresholds 10-75 dB HL and band edges 25/40/55/70/90 match the clinical
+          grading; checked against the data block and the render
     code_quality:
       score: 10
       max: 10
@@ -205,53 +198,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → bands → plot → save. No functions
-          or classes.'
+        comment: Tokens, data, bands, plot and save read top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded data — fully deterministic, no random seed needed.
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pandas, lets_plot — all used.
+        comment: os, pandas and lets_plot are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Appropriate complexity. No over-engineering.
+        comment: Compact and direct; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current ggsave
+          API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly uses lets-plot grammar: multiple geom layers, scale_x_log10,
-          scale_y_reverse, scale_fill_identity, scale_alpha_identity, scale_shape_manual
-          — all idiomatic.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: HTML export (ggsave to .html) is lets-plot distinctive. Uses scale_fill_identity
-          and scale_alpha_identity for band fills. However, no lets-plot-specific
-          tooltip customization or interactive features are exploited.
+        passed: false
+        comment: Idiomatic grammar layers with identity, log10 and reverse scales;
+          standard ggplot-style use, no lets-plot specific idiom beyond it
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: HTML export is mandated; no lets-plot specific feature such as layer_tooltips
+          is used
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16026
+    code: no_visible_improvement
+    note: '#16026 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

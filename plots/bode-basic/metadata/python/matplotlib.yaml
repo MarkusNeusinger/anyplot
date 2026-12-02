@@ -12,47 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Clean dual-panel Bode layout with magnitude top and phase bottom sharing a logarithmic
-    x-axis
-  - 'Correct Imprint palette usage: brand green #009E73 for data lines, blue #4467A3
-    for gain margin, ochre #BD8233 for phase margin'
-  - Gain margin and phase margin annotations with arrows, colored markers, and reference
-    lines at 0 dB and -180°
-  - Full theme-adaptive chrome — all text, spines, and grid correctly flip between
-    light and dark; data colors unchanged
-  - 'Idiomatic matplotlib: semilogx, sharex=True, gridspec_kw, annotate with arrowprops,
-    subplots_adjust without bbox_inches tight'
-  - Deterministic synthetic transfer function with correct complex arithmetic and
-    unwrapped phase
-  - Manual yticks on phase panel (0, -45, -90, ..., -270) aid reading of stability
-    margins
+  - 'Dual-panel layout with sharex=True and semilogx: magnitude above phase on one
+    logarithmic frequency axis with decade ticks, so crossovers line up vertically'
+  - Gain and phase margins marked as bars from the curve to the 0 dB / -180° reference
+    lines at the correct crossover frequencies, with a dot and a bold value label
+    in a distinct Imprint hue per margin
+  - Hand-set phase ticks on 45° steps make the -180° stability limit and the margin
+    easy to read
+  - 'Complete theme-adaptive chrome: text, spines and grid flip between light and
+    dark while the Imprint data colors stay identical'
   weaknesses:
-  - The gain margin vline + annotation uses xy at the midpoint of the span rather
-    than the annotated marker point (phase_crossover_freq, gain_at_pc) — the arrow
-    visually points mid-span rather than to the dot; consider setting xy to the marker
-    position and adjusting xytext offset accordingly
-  - 'Blue annotation color #4467A3 on the dark (#1A1A17) background has moderate but
-    adequate contrast — the annotation is readable but the arrow/text could be slightly
-    brighter for dark-theme polish (e.g., use the lighter cyan #2ABCCD or keep #4467A3
-    but accept the slight muting)'
-  - The top panel title-to-axes gap is tight; the title sits close to the magnitude
-    data curve near the top — a slightly taller top margin (top=0.93 or 0.94) would
-    improve breathing room without changing layout
+  - 'Suggestion: interpolate the crossover frequencies (np.interp on the bracketing
+    samples) instead of taking the sample before each crossing; GM would read 14.0
+    dB instead of 13.8 dB.'
+  - 'Suggestion: lift the ''GM = 13.8 dB'' label a few points above the 0 dB dashed
+    line, which its baseline currently rests on.'
+  - 'Suggestion: an underdamped pole pair plus one real pole, as in the spec''s Data
+    example, would show a resonance peak in the magnitude panel.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white.
-      Chrome: Title "bode-basic · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Y-axis labels "Magnitude (dB)" and "Phase (°)" in dark ink at fontsize=10. X-axis label "Frequency (Hz)" in dark ink. Tick labels in INK_SOFT (#4A4A44) at fontsize=8, clearly legible. Top and right spines removed; left/bottom spines in INK_SOFT.
-      Data: Brand green #009E73 for both frequency response curves. Blue #4467A3 marker + vline + arrow for gain margin (GM = 13.8 dB). Ochre #BD8233 marker + vline + arrow for phase margin (PM = 34.8°). Dashed reference lines in INK_MUTED at 0 dB and -180°. Subtle grid (alpha=0.15–0.20).
-      Legibility verdict: PASS — all text readable against warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bode-basic · python · matplotlib · anyplot.ai' in dark ink; axis titles Magnitude (dB), Phase (°), Frequency (Hz) in dark ink; tick labels in INK_SOFT; decade ticks 10^-1 to 10^3; top/right spines removed, subtle grid. All readable.
+      Data: brand green #009E73 magnitude and phase curves; dashed grey reference lines at 0 dB and -180°; blue #4467A3 GM bar, dot and 'GM = 13.8 dB' label at ~30 Hz; ochre #BD8233 PM bar, dot and 'PM = 34.8°' label at ~12 Hz; arrows point at the middle of each margin bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black.
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark surface. Y-axis labels and X-axis label in same light ink. Tick labels in INK_SOFT (#B8B7B0) at fontsize=8, clearly legible. No dark-on-dark failures detected. Spines in INK_SOFT (#B8B7B0), subtle against dark background.
-      Data: Brand green #009E73 for both frequency response lines — identical to light render. Blue #4467A3 for GM annotation (moderate contrast on dark bg, readable). Ochre #BD8233 for PM annotation (readable). Dashed reference lines in INK_MUTED (#A8A79F). Subtle grid.
-      Legibility verdict: PASS — all text readable against warm near-black background. No dark-on-dark issues found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light INK_SOFT; no dark-on-dark text.
+      Data: green, blue and ochre identical to the light render; dashed reference lines visible; blue GM label is the dimmest text but readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,51 +54,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable at correct sizes in
-          both themes
+        comment: All sizes set explicitly (title 12 pt, axis titles 10 pt, ticks 8
+          pt, margin labels 9 pt bold); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or annotation collisions
+        comment: No text collides with other text or data; the margin labels sit in
+          free space beside their crossovers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green data lines prominent, colored annotation markers and arrows
-          clearly visible
+        comment: 2.5 pt response curves on 500 points, 7 pt crossover dots and 2 pt
+          margin bars all clearly visible in both themes; arrows point at the middle
+          of each margin bar
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette colors used; redundant encoding via arrows+markers
-          for margin annotations
+        comment: Single green response plus blue and ochre margin markings, each also
+          told apart by its panel and its text label; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; dual panels well-proportioned; title ~60% width;
-          subplots_adjust avoids tight layout
+        comment: Two panels fill the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (°), Frequency (Hz) — descriptive with units;
-          correct anyplot title format
+        comment: 'Magnitude (dB), Phase (°), Frequency (Hz): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first series; backgrounds #FAF8F1 light / #1A1A17
-          dark; Imprint palette for annotations'
+        comment: 'Brand green #009E73 for the response, Imprint #4467A3 and #BD8233
+          for the margins, identical in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,22 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Professional dual-panel Bode layout with intentional color coding
-          for different stability margins; not generic defaults
+        comment: 'Above baseline: a distinct Imprint hue per margin (blue GM in the
+          magnitude panel, ochre PM in the phase panel) with bold value labels in
+          the same hue, a deliberate color assignment for this chart'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, tight hspace=0.08 for clean panel join,
-          precise margin control via subplots_adjust
+        comment: 'Above baseline: hspace=0.08 joins the panels into one figure, phase
+          ticks on 45° steps chosen for reading the margins, x grid lighter (0.15)
+          than y grid (0.20)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Annotations guide viewer to gain and phase margins — the key engineering
-          values; reference lines provide context
+        comment: 'Default: the margin annotations are what the Notes ask for; no further
+          hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +135,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel Bode plot: magnitude top, phase bottom, shared
-          log frequency axis'
+        comment: Correct dual-panel Bode plot of one system; no element beyond what
+          the Notes ask for
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gain margin and phase margin annotated; reference lines at 0 dB and
-          -180°; log-spaced frequency data
+        comment: 'C1–C4 met: magnitude above phase on a shared log axis with decade
+          ticks, continuous curves, dashed 0 dB and -180° reference lines across the
+          range, GM bar from curve to 0 dB at the phase crossover and PM bar from
+          -180° to curve at the gain crossover, both annotated'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency (Hz) on x-axis log scale; magnitude (dB) and phase (°)
-          on y-axes
+        comment: Frequency on the log x axis, magnitude and phase on the y axes; readable
+          ticks (20 dB, 45°, decades); axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'bode-basic · python · matplotlib · anyplot.ai'; no
-          legend (single series, correct omission)
+        comment: Title exactly 'bode-basic · python · matplotlib · anyplot.ai'; single
+          series needs no legend; the margin colors are directly labelled
     data_quality:
       score: 15
       max: 15
@@ -172,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows magnitude rolloff, phase shift, gain crossover, phase crossover,
-          and both stability margins
+        comment: Shows roll-off, phase lag past -180°, gain crossover, phase crossover
+          and both finite margins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Third-order open-loop transfer function — realistic and plausible
-          for control systems engineering
+        comment: 'Third-order open-loop transfer function of a feedback control loop:
+          a real engineering scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0.1–1000 Hz range captures all interesting dynamics; GM=13.8 dB and
-          PM=34.8° are plausible stable margins
+        comment: 'Checked: gain crossover ≈12.4 Hz with PM ≈34.7° (label 34.8°), phase
+          crossover ≈29.8 Hz with GM ≈14.0 dB (label 13.8 dB, sample before the crossing,
+          within reading precision); low-frequency gain 20·log10(20)=26 dB matches
+          the left edge'
     code_quality:
       score: 10
       max: 10
@@ -197,52 +196,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic transfer function computation, no random operations
+        comment: Deterministic transfer function, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib, numpy — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.prod for multiple poles is elegant; annotate with arrowprops is
-          idiomatic
+        comment: Compact complex-arithmetic response and sign-change crossover detection;
+          nothing written out that a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches=tight; current matplotlib
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
           API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: semilogx, sharex=True, gridspec_kw, annotate with arrowprops, subplots_adjust
-          — all idiomatic matplotlib patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Good use of shared x-axis, gridspec height ratios, vlines, semilogx
-          — could show more matplotlib-specific flourish
+        comment: 'Above default: semilogx with sharex=True and gridspec_kw spacing,
+          vlines/axhline for margins and references, annotate with arrowprops'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Above default: matplotlib''s annotate/arrowprops system ties each
+          margin label to its crossover point'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15957
+    code: no_visible_improvement
+    note: '#15957 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

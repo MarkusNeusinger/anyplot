@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -25,9 +25,11 @@ from plotnine import (
     guide_legend,
     guides,
     labs,
+    scale_alpha_manual,
     scale_color_manual,
     scale_fill_manual,
     scale_linetype_manual,
+    scale_size_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -107,7 +109,7 @@ predicted = pd.DataFrame(
         "type": PREDICTED_NORMAL,
     }
 )
-loops = pd.concat([measured, predicted], ignore_index=True)
+loops = pd.concat([predicted, measured], ignore_index=True)
 
 # Deficit between the measured and the predicted expiratory limb
 df_ribbon = pd.DataFrame(
@@ -133,7 +135,7 @@ y_max = max(df[FLOW_EXP].max(), df[FLOW_PRED_EXP].max())
 y_pad = 0.07 * (y_max - y_min)
 
 plot = (
-    ggplot(loops, aes(x=VOLUME, y=flow_loop, color="type", linetype="type"))
+    ggplot(loops, aes(x=VOLUME, y=flow_loop, color="type", linetype="type", size="type", alpha="type"))
     + geom_ribbon(
         data=df_ribbon,
         mapping=aes(x=VOLUME, ymin="flow_measured", ymax="flow_predicted", fill="fill_label"),
@@ -142,13 +144,13 @@ plot = (
         color="none",
     )
     + geom_hline(yintercept=0, color=INK, size=0.5, alpha=0.55)
-    + geom_path(size=1.4, alpha=0.95, show_legend=True)
+    + geom_path(show_legend=True)
     + geom_point(data=df_pef, mapping=aes(x=VOLUME, y=flow_loop), color=PEF_RED, size=5, alpha=0.95, inherit_aes=False)
     + geom_text(
         data=df_pef,
         mapping=aes(x=VOLUME, y=flow_loop, label="label"),
         color=PEF_RED,
-        size=6.4,
+        size=8.5,
         ha="left",
         va="bottom",
         nudge_x=0.05 * x_max,
@@ -161,7 +163,7 @@ plot = (
         x=0.88 * x_max,
         y=0.75 * df[FLOW_INSP].min(),
         label=clinical_text,
-        size=6.4,
+        size=8,
         color=INK,
         fill=ELEVATED_BG,
         ha="left",
@@ -171,10 +173,14 @@ plot = (
     )
     + scale_color_manual(name="Curve", values={MEASURED: BRAND, PREDICTED_NORMAL: PREDICTED})
     + scale_linetype_manual(name="Curve", values={MEASURED: "solid", PREDICTED_NORMAL: "dashed"})
+    + scale_size_manual(name="Curve", values={MEASURED: 1.4, PREDICTED_NORMAL: 0.9})
+    + scale_alpha_manual(name="Curve", values={MEASURED: 0.95, PREDICTED_NORMAL: 0.7})
     + scale_fill_manual(name=" ", values={DEFICIT_LABEL: DEFICIT})
     + guides(
         color=guide_legend(order=1),
         linetype=guide_legend(order=1),
+        size=guide_legend(order=1),
+        alpha=guide_legend(order=1),
         fill=guide_legend(order=2, override_aes={"alpha": 0.5}),
     )
     + scale_x_continuous(minor_breaks=[])

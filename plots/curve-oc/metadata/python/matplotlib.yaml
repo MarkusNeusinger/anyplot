@@ -2,128 +2,131 @@ library: matplotlib
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:39:38Z'
-updated: '2026-06-20T11:12:40Z'
+updated: '2026-12-01T21:53:48Z'
 generated_by: claude-sonnet
-workflow_run: 27868961730
+workflow_run: 46752343812
 issue: 4553
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Semantically appropriate color assignment: #AE3030 (matte red, semantic anchor
-    for bad/error) used for consumer''s risk, exactly the right semantic role'
-  - 'Excellent spec coverage: all required features present — multiple OC curves,
-    risk shading, AQL/LTPD reference lines, annotated alpha/beta values'
-  - Correct canvas (3200x1800 px via figsize=(8,4.5) dpi=400, no bbox_inches=tight)
-    and no canvas drift
-  - 'Theme adaptation is complete and correct: all chrome tokens (INK, INK_SOFT, ELEVATED_BG,
-    PAGE_BG) properly threaded through title, labels, ticks, spines, legend, and grid'
-  - Code uses stdlib math.comb avoiding a scipy dependency — elegant and self-contained
+  - Three sampling plans (n=50 c=1, n=80 c=2, n=100 c=2) computed from the binomial
+    CDF show the discrimination effect clearly, including the crossover of the n=50
+    and n=80 curves
+  - alpha = 0.26 and beta = 0.03 are read off the n=50 curve at AQL and LTPD with
+    np.interp and match the binomial values (0.736 and 0.034)
+  - 'Matte red #AE3030 used as the semantic anchor for the consumer''s risk point
+    and label, Imprint positions 1-3 for the plans, risk label text colored to match
+    its mark'
+  - 'Complete theme adaptation: chrome tokens threaded through title, axis labels,
+    ticks, spines, legend frame, grid and reference labels in both renders'
+  - 'Idiomatic matplotlib: Axes API over a tidy DataFrame with groupby, FuncFormatter
+    plus MultipleLocator for percent ticks, blended (''data'', ''axes fraction'')
+    coordinates pinning the AQL/LTPD names to the top of their lines'
   weaknesses:
-  - Tick labels at fontsize=8pt are at the minimum readable threshold; slightly larger
-    (9pt) would improve legibility at mobile-scaled widths without crowding the axis
-  - DE-01 and DE-02 are solid but not exceptional — no custom typography weight variation
-    or particularly artistic hierarchy beyond the functional minimum
+  - 'Suggestion: the producer''s-risk shading ends at the last grid point below 2
+    % and leaves a hairline gap before the AQL line; interpolating the curve at exactly
+    AQL would close it.'
+  - 'Suggestion: the y limits -0.02 and 1.05 are typed numbers; they could be derived
+    as a small margin around the 0-1 probability scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface
-      Chrome: Title "curve-oc · python · matplotlib · anyplot.ai" in dark ink at 12pt (readable); X-axis label "Fraction Defective (p)" and Y-axis label "Probability of Acceptance P(accept)" at 10pt (clear); tick labels at 8pt (readable, at minimum threshold); dashed reference line labels "AQL" and "LTPD" at 8pt (visible)
-      Data: Three S-shaped OC curves — n=50 c=1 in #009E73 (brand green, first series correct), n=80 c=2 in #C475FD (lavender, position 2), n=100 c=2 in #4467A3 (blue, position 3); green shaded region for producer's risk (alpha) at upper-left; red shaded region for consumer's risk (beta) at lower-right; vertical dashed reference lines at AQL=2% and LTPD=10%; arrow annotations for alpha=0.26 and beta=0.03
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'curve-oc · python · matplotlib · anyplot.ai' in dark ink at 12 pt, about 43 % of the width; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(accept)' at 10 pt; percent tick labels 0-14 % and 0-100 % in INK_SOFT at 8 pt; bold 'AQL' and 'LTPD' names at the top of grey dashed lines at 2 % and 10 %; framed legend in the empty upper right (three plans plus the producer's-risk swatch). All text readable, nothing clipped.
+      Data: three smooth S-shaped OC curves - n=50 c=1 in #009E73 (first series), n=80 c=2 in #C475FD, n=100 c=2 in #4467A3; translucent green shading between the green curve and 100 % from 0 to AQL; green point on the green curve at AQL with a green 'α = 0.26' arrow label; red #AE3030 point on the green curve at LTPD with a red 'β = 0.03' arrow label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels all render in light-colored text (INK = #F0EFE8, INK_SOFT = #B8B7B0) — fully readable against dark background; legend frame adapts to #242420 with light text; annotation text for alpha and beta values clearly visible; no dark-on-dark failures observed
-      Data: Identical data colors to light render — #009E73 green, #C475FD lavender, #4467A3 blue curves; #AE3030 red risk region; green producer's risk shading — all constant across themes as required
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis titles in light ink, tick labels, legend text and AQL/LTPD names in light grey; legend frame on #242420 with a light outline; grid subtle; no dark-on-dark text.
+      Data: the three curve colors, the green and red risk points and labels are identical to the light render; the green producer's-risk shading reads darker against the page as alpha blending does; the green and red labels stay readable on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title 12pt (44 chars, well within bounds), axis labels 10pt, tick
-          labels 8pt; all readable in both themes. Minor: tick labels at minimum size
-          but functional.'
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotations 8 pt,
+          all set explicitly at the style-guide reference sizes; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All annotations, legend, axis labels, and tick labels are clear with
-          no collisions.
+        comment: No text collides with text or data; the legend sits in the empty
+          upper right and the alpha/beta labels sit in clear space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300-point smooth curves are crisp and well-separated; shaded risk
-          regions are visually distinct with appropriate alpha.
+        comment: Curves at 2.5 lw, risk points prominent, producer's-risk shading
+          and its legend swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette used; #AE3030 for consumer''s risk is the semantic
-          anchor for bad/error roles, appropriate here.'
+        comment: Green, lavender and blue curves are CVD-separable; alpha and beta
+          are also told apart by text and position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 px canvas (figsize=(8,4.5) dpi=400); generous margins
-          via subplots_adjust; title proportion ~55% of width.
+        comment: Axes fill the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Fraction Defective (p), Y: Probability of Acceptance P(accept)
-          — descriptive with units.'
+        comment: Fraction Defective (p) and Probability of Acceptance P(accept), percent
+          ticks carry the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; positions 1-3 in canonical order; #AE3030
-          as semantic anchor for consumer''s risk; backgrounds #FAF8F1 light / #1A1A17
-          dark.'
+        comment: 'Imprint positions 1-3 in canonical order, first series #009E73,
+          #AE3030 used semantically for the consumer''s risk; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Intentional semantic color for risk regions; shaded areas add visual
-          depth; Imprint palette applied correctly; clean annotation arrows. Above
-          generic defaults.
+        comment: 'Beyond baseline: risk label text colored to match its mark and bold
+          reference names form a deliberate secondary text layer'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top and right spines removed; subtle y-axis-only grid at alpha=0.15;
-          themed legend frame; generous margins via subplots_adjust.
+        comment: 'Beyond baseline: AQL/LTPD names pinned inside the axes at the top
+          of their lines, legend placed in the empty quadrant'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Multiple OC curves illustrate discrimination power; shaded risk regions
-          guide viewer to key concepts; AQL/LTPD waypoints with labeled alpha/beta
-          values create clear narrative.
+        comment: Semantic green producer's risk versus red consumer's risk gives the
+          two risk marks a focal reading beyond the Notes' bare requirement
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct OC curve chart type with smooth continuous S-shaped lines.
+        comment: Correct OC curve chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: AQL and LTPD annotated with vertical reference lines; producer's
-          risk (alpha) and consumer's risk (beta) labeled with shaded regions and
-          annotated values; 3 sampling plans; x-axis 0-0.15 range.
+        comment: Binomial CDF, three plans named in the legend (C1), smooth non-increasing
+          lines from 100 % (C2), x 0-15 % (C3), named AQL/LTPD lines (C4), labeled
+          alpha/beta points read off the n=50 curve plus alpha shading (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = fraction defective (0-15%), Y = P(accept) (0-100%); binomial
-          CDF used correctly.
+        comment: X fraction defective, Y P(accept) on its whole probability scale;
+          curves at their computed values; ticks at round 2 % / 20 % steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title 'curve-oc · python · matplotlib · anyplot.ai'; legend
-          labels match sampling plan identifiers.
+        comment: Title 'curve-oc · python · matplotlib · anyplot.ai' correct; legend
+          names each plan and the shading; risk points and reference lines directly
+          labeled
     data_quality:
       score: 15
       max: 15
@@ -165,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Comprehensive: 3 curves comparing sampling plans, risk regions,
-          reference lines, annotated risk values, percentage axes.'
+        comment: Three plans differing in n and c show the discrimination effect,
+          the shoulder, the crossover and the tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AQL=2%, LTPD=10% are industry-standard values; n=50,80,100 c=1,2
-          are typical acceptance-sampling plan parameters.
+        comment: AQL 2 %, LTPD 10 %, n=50-100 with c=1-2 are realistic single-sample
+          acceptance plans
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'X: 0-15% (practical defect-rate range for acceptance sampling);
-          Y: 0-100% probability; 300 points for smooth curves.'
+        comment: 'Checked: binomial P(accept) for n=50, c=1 is 0.736 at p=0.02 (alpha
+          0.26) and 0.034 at p=0.10 (beta 0.03), matching the labels and falling out
+          of the computation; n=80 c=2 0.784 and n=100 c=2 0.677 at AQL match the
+          curves read off the axis'
     code_quality:
       score: 10
       max: 10
@@ -190,36 +196,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat zones Imports -> Theme -> Constants -> Data -> Plot -> Save;
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (mathematical computation, no random).
+        comment: Deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, math.comb, matplotlib.pyplot, matplotlib.ticker, numpy — all
-          used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: math.comb over scipy is a clean stdlib choice; semantically clear
-          variable names; generator expression for binomial sum is appropriate.
+        comment: Binomial CDF in one math.comb expression (a short closed form), no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches=tight; current matplotlib
-          3.11 API.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,27 +233,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods throughout; FuncFormatter for percentage ticks; MultipleLocator
-          for regular spacing; subplots_adjust for layout; plt.setp for batch legend
-          text.
+        comment: Axes API over a tidy frame with groupby, FuncFormatter + MultipleLocator
+          for percent ticks, fill_between between curve and 1.0
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: fill_between for risk shading; annotate with arrowprops for linked
-          text annotations; FuncFormatter + MultipleLocator for custom tick formatting
-          — good use of intermediate matplotlib features.
+        comment: Blended ('data', 'axes fraction') xycoords in annotate to pin the
+          reference names to the top of the axes, a matplotlib transform idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T21:49:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
   - grid-styling
+  - minimal-chrome

@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -18,7 +18,7 @@ del _sd
 import time
 from pathlib import Path
 
-import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, LinearAxis, PrintfTickFormatter, Range1d, Span
 from bokeh.plotting import figure
@@ -39,40 +39,44 @@ VITAL_COLOR = "#009E73"  # Imprint position 1 — vital few bars
 LINE_COLOR = "#4467A3"  # Imprint position 3 — cumulative line
 AMBER = "#DDCC77"  # semantic anchor — warning/threshold for 80% reference line
 
-# Data — manufacturing defect types sorted descending by frequency
-categories = [
-    "Scratches",
-    "Dents",
-    "Misalignment",
-    "Discoloration",
-    "Cracks",
-    "Burrs",
-    "Warping",
-    "Contamination",
-    "Chipping",
-    "Porosity",
-]
-counts = np.array([187, 143, 98, 72, 54, 38, 27, 19, 12, 7])
-cumulative_pct = np.cumsum(counts) / counts.sum() * 100
+# Constants
+THRESHOLD = 80  # Pareto 80/20 reference, in percent
 
-# Vital few = bars up through the first one to push cumulative past 80%
-vital_mask = np.zeros(len(counts), dtype=bool)
-for i, pct in enumerate(cumulative_pct):
-    vital_mask[i] = True
-    if pct >= 80:
-        break
+# Columns: set these to your table's column names
+CATEGORY = "Defect Type"  # role: category
+COUNT = "Defect Count"  # role: count
+CUMULATIVE = "Cumulative %"  # role: extra
 
-bar_colors = [VITAL_COLOR if v else INK_MUTED for v in vital_mask]
-
-source = ColumnDataSource(
-    data={
-        "categories": categories,
-        "counts": counts.tolist(),
-        "cumulative_pct": cumulative_pct.tolist(),
-        "colors": bar_colors,
-        "pct_label": [f"{p:.0f}%" for p in cumulative_pct],
+# Data: replace this block with your own table, for example df = pd.read_csv("defects.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Scratches",
+            "Dents",
+            "Misalignment",
+            "Discoloration",
+            "Cracks",
+            "Burrs",
+            "Warping",
+            "Contamination",
+            "Chipping",
+            "Porosity",
+        ],
+        COUNT: [187, 143, 98, 72, 54, 38, 27, 19, 12, 7],
     }
 )
+
+# Plot: reads only df and the constants above
+df = df.sort_values(COUNT, ascending=False, ignore_index=True)
+df[CUMULATIVE] = df[COUNT].cumsum() / df[COUNT].sum() * 100
+categories = list(df[CATEGORY])
+
+# Vital few = bars up through the first one to push cumulative past the threshold
+vital_mask = (df[CUMULATIVE].shift(fill_value=0) < THRESHOLD).to_numpy()
+df["color"] = [VITAL_COLOR if v else INK_MUTED for v in vital_mask]
+df["pct_label"] = [f"{v:.0f}%" for v in df[CUMULATIVE]]
+
+source = ColumnDataSource(df)
 
 # Figure — 3200×1800 landscape; extra right border for secondary axis
 p = figure(
@@ -80,8 +84,8 @@ p = figure(
     width=3200,
     height=1800,
     title="bar-pareto · python · bokeh · anyplot.ai",
-    x_axis_label="Defect Type",
-    y_axis_label="Defect Count",
+    x_axis_label=CATEGORY,
+    y_axis_label=COUNT,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -91,22 +95,22 @@ p = figure(
 
 # Bars — vital few in brand green, trivial many in muted neutral
 p.vbar(
-    x="categories",
-    top="counts",
+    x=CATEGORY,
+    top=COUNT,
     source=source,
     width=0.72,
-    color="colors",
+    color="color",
     alpha=0.9,
     line_color=PAGE_BG,
     line_width=2,
-    legend_label="Defect Count",
+    legend_label=COUNT,
 )
 
 # Secondary y-axis for cumulative percentage (0–100%)
 p.extra_y_ranges = {"pct": Range1d(start=0, end=105)}
 pct_axis = LinearAxis(
     y_range_name="pct",
-    axis_label="Cumulative %",
+    axis_label=CUMULATIVE,
     axis_label_text_font_size="42pt",
     axis_label_text_color=INK,
     major_label_text_font_size="34pt",
@@ -121,20 +125,20 @@ p.add_layout(pct_axis, "right")
 
 # Cumulative line
 p.line(
-    x="categories",
-    y="cumulative_pct",
+    x=CATEGORY,
+    y=CUMULATIVE,
     source=source,
     y_range_name="pct",
     line_width=5,
     line_color=LINE_COLOR,
     line_join="round",
-    legend_label="Cumulative %",
+    legend_label=CUMULATIVE,
 )
 
 # Markers on cumulative line
 p.scatter(
-    x="categories",
-    y="cumulative_pct",
+    x=CATEGORY,
+    y=CUMULATIVE,
     source=source,
     y_range_name="pct",
     size=18,
@@ -143,38 +147,33 @@ p.scatter(
     line_width=3,
 )
 
-# Percentage labels — use text glyph with categorical x for correct anchoring
-# (Label.x must be numeric; p.text() accepts string categories via ColumnDataSource)
-vital_indices = [i for i in range(len(categories)) if vital_mask[i]]
-label_source = ColumnDataSource(
-    data={
-        "lx": [categories[i] for i in vital_indices],
-        "ly": [float(cumulative_pct[i]) + 3 for i in vital_indices],  # 3 pct-pts above marker
-        "lt": [f"{cumulative_pct[i]:.0f}%" for i in vital_indices],
-    }
-)
+# Percentage labels on the vital few, a page-colored plate keeps them readable over a bar body
 p.text(
-    x="lx",
-    y="ly",
-    text="lt",
-    source=label_source,
+    x=CATEGORY,
+    y=CUMULATIVE,
+    text="pct_label",
+    source=ColumnDataSource(df[vital_mask]),
     y_range_name="pct",
-    text_font_size="24pt",
+    y_offset=-26,
+    text_font_size="32pt",
     text_color=LINE_COLOR,
     text_font_style="bold",
     text_align="center",
     text_baseline="bottom",
+    background_fill_color=PAGE_BG,
+    background_fill_alpha=0.85,
 )
 
 # 80% reference line
 p.add_layout(
     Span(
-        location=80,
+        location=THRESHOLD,
         dimension="width",
         line_color=AMBER,
         line_dash="dashed",
-        line_width=3,
+        line_width=5,
         line_alpha=0.9,
+        level="underlay",
         y_range_name="pct",
     )
 )
@@ -182,11 +181,11 @@ p.add_layout(
 # 80% threshold label
 p.add_layout(
     Label(
-        x=9,
-        y=80,
-        text="80% threshold",
+        x=len(categories) - 1,
+        y=THRESHOLD,
+        text=f"{THRESHOLD}% threshold",
         text_font_size="26pt",
-        text_color=AMBER,
+        text_color=INK_SOFT,
         text_font_style="bold",
         text_align="right",
         x_offset=-10,
@@ -197,7 +196,9 @@ p.add_layout(
 
 # HoverTool — signature Bokeh interactive feature
 p.add_tools(
-    HoverTool(tooltips=[("Defect", "@categories"), ("Count", "@counts"), ("Cumulative", "@pct_label")], mode="vline")
+    HoverTool(
+        tooltips=[(CATEGORY, f"@{{{CATEGORY}}}"), (COUNT, f"@{{{COUNT}}}"), (CUMULATIVE, "@pct_label")], mode="vline"
+    )
 )
 
 # Title
@@ -237,7 +238,7 @@ p.ygrid.grid_line_alpha = 0.12
 
 # Y range with headroom for legend in top-left
 p.y_range.start = 0
-p.y_range.end = max(counts) * 1.25
+p.y_range.end = df[COUNT].max() * 1.25
 
 # Background and frame
 p.outline_line_color = None
@@ -272,12 +273,16 @@ for arg in (
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-# Headless Chrome's inner viewport is smaller than the outer window by ~143px
-# (browser UI chrome). Compensate so the screenshot is exactly W×H pixels.
-inner_h = driver.execute_script("return window.innerHeight")
-if inner_h < H:
-    driver.set_window_size(W, H + (H - inner_h))
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport to W×H (headless Chrome reserves a phantom title bar) and paint
+# the page in the theme color so the anti-aliased canvas edge shows no light line.
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()

@@ -1,12 +1,13 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -22,25 +23,40 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 BRAND = "#009E73"  # Imprint position 1 — histogram bars (first series)
 LIMIT_COLOR = "#AE3030"  # matte red — spec limit boundaries (semantic: bad/rejection)
-TARGET_COLOR = "#DDCC77"  # amber — target nominal reference line
+TARGET_COLOR = "#C475FD"  # Imprint position 2 — target nominal reference line
 
-# Data — shaft diameter measurements (mm), slightly off-center to contrast Cp vs Cpk
+# Constants
+CAPABLE_CPK = 1.33  # Cpk at or above this counts as capable
+MARGINAL_CPK = 1.0  # Cpk below this counts as not capable
+
+# Columns: set these to your table's column names
+MEASUREMENT = "Shaft diameter (mm)"  # role: measurement
+LSL = "Lower spec limit (mm)"  # role: lsl
+USL = "Upper spec limit (mm)"  # role: usl
+TARGET = "Target (mm)"  # role: target
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shafts.csv")
 np.random.seed(42)
-measurements = np.random.normal(loc=10.010, scale=0.012, size=200)
+df = pd.DataFrame(
+    {MEASUREMENT: np.random.normal(loc=10.010, scale=0.012, size=200), LSL: 9.95, USL: 10.05, TARGET: 10.00}
+)
 
-lsl = 9.95
-usl = 10.05
-target = 10.00
+# Plot
+measurements = df[MEASUREMENT].to_numpy()
+lsl = float(df[LSL].iloc[0])
+usl = float(df[USL].iloc[0])
+target = float(df[TARGET].iloc[0])
 
-mean_val = np.mean(measurements)
-sigma = np.std(measurements, ddof=1)
+mean_val = df[MEASUREMENT].mean()
+sigma = df[MEASUREMENT].std(ddof=1)
 
 # Capability indices
 cp = (usl - lsl) / (6 * sigma)
 cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 
 # Normal distribution curve (fitted to sample mean and sigma)
-x_min, x_max = 9.925, 10.075
+x_min = lsl - 0.5 * (usl - lsl)
+x_max = usl + 0.5 * (usl - lsl)
 x_curve = np.linspace(mean_val - 4 * sigma, mean_val + 4 * sigma, 300)
 y_curve = stats.norm.pdf(x_curve, mean_val, sigma)
 
@@ -48,7 +64,6 @@ y_curve = stats.norm.pdf(x_curve, mean_val, sigma)
 bin_width = (measurements.max() - measurements.min()) / 25
 y_scaled = y_curve * len(measurements) * bin_width
 
-# Plot
 fig = go.Figure()
 
 # Rejection zone shading via vrect — clearly visible background, below all traces
@@ -58,8 +73,8 @@ fig.add_vrect(x0=usl, x1=x_max, fillcolor="rgba(174,48,48,0.10)", line_width=0, 
 # Histogram bars (Imprint brand green — first categorical series)
 fig.add_trace(
     go.Histogram(
-        x=measurements,
-        nbinsx=25,
+        x=df[MEASUREMENT],
+        xbins={"start": measurements.min(), "end": measurements.max() + bin_width, "size": bin_width},
         marker={"color": "rgba(0,158,115,0.75)", "line": {"color": PAGE_BG, "width": 1.2}},
         name="Measurements",
         hovertemplate="Diameter: %{x:.4f} mm<br>Count: %{y}<extra></extra>",
@@ -78,62 +93,28 @@ fig.add_trace(
     )
 )
 
-# LSL vertical line (matte red — rejection boundary)
-fig.add_shape(
-    type="line", x0=lsl, x1=lsl, y0=0, y1=0.90, yref="paper", line={"color": LIMIT_COLOR, "width": 2.5, "dash": "dash"}
-)
-fig.add_annotation(
-    x=lsl,
-    y=0.93,
-    yref="paper",
-    text=f"<b>LSL</b><br>{lsl}",
-    showarrow=False,
-    font={"size": 11, "color": LIMIT_COLOR},
-    align="center",
-)
-
-# USL vertical line (matte red — rejection boundary)
-fig.add_shape(
-    type="line", x0=usl, x1=usl, y0=0, y1=0.90, yref="paper", line={"color": LIMIT_COLOR, "width": 2.5, "dash": "dash"}
-)
-fig.add_annotation(
-    x=usl,
-    y=0.93,
-    yref="paper",
-    text=f"<b>USL</b><br>{usl}",
-    showarrow=False,
-    font={"size": 11, "color": LIMIT_COLOR},
-    align="center",
-)
-
-# Target line (amber — nominal reference point)
-fig.add_shape(
-    type="line",
-    x0=target,
-    x1=target,
-    y0=0,
-    y1=0.90,
-    yref="paper",
-    line={"color": TARGET_COLOR, "width": 2.5, "dash": "dashdot"},
-)
-fig.add_annotation(
-    x=target,
-    y=0.93,
-    yref="paper",
-    text=f"<b>Target</b><br>{target:.2f}",
-    showarrow=False,
-    font={"size": 11, "color": TARGET_COLOR},
-    align="center",
-)
+# Specification and target lines, each labelled with name and value above the plot area
+for name, value, color, dash, text_color in (
+    ("LSL", lsl, LIMIT_COLOR, "dash", LIMIT_COLOR),
+    ("USL", usl, LIMIT_COLOR, "dash", LIMIT_COLOR),
+    ("Target", target, TARGET_COLOR, "dashdot", INK),
+):
+    fig.add_vline(
+        x=value,
+        line={"color": color, "width": 2.5, "dash": dash},
+        annotation_text=f"<b>{name}</b><br>{value:.2f}",
+        annotation_position="top",
+        annotation_font={"size": 11, "color": text_color},
+    )
 
 # Capability status
-cpk_status = "Capable" if cpk >= 1.33 else "Marginal" if cpk >= 1.0 else "Not Capable"
-cpk_flag = "PASS" if cpk >= 1.33 else "WARN" if cpk >= 1.0 else "FAIL"
+cpk_status = "Capable" if cpk >= CAPABLE_CPK else "Marginal" if cpk >= MARGINAL_CPK else "Not Capable"
+cpk_flag = "PASS" if cpk >= CAPABLE_CPK else "WARN" if cpk >= MARGINAL_CPK else "FAIL"
 
 # Process capability annotation card
 fig.add_annotation(
-    x=0.98,
-    y=0.86,
+    x=0.99,
+    y=0.97,
     xref="paper",
     yref="paper",
     text=(
@@ -170,9 +151,10 @@ fig.update_layout(
         "xanchor": "center",
         "y": 0.97,
         "yanchor": "top",
+        "pad": {"t": 12},
     },
     xaxis={
-        "title": {"text": "Shaft Diameter (mm)", "font": {"size": 12, "color": INK}},
+        "title": {"text": MEASUREMENT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
@@ -202,12 +184,12 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     bargap=0,
-    margin={"l": 80, "r": 50, "t": 80, "b": 60},
+    margin={"l": 80, "r": 50, "t": 95, "b": 60},
     showlegend=True,
     legend={
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
-        "y": 0.78,
+        "x": 0.01,
+        "y": 0.97,
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,

@@ -2,120 +2,109 @@ library: letsplot
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:25:36Z'
-updated: '2026-06-15T01:48:30Z'
+updated: '2026-12-01T19:25:00Z'
 generated_by: claude-sonnet
-workflow_run: 27518033074
+workflow_run: 46724570960
 issue: 8656
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'Flawless Walter-Lieth climograph conventions: 1:2 axis scaling (precip/2), correct
-    humid (blue) and arid (red) ribbon fills between the two curves, and the 0°C freezing
-    reference line'
-  - 'Valid Imprint palette semantic exception: temperature=red (#AE3030, position
-    5) and precipitation=blue (#4467A3, position 3) — both from the Imprint palette
-    with widely-shared real-world color associations'
-  - 'CVD-safe dual encoding: color AND linetype (solid vs dashed) distinguish temperature
-    from precipitation, with redundant points on each series for further clarity'
-  - 'Complete and accurate station metadata: Athens, Greece 1991-2020 normals with
-    elevation, annual mean temperature, and annual precipitation total in subtitle'
-  - 'Clean, idiomatic letsplot code: proper grammar-of-graphics layer composition,
-    correct ggsize(800,450)+scale=4 for 3200×1800 canvas, HTML export alongside PNG,
-    all imports used'
-  - 'Correct title format with descriptive prefix: ''Athens, Greece · climograph-walter-lieth
-    · python · letsplot · anyplot.ai'' with auto-scaled fontsize for the long string'
-  - 'Theme-adaptive chrome fully implemented: PAGE_BG, INK, INK_SOFT tokens applied
-    to all non-data elements; ribbon alpha increased in dark mode for readability
-    on near-black background'
+  - Humid and arid fills are two geom_ribbon layers over a fine np.interp grid (max/min
+    of the two curves), so blue and red switch exactly where the curves cross (Mar–Apr,
+    Sep–Oct) in both renders
+  - Walter-Lieth 1:2 scaling (MM_PER_DEGREE = 2) with both zeros on one baseline,
+    left ticks 0/10/20/30 °C and the conventional 0/20/40/60/100 mm right-axis ticks
+  - 'Header computed from the table: station in the title prefix, elevation, Tmean
+    18.5 °C, P 382 mm and the normals period in the subtitle, all matching the data'
+  - Long-format df_lines with merged scale_color_manual + scale_linetype_manual gives
+    one legend where temperature (solid red) and precipitation (dashed blue) differ
+    by line style as well as hue
+  - Manual right axis drawn in the precipitation blue with tick labels and rotated
+    title matched in size to the left axis, so precipitation reads off its own axis
+  - Theme tokens on all chrome, ribbon outlines removed and the fill alpha raised
+    on the dark page so both fills read clearly in both themes
+  - Saves PNG plus interactive HTML through ggsave
   weaknesses:
-  - Right axis tick labels (geom_text size=3.0) and 'Precipitation (mm)' axis title
-    (size=3.5) are noticeably smaller than the main axis tick labels (element_text
-    size=10), creating inconsistent typography between the left and right axes
-  - Grid lines are shown on both X and Y axes; for a dual-line climograph with 12
-    data points, a Y-only grid (panel_grid_major_x=element_blank()) would reduce visual
-    noise and let the ribbon fills breathe more
-  - Design Excellence is constrained by the conventional scientific climograph format
-    — the semantic color choice and ribbon fills are the primary design decisions;
-    no exceptional typography hierarchy or additional polish beyond the required conventions
+  - 'Suggestion: a y-only grid (panel_grid_major_x=element_blank()) would let the
+    fills breathe and stop the vertical grid lines running through the humid/arid
+    areas.'
+  - 'Suggestion: ending the grid lines and the x-axis line at the manual right axis
+    would make the right edge of the panel read as a clean frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "Athens, Greece · climograph-walter-lieth · python · letsplot · anyplot.ai" in dark ink at auto-scaled size; subtitle with station metadata in INK_SOFT; "Temperature (°C)" left axis label in dark ink; month tick labels (Jan–Dec) in INK_SOFT; left axis ticks at 0, 10, 20, 30, 40°C — all clearly readable
-      Data: Red solid line (#AE3030) for temperature, blue dashed line (#4467A3) for precipitation (scaled ÷2); blue semi-transparent ribbon fills (humid periods Jan-Mar and Oct-Dec); red semi-transparent ribbon fills (arid period Apr-Sep); dashed horizontal 0°C reference line; bottom legend with color+linetype legend entries for Temperature and Precipitation
-      Right axis: Manual blue precipitation axis line at right edge with tick labels (0, 20, 40, 60, 100 mm) in blue — notably smaller than main axis text; rotated "Precipitation (mm)" title in blue
-      Legibility verdict: PASS — all text readable; right axis labels slightly smaller than main axis labels but legible at full resolution
+      Background: warm off-white #FAF8F1, no panel box, subtle 15 % grid on both axes; 3200x1800 landscape.
+      Chrome: title 'Athens, Greece · climograph-walter-lieth · python · letsplot · anyplot.ai' in dark ink (~67 % of width), subtitle header '107 m a.s.l. | Tmean = 18.5°C | P = 382 mm yr⁻¹ | 1991–2020 normals' in soft ink; left axis 'Temperature (°C)' with ticks 0/10/20/30; month ticks Jan–Dec; manual right axis in blue with ticks 0/20/40/60/100 and rotated 'Precipitation (mm)' title, now the same visual size as the left axis text and placed right next to its tick labels; bottom legend 'Temperature (°C)' / 'Precipitation (mm)' with line+point glyphs. All text readable.
+      Data: red solid temperature line (#AE3030) with points, blue dashed precipitation line (#4467A3) with points; translucent blue humid fill Jan–Mar and Oct–Dec, translucent red arid fill Apr–Sep, switching exactly at the crossings; dashed 0 °C reference line ending at the right axis, clear of its '0' label. No frost months (Athens) and no month above 100 mm.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and subtitle in light text (#F0EFE8 / #B8B7B0) clearly readable against dark background; axis labels, tick labels all in appropriate light tones; 0°C dashed reference line visible
-      Data: Red temperature curve and blue precipitation curve identical in color to light render (#AE3030 and #4467A3) ✓; ribbon fills rendered with higher alpha (0.50 vs 0.28) giving the arid/humid fills more prominence on the dark surface — this is correct behavior; bottom legend readable with legend box on slightly elevated dark background
-      Right axis: Blue tick labels visible in dark render; no dark-on-dark failures observed
-      Legibility verdict: PASS — no dark-on-dark issues; all text readable; right axis labels smaller but legible; data colors identical to light render confirming only chrome flips between themes
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, month and temperature ticks, legend text in light ink; right-axis ticks and title in the same blue, readable; legend box on the elevated dark surface; no dark-on-dark text.
+      Data: same #AE3030 and #4467A3 as the light render; fills drawn at higher alpha so the red and blue areas read clearly on the dark page; dashed 0 °C line in light soft ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All main text explicitly sized and readable in both themes; right
-          axis tick labels (geom_text size=3.0) and 'Precipitation (mm)' title (size=3.5)
-          noticeably smaller than main axis text, reducing consistency
+        comment: All sizes set explicitly; right-axis tick labels (geom_text size
+          5) and rotated title (size 6) now match the left axis; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements; legend at bottom clear of data area
+        comment: No collisions; the 0 °C line now ends at the right axis, clear of
+          its '0' label
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Temperature and precipitation curves visible; ribbon fills clearly
-          show humid/arid regions; dashed blue line slightly harder to distinguish
-          where it passes through blue humid fill
+        comment: Lines size 1.2 with points 2.2 suit 12 months; fills visible in both
+          themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'CVD-safe: color + linetype dual encoding (solid vs dashed) plus
-          marker points ensures distinguishability without relying on hue alone'
+        comment: Red vs blue plus solid vs dashed linetype, so hue is not the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: ggsize(800,450)+scale=4 = 3200x1800 correct; layout clean; right
-          manual axis slightly crowded at right edge but functional and readable
+        comment: 3200x1800; x range tightened to 14.1 so the right-axis title sits
+          beside its ticks; the empty upper band is the 100 mm tick the Notes require
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Left axis 'Temperature (°C)' with units; right axis 'Precipitation
-          (mm)' with units; descriptive subtitle with station metadata
+        comment: Temperature (°C) and Precipitation (mm) with units; month labels
+          self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Valid Imprint semantic exception: temperature=#AE3030 (pos 5, matte
-          red) and precipitation=#4467A3 (pos 3, blue) — both Imprint members, both
-          match widely-shared real-world color associations; backgrounds #FAF8F1/#1A1A17
-          correct; data colors identical across themes'
+        comment: 'Imprint semantic exception: temperature #AE3030, precipitation #4467A3,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -123,27 +112,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Well-configured scientific chart: semantic Imprint colors, ribbon
-          fills for humid/arid periods, dual encoding for CVD safety; follows standard
-          climograph conventions without exceptional aesthetic choices beyond what
-          the format demands'
+        comment: 'Style-guide baseline: tokenized chrome, subtitle header; nothing
+          decided beyond it in typography'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Panel border removed, subtle grid (size=0.2), legend with elevated
-          background; grid on both axes rather than Y-only; minimal customization
-          beyond theme tokens
+        comment: 'Beyond baseline: ribbon outlines removed (size=0) so fills meet
+          the curves cleanly and a theme-dependent fill alpha; grid kept on both axes
+          and running past the right axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Humid/arid ribbon fills directly communicate the seasonal water balance
-          — the defining story of a Walter-Lieth diagram; 0°C reference line anchors
-          frost risk context; station metadata subtitle provides interpretive context;
-          viewer immediately identifies Mediterranean summer drought pattern
+        passed: false
+        comment: Humid/arid fills are what the Notes require; no further focal point
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -153,34 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Walter-Lieth climograph: temperature line on left axis,
-          precipitation line on right axis with 1:2 scaling, humid/arid fills between
-          curves'
+        comment: Correct Walter-Lieth climograph
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 1:2 Walter-Lieth scaling applied (precip/2); manual right precipitation
-          axis with 0/20/40/60/100mm ticks; blue humid fills and red arid fills; station
-          metadata header; 0°C reference line; frost indicators not needed (Athens
-          never below 0°C)
+        comment: C1 months in order, 1:2 scaling, shared zero; C2 red line / blue
+          line on own axes; C3 fills switch at crossings; C5 header with station,
+          elevation, Tmean, P; C4 and frost marks not triggered by the Athens data
+          (permitted)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: month labels Jan-Dec; left Y-axis: temperature °C; right
-          Y-axis: precipitation mm (manual); data correctly represents Athens Mediterranean
-          climate'
+        comment: Every monthly value at its scale position; axis range follows the
+          data and the Notes' 100 mm tick; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Athens, Greece · climograph-walter-lieth · python · letsplot
-          · anyplot.ai' matches required format with descriptive prefix; legend labels
-          'Temperature' and 'Precipitation' correct
+        comment: Title '{Station} · climograph-walter-lieth · python · letsplot ·
+          anyplot.ai'; legend entries readable full headers
     data_quality:
       score: 15
       max: 15
@@ -190,24 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all climograph features: both humid (blue, winter) and arid
-          (red, summer) periods clearly differentiated; freezing reference; dual-axis
-          scaling; station metadata'
+        comment: Both a humid and an arid period with two crossings; frost and perhumid
+          band not applicable to this data
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real 1991-2020 normals for Athens, Greece — a climatologically classic
-          Mediterranean site; neutral scientific context; values match published WMO
-          climate normals
+        comment: Athens 1991–2020 normals, a Mediterranean station as the spec's example
+          suggests; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range 9-29°C and precipitation range 6-71mm monthly are
-          factually correct for Athens; Walter-Lieth 1:2 scaling faithfully applied
+        comment: 'Checked: Tmean 18.5 °C = mean of the 12 temps, P 382 mm = sum of
+          the 12 totals, both computed; 10 °C aligns with 20 mm on the render'
     code_quality:
       score: 10
       max: 10
@@ -217,67 +196,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat linear structure: theme tokens → data → DataFrame → plot layers
-          → save; no unnecessary functions or classes'
+        comment: Flat Imports → constants → data → plot → save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded climate normals — fully deterministic, no random seed needed
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 24 lets_plot imports verified as used in the code; numpy, pandas,
-          os all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code; manual right axis implementation is verbose
-          but necessary given letsplot 4.x lacks sec_axis; no fake UI elements
+        comment: np.interp for the crossing grid; the manual right axis is needed
+          because lets-plot has no secondary axis
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(plot, f'plot-{THEME}.png', path='.', scale=4) and ggsave(plot,
-          f'plot-{THEME}.html') — correct filenames and API
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper ggplot grammar with layered geoms; long-format data for legend-mapped
-          lines; correct ggsize+scale=4 pattern; theme() with element_* tokens; idiomatic
-          use of scale_color_manual + scale_linetype_manual
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses geom_ribbon for fills (letsplot-native), combined color+linetype
-          scale for CVD-safe legend, full anyplot_theme with all tokens, HTML export
-          alongside PNG; manual right axis construction demonstrates advanced letsplot
-          layer knowledge
+        comment: Grammar-of-graphics layering with geom_ribbon/geom_line/geom_point
+          and manual scales; right axis hand-built from segments and text
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; HTML export is standard
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:21:22Z'
 impl_tags:
   dependencies: []
   techniques:
+  - twin-axes
   - layer-composition
-  - annotations
   - manual-ticks
+  - annotations
   - html-export
   patterns:
   - wide-to-long
   dataprep:
-  - normalization
+  - interpolation
   styling:
   - alpha-blending
+  - grid-styling

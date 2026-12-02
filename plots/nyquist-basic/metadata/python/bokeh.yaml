@@ -2,138 +2,135 @@ library: bokeh
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:45:13Z'
-updated: '2026-06-17T22:41:50Z'
+updated: '2026-12-01T17:31:12Z'
 generated_by: claude-sonnet
-workflow_run: 27723018995
+workflow_run: 46702348593
 issue: 4412
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance: all required Nyquist features present and correct (critical
-    point marker, unit circle, direction arrows, frequency annotations, 1:1 aspect
-    ratio via square canvas with equal data extents)'
-  - 'Semantic palette discipline: critical point in matte red (#AE3030) as danger
-    anchor is the correct semantic choice; annotation text colors matched to the glyph
-    they describe'
-  - Excellent data quality with mathematically exact third-order control-system example
-    G(s)=50/((s+1)(s+2)(s+5)) and accurately computed gain (7.8 dB) and phase (32.8
-    deg) margins
-  - 'Perfect code quality: clean flat structure, deterministic computation, idiomatic
-    Bokeh patterns (ColumnDataSource, HoverTool, Span, Label, Range1d)'
-  - 'Both themes fully theme-adaptive: all chrome tokens correctly flip between light
-    and dark; Imprint data colors remain stable across renders'
+  - Correct Nyquist locus with a faint dashed conjugate mirror, red x critical point,
+    dashed unit circle and direction triangles on both branches
+  - 'True 1:1 aspect via equal data spans on the square canvas: the unit circle is
+    circular'
+  - 'Crossover readouts interpolated between samples: ω=4.12 / GM 8.0 dB and ω=2.56
+    / PM 32.4° match the transfer function'
+  - Decade frequencies marked by a small dot on the curve with the label right beside
+    it
+  - Library-native HoverTool snapped to the locus with formatted ω, G(jω), |G| and
+    phase from the ColumnDataSource
+  - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - 'Annotation crowding near the high-frequency convergence zone: omega->inf and
-    omega=10.0 labels are positioned very close together around (0.24, -0.14), competing
-    with the crossover glyph cluster; slightly separating these offsets (shift omega=10.0
-    label further right/down, or move omega->inf upward) would improve readability'
-  - 'Top and right spines not removed: Bokeh''s default 4-sided frame is retained;
-    the cross-hair Span reference lines already provide the structural anchors, so
-    removing the outer box would improve visual refinement without losing information'
-  - Spot-frequency annotation text at 20pt is the smallest text in the plot and may
-    be borderline-legible when the image is scaled down to mobile widths (~400 px)
+  - 'SC-02 (both): the crossover labels sit about one data unit from the glyphs they
+    name — ''Phase x-over ω=4.12 GM=8.0 dB'' at Im≈+1.3 above the diamond at (−0.40,
+    0), ''Gain x-over ω=2.56 rad/s PM=32.4°'' at Im≈−1.5 below the dot at (−0.84,
+    −0.53) (C4: each label at the point it names) → place each label within about
+    0.3 units of its glyph, clear of the unit circle (e.g. the phase label just above
+    the axis left of the diamond, the gain label just left of the dot outside the
+    circle). Likely cause: Label y fixed at UNIT_RADIUS·1.3 and −UNIT_RADIUS·1.5 instead
+    of an offset from the glyph.'
+  - 'Suggestion: the ''ω → ∞'' label could sit closer to the origin end of the locus
+    it names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title 'nyquist-basic · python · bokeh · anyplot.ai' in dark INK (#1A1A17) at 50pt — readable. Axis labels 'Real' and 'Imaginary' in dark INK at 42pt — readable and proportionate. Tick labels in INK_SOFT (#4A4A44) at 34pt — readable. Crossover annotations at 22pt in matching Imprint palette colors — readable at full resolution. Spot-frequency labels at 20pt in INK_MUTED (#6B6A63) — readable at full res, borderline at mobile scale.
-      Data: Positive frequency arc in brand green #009E73 (first series — correct). Conjugate-mirror arc in dashed blue #4467A3. Critical point (-1,0) marked with large red x (#AE3030, semantic danger anchor). Unit circle as dashed INK_SOFT line. Direction triangles on both arcs. Gain-margin reference in dotted ochre (#BD8233). Crossover point markers in green (circle) and red (diamond).
+      Background: warm off-white #FAF8F1 edge to edge
+      Chrome: bold dark title 'nyquist-basic · python · bokeh · anyplot.ai'; axis titles Real / Imaginary; ticks −2..6 and −4..4 in INK_SOFT; legend top-right on an elevated surface; all readable
+      Data: green #009E73 positive-frequency locus from ω→0 at (5, 0) spiralling clockwise to the origin, dashed blue #4467A3 mirror, dashed grey unit circle, red #AE3030 x at (−1, 0), red diamond at the phase crossover (−0.40, 0), green dot at the gain crossover; triangles on both branches; grey dots with muted italic ω=1 and ω=10 labels on the curve; ω→0 and ω→∞ end labels; bold red 'Phase x-over ω=4.12 GM=8.0 dB' at Im≈1.3 and bold green 'Gain x-over ω=2.56 rad/s PM=32.4°' at Im≈−1.5, clear of the unit circle but about one unit from their glyphs
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8) — readable against dark surface. Axis labels in INK (#F0EFE8) — readable. Tick labels in INK_SOFT (#B8B7B0) — readable. Crossover annotations and spot-frequency labels readable. Legend background switches to elevated dark token #242420 with subtle border. No dark-on-dark failures detected.
-      Data: Brand green #009E73 arc, dashed blue #4467A3 mirror, red x #AE3030 critical point — all visually identical to light render (Imprint palette is theme-invariant). Grid lines remain subtle at 12% alpha.
+      Background: warm near-black #1A1A17 edge to edge
+      Chrome: title and axis titles in light ink, ticks and legend text light grey on the dark elevated legend; no dark-on-dark text
+      Data: identical Imprint colors to the light render (green, blue, red); mirror and unit circle fainter but visible; brand green clearly visible; decade dots light grey
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50/42/34pt chrome); readable in both
-          themes; 20pt spot-frequency labels borderline at mobile scale
+        comment: All font sizes set explicitly (50 pt title, 42 pt axis titles, 34
+          pt ticks and legend, 22 pt annotations); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Slight annotation crowding near high-frequency convergence zone (omega->inf
-          and omega=10.0 labels very close together near origin)
+        comment: No text collides with text, the unit circle or the curves in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nyquist locus line_width=4 alpha=0.95, critical point x size=38 highly
-          visible, direction triangles and unit circle all clear
+        comment: 4 px green locus, faint dashed mirror, 38 px red x, direction triangles
+          and crossover glyphs all clear in both themes; N/A density concerns for
+          a single curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; critical point uses x shape (redundant
-          encoding beyond color)
+        comment: Critical point carries shape (x) as well as color; mirror is dashed
+          as well as blue; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas correct for 1:1 spec requirement; equal data
-          extents enforce circular unit circle; min_border reservations prevent clipping
+        comment: 2400x2400 square canvas, locus fills the window, legend in the empty
+          top-right corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labeled 'Real' and 'Imaginary' per spec; title in correct nyquist-basic
-          · python · bokeh · anyplot.ai format
+        comment: Real / Imaginary as the spec asks; dimensionless quantities need
+          no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct; critical point uses semantic red #AE3030
-          (appropriate danger anchor); both renders use correct backgrounds with fully
-          theme-adaptive chrome'
+        comment: 'First series #009E73, Imprint order, #AE3030 as the semantic danger
+          anchor for the critical point; #FAF8F1 / #1A1A17 surfaces edge to edge'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semantic palette for critical point, color-matched
-          annotation text, styled legend; not quite ''strong design clearly above
-          defaults'' level'
+        passed: false
+        comment: 'Raised one above default: annotation text bold and colored like
+          the glyph it names, frequency labels muted italic, elevated legend surface'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid alpha 0.12, minor ticks removed, tick marks flush, outline removed;
-          top/right spines not removed (full 4-sided frame retained)
+        passed: false
+        comment: 'Raised one above default: flush tick marks, minor ticks removed,
+          origin axes at low alpha chosen for this plane'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Semantic red focal point at critical point, direction arrows tell
-          frequency-sweep story, gain/phase margins annotated with computed values,
-          gain-margin reference segment provides visual measurement
+        passed: false
+        comment: 'Raised one above default: strong green positive locus against a
+          faint dashed mirror keeps the eye on the relevant branch'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,29 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Nyquist plot: complex-plane locus with positive and conjugate-mirror
-          arcs'
+        comment: Correct Nyquist plot; only the elements the basic variant allows
+          (critical point, unit circle, arrows, frequency labels with margins, origin
+          axes, faint mirror)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Critical point marker, unit circle, frequency annotations, direction
-          arrows, 1:1 aspect ratio, Real/Imaginary axis labels - all present
+        passed: false
+        comment: Critical point, unit circle, arrows, decade markers with labels,
+          1:1 aspect present; the two crossover labels sit about one unit away from
+          the glyphs they name (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re(G(jw)) on X, Im(G(jw)) on Y; full frequency sweep from w->0 to
-          w->inf represented
+        comment: Re on x, Im on y, equal data spans on a square canvas; the whole
+          locus and the critical point are visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'nyquist-basic · python · bokeh · anyplot.ai' correct; legend
-          labels accurate and descriptive
+        comment: Title in the mandated format; legend entries Unit circle, ω > 0,
+          ω < 0, Critical point (−1, 0)
     data_quality:
       score: 15
       max: 15
@@ -173,23 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Nyquist aspects: positive locus, conjugate mirror, unit
-          circle, critical point, direction arrows, gain/phase crossover points, gain
-          margin reference'
+        comment: Locus passes near the critical point with both crossovers and finite
+          margins, plus the mirror branch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=50/((s+1)(s+2)(s+5)) is a classic third-order stable control-system
-          example; neutral engineering domain
+        comment: G(s)=50/((s+1)(s+2)(s+5)), a classic neutral third-order control
+          loop
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Logarithmically spaced frequency range 10^-3 to 10^3 rad/s appropriate;
-          gain/phase margins mathematically exact
+        comment: 'Checked: phase crossover ω=4.12 = √17, GM 8.0 dB (exact 20·log10(126/50)=8.03),
+          gain crossover ω=2.56 with PM 32.4°, G(j1)=0.38−3.08j where the ω=1 marker
+          sits; all interpolated in code'
     code_quality:
       score: 10
       max: 10
@@ -199,35 +198,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> data -> figure -> renderers -> annotations
-          -> chrome -> save; no functions or classes'
+        comment: Flat script top to bottom, no functions or classes; the sys.path
+          guard is a short harness necessity
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: transfer function and frequency grid are fixed,
-          no random numbers'
+        comment: Fully deterministic transfer function and frequency grid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported modules used; no unused imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean section structure, sys.path workaround explained, Selenium+crop
-          pattern correct per library spec
+        comment: Vectorised response and crossover search; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3.9.1
-          API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the library prompt's
+          Selenium route; current Bokeh API
     library_mastery:
       score: 7
       max: 10
@@ -236,31 +233,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource, HoverTool on specific renderer, Range1d, Span models,
-          Label models - idiomatic Bokeh patterns above the default
+        passed: false
+        comment: 'Raised one above default: ColumnDataSource-backed glyphs, Range1d,
+          Span and Label annotation models, legend_label'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: HoverTool with snap_to_data and multi-field tooltip (@freq, @real,
-          @imag, @mag, @phase) is genuinely distinctive to Bokeh; Span and Label models
-          are Bokeh-idiomatic
+        passed: false
+        comment: 'Raised two above default: HoverTool bound to the locus renderer
+          with snap_to_data and a formatted ω, G(jω), |G|, phase tooltip from the
+          source columns'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T17:27:16Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
+  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - columndatasource
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - grid-styling
+  - edge-highlighting

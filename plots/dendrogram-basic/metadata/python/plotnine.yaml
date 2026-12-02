@@ -2,140 +2,121 @@ library: plotnine
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:00:38Z'
-updated: '2026-06-18T04:20:39Z'
+updated: '2026-12-01T18:49:30Z'
 generated_by: claude-sonnet
-workflow_run: 27735989438
+workflow_run: 46718165370
 issue: 986
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Semantically meaningful branch coloring by species purity (Setosa/Versicolor/Virginica/Mixed)
-    immediately conveys clustering insights — clever design choice
-  - Threshold line with 'Setosa separates' annotation provides a clear visual focal
-    point and guides the viewer to the key insight
-  - 'Perfect Imprint palette compliance: Setosa #009E73, Versicolor #C475FD, Virginica
-    #4467A3, Mixed species INK_MUTED for ''other/rest'''
-  - Both light and dark renders are fully theme-adaptive — chrome inverts correctly
-    and all text remains readable in both themes
-  - 'Comprehensive theme refinement: X-axis completely cleaned (no labels, no ticks),
-    only subtle horizontal grid at alpha=0.15, styled legend with elevated background'
-  - Real iris dataset with 15 carefully sampled items and Ward linkage — factually
-    correct and biologically meaningful
-  - Clean KISS code structure using pd.Categorical for ordered legend and annotate()
-    for non-data text (idiomatic plotnine patterns)
-  - Title font size scaled correctly for long title length using the linear formula
-    (11pt for 76-char title)
+  - Branch heights come straight from scipy's Ward linkage via dendrogram(no_plot=True)
+    coordinates, drawn as tidy geom_segment data so every crossbar sits at its merge
+    distance
+  - Branches colored by fcluster clusters below a cut at 0.7 of the root height, exactly
+    the coloring the Notes allow, with no cut line drawn
+  - Leaf labels at 45° in ink, readable in both themes and never colliding
+  - 'Clean, fully theme-adaptive chrome: no spines, subtle y-only grid, all text on
+    INK/INK_SOFT tokens, correct #FAF8F1 / #1A1A17 surfaces'
   weaknesses:
-  - Leaf labels (size=3.0mm) and annotations ('Setosa separates', 'Versicolor & Virginica
-    intermixed', size=2.8-3.0mm) will be difficult to read when the plot is scaled
-    to ~400px mobile width — slightly larger sizes (3.5-4mm) would improve mobile
-    legibility without creating overlap
-  - 'LM-02: The dendrogram is built from geom_segment + geom_point + geom_text using
-    scipy-extracted coordinates — this approach is not distinctively plotnine and
-    could be replicated in matplotlib with similar effort; a more idiomatic plotnine
-    approach might use a custom stat or more grammar-of-graphics concepts'
+  - 'Suggestion: drop the legend''s box frame (legend_background color=''none''),
+    as the plotnine prompt''s chrome template does.'
+  - 'Suggestion: scipy''s dendrogram(color_threshold=..., link_color_func=...) with
+    dend[''color_list''] could replace the height_to_merge lookup that maps links
+    back to merges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint surface, not pure white.
-      Chrome: Title "Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai" in bold dark ink (#1A1A17), sized ~11pt to fit the 76-char string (~80% of canvas width, expected and correct). Subtitle in softer secondary ink. Y-axis label "Ward Linkage Distance" rotated at 10pt, clearly readable. Y-axis tick labels (0,2,4,6,8,10) in INK_SOFT at 8pt. X-axis completely clean (no labels, no ticks). Legend "Branch Type" with elevated cream (#FFFDF6) background and subtle border.
-      Data: Teal branches (#009E73, Setosa pure), lavender (#C475FD, Versicolor pure), blue (#4467A3, Virginica pure), grey/INK_MUTED (Mixed species). Dashed threshold line at ~y=4.6 in INK_SOFT. Italic annotations "Setosa separates" and "Versicolor & Virginica intermixed" in INK_MUTED at ~3mm (small but visible). Merge node dots at cluster join points. Leaf labels rotated 45° at size 3.0mm, colored by species.
-      Legibility verdict: PASS — all text readable at full resolution; minor concern that rotated leaf labels and small annotations may be hard at mobile scale (~400px).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai' (~80% width) and subtitle 'Hierarchical clustering of 15 iris samples (Ward's method)' in dark ink; y-axis title 'Ward linkage distance' with ticks 0-10; x-axis blank; subtle horizontal grid; framed legend 'Branches' on the right. All readable.
+      Data: vertical step dendrogram: Setosa subtree (Cluster 1) in #009E73 merging below 0.7, Versicolor+Virginica subtree (Cluster 2) in #C475FD up to the 4.5 merge, root link at ~10.6 in grey INK_MUTED ('Between clusters'). 15 leaf labels at 45° in dark ink, readable and not overlapping.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface, not pure black.
-      Chrome: Title visible in light cream text against dark background. Subtitle, Y-axis label, tick labels all in light secondary text (#B8B7B0). Legend has elevated dark background (#242420) with subtle light border. No dark-on-dark failures detected — all text elements use theme-adaptive light colors.
-      Data: Branch colors identical to light render — teal Setosa, lavender Versicolor, blue Virginica, grey Mixed species. Threshold line, node dots, and leaf labels all visible. Data colors confirmed identical to light render (only chrome flipped).
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark issues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis title, ticks and leaf labels flip to light ink; legend on an elevated dark fill with a light frame; no dark-on-dark text.
+      Data: identical categorical colors (#009E73, #C475FD); the between-cluster root link flips to light grey INK_MUTED.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set, well-proportioned at 3200x1800. Minor:
-          leaf labels (3mm) and annotations (2.8-3mm) will be small at mobile scale
-          (~400px).'
+        comment: Title, subtitle, axis title, ticks, legend and 45° leaf labels explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 15 leaf labels at 45 degrees with regular 10-unit spacing — no overlap.
-          Annotations positioned on right side away from data.
+        comment: Rotated leaf labels sit side by side without collisions; legend clear
+          of the tree
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branches clearly visible at size=1.2, merge nodes at size=2.0, all
-          elements well-sized for this visualization type.
+        comment: Branch lines at size 1.2 clearly visible; legend line samples match
+          the branches in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; teal/lavender/blue/grey are perceptually
-          distinct without relying on hue alone.
+        comment: Imprint hues plus a neutral grey; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Good proportions: dendrogram in 60-65% of canvas width, legend well-placed
-          on right, y-axis limits with 8% top margin, bottom space for rotated labels.'
+        comment: Tree spans the panel, root just below the top limit, legend beside
+          the panel; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Ward Linkage Distance' is descriptive. X-axis blank (correct
-          — no meaningful x-axis label for dendrogram leaves). Subtitle provides context.
+        comment: '''Ward linkage distance'' names the measure; x-axis intentionally
+          blank with leaf labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Setosa), next #C475FD, #4467A3 in Imprint
-          order. Mixed species uses INK_MUTED (semantic muted anchor for ''other/rest'').
-          Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Cluster 1 #009E73, Cluster 2 #C475FD in canonical order, between-cluster
+          links in theme-adaptive INK_MUTED; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: branch coloring by species purity is a thoughtful
-          semantic choice, threshold line with annotation guides insight. Clearly
-          above generic defaults.'
+        passed: false
+        comment: Style-guide baseline with a descriptive title prefix and method subtitle;
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Comprehensive refinement: X-axis completely removed, only subtle
-          horizontal grid (alpha=0.15), styled legend with elevated background, clean
-          panel. Nearly perfect with minor whitespace room.'
+        passed: false
+        comment: 'No spines, subtle y-only grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good storytelling: color hierarchy shows species purity, dashed
-          line marks key separation, italic annotations explain both insights. Viewer
-          quickly identifies the Setosa separation story.'
+        passed: false
+        comment: No hierarchy chosen beyond the data and what the Notes allow
     spec_compliance:
       score: 15
       max: 15
@@ -145,30 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dendrogram using scipy hierarchical clustering with Ward's
-          method, properly rendered with branches and heights.
+        comment: Correct dendrogram; branches colored by cluster below a cut at 0.7
+          of the root height, as the Notes allow, no cut line drawn
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: features matrix, labels, linkage_matrix,
-          15 samples (within 10-50), branch heights proportional to merge distances.'
+        comment: C1 crossbars at merge heights, C2 tick-labeled height axis, C3 one
+          labeled leaf per item in tree order without crossings, C4 single tree with
+          no cut line or callouts - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y-axis correctly shows Ward linkage distance. X-axis shows ordered
-          leaf labels. All 15 samples visible.
+        comment: Merges sit at their Ward distances from scipy, y from 0 to just above
+          the 10.6 root merge, readable 0-10 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Iris Species Clustering · dendrogram-basic · python · plotnine
-          · anyplot.ai'' — correct format with descriptive prefix. Legend labels match
-          data categories.'
+        comment: Title in the mandated format with descriptive prefix; legend 'Branches'
+          with Cluster 1 / Cluster 2 / Between clusters
     data_quality:
       score: 15
       max: 15
@@ -178,23 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: branch structure, distances, pure/mixed clusters,
-          threshold separation, leaf labels. Color dimension adds extra information
-          layer.'
+        comment: Shows tight low merges, an intermediate merge and a late root merge
+          far above the rest
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic iris dataset with species-numbered labels (Setosa-1 through
-          Virginica-5). Real scientific data, biologically meaningful context.
+        comment: Real iris measurements, neutral scientific context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ward linkage distances 0-~10.5 are plausible for iris measurements.
-          15 samples is appropriate for readable dendrogram.
+        comment: Ward distances 0.1-10.6 for 15 iris samples on cm features are plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,68 +183,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions/classes. Clean linear flow: imports → data → clustering
-          → coordinates → plot → save.'
+        comment: Imports -> tokens -> data -> clustering -> plot -> save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set for sample selection from iris dataset.
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. scipy for clustering, sklearn for iris data, numpy/pandas
-          for processing, plotnine for plotting.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom dendrogram. pd.Categorical for
-          ordered legend, zip(strict=True) defensive pattern, clean segment construction.
+        comment: 'Proportionate: scipy computes linkage, clusters and link coordinates;
+          the file maps them to segments'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dpi=400, width=8, height=4.5
-          units='in'.
+        comment: Saves plot-{THEME}.png at 3200x1800 with current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Good idiomatic usage: annotate() for non-data text, guide_legend(override_aes=...)
-          for legend customization, pd.Categorical for ordering, coord_cartesian for
-          precise limits.'
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Grammar-of-graphics composition (layering geom_segment + geom_point
-          + geom_text) is plotnine-distinctive, but the core technique (segments from
-          scipy coordinates) is library-agnostic and could be replicated in matplotlib.
+        comment: 'Standard grammar composition: geom_segment + geom_text on tidy frames,
+          scale_color_manual, coord_cartesian, theme(); nothing beyond the default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T18:46:20Z'
 impl_tags:
   dependencies:
   - scipy
   - sklearn
   techniques:
-  - annotations
-  - layer-composition
   - custom-legend
   patterns:
+  - data-generation
   - dataset-loading
-  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
   styling:
+  - minimal-chrome
   - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-18
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -15,6 +15,7 @@ os.chdir(_here)
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 from scipy.cluster.hierarchy import dendrogram, linkage, set_link_color_palette
 
@@ -28,55 +29,36 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette — categorical, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Iris flower measurements (4 features for 15 samples)
-np.random.seed(42)
+# Columns: the axis title of the items (the row labels of the feature table are its index)
+LABELS = "Iris Sample"  # role: labels
 
+# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv", index_col=0)
+np.random.seed(42)
+species = [
+    ("Setosa", [5.0, 3.4, 1.5, 0.3], [0.3, 0.3, 0.2, 0.1]),
+    ("Versicolor", [5.9, 2.8, 4.3, 1.3], [0.4, 0.3, 0.4, 0.2]),
+    ("Virginica", [6.6, 3.0, 5.5, 2.0], [0.5, 0.3, 0.5, 0.3]),
+]
 samples_per_species = 5
 labels = []
-data = []
+rows = []
+for name, means, spreads in species:
+    for i in range(samples_per_species):
+        labels.append(f"{name}-{i + 1}")
+        rows.append([m + np.random.randn() * sd for m, sd in zip(means, spreads, strict=True)])
+df = pd.DataFrame(
+    rows, index=labels, columns=["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]
+)
 
-for i in range(samples_per_species):
-    labels.append(f"Setosa-{i + 1}")
-    data.append(
-        [
-            5.0 + np.random.randn() * 0.3,
-            3.4 + np.random.randn() * 0.3,
-            1.5 + np.random.randn() * 0.2,
-            0.3 + np.random.randn() * 0.1,
-        ]
-    )
-
-for i in range(samples_per_species):
-    labels.append(f"Versicolor-{i + 1}")
-    data.append(
-        [
-            5.9 + np.random.randn() * 0.4,
-            2.8 + np.random.randn() * 0.3,
-            4.3 + np.random.randn() * 0.4,
-            1.3 + np.random.randn() * 0.2,
-        ]
-    )
-
-for i in range(samples_per_species):
-    labels.append(f"Virginica-{i + 1}")
-    data.append(
-        [
-            6.6 + np.random.randn() * 0.5,
-            3.0 + np.random.randn() * 0.3,
-            5.5 + np.random.randn() * 0.5,
-            2.0 + np.random.randn() * 0.3,
-        ]
-    )
-
-data = np.array(data)
-linkage_matrix = linkage(data, method="ward")
+# Plot
+linkage_matrix = linkage(df.to_numpy(), method="ward")
 
 # Canvas — landscape 3200×1800 (figsize=(8, 4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Imprint palette cluster colors for 3 species clusters
-set_link_color_palette(IMPRINT_PALETTE[:3])
+set_link_color_palette(IMPRINT_PALETTE)
 
 # Color threshold splits the tree into 3 clusters
 sorted_distances = sorted(linkage_matrix[:, 2])
@@ -84,7 +66,7 @@ color_threshold = (sorted_distances[-2] + sorted_distances[-3]) / 2
 
 dendrogram(
     linkage_matrix,
-    labels=labels,
+    labels=list(df.index),
     ax=ax,
     leaf_rotation=45,
     leaf_font_size=8,
@@ -99,11 +81,11 @@ for child in ax.get_children():
         child.set_capstyle("round")
         child.set_joinstyle("round")
 
-# Title — 67 chars → fontsize 12
-title = "Iris Flower Clustering · dendrogram-basic · matplotlib · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="medium", pad=12, color=INK)
+title = "Iris Flower Clustering · dendrogram-basic · python · matplotlib · anyplot.ai"
+title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=12, color=INK)
 
-ax.set_xlabel("Iris Sample", fontsize=10, labelpad=8, color=INK)
+ax.set_xlabel(LABELS, fontsize=10, labelpad=8, color=INK)
 ax.set_ylabel("Ward Linkage Distance", fontsize=10, labelpad=8, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 

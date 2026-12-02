@@ -2,146 +2,130 @@ library: matplotlib
 language: python
 specification_id: line-stress-strain
 created: '2026-03-20T21:23:30Z'
-updated: '2026-06-21T09:41:14Z'
+updated: '2026-12-02T00:22:53Z'
 generated_by: claude-sonnet
-workflow_run: 27899849018
+workflow_run: 46777474044
 issue: 4413
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 90
 review:
   strengths:
-  - Realistic mild steel stress-strain curve with correct Lüders band (yield plateau)
-    behavior
-  - All four critical points correctly marked (yield, UTS, fracture) with Imprint
-    palette colors
-  - 0.2% offset construction line and elastic modulus annotation per spec
-  - Path effects (pe.Stroke + pe.Normal) create polished visual depth on the main
-    curve
-  - Excellent region shading with axvspan and fill_between at low alpha
-  - Full spec compliance — all required features present and working
-  - Physically accurate material parameters (E=210 GPa, σy=250 MPa, UTS=400 MPa, fracture
-    strain ~35%)
-  - Theme-adaptive chrome fully implemented; both renders pass legibility checks
+  - Realistic mild steel curve with a Lüders yield plateau, strain hardening and necking;
+    E, yield stress and UTS are computed from the data (np.polyfit, median, nanargmax),
+    not typed in
+  - 'All required features drawn: the dashed 0.2% offset line rises from 0.002 strain
+    to its intersection with the curve, yield/UTS/fracture markers in distinct Imprint
+    hues and shapes sit at the right points, and an E = 210,000 MPa annotation points
+    at the elastic slope'
+  - 'Region labels follow the curve: each label''s height comes from np.interp on
+    its own segment, so Yield Plateau, Strain Hardening and Necking sit just under
+    the part of the curve they name'
+  - matplotlib.patheffects Stroke halo keeps the brand-green curve crisp over the
+    region bands, and arc3 connection-style leaders route the Elastic callout; theme
+    tokens reach every text, spine, grid, legend and box, so both renders pass the
+    legibility check
   weaknesses:
-  - 'Annotation overlap: the main stress-strain curve (with its wide path-effect stroke)
-    passes through the Yield Point annotation box at xytext=(0.06, 320 MPa) — the
-    curve sits at ~314 MPa at strain=0.06 and intersects the text characters. Reposition
-    xytext upward to (0.06, 355) or leftward to (0.04, 335) to avoid the curve crossing
-    the box.'
-  - Annotation text size 7pt for region labels (Elastic, Yield Plateau, Strain Hardening,
-    Necking) is at the lower boundary for mobile readability (~5px at 400px viewport)
-    — consider raising to 8pt to match the tick label baseline.
+  - 'Suggestion: the ''Elastic'' leader arrow and the E annotation arrow cross just
+    right of the elastic segment; starting the Elastic label from the other side would
+    untangle the two leaders.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "line-stress-strain · python · matplotlib · anyplot.ai" visible in dark ink, spanning ~75% of canvas width. Italic subtitle below title in muted color. Axis labels "Engineering Strain (mm/mm)" and "Engineering Stress (MPa)" in dark ink at balanced sizes. Tick labels in INK_SOFT (dark gray), readable. Legend box with elevated background visible at center-right.
-      Data: Main stress-strain curve in brand green (#009E73) with path-effect outline — highly visible. Yield plateau behavior (Lüders band) correctly shown. Yield point marker in lavender (#C475FD). UTS marker in matte red (#AE3030). Fracture marker (X) in blue (#4467A3). Dashed 0.2% offset line in INK_SOFT. Regional shading with axvspan at low alpha.
-      Issue: The main curve (with wide pe.Stroke path effect, effective linewidth ~4px) passes through the "Yield Point (0.2% Offset)" annotation box at xytext=(0.06, 320 MPa). At strain=0.06 the curve sits at ~314 MPa, causing the green line to intersect the annotation text characters. Text is still readable but overlap is visible.
-      Legibility verdict: PASS (all major text readable; minor annotation overlap noted)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-stress-strain · python · matplotlib · anyplot.ai' in dark ink (~55% of the width), muted italic subtitle 'Mild Steel Tensile Test — E = 210 GPa, σᵧ = 250 MPa, UTS = 400 MPa', axis titles 'Engineering Strain (mm/mm)' and 'Engineering Stress (MPa)', dark-grey ticks 0–0.40 and 0–400, subtle y grid with a fainter x grid, legend '0.2% Offset Line' at center right. All text readable.
+      Data: brand-green #009E73 curve with a page-colored halo from the origin up the steep elastic segment, along a slightly noisy plateau at 250 MPa, hardening to the red #AE3030 UTS dot at (0.22, 400) and necking to the blue #4467A3 X at (0.35, 300). The dashed INK_SOFT offset line rises from 0.002 strain on the axis and stops at the lavender #C475FD yield dot on the curve; boxed 'Yield Point (0.2% Offset)' label above it. Boxed 'E = 210,000 MPa' annotation points at the elastic slope. Tinted vertical bands per region; 'Yield Plateau' sits just under the plateau, 'Strain Hardening' and 'Necking' just under their curve segments, 'Elastic' with an arc arrow onto the elastic line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and axis labels in light near-white ink (#F0EFE8 equivalent), readable against dark background. Tick labels in INK_SOFT light variant (#B8B7B0). Legend box with dark elevated background (#242420) and light text. No dark-on-dark failures detected.
-      Data: Data colors identical to light render — main curve #009E73 (brand green), yield marker #C475FD (lavender), UTS marker #AE3030 (red), fracture marker #4467A3 (blue). All markers and curve clearly visible against the dark background. Regional shading at low alpha visible.
-      Issue: Same annotation overlap as light render — curve passes through the "Yield Point" box at (0.06, ~320 MPa). The 85% opaque elevated dark background of the box partially masks the curve but the green line still visibly crosses the text.
-      Legibility verdict: PASS (all text readable in dark theme; same minor annotation overlap as light render)
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks light grey, subtitle muted light, legend and annotation boxes on #242420 with light text and outlines; no dark-on-dark text.
+      Data: identical Imprint colors to the light render (green curve, lavender yield, red UTS, blue fracture); the offset line flips to light grey; bands stay subtle.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 12pt, axes 10pt, ticks 8pt, annotations
-          7pt). All readable in both themes. Region label annotations at 7pt are slightly
-          below the 8pt tick baseline, marginally reducing mobile readability.
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend/subtitle/region
+          labels 8, point labels 7 pt bold); every text reads cleanly at full size
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Main stress-strain curve (with pe.Stroke path effect at linewidth=4)
-          passes through the Yield Point annotation box at xytext=(0.06, 320 MPa).
-          Curve is at ~314 MPa at strain=0.06 — box alpha=0.85 lets the curve show
-          through and intersect text characters. Text remains legible but overlap
-          is visually distracting.
+        passed: true
+        comment: No text collides with text or the curve; region labels now sit under
+          their segments without touching the line; Fracture label clears the legend.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main curve at linewidth=2.5 with path effect stroke is highly prominent.
-          Markers at markersize=8-10 are well-sized. All data elements clearly visible
-          in both themes.
+        comment: 2.5 pt curve with page-colored halo, 8–10 pt markers with page-colored
+          edges; legend line sample visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used (green, lavender, blue, red) — CVD-safe. Multiple
-          redundant encodings (shape + color for fracture X marker). Adequate luminance
-          contrast in both themes.
+        comment: Critical points differ by hue and shape (circle vs X) and carry direct
+          labels; good contrast in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 (landscape 16:9). Plot fills the canvas well with
-          good margins (left=0.09, right=0.97, top=0.87, bottom=0.12). No edge clipping.
-          Good whitespace balance.
+        comment: Landscape 3200×1800; the axes fill the canvas with balanced margins;
+          nothing overflows.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Engineering Strain (mm/mm)'', Y: ''Engineering Stress (MPa)''
-          — both descriptive with units.'
+        comment: '''Engineering Strain (mm/mm)'' and ''Engineering Stress (MPa)''
+          — descriptive with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) ✓. Lavender (#C475FD) for yield,
-          blue (#4467A3) for fracture, matte red (#AE3030) for UTS (semantic anchor
-          for limit role) — all correct Imprint positions. Background #FAF8F1 light
-          / #1A1A17 dark ✓. Chrome flips correctly between themes ✓.'
+        comment: 'Curve #009E73; #C475FD/#4467A3/#AE3030 for yield/fracture/UTS identical
+          across themes; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly.'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: path effects on main curve, multi-layer alpha shading
-          (fill_between + axvspan), styled annotation boxes with rounded corners,
-          Imprint palette applied intentionally. Clearly above configured defaults.'
+        passed: false
+        comment: 'Beyond baseline: a computed-property subtitle as a second type layer,
+          bold labels for the critical points vs italic region labels, each critical
+          point in its own Imprint hue.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Good refinement: top/right spines removed, dual-axis grid at different
-          alpha (y=0.15, x=0.08), legend frame styled with elevated background, annotation
-          boxes with matching edge colors.'
+        passed: false
+        comment: 'Beyond baseline: page-colored halo on the curve, x grid lighter
+          than y grid, annotation boxes and region labels placed relative to the curve.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Good visual hierarchy: color-coded regions guide the viewer through
-          material behavior, all critical mechanical property points highlighted with
-          distinct markers, subtitle provides immediate material context, italic region
-          labels create depth without clutter.'
+        passed: false
+        comment: The subtitle states E, σy and UTS computed from the curve, and the
+          tinted region bands plus marker shapes guide the eye along the test sequence.
     spec_compliance:
       score: 15
       max: 15
@@ -151,31 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct engineering stress-strain curve (line plot with all required
-          behavioral regions).
+        comment: Engineering stress-strain line curve.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: region labels (elastic, yield plateau,
-          strain hardening, necking), critical point markers (yield/UTS/fracture),
-          elastic modulus annotation, 0.2% offset line.'
+        comment: Elastic, plastic (hardening) and necking labelled at their curve
+          parts; yield (offset intersection), UTS and fracture marked; E annotated;
+          offset line from the strain axis to the curve.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=strain (mm/mm), Y=stress (MPa) — correct. Data spans full range
-          from elastic through fracture.
+        comment: Strain on x, stress on y; axes fitted with a little room; round ticks;
+          marks at their data values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-stress-strain · python · matplotlib · anyplot.ai''
-          — correct format. Legend shows ''0.2% Offset Line''. Critical points annotated
-          directly (more appropriate for this chart type than legend entries).'
+        comment: Title in the mandated format; the legend keys the offset line, critical
+          points and regions are labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -185,26 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All regions shown: elastic (linear), Lüders band yield plateau (mild
-          steel-specific), strain hardening (power law), necking (post-UTS drop to
-          fracture). All four critical points marked.'
+        comment: Elastic, yield plateau, strain hardening, necking and fracture all
+          exhibited.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mild steel tensile test — neutral engineering/materials science scenario.
-          Lüders band behavior is correctly implemented (mild steel-specific feature),
-          showing domain knowledge.
+        comment: Mild steel tensile test — real, neutral engineering scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Physically accurate: E=210 GPa (correct for mild steel), σy=250
-          MPa (realistic), UTS=400 MPa (realistic for mild structural steel), fracture
-          strain=35% (realistic for ductile mild steel). All proportions factually
-          correct.'
+        comment: 'Checked: E = 210,000 MPa from polyfit (line 82) matches the elastic
+          slope; plateau 250 MPa; UTS 400 MPa at strain 0.22 on the axis; fracture
+          at 0.35 / 300 MPa — plausible for mild steel. No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -214,34 +192,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: theme tokens → data → plot → style → save.
-          No functions or classes.'
+        comment: Top to bottom, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before any random calls.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.patheffects, matplotlib.pyplot, numpy — all used.
+        comment: os, patheffects, pyplot, numpy, pandas — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. zip() iteration for region shading. Appropriate
-          complexity for the visualization requirements. No fake UI or over-engineering.
+        comment: Appropriate complexity; modulus via np.polyfit, regions via groupby,
+          label heights via np.interp.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. No deprecated
-          API.
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'; current API.
     library_mastery:
       score: 7
       max: 10
@@ -250,27 +226,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Axes-based API used throughout (ax.plot, ax.fill_between, ax.axvspan,
-          ax.annotate). Correct legend guard check. Path effects imported and used
-          correctly.
+        passed: false
+        comment: 'Idiomatic Axes API: annotate with arrowprops and connectionstyle,
+          axvspan bands, fill_between, regions driven by df.groupby(sort=False).'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: matplotlib.patheffects (pe.Stroke + pe.Normal) for curve outline
-          effect — a distinctive matplotlib-specific feature. fill_between for area
-          shading under the curve. axvspan for region highlighting. These three combined
-          produce an effect not easily replicated in other libraries.
+        passed: false
+        comment: matplotlib.patheffects Stroke halo on the curve and arc3 connection-style
+          leader arrows.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T00:19:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - regression
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting

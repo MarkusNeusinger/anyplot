@@ -2,130 +2,127 @@ library: plotly
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:22Z'
-updated: '2026-06-17T22:24:56Z'
+updated: '2026-12-01T17:13:05Z'
 generated_by: claude-sonnet
-workflow_run: 27722924152
+workflow_run: 46699356780
 issue: 4412
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - Complete spec compliance — all 6 required Nyquist features implemented correctly
-    (critical point, unit circle, frequency annotations, directional arrows, 1:1 aspect
-    ratio, correct axis labels)
-  - 'Exemplary Plotly idiom: add_shape(type=''circle''), scaleanchor/scaleratio, rich
-    customdata + hovertemplate, dual PNG+HTML output'
-  - 'Strong data storytelling: gain margin (12 dB) and phase margin (68°) explicitly
-    annotated, directional arrows, subdued mirror curve — viewer immediately reads
-    the stability story'
-  - Perfect Imprint palette application with correct semantic exception (position
-    5 matte red for critical point)
+  - 'Every Notes feature present: red critical-point x, dashed unit circle, three
+    direction arrows, labelled gain and phase crossovers with PM/GM, 1:1 aspect via
+    scaleanchor'
+  - 'Crossover values fall out of the computation and match theory: ω=0.76 / PM=68°,
+    ω=1.73 / GM=12.0 dB'
+  - 'Idiomatic Plotly: add_shape(type=''circle'') unit circle, scaleanchor/scaleratio,
+    annotation arrows'
+  - hovertemplate over customdata reads out ω, |G| and ∠G for every point of the curve
+    in the HTML
+  - Annotation text color-matched to its crossover marker; faint dotted mirror keeps
+    the hierarchy on the main curve
   weaknesses:
-  - 'Lower-center annotation crowding: omega=0.5 frequency label, gain crossover circle,
-    and ''omega=0.76 PM=68 deg'' annotation all occupy the same region around (-0.3,
-    -1.0) — increase ay offset of the gain crossover annotation or shift the omega=0.5
-    label further right to reduce crowding'
-  - Full box frame retained on all 4 sides — removing top and right axis lines would
-    increase visual refinement (set xaxis.showline=False / yaxis.showline=False or
-    mirror=False explicitly)
-  - Direction arrows use axref='pixel' / ayref='pixel' offset approach — an idiomatic
-    alternative is using data-coordinate arrows that scale properly
+  - 'Suggestion: the third direction arrow''s straight 30 px shaft leaves the bending
+    curve near (−0.5, −0.35); a shorter shaft would hug it.'
+  - 'Suggestion: the GM label''s leader runs about 1.7 units across the mirror curve
+    and the unit circle; a spot in open space closer to the diamond, e.g. right of
+    the imaginary axis near Im=0.6, would shorten it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: title "nyquist-basic · python · plotly · anyplot.ai" in dark ink, clearly readable; subtitle "G(s) = 2 / (s+1)³" in INK_SOFT; axis labels "Real Axis" / "Imaginary Axis" in dark ink; tick labels in INK_SOFT; legend text in INK_SOFT on #FFFDF6 elevated background
-      Data: main Nyquist curve in #009E73 (brand green), mirror curve in same green at 0.4 opacity dotted; unit circle dashed gray; critical point × in #AE3030 (matte red); gain crossover circle in #4467A3 (blue); phase crossover diamond in #BD8233 (ochre); 3 directional arrows in brand green
-      Legibility verdict: PASS — all text readable; slight crowding near gain crossover region (-0.3, -1.0) but no actual overlap
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'nyquist-basic · python · plotly · anyplot.ai' in dark ink, grey monospace caption 'G(s) = 2 / (s+1)³', 'Real Axis' / 'Imaginary Axis' titles, ticks −1..2 and −2..1.5 in INK_SOFT, framed legend top-left on #FFFDF6 — all readable.
+      Data: thick #009E73 Nyquist curve from (2,0) clockwise into the origin with three green arrowheads, faint dotted green mirror, dashed grey unit circle, large red #AE3030 x at (−1,0), blue circle at the gain crossover with 'ω=0.76 PM=68°' lower-left, ochre diamond at the phase crossover with 'ω=1.73 GM=12.0 dB' up top right of the imaginary axis on a long ochre leader, grey labels ω=0.1, 0.5, 1.0, 3.0 with leaders. No text overlaps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: title and axis labels in #F0EFE8 (light cream), clearly readable against dark background; tick labels in #B8B7B0 (light gray); legend text on #242420 elevated background; subtitle in INK_SOFT (#B8B7B0); frequency annotations in INK_MUTED (#A8A79F)
-      Data: Nyquist curve still #009E73 — identical to light render; gain crossover blue #4467A3 and phase crossover ochre #BD8233 clearly visible; critical point × appears as matte red #AE3030 (slightly more subdued on dark but still distinguishable); directional arrows in brand green
-      Legibility verdict: PASS — no dark-on-dark failures; all text elements readable; data colors identical to light render as required
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and legend text light grey, legend on #242420 with a light border — no dark-on-dark text.
+      Data: same #009E73 curve, #AE3030 x, #4467A3 circle, #BD8233 diamond and label placement as the light render; mirror a darker green at opacity 0.4, still visible; unit circle mid-grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; slight crowding near gain crossover
-          region makes that area harder to parse
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks/legend
+          10, annotations 11-12 px at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No actual overlap but omega=0.5 label, gain crossover marker, and
-          PM annotation are crowded in lower-center area
+        comment: No text collides with other text or data; the GM label sits in open
+          space above the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All elements well-sized; mirror curve at 0.4 opacity appropriately
-          subdued
+        comment: 3.5 px main curve, faint dotted mirror, 24 px red x, 15/17 px crossover
+          markers; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; redundant shape encoding (x, circle, diamond)
-          for crossover markers
+        comment: Critical point, gain and phase crossovers told apart by shape (x,
+          circle, diamond) as well as hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct; scaleanchor enforces 1:1; margins
-          well-configured; canvas gate passed
+        comment: Square 2400x2400 canvas suits the 1:1 complex plane; drawing fills
+          it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis / Imaginary Axis match spec requirement exactly
+        comment: '''Real Axis'' / ''Imaginary Axis''; the complex plane has no unit
+          (N/A)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; positions 3/4/5 used correctly with semantic
-          exception for critical point; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Curve #009E73, crossovers Imprint #4467A3/#BD8233, critical point
+          semantic red #AE3030; backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above configured defaults: intentional hierarchy, semantic color,
-          crossover annotations with engineering context; box frame and annotation
-          crowding prevent higher score'
+        passed: false
+        comment: 'Beyond baseline: annotation text color-matched to its marker with
+          bold frequency and regular margin, monospace transfer-function caption'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, opacity hierarchy; full rectangular box frame retained
-          — removing top/right lines would improve
+        passed: false
+        comment: Per-point label offsets put every frequency label in open space with
+          a thin leader; only left/bottom axis lines, subtle grid
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Good storytelling: main/mirror hierarchy, gain/phase margin annotations,
-          directional arrows all guide viewer to stability interpretation'
+        passed: false
+        comment: Thick main curve against a faint dotted mirror; red critical point
+          as focal anchor; crossover markers tie legend and labels together
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot with complex plane mapping, unit circle, critical
-          point, positive/negative frequency branches
+        comment: Nyquist plot; mirror, axes through origin and crossover labels with
+          margins are allowed by the basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All 6 spec features: critical point, unit circle, frequency annotations,
-          directional arrows, 1:1 aspect ratio, correct axis labels'
+        comment: Critical point, unit circle, direction arrows, labels at gain/phase
+          crossovers plus selected frequencies, 1:1 aspect, Real/Imaginary labels
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re(G) on X, Im(G) on Y; 800 log-spaced points; both frequency branches
-          shown
+        comment: Re on x, Im on y, marks at their values, critical point inside the
+          window, ticks at 0.5 steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'nyquist-basic · python · plotly · anyplot.ai'; all
-          legend labels descriptive and accurate
+        comment: Title 'nyquist-basic · python · plotly · anyplot.ai'; legend entries
+          readable and complete
     data_quality:
       score: 15
       max: 15
@@ -167,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Nyquist features: complete curve, mirror branch, unit
-          circle, gain/phase crossover with margins, directional annotations'
+        comment: Full curve from DC gain to origin, both crossovers, stable margins,
+          mirror branch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = 2/(s+1)^3 is a classic textbook control systems example; neutral
-          engineering scenario
+        comment: Textbook third-order plant G(s)=2/(s+1)^3
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency range 0.01-100 rad/s appropriate; x-range [-1.8, 2.5] covers
-          relevant complex plane region; margins match expected values
+        comment: 'Checked: phase crossover ω=1.73 (√3) at Re=-0.25, GM=-20·log10(0.25)=12.04
+          dB; gain crossover ω=0.766, PM=180-3·atan(0.766)=67.6°; DC point Re=2. All
+          computed from G, not placed'
     code_quality:
       score: 10
       max: 10
@@ -192,60 +190,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports->data->plot->save structure; no functions or classes
+        comment: Flat Imports -> constants -> Data -> Plot -> Save, no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic analytical computation; no random elements
+        comment: Deterministic analytical data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately complex; loop for direction arrows justified
+        comment: Appropriate complexity; arrow and label loops short
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Plotly API
+        comment: write_image plot-{THEME}.png (600x600 at scale 4) and write_html
+          plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert usage: add_shape(type=''circle''), scaleanchor/scaleratio,
-          customdata+hovertemplate, full annotation arrow styling, dual write_image/write_html'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'Strong Plotly showcase: hovertemplate with customdata showing omega/|G|/angle
-          on hover; built-in circle shape API; interactive HTML output. Minor: pixel-offset
-          direction arrows slightly hacky'
+        passed: false
+        comment: go traces, add_shape(type='circle') for the unit circle, scaleanchor/scaleratio
+          for 1:1, constrain='domain', annotation arrows
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: hovertemplate over customdata reads out ω, |G| and ∠G per point,
+          PM/GM on the crossover markers in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T17:10:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting

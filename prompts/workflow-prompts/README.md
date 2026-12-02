@@ -23,7 +23,7 @@ Example (from `.github/workflows/impl-review.yml`):
     # Exactly one credential, from the job's "Resolve Claude credentials" step
     # (docs/workflows/overview.md#claude-credentials)
     anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
-    claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+    claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
     anthropic_federation_rule_id: ${{ steps.claude_auth.outputs.federation_rule_id }}
     anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
     anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}

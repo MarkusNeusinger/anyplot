@@ -2,131 +2,110 @@ library: plotnine
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:50Z'
-updated: '2026-06-17T22:40:42Z'
+updated: '2026-12-01T17:25:37Z'
 generated_by: claude-sonnet
-workflow_run: 27723208862
+workflow_run: 46701854915
 issue: 4412
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - 'Excellent spec compliance — all required features implemented: critical point
-    marked, unit circle drawn, frequency annotations, direction arrows, 1:1 aspect
-    ratio via coord_fixed'
-  - Realistic and technically correct control system G(s)=5/[(s+1)(0.5s+1)(0.2s+1)]
-    with plausible phase margin (~33°) and gain margin (~7.9 dB)
-  - 'Semantic color use from Imprint palette: critical point in matte red (#AE3030),
-    gain crossover in blue (#4467A3), phase crossover in ochre (#BD8233), main curve
-    in brand green (#009E73)'
-  - Merged legend via shared name='Frequency Response' across scale_color_manual,
-    scale_linetype_manual, scale_size_manual, scale_alpha_manual — idiomatic plotnine/ggplot2
-    technique
-  - Stability region fill and phase margin indicator line add educational visual context
-    beyond the bare curve
-  - Direction arrows on both positive and negative frequency branches clearly show
-    frequency progression
-  - Perfect palette compliance and theme adaptation — both light (#FAF8F1) and dark
-    (#1A1A17) render correctly; data colors identical across themes, all chrome tokens
-    theme-adaptive
-  - Perfect code quality — deterministic data, clean imports, KISS structure, all
-    imports used
+  - 'Correct, verifiable control example: GM ~7.8 dB at 4.1 rad/s and PM ~33 deg at
+    2.5 rad/s fall out of G(s)=5/[(s+1)(0.5s+1)(0.2s+1)] computed in the file'
+  - Crossover callouts colored to match their markers (blue circle / ochre square
+    / red x) and carry the margins the Notes allow, bold and right-aligned
+  - Critical point drawn as a matte-red x at exactly (-1, 0), told apart from the
+    circle and square crossover markers in both themes
+  - Faint dashed lavender negative-frequency mirror and axes through the origin, as
+    the spec allows, with direction arrows on both branches
+  - One merged 'Frequency Response' legend from four manual scales sharing name and
+    limits, its keys showing the solid and dashed branches
+  - Frequency labels as a single geom_text layer fed from a data frame; theme tokens
+    threaded through every chrome element
   weaknesses:
-  - Annotation text inside the plot is small (size=3.0mm ≈ 8.5pt for Phase crossover,
-    Gain crossover, Critical point, Phase Margin labels) — at mobile widths (~400px)
-    these may become unreadable; increase annotation size to 3.5–4.0mm for better
-    legibility
-  - Central cluster around (-1, 0) is visually crowded — critical point ×, phase crossover
-    square, gain crossover circle, phase margin line, and Phase Margin text all converge
-    in a small area; consider staggering annotations or using leader lines to reduce
-    density
-  - Stability region fill at alpha=0.07 is nearly invisible — either increase to 0.12–0.15
-    or remove it; a barely-visible fill adds clutter without contributing to readability
-  - 'Design Excellence could be pushed higher: the annotation layout is somewhat mechanical
-    (Phase crossover and Gain crossover text both anchored to the far left at x≈-3),
-    missing the opportunity for smarter placement that avoids the busy lower-left
-    area'
+  - 'SC-02 (both): the phase-crossover callout (''Phase crossover / ω = 4.1 rad/s
+    / GM = 7.8 dB'') stands about 1.3 data units above-left of the ochre square at
+    (−0.4, 0) it names, with no leader, so the label is not at its point (C4) → place
+    it next to the square (within about 0.5 units) or connect it with a thin leader.
+    Likely cause: pc_text offset of +11 × unit vertically (about +1.2 units).'
+  - 'Suggestion: the third positive-branch arrow (frac 0.65) lands near the origin
+    under the phase-crossover square and is hidden; placing it on a visible stretch
+    would show the direction there too.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "nyquist-basic · python · plotnine · anyplot.ai" bold and clearly visible in dark ink. Y-axis label "Imaginary Axis [dimensionless]" and X-axis label "Real Axis [dimensionless]" readable at 10pt. Tick labels (-3 to 3 on both axes) visible at 8pt in INK_SOFT tone.
-      Data: Positive frequency curve in brand green (#009E73) solid — prominent and clearly traceable. Negative frequency (conjugate) in lavender (#C475FD) dashed, slightly thinner but distinguishable. Dashed unit circle in subtle gray. Stability region fill in very light blue (barely visible at alpha=0.07). Critical point at (-1,0) marked with red × (matte red #AE3030). Gain crossover blue circle at ~(-0.84,-0.55). Phase crossover ochre square at ~(-0.35,0). Phase margin indicator line from origin to gain crossover. Direction arrows on both branches showing frequency increase. Frequency annotations ω=0.1, ω=0.3, ω=0.7, ω=1.5 visible on right side of curve. Phase crossover and Gain crossover text annotations in upper-left and lower-left quadrants respectively.
-      Legibility verdict: PASS — all chrome text readable; annotation text inside plot is small (≈8.5pt for callout labels) but legible at full resolution; central area around (-1,0) is visually dense with converging markers and lines
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold title 'nyquist-basic · python · plotnine · anyplot.ai' in dark ink; axis titles 'Real Axis [dimensionless]' / 'Imaginary Axis [dimensionless]'; ticks -4..6 and -5..5 in INK_SOFT; subtle grid; thin origin axes; legend 'Frequency Response' at the bottom on an elevated swatch with a solid green and a dashed lavender key. All readable.
+      Data: solid #009E73 positive branch from (5, 0) clockwise round the lower half to the origin; dashed lavender #C475FD mirror above; dashed dark unit circle; matte-red x at (−1, 0) labelled 'Critical point (−1, 0)'; blue circle at the gain crossover (~−0.85, −0.55) with its blue callout 'Gain crossover ω = 2.5 rad/s PM = 33°' just below-left of it; ochre square at the phase crossover (~−0.4, 0) with its ochre callout 'Phase crossover ω = 4.1 rad/s GM = 7.8 dB' about 1.3 units up-left; green dots with grey labels ω = 0.32 and ω = 1; gray chevron arrows on both branches.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title visible in light cream text (#F0EFE8). Axis labels and tick labels render in light secondary tone (#B8B7B0). Legend box uses elevated dark fill (#242420) with light text — clearly readable. Grid lines very subtle against dark background. No dark-on-dark failures detected.
-      Data: Colors are identical to the light render — brand green Nyquist curve, lavender dashed negative branch, matte red critical point ×, blue gain crossover circle, ochre phase crossover square. Data identity across themes confirmed.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures; direction arrows visible in adapted theme-muted colors
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, ticks light grey, unit circle and arrows switch to light grey; legend on #242420 with light text and a dashed purple key. No dark-on-dark text.
+      Data: identical categorical colors to the light render (green branch, lavender mirror reading deeper through alpha 0.6, blue, ochre and red markers and callouts); only chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set — title 12pt, axis labels 10pt, ticks
-          8pt, legend 8pt. Internal annotation text at 3.0mm (~8.5pt) is small but
-          readable at full resolution; borderline at mobile scale.
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and legend 8 pt, callouts
+          and frequency labels at tick size; all readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Some crowding in the central cluster around (-1,0) where critical
-          point marker, phase crossover square, gain crossover circle, phase margin
-          line and 'Phase Margin' annotation converge. Main curve and external annotations
-          are clearly readable.
+        comment: No text collides with text or data; callouts and frequency labels
+          sit in empty space.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Main curves, markers, and arrows well-sized. Stability region fill
-          at alpha=0.07 is nearly invisible — adds visual noise without contributing
-          meaningfully.
+        comment: Curve, markers and arrows well sized; legend shows the negative-frequency
+          branch dashed like the plot.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette with redundant encoding (solid/dashed linetype
-          + distinct marker shapes for crossover markers). Green-lavender pair has
-          sufficient contrast.
+        comment: 'Green/lavender plus solid/dashed, and x/circle/square shapes for
+          the three special points: redundant, CVD-safe.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square canvas (canvas gate passed). coord_fixed ratio=1
-          gives correct 1:1 aspect ratio for Nyquist plot. Plot fills canvas well
-          with balanced margins. Legend at bottom is well-positioned.
+        comment: Square 2400x2400 canvas, 1:1 window holds curve, unit circle and
+          callouts; empty upper/lower bands are covered by the spec's permission that
+          the curve fills only part of the plane.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Real Axis [dimensionless]'', Y: ''Imaginary Axis [dimensionless]''
-          — descriptive with units. Title follows correct format.'
+        comment: '''Real Axis [dimensionless]'' / ''Imaginary Axis [dimensionless]''
+          carry the spec''s labels with the unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (positive freq) = #009E73 (brand green) ✓. Second series
-          (negative freq) = #C475FD (lavender, position 2) ✓. Critical point uses
-          #AE3030 (matte red, semantic anchor for danger) ✓. Both backgrounds correct
-          (#FAF8F1 light, #1A1A17 dark). All chrome theme-adaptive. Data colors identical
-          across themes.'
+        comment: 'Positive branch #009E73, mirror #C475FD, crossovers #4467A3/#BD8233,
+          critical point #AE3030; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -134,30 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above library defaults — semantic color assignments from Imprint
-          palette, stability fill, phase margin indicator, direction arrows, multiple
-          annotation types. Central area density and small annotation text prevent
-          reaching 'strong design' tier.
+        comment: 'Callout text colored to match its marker (blue circle -> blue gain-crossover
+          stack, ochre square -> ochre phase-crossover stack, red x -> red critical-point
+          label), bold right-aligned stacks: a typographic hierarchy beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Minor grid removed, major grid very subtle (alpha=0.15), panel border
-          kept (appropriate for enclosed complex plane), elevated legend background,
-          theme_minimal base. Good refinement overall.
+        passed: false
+        comment: 'Style-guide baseline: minor grid off, subtle major grid, L-shaped
+          axis lines; nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Visual hierarchy guides viewer to key stability analysis elements:
-          critical point highlighted in semantic red, stability margins annotated
-          with computed values, direction arrows show frequency progression, stability
-          region fill contextualizes the critical point. Goes well beyond raw data
-          display.'
+        comment: Marker-to-text color keying makes the two crossovers and the critical
+          point the focal triad, with the curve's passage beside (-1, 0) in the centre
+          of attention.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -165,30 +140,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot on complex plane with positive and negative
-          frequency conjugate branches, 1:1 aspect ratio via coord_fixed.
+        comment: Correct Nyquist plot; only spec-allowed extras (axes through origin,
+          faint negative-frequency mirror, margins at the crossover labels).
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All spec features present: critical point (-1,0) marked with distinct
-          marker, unit circle drawn, frequency annotations at key points, direction
-          arrows on both curves, 1:1 aspect ratio, Real/Imaginary axis labels.'
+        comment: Critical point, unit circle, arrows, frequency labels, 1:1 aspect
+          and axis labels present; the gain-crossover callout now sits beside its
+          blue circle, but the phase-crossover callout stands about 1.3 units above-left
+          of its ochre square without a leader (C4 'each label at the point it names',
+          defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on X axis, imaginary part on Y axis, both positive and
-          negative frequency branches shown.
+        comment: Real on x, imaginary on y, curve in frequency order, critical point
+          at its true position; window covers all data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''nyquist-basic · python · plotnine · anyplot.ai'' ✓. Legend:
-          ''Frequency Response'' with correct labels for both branches.'
+        comment: Title format correct; legend 'Frequency Response' with readable entries.
     data_quality:
       score: 15
       max: 15
@@ -198,25 +174,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Nyquist plot features: positive/negative branches, critical
-          point, unit circle, stability margins, direction of increasing frequency,
-          stability region.'
+        comment: Full positive branch, mirror, both crossovers, passage beside the
+          critical point and direction of travel.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic third-order industrial control system G(s)=5/[(s+1)(0.5s+1)(0.2s+1)]
-          with poles at s=-1,-2,-5. Computed PM≈33° and GM≈7.9 dB are plausible for
-          this system.
+        comment: 'Stable third-order industrial process G(s)=5/[(s+1)(0.5s+1)(0.2s+1)]:
+          plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency range 0.01–1000 rad/s appropriate for system poles at 1,
-          2, 5 rad/s. Plot limits (-3.8 to 5.8 x, -4.8 to 4.8 y) correctly contain
-          the full curve. Stability margins are in the expected physical range.
+        comment: 'Checked by hand: G(0)=5 on the real axis; phase crossover near 4.1
+          rad/s (atan sum ~179.7 deg), |G|~0.40 -> GM ~7.9 dB (shown 7.8, sample-grid
+          rounding); gain crossover ~2.55 rad/s, PM ~32-33 deg (shown 2.5 rad/s, 33
+          deg). Values computed in the file, not placed. 750 log-spaced points, within
+          200-1000.'
     code_quality:
       score: 10
       max: 10
@@ -226,55 +202,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: Imports → Data → Plot → Save. No functions or classes.'
+        comment: Flat Imports -> constants -> data -> plot -> save; no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — analytical formula, no random elements. No
-          seed needed.
+        comment: Deterministic analytic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 24 plotnine imports verified in use. numpy, pandas, os, sys all
-          used.
+        comment: Every import used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity for a rich Nyquist plot.
-          sys.path manipulation is necessary and commented.
+        comment: Frequency labels drawn by one geom_text layer; no hand-rolled algorithm.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400, width=6, height=6 (correct
-          for 2400×2400 square canvas).
+        comment: Saves plot-{THEME}.png at 6x6 in, 400 dpi; current API.
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Well-applied grammar of graphics with multiple coordinated scales,
-          coord_fixed, guide_legend, and proper theme system usage.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Merged legend via shared name='Frequency Response' across four scale_*_manual
-          calls is a distinctive ggplot2/plotnine grammar feature. geom_ribbon for
-          stability fill and arrow() argument in geom_segment also show library depth.
+        comment: 'Default: grammar-of-graphics layers, coord_fixed with limits, manual
+          scales.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: shared-name manual scales merging into one legend is ordinary
+          ggplot grammar.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T17:22:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -282,7 +256,7 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

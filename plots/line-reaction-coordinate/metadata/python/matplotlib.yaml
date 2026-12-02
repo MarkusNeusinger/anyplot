@@ -2,61 +2,50 @@ library: matplotlib
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:47:52Z'
-updated: '2026-06-24T07:52:45Z'
+updated: '2026-12-02T00:34:15Z'
 generated_by: claude-sonnet
-workflow_run: 28082565712
+workflow_run: 46779161382
 issue: 4409
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'All spec requirements fully implemented: labeled reactants/products/transition
-    state, double-headed Ea and ΔH arrows, smooth Gaussian energy curve, horizontal
-    dashed reference lines at each energy level'
-  - Semantic Imprint palette use is correct — brand green (#009E73) for the main pathway
-    curve, matte red (#AE3030) for the activation energy barrier, blue (#4467A3) for
-    the thermodynamic ΔH annotation
-  - FancyArrowPatch provides clean, professional bidirectional arrows that would not
-    be possible with simpler arrow APIs
-  - LaTeX math rendering for $E_a$ and $\Delta H$ is idiomatic matplotlib and adds
-    scientific polish
-  - Theme-adaptive chrome is correctly wired throughout — INK, INK_SOFT, INK_MUTED,
-    ELEVATED_BG all flip correctly between light and dark renders, both pass the legibility
-    check
-  - Rounded annotation boxes (boxstyle='round,pad=0.25', facecolor=ELEVATED_BG) add
-    professional polish without visual clutter
-  - The sys.path.pop(0) workaround is necessary and correctly prevents the script-file
-    name collision with the matplotlib package
-  - No bbox_inches='tight' on savefig — follows the library rule to avoid canvas drift
+  - 'Every Notes element is present and well placed: Reactants, Products and Transition
+    State labeled next to their parts of the curve, a double-headed Ea arrow from
+    the reactant level to the peak and a double-headed ΔH arrow between the two levels,
+    each with a value label'
+  - 'Energies are exact: reactant 50, transition state 120 and product 20 kJ/mol sit
+    on their gridlines, so Ea = 70 and ΔH = -30 kJ/mol match the spec''s example'
+  - 'Semantic Imprint colours: brand green #009E73 for the energy path, matte red
+    #AE3030 for the activation barrier and its transition-state marker and label,
+    blue #4467A3 for the enthalpy change'
+  - The dashed level lines are split so that each reaches the arrow it serves, and
+    stay lighter than the curve (INK_MUTED, alpha 0.7)
+  - 'Native matplotlib idioms: FancyArrowPatch with arrowstyle ''<->'' for the double-headed
+    arrows, mathtext $E_a$ and $\Delta H$, ax.hlines with a shared style dict, fill_between
+    for the subtle area'
+  - Theme tokens threaded through every chrome element; both renders pass the legibility
+    check, and the Ea and ΔH boxes use ELEVATED_BG
   weaknesses:
-  - 'DE-02: Grid uses color=INK with alpha=0.15 which is correct, but the overall
-    refinement stops short of ''every detail polished'' — the left-side reactant dashed
-    hline extends to x=-0.05 (beyond the y-axis spine), which causes it to poke slightly
-    into the left margin area'
-  - 'DE-01: The design is strong and above defaults but not yet at the rare ''publication-ready''
-    tier — the fill area (alpha=0.09) is elegant but subtle enough to be almost imperceptible
-    on smaller viewports'
-  - 'DE-03: The storytelling through annotations is good but follows a textbook-standard
-    reaction coordinate format without a distinguishing creative emphasis — e.g.,
-    no contrast-driven focal point that draws the eye first to the transition state
-    before the viewer reads the labels'
+  - 'Suggestion: a short dotted line from the transition-state peak to the top of
+    the Ea arrow would show at a glance that the arrow ends at the peak level.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "line-reaction-coordinate · python · matplotlib · anyplot.ai" at fontsize=12 is fully visible in dark ink (#1A1A17), spanning ~65% of canvas width. Y-axis label "Potential Energy (kJ/mol)" and X-axis label "Reaction Coordinate" are dark and clearly readable at fontsize=10. Y-axis tick labels (0, 20, 40, ..., 140) rendered in INK_SOFT (#4A4A44). No x-tick labels (intentionally omitted for reaction coordinate style). Top and right spines removed; left and bottom spines in INK_SOFT. Subtle y-grid at alpha=0.15.
-      Data: Main energy curve in brand green (#009E73), linewidth=3.5, with a very subtle fill area underneath (alpha=0.09). Transition state marked with a red dot (#AE3030) at the peak (~x=0.45, y≈122 kJ/mol). Red bidirectional Ea arrow with label "Ea = 72 kJ/mol" in a rounded annotation box. Blue bidirectional ΔH arrow with "ΔH = -30 kJ/mol" on the right. Direct labels "Reactants (50 kJ/mol)", "Products (20 kJ/mol)", "Transition State" in appropriate colors (INK and EA_COLOR). Horizontal dashed reference lines at reactant (y=50) and product (y=20) energy levels.
-      Legibility verdict: PASS — all text is clearly readable against the light background with no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "line-reaction-coordinate · python · matplotlib · anyplot.ai" in dark ink at 12 pt, about 60 % of the width; axis labels "Potential Energy (kJ/mol)" and "Reaction Coordinate" at 10 pt in dark ink; y ticks 0–140 in INK_SOFT at 8 pt; no x ticks (schematic coordinate). Top and right spines removed, subtle horizontal grid. All readable.
+      Data: thick #009E73 curve from 50 kJ/mol over a peak at 120 kJ/mol down to 20 kJ/mol with a faint green fill beneath. Red #AE3030 dot at the peak exactly on the 120 gridline with a red "Transition State" label above. Red double-headed Ea arrow at the left from the 50 level to the peak level, bold "Ea = 70 kJ/mol" box beside it. Blue #4467A3 double-headed ΔH arrow at the right between the 50 and 20 dashed lines, labeled "ΔH = -30 kJ/mol". "Reactants (50 kJ/mol)" below the left start, "Products (20 kJ/mol)" below the product plateau. Grey dashed lines at 50 and 20 reach the arrows. No overlaps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface, not pure black.
-      Chrome: Title, axis labels, and tick labels rendered in light cream (#F0EFE8 / #B8B7B0) and all clearly visible against the dark background. No dark-on-dark failures observed. Annotation box backgrounds correctly use ELEVATED_BG (#242420) which is slightly lighter than the page background, ensuring the box labels remain legible.
-      Data: Main curve remains brand green (#009E73) — identical to light render. Transition state red dot identical. Ea arrow red, ΔH arrow blue — both unchanged from light render. The fill area under the curve is slightly less visible on dark (expected behavior with the very low alpha=0.09) but the curve itself stands out clearly. All direct labels appear in light INK (#F0EFE8) and are readable.
-      Legibility verdict: PASS — all text is readable against the dark background; data colors are identical to the light render; chrome correctly flipped.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels in light ink, ticks in light INK_SOFT, spines light grey, grid subtle; no dark-on-dark text. Ea and ΔH boxes on the dark elevated surface #242420.
+      Data: curve green, TS dot, Ea arrow and label red, ΔH arrow and label blue — identical to the light render; only chrome flips. The fill reads as a faint green tint. Reactants and Products labels in light ink, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -67,79 +56,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis labels=10, ticks=8,
-          annotations=8). Well-proportioned in both themes. No overflow.
+        comment: Title 12 pt, axis labels 10 pt, ticks and annotations 8 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Reactants label, Ea annotation box, Transition State label, Products
-          label, and ΔH annotation are all spatially separated with no overlaps.
+        comment: 'No collisions: Reactants and Products labels hang below their levels,
+          Ea box clear of the rising flank, ΔH box clear of the arrow'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line at linewidth=3.5 is prominent; scatter marker at s=120 is clearly
-          visible; arrows are well-sized; fill is appropriately subtle.
+        comment: Curve at 3.5 pt dominant, TS marker s=120 with page-coloured edge,
+          arrows at 1.8 pt; all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve and red/blue arrows are distinguishable by shape and
-          position, not color alone. CVD-safe within Imprint palette.
+        comment: Green, red and blue are separated by position and shape as well as
+          hue; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 canvas, well-balanced margins (subplots_adjust),
-          no clipping. ΔH annotation fits within xlim=1.22.
+        comment: 3200x1800 landscape, drawing fills the canvas, nothing cut off, ΔH
+          box fits the right margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Potential Energy (kJ/mol)'' with units. X-axis: ''Reaction
-          Coordinate''. Title: correct anyplot.ai format.'
+        comment: '''Potential Energy (kJ/mol)'' with units, ''Reaction Coordinate'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for main curve. Semantic red #AE3030 for Ea
-          barrier (documented Imprint anchor for bad/loss). Blue #4467A3 for ΔH. Both
-          themes: correct PAGE_BG (#FAF8F1 / #1A1A17), theme-adaptive chrome throughout.'
+        comment: '#009E73 for the curve, #AE3030 semantic for the barrier, #4467A3
+          Imprint blue for ΔH; #FAF8F1 / #1A1A17 backgrounds; both themes correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: semantic color assignments, FancyArrowPatch bidirectional
-          arrows, rounded annotation boxes, subtle fill. Clearly above configured
-          defaults. Not quite at the rare publication-ready 8.'
+        passed: false
+        comment: 'Above baseline: a semantic colour system (red ties the barrier arrow,
+          TS marker and TS label; blue for ΔH) and bold mathtext value boxes on the
+          elevated surface'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, subtle y-grid (alpha=0.15), clean annotation
-          boxes. Good refinement, short of 'every detail polished' (left dashed line
-          extends to x=-0.05 past y-axis spine).
+        passed: false
+        comment: Dashed level lines split so each reaches its arrow, value boxes padded
+          and placed clear of curve and arrows
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clear chemical narrative through semantic colors and annotations.
-          Viewer immediately reads reactant→barrier→product story. Standard textbook
-          format — visual hierarchy guides but doesn't add a distinctive focal emphasis.
+        passed: false
+        comment: The red TS marker and matching red label make the barrier the focal
+          point, tied to the Ea arrow by colour
     spec_compliance:
       score: 15
       max: 15
@@ -149,30 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct reaction coordinate energy diagram: smooth curve from reactants
-          through transition state to products.'
+        comment: Correct reaction coordinate energy diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec notes implemented: direct labels for reactants/products/TS,
-          double-headed Ea arrow, double-headed ΔH arrow, smooth curve, dashed reference
-          lines, clean minimal style.'
+        comment: 'All Notes bullets and C1–C5 present: direct labels, Ea and ΔH double-headed
+          arrows ending on the levels, smooth curve, dashed level lines reaching the
+          arrows, minimal style'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Reaction Coordinate, Y=Potential Energy (kJ/mol). Spec example
-          values (50/120/20 kJ/mol) exactly matched.
+        comment: Energies on a to-scale y axis from 0; schematic x axis without ticks
+          (permitted by C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'line-reaction-coordinate · python · matplotlib · anyplot.ai'.
-          No legend (single-series, correctly omitted).
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -182,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all reaction coordinate diagram features: activation energy
-          barrier, transition state peak, exothermic enthalpy change, energy levels
-          for all species.'
+        comment: Shows barrier, transition state, exothermic drop and both levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Single-step exothermic chemical reaction — realistic chemistry educational
-          context, neutral topic (general chemistry).
+        comment: Neutral general-chemistry exothermic reaction with the spec's example
+          energies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Ea=72 kJ/mol (room-temperature reaction range: 40-100 kJ/mol), ΔH=-30
-          kJ/mol (moderately exothermic). Values are chemically accurate and realistic.'
+        comment: 'Checked reactant 50, transition state 120 and product 20 kJ/mol
+          against the axis and the data formula: the peak lands exactly on the 120
+          gridline (bump amplitude computed from the baseline at the peak coordinate),
+          Ea = 70 and ΔH = -30 read correctly'
     code_quality:
       score: 10
       max: 10
@@ -208,64 +191,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data → plot → save. No functions
-          or classes.'
+        comment: Linear Imports → tokens → column constants → Data (ends in df) →
+          Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: energy curve generated by mathematical formula,
-          no randomness.'
+        comment: Deterministic formula, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os (ANYPLOT_THEME), sys (path fix), matplotlib.pyplot,
-          numpy, FancyArrowPatch.'
+        comment: All imports used (os, sys, pyplot, numpy, pandas, FancyArrowPatch)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized, no fake functionality. Appropriate complexity
-          for the visualization.
+        comment: Appropriate complexity; levels, peak and annotation positions derived
+          from df
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current matplotlib
-          API.
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct OO API throughout (ax.* methods), FancyArrowPatch, hlines,
-          fill_between, subplots_adjust. Above the default 3.
+        passed: false
+        comment: OO Axes API throughout, hlines with a shared style dict, fill_between,
+          add_patch, subplots_adjust
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: FancyArrowPatch for bidirectional arrows and LaTeX math rendering
-          ($E_a$, $\Delta H$) are distinctive matplotlib features not easily replicated
-          in other libraries.
+        passed: false
+        comment: FancyArrowPatch with arrowstyle '<->' and mathtext $E_a$/$\Delta
+          H$ beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T00:31:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling

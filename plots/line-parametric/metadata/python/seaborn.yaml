@@ -2,143 +2,130 @@ library: seaborn
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:36:49Z'
-updated: '2026-06-20T23:00:47Z'
+updated: '2026-12-01T23:07:34Z'
 generated_by: claude-sonnet
-workflow_run: 27885904000
+workflow_run: 46765667745
 issue: 4424
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Correct parametric curve implementation with both Lissajous and Archimedean spiral
-    curves using LineCollection gradient — exactly as the spec requires
-  - 'imprint_seq colormap (#009E73 → #4467A3) used idiomatically for the color-direction
-    gradient, conveying traversal direction clearly'
-  - Equal aspect ratio preserved via set_aspect('equal') on both panels, preventing
-    geometric distortion
-  - π-symbol tick labels on colorbars (set_ticklabels(['0', 'π', '2π'])) add scientific
-    readability
-  - Theme-adaptive chrome fully implemented — all tokens (PAGE_BG, ELEVATED_BG, INK,
-    INK_SOFT, INK_MUTED) applied to every text and chrome element; both renders pass
+  - sns.scatterplot reads the tidy long-format df with hue=t, hue_norm and the Imprint
+    imprint_seq ramp as palette, so seaborn itself draws both gradient curves; 1000
+    dense dots per curve merge into an even stroke
+  - imprint_seq marks stops per theme (light green->deep blue->violet, dark olive->green->pale
+    blue), so the direction of increasing t reads in both renders
+  - Equal aspect on both panels keeps the spiral's turns round and the Lissajous lobes
+    in true proportion
+  - The closed Lissajous gets one 't = 0 / 2π (closed)' marker, the spiral separate
+    start circle and end square on its true first and last points
+  - π-symbol colorbar ticks and equation panel titles; legends placed in a reserved
+    top margin clear of every curve
+  - sns.set_theme rc threads the theme tokens through all chrome; both renders pass
     the readability check
-  - 'Frequency ratio annotation ''3 : 2'' in the Lissajous panel adds scientific context
-    and light data storytelling'
-  - Start/end markers use both color (green/red) AND shape (circle/square) for redundant
-    encoding — CVD-safe
-  - 'Clean KISS code structure: linear flow, no functions/classes, deterministic data,
-    all imports used'
   weaknesses:
-  - Axis labels (x(t), y(t)) set at fontsize=9pt — style-guide default for seaborn
-    at 3200×1800 is 10pt; 1pt difference is minor but slightly undersized at mobile
-    widths
-  - 'LM-02 limited: the core gradient-line technique relies on matplotlib''s LineCollection
-    rather than a seaborn-native API — seaborn contributes set_theme, despine, and
-    scatterplot for the markers but not the primary visual element'
-  - 'DE-01 ceiling: design is polished and above defaults but not at FiveThirtyEight/publication
-    level — the colorbar placement leaves moderate wasted vertical space on both panels'
+  - 'Suggestion: align the two panel titles at one height (they sit at different heights
+    because the equal-aspect axes differ in height).'
+  - 'Suggestion: a smaller wspace (0.55) would let both equal-aspect panels grow into
+    the empty bands above and below.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Main suptitle "line-parametric · python · seaborn · anyplot.ai" in dark ink at 12pt, fully visible. Panel subtitles "Lissajous: x = sin(3t), y = sin(2t)" and "Spiral: x = t·cos(t), y = t·sin(t)" at 10pt clearly readable. X/Y axis labels "x(t)" / "y(t)" at 9pt readable. Tick labels at 8pt readable. Colorbar labels "Parameter t" and π-symbol tick labels visible.
-      Data: Gradient line from #009E73 (green, t=0) to #4467A3 (blue, t_max) using imprint_seq cmap — gradient clearly visible in both panels. Lissajous closed figure with self-intersections visible. Spiral expanding outward. Green circle start marker and red square end marker clearly visible in spiral panel.
-      Legibility verdict: PASS — all text readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 on figure and both axes.
+      Chrome: suptitle 'line-parametric · python · seaborn · anyplot.ai' in dark ink; panel titles 'Lissajous: x = sin(3t), y = sin(2t)' and 'Spiral: x = t·cos(t), y = t·sin(t)'; x(t)/y(t) axis labels, tick labels, colorbar labels 'Parameter t' with 0/π/2π and 0/2π/4π ticks all readable; legends with elevated fill at the top of each panel; italic muted 'freq. ratio 3 : 2' note bottom right of the left panel.
+      Data: Lissajous 3:2 figure and Archimedean spiral as even gradient strokes from #009E73 through deep blue to dark violet; green start circle at the origin labelled 't = 0 / 2π (closed)' on the Lissajous, green start circle and red #AE3030 end square at (4π, 0) on the spiral. Equal aspect on both panels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Suptitle in light #F0EFE8, all axis labels and tick labels in light colors, legend text readable, colorbar labels readable. No dark-on-dark text detected.
-      Data: Gradient colors identical to light render — #009E73 to #4467A3 imprint_seq gradient unchanged. Start/end markers same green/red colors. Only chrome (text, background, grid) flips for dark theme.
-      Legibility verdict: PASS — all text readable against the dark background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: suptitle, panel titles, axis labels, ticks, colorbar text and legend text in light ink; no dark-on-dark text; spines light grey.
+      Data: gradient uses the dark marks stops (olive -> brand green -> pale blue), as a continuous ramp should; start #009E73 and end #AE3030 markers identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. Main title 12pt, panel titles 10pt,
-          axis labels 9pt (slightly under 10pt default), ticks 8pt, colorbar 8pt.
-          Readable in both themes at full and mobile scale. Minor 1pt deviation on
-          axis labels.
+        comment: 'Explicit sizes: suptitle 12, panel titles and axis labels 10, ticks/legend/colorbar
+          8 pt, the muted ratio note 7 pt; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps data or other text in either render. Legends positioned
-          clear of curves.
+        comment: No text collisions; legends sit in the reserved top margin above
+          the curves, the ratio note sits clear of the Lissajous figure
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: LineCollection with linewidth=3 clearly visible. Markers s=150 clearly
-          visible. 1000 points per curve ensures smooth gradient rendering.
+        comment: 1000 dense dots per curve (s=16, no edge) merge into an even stroke;
+          150-size start/end markers with page-colored outline; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green-to-blue) is CVD-safe. Start/end markers use both
-          color and shape for redundant encoding.
+        comment: Marks ramp keeps contrast against both pages; start and end differ
+          by shape (circle vs square) as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two-panel landscape layout fills canvas well. subplots_adjust margins
-          are balanced. No canvas gate triggered. No overflow.
+        comment: No canvas-gate file (3200x1800 passed); nothing clipped; the empty
+          bands above and below are the margins equal aspect leaves, which the spec
+          permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Suptitle in correct format. Panel subtitles include equations. Axis
-          labels x(t)/y(t) are descriptive for parametric plots. Colorbar labeled
-          'Parameter t'.
+        comment: x(t), y(t) and 'Parameter t' colorbar labels; equation panel titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73→#4467A3) used for gradient. Start markers use
-          #009E73 (brand green). End marker #AE3030 (semantic red for terminus). Backgrounds
-          #FAF8F1/#1A1A17. Theme-adaptive chrome correct in both renders.'
+        comment: 'Imprint imprint_seq marks stops per theme (light green->deep blue->violet,
+          dark olive->green->pale blue); start #009E73, end #AE3030; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clearly above library defaults: custom imprint_seq gradient, π-symbol
-          tick labels, frequency annotation, despine, elevated-background legends.
-          Not at FiveThirtyEight/publication level but strong design.'
+        passed: false
+        comment: 'Raised one: equations as panel titles and pi-symbol colorbar ticks
+          are typographic choices beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Despine applied, grid at alpha=0.12 linewidth=0.5, generous subplots_adjust
-          margins, legend with elevated background. Multiple refinements visible above
-          defaults.
+        passed: false
+        comment: 'Raised one: y-margin 0.2 reserves a band for the legends so no curve
+          runs under them'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Gradient shows traversal direction as a visual story. Start/end markers
-          guide the viewer. Frequency ratio annotation adds scientific context. Two
-          contrasting curve types (closed vs expanding) create visual comparison.
+        passed: false
+        comment: 'Raised one: one ''t = 0 / 2pi (closed)'' marker on the Lissajous
+          against separate start/end on the spiral contrasts closed and open traversal'
     spec_compliance:
       score: 15
       max: 15
@@ -148,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parametric curve plot using LineCollection gradient technique.
+        comment: Parametric curves traced in t order with a t gradient
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both required curves (Lissajous + spiral), color gradient along curve,
-          start/end markers, equal aspect ratio, 1000-point density all present.
+        comment: 'All Notes and C1-C5: smooth continuous curves at 1000 samples, equal
+          aspect on both axes, gradient in increasing t with colorbar naming t, Lissajous
+          and spiral each titled, start/end markers on the true first/last points'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Lissajous: x=sin(3t), y=sin(2t); Spiral: x=t*cos(t), y=t*sin(t).
-          Correct ranges [0,2π] and [0,4π].'
+        comment: x/y mapped correctly; axes fitted; colorbar ticks 0/pi/2pi and 0/2pi/4pi
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-parametric · python · seaborn · anyplot.ai'' — correct
-          format. Legend labels match data.'
+        comment: Title 'line-parametric · python · seaborn · anyplot.ai'; legend entries
+          readable; gradient keyed by colorbar
     data_quality:
       score: 15
       max: 15
@@ -179,23 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all features: two curve types, gradient direction, labeled
-          traversal, closed vs open curve, self-intersection in Lissajous.'
+        comment: Self-intersections, closed vs open curve, smooth cusps, traversal
+          direction all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real physics/mathematics context — Lissajous figures used in signal
-          analysis, Archimedean spirals in engineering. Frequency ratio annotation
-          adds scientific accuracy.
+        comment: Classical Lissajous 3:2 and Archimedean spiral, neutral mathematical
+          content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct parameter ranges, proper frequency ratios, correct curve
-          equations. Values are mathematically accurate.
+        comment: 'Checked: Lissajous spans +/-1 on both axes; spiral over [0, 4pi]
+          ends at (4pi, 0) ~ (12.57, 0), where the end square sits'
     code_quality:
       score: 10
       max: 10
@@ -205,65 +192,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: tokens → data → canvas → curves → markers → colorbars
-          → styling → save. No functions or classes.'
+        comment: Top to bottom; short pi_label helper above first use; per-panel loop
+          with the drawing in its body
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic mathematical data generation — no random numbers.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 7 imports used: os, matplotlib.pyplot, numpy, seaborn, LineCollection,
-          LinearSegmentedColormap, GridSpec.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Loop over axes for shared styling is elegant. No
-          over-engineering.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Current seaborn
-          API.
+        comment: Saves plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: sns.set_theme() with rc params for theme-adaptive chrome, sns.despine()
-          for spine removal, sns.scatterplot() for start/end markers. Good seaborn
-          patterns throughout.
+        comment: 'Default: sns.scatterplot reads the tidy df with hue=T, hue_norm
+          and the ramp as palette; sns.set_theme rc and sns.despine'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Core gradient technique uses matplotlib LineCollection — not seaborn-native.
-          seaborn contributes theming, despine, and scatterplot markers. Some seaborn-specific
-          features present but the primary visual element is matplotlib.
+        comment: 'Default: nothing beyond what the library prompt mandates; the colorbar
+          is a matplotlib ScalarMappable'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T23:04:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - subplots
-  - annotations
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
+  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:

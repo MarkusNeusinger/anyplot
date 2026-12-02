@@ -12,44 +12,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 77
 review:
   strengths:
-  - Semantic bar coloring (green for ≤80% / gray for >80%) immediately communicates
-    the Pareto 80/20 insight without requiring a legend — excellent data storytelling
-  - Correct use of amber (#DDCC77) semantic anchor for the 80% threshold line, as
-    specified in the style guide
-  - layer_tooltips() with .format() used distinctively to add interactive tooltip
-    value in the HTML output
-  - All theme tokens correctly implemented for both light and dark renders — no dark-on-dark
-    failures
-  - Cumulative line constructed via geom_segment across discrete X positions with
-    open circle markers — clean workaround for letsplot's discrete axis limitation
+  - 'Bars colored by cumulative share: vital few in brand green, tail in theme-adaptive
+    muted grey, so the 80/20 split reads without a legend'
+  - Amber semantic anchor (#DDCC77) for the 80% warning threshold, visible in both
+    themes
+  - layer_tooltips() with .title()/.line()/.format() gives counts and cumulative percentages
+    in the HTML output
+  - Correct theme tokens in both renders, subtle y-only grid
   weaknesses:
-  - '"29%" cumulative annotation is positioned very close to the top of the first
-    bar (vjust=-1.5, but the cumulative circle is at y≈184 while the bar top is at
-    y=186), creating a near-proximity issue — increase vjust offset to avoid visual
-    ambiguity'
-  - Simulated secondary y-axis labels (geom_text at hjust=-1.6) look rough compared
-    to a native right axis — readable but lack axis line/tick visual anchoring, reducing
-    professional polish
-  - axis_title size=20 is somewhat larger than the recommended 12px baseline for scale-based
-    libraries; 'Defect Type' in particular looks slightly oversized for a short label
+  - 'VQ-03 (both): the last cumulative marker (Contamination, 100%) is cut in half
+    by the top of the panel → the whole marker inside the panel (about +5 % headroom).
+    Likely cause: scale_y_continuous(limits=[0, y_max]) with y_max = total.'
+  - 'VQ-02 (both): the simulated ''80%'' secondary label sits on the dashed 80% line
+    and is struck through by it, and the ''100%'' label overlaps the last marker →
+    each label clear of line and marker by at least 4 px. Likely cause: the sec_labels
+    geom_text layers anchored at the exact values on the last category''s x.'
+  - 'DE-02 (both): the panel is boxed on all four sides where the plot type needs
+    no enclosed panel → L-shaped frame (top and right border removed). Likely cause:
+    panel_background=element_rect(fill=PAGE_BG) without size=0.'
+  - 'SC-02 (both): C4 missed — the cumulative-percentage scale has no axis title and
+    no axis line, only floating lavender labels → a titled percentage axis on the
+    right. Likely cause: secondary axis simulated with geom_text.'
+  - 'VQ-05 (both): the ''80%'' and ''29%/52%/67%'' annotations at geom_text size 9
+    (~25 pt) and axis titles at 20 pt outsize the 16 pt title; references are annotation
+    size 3-5 and axis titles 12 pt → annotation size about 5 (-4) and axis titles
+    about 14 pt (-6 pt). Likely cause: geom_text(size=9) and axis_title=element_text(size=20).'
+  - 'CQ-04 (code): a separate seg_df with shifted x/xend/y/yend lists draws the cumulative
+    polyline as geom_segment → geom_line(aes(x=''category'', y=''cumulative_scaled'',
+    group=1)) draws it across the discrete axis. Likely cause: segment workaround
+    for a discrete x axis.'
+  - 'Suggestion: label the 80% crossing point instead of the first three markers,
+    so the vital-few boundary is named directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "bar-pareto · python · letsplot · anyplot.ai" bold, dark ink (#1A1A17), centered — clearly readable. Axis labels "Frequency (Count)" and "Defect Type" in dark ink at size=20. Tick labels in INK_SOFT (#4A4A44) at size=16 with 45° rotation on X-axis — all readable. Caption in INK_SOFT.
-      Data: 8 descending bars — first 4 in brand green (#009E73), last 4 in muted gray (INK_MUTED #6B6A63). Lavender (#C475FD) cumulative curve with open circle markers. Amber (#DDCC77) dashed 80% threshold line. Simulated secondary y-axis labels (20%–100%) in lavender on right margin.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold centred title, 'Frequency (Count)' y-axis 0-600, 'Defect Type' x-axis with 45-degree category ticks, caption 'Line: cumulative % · Dashed: 80% threshold'; the panel is enclosed by a box on all four sides. All text readable.
+      Data: 8 descending bars, first four brand green #009E73, tail muted grey; lavender #C475FD cumulative line with open markers centred over each bar; the last marker (100%) is cut in half by the panel top. Amber dashed 80% line with an amber '80%' label at left; large lavender 29%/52%/67% labels; floating lavender 20%-100% labels at the right, the '80%' one sitting on the dashed line and '100%' overlapping the last marker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels render in light cream (#F0EFE8 / #B8B7B0) against dark surface — fully readable. No dark-on-dark failures observed.
-      Data: Bar colors identical to light render (brand green, muted gray). Lavender cumulative line, amber threshold — all identical to light render. Grid lines subtle and visible. Secondary axis labels (lavender) readable on dark background.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark issues.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks in light ink; subtle grid; grey four-sided panel box. No dark-on-dark text.
+      Data: identical green bars and lavender line; tail bars in light muted grey with light outlines; amber dashed line visible; same clipped last marker and label collisions as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -57,76 +68,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (axis_text=16, axis_title=20, title=16).
-          Readable in both themes.
+        comment: All font sizes explicitly set; all text readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: '''100%'' secondary label overlaps the last marker and the ''80%''
+          secondary label sits on the dashed threshold line (defect lines)'
+      - id: VQ-03
+        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Minor proximity between 29% annotation and top of first bar (cumulative
-          circle at y≈184, bar at y=186). Not a true overlap but visually tight.
-      - id: VQ-03
-        name: Element Visibility
-        score: 6
-        max: 6
-        passed: true
-        comment: All bars, cumulative line, markers, threshold line clearly visible.
+        comment: Last cumulative marker cut in half by the panel top (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe. Green/gray bar distinction supplemented
-          by threshold annotation.
+        comment: Green/grey split backed by threshold line and labels; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800. Right margin=90 accommodates secondary
-          axis labels. Balanced layout.
+        comment: Annotation labels at geom_text size 9 (~25 pt) and 20 pt axis titles
+          outsize the 16 pt title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Frequency (Count)'', X: ''Defect Type'' — descriptive with
-          context.'
+        comment: '''Frequency (Count)'' and ''Defect Type'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first series, lavender #C475FD for cumulative
-          line, amber #DDCC77 for threshold. Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: Brand green bars, Imprint lavender line, amber warning anchor, correct
+          backgrounds
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above-default: semantic bar coloring (green/gray), amber threshold
-          anchor. Simulated secondary axis looks rough, limiting sophistication.'
+        comment: Style-guide baseline; oversized annotations keep it from rising
       - id: DE-02
         name: Visual Refinement
+        score: 0
+        max: 6
+        passed: false
+        comment: All four panel borders drawn where nothing requires an enclosed panel
+          (defect line)
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: theme_minimal, X-grid removed, subtle Y-grid, L-shaped frame. Secondary
-          axis geom_text labels add some visual clutter.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: 'Strong: green/gray semantic split, amber 80% line, percentage annotations
-          on key points. Viewer immediately identifies the vital few.'
+        comment: 'Self-chosen focal point: vital-few bars in brand green, tail in
+          muted grey'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,28 +142,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending bars + cumulative percentage overlay.'
+        comment: 'Pareto chart: descending bars plus cumulative line'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All required: descending sort, cumulative line, simulated secondary
-          y-axis, 80% reference line, markers at bar center-top.'
+        comment: 'C4 missed: the cumulative-percentage scale has no axis title or
+          axis line (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Defect types on X, frequency on primary Y, cumulative % on secondary
-          (simulated) Y.
+        comment: Bars from zero; simulated percentage labels centred on their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-pareto · python · letsplot · anyplot.ai' correct. No formal
-          legend needed (semantic colors self-explanatory).
+        comment: Title format correct; caption keys line and threshold
     data_quality:
       score: 15
       max: 15
@@ -165,24 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Pareto features: frequency gradient, Pareto distribution,
-          semantic color split at 80% threshold.'
+        comment: Tall head, long tail, crossing between Cracks and Discoloration
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing defect types (Scratches, Dents, etc.) aligned with
-          spec example. Neutral, comprehensible, business-relevant.
+        comment: Manufacturing defect types, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency values 186→16 follow realistic Pareto distribution. Top
-          2 categories = 52%, appropriate for 80/20 demo.
+        comment: Checked 29%/52%/67% labels (186, 331, 429 of 636) and the last point
+          at 636 = 100%
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,53 +194,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → constants → data → processing → plot → save. No
-          functions or classes.'
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; all data hardcoded.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, letsplot wildcard + ggsave. All used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Idiomatic grammar-of-graphics layering. geom_segment for cumulative
-          line across discrete axis is a well-reasoned workaround.
+        comment: Separate seg_df plus geom_segment where geom_line draws the polyline
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current letsplot API.
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of ggplot grammar, scale_fill_identity(), scale_x_discrete(limits=...),
-          ggsize() + ggsave(scale=4).
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with .title()/.line()/.format() is distinctively
-          letsplot. HTML export adds library-specific value. Core grammar-of-graphics
-          approach shared with ggplot2.
+        comment: 'Grammar layering, scale_fill_identity, scale_x_discrete(limits),
+          ggsize + ggsave(scale=4): the default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with .title()/.line()/.format() for the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16176
+    code: regression
+    note: '#16176 was kept because the review found it worse than the live version
+      here: Simulated percentage tick labels no longer sit at their values: 20%–80%
+      now about 20 px above, 100% about 30 px below (≈3–5 pp of the axis) (right-hand
+      percentage labels, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

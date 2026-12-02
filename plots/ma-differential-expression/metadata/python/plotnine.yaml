@@ -2,135 +2,133 @@ library: plotnine
 language: python
 specification_id: ma-differential-expression
 created: '2026-03-20T10:38:20Z'
-updated: '2026-06-21T01:20:36Z'
+updated: '2026-12-01T23:50:54Z'
 generated_by: claude-sonnet
-workflow_run: 27889036249
+workflow_run: 46771600395
 issue: 4420
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Semantically correct Imprint palette: brand green (#009E73) for upregulation,
-    matte red (#AE3030) for downregulation, muted anchor for NS — all three semantically
-    justified and palette-compliant'
-  - Redundant encoding (color + shape + alpha + size) provides CVD safety for the
-    red-green distinction while also adding visual hierarchy
-  - Perfect spec compliance — all five required features (M=0 reference line, M=±1
-    dashed thresholds, LOESS smoothing, alpha transparency, gene labels) implemented
-    correctly
-  - Realistic immunogenomics domain with real T-cell activation gene names (IL2, IFNG,
-    FOXP3, CD69, TNF, GATA3, TBX21) and biologically plausible data distribution
-  - Both themes pass readability checks; theme-adaptive chrome fully threaded through
-    all elements with no dark-on-dark or light-on-light failures
+  - 'Semantic Imprint mapping: #009E73 for upregulated, #AE3030 loss anchor for downregulated,
+    theme-adaptive muted gray for non-significant genes'
+  - Direction is double-encoded by triangle shape, so the red/green split stays readable
+    under CVD
+  - Alpha/size hierarchy (NS 0.15/size 1, significant 0.8/size 2) turns the 15k-gene
+    band into density while significant genes sit above it
+  - Direct labels '±2-fold threshold' and 'LOESS' sit in a reserved right margin,
+    off the data, so the reference lines and smoothing curve are identified without
+    covering points
+  - 'Idiomatic plotnine: one category aesthetic drives color, shape, alpha and size
+    through scale_*_manual, with guide_legend(override_aes) restoring full-opacity
+    legend glyphs'
+  - Theme tokens threaded through every chrome element; both renders pass the readability
+    check
   weaknesses:
-  - Gene label cluster around x=7-10 (FOXP3, CD69, IL2, TNF) is crowded; reduce labeled
-    gene set to the 4-5 most extreme genes by |LFC|*sqrt(baseMean) to improve readability
-  - 'LOESS curve (#4467A3) loses visibility in the dense NS band near M=0 — increase
-    size from 1.2 to ~1.8 or use a higher-contrast Imprint color (e.g., #BD8233 ochre)
-    for better legibility'
-  - Missing explicit axis_line in theme() — adding element_line(color=INK_SOFT) for
-    axis_line ensures consistent axis borders across plotnine versions
+  - 'Suggestion: CD69 and TNF labels sit close together near A 9-10; a slightly smaller
+    top-gene set would add breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "ma-differential-expression · python · plotnine · anyplot.ai" bold dark at 12pt, fills ~75% width. Axis labels "Mean Expression (A)" and "Log₂ Fold Change (M)" at 10pt dark, clear. Tick labels at 8pt in INK_SOFT, all readable. Legend at top-center with elevated background (#FFFDF6).
-      Data: Dense scatter of ~15,000 points. Upregulated: green upward triangles (#009E73, alpha=0.8). Downregulated: dark-red downward triangles (#AE3030, alpha=0.8). Not significant: muted gray circles (INK_MUTED, alpha=0.15). Solid M=0 reference line, dashed M=±1 threshold lines, blue (#4467A3) LOESS curve through center. Eight italic gene labels placed with nudge. "±2-fold threshold" callout annotation.
-      Legibility verdict: PASS — all text readable, no element conflicts.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'ma-differential-expression · python · plotnine · anyplot.ai' (~67% width); boxed legend at top (Downregulated / Not significant / Upregulated); dark axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)'; INK_SOFT ticks at 0/3/6/9/12/15 and -4/0/4; L-shaped axis lines; subtle grid. A right margin beyond A=15 holds the plain-text direct labels '±2-fold threshold' (gray, above the +1 dashed line) and 'LOESS' (blue, at the curve's end). All readable.
+      Data: ~15,000 genes; gray NS circles at alpha 0.15 form the dense band between the dashed M=±1 lines; first series green #009E73 upward triangles above, matte red #AE3030 downward triangles below; solid gray M=0 line; thick blue #4467A3 LOESS curve almost on the zero line; eight italic gene labels (IFNG, IL2, CD69, TNF, FOXP3, TBX21, IL4, GATA3).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title, axis labels, tick labels all rendered in near-white (#F0EFE8 / #B8B7B0 family), clearly visible against dark background. Legend background adapts to #242420. No dark-on-dark failures anywhere.
-      Data: Data colors identical to light render — green (#009E73) upward triangles, matte red (#AE3030) downward triangles, muted gray NS dots. LOESS curve and reference lines visible. Gene labels rendered in INK token (near-white) and readable.
-      Legibility verdict: PASS — all text readable in dark theme, chrome adapts correctly.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and gene labels in light ink; ticks, legend text and the threshold label light gray; legend box #242420 with light frame; 'LOESS' label in #4467A3 readable on the dark surface. No dark-on-dark text.
+      Data: green, red and blue identical to the light render; NS gray band lighter (theme muted) and reads as density; dashed threshold lines light gray and visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels sharp in both themes. Gene labels
-          (size=3.5mm) readable at full resolution but marginal at mobile scale; nudge
-          placement crowds a few labels near x=7-10.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, margin labels
+          '±2-fold threshold' and 'LOESS' at size 7, italic gene labels; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Gene-label cluster in center-right (FOXP3, CD69, TNF) shows crowding.
-          No label completely unreadable but requires effort to parse.
+        comment: No text collisions; the margin labels sit to the right of the data
+          in reserved space and cover no points; gene labels clear of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Significant points (alpha=0.8, size=2.0) and muted NS background
-          (alpha=0.15, size=1.0) well-calibrated for 15k-point density. Blue LOESS
-          curve partially obscured in dense NS band near M=0.
+        comment: 15k gray NS points at alpha 0.15 / size 1 read as density; significant
+          triangles at alpha 0.8 / size 2 sit above the gray mass; reference lines
+          and LOESS visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green encoding compensated by redundant shape encoding (upward
-          vs. downward triangles), satisfying CVD safety.
+        comment: Up/down red-green split is backed by triangle direction, so color
+          is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Title proportion, axis label balance, and margins
-          appropriate.
+        comment: 3200x1800 canvas; the plot fills it, right margin reserved for the
+          two direct labels; title ~67% width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean Expression (A) and Log2 Fold Change (M) descriptive with units.
-          Title matches required format.
+        comment: '''Mean Expression (A)'' and ''Log₂ Fold Change (M)'' descriptive;
+          mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Upregulated: #009E73 (Imprint pos 1, gain role); Downregulated:
-          #AE3030 (Imprint pos 5, loss anchor); NS: INK_MUTED (muted anchor). LOESS:
-          #4467A3. Backgrounds: #FAF8F1 light / #1A1A17 dark.'
+        comment: 'Up #009E73, down #AE3030 (loss anchor), NS theme-adaptive muted
+          gray, LOESS #4467A3; backgrounds #FAF8F1 / #1A1A17; categorical colors identical
+          across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Multi-channel encoding (color+shape+alpha+size) intentional and domain-appropriate.
-          Real immunology gene names elevate realism. Callout annotation and italic
-          gene labels show design thought.
+        passed: false
+        comment: 'Beyond baseline: italic gene labels as typographic distinction,
+          direction-coded triangle shapes, size/alpha hierarchy that pushes NS genes
+          back'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: theme_minimal() with custom backgrounds, no minor grid, subtle major
-          grid at alpha=0.15, top legend with elevated background.
+        passed: false
+        comment: 'Beyond baseline: x scale expanded to reserve a right margin where
+          ''±2-fold threshold'' and ''LOESS'' sit as direct labels off the data; elevated
+          legend box'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear hierarchy: significant genes over NS background. LOESS provides
-          analytical insight. Gene labels give biological context. Missing LOESS label/annotation
-          to guide reader.'
+        passed: false
+        comment: Splits significant genes into up- and downregulated with semantic
+          gain/loss colors and names the top immune markers, a hierarchy beyond the
+          Notes' significant-vs-gray contrast
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct MA plot: log fold change (M) on Y vs. mean expression (A)
-          on X.'
+        comment: 'Correct MA plot: M on y vs A on x, one point per gene'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: significance highlighting, M=0 reference,
-          M=+-1 dashed lines, LOESS smoothing, alpha transparency, gene labels.'
+        comment: Significant colored vs gray NS, solid M=0 line, dashed M=±1 lines
+          across the full range, LOESS curve, alpha, a few gene labels; C1-C5 all
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes correctly mapped; full 15k-gene dataset represented.
+        comment: Every point at its values, no jitter; axes fit the data (A 0-15,
+          M about -6.5 to +7); readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ma-differential-expression · python · plotnine · anyplot.ai.
-          Legend: Downregulated/Not significant/Upregulated with matching color+shape.'
+        comment: Mandated title; legend Downregulated / Not significant / Upregulated
+          matches color+shape; LOESS curve and threshold lines carry direct labels
     data_quality:
       score: 15
       max: 15
@@ -171,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, significance layers, reference lines, LOESS curve, gene
-          labels all present.
+        comment: Dense NS band, significant tails in both directions, LOESS near zero,
+          threshold lines all exhibited
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: T-cell activation study with authentic immunology markers (IL2, IFNG,
-          FOXP3, CD69, TNF, GATA3, TBX21). 15k genes, 8% significant.
+        comment: T-cell activation study (activated vs resting) with real immune marker
+          genes, Th1 markers up and Th2 markers down; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'A: 0-15 (typical log-expression range); M: +-5 (realistic fold change);
-          8% significant rate matches real RNA-seq outcomes.'
+        comment: A 0-15 log expression, M within about ±6.5, 2-fold thresholds at
+          ±1; sensible for RNA-seq; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,60 +195,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported plotnine components are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean grammar-of-graphics chain. No fake UI or interactivity.
+        comment: Single grammar-of-graphics chain; LOESS via stat_smooth; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png correctly.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400), current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Proper grammar-of-graphics layers: stat_smooth() for LOESS, scale_*_manual()
-          for all four encodings, guides(override_aes) for legend marker correction,
-          annotate(''label'') for callout box.'
+        passed: false
+        comment: One category aesthetic drives color, shape, alpha and size via scale_*_manual;
+          stat_smooth(method='lowess'); geom_hline references; theme_minimal + theme()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Coordinated multi-scale encoding (color+shape+alpha+size all from
-          same category aes) and guide_legend(override_aes) are distinctive plotnine
-          strengths.
+        passed: false
+        comment: guide_legend(override_aes=...) restores full-opacity legend glyphs
+          over the alpha-mapped points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T23:47:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - reference-lines
+  - smoothing
   - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - loess
   styling:
   - alpha-blending
+  - publication-ready

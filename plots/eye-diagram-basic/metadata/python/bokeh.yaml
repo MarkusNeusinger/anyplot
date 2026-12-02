@@ -2,130 +2,128 @@ library: bokeh
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:36:15Z'
-updated: '2026-06-18T02:19:00Z'
+updated: '2026-12-01T18:04:05Z'
 generated_by: claude-sonnet
-workflow_run: 27731713254
+workflow_run: 46709018247
 issue: 4561
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: all required eye diagram features including density
-    coloring, UI axis labeling, logic level references, and eye measurement annotations'
-  - Correct imprint_seq palette for continuous density data; accurate theme-adaptive
-    chrome in both renders
-  - Quantitative eye measurements (height + width with cross-hair lines) provide strong
-    data storytelling and clear focal point
-  - 'Idiomatic Bokeh usage: BoxAnnotation, Span, image+LinearColorMapper, ColorBar
-    all used correctly'
-  - 'Perfect code quality: KISS structure, seeded RNG, clean imports, CDP viewport
-    override'
+  - 'Uses imprint_seq fields stops per theme (sampled with ramp_color) so density
+    rises from the page in both renders: dark violet peaks on light, pale blue peaks
+    on dark'
+  - 'Idiomatic bokeh density pipeline: histogram2d into image() with a LinearColorMapper
+    whose nan_color lets empty bins show the page, shared with a ColorBar'
+  - Correct theme-adaptive chrome; title, axis titles and ticks readable in both themes
+  - Realistic NRZ simulation with 5% noise and 3% UI jitter, seeded with default_rng(42)
+  - Sigmoid edges centred on each bit boundary of a continuous waveform, so rising
+    and falling edges cross in clean X shapes at 0.5 and 1.5 UI
+  - Eye height and width measured from the density data, with labels placed clear
+    of the measurement bars
   weaknesses:
-  - 2D histogram bins at 300x200 resolution produce visible ~10x9px block texture
-    in the density heatmap. Consider increasing to 500x350 bins or post-processing
-    with scipy.ndimage.gaussian_filter(histogram, sigma=1.5) before the LinearColorMapper
-    step for a smoother, more publication-ready density surface.
-  - Eye Width label placed at y=lower_eye-0.10 approximately 0.02 V, uncomfortably
-    close to the 0 V dashed reference line, creating minor visual crowding in the
-    light render. Moving it to y=lower_eye-0.14 would add breathing room.
+  - 'VQ-01 (both): colorbar tick labels and the ''Eye Height''/''Eye Width'' labels
+    at 26pt sit below the bokeh prompt''s 34pt tick reference and read small beside
+    the 34pt axis ticks → 34pt (+8 pt). Likely cause: ColorBar major_label_text_font_size=''26pt''
+    and Label text_font_size=''26pt''.'
+  - 'Suggestion: the 0.018 V end caps on the eye-width bar are barely visible; longer
+    caps would mark its endpoints more clearly.'
+  - 'Suggestion: a colorbar in trace counts with log-spaced ticks (LogColorMapper)
+    would read more directly than log1p values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "eye-diagram-basic · python · bokeh · anyplot.ai" in dark ink (#1A1A17), clearly readable. Axis labels "Voltage (V)" and "Time (UI)" in dark ink. Tick labels in secondary ink (#4A4A44). All chrome readable.
-      Data: imprint_seq colormap (green #009E73 → blue #4467A3) encoding log-scale trace density. Eye opening region is transparent (NaN shows background). Brand-green (#009E73) BoxAnnotation outlines eye opening. Measurement annotations: "Eye Height: 0.78 V" and "Eye Width: 0.94 UI" in brand green on elevated backgrounds. Logic level labels with elevated backgrounds. ColorBar on right.
-      Legibility verdict: PASS — all text readable against warm off-white background. Minor: Eye Width label slightly close to 0V reference line.
+      Background: warm off-white #FAF8F1 in plot area and border.
+      Chrome: title 'eye-diagram-basic · python · bokeh · anyplot.ai' dark ink top left; 'Voltage (V)' and 'Time (UI)' titles dark; ticks -0.2..1.2 V and 0.0..2.0 UI in soft ink; 'Log Density' colorbar (ticks 1-3.5, smaller 26pt) right. All readable.
+      Data: 2D-histogram density heatmap of 400 folded NRZ traces in the imprint_seq light ramp, pale mint sparse cells to deep blue/violet cores of the 0 V and 1 V bands. Smooth sigmoid edges cross in X shapes at 0.5 and 1.5 UI around a wide-open central eye. Brand-green capped bars mark eye height (0.77 V) and width (0.89 UI); bold labels sit right of the vertical bar, clear of both bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in near-white (#F0EFE8), clearly readable against dark background. Axis labels in near-white. Tick labels in light gray (#B8B7B0). No dark-on-dark failures detected. "Logic 0" and "Logic 1" labels have dark elevated backgrounds (#242420) with light cream text — readable.
-      Data: imprint_seq gradient colors are identical to light render (green → blue heatmap unchanged). Eye opening appears as very dark void on near-black background with brand-green bounding box. Measurement annotations in brand green on dark elevated backgrounds.
-      Legibility verdict: PASS — all text readable against warm near-black background. Brand green (#009E73) has good contrast on both surfaces.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and colorbar labels in soft light ink; no dark-on-dark text.
+      Data: same histogram with the imprint_seq dark fields stops (olive sparse, brand green mid, pale blue dense cores) as the continuous ramp requires; measurement bars and labels on #242420 boxes readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (50pt title, 42pt axis labels, 34pt
-          ticks, 26pt annotations). Both themes readable. Minor crowding: Eye Width
-          label close to 0V reference line.'
+        passed: false
+        comment: Colorbar tick labels and the eye-measurement labels at 26pt sit below
+          the 34pt tick reference and read small beside the axis ticks (defect line);
+          title 50pt, axis titles 42pt, ticks 34pt readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No major overlaps. Elevated annotation backgrounds prevent data-over-text
-          confusion. Slight crowding in lower transition zone near Eye Width label.
+        comment: Measurement labels sit clear of both bars; no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Log-scale density heatmap provides excellent contrast. Eye opening
-          clearly delineated. All annotation elements optimally visible.
+        comment: Log-scaled density cells clearly visible; empty bins show the page;
+          3px measurement lines visible on both surfaces.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is perceptually uniform and CVD-safe. Brand green has
-          good contrast on both surfaces.
+        comment: Lightness-monotonic ramp; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct (gate passed). Good min_border settings.
-          ColorBar well-positioned. Heatmap fills plot area well.
+        comment: Heatmap fills the plot area, colorbar well spaced, nothing cut off;
+          canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI) and Voltage (V) — both descriptive with units. Title format
-          correct.
+        comment: '''Time (UI)'' and ''Voltage (V)'' with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used for continuous density data (correct). Backgrounds
-          #FAF8F1/#1A1A17. Chrome fully theme-adaptive.'
+        comment: 'imprint_seq fields stops per theme sampled via ramp_color: mint
+          to violet on light, olive to pale blue on dark; backgrounds #FAF8F1/#1A1A17.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clearly above configured defaults: custom imprint_seq, log-scale
-          density, branded measurement annotations. Blocky 300x200 histogram bin texture
-          prevents publication-ready tier.'
+        passed: false
+        comment: Bold brand-green measurement labels on elevated-surface boxes form
+          a second typographic tier against the heatmap.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid completely removed for heatmap. NaN transparency elegant. Elevated
-          annotation backgrounds add polish. Above library defaults.
+        passed: false
+        comment: Capped measurement bars and elevated label backgrounds sit inside
+          the eye; nan_color lets empty bins melt into the page.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: BoxAnnotation creates immediate focal point. Explicit eye height/width
-          measurements guide viewer to key signal-integrity insight. Strong storytelling.
+        passed: false
+        comment: Chose to make the allowed eye height/width readout the focal point
+          inside the opening.
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: 2D histogram density heatmap eye diagram with overlapping
-          NRZ traces.'
+        comment: Density eye diagram with colorbar and the allowed height/width annotations
+          only; no excluded layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: density coloring, UI axis, 0V/1V levels, NRZ+noise+jitter,
-          sigmoid transitions, eye height+width annotations.'
+        comment: 'All features present: density coloring, UI axis, levels at 0/1 V,
+          sigmoid edges crossing in X shapes at 0.5 and 1.5 UI, colorbar.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Time (UI), Y: Voltage (V), density via imprint_seq. All correct.'
+        comment: X time in UI, Y voltage; axes span the data; marks at their binned
+          values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly. Colorbar correctly labeled
-          Log Density.
+        comment: Title in required format; colorbar titled 'Log Density'.
     data_quality:
       score: 15
       max: 15
@@ -166,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all eye diagram features: logic bands, transition regions
-          with jitter spread, clear eye opening, density variation. 400 overlaid traces.'
+        comment: Levels, X crossings, eye opening and density variation from rare
+          excursions to dense cores all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NRZ signal integrity is real, neutral engineering domain (PCIe/USB/HDMI
-          compliance).
+        comment: Neutral NRZ serial-link signal-integrity scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2-UI window standard. Voltage -0.3 to 1.3V appropriate. Noise 5%,
-          jitter 3% physically realistic. Eye metrics plausible.
+        comment: 'Checked in code: noise sigma 0.05 of a 1 V swing (5%), jitter sigma
+          0.03 UI (3%), 400 traces x 150 samples/UI; levels at 0 and 1 V on the axis.'
     code_quality:
       score: 10
       max: 10
@@ -191,54 +188,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> plot -> annotations -> save.
-          No functions or classes.'
+        comment: Top-to-bottom script; ramp_color is the helper the bokeh prompt gives.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at data generation.
+        comment: np.random.default_rng(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, time, Path, numpy, all bokeh models, selenium.'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Eye measurement algorithm is domain-correct.
-          CDP viewport override is recommended pattern.
+        comment: Appropriate complexity; histogram2d computes the density.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Current bokeh 3.x API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert bokeh usage: figure() with min_border, image()+LinearColorMapper,
-          add_layout(), ColorBar, Span, BoxAnnotation, Label, NumeralTickFormatter.
-          Follows bokeh.md patterns.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: BoxAnnotation, Span, image+LinearColorMapper+ColorBar pipeline are
-          Bokeh-specific. CDP viewport override is advanced Selenium 4/Bokeh integration.
-          Just short of novel.
+        passed: false
+        comment: image() glyph with LinearColorMapper (nan_color for empty bins) feeding
+          a ColorBar via add_layout; Label annotations; NumeralTickFormatter.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Shared LinearColorMapper drives both the image and the ColorBar;
+          HTML output keeps bokeh interactivity.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T18:00:57Z'
 impl_tags:
   dependencies:
   - selenium
@@ -248,9 +244,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - custom-colormap
-  - alpha-blending

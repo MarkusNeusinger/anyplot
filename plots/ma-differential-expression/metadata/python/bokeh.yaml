@@ -2,105 +2,103 @@ library: bokeh
 language: python
 specification_id: ma-differential-expression
 created: '2026-03-20T10:40:25Z'
-updated: '2026-06-21T01:16:26Z'
+updated: '2026-12-01T23:24:11Z'
 generated_by: claude-sonnet
-workflow_run: 27888951511
+workflow_run: 46767906052
 issue: 4420
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Complete and accurate MA plot with all required spec features (significant highlights,
-    reference lines, LOESS, gene annotations)
-  - Excellent use of imprint_seq continuous colormap to encode significance strength
-    as a gradient rather than binary color
-  - Principled top-gene selection using composite score (|LFC| × −log10p) avoiding
-    arbitrary cutoffs
-  - 'Full theme adaptation: all 5 chrome tokens applied to all text, axis, grid, legend,
-    and colorbar elements in both renders'
-  - LOESS approximation via binned moving average + convolution avoids scipy dependency
-    while producing smooth trend
+  - Uses the imprint_seq marks ramp with each theme's own stops, sampled through ramp_color
+    into a LinearColorMapper, with a ColorBar as its key
+  - LOESS trend computed with statsmodels lowess and drawn in Imprint lavender, clearly
+    apart from the gray M=0 line
+  - 'Two-tier header: the up/down counts sit in a Title layout above the plot, clear
+    of every data mark'
+  - Realistic expression range (A about 1-18 log2) and real gene symbols on the top
+    hits
+  - Native HoverTool with formatted gene, expression, fold change and p-value tooltips
+    in the HTML output
   weaknesses:
-  - 'Text overlap in lower-left quadrant: summary annotation (''▲ 599 upregulated
-    · ▼ 643 downregulated'') at screen coords (70, 70) overlaps with gene name labels
-    SHH1360 and COL1158 in data-space — relocate summary annotation to top-right or
-    bottom-right screen-space position to clear all gene annotations'
-  - 'Design headroom: tick marks could be removed for a cleaner look; axis_line_width
-    could be reduced'
+  - 'VQ-02 (both): the page-colored boxes of the gene labels SPP1, MMP1, MMP9, SERPINE1
+    and CCL2 cover several significant points in the dense bottom row near M = -4
+    → labels clear of neighbouring marks, e.g. a smaller box (background_fill_alpha
+    about 0.5) or a larger x_offset toward the emptier side. Likely cause: Label background_fill_alpha=0.8
+    with the alternating ±24 px y_offset in the top-gene loop.'
+  - 'Suggestion: labelling the top up-regulated genes too (all five named genes sit
+    in the down-regulated row) would balance the annotation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "ma-differential-expression · python · bokeh · anyplot.ai" clearly visible in dark ink (#1A1A17); axis labels "Mean Expression (log₂)" and "Log₂ Fold Change (M)" readable; tick labels in INK_SOFT (#4A4A44) clearly readable; colorbar title and ticks legible; legend text readable; FC=2/FC=-2 annotation labels visible on right side
-      Data: Non-significant genes rendered as tiny muted dots (INK_MUTED, alpha=0.12) forming a dense gray cloud; significant genes colored green→blue via imprint_seq colormap encoding -log10(p-value) strength; LOESS trend line in lavender (#C475FD); reference lines at M=0 (solid) and M=±1 (dashed) visible; top-5 gene annotations (WNT2117, SHH1360, COL1158, COL5938, KRAS5524) in dark bold ink; summary annotation at bottom-left; colorbar on right
-      Legibility verdict: PASS — all text readable; minor crowding between summary annotation and gene labels (SHH1360, COL1158) in lower-left quadrant causes moderate overlap but text remains legible
+      Background: warm off-white #FAF8F1 page and plot area; legend and colorbar panel on the elevated off-white.
+      Chrome: bold dark title 'ma-differential-expression · python · bokeh · anyplot.ai', italic gray subtitle '▲ 630 upregulated · ▼ 574 downregulated (|FC| > 2, p < 0.05)', italic axis titles 'Mean Expression (log₂)' (ticks 5/10/15) and 'Log₂ Fold Change (M)' (ticks -4..4), legend top right (Not significant / Significant (n=1,758) / LOESS trend), colorbar '-log₁₀(p-value)' 2-8 on the right; all readable.
+      Data: ~13k gray non-significant points at alpha 0.12 form a dense band around M=0 across A 1-18; significant genes in the imprint_seq marks ramp (#009E73 → deep blue → violet) inside the band and beyond the dashed M=±1 lines (labelled FC = 2 / FC = −2); solid M=0 line; lavender LOWESS curve hugging zero, dipping slightly at high expression; five bold gene labels (SPP1, MMP1, MMP9, SERPINE1, CCL2) on page-colored boxes near M=-4, partly covering neighbouring points.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light cream (#F0EFE8) clearly readable against dark background; axis labels in INK (#F0EFE8) readable; tick labels in INK_SOFT (#B8B7B0) readable; colorbar title and ticks in appropriate light tones; legend text readable; no dark-on-dark failures detected
-      Data: Data colors identical to light render — imprint_seq colormap (green→blue) unchanged; lavender LOESS line identical; non-significant cloud identical; same gene annotations in light ink; all data elements clearly distinguishable from dark background
-      Legibility verdict: PASS — all text readable against dark background; same lower-left crowding as light render; brand green #009E73 visible at low-p-value end of colormap
+      Background: warm near-black #1A1A17; legend and colorbar panel on #242420.
+      Chrome: title and axis titles in light ink, ticks, subtitle and threshold labels in soft light gray; no dark-on-dark text; legend samples and colorbar readable.
+      Data: identical layout and positions; the significance ramp uses the dark marks stops (olive → #009E73 → pale blue), as a continuous ramp should; gray band lighter gray; lavender LOWESS and the gene labels in light ink on dark boxes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; minor crowding in bottom-left where
-          gene labels and summary annotation are close
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30pt, colorbar 26pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Moderate overlap in lower-left between gene name annotations (SHH1360,
-          COL1158) and summary count annotation at screen coords (70,70)
+        comment: The gene labels' page-colored boxes cover significant points in the
+          dense bottom row near M=-4 (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Non-significant genes intentionally faint (alpha=0.12); significant
-          genes clearly visible with colormap gradient; LOESS line prominent
+        comment: Gray mass at alpha 0.12 reads as density; significant points 9px
+          at alpha 0.7 on top; legend samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq colormap is CVD-safe; alpha + color together distinguish
-          groups; no red-green as sole signal
+        comment: Lightness ramp plus gray/colour split; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); proportions good; colorbar fits cleanly;
-          min_border reservations prevent edge clipping
+        comment: Plot fills the canvas, legend and colorbar fit, nothing cut off;
+          x range now 1-18 with data across it
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean Expression (log2) and Log2 Fold Change (M) are descriptive with
-          units; correct title format
+        comment: '''Mean Expression (log₂)'' and ''Log₂ Fold Change (M)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) used correctly for continuous significance
-          data; non-sig uses INK_MUTED anchor; backgrounds #FAF8F1/#1A1A17; both themes
-          correct'
+        comment: imprint_seq marks stops per theme via ramp_color, Imprint lavender
+          LOESS, gray non-significant, correct page backgrounds
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -108,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Continuous colormap encoding significance strength is strong design;
-          two-tier scatter creates clear visual hierarchy; lavender LOESS line well-chosen
+        comment: 'Raised: two-tier header with the up/down counts as an italic subtitle,
+          italic threshold labels, elevated legend/colorbar panels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only; outline_line_color=None removes box border; minor
-          ticks disabled; clean legend styling
+        comment: 'Raised: y-grid only, label backgrounds at 0.8 alpha, FC threshold
+          labels placed at the right of the band'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: LOESS shows systematic bias; fold-change thresholds with labels;
-          principled top-gene selection; summary counts; text overlap weakens lower-left
+        comment: 'Raised: up/down counts subtitle and the top five genes named by
+          |LFC|×-log10(p) give the plot a focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct MA plot (M vs A scatter)
+        comment: Correct MA plot (A on x, M on y)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Significant genes highlighted; M=0 solid reference line; M=+/-1 dashed
-          lines; LOESS trend; appropriate alpha; top-5 genes labeled
+        comment: Significant genes coloured, solid M=0 and dashed M=±1 lines across
+          the range, statsmodels LOWESS curve, alpha on points, five top genes named;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=mean_expression (A), Y=log_fold_change (M), color encodes significance
+        comment: Ranges from data with padding; every point at its values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly ma-differential-expression · python · bokeh · anyplot.ai;
-          legend labels appropriate
+        comment: Mandated title; legend and colorbar title readable
     data_quality:
       score: 15
       max: 15
@@ -163,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter cloud, significance highlighting, LOESS bias curve,
-          fold-change thresholds, gene annotations, summary statistics, colorbar
+        comment: Dense null band, DE genes beyond thresholds, significant genes inside,
+          labelled top genes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: RNA-seq DESeq2-style data; 15000 genes; 8% DE rate; gamma-distributed
-          mean expression; realistic gene family names
+        comment: RNA-seq DE scenario with real gene symbols for the top hits and Ensembl-style
+          IDs for the rest
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean expression 0-20 (reasonable log-scale RNA-seq); LFC range -4
-          to +4; p-values 0-1
+        comment: A values 1-18 log2, LFC within ±4, p-values 1e-2..1e-10 plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; _lerp_hex helper is in library guide template and acceptable
+        comment: Flat top-to-bottom script; ramp_color is the library prompt's helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,55 +198,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path fix necessary to prevent self-shadowing
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean sequential flow; LOESS via binned moving average + convolution
-          is appropriate; no fake UI
+        comment: LOESS from statsmodels lowess (line 193); nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html + plot-{THEME}.png; current Bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource split for two groups; transform for data-driven
-          color; Span for reference lines; Label for annotations; HoverTool; toolbar_location=None
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: ColorBar + LinearColorMapper with data transform; HoverTool with
-          custom tooltip fields; ColumnDataSource split enabling per-group rendering;
-          CDP viewport override for exact canvas dimensions
+        comment: 'Raised: ColumnDataSource from the DataFrame with field names, transform()
+          colour mapping, Span/Label/Title layouts'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Raised: LinearColorMapper + ColorBar and a HoverTool with formatted
+          gene/p-value tooltips in the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T23:20:21Z'
 impl_tags:
   dependencies:
   - selenium
+  - statsmodels
   techniques:
   - colorbar
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - iteration-over-groups
   dataprep:
-  - binning
-  - rolling-window
+  - regression
   styling:
   - alpha-blending
   - custom-colormap
+  - grid-styling

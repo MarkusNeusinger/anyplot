@@ -1187,12 +1187,13 @@ gate record and notice line show `model=n/a`.
 
 ## Claude credentials
 
-Every Claude step of the pipeline runs on one of three credentials. The
+Every Claude step of the pipeline runs on one of four credentials. The
 repository variable `CLAUDE_AUTH` chooses it for every run:
 
 | `CLAUDE_AUTH` | Credential | Billed to |
 |---------------|------------|-----------|
 | Unset, empty, or `subscription` | The `CLAUDE_CODE_OAUTH_TOKEN` secret | The owner's Claude subscription, as before the switch |
+| `subscription-2` | The `CLAUDE_CODE_OAUTH_TOKEN_2` secret | A second Claude subscription of the owner. Both tokens stay stored, so the switch between the two is one variable. |
 | `oidc` | Workload identity federation: the job's GitHub OIDC token, exchanged for a short-lived Claude API token. The repository variables `CLAUDE_WIF_RULE_ID`, `CLAUDE_WIF_ORG_ID`, `CLAUDE_WIF_SERVICE_ACCOUNT_ID`, and `CLAUDE_WIF_WORKSPACE_ID` name the federation. | The API credits of the federation's workspace |
 | `api` | The `ANTHROPIC_API_KEY` secret, the fallback when federation isn't available | The API credits of the key's workspace |
 | Anything else | None: the job stops | Nothing |
@@ -1205,7 +1206,8 @@ change: the aliases `sonnet` and `opus` resolve to the same models on the API.
 
 Every job that runs Claude starts with the step "Resolve Claude credentials".
 It turns `CLAUDE_AUTH` into a mode, and every Claude step reads the step's
-outputs, so a new mode changes only that step. Each Claude step gets exactly
+outputs. A mode with its own secret also stands in the inputs of the Claude
+steps, because an output can't carry a secret. Each Claude step gets exactly
 one credential and leaves the others empty, because an API key or an OAuth
 token silently shadows federation, and the action doesn't document which of
 the two wins. The step stops the job with an error in these cases, and never
@@ -1213,6 +1215,8 @@ falls back to the subscription, so a broken switch can't spend the owner's
 interactive quota:
 
 - `CLAUDE_AUTH` has an unknown value.
+- `CLAUDE_AUTH` is `subscription-2` and the `CLAUDE_CODE_OAUTH_TOKEN_2` secret
+  is missing. The job never runs on the other account's token instead.
 - `CLAUDE_AUTH` is `api` and the `ANTHROPIC_API_KEY` secret is missing.
 - `CLAUDE_AUTH` is `oidc` and one of the four `CLAUDE_WIF_*` variables is
   missing or isn't an ID.
@@ -1318,6 +1322,18 @@ Switch with one command. Each takes effect with the next job that starts.
   `gh variable set CLAUDE_AUTH --body api`
 - Subscription: `gh variable set CLAUDE_AUTH --body subscription`, or
   `gh variable delete CLAUDE_AUTH`
+- Second subscription: sign in to that account at claude.ai in your browser
+  first, because the browser's session decides which account the token belongs
+  to, whatever account Claude Code uses. Then, in a terminal of your own, run
+  `claude setup-token` once and store the token with
+  `gh secret set CLAUDE_CODE_OAUTH_TOKEN_2`, which prompts for the value. Then
+  switch with `gh variable set CLAUDE_AUTH --body subscription-2`, and back
+  with `--body subscription`. Never run `claude setup-token` inside a Claude
+  Code session: it prints the token, which then stands in the transcript.
+
+A running job keeps the credential it resolved at its start; the retries,
+reviews, and follow-ups it dispatches start new jobs and take the new one. A
+switch doesn't wake the pull requests that a usage limit paused.
 
 To check a switch, open the next Claude run: the step "Resolve Claude
 credentials" logs `Claude credentials: <mode>`, and the cost line in the job

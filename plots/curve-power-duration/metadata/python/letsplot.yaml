@@ -2,50 +2,47 @@ library: letsplot
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T22:07:55Z'
-updated: '2026-06-13T22:16:32Z'
+updated: '2026-12-01T19:12:43Z'
 generated_by: claude-sonnet
-workflow_run: 27480308477
+workflow_run: 46722222528
 issue: 8647
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Complete spec compliance: all required features present (log x-axis, empirical
-    MMP curve, CP model overlay, reference duration markers at 5s/1min/5min/20min,
-    CP asymptote annotation)'
-  - Perfect theme-adaptive chrome with all Imprint tokens correctly applied in both
-    light and dark renders — no dark-on-dark failures
-  - Redundant encoding (color + linetype) provides excellent CVD accessibility across
-    all series
-  - 'Realistic, domain-authentic data: CP=280W, W′=18,500J, PCHIP interpolation, explicit
-    monotonicity enforcement'
-  - Clean KISS structure with all text sizes explicitly set
+  - Log-x axis with human-readable duration ticks (1s, 5s, 30s, 1min, 5min, 20min,
+    1h) through scale_x_log10(breaks, labels)
+  - Empirical MMP is genuinely monotone non-increasing (PCHIP interpolation plus np.minimum.accumulate),
+    and the CP model is now fitted to the plotted points with scipy curve_fit from
+    45 s on, so the asymptote label (CP ≈ 299 W) is the fit's parameter
+  - 'Series mapped to both color and linetype scales: solid green #009E73 measured
+    curve, dashed violet #C475FD model, CVD-safe through linetype; the legend keys
+    now show only line samples'
+  - Reference markers drawn data-driven with geom_vline(aes(xintercept=...), data=df_ref)
+    with labels set beside the markers near the top
+  - Theme tokens threaded through every chrome element; both renders fully legible
   weaknesses:
-  - Reference annotation text (size=3.2mm) is at the lower readable boundary — slightly
-    larger (size=3.8–4.0) would improve readability of zone labels (5 s, 1 min, 5
-    min, 20 min) and lift DE-01
-  - Imprint palette position 2 (#C475FD, lavender) skipped in favor of position 3
-    (#4467A3, blue) for the CP model line without a documented semantic exception
-    comment in the code
-  - Legend box border (color=INK_SOFT) adds marginal visual noise; a borderless legend
-    would improve DE-02 refinement
+  - 'Suggestion: annotate the power values at the four reference durations, which
+    the Notes allow.'
+  - 'Suggestion: the reference-duration labels start exactly on their dashed markers;
+    a small left padding would separate the text from the line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "curve-power-duration · python · letsplot · anyplot.ai" in dark ink, ~70% plot width — expected for mandated title length. Y-axis label "Mean-Maximal Power (W)" clearly readable in dark ink. X-axis label "Duration" readable. Tick labels ("1s", "5s", "30s", "1min", "5min", "20min", "1h") in soft dark gray. Reference labels ("5 s", "1 min", "5 min", "20 min") near top of plot area at size=3.2mm — small but readable. "CP = 280 W" annotation at right edge readable.
-      Data: Primary series (Measured MMP) in Imprint brand green #009E73, solid line with circular markers. Secondary series (CP Model) in Imprint blue #4467A3, dashed line starting near 45s. Four dashed vertical reference lines (alpha=0.55) at 5s, 1min, 5min, 20min. Dotted horizontal CP asymptote at 280W. Legend below plot with elevated-background box.
-      Legibility verdict: PASS — all text readable against #FAF8F1 background, no light-on-light failures
+      Background: warm off-white #FAF8F1, L-shaped axes, y-only subtle grid
+      Chrome: title 'curve-power-duration · python · letsplot · anyplot.ai' dark, about 57% of the width; y title 'Mean-Maximal Power (W)', x title 'Duration'; ticks 1s/5s/30s/1min/5min/20min/1h and 300–1,200; reference labels '5 s', '1 min', '5 min', '20 min' beside dashed vertical markers near the top; 'CP ≈ 299 W' above the dotted asymptote at the right; legend below in an elevated box with a solid green and a dashed violet line key — all readable
+      Data: Measured MMP in #009E73 solid with 50 markers from about 1100 W at 1 s to about 280 W at 5 h, never rising; CP Model in #C475FD dashed from about 48 s (600 W), close to the curve between 1 and 3 min and at 20 min, leveling on the dotted CP line at 299 W and above the measured tail beyond 1 h
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in near-white (#F0EFE8 INK token), fully readable. Axis labels, tick labels, reference annotations, "CP = 280 W" label and legend text all appear in light tones (INK_SOFT=#B8B7B0 for secondary text). Y-axis horizontal grid lines visible as subtle light-gray rules. No dark-on-dark failures detected.
-      Data: Colors identical to light render — green #009E73 empirical curve with markers, blue #4467A3 dashed model fit. Visual separation between data colors and dark background is strong.
-      Legibility verdict: PASS — all text readable against #1A1A17 background, no dark-on-dark failures
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks, reference and CP labels and legend text in light tokens; grid subtle gray; no dark-on-dark text
+      Data: identical #009E73 and #C475FD to the light render; both curves clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,79 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis_title=12, axis_text=10,
-          legend_text=10, annotations=3.2mm). Proportions well-balanced, no overflow,
-          both renders fully legible.
+        comment: All sizes explicit (title 16, axis titles 12, ticks/legend 10, geom_text
+          3.8 mm within the 3–5 range); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Reference labels at y=1170 sit well above data at their x positions.
-          No text collisions detected.
+        comment: Reference labels beside their markers, CP label above the asymptote;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at size=1.5, markers at size=2.5 alpha=0.85 well-adapted for
-          50 empirical points. Dashed model line clearly distinct.
+        comment: Line 1.5 and 50 markers at 2.5 suit the density; legend keys are
+          line samples matching the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and blue (#4467A3) well-separated. Redundant linetype
-          encoding (solid vs dashed) provides full CVD safety.
+        comment: Green vs violet plus solid vs dashed; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: L-shaped axis frame, y-axis-only grid, good margins. Canvas 3200x1800
-          confirmed by gate pass. No content cut off.
+        comment: 3200x1800 canvas well used, legend centred below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Mean-Maximal Power (W)' includes units. X-axis 'Duration'
-          with explicit time tick labels serves as unit reference.
+        comment: '''Mean-Maximal Power (W)'' with unit; ''Duration'' with duration
+          tick labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct. Second series uses Imprint position
-          3 (#4467A3, blue) — recognized convention for model-fit lines. Backgrounds
-          #FAF8F1/#1A1A17 correct. Both renders theme-correct.'
+        comment: 'First series #009E73, second Imprint position 2 #C475FD; backgrounds
+          correct in both themes'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above well-configured default (4). Custom Imprint palette, careful
-          theme adaptation, meaningful annotation layer. Not quite at clearly-above-defaults
-          tier (6).
+        passed: false
+        comment: Style-guide baseline typography and tokens; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only grid, panel border removed, L-shaped axis, subtle reference
-          line alpha. Legend box border adds marginal noise.
+        passed: false
+        comment: 'Spine/grid baseline plus label placement chosen for this chart:
+          reference labels set beside their markers at the top, CP label above the
+          asymptote'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Strong visual hierarchy: solid green primary vs dashed blue secondary.
-          Reference annotations at training zone boundaries (5s/1min/5min/20min).
-          CP asymptote communicates aerobic threshold.'
+        passed: false
+        comment: Data displayed with the Notes' reference markers; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Power-duration curve with log x-axis, empirical MMP as primary, CP
-          model as overlay — correct chart type.
+        comment: Correct power-duration curve with log-x; reference lines and CP asymptote
+          asked for or allowed by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log x-axis, human-readable tick labels, empirical MMP, dashed CP
-          model overlay, vertical markers at 5s/1min/5min/20min, CP asymptote with
-          label, monotonically-enforced curve — all present.
+        comment: C1 log-x human-readable ticks, C2 monotone empirical primary series,
+          C3 dashed fitted model leveling toward CP, C4 vertical markers and labels
+          at 5 s/1 min/5 min/20 min, C5 labeled CP asymptote — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Duration (s) on log x-axis, Mean-Maximal Power (W) on y-axis, spanning
-          1s to 18000s correctly.
+        comment: Marks at their data values; log axis covers 1 s to 5 h; y-range fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'curve-power-duration · python · letsplot · anyplot.ai' matches
-          required format. Legend labels descriptive.
+        comment: Mandated title; legend 'Measured MMP' / 'CP Model (P = CP + W′/t)'
     data_quality:
       score: 15
       max: 15
@@ -171,23 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows empirical MMP curve, CP model divergence at short durations,
-          asymptotic approach to CP, reference zone markers, characteristic monotonic
-          decay.
+        comment: Steep sprint decay, long flat tail, model diverging at the short
+          and long ends and close in between
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic well-trained cyclist, CP=280W, W'=18500J, realistic anchor
-          powers, PCHIP interpolation producing domain-authentic curve.
+        comment: Plausible well-trained cyclist (1100 W sprint, CP ≈ 299 W) — neutral
+          sports context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CP=280W typical for Cat 3/4, W'=18500J within normal 15000-25000J
-          range, 1100W at 1s plausible for well-trained rider.
+        comment: 'Checked: 1100 W at 1 s, ~916 W at 5 s, ~568 W at 1 min, ~388 W at
+          5 min, ~315 W at 20 min, ~280 W at 5 h; CP and W′ come from curve_fit on
+          the plotted points (no Check values in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -197,64 +187,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → plot → save. No functions
-          or classes.'
+        comment: Imports → constants → data → plot → save, no functions; the curve_fit
+          lambda is passed to an API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 19 lets_plot imports used. scipy.interpolate.PchipInterpolator
-          used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity. No over-engineering.
+        comment: Appropriate complexity; PCHIP + np.minimum.accumulate for the monotone
+          invariant
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with current
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'High-level ggplot grammar used expertly: simultaneous scale_color_manual
-          + scale_linetype_manual, inherit_aes=False on annotation layers, scale_x_log10
-          with custom breaks/labels, full theme() element_* hierarchy.'
+        passed: false
+        comment: Grammar of graphics throughout; data-driven geom_vline(aes(xintercept=...),
+          data=df_ref) and series mapped to color and linetype scales
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: HTML export via ggsave (interactive Vega/D3 output), scale_x_log10
-          with custom breaks, ggsize + scale=4 for exact canvas control.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates (HTML export is mandated)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:09:43Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - manual-ticks
-  - layer-composition
+  - reference-lines
+  - log-scale
   - html-export
   patterns:
   - data-generation
+  - long-format
   dataprep:
   - interpolation
+  - curve-fitting
   styling:
+  - publication-ready
   - alpha-blending

@@ -2,130 +2,140 @@ library: plotnine
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:43:39Z'
-updated: '2026-06-20T15:29:29Z'
+updated: '2026-12-01T22:45:44Z'
 generated_by: claude-sonnet
-workflow_run: 27874801704
+workflow_run: 46760968617
 issue: 4552
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Semantic Imprint palette application: green histogram, red spec limits, blue
-    target, neutral curve — each color choice has clear justification'
-  - stat_function for the normal PDF overlay is idiomatic plotnine grammar-of-graphics
-    rather than a manual geom workaround
-  - Spec zone translucent shading (geom_rect with alpha=0.07) adds visual context
-    without cluttering; ymax=peak_density*3.0 + coord_cartesian clipping elegantly
-    avoids abrupt upper boundary artifact
-  - Full theme-adaptive chrome with all relevant tokens (PAGE_BG, ELEVATED_BG, INK,
-    INK_SOFT) applied to both renders correctly
-  - Intentional mean offset (10.008 vs target 10.00) creates a realistic data narrative
-    where Cp!=Cpk, illustrating the real-world distinction between process spread
-    and process centering
+  - Fitted normal curve via stat_function over a density-scaled geom_histogram (after_stat('density')),
+    so the curve follows the bars natively
+  - 'Semantic Imprint roles: green process bars, red dashed LSL/USL, blue dash-dot
+    target, theme-ink curve; distinct by both color and line style'
+  - Cp and Cpk computed from the data (1.49 / 1.27) and shown in a theme-adaptive
+    box in the empty region left of the distribution
+  - Spec-zone wash clipped by coord_cartesian so it fills the panel without a hard
+    top edge; theme tokens give correct chrome in both renders
+  - Off-target mean (10.0075 vs 10.00) makes the Cp vs Cpk distinction visible
   weaknesses:
-  - Annotation text for LSL, USL, Target labels and stats box values (size=4.0 plotnine
-    mm) is somewhat small; consider increasing to 4.5-5.0 for better mobile readability
-    at thumbnail sizes
-  - Design excellence ceiling limited by purely functional chart nature; a subtle
-    amber (#DDCC77) annotated reference at Cpk=1.33 (standard capable-process threshold)
-    would add meaningful data storytelling for quality engineers
+  - 'VQ-01 (both): the annotation text (Cp/Cpk/μ/σ box, LSL and USL labels, Target
+    label) renders near 5 pt, below the 8 pt tick-label reference, and reads small
+    beside the 8 pt ticks although the box carries the required Cp and Cpk → at least
+    the tick-label size (about +3 pt). Likely cause: annotate(..., size=5.0) on the
+    four text annotations.'
+  - 'VQ-01 (dark): the ''Target'' label text in #4467A3 on the #242420 label fill
+    has low contrast and reads faint → a label color or fill the text contrasts with
+    in the dark theme. Likely cause: annotate(''label'', color=BLUE, fill=ELEVATED_BG)
+    with no dark-theme adjustment.'
+  - 'VQ-02 (both): the y tick label ''0'' touches the x tick label ''9.94'' at the
+    origin, and the ''Target'' label box covers a short stretch of the dash-dot target
+    line it names → clear the two tick labels by a few px and set the label box beside
+    the line instead of on it. Likely cause: the first x break at lsl - span/10 at
+    the panel''s left edge with no axis_text margin, and annotate(''label'', x=target
+    - 0.02*span) centered over the line.'
+  - 'Suggestion: the LSL and USL labels could sit at the same height as the Target
+    label so the three line labels read as one row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "histogram-capability · python · plotnine · anyplot.ai" in dark INK, clearly readable. X-axis label "Shaft Diameter (mm)" and Y-axis label "Density" in dark INK. Tick labels in INK_SOFT (#4A4A44), fully legible. Subtle horizontal grid lines at alpha=0.15.
-      Data: Green (#009E73) histogram bars (25 bins, density scale), peak density ~40 near diameter 10.01. Black normal distribution curve overlaid. Red (#AE3030) dashed LSL and USL vertical lines with inline "LSL" and "USL" text labels. Blue (#4467A3) dash-dot Target line with labeled box. Stats box upper-right: Cp=1.49, Cpk=1.27, mu=10.0075, sigma=0.0112. Soft green spec-zone shading (alpha=0.07) between LSL and USL.
-      Legibility verdict: PASS — all text readable; annotation text slightly small but acceptable
+      Background: warm off-white #FAF8F1, faint green spec-zone wash between LSL and USL
+      Chrome: title 'histogram-capability · python · plotnine · anyplot.ai' in dark ink, axis titles 'Shaft Diameter (mm)' / 'Density', ticks 9.94-10.06 and 0-40 in INK_SOFT; subtle horizontal grid only; all readable, annotation text small (~5 pt)
+      Data: #009E73 histogram bars (25 bins, page-colored outlines), black fitted normal curve peaking ~36 at 10.0075, red #AE3030 dashed LSL (9.95) and USL (10.05) with red labels outside the lines, blue #4467A3 dash-dot target at 10.00 with 'Target' label box above the bars near density 38, straddling the line; Cp/Cpk/μ/σ box in the empty upper-left region
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in light #F0EFE8 ink, clearly readable. Axis labels in INK (#F0EFE8). Tick labels in INK_SOFT (#B8B7B0), legible. Grid lines subtle and visible.
-      Data: Green (#009E73) histogram bars — identical hue to light render. Normal curve rendered in white/light ink (INK in dark mode = #F0EFE8), high contrast. Red (#AE3030) LSL/USL lines and blue (#4467A3) target line retain their Imprint palette colors — identical to light render. Stats box with elevated-dark fill (#242420) and light text. No dark-on-dark failures detected.
-      Legibility verdict: PASS — all text readable against dark background; data colors unchanged from light render
+      Background: warm near-black #1A1A17 with faint green spec-zone wash
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, subtle grid; no dark-on-dark chrome text
+      Data: identical #009E73 bars, red limits and blue target as the light render; curve flips to light ink; stats box in elevated dark fill with light text; the blue 'Target' text on its dark box is faint
+      Legibility verdict: PASS (Target label low contrast)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title, axis labels, ticks all legible in both themes. Annotation
-          text (LSL/USL/Target/stats box) at size=4.0 mm is readable at full res but
-          borderline at mobile scale
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; but the annotation text
+          (Cp/Cpk box, LSL/USL, Target) renders near 5 pt, below the tick-label reference,
+          and the Target label is faint on its dark box in the dark render (defect
+          lines)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All elements well-separated; stats box clear of histogram peak; inline
-          labels do not collide
+        passed: false
+        comment: The y tick '0' touches the x tick '9.94' at the origin, and the Target
+          label box covers a short stretch of the target line (defect line); bars,
+          curve and stats box clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green bars prominent, normal curve clearly overlaid, red/blue vertical
-          lines distinct, spec-zone shading adds context without competing
+        comment: 25 contiguous bars, 1.0 curve, 1.2 dashed limit lines clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic palette with redundant encoding via line styles and text
-          labels; CVD-safe
+        comment: Limits vs target separated by color (red/blue) and line style (dashed/dash-dot)
+          plus text labels; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), good proportions, balanced axis labels,
-          no overflow
+        comment: Canvas gate passed (3200x1800); drawing fills the canvas, balanced
+          axis titles, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Shaft Diameter (mm) with units, Y: Density correct, title format
-          matches spec'
+        comment: '''Shaft Diameter (mm)'' with unit, ''Density''; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, LSL/USL #AE3030 semantic exception, Target
-          #4467A3, normal curve = INK neutral, backgrounds correct in both themes'
+        comment: 'Bars #009E73, limits #AE3030 (red anchor), target #4467A3, curve
+          in INK; #FAF8F1 / #1A1A17 surfaces, theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Semantic color assignments, spec-zone translucent fill, theme-adaptive
-          chrome; held from higher by functional-chart nature
+        passed: false
+        comment: 'Beyond baseline: semantic color roles (green process, red limits,
+          blue target, ink curve) and a faint brand-green spec-zone wash framing the
+          tolerance band'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: panel_border removed, x-grid removed, subtle y-only grid alpha=0.15,
-          axis margins set
+        passed: false
+        comment: 'Beyond baseline: the spec-zone rect extends past the panel so coord_cartesian
+          clips it with no hard top edge; page-colored bar outlines separate the bins'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Intentional mean offset illustrates Cp!=Cpk, spec zone shading guides
-          eye, capability stats prominently shown
+        passed: false
+        comment: 'Chosen focal point: a mean set above target makes Cp (1.49) differ
+          from Cpk (1.27), and the wash shows the margin to both limits'
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with overlaid fitted normal distribution — correct process
-          capability chart type
+        comment: 'Histogram with fitted normal curve and spec-limit lines: correct
+          type'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Histogram, fitted normal curve via stat_function, LSL+USL lines,
-          target line, Cp+Cpk annotations all present
+        comment: 'All Notes and C1-C4 met: density-scaled curve, three labelled lines
+          distinct by color and style, Cp/Cpk box in the empty left region clear of
+          bars, curve and lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: diameter measurements, Y: density scale, correct axes, all 200
-          measurements represented'
+        comment: Measurement on x spanning 9.94-10.06 (both limits included), density
+          on y from 0; curve uses sample mean and sd
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; no legend needed as inline annotations
-          replace it
+        comment: Title format correct; no legend needed, all three lines labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -167,22 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Histogram, normal curve, LSL, USL, target, Cp, Cpk, mean, sigma —
-          all specification aspects covered
+        comment: Histogram, fitted curve, LSL/USL/target, Cp and Cpk, off-target mean
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter measurements in mm with realistic tolerance, 200 measurements,
-          intentional mean offset, neutral industrial context
+        comment: 'Shaft diameter in mm with ±0.05 mm tolerance, 200 parts: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cp=1.49, Cpk=1.27 are realistic indices; sigma=0.012 mm proportionate
-          to 0.10 mm tolerance
+        comment: 'Checked: mean 10.0075, sigma 0.0112 give Cp = 0.10/(6*0.0112) =
+          1.49 and Cpk = (10.05-10.0075)/(3*0.0112) = 1.27, computed in code and matching
+          the box'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +204,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear script flow
+        comment: Linear Imports → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,39 +216,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; scipy.stats for norm.pdf
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layer composition, no fake UI, sys.path manipulation necessary
-          and commented
+        comment: Appropriate complexity; normal PDF from scipy.stats, no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png correctly
+        comment: Saves plot-{THEME}.png via plot.save, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: after_stat('density'), stat_function, geom_rect with inherit_aes=False,
-          coord_cartesian for clipping — highly idiomatic grammar-of-graphics
+        passed: false
+        comment: 'Idiomatic grammar: after_stat(''density'') on geom_histogram, stat_function
+          for the fitted PDF, coord_cartesian zoom instead of scale limits'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: stat_function, computed aesthetics via after_stat(), coord_cartesian
-          vs scale limits distinction shown
+        passed: false
+        comment: stat_function overlay and the after_stat computed aesthetic are plotnine
+          grammar features; nothing more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T22:42:24Z'
 impl_tags:
   dependencies:
   - scipy
@@ -246,6 +261,9 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

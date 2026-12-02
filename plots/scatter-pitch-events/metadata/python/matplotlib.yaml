@@ -2,160 +2,134 @@ library: matplotlib
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:32:48Z'
-updated: '2026-06-21T06:06:53Z'
+updated: '2026-12-01T23:54:20Z'
 generated_by: claude-sonnet
-workflow_run: 27894945513
+workflow_run: 46773165862
 issue: 4417
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Full FIFA-standard pitch markings including penalty areas, goal areas, center
-    circle, halfway line, corner arcs, penalty arcs, and goal posts — accurate 105×68m
-    layout
-  - Expert use of matplotlib.patches API (Rectangle, Circle, Arc, FancyBboxPatch)
-    for custom pitch drawing — this is idiomatic matplotlib for custom geometry
-  - Correct 105:68 aspect ratio enforced via set_aspect('equal') and xlim/ylim padding
-  - Theme-adaptive pitch colors (medium green light / dark green dark) with appropriate
-    pitch line contrast in both renders
-  - Path effects (pe.withStroke) applied to title and 'Attacking Third' label for
-    legibility on colored backgrounds
-  - Per-point RGBA alpha arrays via to_rgba() for vectorized successful/unsuccessful
-    differentiation — elegant matplotlib pattern
-  - Attacking Third zone highlight (amber FancyBboxPatch + text annotation) creates
-    a clear tactical focal point for storytelling
-  - 'Perfect Imprint palette compliance: passes #009E73, shots #C475FD, tackles #4467A3,
-    interceptions #BD8233 in canonical order; amber #DDCC77 correctly used for zone
-    annotation'
-  - Directional arrows via ax.annotate() for both passes and shots with per-event
-    alpha encoding
-  - Canvas exactly 3200×1800px (figsize=(8,4.5), dpi=400) with no bbox_inches='tight'
+  - 'Full FIFA pitch from matplotlib patches: penalty and goal areas, center circle,
+    penalty spots and arcs, corner arcs curving into the pitch, all at true dimensions'
+  - Each event type gets its own marker shape, size and Imprint color in canonical
+    order; outcome encoded as per-point RGBA opacity via to_rgba
+  - Pass and shot arrows via ax.annotate, anchored at the event and pointing to its
+    end, with a pale patheffects halo that keeps them readable on the green
+  - Column-role constants and a single grouped loop make the plot read only df; rows
+    missing a coordinate are skipped for arrows instead of crashing
+  - Exact 3200x1800 canvas with equal aspect; nothing clipped in either theme
   weaknesses:
-  - Pass arrows (#009E73 brand green) have relatively low contrast against the light-theme
-    pitch background (#3a7d44 medium green) — white marker edges and alpha help but
-    arrows blend more than ideal; consider a thin white stroke on arrow lines or a
-    slightly different visual treatment
-  - Pass circle markers (markersize=4, ~100 events' worth of visual density) are somewhat
-    small on the 3200px canvas — increasing to markersize=5-6 would improve visibility
-    without crowding
-  - Code comment on title line says 'fontsize stays at 12pt' but the formula max(8,
-    round(12 * 67 / len(title))) gives ~15pt for a 54-char title — the comment is
-    misleading (formula is applied unconditionally rather than clamping at 12 for
-    titles shorter than 67 chars as the guide specifies)
-  - Corner arcs are very small (radius=1 in 105m coordinate space → effectively 1px
-    at the render scale) and may not be visible on the pitch; corner arc radius in
-    FIFA specs is 1m which maps to ~1 unit but renders as a barely-visible arc
+  - 'SC-02 (light): the touchlines, goal lines and goal posts are drawn in #FAF8F1,
+    the page color, so the pitch edge shows only as the end of the green and the goal
+    posts vanish → a line color that contrasts with both the green and the page (or
+    the outline drawn inside the pitch). Likely cause: PITCH_LINE = "#FAF8F1" in the
+    light theme, shared by the outline Rectangle and the goal-mouth lines.'
+  - 'VQ-07 (both): the amber warning anchor #DDCC77 fills the ''Attacking Third''
+    zone and its label, a decorative role the anchor is not for → a neutral tint or
+    the pitch line color. Likely cause: ANYPLOT_AMBER on the FancyBboxPatch and the
+    zone text.'
+  - 'Suggestion: the ''Attacking Third'' label (7 pt) is crossed by a pass arrow in
+    the top-right; placing it in an arrow-free part of the zone would read more cleanly.'
+  - 'Suggestion: the outcome legend squares (#aaaaaa / #555555) could show the opacity
+    encoding on an actual event glyph instead of two grey shades.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surrounds the plot area — correct page surface.
-      Pitch: Medium green (#3a7d44) field fills the plot with white/cream (#FAF8F1) pitch markings — outer boundary, penalty areas, goal areas, center circle, halfway line, penalty spots, penalty arcs, corner arcs, and goal posts all clearly drawn.
-      Chrome: Title "scatter-pitch-events · python · matplotlib · anyplot.ai" in dark #1A1A17 ink at ~15pt is clearly readable above the pitch. Legend bar at bottom shows Pass, Shot, Tackle, Interception, Successful (bright), Unsuccessful (faded) with #FFFDF6 elevated background and #4A4A44 text — all readable.
-      Data: Pass arrows and circles in #009E73 (brand green) — slightly low contrast against the medium-green pitch but white marker edges and high alpha for successful events keep them visible. Shot stars in #C475FD (lavender) at markersize=12 are very prominent in the attacking zone. Tackle triangles in #4467A3 (blue) at s=80 are clearly visible. Interception diamonds in #BD8233 (ochre) at s=60 are clearly visible. Amber #DDCC77 "Attacking Third" zone annotation with rounded-rectangle highlight in top-right quadrant provides strong focal point.
-      Legibility verdict: PASS — all text readable; data colors distinguishable; minor concern with pass-green-on-pitch-green contrast but still legible.
+      Background: warm off-white #FAF8F1 page around a deep green (#24512e) 105x68 pitch.
+      Chrome: title 'scatter-pitch-events · python · matplotlib · anyplot.ai' at 12 pt in dark ink above the pitch; single-row legend below (Pass, Shot, Tackle, Interception, Successful (bright), Unsuccessful (faded)) on a #FFFDF6 frame with dark grey text. All text readable. Amber 'Attacking Third' label over a faint rounded zone in the right third.
+      Data: cream inner markings (penalty and goal areas, center circle and spot, penalty spots and arcs, halfway line, corner arcs) visible on the green; the touchlines, goal lines and goal posts are page-colored and do not show. Pass circles and arrows #009E73 with pale halos now stand out on the darker green, shot stars #C475FD with bold arrowheads toward the right goal, tackle triangles #4467A3, interception diamonds #BD8233; unsuccessful events faded but visible. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 surrounds the plot — correct dark page surface.
-      Pitch: Dark green (#1e4d2b) field with light grey (#e0e0e0) pitch markings — all pitch elements remain clearly visible against the darker surface.
-      Chrome: Title in light #F0EFE8 ink clearly readable against the dark background. Legend bar uses #242420 elevated background with #B8B7B0 text — fully readable. No dark-on-dark failures detected anywhere.
-      Data: Pass arrows/circles (#009E73 brand green) are much more visible on the dark green pitch than in the light render — strong contrast. Shot stars (#C475FD lavender) remain highly prominent. Tackle triangles (#4467A3 blue) and interception diamonds (#BD8233 ochre) are identical in color to the light render. Amber "Attacking Third" annotation equally visible on the darker surface.
-      Legibility verdict: PASS — all text readable in light text on dark background; data colors identical to light render; chrome correctly adapted to dark theme.
+      Background: warm near-black #1A1A17 page around a dark green (#1e4d2b) pitch.
+      Chrome: title in light ink, legend on a #242420 frame with light grey text; no dark-on-dark text anywhere. All markings in #e0e0e0, including touchlines and goal posts.
+      Data: event colors identical to the light render; all four types and both outcome states clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title fontsize explicitly computed (~15pt for 54-char title); legend
-          at 8pt explicitly set; all text readable in both themes. Minor: code comment
-          says 12pt but formula yields 15pt for sub-67-char title (unconditional application).'
+        comment: Title 12 pt, legend 8 pt, theme ink in both renders; all text readable
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Some event marker/arrow overlap is inherent to match-event plotting
-          at 170 events; no text overlaps text or legend. Legend is clean and unobstructed.
+        comment: No required text collides; marker and arrow crowding in front of
+          goal is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shot stars (markersize=12) and tackle triangles (s=80) are prominent.
-          Pass circles (markersize=4) are slightly small for 70 events on a dense
-          pitch. Alpha differentiation for success/failure is effective.
+        comment: 'Darker light-theme pitch #24512e lets the #009E73 pass arrows and
+          circles stand out; stars, triangles, diamonds prominent in both renders'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. White marker edges improve distinguishability.
-          Pass green vs pitch green is a minor concern but white edges mitigate it.
+        comment: Event types differ by shape as well as color; white marker outlines
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800. subplots_adjust gives 8% for title, 10%
-          for legend. Equal aspect ratio leaves expected lateral padding with landscape
-          canvas. Good overall layout.
+        comment: 3200x1800 canvas, pitch fills the height under the 105:68 aspect;
+          title and legend clear; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis is off (correct for pitch map). Title format correct: ''scatter-pitch-events
-          · python · matplotlib · anyplot.ai''. No axis labels needed; pitch dimensions
-          are self-evident from the diagram.'
+        comment: 'N/A: axes off, the pitch markings give the spatial reference (permitted
+          by the spec)'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Pass=#009E73 (position 1), shot=#C475FD (2), tackle=#4467A3 (3),
-          interception=#BD8233 (4) — canonical Imprint order. Amber #DDCC77 correctly
-          used for zone annotation. Page background #FAF8F1 light / #1A1A17 dark.
-          Data colors identical in both renders. Chrome correctly flips.'
+        passed: false
+        comment: 'Event colors in Imprint order, identical across themes, correct
+          backgrounds; but the amber warning anchor #DDCC77 is used for a decorative
+          zone (defect line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: custom pitch colors per theme, path effects on labels,
-          amber zone annotation with rounded rectangle, alpha-encoded success states.
-          Clearly above well-configured defaults. Not quite publication-ready (corner
-          arcs barely visible, pass arrow contrast could be better).'
+        passed: false
+        comment: Theme-tuned pitch greens and line colors, marker-size hierarchy putting
+          shots on top
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: ax.axis('off') removes all unnecessary chrome. Legend carefully styled
-          (framealpha, facecolor, edgecolor, labelcolor). subplots_adjust controls
-          margins precisely. Path effects on contextual text. Above the DE-02=2 default.
+        passed: false
+        comment: Pale halo stroke under every arrow and white marker outlines separate
+          marks on the green; single-row legend under the pitch
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Attacking Third zone highlight creates clear tactical focal point.
-          Alpha encoding (bright=successful, faded=unsuccessful) tells match performance
-          story. Shot concentration in right third is spatially meaningful. Visual
-          hierarchy guides viewer to attacking action.
+        passed: false
+        comment: Attacking-third zone and large shot stars with bold arrowheads draw
+          the eye to the final-third action
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -163,33 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter/event map on pitch diagram. All required event types
-          present with distinct markers.
+        comment: Event map on a pitch diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All spec features present: FIFA-standard pitch (105x68m), penalty
-          areas, goal areas, center circle, halfway line, corner arcs, penalty arcs,
-          goals, distinct markers per event type, outcome encoding via alpha, directional
-          arrows for passes and shots, green pitch background.'
+        comment: 'C3-C5 met; C1/C2 partly missed: in the light render the touchlines,
+          goal lines and goal posts are drawn in the page color and do not show (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=horizontal pitch position (0-105m), y=vertical position (0-68m),
-          event_type encoded as marker shape and color, outcome encoded as alpha.
-          All data visible.
+        comment: Markers at their coordinates, arrows from start to end, whole pitch
+          in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-pitch-events · python · matplotlib · anyplot.ai''
-          — exact correct format. Legend: Pass, Shot, Tackle, Interception, Successful
-          (bright), Unsuccessful (faded) — all event types and outcome states represented.'
+        comment: Correct title; legend names the four event types and both outcome
+          states
     data_quality:
       score: 15
       max: 15
@@ -199,25 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 4 event types (pass, shot, tackle, interception), both
-          outcomes (successful/unsuccessful), directional arrows for passes and shots,
-          events distributed across all pitch zones.
+        comment: All four event types, both outcomes, arrows for passes and shots,
+          170 events across zones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Football/soccer match event data is a real, neutral, widely understood
-          scenario. Event distributions make tactical sense (shots in attacking third,
-          tackles across defensive/midfield zones). No controversial content.
+        comment: Neutral synthetic match segment
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'FIFA dimensions (105x68m) correct. Success rates realistic: passes
-          78%, shots on target 35%, tackles 65%, interceptions 80%. Shot positions
-          concentrated in x>70 zone. Arrow directions toward goal for shots.'
+        comment: 'Checked FIFA dimensions in code: 105x68, penalty area 16.5x40.32,
+          goal area 5.5x18.32, circle r 9.15, spot 11 m, goal 7.32 m, corner arc r
+          1; shots from x>70'
     code_quality:
       score: 10
       max: 10
@@ -227,71 +194,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Sequential: imports → theme tokens → palette → data generation →
-          figure → pitch markings → events → title → legend → save. No functions or
-          classes.'
+        comment: Imports, constants, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all data generation.
+        comment: RandomState(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: patches (pitch geometry), patheffects (text on
-          colored bg), pyplot, numpy, colors.to_rgba (vectorized RGBA). os/sys for
-          path/theme handling.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized RGBA approach for scatter events (to_rgba with numpy.where)
-          is elegant. Loop-based approach for annotate arrows is appropriate for matplotlib's
-          per-element annotation API. No over-engineering or fake UI.
+        comment: One loop over event groups, mirrored ends in one loop; per-arrow
+          annotate is matplotlib's arrow API
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Current matplotlib
-          3.11 API used throughout.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of matplotlib Axes API: add_patch() for geometry, annotate()
-          for arrows, scatter() with RGBA arrays, custom legend with Line2D handles.
-          Follows Axes-methods-over-pyplot pattern. patheffects used correctly.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: matplotlib.patches (Rectangle, Circle, Arc, FancyBboxPatch) for complete
-          pitch drawing is distinctively matplotlib — no other library offers this
-          level of custom geometry control in a static PNG workflow. patheffects.withStroke
-          for text legibility on colored backgrounds is also matplotlib-specific.
+        comment: 'Axes API: add_patch geometry, scatter with per-point RGBA, annotate
+          arrows, Line2D proxy legend handles'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: patheffects.withStroke on arrow patches and markers, patches.Arc/FancyBboxPatch
+          pitch geometry
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T23:51:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
   - custom-legend
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
+  - column-role-constants
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - path-effects
+  - theme-adaptive

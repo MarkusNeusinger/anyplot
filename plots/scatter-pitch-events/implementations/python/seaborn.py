@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-21
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,15 +26,22 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 PITCH_BG = "#EEF4E5" if THEME == "light" else "#1C3828"
 PITCH_MARK = "#3A5A40" if THEME == "light" else "#C8E6C4"
 
-# Imprint palette — positions 1-4 for four event categories
-IMPRINT_PALETTE = [
-    "#009E73",  # brand green
-    "#C475FD",  # lavender
-    "#4467A3",  # blue
-    "#BD8233",  # ochre
-]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Constants
+MARKERS = ["s", "X", "^", "h", "D", "P", "v", "<"]  # one marker shape per event type, in category order
+SUCCESS = "Successful"  # outcome value drawn opaque and large; any other outcome is drawn faded
+
+# Columns: set these to your table's column names
+X = "x"  # role: x
+Y = "y"  # role: y
+EVENT_TYPE = "Event Type"  # role: event_type
+OUTCOME = "Outcome"  # role: outcome
+END_X = "end_x"  # role: end_x
+END_Y = "end_y"  # role: end_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 np.random.seed(42)
 
 n_events = 200
@@ -59,8 +66,9 @@ for i, etype in enumerate(event_types_arr):
         x_coords[i] = np.random.uniform(15, 80)
         y_coords[i] = np.random.uniform(5, 63)
 
-arrow_dx = np.zeros(n_events)
-arrow_dy = np.zeros(n_events)
+# End positions exist for passes and shots only; tackles and interceptions stay NaN
+arrow_dx = np.full(n_events, np.nan)
+arrow_dy = np.full(n_events, np.nan)
 for i, etype in enumerate(event_types_arr):
     if etype == "Pass":
         arrow_dx[i] = np.random.uniform(5, 18) * np.random.choice([-1, 1], p=[0.2, 0.8])
@@ -70,22 +78,21 @@ for i, etype in enumerate(event_types_arr):
         arrow_dy[i] = np.random.uniform(-4, 4)
 
 df = pd.DataFrame(
-    {"x": x_coords, "y": y_coords, "Event Type": event_types_arr, "Outcome": outcomes, "dx": arrow_dx, "dy": arrow_dy}
+    {
+        X: x_coords,
+        Y: y_coords,
+        EVENT_TYPE: pd.Categorical(event_types_arr, categories=event_labels),
+        OUTCOME: outcomes,
+        END_X: x_coords + arrow_dx,
+        END_Y: y_coords + arrow_dy,
+    }
 )
 
-# Imprint palette mapped to event types
-palette = {
-    "Pass": IMPRINT_PALETTE[0],
-    "Shot": IMPRINT_PALETTE[1],
-    "Tackle": IMPRINT_PALETTE[2],
-    "Interception": IMPRINT_PALETTE[3],
-}
+# Plot: reads only df and the constants above
+event_labels = list(df[EVENT_TYPE].astype("category").cat.categories)
+palette = {label: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, label in enumerate(event_labels)}
+marker_map = {label: MARKERS[i % len(MARKERS)] for i, label in enumerate(event_labels)}
 
-# Marker shapes diverged from sibling implementations:
-# squares for passes, X-marks for shots, hexagons for interceptions
-marker_map = {"Pass": "s", "Shot": "X", "Tackle": "^", "Interception": "h"}
-
-# Plot — canvas: 8×4.5 in @ 400 dpi → 3200×1800 px
 sns.set_theme(
     style="white",
     rc={
@@ -100,6 +107,9 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
 ax.set_facecolor(PITCH_BG)
+
+# Pitch surface (axis("off") hides the axes patch, so the surface is drawn explicitly)
+ax.add_patch(patches.Rectangle((0, 0), 105, 68, facecolor=PITCH_BG, edgecolor="none", zorder=0))
 
 # Pitch markings
 lw = 1.5
@@ -136,12 +146,12 @@ for x0, x1 in [(0, -1.5), (105, 106.5)]:
 
 # KDE density contours — 2 levels to limit visual clutter
 for etype, color in palette.items():
-    subset = df[df["Event Type"] == etype]
+    subset = df[df[EVENT_TYPE] == etype]
     if len(subset) > 5:
         sns.kdeplot(
             data=subset,
-            x="x",
-            y="y",
+            x=X,
+            y=Y,
             color=color,
             levels=2,
             alpha=0.18,
@@ -153,15 +163,16 @@ for etype, color in palette.items():
         )
 
 # Scatter: successful events (opaque, larger)
-df_success = df[df["Outcome"] == "Successful"]
-df_unsuccess = df[df["Outcome"] == "Unsuccessful"]
+is_success = df[OUTCOME] == SUCCESS
+df_success = df[is_success]
+df_unsuccess = df[~is_success]
 
 sns.scatterplot(
     data=df_success,
-    x="x",
-    y="y",
-    hue="Event Type",
-    style="Event Type",
+    x=X,
+    y=Y,
+    hue=EVENT_TYPE,
+    style=EVENT_TYPE,
     hue_order=event_labels,
     style_order=event_labels,
     markers=marker_map,
@@ -178,37 +189,37 @@ sns.scatterplot(
 # Scatter: unsuccessful events (faded, smaller)
 sns.scatterplot(
     data=df_unsuccess,
-    x="x",
-    y="y",
-    hue="Event Type",
-    style="Event Type",
+    x=X,
+    y=Y,
+    hue=EVENT_TYPE,
+    style=EVENT_TYPE,
     hue_order=event_labels,
     style_order=event_labels,
     markers=marker_map,
     palette=palette,
     s=65,
-    alpha=0.38,
-    edgecolor=PAGE_BG,
-    linewidth=0.4,
+    alpha=0.6,
+    edgecolor=INK_SOFT,
+    linewidth=0.6,
     legend=False,
     ax=ax,
     zorder=5,
 )
 
-# Directional arrows — sparse sample; reduced density near crowded shot zone (x > 75)
-df_arr = df_success[df_success["Event Type"].isin(["Pass", "Shot"])]
-df_arr_sparse = pd.concat(
-    [
-        df_arr[df_arr["x"] <= 75].sample(frac=0.40, random_state=42),
-        df_arr[df_arr["x"] > 75].sample(frac=0.20, random_state=42),
-    ]
-)
-for _, row in df_arr_sparse.iterrows():
+# Directional arrows for every pass and shot with an end position
+df_arr = df.dropna(subset=[X, Y, END_X, END_Y])
+for _, row in df_arr.iterrows():
     ax.annotate(
         "",
-        xy=(row["x"] + row["dx"], row["y"] + row["dy"]),
-        xytext=(row["x"], row["y"]),
-        arrowprops={"arrowstyle": "->", "color": palette[row["Event Type"]], "lw": 0.8, "alpha": 0.45},
+        xy=(row[END_X], row[END_Y]),
+        xytext=(row[X], row[Y]),
+        arrowprops={
+            "arrowstyle": "->",
+            "color": palette[row[EVENT_TYPE]],
+            "lw": 0.7,
+            "alpha": 0.6 if row[OUTCOME] == SUCCESS else 0.35,
+            "mutation_scale": 6,
+        },
         zorder=4,
     )
 
@@ -230,7 +241,7 @@ legend_elements = [
         color="none",
         markerfacecolor=palette[etype],
         markeredgecolor=PAGE_BG,
-        markersize=9 if etype == "Shot" else 8,
+        markersize=9,
         markeredgewidth=0.5,
         label=etype,
     )
@@ -239,9 +250,9 @@ legend_elements = [
 legend = ax.legend(
     handles=legend_elements,
     loc="lower center",
-    bbox_to_anchor=(0.5, -0.06),
+    bbox_to_anchor=(0.5, -0.115),
     ncol=4,
-    fontsize=9,
+    fontsize=10,
     frameon=True,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
@@ -249,11 +260,11 @@ legend = ax.legend(
     handletextpad=0.4,
     columnspacing=1.0,
     title="Event type  ·  opacity encodes outcome (opaque = successful)",
-    title_fontsize=8,
+    title_fontsize=9,
 )
 legend.get_title().set_color(INK_MUTED)
 
-fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.08)
+fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.1)
 
 # Save — bbox_inches must stay default (None) to preserve 3200×1800 canvas
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

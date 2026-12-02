@@ -2,143 +2,131 @@ library: bokeh
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:23:12Z'
-updated: '2026-06-18T00:16:07Z'
+updated: '2026-12-01T17:48:24Z'
 generated_by: claude-sonnet
-workflow_run: 27726956752
+workflow_run: 46705834774
 issue: 4414
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Semantically correct Imprint palette assignments: brand green for main locus,
-    matte red for stability boundary (danger anchor), lavender for conjugate branch
-    pair'
-  - 'Strong control-engineering data storytelling: stability boundary prominently
-    highlighted, direction arrows present, key numeric values annotated at critical
-    engineering points (K=12, K=0.63, centroid)'
-  - 'Complete spec coverage: all required features present including real-axis segments,
-    damping ratio and natural frequency guide lines, match_aspect=True for geometric
-    fidelity'
-  - 'Excellent theme adaptation: both renders pass readability checks with proper
-    chrome token usage throughout'
-  - 'Perfect code quality: linear, deterministic, idiomatic Bokeh with all required
-    artifacts (HTML + PNG)'
+  - Equal axis scaling pinned with frame_width/frame_height and a Range1d derived
+    from the data, so the ωn arcs are true circles and the locus geometry is undistorted
+  - Imaginary-axis crossings computed from the data by sign-change interpolation land
+    at ±1.73j (K=12, the Routh value), marked with red diamonds and a bold K/ω callout
+  - ζ rays clipped where they leave the view and labelled at their ends; ωn arcs filtered
+    to those that fit and labelled on a common 135° ray
+  - 'Semantic Imprint use: brand green for the real-axis branch, #C475FD for the conjugate
+    pair, #AE3030 for the stability boundary; chrome threaded through theme tokens'
+  - 'Idiomatic bokeh: ColumnDataSource per branch, legend_label grouping, Label/Span
+    via add_layout, HoverTool with snap_to_data showing pole, gain and branch in the
+    HTML'
   weaknesses:
-  - Legend text at 28pt is below the 34pt guideline — slightly small at full canvas
-    resolution; increase p.legend.label_text_font_size to 34pt
-  - Damping ratio labels for zeta=0.2 and zeta=0.4 are placed at y > 4 (outside the
-    visible range) and disappear silently; shift them inside the visible axes or skip
-    labels for lines that exit the view
-  - Direction arrows use triangle scatter markers rather than Bokeh native Arrow glyph
-    — consider from bokeh.models import Arrow, VeeHead for geometrically accurate
-    direction arrows
-  - Full rectangular outline preserved via p.outline_line_color = INK_SOFT; removing
-    or lightening the top/right border would improve visual refinement
+  - 'VQ-01 (both): the ζ=0.2–0.8 and ωn=1–3 guide labels are set at 24pt and 22pt
+    and read small beside the 34pt tick labels → about 28–30pt (+6 pt), still in INK_MUTED
+    so they stay subordinate. Likely cause: Label text_font_size="24pt"/"22pt" on
+    the guide labels.'
+  - 'Suggestion: bokeh''s native Arrow with VeeHead could draw the gain-direction
+    arrows along the branch tangent instead of rotated triangle scatter markers.'
+  - 'Suggestion: drawing each branch with p.line over the same ColumnDataSource (keeping
+    the scatter only as a hover target) would give a crisper continuous curve.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "root-locus-basic · python · bokeh · anyplot.ai" in dark ink (#1A1A17), clearly readable. Y-axis label "Imaginary Axis (jω)" and X-axis label "Real Axis (σ)" in dark ink at 42pt. Tick labels in INK_SOFT (#4A4A44) at 34pt — readable. Legend in top-right with ELEVATED_BG (#FFFDF6) fill and INK_SOFT border; legend text at 28pt (below 34pt guideline but still readable).
-      Data: Real-axis locus in brand green #009E73 (thick horizontal segments). Complex branches (2 & 3) in lavender #C475FD forming smooth curves. Open-loop poles as black X markers (size=45). Stability crossings as red diamonds (#AE3030, size=35). Breakaway as blue square (#4467A3, size=30). Direction triangles visible. Damping ratio guide lines (ζ=0.6, ζ=0.8 labeled) and natural frequency arcs (ωn=1–4 labeled) in muted gray dotted lines. Engineering annotations in red and blue.
+      Background: warm off-white #FAF8F1 across canvas and plot frame, not pure white.
+      Chrome: bold dark title "root-locus-basic · python · bokeh · anyplot.ai" top-left; italic axis titles "Real Axis (σ)" and "Imaginary Axis (jω)"; tick labels −4…6 and −2.5…2.5 in INK_SOFT; subtle grid; legend top right on elevated fill with thin border and keys about as tall as the 34pt labels (line+dot, dot, ×, diamond).
+      Data: green #009E73 real-axis branch from −3 to ≈−4.7 with a left-pointing arrow; lavender #C475FD conjugate pair leaving the real axis at ≈−0.45 and running to (0.36, ±2.5) with arrows near ±1.9; black × poles at 0, −1, −3; red #AE3030 diamonds on the imaginary axis at ±1.73 with bold red "K=12, ω=1.73"; faint red dashed jω axis; dotted ζ rays and ωn arcs in muted grey behind the locus, labelled at 22–24pt (small beside the ticks). Right half beyond x≈0.5 empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title in light ink (#F0EFE8), clearly readable. Axis labels and tick labels in light tokens (#F0EFE8 / #B8B7B0). Legend background uses elevated dark token (#242420). No dark-on-dark failures — all text elements use light colors against the near-black surface.
-      Data: Colors identical to light render — brand green #009E73, lavender #C475FD, red #AE3030 diamonds, blue #4467A3 square all unchanged. Direction arrows, guide lines, and annotations retain their respective colors and are clearly distinguishable. Brand green #009E73 clearly legible on dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light tokens, all readable; legend on #242420 with light labels; no dark-on-dark text; grid subtle but visible; guide labels light muted grey, readable but small.
+      Data: green, lavender and red identical to the light render; × poles flip to light ink; brand green clearly visible; legend keys as large as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels correctly sized. Legend text
-          at 28pt below 34pt guideline; damping ratio labels for zeta=0.2 and 0.4
-          placed outside visible y_range and silently disappear.
+        comment: Title 50pt, axis titles 42pt, ticks and legend 34pt, readable in
+          both themes; the ζ and ωn guide labels at 22–24pt read small beside the
+          34pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mild crowding around x=-1 to x=0 where centroid annotation, omega_n=1
-          label, pole markers, and breakaway annotation converge; no hard overlaps
-          visible.
+        comment: No text collisions; crossing callout sits clear of the branch; legend
+          over empty right half-plane
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All data elements clearly visible. Locus branches form smooth curves;
-          pole X markers prominent (size=45); stability-crossing diamonds (size=35)
-          and breakaway square (size=30) easily spotted.
+        comment: Branches, poles, crossings and arrows clearly visible; legend keys
+          now sized near the 34pt labels in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Matte red used semantically for stability
-          boundary. No red-green sole distinguishing signal.
+        comment: Green, lavender and red are also told apart by position and marker
+          shape (line, ×, diamond)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title proportion within guidelines.
-          No text overflow or clipping. match_aspect=True preserves geometric fidelity.
+        comment: 3200x1800 canvas, equal scaling, origin and imaginary axis in view;
+          the empty right half-plane is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title format correct. Axis labels descriptive with mathematical
-          symbols: Real Axis (sigma) and Imaginary Axis (jomega).'
+        comment: Real Axis (σ) and Imaginary Axis (jω)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (real-axis locus) = #009E73. Complex branches = #C475FD
-          (position 2). Stability boundary = #AE3030 (semantic danger anchor). Backgrounds
-          #FAF8F1 light / #1A1A17 dark. Both renders theme-correct.'
+        comment: 'First series #009E73, complex pair #C475FD, #AE3030 semantic for
+          the stability boundary; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Well above generic default. Intentional visual hierarchy with guide
-          lines at reduced alpha. Multiple marker types encode distinct engineering
-          concepts. Direction arrows and stability boundary span show deliberate design
-          thought.
+        comment: 'Deliberate hierarchy beyond the baseline: bold red crossing callout
+          over muted 22–24pt guide labels and dotted guides at reduced alpha; semantic
+          split of real vs complex branches'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid subtle (alpha=0.12), minor ticks removed, legend has polished
-          elevated background. Full rectangular outline preserved rather than L-shaped
-          spine removal per style guide default.
+        comment: ζ rays clipped where they leave the view with their labels at the
+          ends; ωn arcs filtered to those that fit and labelled on a common 135° ray
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Strong control-engineering narrative. Stability boundary prominently
-          highlighted, direction arrows show increasing-gain direction, key numeric
-          values annotated at critical points. Damping ratio and frequency guide lines
-          serve as design references without competing with data.
+        comment: 'The stability boundary is the focal point: K and ω value of the
+          crossing in bold red beside the diamonds'
     spec_compliance:
       score: 15
       max: 15
@@ -148,31 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct root locus visualization in the complex plane.
+        comment: Standard root locus of one system; no asymptotes, centroid or breakaway
+          extras
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Open-loop poles with X markers, locus branches with direction arrows,
-          real-axis segments, imaginary-axis crossings marked prominently, damping
-          ratio and natural frequency guide lines, match_aspect=True for equal axis
-          scaling.
+        comment: × poles (no zeros in this system), arrows toward increasing gain,
+          real-axis segments, crossings marked, ζ rays and ωn circles behind the locus,
+          equal scaling with origin in view
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on x-axis, imaginary part on y-axis, branches distinguished
-          by color, gain K used in hover tooltips and annotations.
+        comment: Real on x, imaginary on y at equal units per px; marks at the computed
+          roots
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: root-locus-basic · python · bokeh · anyplot.ai. Legend: Real-axis
-          locus, Complex branches, Open-loop poles, Stability crossing (K=12), Breakaway
-          (K=0.63).'
+        comment: Title format correct; legend entries match the marks
     data_quality:
       score: 15
       max: 15
@@ -182,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'G(s)=1/(s(s+1)(s+3)) covers all major root-locus features: real-axis
-          locus, complex-conjugate pair, stability crossing, breakaway point, asymptote
-          centroid. All 3 branches traced.'
+        comment: Real branch to infinity, breakaway at ≈−0.45, conjugate pair crossing
+          into the RHP
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic control theory transfer function. Neutral educational domain.
+        comment: Textbook plant G(s)=1/(s(s+1)(s+3)) under unity feedback
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Gain swept 0 to 80 with variable density near low gains. Axis range
-          covers complete root locus.
+        comment: 'No Check values in the spec; checked the crossing against Routh
+          for s³+4s²+3s+K: K=12, ω=√3=1.73 in the render and computed by interpolation,
+          not placed'
     code_quality:
       score: 10
       max: 10
@@ -207,66 +193,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes.
+        comment: Linear Imports → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic (polynomial root computation, no random elements).
+        comment: Deterministic root computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. sys.path manipulation includes cleanup.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized; PIL import inline near bottom is non-blocking.
+        comment: np.roots per gain; crossings by vectorised sign change
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. HoverTool for interactive
-          HTML. Current Bokeh 3.x API.
+        comment: plot-{THEME}.png and .html, CDP viewport pin, Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource with per-point color column, HoverTool, Label and
-          Span via add_layout(), Range1d, output_file + Selenium pattern, toolbar_location=None.
+        comment: ColumnDataSource per branch from the tidy df, legend_label grouping,
+          Label/Span via add_layout, frame_width/frame_height with a derived Range1d
+          for exact equal scaling
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Good use of Label, Span, HoverTool, per-point coloring, match_aspect.
-          Direction arrows implemented as triangle scatter markers rather than native
-          Arrow+VeeHead glyph model.
+        passed: false
+        comment: HoverTool with snap_to_data and formatted pole/gain/branch tooltips
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T17:44:36Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
-  - matrix-construction
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - grid-styling
+  - edge-highlighting

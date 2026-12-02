@@ -2,120 +2,99 @@ library: plotnine
 language: python
 specification_id: line-stress-strain
 created: '2026-03-20T21:22:28Z'
-updated: '2026-06-21T09:58:32Z'
+updated: '2026-12-02T00:31:31Z'
 generated_by: claude-sonnet
-workflow_run: 27900085743
+workflow_run: 46778805582
 issue: 4413
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Correct Imprint palette usage with #009E73 as main curve, theme-adaptive chrome
-    in both renders'
-  - 'Complete spec compliance: region shading, 0.2% offset line, all critical points
-    (yield, UTS, fracture) annotated, elastic modulus labeled'
-  - 'Accurate engineering data: E=210 GPa for mild steel, plausible yield/UTS/fracture
-    values'
-  - Clean plotnine grammar of graphics layering with annotate rect regions and geom_segment
-    for offset line
-  - KISS code structure with explicit sys.path workaround for naming conflict properly
-    handled
-  - Both light and dark renders are readable with no dark-on-dark text failures
+  - 'Critical points derived from the data: yield computed where the 0.2% offset line
+    crosses the curve, UTS at the highest stress, fracture at the last row'
+  - Axis titles taken from the column names ('Engineering stress (MPa)'), the idiomatic
+    plotnine route
+  - Tinted elastic / hardening / necking bands with bold critical-point labels and
+    italic region labels give a clear reading order
+  - Theme tokens threaded through every text element; both renders read cleanly
   weaknesses:
-  - Secondary annotation texts (region labels, critical point annotations) use size=3.0
-    in geom_text (≈8.5pt), which are barely readable at 400px mobile width — consider
-    size=3.5–4.0 for these labels
-  - Full 4-sided panel border retained via panel_border=element_rect(...); style guide
-    recommends L-shaped frame (remove top/right spines) — would improve minimalism
-    and visual refinement
-  - DE-01 aesthetic sophistication is limited to spec-required elements; no additional
-    design choices like refined line weights, font weight hierarchy for annotations,
-    or intentional whitespace around key features
-  - LM-02 library distinctiveness is modest — annotate rect regions are idiomatic
-    ggplot2/plotnine but not uniquely leveraging plotnine capabilities beyond what
-    ggplot2 could do identically
+  - 'Suggestion: a short slope segment drawn along the elastic line next to ''E =
+    210 GPa'' would tie the modulus label to the slope it names.'
+  - 'Suggestion: the elastic band is only a sliver at the stress axis; a thin leader
+    from ''Elastic'' to the segment would make the region easier to find.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — clearly not pure white, matches the required surface.
-      Chrome: Title "line-stress-strain · python · plotnine · anyplot.ai" at bold 12pt is readable; Y-axis label "Engineering Stress (MPa)" and X-axis label "Engineering Strain" at 10pt are clear; tick labels at 8pt are readable. Horizontal grid only, subtle at alpha=0.15. Full 4-sided panel border in INK_SOFT.
-      Data: Main stress-strain curve in #009E73 (Imprint position 1 / brand green) — clearly visible. Three region shadings: elastic (blue #4467A3, very narrow left strip), strain hardening (ochre #BD8233, large middle region), necking (red #AE3030, right region). Critical point markers as red (#AE3030) dots at yield, UTS, fracture. Dashed red offset line at 0.2% offset. Blue text "E = 210 GPa" annotation. Region labels ("Elastic", "Strain Hardening", "Necking") in italic INK_SOFT. Critical point labels ("Yield Point (0.2% offset)", "UTS", "Fracture") in bold INK.
-      Legibility verdict: PASS for desktop. At 400px mobile width, secondary annotation texts (size=3.0 in geom_text ≈8.5pt) become barely readable — region labels and critical point labels are very small at mobile scale. Main axis labels and title remain readable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold 12 pt title 'line-stress-strain · python · plotnine · anyplot.ai'; bold axis titles 'Engineering strain' and 'Engineering stress (MPa)'; soft-ink ticks 0-0.3 and 0-400; left and bottom axis lines, subtle horizontal grid only. All readable.
+      Data: #009E73 curve rising steeply along the stress axis to a 250 MPa plateau, power-law hardening to 400 MPa at 0.22, falling to 320 MPa at fracture 0.35. Three red #AE3030 markers at yield, UTS, fracture with bold ink labels at tick size; dashed red offset line from 0.002 strain to 300 MPa; tinted bands (ochre hardening, red necking, blue elastic sliver at the axis); italic region labels 'Elastic' (~90 MPa beside the elastic segment), 'Strain hardening', 'Necking'; blue 'E = 210 GPa' above 'Elastic'; '0.2% offset' near the base of the offset line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light INK (#F0EFE8 / #B8B7B0) — clearly readable against the dark background. Horizontal grid subtle (alpha=0.15 in light INK). Full panel border in INK_SOFT. No dark-on-dark text failures — all labels use the theme-adaptive INK and INK_SOFT tokens correctly.
-      Data: Main curve remains #009E73 (identical to light render). Region shadings identical hues (alpha=0.13 for dark, slightly lower than light's 0.18). Critical point markers and offset line retain the same colors. All data colors are theme-independent as required.
-      Legibility verdict: PASS. All primary text readable; secondary annotation texts small but no worse than light render. Brand green curve visible and distinct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; axis lines and grid subtle and visible; no dark-on-dark text (the blue E label stays readable).
+      Data: curve, markers, offset line and band hues identical to the light render (bands at lower alpha); green curve clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title=12, axis=10, ticks=8); all main
-          text readable at desktop. Secondary geom_text annotations at size=3.0mm
-          (≈8.5pt) are very small at 400px mobile width — region labels and critical
-          point labels borderline unreadable at small scale.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, on-plot annotations about
+          the tick size; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No actual text overlaps. The left elastic region area (x=0 to 0.03)
-          is dense with the dashed line, yield point marker, and multiple annotation
-          labels at different y positions, creating a crowded but non-overlapping
-          layout.
+        comment: No text collides with other text or with the curve in either render;
+          the 'Elastic', 'E = 210 GPa' and '0.2% offset' labels stack cleanly beside
+          the steep elastic segment
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Main curve and critical point markers are clearly visible. Region
-          shadings are appropriately subtle. Elastic region shading is inherently
-          narrow (0 to 0.001 strain = <0.3% of x-axis) but this is accurate to engineering
-          reality.
+        comment: Curve at size 1.2 and critical-point markers at 3.5 clearly visible
+          in both themes; dashed red offset line distinct from the solid green curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Critical points use semantic red (#AE3030)
-          for failure markers. Region colors use blue, ochre, and red — distinguishable
-          under deuteranopia/protanopia.
+        comment: Green curve against red markers and dashed red offset line, separated
+          by shape and line style as well as hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas is 3200x1800 (8x4.5in at 400dpi) — correct landscape format.
-          Margins are balanced. Minor concern: full 4-sided panel border and some
-          density in the left region. No text clipping or overflow.'
+        comment: 3200x1800 (gate passed); axes fitted to the data with expand=0, the
+          drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Engineering Stress (MPa)'' with units. X-axis: ''Engineering
-          Strain'' (dimensionless, no unit needed). Title format correct: ''line-stress-strain
-          · python · plotnine · anyplot.ai''.'
+        comment: '''Engineering strain'' and ''Engineering stress (MPa)'' taken from
+          the column names, with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (main curve) is #009E73 (brand green). Region shadings
-          use Imprint positions 3/4/5. Critical points use semantic red (#AE3030)
-          for fracture/failure markers. Backgrounds: #FAF8F1 light / #1A1A17 dark.
-          All chrome tokens are theme-adaptive. Data colors identical between themes.'
+        comment: 'Curve #009E73 (Imprint 1); Imprint positions for bands, markers
+          and offset line; #FAF8F1 / #1A1A17 surfaces; chrome theme-adaptive; data
+          colors identical in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -124,27 +103,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above typical defaults: region shading with alpha, semantic color
-          choices, intentional annotation hierarchy. Not publication-ready exceptional
-          — limited beyond spec-required elements.'
+        passed: false
+        comment: 'A typographic hierarchy decided for this chart: bold ink for the
+          three critical points, italic soft ink for regions and the offset line,
+          the modulus label in the elastic band''s blue'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid is horizontal-only and subtle (good). Panel border uses full
-          4-sided frame (element_rect) instead of recommended L-shaped frame. Some
-          refinement visible but not fully minimal.
+        passed: false
+        comment: 'Beyond the baseline: horizontal-only grid and axes flush to the
+          data (expand=0) so the curve starts on the axes'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Strong storytelling: region shading guides viewer through material
-          behavior progression, labeled critical points tell the engineering story,
-          0.2% offset method illustrated. Viewer immediately understands the plot''s
-          narrative.'
+        passed: false
+        comment: Tinted region bands walk the reader from elastic through hardening
+          to necking; red markers make yield, UTS and fracture the focal points
     spec_compliance:
       score: 15
       max: 15
@@ -154,32 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct engineering stress-strain line plot with all major curve
-          regions.
+        comment: Engineering stress-strain line curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: region labels (elastic/strain hardening/necking),
-          critical points marked (yield/UTS/fracture), elastic modulus annotated (''E
-          = 210 GPa''), 0.2% offset line drawn. Multi-material overlay optional per
-          spec — not implemented, not penalized.'
+        comment: Offset line, yield/UTS/fracture markers and labels, E annotation,
+          and all three region labels each at the part of the curve it names (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=engineering strain (0-0.35), Y=engineering stress (0-460 MPa).
-          All data regions visible.
+        comment: Strain on x, stress on y, marks at their data values, both axes from
+          0 fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'line-stress-strain · python · plotnine · anyplot.ai' —
-          correct mandatory format. No legend (single main curve + region labels in
-          text annotations).
+        comment: Title in the mandated format; single curve needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -189,23 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all stages: elastic (linear), yield plateau, strain hardening
-          (power law), necking, fracture. 0.2% offset method correctly implemented
-          with proper slope.'
+        comment: Elastic segment, yield plateau, power-law hardening, necking and
+          fracture all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mild steel tensile test — real engineering scenario. Neutral, scientific
-          topic.
+        comment: Mild-steel tensile test, neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E=210 GPa (correct for steel), yield=250 MPa, UTS=400 MPa, fracture
-          at 35% strain — all factually accurate for mild steel.
+        comment: 'Checked: E = 210 GPa computed from the first segment matches the
+          210000 MPa data; yield computed at the offset crossing (~0.0032, 250 MPa);
+          UTS 400 MPa at strain 0.22; fracture 320 MPa at 0.35, read off the axes;
+          plausible for mild steel (spec has no Check values)'
     code_quality:
       score: 10
       max: 10
@@ -215,64 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports→Data→Plot→Save structure. sys.path manipulation is
-          a documented workaround for naming conflict, not over-engineering.
+        comment: Imports -> constants -> Data -> Plot -> Save; one short curve_at
+          helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Data is largely deterministic from physics
-          equations.
+        comment: Deterministic formulas, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. plotnine imports are comprehensive and all used
-          in the plot.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized code. No fake UI or over-engineering.
+        comment: Yield, UTS and fracture derived from df with numpy (np.interp, argmax);
+          no over-engineering
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using current plotnine API.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400), current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Good grammar of graphics approach: annotate+geom_line+geom_point+geom_segment+geom_text
-          layers. Uses scale_color_identity and scale_size_identity idiomatically.
-          coord_cartesian for axis limits is correct ggplot2 pattern.'
+        passed: false
+        comment: Grammar-of-graphics layering (geom_line and geom_point from data
+          frames, annotate rect/segment/text), axis titles taken from the column names
+          via aes strings, coord_cartesian for limits
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: annotate('rect', ...) for region shading is idiomatic ggplot2/plotnine.
-          Otherwise could be reproduced in matplotlib with similar effort. No uniquely
-          plotnine-exclusive feature exploited.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T00:28:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
+  - publication-ready
   - alpha-blending
   - grid-styling

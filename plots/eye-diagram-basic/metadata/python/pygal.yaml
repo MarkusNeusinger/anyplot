@@ -2,12 +2,12 @@ library: pygal
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:35:46Z'
-updated: '2026-06-18T02:29:14Z'
+updated: '2026-12-01T18:19:57Z'
 generated_by: claude-sonnet
-workflow_run: 27731927566
+workflow_run: 46712188558
 issue: 4561
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/pygal/plot-light.html
@@ -15,109 +15,85 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 quality_score: 86
 review:
   strengths:
-  - Imprint sequential colormap (#009E73→#4467A3) correctly applied for density heatmap
-    — single-polarity continuous data gets imprint_seq as required
-  - Monospace (Courier New) font intentionally chosen for signal-integrity technical
-    aesthetic, giving oscilloscope-panel feel
-  - 'All required eye-diagram features implemented: density coloring, bandwidth-limited
-    sigmoid transitions, Gaussian noise + jitter, and optional eye height/width/aperture
-    annotations'
-  - 'Complete theme adaptation: PAGE_BG, INK, INK_MUTED all switch correctly, data
-    colors unchanged between light and dark renders'
-  - Amber (#DDCC77) used correctly as semantic caution/measurement anchor for eye
-    annotation markers — outside the categorical pool
-  - Comprehensive pygal XY usage with per-series stroke_style dasharray, allow_interruptions,
-    and legend_at_bottom_columns — all pygal-specific features
+  - Imprint sequential fields ramp built with each theme's own stops via ramp_color,
+    so the 0 V and 1 V levels are the darkest bands on the light page and the brightest
+    on the dark page
+  - Density computed with np.histogram2d plus a box filter and split into eight named
+    classes, giving a stepped key from Rare to Peak that reads as the color bar
+  - Monospace typography throughout gives the oscilloscope-panel look the domain expects
+  - Eye height and eye width measured from the density field and drawn as dashed pygal
+    series with per-series stroke_style, their values in the legend; the amber is
+    darker in the light theme so both measurements read on either page
+  - Per-cell tooltips with time, voltage and density share in the interactive HTML
   weaknesses:
-  - Tight canvas margins (margin=30) let density dots reach very close to canvas edges
-    on left, right, and top, giving a slightly cramped layout — increase margin to
-    60-80 px on all sides to allow breathing room around the data field
-  - Density grid filling loop (`for x, y in zip(xi[valid], yi[valid])`) is a Python-level
-    nested iteration over potentially 33,600 cells — vectorize with np.add.at or np.ravel_multi_index
-    for cleaner, faster code
-  - 'DE-01/DE-02: Design is solid but could reach higher polish — removing the default
-    pygal border/frame (if feasible via style.opacity=0 on the chart border) and ensuring
-    even margins would lift the aesthetic further'
+  - 'Suggestion: print the eye height and eye width values next to their lines so
+    the measurements read without the legend.'
+  - 'Suggestion: a short legend heading such as ''Trace density'' would name what
+    the Rare to Peak classes measure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "eye-diagram-basic · python · pygal · anyplot.ai" in dark near-black ink, clearly readable above the plot. Y-axis label "Voltage (V)" and X-axis label "Time (UI)" in dark ink, fully visible. Tick labels (0 to 2 UI, -0.2 to 1.2 V) in dark muted tone, all readable. Legend at bottom shows all 11 series (8 density bands + 3 annotation series) in two rows of 6 — small but legible.
-      Data: Density heatmap field using Imprint sequential colormap green (#009E73) → blue (#4467A3) across 8 bands (Rare → Peak). Two characteristic eye-shaped openings clearly visible as white (#FAF8F1) voids at ~0.45 UI and ~1.45 UI, confirming proper NRZ 2-UI eye diagram. Amber (#DDCC77) dashed annotation markers visible at center of eye openings for Eye H (0.70V) and Eye W (0.59UI). Dashed aperture rectangle in amber outlines the eye opening. Data dots extend very close to canvas edges on left, right, and top — tight margins.
-      Legibility verdict: PASS — all text readable, dark ink on warm off-white background, no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'eye-diagram-basic · python · pygal · anyplot.ai' in monospace, axis titles 'Time (UI)' and 'Voltage (V)', ticks 0-2 UI and -0.2-1.2 V, a two-row legend at the bottom (Rare ... Peak, Eye H 0.79V, Eye W 0.59UI). All text is dark ink and readable; the tick labels are the same size on both axes.
+      Data: a 240x140 density field in the imprint_seq light fields stops: pale mint for rare excursions, then brand green #009E73 and deep blue, up to dark violet for the 0 V and 1 V levels. There are two eye openings centered at 0.5 and 1.5 UI, an X-shaped crossing at 1 UI, and partial crossings at 0 and 2 UI. Dark-amber (#8F7400) dashed eye-height and eye-width lines with end dots cross in the first eye and read clearly on the page. There is no aperture rectangle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title and all axis labels render in light (#F0EFE8-range) text, clearly visible against the dark background. Tick labels are in light muted tone, all readable. Legend at bottom is light-text on dark background — readable. No dark-on-dark text failures observed.
-      Data: Density colormap colors are identical to light render — same green-to-blue gradient (#009E73 → #4467A3). Eye openings appear as near-black (#1A1A17) voids against the density field, providing strong contrast. Amber annotation markers and dashed lines remain fully visible. Dense areas (blue, #4467A3) create strong contrast against the dark eye-void regions. Margins remain tight as in light render.
-      Legibility verdict: PASS — all text readable in light ink on near-black background, data colors unchanged from light render, amber annotations visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable. No dark-on-dark text.
+      Data: the same field with the dark fields stops: dark olive for rare cells, then brand green, up to pale lavender-blue for the levels, so the dense bands are the brightest. This is a continuous ramp, so the per-theme stops are correct. The light-amber #DDCC77 dashed eye-height and eye-width lines read clearly in the dark eye.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=66, label=56, major_label=44,
-          legend=44). Title, axis labels, tick labels, and legend all readable in
-          both themes. Monospace font proportional and appropriate for technical context.
-          Minor deduction: margins so tight that the overall composition feels slightly
-          cramped.'
+        comment: All sizes set (title 66, ticks 44 on both axes, legend 44); every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps detected. Legend at bottom in two rows of 6 columns
-          — all entries spaced cleanly. X-axis tick labels (0 to 2 UI) and Y-axis
-          tick labels well-separated.
+        comment: No text collisions; legend in two clean rows
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Density gradient from green to blue clearly visible. Eye openings
-          unambiguous in both themes. Amber annotation markers visible though small.
-          Minor deduction: outermost low-density bands (Rare, Low) are somewhat faint
-          at the scatter boundary.'
+        comment: Density cells sized for the 240x140 grid; dashed amber measurement
+          lines read clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential palette (green→blue) is perceptually uniform and
-          CVD-safe. Amber annotations provide sufficient contrast against both density
-          field and eye-opening background.
+        comment: Sequential lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas 3200×1800 (landscape, correct). Good utilization — density
-          field fills the plot area meaningfully. Deduction: margin=30 is too tight;
-          density dots reach very close to canvas edges on left, right, and top, giving
-          insufficient breathing room.'
+        comment: Field fills the plot area with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (UI)'' — descriptive with units. Y: ''Voltage (V)'' —
-          descriptive with units. Title: ''eye-diagram-basic · python · pygal · anyplot.ai''
-          — correct format.'
+        comment: Time (UI), Voltage (V)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Density uses imprint_seq (#009E73→#4467A3) — correct for single-polarity
-          continuous data. Amber (#DDCC77) correctly used as semantic measurement
-          anchor. Light bg=#FAF8F1, dark bg=#1A1A17. Data colors identical across
-          themes; only chrome flips. Full compliance.
+        comment: 'imprint_seq fields stops per theme; amber kept outside the categorical
+          pool; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -125,29 +101,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Strong design above defaults: intentional monospace font for signal-integrity
-          oscilloscope aesthetic, imprint_seq colormap elegantly applied for density,
-          amber annotations semantically correct. Constrained by pygal''s limited
-          spine/frame removal, but within those limits the implementation is polished.'
+        comment: Monospace oscilloscope typography carried through title, ticks and
+          legend; named density classes Rare to Peak
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled (show_x_guides=False, show_y_guides=False) — correct
-          for a dense density plot. Legend well-organized at bottom in multiple columns.
-          Custom style applied throughout. Margin=30 causing tight edges is the main
-          visual refinement gap.
+        comment: Guides switched off for the dense field and margins widened so the
+          field sits evenly on the canvas
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Visual hierarchy is clear: the density gradient tells the signal
-          concentration story, the eye openings are the natural focal point, and the
-          amber annotations provide measurement callouts. The aperture rectangle frames
-          the eye opening explicitly. Guides the viewer toward the key signal integrity
-          metrics.'
+        passed: false
+        comment: Density displayed; the eye-measurement lines are what the Notes allow,
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -157,33 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct eye diagram with density heatmap coloring. Uses pygal XY
-          scatter with 8 density bands to approximate a continuous density field.
-          Two eye openings visible in a 2-UI window as required.
+        comment: Correct density eye diagram; only the eye height and width annotations
+          the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: density coloring via color intensity (8 bands
-          imprint_seq), time axis in UI, voltage axis showing NRZ levels, synthetic
-          NRZ with Gaussian noise (sigma=5%) and jitter (sigma=3% UI), bandwidth-limited
-          sigmoid transitions, eye height and width annotations.'
+        comment: Density coloring, UI axis, levels 0/1 densest, sigmoid transitions,
+          noise 5 %, jitter 3 % UI; C1-C5 all visible
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time 0–2 UI (correct). Y: voltage –0.25 to 1.25 V covering NRZ
-          0/1 levels (correct). Density shown via color bands. All data visible.'
+        comment: Cells at their bin centres; axes fitted to data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''eye-diagram-basic · python · pygal · anyplot.ai'' — exact
-          correct format. Legend: 8 density bands + Eye H 0.70V + Eye W 0.59UI + Eye
-          Aperture — comprehensive and accurate.'
+        comment: Title format correct; stepped legend keys each density class and
+          both annotations
     data_quality:
       score: 15
       max: 15
@@ -193,30 +157,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all eye diagram aspects: double eye opening, density concentration
-          at 0V and 1V bit levels, transition smearing due to jitter and noise, eye
-          opening with measurable height (0.70V) and width (0.59UI). 400 traces provide
-          realistic statistical density.'
+        comment: Two full crossings, partial eyes at the edges, rare excursions, ISI-thickened
+          levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Realistic NRZ serial link simulation with np.random.seed(42). Physically
-          plausible: 6 random bits per trace, sigmoid transitions, Gaussian noise
-          (sigma=0.05 V), jitter (sigma=0.03 UI). Matches real high-speed digital
-          signal integrity testing context.'
+        comment: Simulated NRZ serial-link eye, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Voltage range –0.25 to 1.25 V appropriate for NRZ 0/1 signal with
-          noise margins. 2 UI window is standard. 400 traces at 200 samples/UI gives
-          dense statistical coverage. Noise and jitter levels (5% amplitude, 3% UI)
-          are realistic for a moderate-quality serial link.
+        comment: 'Checked: noise sigma 0.05 V on a 1 V swing, jitter sigma 0.03 UI,
+          400 traces x 200 samples/UI, levels at 0 and 1 V on the axis'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -224,40 +181,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → theme tokens → data simulation → density
-          grid → band assignment → chart → save. No functions or classes defined.'
+        comment: Linear top to bottom; ramp_color is the library-prompt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before any stochastic operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib, os, sys (standard library for pygal import workaround),
-          numpy (data generation), pygal+Style (plotting). All used, none redundant.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Minor deduction: the density grid filling uses a Python-level `for
-          x, y in zip(xi[valid], yi[valid])` loop. With 80,000 scatter points this
-          is slow and could be replaced with `np.add.at(density, (yi[valid], xi[valid]),
-          1)` for cleaner vectorized code. The rest is purposeful.'
+        comment: np.histogram2d for binning, vectorised band assignment
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via render_to_png and plot-{THEME}.html via
-          render(is_unicode=True) + file write. Correct output filenames for pygal
-          (interactive library).
+        comment: plot-{THEME}.png + .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -265,31 +215,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good idiomatic pygal: Style object for all theme tokens, XY chart
-          for scatter data, dict-based data points with labels for tooltips, chart.add()
-          with per-series stroke/show_dots/stroke_style overrides, legend_at_bottom_columns.
-          allow_interruptions used correctly.'
+        comment: pygal XY with dict values carrying per-point labels, a Style object
+          for all tokens, per-series stroke/stroke_style overrides, allow_interruptions
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses pygal-specific per-series stroke_style with dasharray for dashed
-          annotation lines, per-series dots_size override, legend_at_bottom_columns
-          for multi-column layout, HTML interactive export with embedded SVG. These
-          are genuinely pygal-specific features not available in matplotlib/seaborn.
+        passed: false
+        comment: Per-cell tooltips with density percentage in the HTML and a per-series
+          dasharray stroke_style
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T18:16:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - html-export
-  - manual-ticks
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - binning
+  - smoothing
   styling:
   - custom-colormap
+  - minimal-chrome

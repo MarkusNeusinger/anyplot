@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:22:41Z'
-updated: '2026-11-30T19:42:49Z'
+updated: '2026-12-01T19:59:31Z'
 generated_by: claude-sonnet
-workflow_run: 46497176715
+workflow_run: 46731317005
 issue: 4667
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,47 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - 'Each drawn propagator in its particle''s style and color: FancyArrowPatch fermions
-    with arrowheads in Imprint green, a sine-built wavy photon in Imprint lavender'
-  - 'Arrow convention correct: e- and mu- forward, e+ and mu+ backward, so fermion
-    flow runs unbroken through both vertices'
-  - Particle symbols typeset in mathtext, colored by particle type and offset perpendicular
-    to their own line
-  - Theme tokens threaded through title, vertex dots, time arrow and key text; data
-    colors identical across renders
+  - 'Every propagator in its particle''s style and Imprint color: arrowed green top-quark
+    lines, a sine-built lavender photon wave, a coiled blue gluon and a dashed ochre
+    Higgs line, all four in one diagram'
+  - Both closed top-quark loops carry their arrows around the triangle in one direction,
+    so fermion flow runs unbroken through every vertex
+  - The key draws each sample with the same draw_line routine as the diagram, so coil,
+    wave and dashes match the marks exactly
+  - Vertex dots derived from the data (endpoints shared by two or more propagators),
+    placed exactly where the lines meet
+  - Mathtext particle symbols colored by type with page-colored patheffects halos;
+    theme tokens threaded through title, dots, time arrow and key text
   weaknesses:
-  - 'DQ-01 (both): the diagram shows only fermion and photon lines, with no gluon
-    and no scalar boson, while the spec asks for all four types in the one diagram
-    → a process with all four, such as the Data example gg -> H -> gamma gamma (two
-    gluons into a top-quark triangle, a dashed Higgs line, two photons out). Likely
-    cause: the vertices/propagators data block models e+e- -> mu+mu-.'
-  - 'VQ-03 (both): the key''s Photon glyph is a plain straight line beside the label
-    ''Photon (wavy)'', so it does not match the wavy mark it explains → draw a wave
-    in its key sample. Likely cause: a plain Line2D proxy handle without a custom
-    HandlerLine2D.'
-  - 'Suggestion: the photon''s same-color withStroke(linewidth=6) only thickens the
-    line, so the comment calling it a glow overstates it; lw=6 alone gives the same
-    render.'
-  - 'Suggestion: fontweight=''bold'' has no effect on the mathtext particle labels
-    and could be dropped.'
+  - 'Suggestion: the key''s Vertex dot sits about three times farther from its label
+    than the line samples do from theirs; the same gap would tie dot and label together.'
+  - 'Suggestion: the key''s gluon sample shows only about one and a half coils; a
+    slightly longer sample would echo the diagram''s coils more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'feynman-basic · python · matplotlib · anyplot.ai' in dark ink at top; muted left-to-right time arrow with italic 'time'; one frameless key row (Fermion (solid + arrow), Photon (wavy), Vertex). All text readable.
-      Data: e+e- -> gamma -> mu+mu-: green (#009E73) e- and e+ lines meet at a black vertex on the left, a thick lavender (#C475FD) wavy photon labelled gamma joins a second vertex, mu- and mu+ leave right; e- and mu- arrows forward, e+ and mu+ backward.
+      Chrome: title 'feynman-basic · python · matplotlib · anyplot.ai' in dark ink at the top; muted grey left-to-right time arrow with italic 'time' below the diagram; one frameless key row at the bottom (Gluon coil, Fermion line, Scalar boson dashes, Photon wave, Vertex dot) with soft-ink 8 pt text. All text readable.
+      Data: gg -> H -> gamma gamma: two blue (#4467A3) coiled gluons labelled g enter the left top-quark triangle; green (#009E73) t lines with arrows running around the triangle in one direction; an ochre (#BD8233) dashed H line joins the second green triangle on the right, whose arrows also circulate; two lavender (#C475FD) wavy photons labelled gamma leave at the right. Six black vertex dots sit exactly at the line junctions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title near-white, time arrow and key text in light grey tokens; vertex dots off-white. No dark-on-dark text.
-      Data: green and lavender identical to the light render; brand green clearly visible.
+      Data: green, lavender, blue and ochre identical to the light render; brand green clearly visible; the blue gluon coils remain distinguishable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,50 +53,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Sizes set explicitly: title 12 pt, particle labels 14 pt mathtext,
-          time 10 pt, key 8 pt; readable in both themes'
+        comment: 'Sizes set explicitly: title 12 pt, particle symbols 14 pt mathtext,
+          time 10 pt, key 8 pt; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels beside their lines, time label clear of
-          the key
+        comment: 'No collisions: every particle symbol sits clear of its own line,
+          the coils and the other labels'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Arrows, photon wave and vertex dots clearly visible; the key's Photon
-          glyph is a straight line beside the label 'Photon (wavy)' and does not match
-          the wavy mark (defect line)
+        passed: true
+        comment: Lines at lw 2.4, arrowheads and 9 pt vertex dots clearly visible;
+          every key sample is drawn with the same routine as its propagator, so the
+          coil, wave and dashes match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line shape carries particle type redundantly to color; no red-green
+        comment: Line shape carries the particle type redundantly to color; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; diagram spans the width; margin is the empty
-          space C6 permits
+        comment: Canvas gate passed; the diagram spans the width with balanced margins,
+          the key row sits at the bottom
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (C6); time direction labelled; mandated title
+        comment: N/A for data axes (no axes by design, C6); time direction labelled;
+          mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermions #009E73, photon #C475FD (Imprint 1-2); backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct'
+        comment: 'Fermion #009E73, photon #C475FD, gluon #4467A3, scalar boson #BD8233
+          (Imprint 1-4); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct; data
+          colors identical across renders'
     design_excellence:
       score: 10
       max: 20
@@ -113,15 +108,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Mathtext symbols colored by particle type: 14 pt colored symbols
-          over muted 10 pt chrome'
+        comment: Mathtext particle symbols colored by particle type at 14 pt over
+          muted 8-10 pt chrome give a clear typographic hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Perpendicular label offsets, page-colored halos on fermion arrows,
-          frameless single-row key
+        comment: Page-colored halos behind the symbols, per-type perpendicular label
+          offsets, key spacing widened by text length, time arrow centred between
+          the two loops
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,52 +134,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: One standard Feynman diagram (e+e- -> gamma -> mu+mu-), no additions
-          the basic variant excludes
+        comment: One standard Feynman diagram, gg -> H -> gamma gamma; nothing the
+          basic variant excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Every drawn propagator in its style with labels, arrows, vertex dots,
-          time arrow and a key; the missing line types are a data gap (DQ-01)
+        comment: 'All Notes met: four line styles, fermion arrows, both closed top
+          loops with arrows in one direction, vertex dots, a symbol on every line,
+          time arrow, line-style key'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each propagator joins the right vertices; schematic symmetric layout;
+        comment: Every propagator joins the right vertices; schematic symmetric layout;
           time left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; key names each line style used and the vertex marker
+        comment: Mandated title; key names each line type and the vertex marker
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: 'Only fermion and photon lines: no gluon and no scalar boson, which
-          C1 asks for in the one diagram (defect line)'
+        passed: true
+        comment: 'All four particle types in the one diagram: gluons, top-quark fermion
+          loops, a Higgs scalar and photons; 6 vertices, 11 lines as in the spec example'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral physics: s-channel e+e- annihilation to mu+mu-'
+        comment: 'Real, neutral physics: Higgs production by gluon fusion and decay
+          to two photons'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: charge conserved at both vertices; arrows continuous through
-          v1 and v2; 2 vertices, 5 propagators in range; no Check values in the Notes'
+        comment: 'Checked: 6 vertices and 11 propagators as the spec example; each
+          triangle''s arrows run around the loop in one direction; no Check values
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +192,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save at top level; one dispatch loop
+        comment: Imports -> Data -> Plot -> Save at top level; propagator_xy is a
+          pure geometry helper and draw_line a 4-line helper reused by the diagram
+          and the key
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,50 +212,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Parametric wave is the needed computation; gluon/boson branches keep
-          the data block adaptable
+        comment: Parametric wave and coil are the needed computation; vertex dots
+          derived from the data with a groupby
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi=400, default bbox; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: FancyArrowPatch via ax.add_patch for arrowed fermions, Line2D proxy
-          handles for a custom key, Axes-method API
+        comment: 'Default: Axes API, ax.plot paths, FancyArrowPatch via add_patch'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: patheffects.withStroke halos on arrows and mathtext particle symbols
+        comment: patheffects.withStroke halos on the labels and mathtext particle
+          symbols
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T19:39:11Z'
-  last_kept:
-    pr: 15895
-    code: no_defect_improvement
-    note: '#15895 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-01T19:56:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - patches
+  - layer-composition
   patterns:
-  - data-generation
+  - explicit-figure
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting

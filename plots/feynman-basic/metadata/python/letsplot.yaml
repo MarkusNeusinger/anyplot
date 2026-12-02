@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:22:29Z'
-updated: '2026-11-26T09:07:41Z'
+updated: '2026-12-01T16:52:00Z'
 generated_by: claude-sonnet
-workflow_run: 45787966202
+workflow_run: 46695221597
 issue: 4667
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,53 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Fermion arrows follow the particle/antiparticle convention with unbroken flow
-    through both fermion vertices
-  - 'Line styles distinguish the particle types by shape alone: solid arrowed fermions,
-    dashed boson, curly looped gluon'
+  - 'All four line types in one diagram, distinguishable by shape alone: solid arrowed
+    top-quark lines, dashed Higgs, wavy photons, curly looped gluons'
+  - Arrowheads at the midpoint of each loop edge run clockwise around both closed
+    top-quark loops
   - Native lets-plot arrow() on geom_segment and geom_label with rounded, theme-matched
     elevated boxes for the italic particle symbols
   - layer_tooltips on vertices and fermion lines give hover detail in the HTML export
-  - Theme tokens thread through all chrome; both renders fill the full canvas with
-    the page color
+  - Theme tokens thread through all chrome; gggrid paints the full canvas in both
+    themes
   weaknesses:
-  - 'VQ-02 (both): the gluon key swatch''s left end touches the top corner of the
-    e⁻ label box → clear it by a few px. Likely cause: leg_x0=0.09 / leg_top - 3*leg_dy
-    against the e⁻ label at y=v1y+ext+0.02.'
-  - 'VQ-05 (both): particle labels at geom_label size 22 (≈ 62 pt) and key text at
-    geom_text size 10 (≈ 28 pt) dwarf the 16 pt title → annotation sizes about 8 and
-    5 (the library prompt''s 3–5 mm range for annotations). Likely cause: geom_label(size=22),
-    geom_text(size=10).'
-  - 'SC-01 (both): the Z* propagator is drawn at size 3.8 against the fermions'' 2.5
-    as an emphasized key mediator, a highlighted line the basic variant excludes →
-    same width as the other propagators (−1.3). Likely cause: geom_segment(data=boson_df,
-    size=3.8).'
-  - 'SC-04 (both): the line-style key lists Photon (γ) although no photon line appears
-    in the diagram → key only the styles drawn. Likely cause: the leg_photon layer
-    and its ''Photon (γ)'' leg_text entry.'
-  - 'DQ-03 (both): Z*, a vector boson, is drawn in the dashed style the Notes reserve
-    for scalar bosons → wavy line for the Z* propagator. Likely cause: boson_df drawn
-    with linetype=''dashed''.'
-  - 'Suggestion: a subtle frame or a little more spacing between the key rows would
-    separate the key from the diagram.'
+  - 'VQ-07 (both): the title is drawn in the secondary-text token INK_SOFT (#4A4A44
+    light / #B8B7B0 dark) although the style guide''s theme-adaptive chrome table
+    gives titles the primary-text token → #1A1A17 light / #F0EFE8 dark. Likely cause:
+    plot_title=element_text(color=INK_SOFT) in anyplot_theme.'
+  - 'SC-02 (both): the last coil of each curly gluon overshoots its vertex, so a blue
+    tail sticks out below the A1 dot and to the right of the A2 dot instead of the
+    line ending exactly at the dot (C3) → end the coil at the vertex (overshoot 0).
+    Likely cause: the forward loop term 1.5*(length/6)/(2π)*(1−cos φ) in the gluon
+    path carries the final loop past p1; taper the loop amplitude to 0 at t=1 or shorten
+    the coil so its last loop closes before the vertex.'
+  - 'Suggestion: each arrowed half-edge ends in the arrowhead tip and the plain half
+    starts at the same point, so the line narrows to the tip and leaves a small notch
+    mid-edge; ending the arrowed segment slightly past the midpoint would make the
+    fermion line read as continuous.'
+  - 'Suggestion: a slightly larger gap between the key and the upper loop vertices
+    would separate the key more clearly from the diagram.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: title 'feynman-basic · python · letsplot · anyplot.ai' top-left in dark grey, readable; key (Fermion, Boson (Z*), Photon (γ), Gluon (g)) upper-left in large dark-grey text; time arrow and italic 'time' label bottom-center.
-      Data: green #009E73 fermion lines with closed arrowheads (e⁻ in, e⁺ out backward, q̄ into V2, q out via V3); lavender dashed Z* between V1 and V2, thicker than the fermions; blue curly gluon from V3; dark vertex dots; italic particle symbols in rounded #FFFDF6 boxes, all lines ending short of the boxes. Gluon key swatch touches the e⁻ box corner.
+      Chrome: title 'feynman-basic · python · letsplot · anyplot.ai' top-left in dark grey; line-style key (Fermion (t), Higgs (H), Photon (γ), Gluon (g)) top-centre; time arrow with italic 'time' label bottom-centre; all readable.
+      Data: gg → H → γγ: two blue curly gluons enter the left top-quark triangle, a lavender dashed Higgs links it to a mirrored right triangle, two ochre wavy photons leave; green fermion edges with mid-edge closed arrowheads running clockwise in both loops; six near-black vertex dots (gluon coil tails stick out past the two left-loop dots); italic symbols g, t, H, γ in rounded light boxes beside their lines. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the full canvas.
-      Chrome: title, key text, time label in light grey #B8B7B0, all readable; no dark-on-dark.
-      Data: identical green, lavender, blue and ochre to the light render; vertex dots flip to near-white; label boxes on #242420 with light text.
+      Chrome: title, key text and time label in light grey, all readable; no dark-on-dark.
+      Data: green, lavender, blue and ochre identical to the light render; vertex dots flip to near-white; label boxes on #242420 with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,52 +63,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; title at the library prompt's 16 pt; every
-          label readable in both themes
+        comment: Title 16, particle labels geom_label size 6, key and time text size
+          5, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The gluon key swatch's left end touches the top corner of the e⁻
-          label box (defect line); no other collisions
+        passed: true
+        comment: No text collides with lines or other text; the key sits in the empty
+          top-centre gap clear of the legs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 2.5, vertex dots size 10, arrowheads all fully visible clear
-          of the label boxes in both themes
+        comment: Lines at 2.5, vertex dots size 9, mid-edge arrowheads, coils and
+          waves all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green, lavender, blue, ochre: CVD-distinct hues, and line styles
-          separate the types by shape as well'
+        comment: Green, lavender, blue and ochre are CVD-distinct, and line shape
+          alone separates the four types
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Particle labels (geom_label size 22 ≈ 62 pt) and key text (size 10
-          ≈ 28 pt) dwarf the 16 pt title (defect line); no clipping, canvas used
+        passed: true
+        comment: Diagram fills the canvas height with a symmetric layout; empty side
+          space is permitted (C6); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (C6); time-direction label and particle symbols
-          serve the role; title correct
+        comment: N/A for data axes (C6); time-direction label present
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Fermions #009E73 first; Imprint hues; #FAF8F1 / #1A1A17 surfaces
-          fill the full canvas via gggrid; chrome flips correctly'
+        passed: false
+        comment: 'Imprint slots 1-4 in canonical order, #FAF8F1/#1A1A17 across the
+          full canvas via gggrid, data colors identical across themes; title uses
+          the secondary-text token instead of the primary one (defect line)'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,56 +116,56 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one: italic physics symbols in elevated rounded label boxes
-          matched to each theme''s surface'
+        comment: 'Raised one: italic physics symbols in rounded elevated boxes matched
+          to each theme''s surface, key typography lighter than the title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised one: every external leg now ends short of its label box,
-          so lines and labels never cross'
+        comment: 'Raised two: arrowheads at the midpoint of each loop edge, quark
+          labels pushed outward from each triangle''s centroid, mirror-symmetric layout
+          with the key in the empty top-centre gap'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the Z* emphasis is variant creep and earns no credit
+        comment: Default; the diagram is displayed as the spec prescribes, no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Feynman diagram, but the Z* propagator is drawn thicker (3.8
-          vs 2.5) as an emphasized key mediator, a highlighted line the basic variant
-          excludes (defect line)
+        passed: true
+        comment: Single gg → H → γγ Feynman diagram, no unasked layers; key and time
+          label are allowed by C5
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Solid arrowed fermions, dashed boson, curly gluon, vertex dots, propagator
-          labels, time label all present; C1-C4 shown
+        passed: false
+        comment: 'C1, C2, C4, C5 shown; C3 partly missed: the gluon coils overshoot
+          their vertex dots instead of meeting exactly at them (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lines meet exactly at the vertices; time left to right; schematic
-          symmetric layout
+        comment: Lines join the six vertices as the topology requires; time left to
+          right; schematic layout
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the key lists Photon (γ) though no photon line
-          is drawn (defect line)
+        passed: true
+        comment: Title format correct; key lists exactly the four line styles drawn
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -176,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows fermion flow, a boson propagator, gluon emission and three
-          vertices; using only some styles is permitted (C6)
+        comment: All four line types, two closed fermion loops, six vertices and eleven
+          lines as in the spec example
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real neutral physics process e⁺e⁻ → Z* → qq̄g
+        comment: Real, neutral physics process gg → H → γγ
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Arrow convention checked: e⁻ and q forward, e⁺ and q̄ backward,
-          flow unbroken at V1 and V2; but Z*, a vector boson, is drawn in the scalar-boson
-          dashed style (defect line)'
+        passed: true
+        comment: 'Checked: arrows run clockwise around both top-quark loops through
+          every loop vertex; gluons enter the first loop, Higgs between, photons leave;
+          dashed only for the scalar Higgs'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with marked Data and Plot blocks, no functions
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,14 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the hand-built key is needed for wavy/curly
-          samples
+        comment: No dead code; the coil and wave paths are geometry no library call
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 (3200×1800) and plot-{THEME}.html;
+        comment: Saves plot-{THEME}.png at scale 4 (3200x1800) and plot-{THEME}.html;
           current API
     library_mastery:
       score: 6
@@ -238,7 +235,7 @@ review:
         max: 5
         passed: false
         comment: 'Raised one: native arrow() on geom_segment, geom_label with label_r/label_padding,
-          gggrid page fill as the prompt directs'
+          coord_fixed with gggrid as the library prompt describes'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -248,19 +245,18 @@ review:
           hover'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T09:03:58Z'
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T16:48:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready

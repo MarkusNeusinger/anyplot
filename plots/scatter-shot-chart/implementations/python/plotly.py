@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-21
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -12,6 +12,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -25,7 +26,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Court aesthetics — warm hardwood (light) / dark parquet (dark)
 COURT_FLOOR = "#FDF3E3" if THEME == "light" else "#1E1509"
 PAINT_FILL = "#F5E5C5" if THEME == "light" else "#281C0A"
-COURT_LINE = "#7A6248" if THEME == "light" else "#A08850"
+COURT_LINE = "#6B6A63" if THEME == "light" else "#9A9992"
 SHADOW_CLR = "rgba(80,60,40,0.08)" if THEME == "light" else "rgba(0,0,0,0)"
 
 # Annotation background — theme-adaptive elevated surface with alpha
@@ -35,7 +36,30 @@ ANN_BG = "rgba(255,253,246,0.88)" if THEME == "light" else "rgba(36,36,32,0.88)"
 BRAND = "#009E73"  # Imprint pos 1 — made shots
 MISS_CLR = "#AE3030"  # Imprint pos 5 — missed shots
 
-# Data
+# Constants: NBA half-court dimensions in feet, measured from the basket centre (0, 0)
+COURT_HALF_WIDTH = 25
+BASELINE_Y = -5.25  # baseline sits 5.25 ft behind the basket centre
+COURT_TOP_Y = 41.75  # half-court line: 47 ft deep
+LANE_HALF_WIDTH = 8
+FT_LINE_Y = 13.75  # 15 ft from the backboard
+FT_RADIUS = 6
+RESTRICTED_RADIUS = 4
+THREE_TOP = 23.75
+THREE_CORNER_X = 22
+RIM_RADIUS = 0.75
+BACKBOARD_Y = -1.25
+MARGIN_X = 3  # empty floor shown beside the court
+MARGIN_Y = 2  # empty floor shown above and below the court
+FREE_THROW = "free-throw"  # shot_type labels
+THREE_POINTER = "3-pointer"
+
+# Columns: set these to your table's column names
+X = "Court x (ft)"  # role: x
+Y = "Court y (ft)"  # role: y
+MADE = "Shot made"  # role: made
+SHOT_TYPE = "Shot type"  # role: shot_type
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
 np.random.seed(99)
 
 x = np.concatenate(
@@ -49,40 +73,50 @@ x = np.concatenate(
 )
 y = np.concatenate(
     [
-        np.random.uniform(0, 8, 110),
-        np.random.uniform(6, 18, 130),
-        np.random.uniform(0, 10, 70),
+        np.random.uniform(-3.5, 8, 110),
+        np.random.uniform(5, 17, 130),
+        np.random.uniform(-4.5, 9, 70),
         np.random.uniform(20, 28, 80),
-        np.full(30, 15.0) + np.random.normal(0, 0.3, 30),
+        np.full(30, FT_LINE_Y) + np.random.normal(0, 0.15, 30),
     ]
 )
 x = np.clip(x, -24.5, 24.5)
-y = np.clip(y, 0.5, 46)
+y = np.clip(y, BASELINE_Y + 0.5, COURT_TOP_Y - 0.5)
 
-distance = np.sqrt(x**2 + y**2)
-make_prob = np.clip(0.65 - distance * 0.012, 0.25, 0.70)
+dist = np.sqrt(x**2 + y**2)
+make_prob = np.clip(0.65 - dist * 0.012, 0.25, 0.70)
 made = np.random.random(len(x)) < make_prob
 
-three_pt_threshold = np.where(np.abs(x) >= 22, 22.0, 23.75)
-ft_mask = (np.abs(x) < 1) & (y > 14) & (y < 16)
-paint_mask = (np.abs(x) < 8) & (y < 10)
-mid_mask = ~paint_mask & (distance <= three_pt_threshold) & ~ft_mask
-three_mask = distance > three_pt_threshold
+line_dist = np.where(np.abs(x) >= 22, 22.0, 23.75)
+kind = np.where(
+    (np.abs(x) < 1) & (np.abs(y - FT_LINE_Y) < 1), FREE_THROW, np.where(dist > line_dist, THREE_POINTER, "2-pointer")
+)
 
-paint_pct = np.mean(made[paint_mask]) * 100
-mid_pct = np.mean(made[mid_mask]) * 100
-three_pct = np.mean(made[three_mask]) * 100
-overall_pct = np.mean(made) * 100
+df = pd.DataFrame({X: x, Y: y, MADE: made, SHOT_TYPE: kind})
+
+# Plot: reads only df and the constants above
+distance = np.hypot(df[X], df[Y])
+free_throw = df[SHOT_TYPE] == FREE_THROW
+paint = (df[X].abs() < LANE_HALF_WIDTH) & (df[Y] < FT_LINE_Y - 4)
+three = df[SHOT_TYPE] == THREE_POINTER
+mid = ~paint & ~three & ~free_throw
+
+
+def pct(rows):
+    return df.loc[rows, MADE].mean() * 100
+
+
+paint_pct, mid_pct, three_pct, overall_pct = pct(paint), pct(mid), pct(three), df[MADE].mean() * 100
 
 # Court shapes
 court_shapes = [
     # Shadow for depth (light only)
     {
         "type": "rect",
-        "x0": -24.7,
-        "y0": -0.5,
-        "x1": 25.3,
-        "y1": 47.5,
+        "x0": -COURT_HALF_WIDTH + 0.3,
+        "y0": BASELINE_Y - 0.5,
+        "x1": COURT_HALF_WIDTH + 0.3,
+        "y1": COURT_TOP_Y + 0.5,
         "line": {"width": 0},
         "fillcolor": SHADOW_CLR,
         "layer": "below",
@@ -90,10 +124,10 @@ court_shapes = [
     # Court floor (warm hardwood tone)
     {
         "type": "rect",
-        "x0": -25,
-        "y0": 0,
-        "x1": 25,
-        "y1": 47,
+        "x0": -COURT_HALF_WIDTH,
+        "y0": BASELINE_Y,
+        "x1": COURT_HALF_WIDTH,
+        "y1": COURT_TOP_Y,
         "line": {"color": COURT_LINE, "width": 2.5},
         "fillcolor": COURT_FLOOR,
         "layer": "below",
@@ -101,10 +135,10 @@ court_shapes = [
     # Paint / key area (slightly highlighted)
     {
         "type": "rect",
-        "x0": -8,
-        "y0": 0,
-        "x1": 8,
-        "y1": 19,
+        "x0": -LANE_HALF_WIDTH,
+        "y0": BASELINE_Y,
+        "x1": LANE_HALF_WIDTH,
+        "y1": FT_LINE_Y,
         "line": {"color": COURT_LINE, "width": 2},
         "fillcolor": PAINT_FILL,
         "layer": "below",
@@ -113,54 +147,51 @@ court_shapes = [
     {
         "type": "line",
         "x0": -3,
-        "y0": -0.5,
+        "y0": BACKBOARD_Y,
         "x1": 3,
-        "y1": -0.5,
+        "y1": BACKBOARD_Y,
         "line": {"color": COURT_LINE, "width": 3},
         "layer": "below",
     },
 ]
 
 # Curved court geometry
-angle_3pt = np.arccos(22 / 23.75)
+angle_3pt = np.arccos(THREE_CORNER_X / THREE_TOP)
 theta_3pt = np.linspace(angle_3pt, np.pi - angle_3pt, 200)
-arc_x = 23.75 * np.cos(theta_3pt)
-arc_y = 23.75 * np.sin(theta_3pt)
-corner_y = 23.75 * np.sin(angle_3pt)
+arc_x = THREE_TOP * np.cos(theta_3pt)
+arc_y = THREE_TOP * np.sin(theta_3pt)
+corner_y = THREE_TOP * np.sin(angle_3pt)
 
 theta_ft_top = np.linspace(0, np.pi, 100)
-ft_top_x = 6 * np.cos(theta_ft_top)
-ft_top_y = 19 + 6 * np.sin(theta_ft_top)
+ft_top_x = FT_RADIUS * np.cos(theta_ft_top)
+ft_top_y = FT_LINE_Y + FT_RADIUS * np.sin(theta_ft_top)
 
 theta_ft_bot = np.linspace(np.pi, 2 * np.pi, 100)
-ft_bot_x = 6 * np.cos(theta_ft_bot)
-ft_bot_y = 19 + 6 * np.sin(theta_ft_bot)
+ft_bot_x = FT_RADIUS * np.cos(theta_ft_bot)
+ft_bot_y = FT_LINE_Y + FT_RADIUS * np.sin(theta_ft_bot)
 
 theta_ra = np.linspace(0, np.pi, 100)
-ra_x = 4 * np.cos(theta_ra)
-ra_y = 4 * np.sin(theta_ra)
+ra_x = RESTRICTED_RADIUS * np.cos(theta_ra)
+ra_y = RESTRICTED_RADIUS * np.sin(theta_ra)
 
 theta_rim = np.linspace(0, 2 * np.pi, 50)
-rim_x = 0.75 * np.cos(theta_rim)
-rim_y = 1.25 + 0.75 * np.sin(theta_rim)
+rim_x = RIM_RADIUS * np.cos(theta_rim)
+rim_y = RIM_RADIUS * np.sin(theta_rim)
 
-# Plot
 fig = go.Figure()
 cline = {"color": COURT_LINE, "width": 2}
 
 # Three-point arc connected to corner three lines
 fig.add_trace(
     go.Scatter(
-        x=np.concatenate([[-22], arc_x[::-1], [22]]),
-        y=np.concatenate([[0], arc_y[::-1], [0]]),
+        x=np.concatenate([[-THREE_CORNER_X, -THREE_CORNER_X], arc_x[::-1], [THREE_CORNER_X, THREE_CORNER_X]]),
+        y=np.concatenate([[BASELINE_Y, corner_y], arc_y[::-1], [corner_y, BASELINE_Y]]),
         mode="lines",
         line={"color": COURT_LINE, "width": 2.5},
         showlegend=False,
         hoverinfo="skip",
     )
 )
-fig.add_trace(go.Scatter(x=[-22, -22], y=[0, corner_y], mode="lines", line=cline, showlegend=False, hoverinfo="skip"))
-fig.add_trace(go.Scatter(x=[22, 22], y=[0, corner_y], mode="lines", line=cline, showlegend=False, hoverinfo="skip"))
 
 # Free-throw circle (top solid, bottom dashed)
 fig.add_trace(go.Scatter(x=ft_top_x, y=ft_top_y, mode="lines", line=cline, showlegend=False, hoverinfo="skip"))
@@ -186,50 +217,36 @@ fig.add_trace(
 )
 
 # Marker sizes — slightly larger near basket for visual depth
-marker_sizes = np.clip(14 - distance * 0.15, 8, 14)
+marker_sizes = (14 - distance * 0.15).clip(8, 14).fillna(8)
 
-# Missed shots (x markers, matte red)
-missed_mask = ~made
-fig.add_trace(
-    go.Scatter(
-        x=x[missed_mask],
-        y=y[missed_mask],
-        mode="markers",
-        marker={
-            "size": marker_sizes[missed_mask],
-            "color": MISS_CLR,
-            "symbol": "x",
-            "line": {"width": 1.5, "color": MISS_CLR},
-            "opacity": 0.7,
-        },
-        name="Missed",
-        hovertemplate="x: %{x:.1f} ft<br>y: %{y:.1f} ft<br>Missed<extra></extra>",
+# Missed shots (x markers), then made shots (circles)
+for outcome, label, color, symbol, line_color, opacity, line_width in [
+    (False, "Missed", MISS_CLR, "x", MISS_CLR, 0.7, 1.5),
+    (True, "Made", BRAND, "circle", PAGE_BG, 0.8, 1.2),
+]:
+    rows = df[MADE] == outcome
+    fig.add_trace(
+        go.Scatter(
+            x=df.loc[rows, X],
+            y=df.loc[rows, Y],
+            mode="markers",
+            marker={
+                "size": marker_sizes[rows],
+                "color": color,
+                "symbol": symbol,
+                "line": {"width": line_width, "color": line_color},
+                "opacity": opacity,
+            },
+            name=label,
+            hovertemplate="x: %{x:.1f} ft<br>y: %{y:.1f} ft<br>" + label + "<extra></extra>",
+        )
     )
-)
-
-# Made shots (circle markers, brand green)
-fig.add_trace(
-    go.Scatter(
-        x=x[made],
-        y=y[made],
-        mode="markers",
-        marker={
-            "size": marker_sizes[made],
-            "color": BRAND,
-            "symbol": "circle",
-            "line": {"width": 1.2, "color": PAGE_BG},
-            "opacity": 0.8,
-        },
-        name="Made",
-        hovertemplate="x: %{x:.1f} ft<br>y: %{y:.1f} ft<br>Made<extra></extra>",
-    )
-)
 
 # Zone shooting percentage annotations (data storytelling)
 ann_font = {"size": 18, "color": INK, "family": "Arial, sans-serif"}
 for xp, yp, txt in [
-    (0, 5, f"Paint<br><b>{paint_pct:.0f}%</b>"),
-    (13, 12, f"Mid<br><b>{mid_pct:.0f}%</b>"),
+    (0, 10.5, f"Paint<br><b>{paint_pct:.0f}%</b>"),
+    (14.5, 11, f"Mid<br><b>{mid_pct:.0f}%</b>"),
     (0, 34, f"3-Point<br><b>{three_pct:.0f}%</b>"),
 ]:
     fig.add_annotation(
@@ -247,7 +264,7 @@ for xp, yp, txt in [
 # Style
 title_text = "scatter-shot-chart · python · plotly · anyplot.ai"  # 49 chars < 67 baseline
 subtitle = (
-    f"{int(np.sum(made))}/{len(made)} made ({overall_pct:.1f}% FG)"
+    f"{int(df[MADE].sum())}/{len(df)} made ({overall_pct:.1f}% FG)"
     f" · Paint {paint_pct:.0f}% · Mid {mid_pct:.0f}% · 3PT {three_pct:.0f}%"
 )
 
@@ -255,9 +272,10 @@ fig.update_layout(
     autosize=False,
     width=600,
     height=600,
-    margin={"l": 40, "r": 40, "t": 110, "b": 40},
+    margin={"l": 40, "r": 40, "t": 80, "b": 30},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
+    font={"color": INK, "family": "Arial, sans-serif"},
     title={
         "text": f"{title_text}<br><span style='font-size:12px;color:{INK_SOFT}'>{subtitle}</span>",
         "font": {"size": 16, "color": INK, "family": "Arial, sans-serif"},
@@ -265,7 +283,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "range": [-28, 28],
+        "range": [-COURT_HALF_WIDTH - MARGIN_X, COURT_HALF_WIDTH + MARGIN_X],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -273,7 +291,13 @@ fig.update_layout(
         "scaleanchor": "y",
         "scaleratio": 1,
     },
-    yaxis={"range": [-3, 50], "showgrid": False, "zeroline": False, "showticklabels": False, "showline": False},
+    yaxis={
+        "range": [BASELINE_Y - MARGIN_Y, COURT_TOP_Y + MARGIN_Y],
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "showline": False,
+    },
     shapes=court_shapes,
     legend={
         "font": {"size": 14, "color": INK_SOFT, "family": "Arial, sans-serif"},

@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-06-20
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import base64
@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Legend
 from bokeh.plotting import figure
@@ -34,33 +35,42 @@ PATIENT_COLOR = IMPRINT_PALETTE[0]  # #009E73
 # Percentile bands: Imprint blue (boys convention)
 BAND_COLOR = IMPRINT_PALETTE[2]  # #4467A3
 
-# --- Data: WHO-style weight-for-age reference for boys, 0–36 months ---
-np.random.seed(42)
+# Columns: set these to your table's column names
+AGE = "Age (months)"  # role: age_months
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+WEIGHT = "Weight (kg)"  # role: measurement
+PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
+
+# Data: WHO-style weight-for-age reference for boys, 0–36 months; replace with your own table,
+# for example df = pd.read_csv("growth.csv") (patient columns are empty where no visit happened)
 age_months = np.linspace(0, 36, 73)
-
-# Realistic growth: rapid early gain tapering off
-median_weight = 3.3 + 0.7 * age_months - 0.012 * age_months**2 + 0.00012 * age_months**3
+median_weight = 3.3 + 4.2 * (1 - np.exp(-age_months / 4)) + 0.19 * age_months  # ~9.6 kg at 12, 12.0 at 24, 14.3 at 36
 sd_factor = 0.35 + 0.03 * age_months
+z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]
+visit_ages = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36]
+visit_weights = [3.4, 4.3, 5.4, 6.8, 7.8, 9.0, 10.0, 10.8, 11.5, 12.6, 13.8, 14.8]
+visit_at = dict(zip(visit_ages, visit_weights, strict=True))
+df = pd.DataFrame(
+    {
+        AGE: age_months,
+        **{col: median_weight + z * sd_factor for col, z in zip(PERCENTILES, z_scores, strict=True)},
+        PATIENT_AGE: [a if a in visit_at else np.nan for a in age_months],
+        PATIENT_WEIGHT: [visit_at.get(a, np.nan) for a in age_months],
+    }
+)
+df[WEIGHT] = median_weight
 
-percentile_97 = median_weight + 1.88 * sd_factor
-percentile_90 = median_weight + 1.28 * sd_factor
-percentile_75 = median_weight + 0.67 * sd_factor
-percentile_50 = median_weight
-percentile_25 = median_weight - 0.67 * sd_factor
-percentile_10 = median_weight - 1.28 * sd_factor
-percentile_3 = median_weight - 1.88 * sd_factor
+# Plot: reads only df and the constants above
+age = df[AGE].to_numpy()
+visits = df.dropna(subset=[PATIENT_AGE, PATIENT_WEIGHT])
 
-# Individual patient: healthy boy tracked at well-child visits
-patient_age = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weight = np.array([3.4, 4.3, 5.4, 6.8, 7.8, 9.0, 10.0, 10.8, 11.5, 12.6, 13.8, 14.8])
-
-# --- Plot ---
 p = figure(
     width=3200,
     height=1800,
     title="line-growth-percentile · python · bokeh · anyplot.ai",
-    x_axis_label="Age (months)",
-    y_axis_label="Weight (kg)",
+    x_axis_label=AGE,
+    y_axis_label=WEIGHT,
     toolbar_location=None,  # must be None — toolbar adds ~30–50 px above canvas
     min_border_bottom=160,  # room for 34pt tick labels + 42pt axis label
     min_border_left=180,  # room for 34pt tick labels + 42pt axis label
@@ -70,39 +80,29 @@ p = figure(
 
 # Percentile bands — graduated alpha: darker at extremes, lighter near median
 band_alphas = [0.55, 0.40, 0.22, 0.22, 0.40, 0.55]
-bands = [
-    (percentile_3, percentile_10),
-    (percentile_10, percentile_25),
-    (percentile_25, percentile_50),
-    (percentile_50, percentile_75),
-    (percentile_75, percentile_90),
-    (percentile_90, percentile_97),
-]
 
 renderers = []
-for i, (lower, upper) in enumerate(bands):
-    src = ColumnDataSource(data={"x": age_months, "y1": lower, "y2": upper})
+for i, (lower, upper) in enumerate(zip(PERCENTILES[:-1], PERCENTILES[1:], strict=True)):
+    src = ColumnDataSource(data={"x": age, "y1": df[lower], "y2": df[upper]})
     r = p.varea(x="x", y1="y1", y2="y2", source=src, fill_color=BAND_COLOR, fill_alpha=band_alphas[i])
     renderers.append(r)
 
 # Percentile lines + right-margin labels
-percentile_data = [
-    (percentile_3, "P3", 2.0, 0.50),
-    (percentile_10, "P10", 2.0, 0.50),
-    (percentile_25, "P25", 2.0, 0.50),
-    (percentile_50, "P50", 5.0, 0.90),  # median emphasised
-    (percentile_75, "P75", 2.0, 0.50),
-    (percentile_90, "P90", 2.0, 0.50),
-    (percentile_97, "P97", 2.0, 0.50),
-]
-
-for values, label, lw, la in percentile_data:
-    src = ColumnDataSource(data={"x": age_months, "y": values})
-    p.line(x="x", y="y", source=src, line_color=BAND_COLOR, line_width=lw, line_alpha=la)
+for col in PERCENTILES:
+    median = col == PERCENTILES[len(PERCENTILES) // 2]  # median emphasised
+    src = ColumnDataSource(data={"x": age, "y": df[col]})
+    p.line(
+        x="x",
+        y="y",
+        source=src,
+        line_color=BAND_COLOR,
+        line_width=5.0 if median else 2.0,
+        line_alpha=0.90 if median else 0.50,
+    )
     lbl = Label(
-        x=age_months[-1] + 0.6,
-        y=values[-1],
-        text=label,
+        x=age[-1] + 0.6,
+        y=df[col].iloc[-1],
+        text=col,
         text_font_size="26pt",
         text_color=INK_SOFT,
         text_baseline="middle",
@@ -110,12 +110,12 @@ for values, label, lw, la in percentile_data:
     p.add_layout(lbl)
 
 # Patient trajectory — first categorical series (Imprint green)
-patient_src = ColumnDataSource(data={"x": patient_age, "y": patient_weight})
+patient_src = ColumnDataSource(data={"x": visits[PATIENT_AGE], "y": visits[PATIENT_WEIGHT]})
 r_line = p.line(x="x", y="y", source=patient_src, line_color=PATIENT_COLOR, line_width=5)
 r_pts = p.scatter(x="x", y="y", source=patient_src, size=20, color=PATIENT_COLOR, line_color="white", line_width=2.5)
 
 # HoverTool for interactive HTML artifact
-hover = HoverTool(renderers=[r_pts], tooltips=[("Age", "@x months"), ("Weight", "@y kg")], mode="mouse")
+hover = HoverTool(renderers=[r_pts], tooltips=[(AGE, "@x"), (WEIGHT, "@y")], mode="mouse")
 p.add_tools(hover)
 
 # Legend
@@ -174,7 +174,7 @@ p.ygrid.grid_line_alpha = 0.15
 
 # Axis ranges
 p.y_range.start = 0
-p.x_range.end = 38.5  # extra room for right-margin percentile labels
+p.x_range.end = age[-1] * 1.07  # extra room for right-margin percentile labels
 
 # --- Save HTML (interactive catalog artifact) ---
 output_file(f"plot-{THEME}.html", title="line-growth-percentile · bokeh · anyplot.ai")
@@ -199,6 +199,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme's page colour so the anti-aliased canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 # CDP screenshot at exact viewport dimensions (bypasses Selenium viewport quirks)
 result = driver.execute_cdp_cmd(

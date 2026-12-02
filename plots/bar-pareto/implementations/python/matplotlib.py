@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
+import pandas as pd
 from matplotlib.patches import Patch
 
 
@@ -23,26 +24,38 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BAR_VITAL = "#009E73"  # Imprint pos 1 (brand green) — vital few bars
 LINE_COLOR = "#4467A3"  # Imprint pos 3 (blue) — cumulative % line
 
+# Constants
+THRESHOLD = 80  # Pareto 80/20 reference, in percent
+
+# Columns: set these to your table's column names
+DEFECT = "Defect Type"  # role: category
+COUNT = "Frequency"  # role: count
+
 # Data — manufacturing defect analysis
-defect_types = ["Scratches", "Dents", "Misalignment", "Cracks", "Discoloration", "Burrs", "Warping", "Contamination"]
-defect_counts = np.array([142, 98, 71, 45, 32, 18, 12, 7])
+# Replace this block with your own table, for example df = pd.read_csv("defects.csv")
+df = pd.DataFrame(
+    {
+        DEFECT: ["Scratches", "Dents", "Misalignment", "Cracks", "Discoloration", "Burrs", "Warping", "Contamination"],
+        COUNT: [142, 98, 71, 45, 32, 18, 12, 7],
+    }
+)
 
-sort_idx = np.argsort(-defect_counts)
-defect_types = [defect_types[i] for i in sort_idx]
-defect_counts = defect_counts[sort_idx]
-cumulative_pct = np.cumsum(defect_counts) / defect_counts.sum() * 100
+# Plot
+table = df.sort_values(COUNT, ascending=False, ignore_index=True)
+counts = table[COUNT].to_numpy()
+cumulative_pct = np.cumsum(counts) / counts.sum() * 100
+n_bars = len(table)
+x = np.arange(n_bars)
 
-# Vital few: bars that collectively account for >= 80% of defects
-cross_idx = np.searchsorted(cumulative_pct, 80)  # first bar index at or past 80%
+# Vital few: bars that collectively account for >= THRESHOLD % of the total
+cross_idx = np.searchsorted(cumulative_pct, THRESHOLD)  # first bar index at or past the threshold
 vital_count = cross_idx + 1
-bar_colors = [BAR_VITAL if i < vital_count else INK_MUTED for i in range(len(defect_types))]
+bar_colors = [BAR_VITAL if i < vital_count else INK_MUTED for i in range(n_bars)]
 
-# Plot — landscape 3200×1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-x = np.arange(len(defect_types))
-bars = ax.bar(x, defect_counts, color=bar_colors, width=0.65, zorder=2, edgecolor=PAGE_BG, linewidth=0.5)
+bars = ax.bar(x, counts, color=bar_colors, width=0.65, zorder=2, edgecolor=PAGE_BG, linewidth=0.5)
 ax.bar_label(bars, fontsize=8, fontweight="bold", padding=4, color=INK)
 
 ax2 = ax.twinx()
@@ -58,14 +71,16 @@ ax2.plot(
     markeredgewidth=1.5,
     zorder=3,
 )
-ax2.axhline(y=80, color=LINE_COLOR, linestyle="--", linewidth=1.2, alpha=0.6, zorder=1)
+ax2.axhline(y=THRESHOLD, color=LINE_COLOR, linestyle="--", linewidth=1.2, alpha=0.6, zorder=1)
 
-# Annotate 80% crossing point with interpolated x position
-cross_x = np.interp(80, cumulative_pct[max(0, cross_idx - 1) : cross_idx + 1], x[max(0, cross_idx - 1) : cross_idx + 1])
+# Annotate the threshold crossing at its interpolated x position
+lo = max(0, cross_idx - 1)
+cross_x = np.interp(THRESHOLD, cumulative_pct[lo : cross_idx + 1], x[lo : cross_idx + 1])
 ax2.annotate(
-    f"80% reached\n({vital_count} of {len(defect_types)} types)",
-    xy=(cross_x, 80),
-    xytext=(cross_x + 1.8, 62),
+    f"{THRESHOLD}% reached\n({vital_count} of {n_bars} types)",
+    xy=(cross_x, THRESHOLD),
+    xytext=(70, -45),
+    textcoords="offset points",
     fontsize=8,
     color=INK,
     fontweight="bold",
@@ -76,20 +91,20 @@ ax2.annotate(
 
 # Labels & title
 ax.set_title("bar-pareto · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=8)
-ax.set_xlabel("Defect Type", fontsize=10, color=INK)
-ax.set_ylabel("Frequency", fontsize=10, color=INK)
+ax.set_xlabel(DEFECT, fontsize=10, color=INK)
+ax.set_ylabel(COUNT, fontsize=10, color=INK)
 ax2.set_ylabel("Cumulative %", fontsize=10, color=LINE_COLOR)
 
 ax.set_xticks(x)
-ax.set_xticklabels(defect_types, fontsize=8, rotation=20, ha="right", color=INK_SOFT)
+ax.set_xticklabels(table[DEFECT], fontsize=8, rotation=20, ha="right", color=INK_SOFT)
 ax.tick_params(axis="y", labelsize=8, labelcolor=INK_SOFT, length=0)
 ax.tick_params(axis="x", length=0)
 ax2.tick_params(axis="y", labelsize=8, labelcolor=LINE_COLOR, length=0)
 ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.0f}%"))
 
 ax2.set_ylim(0, 110)
-ax.set_ylim(0, max(defect_counts) * 1.18)
-ax.set_xlim(-0.5, len(defect_types) - 0.5)
+ax.set_ylim(0, counts.max() * 1.18)
+ax.set_xlim(-0.5, n_bars - 0.5)
 
 # Spines
 ax.spines["top"].set_visible(False)
@@ -108,7 +123,7 @@ legend_elements = [
     Patch(facecolor=BAR_VITAL, edgecolor=PAGE_BG, label="Vital few"),
     Patch(facecolor=INK_MUTED, edgecolor=PAGE_BG, label="Trivial many"),
 ]
-leg = ax.legend(handles=legend_elements, fontsize=8, loc="upper left", frameon=True)
+leg = ax.legend(handles=legend_elements, fontsize=8, loc="upper right", bbox_to_anchor=(0.99, 0.44), frameon=True)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)

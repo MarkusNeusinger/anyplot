@@ -1,16 +1,18 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColorBar, Label, LinearColorMapper, NumeralTickFormatter, Span
+from bokeh.models import ColorBar, Label, LinearColorMapper, NumeralTickFormatter
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -24,113 +26,104 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — first series / eye-opening highlight
 
-# Imprint sequential palette for continuous density (green → blue)
-_c0 = np.array([0x00, 0x9E, 0x73])  # #009E73
-_c1 = np.array([0x44, 0x67, 0xA3])  # #4467A3
-ANYPLOT_SEQ256 = ["#{:02X}{:02X}{:02X}".format(*np.round(_c0 + (_c1 - _c0) * t / 255).astype(int)) for t in range(256)]
+# Imprint sequential ramp for the density field (colored cells fill the plot)
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data — simulate NRZ eye diagram
-np.random.seed(42)
-n_traces = 400
-samples_per_ui = 150
-n_bits = 3
-total_samples = samples_per_ui * n_bits
-noise_sigma = 0.05
-jitter_sigma = 0.03
 
-all_time = []
-all_voltage = []
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
-for _ in range(n_traces):
-    bits = np.random.randint(0, 2, n_bits + 2)
-    signal = np.zeros(total_samples)
 
-    for i in range(n_bits):
-        prev_bit = bits[i]
-        curr_bit = bits[i + 1]
-        t_local = np.linspace(0, 1, samples_per_ui)
-        jitter = np.random.normal(0, jitter_sigma)
+ANYPLOT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
-        if prev_bit != curr_bit:
-            transition_point = 0.0 + jitter
-            steepness = 12
-            transition = 1 / (1 + np.exp(-steepness * (t_local - transition_point)))
-            if prev_bit > curr_bit:
-                segment = 1 - transition
-            else:
-                segment = transition
-        else:
-            segment = np.full(samples_per_ui, float(curr_bit))
+# Constants
+SAMPLES_PER_UI = 150
+N_BITS = 3
+N_TRACES = 400
+NOISE_SIGMA = 0.05
+JITTER_SIGMA = 0.03
 
-        signal[i * samples_per_ui : (i + 1) * samples_per_ui] = segment
+TIME = "Time (UI)"  # role: time
+VOLTAGE = "Voltage (V)"  # role: voltage
+TRACE_ID = "trace_id"  # role: trace_id
 
-    signal += np.random.normal(0, noise_sigma, total_samples)
+# Data
+# Simulated NRZ signal, folded into a 2-UI window
+rng = np.random.default_rng(42)
+rows = []
+time_axis = np.linspace(0.5, 2.5, 2 * SAMPLES_PER_UI)  # bit boundaries sit at 1 and 2, so edges cross at 0.5 and 1.5 UI
+for trace in range(N_TRACES):
+    bits = rng.integers(0, 2, N_BITS)
+    window = np.full(time_axis.size, float(bits[0]))
+    for boundary in range(1, N_BITS):
+        jitter = rng.normal(0, JITTER_SIGMA)
+        step = float(bits[boundary] - bits[boundary - 1])
+        window += step / (
+            1 + np.exp(-12 * (time_axis - boundary - jitter))
+        )  # band-limited sigmoid centred on the boundary
+    window += rng.normal(0, NOISE_SIGMA, window.size)
+    rows.append(pd.DataFrame({TRACE_ID: trace, TIME: time_axis - 0.5, VOLTAGE: window}))
+df = pd.concat(rows, ignore_index=True)
 
-    # Extract 2-UI window centered on the middle bit
-    start = samples_per_ui // 2
-    end = start + 2 * samples_per_ui
-    window_time = np.linspace(0, 2, end - start)
-    window_voltage = signal[start:end]
-
-    all_time.append(window_time)
-    all_voltage.append(window_voltage)
-
-all_time = np.array(all_time)
-all_voltage = np.array(all_voltage)
-
-# Build 2D histogram for density heatmap
-time_bins = 300
-voltage_bins = 200
-time_edges = np.linspace(0, 2, time_bins + 1)
-voltage_edges = np.linspace(-0.3, 1.3, voltage_bins + 1)
-
-histogram, _, _ = np.histogram2d(all_time.ravel(), all_voltage.ravel(), bins=[time_edges, voltage_edges])
-
-# Log-scale for contrast; mask empty bins so background shows through
+# Plot
+# Density histogram: time and voltage bins span the data; log scale for contrast
+time_edges = np.linspace(df[TIME].min(), df[TIME].max(), df[TIME].nunique() // 2 + 1)
+v_pad = 0.1 * (df[VOLTAGE].max() - df[VOLTAGE].min())
+voltage_edges = np.linspace(df[VOLTAGE].min() - v_pad, df[VOLTAGE].max() + v_pad, 261)
+time_bins = len(time_edges) - 1
+voltage_bins = len(voltage_edges) - 1
+histogram, _, _ = np.histogram2d(df[TIME], df[VOLTAGE], bins=[time_edges, voltage_edges])
 histogram = np.log1p(histogram).T
-histogram = np.where(histogram > 0, histogram, np.nan)
+histogram = np.where(histogram > 0, histogram, np.nan)  # empty bins show the page
 
 # Measure eye opening from the density data
 voltage_centers = 0.5 * (voltage_edges[:-1] + voltage_edges[1:])
 time_centers = 0.5 * (time_edges[:-1] + time_edges[1:])
 
-# Eye height — vertical slice at center UI
+# Eye height: vertical slice at center UI
 center_col = time_bins // 2
 center_slice = np.where(np.isnan(histogram[:, center_col]), 0.0, histogram[:, center_col])
 threshold = 0.3 * center_slice.max()
 
 mid_idx = voltage_bins // 2
-low_mask = center_slice < threshold
-low_indices = np.where(low_mask)[0]
+low_indices = np.where(center_slice < threshold)[0]
 eye_region = low_indices[(low_indices >= mid_idx - voltage_bins // 4) & (low_indices <= mid_idx + voltage_bins // 4)]
 lower_eye = voltage_centers[eye_region[0]] if len(eye_region) > 0 else voltage_centers[mid_idx - 10]
 upper_eye = voltage_centers[eye_region[-1]] if len(eye_region) > 0 else voltage_centers[mid_idx + 10]
 eye_height = upper_eye - lower_eye
 
-# Eye width — horizontal slice at midpoint voltage
+# Eye width: horizontal slice at the eye's mid voltage
 mid_v_idx = np.searchsorted(voltage_centers, (lower_eye + upper_eye) / 2)
 mid_slice = np.where(np.isnan(histogram[mid_v_idx, :]), 0.0, histogram[mid_v_idx, :])
-low_time_mask = mid_slice < threshold
-
+low_time_indices = np.where(mid_slice < threshold)[0]
 center_time_idx = time_bins // 2
-low_time_indices = np.where(low_time_mask)[0]
 eye_time_region = low_time_indices[
     (low_time_indices >= center_time_idx - time_bins // 4) & (low_time_indices <= center_time_idx + time_bins // 4)
 ]
 eye_left = time_centers[eye_time_region[0]] if len(eye_time_region) > 0 else time_centers[center_time_idx - 20]
 eye_right = time_centers[eye_time_region[-1]] if len(eye_time_region) > 0 else time_centers[center_time_idx + 20]
 eye_width = eye_right - eye_left
+eye_mid_v = (upper_eye + lower_eye) / 2
+eye_mid_t = (time_edges[0] + time_edges[-1]) / 2
 
-# Plot
 TITLE = "eye-diagram-basic · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=TITLE,
-    x_axis_label="Time (UI)",
-    y_axis_label="Voltage (V)",
-    x_range=(0, 2),
-    y_range=(-0.3, 1.3),
+    x_axis_label=TIME,
+    y_axis_label=VOLTAGE,
+    x_range=(time_edges[0], time_edges[-1]),
+    y_range=(voltage_edges[0], voltage_edges[-1]),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -142,40 +135,22 @@ color_mapper = LinearColorMapper(
     palette=ANYPLOT_SEQ256, low=float(np.nanmin(histogram)), high=float(np.nanmax(histogram)), nan_color=PAGE_BG
 )
 
-p.image(image=[histogram], x=0, y=-0.3, dw=2, dh=1.6, color_mapper=color_mapper)
-
-# Reference lines at 0 V and 1 V signal levels
-p.add_layout(
-    Span(location=0.0, dimension="width", line_color=INK_SOFT, line_width=3, line_alpha=0.6, line_dash="dashed")
-)
-p.add_layout(
-    Span(location=1.0, dimension="width", line_color=INK_SOFT, line_width=3, line_alpha=0.6, line_dash="dashed")
-)
-
-# Eye opening highlight box
-p.add_layout(
-    BoxAnnotation(
-        left=eye_left,
-        right=eye_right,
-        bottom=lower_eye,
-        top=upper_eye,
-        fill_color=BRAND,
-        fill_alpha=0.05,
-        line_color=BRAND,
-        line_width=3,
-        line_alpha=0.9,
-        line_dash="solid",
-    )
+p.image(
+    image=[histogram],
+    x=time_edges[0],
+    y=voltage_edges[0],
+    dw=time_edges[-1] - time_edges[0],
+    dh=voltage_edges[-1] - voltage_edges[0],
+    color_mapper=color_mapper,
 )
 
 # Eye height annotation — vertical line with end caps
 cap_w = 0.018
-p.line(x=[1.0, 1.0], y=[lower_eye, upper_eye], line_color=BRAND, line_width=3, line_alpha=0.9)
+p.line(x=[eye_mid_t, eye_mid_t], y=[lower_eye, upper_eye], line_color=BRAND, line_width=3, line_alpha=0.9)
 for cap_y in [lower_eye, upper_eye]:
-    p.line(x=[1.0 - cap_w, 1.0 + cap_w], y=[cap_y, cap_y], line_color=BRAND, line_width=3, line_alpha=0.9)
+    p.line(x=[eye_mid_t - cap_w, eye_mid_t + cap_w], y=[cap_y, cap_y], line_color=BRAND, line_width=3, line_alpha=0.9)
 
 # Eye width annotation — horizontal line with end caps
-eye_mid_v = (upper_eye + lower_eye) / 2
 cap_h = 0.018
 p.line(x=[eye_left, eye_right], y=[eye_mid_v, eye_mid_v], line_color=BRAND, line_width=3, line_alpha=0.9)
 for cap_x in [eye_left, eye_right]:
@@ -184,8 +159,8 @@ for cap_x in [eye_left, eye_right]:
 # Eye measurement labels
 p.add_layout(
     Label(
-        x=1.04,
-        y=(upper_eye + lower_eye) / 2,
+        x=eye_mid_t + 0.04,
+        y=eye_mid_v + 0.2,
         text=f"Eye Height: {eye_height:.2f} V",
         text_color=BRAND,
         text_font_size="26pt",
@@ -196,43 +171,18 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=(eye_left + eye_right) / 2,
-        y=lower_eye - 0.10,
+        x=eye_mid_t + 0.04,
+        y=eye_mid_v - 0.12,
         text=f"Eye Width: {eye_width:.2f} UI",
         text_color=BRAND,
         text_font_size="26pt",
         text_font_style="bold",
-        text_align="center",
         background_fill_color=ELEVATED_BG,
         background_fill_alpha=0.90,
     )
 )
 
-# Signal level labels
-p.add_layout(
-    Label(
-        x=0.06,
-        y=1.07,
-        text="Logic 1 (1.0 V)",
-        text_color=INK,
-        text_font_size="26pt",
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.85,
-    )
-)
-p.add_layout(
-    Label(
-        x=0.06,
-        y=-0.22,
-        text="Logic 0 (0.0 V)",
-        text_color=INK,
-        text_font_size="26pt",
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.85,
-    )
-)
-
-# ColorBar — larger fonts to address the cramped right-side weakness
+# ColorBar
 color_bar = ColorBar(
     color_mapper=color_mapper,
     title="Log Density",
@@ -303,6 +253,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()

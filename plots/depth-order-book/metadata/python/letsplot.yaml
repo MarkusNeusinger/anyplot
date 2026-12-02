@@ -2,130 +2,124 @@ library: letsplot
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:52:39Z'
-updated: '2026-06-15T03:15:18Z'
+updated: '2026-12-01T19:18:32Z'
 generated_by: claude-sonnet
-workflow_run: 27520707123
+workflow_run: 46723138832
 issue: 8657
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Semantically correct Imprint palette usage: bid green (#009E73) and ask red (#AE3030)
-    match the universal financial convention, explicitly documented as a semantic
-    exception'
-  - 'Staircase construction code is non-trivial and correct: interleaving creates
-    proper left-continuous step curves from the mid price outward on both sides'
-  - Theme-adaptive fill alpha (0.30 light / 0.42 dark) ensures ask area remains legible
-    on the near-black surface
-  - Liquidity walls (bid wall at level 12, ask wall at level 8) make the depth chart
-    more realistic and visually interesting as focal points
-  - 'Perfect spec compliance: all required features (spread gap, dashed mid-price
-    line, subtitle annotation, y-starts-at-zero) present and correct'
-  - layer_tooltips() with structured .line() formatting demonstrates letsplot-specific
-    interactive API
+  - Bid and ask books computed from one tidy table, cumulative from the best price
+    outward, drawn as correct left-continuous staircases
+  - 'Semantic Imprint exception: bids #009E73, asks #AE3030, with theme-adaptive fill
+    alpha (0.30 light / 0.42 dark) keeping both areas legible'
+  - L-shaped frame and horizontal-only subtle grid; legend swatches match the marks
+    in both themes
+  - Mid price and spread derived from the data and shown in the subtitle; dashed mid
+    line sits inside the spread gap
+  - layer_tooltips() gives structured price/cumulative-volume tooltips in the HTML
+    export
   weaknesses:
-  - Subtitle text (size=10) is very small at mobile scale (~400 px width); consider
-    size=11-12 for the subtitle to maintain readability when scaled
-  - The dashed mid-price line (INK_MUTED, size=0.6) is somewhat thin — slightly increasing
-    to size=0.8-1.0 would make the mid-price anchor more prominent
-  - LM-01 is at the default threshold — idiomatic but not leveraging advanced letsplot
-    patterns beyond standard geom_area + scale_fill_manual
+  - 'Suggestion: label the two liquidity walls'' prices directly in the HTML tooltip
+    or subtitle so the support/resistance levels can be read without hovering.'
+  - 'Suggestion: a slightly heavier dashed mid-price line (size 0.8) would anchor
+    the spread gap more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "depth-order-book · python · letsplot · anyplot.ai" dark and clearly readable; subtitle "BTC/USD — Mid: $60,000 | Spread: $10" in muted gray at size=10 (readable at full res, small at mobile); axis labels "Price (USD)" and "Cumulative Volume (BTC)" readable with units; tick labels 59,500-60,500 and 0-160 all visible and unclipped; legend "Bids"/"Asks" in elevated-background box in upper right
-      Data: Bid staircase in #009E73 (Imprint position 1, brand green) descending from ~155 BTC at left to near-zero at mid price; ask staircase in #AE3030 (Imprint position 5, matte red) ascending from near-zero at mid price to ~160 BTC at right; both with semi-transparent fills (alpha=0.30) and solid outline strokes; dashed vertical line at $60,000 mid price; visible $10 spread gap at center; two liquidity walls visible as notable step jumps
+      Background: warm off-white #FAF8F1
+      Chrome: title 'depth-order-book · python · letsplot · anyplot.ai' dark and readable; muted subtitle 'BTC/USD — Mid: $60,000 | Spread: $10'; axis titles 'Price (USD)' and 'Cumulative Volume (BTC)'; ticks 59,500-60,500 and 0-160 readable; L-shaped axis frame (left and bottom lines only); subtle horizontal grid; legend 'Bids'/'Asks' in an elevated box at the right
+      Data: green #009E73 bid staircase falling from ~155 BTC at 59,505 to ~5 at 59,995; red #AE3030 ask staircase rising from ~5 at 60,005 to ~161 at 60,495; semi-transparent fills with solid outlines; walls near 59,885 and 60,085; dashed mid line at 60,000 in the spread gap; legend swatches plain green and red matching the areas
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, tick labels, and legend text all flip to light-colored and remain clearly readable against the dark surface; no dark-on-dark text failures anywhere; legend box uses elevated dark background #242420 with light text; subtitle readable; grid lines subtle (RULE at 15% opacity)
-      Data: Bid area green and ask area red are identical to light render; fill alpha increased to 0.42 for dark mode to compensate for reduced contrast on near-black background; dashed mid-price line visible; V-shape clearly defined; staircase steps clearly distinguishable
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, axis titles, ticks and legend text all light on dark and readable; no dark-on-dark; axis lines light gray; legend box #242420
+      Data: same green and red as light; fills at higher alpha read as deep green/red; outlines clear; dashed mid line light gray and visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set; subtitle size=10 very small at mobile scale
-          (~400px)
+        comment: All text sizes set explicitly (title 16, axis titles 12, ticks/legend/subtitle
+          10); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; legend placed in empty V-space without touching
-          data
+        comment: No text collisions; legend sits outside the panel on the right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Staircase steps clearly defined with solid outlines; semi-transparent
-          fills reveal V-shape cleanly
+        comment: Thick outlines and semi-transparent fills make every step clear;
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Legend text provides redundant encoding beyond red/green hue pair;
-          position (left/right of center) adds further non-color signal
+        comment: Green/red pair is backed by position (left/right of mid) and the
+          legend labels; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 confirmed; plot fills canvas well; balanced margins; legend
-          near data
+        comment: Standard 3200x1800 canvas; panel fills the width with a compact right
+          legend; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) and Cumulative Volume (BTC) both descriptive with units
+        comment: '''Price (USD)'' and ''Cumulative Volume (BTC)'' are descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bids #009E73 (Imprint 1); Asks #AE3030 (Imprint 5, semantic exception);
-          backgrounds #FAF8F1/#1A1A17 correct in both renders'
+        comment: 'Bids #009E73, asks #AE3030 (semantic buy/sell exception); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured default: semantic exception reasoning documented,
-          theme-adaptive fill alpha (0.30/0.42), subtitle provides trading context'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, muted subtitle;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: L-shaped axis frame, y-axis-only horizontal grid at subtle RULE opacity,
-          legend elevated background — noticeably above library defaults
+        comment: 'L-shaped frame (panel_background size=0 + axis_line), horizontal-only
+          subtle grid: the spine and grid rules met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: V-shape communicates market depth; dashed mid-price line as visual
-          anchor; liquidity walls as focal points; subtitle names trading pair and
-          spread
+        comment: Mid line and mid/spread annotation come from the Notes; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct order book depth chart with cumulative step areas
+        comment: 'Correct depth chart: two cumulative step areas around the mid price'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both sides as left-continuous staircases; semi-transparent fills
-          with solid outlines; spread gap; dashed mid-price line; subtitle annotation;
-          y-starts-at-zero
+        comment: 'C1-C5 all met: cumulative from best price outward, staircases, green/red
+          semi-transparent fills with solid outlines, spread gap, dashed mid line,
+          y from 0, x centered on 60,000'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on X, cumulative volume on Y; bids left of mid, asks right;
-          cumulative from best bid/ask outward
+        comment: Price on x, cumulative volume on y; steps at each price level, plateaus
+          at cumulative quantity; y starts at 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend Bids/Asks correct
+        comment: Title matches the mandated format; legend 'Bids'/'Asks'
     data_quality:
       score: 15
       max: 15
@@ -166,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both sides, spread gap, cumulative staircase shape, distinct liquidity
-          walls, discrete price level steps
+        comment: Both books, visible spread gap, uneven steps and two liquidity walls
+          (bid ~59,885, ask ~60,085)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD at ~$60,000 mid price; $10 spread realistic; exponential
-          qty distribution with asymmetric walls
+        comment: BTC/USD snapshot near $60,000 with a $10 spread — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $10 spread (~0.017%) plausible; 50 levels x $10 = $500 depth; 0-160
-          BTC cumulative realistic
+        comment: 50 levels x $10 per side, 0-160 BTC cumulative depth; plausible.
+          No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → staircase → plot → save'
+        comment: 'Reads top to bottom: imports, tokens, data, cumulative/staircase,
+          plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,23 +197,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All 15 lets_plot imports actually used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Staircase interleaving well-commented; theme tokens organized; no
-          over-engineering
+        comment: Staircase by interleaving is compact; nothing a named shorter call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with path=. for CWD
-          anchoring
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave(path='.')
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,26 +220,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct ggplot grammar with geom_area layer composition, scale_fill_manual,
-          scale_x/y_continuous, labs, theme()
+        comment: 'Grammar-of-graphics layering with fill and color both mapped to
+          side through scale_*_manual: idiomatic, at the default'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips().line() with structured formatting is letsplot-native
-          interactive tooltip API; paired HTML export activates tooltips
+        comment: layer_tooltips().line() structured tooltips in the HTML export —
+          letsplot-native
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:15:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
   - layer-composition
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
+  - minimal-chrome
+  - grid-styling

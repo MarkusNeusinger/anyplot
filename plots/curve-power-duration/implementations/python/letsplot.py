@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 90/100 | Created: 2026-06-13
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -30,6 +30,7 @@ from lets_plot import (
     theme,
 )
 from scipy.interpolate import PchipInterpolator
+from scipy.optimize import curve_fit
 
 
 LetsPlot.setup_html()
@@ -45,60 +46,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette (hybrid-v3 canonical order)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — synthetic well-trained cyclist: CP = 280 W, W' = 18 500 J
-np.random.seed(42)
-CP = 280
-W_PRIME = 18500
-
-# Realistic MMP anchor points spanning 1 s → 5 h
-anchor_dur = np.array([1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 18000])
-anchor_pwr = np.array([1100, 920, 750, 640, 545, 450, 385, 342, 316, 291, 284, 279])
-
-# PCHIP interpolation → smooth, monotone empirical curve
-interp = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)
-durations_s = np.logspace(0, np.log10(18000), 50)
-empirical_power = interp(np.log10(durations_s))
-
-# Realistic measurement noise (higher at short sprints, fades at long durations)
-noise = np.random.normal(0, 6 * np.exp(-durations_s / 500) + 1.5)
-empirical_power = np.maximum(empirical_power + noise, CP + 0.5)
-
-# Enforce monotonically non-increasing (core MMP invariant)
-for i in range(1, len(empirical_power)):
-    if empirical_power[i] > empirical_power[i - 1]:
-        empirical_power[i] = empirical_power[i - 1]
-
-# CP model overlay — valid from ~45 s; overestimates at sprint durations,
-# accurate in the 2–20 min range where it is typically fitted
-dur_model = np.logspace(np.log10(45), np.log10(18000), 300)
-pwr_model = CP + W_PRIME / dur_model
-
-# Series labels (used for legend key lookup)
-SERIES_MMP = "Measured MMP"
-SERIES_MODEL = "CP Model  (P = CP + W′/t)"
-
-df_empirical = pd.DataFrame({"duration_s": durations_s, "power_w": empirical_power, "series": SERIES_MMP})
-df_model_line = pd.DataFrame({"duration_s": dur_model, "power_w": pwr_model, "series": SERIES_MODEL})
-df_lines = pd.concat([df_empirical, df_model_line], ignore_index=True)
-
-# Reference duration annotation labels (placed above the data)
-ref_x = [5, 60, 300, 1200]
-ref_lbl = ["5 s", "1 min", "5 min", "20 min"]
-df_ref = pd.DataFrame({"x": ref_x, "y": [1170] * 4, "label": ref_lbl})
-
-# CP asymptote annotation (right-hand side)
-df_cp_lbl = pd.DataFrame({"x": [9000], "y": [CP + 25], "label": [f"CP = {CP} W"]})
-
-# Log-axis ticks with human-readable time labels
-x_breaks = [1, 5, 30, 60, 300, 1200, 3600]
-x_labels = ["1s", "5s", "30s", "1min", "5min", "20min", "1h"]
-
-title = "curve-power-duration · python · letsplot · anyplot.ai"
-
 # Imprint theme
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major_y=element_line(color=INK_MUTED, size=0.2),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
@@ -114,46 +65,110 @@ anyplot_theme = theme(
     legend_position="bottom",
 )
 
+# Constants
+MODEL_START = 45  # the hyperbolic CP model is only valid from about 45 s
+REF_DURATIONS = [5, 60, 300, 1200]  # sprint, 1 min, 5 min, 20 min (FTP proxy)
+REF_LABELS = ["5 s", "1 min", "5 min", "20 min"]
+X_BREAKS = [1, 5, 30, 60, 300, 1200, 3600]  # log-axis ticks with human-readable durations
+X_LABELS = ["1s", "5s", "30s", "1min", "5min", "20min", "1h"]
+SERIES_MMP = "Measured MMP"
+SERIES_MODEL = "CP Model  (P = CP + W′/t)"
+
+# Columns: set these to your table's column names
+DURATION = "Duration"  # role: duration_s
+POWER = "Mean-Maximal Power (W)"  # role: power_w
+MODEL_POWER = "CP model power (W)"  # role: model_power_w
+SERIES = "Series"  # role: extra
+LABEL = "Label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("mmp.csv")
+# Synthetic well-trained cyclist: CP = 280 W, W' = 18 500 J
+np.random.seed(42)
+cp_true = 280
+w_prime_true = 18500
+
+# Realistic MMP anchor points spanning 1 s -> 5 h
+anchor_dur = np.array([1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 18000])
+anchor_pwr = np.array([1100, 920, 750, 640, 545, 450, 385, 342, 316, 291, 284, 279])
+
+# PCHIP interpolation -> smooth, monotone empirical curve
+interp = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)
+durations_s = np.logspace(0, np.log10(anchor_dur.max()), 50)
+empirical_power = interp(np.log10(durations_s))
+
+# Measurement noise (higher at short sprints, fades at long durations)
+noise = np.random.normal(0, 6 * np.exp(-durations_s / 500) + 1.5)
+empirical_power = np.maximum(empirical_power + noise, cp_true + 0.5)
+
+# Enforce monotonically non-increasing (core MMP invariant)
+empirical_power = np.minimum.accumulate(empirical_power)
+
+df = pd.DataFrame({DURATION: durations_s, POWER: empirical_power})
+
 # Plot
+# The model line is the model column where it is valid; the asymptote is its long-duration level
+# CP model fitted to the measured points where it is valid: P = CP + W'/t
+model_start = min(MODEL_START, df[DURATION].median())
+valid = df[df[DURATION] >= model_start].dropna()
+(cp, w_prime), _ = curve_fit(lambda t, c, w: c + w / t, valid[DURATION], valid[POWER], p0=[valid[POWER].min(), 1e4])
+df[MODEL_POWER] = np.where(df[DURATION] >= model_start, cp + w_prime / df[DURATION], np.nan)
+
+df_empirical = df[[DURATION, POWER]].copy()
+df_empirical[SERIES] = SERIES_MMP
+df_model_line = df[[DURATION, MODEL_POWER]].dropna().rename(columns={MODEL_POWER: POWER})
+df_model_line[SERIES] = SERIES_MODEL
+df_lines = pd.concat([df_empirical, df_model_line], ignore_index=True)
+
+# Reference duration labels sit above the data; the CP label beside the asymptote
+df_ref = pd.DataFrame({DURATION: REF_DURATIONS, POWER: df[POWER].max() * 1.06, LABEL: REF_LABELS})
+df_cp_lbl = pd.DataFrame({DURATION: [df[DURATION].max() / 2], POWER: [cp * 1.09], LABEL: [f"CP ≈ {cp:.0f} W"]})
+
+title = "curve-power-duration · python · letsplot · anyplot.ai"
+
 plot = (
-    ggplot(df_lines, aes(x="duration_s", y="power_w", color="series", linetype="series"))
+    ggplot(df_lines, aes(x=DURATION, y=POWER, color=SERIES, linetype=SERIES))
     # CP horizontal asymptote
-    + geom_hline(yintercept=CP, color=INK_MUTED, linetype="dotted", size=0.7, alpha=0.9)
+    + geom_hline(yintercept=cp, color=INK_MUTED, linetype="dotted", size=0.7, alpha=0.9)
     # Reference duration markers: 5 s, 1 min, 5 min, 20 min
-    + geom_vline(xintercept=5, color=INK_MUTED, linetype="dashed", size=0.5, alpha=0.55)
-    + geom_vline(xintercept=60, color=INK_MUTED, linetype="dashed", size=0.5, alpha=0.55)
-    + geom_vline(xintercept=300, color=INK_MUTED, linetype="dashed", size=0.5, alpha=0.55)
-    + geom_vline(xintercept=1200, color=INK_MUTED, linetype="dashed", size=0.5, alpha=0.55)
+    + geom_vline(
+        aes(xintercept=DURATION),
+        data=df_ref,
+        color=INK_MUTED,
+        linetype="dashed",
+        size=0.5,
+        alpha=0.55,
+        inherit_aes=False,
+    )
     # Series lines (empirical solid, model dashed — driven by scale_linetype_manual)
     + geom_line(size=1.5)
     # Scatter markers on empirical curve only
-    + geom_point(data=df_empirical, size=2.5, alpha=0.85)
+    + geom_point(data=df_empirical, size=2.5, alpha=0.85, show_legend=False)
     # Reference duration labels near top
     + geom_text(
-        mapping=aes(x="x", y="y", label="label"),
+        mapping=aes(x=DURATION, y=POWER, label=LABEL),
         data=df_ref,
         color=INK_SOFT,
-        size=3.2,
+        size=3.8,
         vjust=0,
-        hjust=0.5,
+        hjust="left",
         inherit_aes=False,
     )
     # CP value label beside the asymptote
     + geom_text(
-        mapping=aes(x="x", y="y", label="label"),
+        mapping=aes(x=DURATION, y=POWER, label=LABEL),
         data=df_cp_lbl,
         color=INK_MUTED,
-        size=3.2,
+        size=3.8,
         vjust=0,
         hjust=0.5,
         inherit_aes=False,
     )
-    # Imprint color mapping: green = empirical, blue = model
-    + scale_color_manual(name="", values=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]], breaks=[SERIES_MMP, SERIES_MODEL])
+    # Imprint color mapping: green = empirical, violet (position 2) = fitted model
+    + scale_color_manual(name="", values=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]], breaks=[SERIES_MMP, SERIES_MODEL])
     + scale_linetype_manual(name="", values=["solid", "dashed"], breaks=[SERIES_MMP, SERIES_MODEL])
     # Log x-axis with human-readable duration labels
-    + scale_x_log10(breaks=x_breaks, labels=x_labels)
-    + labs(x="Duration", y="Mean-Maximal Power (W)", title=title)
+    + scale_x_log10(breaks=X_BREAKS, labels=X_LABELS)
+    + labs(x=DURATION, y=POWER, title=title)
     + ggsize(800, 450)
     + anyplot_theme
 )

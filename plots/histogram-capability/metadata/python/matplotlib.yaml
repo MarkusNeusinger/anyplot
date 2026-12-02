@@ -2,49 +2,46 @@ library: matplotlib
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:43:42Z'
-updated: '2026-06-20T15:14:08Z'
+updated: '2026-12-01T22:24:42Z'
 generated_by: claude-sonnet
-workflow_run: 27874555823
+workflow_run: 46758383473
 issue: 4552
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Perfect theme adaptation: both light and dark renders use all INK/INK_SOFT/PAGE_BG/ELEVATED_BG
-    tokens correctly with zero dark-on-dark or light-on-light failures'
-  - 'Semantic color assignments are exemplary: red for spec limits (reject zone),
-    green for capability verdict, brand green for the measured distribution — all
-    semantically motivated'
-  - Path effects (pe.withStroke) on the fitted normal curve create genuine visual
-    depth — a distinctive matplotlib technique
-  - 'Strong data storytelling: the CAPABLE verdict + Cp/Cpk stats box + mean-vs-target
-    offset together tell the complete Six Sigma capability story'
-  - 'Complete spec compliance: all required features (histogram, fitted curve, LSL/USL,
-    target, Cp/Cpk annotations) are present and well-executed'
+  - 'Theme tokens threaded through every chrome element: no dark-on-dark or light-on-light
+    text, fitted curve flips from ink to near-white'
+  - 'Semantic color roles: red dashed limits, blue dash-dot target, ochre mean; limits
+    and target differ by color and dash style'
+  - Cp and Cpk computed from the data (sample mean, ddof=1 sigma) and match the stated
+    formulas
+  - patheffects.withStroke halo keeps the fitted curve legible where it crosses the
+    bars
+  - Stats box sits in the margin right of USL and the legend in a row below the axes,
+    so no text covers a bar, the curve or a limit line
+  - Tidy DataFrame with column constants, so the chart can be fed a real CSV
   weaknesses:
-  - Rejection zone shading (fill_between beyond LSL/USL) at alpha=0.20 is quite subtle
-    — given the small tail area, the visual cue is easy to miss; alpha=0.30-0.35 would
-    improve visibility
-  - DE-01 could reach 8/8 with more intentional typography hierarchy (e.g., slightly
-    larger title or bolder axis labels to create stronger visual contrast between
-    hierarchy levels)
+  - 'Suggestion: the σ row of the monospace stats box sits further left than the other
+    rows (the σ glyph falls back to a wider font); a left-aligned block or an ASCII
+    ''sigma'' would line up the column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface
-      Chrome: Title "histogram-capability · python · matplotlib · anyplot.ai" in dark INK (#1A1A17), clearly readable. X-axis label "Shaft Diameter (mm)" and Y-axis label "Density" in INK at 10pt. Tick labels in INK_SOFT (#4A4A44) at 8pt — all readable. Legend frame uses ELEVATED_BG (#FFFDF6) fill with INK_SOFT edge; legend text in INK_SOFT.
-      Data: Histogram bars in brand green (#009E73, alpha=0.85). Fitted normal curve in black/INK with path-effect backdrop. LSL/USL lines in red (#AE3030) dashed. Target line in blue (#4467A3) dash-dot. Mean line in ochre (#BD8233) solid. Subtle red fill beyond spec limits (alpha=0.20). Stats box (monospace) shows Cp=1.28, Cpk=1.09, sigma=0.0130, n=200. "CAPABLE" verdict in brand green.
-      Legibility verdict: PASS — all text is clearly readable against the warm light background. No light-on-light issues detected.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title 'histogram-capability · python · matplotlib · anyplot.ai' in dark ink (~55 % of width), axis labels 'Shaft Diameter (mm)' and 'Density' dark, tick labels soft gray (x ticks 9.920-10.080 with 3 decimals), subtle y-only grid, top/right spines removed. Monospace Cp/Cpk/σ/n box on the elevated surface top right, right of the USL line; green bold 'CAPABLE' below it. One-row legend (LSL, USL, Target, Mean) centred below the x-axis label.
+      Data: 25 contiguous #009E73 density bars with page-coloured edges, black fitted normal curve with page-coloured halo following the bars, red dashed LSL 9.95 and USL 10.05, blue dash-dot target 10.00, ochre solid mean 10.0074. No text overlaps a line, bar or the curve.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface
-      Chrome: Title in near-white (INK #F0EFE8), clearly visible. Axis labels in INK (#F0EFE8) at 10pt. Tick labels in INK_SOFT (#B8B7B0) at 8pt — all readable against dark background. Legend frame uses ELEVATED_BG (#242420) fill; legend text in INK_SOFT (light gray). Stats box uses light text on ELEVATED_BG fill.
-      Data: Histogram bars remain identical brand green (#009E73) — same as light render, confirming data color consistency. Fitted normal curve flips to near-white (#F0EFE8) with dark path-effect stroke for contrast. LSL/USL red dashed lines unchanged. Target blue dash-dot unchanged. Mean ochre line unchanged. "CAPABLE" verdict remains brand green — readable on dark surface.
-      Legibility verdict: PASS — all text is clearly readable against the warm dark background. No dark-on-dark failures detected. Brand green #009E73 is distinctly visible on the #1A1A17 surface.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and axis labels near-white, ticks light gray, grid faint, stats box and legend on #242420 with light text and light-gray frames; no dark-on-dark text.
+      Data: bars, limit, target and mean colors identical to the light render; the fitted curve flips to near-white with a dark halo. Green CAPABLE stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -55,80 +52,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt via formula, xlabel/ylabel
-          10pt, ticks 8pt, legend 8pt, stats box 8-9pt). Well-proportioned in both
-          themes.
+        comment: Title 12 pt, axis labels 10 pt, ticks, legend and stats box 8 pt,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend upper-left in clear space, stats box and verdict in separate
-          vertical bands upper-right. No collisions.
+        comment: Legend sits below the axes and the stats box right of the USL line;
+          no text touches a line, bar or the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All elements visible: histogram bars, normal curve, reference lines,
-          rejection zone shading.'
+        comment: 25 bars, haloed curve and the four reference lines are clearly visible
+          in both themes; legend line samples match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast in both themes. Red and green serve distinct semantic
-          roles, not competing categorical distinctions.
+        comment: Red limits vs blue target also differ by dash style (dashed vs dash-dot);
+          no color is the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Well-balanced margins, x-axis trimmed
-          to bracket spec limits.
+        comment: 3200x1800 canvas, plot fills it, legend row and labels fit, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Shaft Diameter (mm)'' with units. Y: ''Density''. Title follows
-          mandated format.'
+        comment: '''Shaft Diameter (mm)'' with unit and ''Density'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73. LSL/USL = #AE3030 (semantic red). Target
-          = #4467A3. Mean = #BD8233. Backgrounds correct. Chrome theme-adaptive in
-          both renders.'
+        comment: 'Bars #009E73, limits #AE3030 (semantic reject), target #4467A3,
+          mean #BD8233; backgrounds #FAF8F1 / #1A1A17, chrome flips'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: intentional Imprint palette with semantic assignments,
-          path-effect halo on fitted curve, monospace typography for stats box, color-coded
-          verdict. Clearly above defaults.'
+        passed: false
+        comment: 'Monospace stats panel on the elevated surface with a green verdict
+          line, curve ink that flips per theme: typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed (top+right). Y-only grid at alpha=0.12 (very subtle).
-          Bar edges match background. Legend and stats box use ELEVATED_BG fills with
-          INK_SOFT edges.
+        passed: false
+        comment: withStroke halo separates the curve from the bars; legend moved into
+          a single row under the axes so the data area stays free
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Color-coded CAPABLE verdict creates immediate focal point. Stats
-          box communicates Cp vs Cpk distinction. Mean-vs-target offset tells the
-          capability story. Good visual hierarchy.
+        passed: false
+        comment: Mean line beside the target makes the off-centre process visible
+          and explains Cpk < Cp; CAPABLE verdict as focal point
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: histogram + fitted normal distribution curve.'
+        comment: Histogram with fitted normal curve and specification-limit lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: histogram, fitted curve, LSL/USL lines
-          (red dashed), target line, Cp/Cpk annotations. Mean line is useful bonus.'
+        comment: 'C1-C4 met: contiguous bars with fitted curve, labelled LSL/USL/target
+          lines on an axis spanning both limits, limits distinct from target, Cp/Cpk
+          box clear of bars, curve and lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: measurements (shaft diameter mm). Y: density. All data visible
-          within trimmed axis bounds.'
+        comment: Density histogram from zero; curve uses sample mean and sigma and
+          follows the bars; x axis 9.92-10.08 spans both limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''histogram-capability · python · matplotlib · anyplot.ai''.
-          Legend labels match data values exactly.'
+        comment: Mandated title; legend names LSL, USL, Target and Mean with their
+          values
     data_quality:
       score: 15
       max: 15
@@ -169,23 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: distribution shape, spec limits, target vs mean
-          offset (Cp != Cpk scenario), capability indices, rejection zone shading,
-          200 measurements.'
+        comment: Off-centre process shows Cp != Cpk; all elements of the plot type
+          present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter manufacturing scenario (10mm +/- 0.05mm tolerance)
-          is a textbook, neutral quality engineering use case.
+        comment: Shaft diameter 10 mm +/- 0.05 mm, neutral manufacturing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: sigma=0.013mm is realistic CNC machining precision. Cp=1.28, Cpk=1.09
-          are plausible for a capable but slightly off-center process.
+        comment: 'Checked: Cp = 0.10/(6*0.0130) = 1.28 and Cpk = (10.05-10.0074)/(3*0.0130)
+          = 1.09, both computed from the data and matching the box'
     code_quality:
       score: 10
       max: 10
@@ -195,66 +185,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> theme tokens -> data -> capability calc -> plot
-          elements -> style -> save. No functions or classes.'
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 6 imports used: os, matplotlib.patheffects, matplotlib.pyplot,
-          matplotlib.ticker, numpy, scipy.stats.'
+        comment: All imports used (os, patheffects, pyplot, ticker, numpy, pandas,
+          scipy.stats)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Title fontsize scaling formula is appropriate inline
-          logic. No fake functionality.
+        comment: Appropriate complexity; scipy.stats.norm.pdf for the curve, no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png without bbox_inches='tight' on savefig.
-          Canvas gate confirmed 3200x1800.
+        comment: Saves plot-{THEME}.png with explicit dpi, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Consistently uses ax.* methods. Grid via ax.yaxis.grid(), spines
-          via ax.spines[], ticks via ax.tick_params(). Proper legend guard with if
-          leg: check.'
+        passed: false
+        comment: ax.hist(density=True), labelled axvline feeding ax.legend with bbox_to_anchor/ncol
+          outside the axes, FormatStrFormatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses matplotlib.patheffects.withStroke for halo/backdrop on fitted
-          curve (distinctive matplotlib feature). Also uses matplotlib.ticker.FormatStrFormatter
-          and conditional fill_between with where= parameter.
+        passed: false
+        comment: matplotlib.patheffects.withStroke halo on the fitted curve
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T22:21:20Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - normal-fit
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - path-effects
+  - publication-ready

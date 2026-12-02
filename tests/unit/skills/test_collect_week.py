@@ -514,6 +514,11 @@ class TestSessionCost:
         assert cw.log_cost(log) == {"oidc": 1.1}
         assert set(cw.API_MODES) == {"api", "oidc"}
 
+    def test_the_second_subscription_is_read_and_is_no_api_credit(self, cw):
+        log = "claude-cost step=impl-generate auth=subscription-2 model=claude-sonnet-5-5 total_cost_usd=0.4\n"
+        assert cw.log_cost(log) == {"subscription-2": 0.4}
+        assert "subscription-2" not in cw.API_MODES
+
     def test_an_older_log_counts_as_subscription(self, cw):
         assert cw.log_cost('  "total_cost_usd": 1.1,\n  "total_cost_usd": 0.4\n') == {"subscription": 1.5}
 

@@ -28,6 +28,7 @@ import yaml
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "impl-merge.yml"
 PROMOTE = "Promote GCS images to production"
 REPORT = "Report a failed promotion"
+COMPLETE = "Post success to issue"
 SPEC, LANG, LIB = "waterfall-basic", "javascript", "muix"
 STAGING = f"anyplot-images/staging/{SPEC}/{LANG}/{LIB}"
 PRODUCTION = f"anyplot-images/plots/{SPEC}/{LANG}/{LIB}"
@@ -99,7 +100,8 @@ esac
 """
 
 # `pr view --json files` prints $GH_FILES (fails with GH_FAIL_FILES=1),
-# `pr comment` exits $GH_COMMENT_RC. Every call is recorded like gsutil's.
+# `pr comment` and `issue comment` exit $GH_COMMENT_RC. Every call is recorded
+# like gsutil's.
 FAKE_GH = r"""#!/bin/bash
 n=$(ls "$CALLS" | wc -l)
 printf '%s\0' gh "$@" > "$CALLS/$n"
@@ -107,7 +109,7 @@ case "$1 $2" in
   "pr view")
     [ "${GH_FAIL_FILES:-0}" = "1" ] && { echo "HTTP 502" >&2; exit 1; }
     printf '%s\n' $GH_FILES ;;
-  "pr comment") exit "${GH_COMMENT_RC:-0}" ;;
+  "pr comment" | "issue comment") exit "${GH_COMMENT_RC:-0}" ;;
 esac
 exit 0
 """
@@ -404,6 +406,28 @@ def test_a_lost_comment_leaves_the_command_in_the_summary(runner: Runner) -> Non
     assert result.returncode == 0, result.stdout + result.stderr
     assert "::warning::Could not comment on PR #12800" in result.stdout
     assert "gh workflow run impl-merge.yml -f pr_number=12800" in runner.summary.read_text(encoding="utf-8")
+
+
+# --- Post success to issue ----------------------------------------------------
+
+
+def test_the_complete_comment_names_the_pr_the_scores_and_the_run(runner: Runner) -> None:
+    result = runner.run(COMPLETE, ISSUE="4557", QUALITY_SCORE="85", PREV_QUALITY="91")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "::warning::" not in result.stdout
+    (comment,) = runner.calls("gh", "issue", "comment")
+    assert comment[:4] == ["issue", "comment", "4557", "--body"]
+    assert "**PR:** #12800" in comment[4]
+    assert "**Regen:** previous 91 → 85 (stored scores)" in comment[4]
+    assert "[impl-merge](https://github.com/o/r/actions/runs/1)" in comment[4]
+
+
+def test_a_lost_complete_comment_only_warns(runner: Runner) -> None:
+    # A red step here would skip the issue close and the sync of a pair that is
+    # merged and promoted.
+    result = runner.run(COMPLETE, ISSUE="4557", QUALITY_SCORE="85", PREV_QUALITY="", GH_COMMENT_RC="1")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "::warning::Could not comment on issue #4557; PR #12800 is merged" in result.stdout
 
 
 # --- Wiring --------------------------------------------------------------------

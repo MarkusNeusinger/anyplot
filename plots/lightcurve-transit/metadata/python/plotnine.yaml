@@ -2,131 +2,135 @@ library: plotnine
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:19:07Z'
-updated: '2026-06-20T07:54:48Z'
+updated: '2026-12-01T21:22:44Z'
 generated_by: claude-sonnet
-workflow_run: 27864389595
+workflow_run: 46747048773
 issue: 4559
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: phase-folded light curve with error bars, limb-darkened
-    model overlay, and confidence ribbon exactly match all requirements'
-  - 'Exemplary theme adaptation: all chrome tokens (background, text, grid, legend)
-    correctly flip between light and dark without any dark-on-dark or light-on-light
-    failures'
-  - 'Strong data storytelling for a scientific context: transit depth annotation,
-    baseline reference line, and transit-center dashed marker all guide reader comprehension
-    directly to the key measurement'
-  - 'Correct Imprint palette application with idiomatic plotnine grammar: multi-source
-    ggplot() pattern, geom_linerange, geom_ribbon, and guide_legend all used appropriately'
+  - Phase folding is computed from the time and period columns (time % period / period),
+    so the stacked dip follows from the data
+  - One transit_flux helper drives both the noisy observations and the 2000-point
+    model, so the overlay is the exact limb-darkened shape from ingress to egress
+  - guide_legend(override_aes=...) gives a point-only key for the observations and
+    a line-only key for the model, matching the marks in both themes
+  - 'Computed ''Depth: 1.20%'' callout and a dotted normalized baseline guide the
+    eye to the transit depth'
+  - 'Idiomatic plotnine: readable column names in aes() title the axes, per-layer
+    data= on an empty ggplot(), scale limits order the legend'
   weaknesses:
-  - '"Baseline" annotation (size=2.5mm, ~7pt) is at the very floor of the readable
-    range and adds minimal value since the dotted baseline line already signals the
-    reference level — either remove it or increase to 3mm'
-  - Legend frame border (color=INK_SOFT) adds slight visual noise; a frameless legend
-    (remove color=INK_SOFT from legend_background) would be marginally cleaner for
-    a scientific plot
-  - 'LM-02 held back: while geom_ribbon and geom_linerange are used well, no higher-level
-    plotnine-specific features (stat layers, inherit.aes patterns, or faceted alternatives)
-    are explored'
+  - 'SC-03 (both): the flux axis shows only two breaks, 0.990 and 1.000, across a
+    0.984-1.009 range, so the dip bottom (~0.988) and the scatter extremes cannot
+    be read off a tick → a break every 0.005 (5 breaks instead of 2). Likely cause:
+    scale_y_continuous() without breaks=.'
+  - 'Suggestion: the model band (geom_ribbon, ±BAND) is cut off abruptly at phase
+    0.43 and 0.57, leaving two flat rectangles on the baseline; tapering it or limiting
+    it to the dip would read cleaner.'
+  - 'Suggestion: the italic ''Baseline'' label floats at y≈1.008, far above the dotted
+    1.000 line it names; placing it at the line''s right end would tie it to its element.'
+  - 'Suggestion: the dashed depth segment stands at the egress edge (phase 0.54) and
+    crosses egress points; at mid-transit it would measure the depth where it is reached.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface
-      Chrome: Title "lightcurve-transit · python · plotnine · anyplot.ai" at 12pt bold in dark ink (#1A1A17), clearly readable. Axis labels "Orbital Phase" and "Relative Flux" at 10pt in dark ink. Tick labels at 8pt in #4A4A44. All readable.
-      Data: Green scatter (#009E73) 400 observations with teal error bars (alpha=0.30). Lavender transit model line (#C475FD) through smooth dip at phase ~0.5. Very subtle lavender confidence ribbon (alpha=0.18) near transit center. Dotted baseline at flux=1.000. Dashed vertical at transit center. Small italic annotations for "Depth: 1.20%" and "Baseline".
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'lightcurve-transit · python · plotnine · anyplot.ai' (~57% width), axis titles 'Orbital Phase' / 'Relative Flux', ticks 0.0-1.0 and 0.990/1.000 in INK_SOFT; y-only hairline grid; frameless elevated legend top right with a green dot for Observations and a lavender line for Transit Model; muted italic 'Baseline' label in empty space above the scatter at phase ~0.08 and 'Depth: 1.20%' below right of the dip. All text readable.
+      Data: 400 #009E73 points with faint green error bars, thick #C475FD model flat at 1.000 with a limb-darkened dip at phase 0.5 to ~0.988; faint lavender band around the dip with flat rectangular ends at phase 0.43-0.46 and 0.54-0.57; dotted baseline; dashed depth segment at phase 0.54.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface
-      Chrome: Title in near-white (#F0EFE8), clearly readable. Axis labels in near-white. Tick labels and legend in #B8B7B0. Legend background switches to #242420. No dark-on-dark failures — all text visible against dark background.
-      Data: Colors identical to light render — green #009E73 observations, lavender #C475FD transit model. Imprint palette colors theme-invariant as required. Error bars and ribbon maintain same appearance.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles near-white, tick and legend text light grey, legend panel #242420, annotations light muted grey; no dark-on-dark text.
+      Data: identical green points and lavender model; error bars dimmer but visible; band in muted purple. Categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/axis labels/ticks readable in both themes. "Baseline" annotation
-          at size=2.5mm is at the minimum readable floor.
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks and legend
+          8 pt, annotations 9 mm-scale italic); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data element collisions in either render.
+        comment: No text collides with text or data; the 'Baseline' label sits in
+          empty space above the scatter
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Scatter alpha=0.65 and error bars alpha=0.30 appropriate for 400-point
-          density. Model line prominent. Ribbon intentionally subtle.
+        comment: 400 points at size 1.5/alpha 0.65 with faint error bars suit the
+          density; legend keys match the marks (point-only Observations, line-only
+          model) in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1 (#009E73) and 2 (#C475FD) are CVD-safe and perceptually
-          distinct.
+        comment: Imprint green points against lavender model, CVD-safe, distinct in
+          both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title ~70% width. Balanced axis labels.
-          No overflow or clipping.
+        comment: Landscape 3200x1800, plot fills the canvas, title ~57% of width,
+          balanced axis titles, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Orbital Phase" and "Relative Flux" descriptive. Title correct format.'
+        comment: '''Orbital Phase'' and ''Relative Flux'' descriptive; both quantities
+          are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD. Backgrounds #FAF8F1/#1A1A17.
-          Palette identical across both renders.'
+        comment: 'Observations #009E73, model #C475FD (Imprint 1 and 2), backgrounds
+          #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom Imprint palette, full theme-adaptive chrome, intentional layer
-          ordering, scientific annotations for depth/baseline/transit center.
+        passed: false
+        comment: 'Muted italic annotation typography set apart from data text, frameless
+          elevated legend panel: a step beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only grid (x blanked), alpha=0.12 subtle grid, L-shaped axis
-          frame. Legend border slightly noisy.
+        passed: false
+        comment: Y-only hairline grid chosen for a flux chart, frameless legend; raised
+          one, held back by the boxy band ends at phase 0.43/0.57
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Transit dip is clear focal point. Depth annotation, baseline reference,
-          transit center marker all guide comprehension. "Baseline" label too small
-          to carry weight.
+        passed: false
+        comment: 'Dotted normalized baseline plus a computed ''Depth: 1.20%'' callout
+          with a depth segment make the transit depth the focal point'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,28 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase-folded light curve with scatter + error bars + model overlay.
-          Transit dip downward as required.
+        comment: 'Phase-folded light curve: scatter with error bars and a model overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars (geom_linerange), smooth model (2000-pt fine grid), phase-folded
-          data, confidence band (geom_ribbon) all present.
+        comment: 'Relative flux, downward dip, error bar on every point, smooth model
+          over the scatter, phase folding from time % period: all Notes and C1-C4
+          met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Phase 0.0-1.0 on x, relative flux on y (~1.2% dip). All data visible.
+        passed: false
+        comment: Phase on x, flux on y, every point at its value; only two y breaks
+          (0.990, 1.000) over a 0.984-1.009 range (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '"lightcurve-transit · python · plotnine · anyplot.ai" correct. Legend
-          labels match series.'
+        comment: Title in the mandated format; legend entries 'Observations' and 'Transit
+          Model'
     data_quality:
       score: 15
       max: 15
@@ -165,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Phase-folded stacking, per-point error bars, fitted model with limb
-          darkening, confidence ribbon, depth annotation, baseline reference.
+        comment: Flat baseline, ingress, limb-darkened bottom, egress and per-point
+          uncertainties all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated exoplanet transit with realistic astrophysical parameters
-          (u1=0.4, u2=0.1, ~1.2% depth, 400 points). Scientifically neutral.
+        comment: 'Simulated exoplanet transit, 3.2 d period: neutral, plausible scientific
+          context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flux range ~0.986-1.006 correct for ~1.2% transit. Phase 0.0-1.0.
-          Error bar magnitudes realistic for space photometry.
+        comment: 'No Check values in the Notes; depth 1.20% (spec ~1%) computed from
+          the model minimum, errors 0.08-0.25%, flux 0.984-1.008: plausible space
+          photometry'
     code_quality:
       score: 10
       max: 10
@@ -190,61 +196,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script; no functions or classes.
+        comment: Imports -> constants -> transit_flux math helper -> data -> plot
+          -> save; no entry-point function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys/os for required path fix and THEME env var.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized transit model; clean layer composition; no fake UI.
+        comment: One transit_flux helper serves the observations and the 2000-point
+          model grid; no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via plot.save() with correct dpi/units.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400) with current plotnine 0.15
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ggplot() without top-level data (multiple source DataFrames per geom)
-          is correct plotnine pattern. Scales, guides, theme() overrides idiomatic.
-          annotate("segment") for dashed indicator is proper approach.
+        passed: false
+        comment: Readable column names in aes() title the axes, per-layer data= on
+          an empty ggplot(), scale limits order the legend, guide_legend(override_aes=...)
+          shapes the keys
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: geom_ribbon for confidence band and geom_linerange for error bars
-          are distinctive. guide_legend(title=None) clean. No higher-level plotnine
-          features (stat layers, facet_wrap, inherit.aes) explored.
+        comment: geom_linerange and geom_ribbon are standard grammar; nothing beyond
+          what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T21:19:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  - columns-as-constants
+  dataprep:
+  - phase-folding
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

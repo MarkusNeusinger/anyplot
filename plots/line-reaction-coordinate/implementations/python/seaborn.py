@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-24
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -42,80 +42,79 @@ sns.set_theme(
     },
 )
 
-# Data — single-step exothermic reaction: Ea = 70 kJ/mol, ΔH = −30 kJ/mol
-reactant_energy = 50.0
-transition_energy = 120.0
-product_energy = 20.0
+# Columns: set these to your table's column names
+REACTION_COORD = "Reaction Coordinate"  # role: reaction_coordinate
+ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Single-step exothermic reaction: Ea = 70 kJ/mol, dH = -30 kJ/mol
 control_x = np.array([0.0, 0.12, 0.22, 0.35, 0.47, 0.59, 0.72, 0.82, 0.90, 1.0])
-control_y = np.array(
-    [
-        reactant_energy,
-        reactant_energy,
-        reactant_energy + 2,
-        85,
-        transition_energy,
-        85,
-        product_energy + 5,
-        product_energy,
-        product_energy,
-        product_energy,
-    ]
-)
-
+control_y = np.array([50.0, 50.0, 52.0, 85.0, 120.0, 85.0, 25.0, 20.0, 20.0, 20.0])
 reaction_coord = np.linspace(0, 1, 500)
-spline = PchipInterpolator(control_x, control_y)
-energy = spline(reaction_coord)
+df = pd.DataFrame({REACTION_COORD: reaction_coord, ENERGY: PchipInterpolator(control_x, control_y)(reaction_coord)})
 
-df = pd.DataFrame({"Reaction Coordinate": reaction_coord, "Potential Energy (kJ/mol)": energy})
+# Plot: reads only df and the constants above
+x_min, x_max = df[REACTION_COORD].min(), df[REACTION_COORD].max()
+span = x_max - x_min
+energy = df[ENERGY].to_numpy()
+reactant_energy = energy[0]
+product_energy = energy[-1]
+ts_idx = int(np.nanargmax(energy))
+transition_energy = energy[ts_idx]
+ts_x = df[REACTION_COORD].iloc[ts_idx]
+top = np.nanmax(energy)
 
-# Key state markers evaluated on the spline
-key_x = np.array([0.10, 0.47, 0.88])
-key_states = pd.DataFrame({"Reaction Coordinate": key_x, "Potential Energy (kJ/mol)": spline(key_x)})
+
+def at(frac):
+    """Reaction-coordinate position at a fraction of the data's x-range."""
+    return x_min + frac * span
+
+
+# Key state markers evaluated on the curve
+key_x = np.array([at(0.10), ts_x, at(0.88)])
+key_states = pd.DataFrame({REACTION_COORD: key_x, ENERGY: np.interp(key_x, df[REACTION_COORD], df[ENERGY])})
 
 # Figure-level seaborn API — relplot for consistent figure layout management
-g = sns.relplot(
-    data=df,
-    x="Reaction Coordinate",
-    y="Potential Energy (kJ/mol)",
-    kind="line",
-    color=BRAND,
-    linewidth=2.5,
-    height=4.5,
-    aspect=16 / 9,
-)
+g = sns.relplot(data=df, x=REACTION_COORD, y=ENERGY, kind="line", color=BRAND, linewidth=2.5, height=4.5, aspect=16 / 9)
 g.figure.set_dpi(400)
+g.figure.set_size_inches(8, 4.5)
 g.figure.set_facecolor(PAGE_BG)
 ax = g.axes.flat[0]
 ax.set_facecolor(PAGE_BG)
 
 # Seaborn scatter layer marking reactant, transition state, and product positions
-sns.scatterplot(
-    data=key_states,
-    x="Reaction Coordinate",
-    y="Potential Energy (kJ/mol)",
-    color=BRAND,
-    s=80,
-    zorder=5,
-    legend=False,
-    ax=ax,
-)
+sns.scatterplot(data=key_states, x=REACTION_COORD, y=ENERGY, color=BRAND, s=80, zorder=5, legend=False, ax=ax)
 
-ax.fill_between(reaction_coord, energy, alpha=0.08, color=BRAND, zorder=2)
+ax.fill_between(df[REACTION_COORD], df[ENERGY], alpha=0.08, color=BRAND, zorder=2)
 
 # Horizontal dashed reference lines at reactant and product energy levels
-ax.hlines(reactant_energy, xmin=-0.02, xmax=0.18, color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
-ax.hlines(product_energy, xmin=0.82, xmax=1.02, color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
+ax.hlines(reactant_energy, xmin=at(-0.02), xmax=at(0.18), color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
+ax.hlines(product_energy, xmin=at(0.82), xmax=at(1.02), color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
 
 # Species labels — direct annotation on chart
-ax.text(0.02, reactant_energy + 3, "Reactants\n(50 kJ/mol)", fontsize=9, fontweight="bold", color=INK, va="bottom")
 ax.text(
-    0.98, product_energy - 3, "Products\n(20 kJ/mol)", fontsize=9, fontweight="bold", color=INK, va="top", ha="right"
+    at(0.02),
+    reactant_energy - 0.025 * top,
+    f"Reactants\n({reactant_energy:.0f} kJ/mol)",
+    fontsize=9,
+    fontweight="bold",
+    color=INK,
+    va="top",
 )
 ax.text(
-    0.47,
-    transition_energy + 2,
-    "Transition State\n(120 kJ/mol)",
+    at(0.98),
+    product_energy - 0.025 * top,
+    f"Products\n({product_energy:.0f} kJ/mol)",
+    fontsize=9,
+    fontweight="bold",
+    color=INK,
+    va="top",
+    ha="right",
+)
+ax.text(
+    ts_x,
+    transition_energy + 0.017 * top,
+    f"Transition State\n({transition_energy:.0f} kJ/mol)",
     fontsize=9,
     fontweight="bold",
     color=INK,
@@ -124,7 +123,7 @@ ax.text(
 )
 
 # Activation energy arrow (Ea)
-ea_x = 0.13
+ea_x = at(0.13)
 ax.annotate(
     "",
     xy=(ea_x, transition_energy),
@@ -132,19 +131,19 @@ ax.annotate(
     arrowprops={"arrowstyle": "<->", "color": EA_COLOR, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
 )
 ax.text(
-    ea_x - 0.02,
+    ea_x + 0.02 * span,
     (reactant_energy + transition_energy) / 2,
     f"$E_a$ = {transition_energy - reactant_energy:.0f} kJ/mol",
     fontsize=8,
     color=EA_COLOR,
     fontweight="bold",
-    ha="right",
+    ha="left",
     va="center",
     bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
 )
 
-# Enthalpy change arrow (ΔH)
-dh_x = 0.82
+# Enthalpy change arrow (dH)
+dh_x = at(0.82)
 ax.annotate(
     "",
     xy=(dh_x, product_energy),
@@ -152,28 +151,28 @@ ax.annotate(
     arrowprops={"arrowstyle": "<->", "color": DH_COLOR, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
 )
 ax.text(
-    dh_x - 0.02,
+    dh_x + 0.02 * span,
     (reactant_energy + product_energy) / 2,
     f"$\\Delta H$ = {product_energy - reactant_energy:.0f} kJ/mol",
     fontsize=8,
     color=DH_COLOR,
     fontweight="bold",
-    ha="right",
+    ha="left",
     va="center",
     bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
 )
 
 # Style
 title = "line-reaction-coordinate · python · seaborn · anyplot.ai"
-ax.set_xlabel("Reaction Coordinate", fontsize=10, color=INK)
-ax.set_ylabel("Potential Energy (kJ/mol)", fontsize=10, color=INK)
+ax.set_xlabel(REACTION_COORD, fontsize=10, color=INK)
+ax.set_ylabel(ENERGY, fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 sns.despine(ax=ax)
 ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
-ax.set_xlim(-0.02, 1.02)
-ax.set_ylim(0, 145)
+ax.set_xlim(at(-0.02), at(1.02))
+ax.set_ylim(0, top * 1.21)
 ax.set_xticks([])
 ax.xaxis.grid(False)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)

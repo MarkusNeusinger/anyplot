@@ -59,9 +59,9 @@ COST_RE = re.compile(r'"total_cost_usd":\s*([0-9.]+)')
 # carries only Claude Code's own `"total_cost_usd": n` and ran on the
 # subscription.
 COST_LINE_RE = re.compile(
-    r"claude-cost step=\S+ auth=(?P<auth>api|oidc|subscription) model=\S+ total_cost_usd=(?P<usd>[0-9.]+)"
+    r"claude-cost step=\S+ auth=(?P<auth>api|oidc|subscription(?:-2)?) model=\S+ total_cost_usd=(?P<usd>[0-9.]+)"
 )
-# The modes billed to Claude API credits; the subscription is not billed per session.
+# The modes billed to Claude API credits; neither subscription is billed per session.
 API_MODES = ("api", "oidc")
 GCS_PUBLIC = "https://storage.googleapis.com/anyplot-images/plots"
 VERDICT_LABELS = ("regen:improved", "regen:kept", "ai-approved", "ai-rejected")

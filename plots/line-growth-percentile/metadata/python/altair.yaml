@@ -2,143 +2,134 @@ library: altair
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:54:02Z'
-updated: '2026-06-20T09:45:25Z'
+updated: '2026-12-01T21:35:06Z'
 generated_by: claude-sonnet
-workflow_run: 27866706162
+workflow_run: 46749108146
 issue: 4555
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Idiomatic Altair: transform_fold + transform_filter for multi-percentile lines,
-    alt.layer() composition, and alt.selection_point for interactive hover — all distinctive
-    Altair patterns used correctly'
-  - 'Graduated band opacity (0.14–0.36) creates effective visual hierarchy: darker
-    near extremes, lighter near median — exactly as specified'
-  - P50 median emphasized with strokeWidth=2.5 vs 0.8 for others — clear clinical
-    anchor
-  - Patient trajectory in brand green (#009E73) against blue reference bands provides
-    immediate perceptual contrast
-  - Right-margin percentile labels (P3–P97) with nudging are a more elegant solution
-    than a separate legend
-  - Subtitle adds clinical context ('Boys Weight-for-Age (0–36 months) · WHO Reference
-    Standard')
-  - Interactive hover with size=condition (80→160) and tooltips for the HTML output
-    is a legitimate Altair-native feature
-  - 'Theme-adaptive chrome is complete: INK/INK_SOFT/INK_MUTED applied to all text,
-    grid, and domain elements'
-  - Canvas padding guard (PIL pad-to-3200×1800) is correctly implemented without cropping
+  - 'Percentile curves built with transform_fold + transform_filter, bands as mark_area
+    with y/y2, all composed with alt.layer: idiomatic Altair grammar'
+  - Graduated band opacity (0.36/0.22/0.14) darkens toward the extremes and lightens
+    around the median in Imprint blue (#4467A3), the boys convention, with the steps
+    distinguishable in both themes
+  - P50 drawn at strokeWidth 2.5 against 0.8 for the other curves, so the median reads
+    first
+  - Right-margin labels P3–P97 placed exactly at each curve's 36-month end value,
+    each clearly beside its own curve
+  - Chart fits the full 3200×1800 canvas through autosize fit/contains=padding; axes
+    fitted to the data (2–18 kg) with clinical 6-month age ticks
+  - Callout computes the patient's nearest percentile at the last visit from the data
+    instead of hard-coding it
+  - 'Library-native interactivity in the HTML: selection_point(nearest, pointerover)
+    enlarges the hovered visit, with tooltips for age and weight'
+  - Theme tokens threaded through title, subtitle, axes, grid and labels; both renders
+    fully legible
   weaknesses:
-  - Right-margin percentile labels (P25/P10 and P90/P75 pairs) are slightly crowded
-    where the reference curves converge at 36 months — the current nudge values (0.15–0.25
-    kg) partially help but the labels in those pairs read as tight
-  - Patient label 'Patient A' (fontSize=9) and callout '≈ P75' (fontSize=9) are somewhat
-    small at the rendered scale; consider increasing to 10–11 to match the percentile
-    label size and ensure mobile readability
-  - 'DE-01/DE-02: While clearly above library defaults, the design stops short of
-    FiveThirtyEight-level polish — primarily the right-margin label crowding and small
-    callout text pull the aesthetic down slightly'
+  - 'VQ-02 (both): the callout ''Patient A · ≈ P75'' runs across the P90 curve and
+    the P90–P97 band edge between about 31 and 36 months, so the reference line cuts
+    through the text → place the text clear of any percentile curve (for example below-left
+    of the last visit inside the P50–P75 band). Likely cause: mark_text align=''right'',
+    dx=-8, dy=-14 at the last visit.'
+  - 'Suggestion: a secondary age reading in years (1, 2, 3) under the 12/24/36-month
+    ticks would ease clinical reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "line-growth-percentile · python · altair · anyplot.ai" in dark ink at fontSize=16 is clearly readable, left-aligned. Subtitle "Boys Weight-for-Age (0–36 months) · WHO Reference Standard" in muted dark text is visible. Y-axis label "Weight (kg)" and X-axis label "Age (months)" both at fontSize=12 are clear and descriptive. Tick labels (0–18 on Y, 0–40 on X) at fontSize=10 are readable. Right-margin percentile labels (P3–P97) at fontSize=10 in INK_SOFT (#4A4A44) are readable though slightly crowded in the P25/P10 pair.
-      Data: Five graduated blue (#4467A3) band fills with opacity 0.14–0.36 — lighter near median, darker near extremes. P50 line drawn thicker (strokeWidth=2.5) for emphasis. Other percentile lines at strokeWidth=0.8. Patient trajectory in brand green #009E73 as a smooth line with circular markers (size=80). "Patient A" green label and "≈ P75" callout visible but small (fontSize=9).
-      Legibility verdict: PASS — all text readable against warm off-white background, no light-on-light failure.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: left-aligned bold title "line-growth-percentile · python · altair · anyplot.ai" in dark ink, muted subtitle "Boys weight-for-age (0–36 months) · WHO-style reference percentiles"; y-axis "Weight (kg)" 2–18, x-axis "Age (months)" with ticks every 6 months 0–36; subtle horizontal grid only, no x grid. Right-margin bold labels P3…P97 in INK_SOFT at each curve end. All readable.
+      Data: five blue (#4467A3) bands, darkest P3–P10 and P90–P97, lightest P25–P75; thin percentile curves and a thick P50 line; patient in brand green #009E73 as a smooth line with 12 page-outlined circles from 3.5 kg at birth to 15.6 kg at 36 months, finishing at P75. Green bold callout "Patient A · ≈ P75" above the last visit, crossing the P90 curve.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title, subtitle, axis labels, and tick labels all rendered in light-colored text (INK = #F0EFE8, INK_SOFT = #B8B7B0) and clearly readable against the dark background. Right-margin percentile labels (P3–P97) in INK_SOFT (#B8B7B0) are visible. No dark-on-dark failure observed — all text elements use light ink tokens.
-      Data: Data colors are identical to the light render — same green #009E73 patient line and blue #4467A3 reference bands. The blue bands appear more vivid/saturated against the dark background but the palette positions are unchanged. Patient markers and trajectory maintain their green identity. Brand green #009E73 is clearly visible on the dark surface.
-      Legibility verdict: PASS — no "dark-on-dark" failure, all text elements use light-mode INK tokens correctly, data colors unchanged from light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, tick labels and percentile labels in light ink tokens, all clearly readable; grid subtle. No dark-on-dark text.
+      Data: identical colors — #4467A3 bands (graduated steps still distinguishable on the dark surface), #009E73 patient line and markers outlined in the dark page color; callout in green readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title/axis/tick labels readable in
-          both themes. Patient label and callout text at fontSize=9 are slightly small
-          but readable.
+        comment: Title 16, axis titles 12, ticks 10, percentile labels and callout
+          11 — all at or above the reference, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: No actual overlapping text, but right-margin percentile labels (P25/P10
-          and P90/P75 pairs) are slightly crowded where curves converge at month 36.
+        comment: The 'Patient A · ≈ P75' callout runs across the P90 curve (defect
+          line); no text-text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Patient markers (size=80/160) clearly visible for 12 data points.
-          Graduated band opacity distinguishes zones well. P50 line emphasis effective.
+        comment: 12 sparse visits at size 80 with page outline; bands, curves and
+          median all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue is CVD-safe combination. Shape redundancy (line+markers
-          for patient vs area fills for bands) provides non-color encoding.
+        comment: Green vs blue is CVD-safe; patient also distinguished by markers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Chart fills canvas well. Balanced margins. Right-margin
-          extension for percentile labels is intentional and appropriate.
+        comment: Canvas gate passed; autosize fit fills the canvas, right margin reserved
+          for labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Age (months)'' and Y: ''Weight (kg)'' — both descriptive with
-          units.'
+        comment: '''Age (months)'' and ''Weight (kg)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient trajectory uses #009E73 (brand green, first active series).
-          Reference bands use #4467A3 (blue, position 3) — appropriate semantic choice
-          for boys'' chart by clinical convention. Backgrounds correct (#FAF8F1 light,
-          #1A1A17 dark). Chrome fully theme-adaptive in both renders.'
+        comment: 'Patient #009E73 (pos 1), bands Imprint blue #4467A3 for boys; backgrounds
+          correct in both themes'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: graduated band opacities, median emphasis, right-margin
-          labels, clinical subtitle. Clearly above configured defaults. Not quite
-          FiveThirtyEight-level.'
+        comment: 'Typographic hierarchy beyond baseline: bold title, muted clinical
+          subtitle, bold right-margin labels matched to the callout weight'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Y-axis-only grid at 15% opacity, no X grid, no spines, strokeWidth=0
-          on view frame, generous whitespace. Very clean.
+        comment: Labels sit exactly at curve ends; clinical 6-month tick values chosen
+          for this chart; x domain extended just enough for the label column; y axis
+          fitted
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Green patient line immediately draws the eye against blue bands.
-          '≈ P75' callout and 'Patient A' label guide the viewer to the clinical story.
-          P50 median anchor aids orientation.
+        comment: Callout computes the patient's nearest percentile at the last visit,
+          giving a clinical conclusion as focal point
     spec_compliance:
       score: 15
       max: 15
@@ -148,31 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: line/area growth chart with percentile bands and individual
-          patient trajectory overlay.'
+        comment: Growth chart with percentile bands and patient trajectory
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Graduated band fills, P50 emphasis, blue clinical convention for
-          boys, P3-P97 right-margin labels, patient connected markers, age-in-months
-          X-axis — all present.
+        comment: Graduated bands, emphasized P50, blue for boys, P3–P97 right-margin
+          labels at curve ends, connected patient markers, age in months — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: age_months on X (0–36 range shown, scale to 40), weight on Y (0–19
-          kg), patient data overlaid on reference bands.
+        comment: Marks at data values; y axis fitted 2–18 kg, x 0–36 with label room
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-growth-percentile · python · altair · anyplot.ai''
-          — correct format. Percentile labels on right margin serve as legend. Patient
-          A label in chart.'
+        comment: Mandated title format; percentile curves directly labelled, patient
+          named in the callout
     data_quality:
       score: 15
       max: 15
@@ -182,22 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 percentile curves shown, graduated band fills, individual patient
-          trajectory at 12 well-child visit ages, full 0–36 month range.
+        comment: All seven percentiles, five bands, fan-out with age, 12 irregular
+          visits crossing curves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: WHO weight-for-age reference for boys is a real clinical tool. Well-child
-          visit ages are realistic. Neutral medical context.
+        comment: Boys weight-for-age with well-child visits; neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Birth weight 3.5 kg (WHO median ~3.3 kg), 36-month weight 15.6 kg
-          (~P75 per WHO). Reference curve shape approximates real WHO growth trajectory.
+        comment: 'Checked: median ~3.3 kg at birth and ~14.7 kg at 36 months, close
+          to WHO (3.3 / 14.3); patient 3.5 → 15.6 kg plausible'
     code_quality:
       score: 10
       max: 10
@@ -207,69 +193,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens → data → band layers → lines → labels → patient
-          layers → compose → save. No functions or classes.'
+        comment: Top-to-bottom script; y_enc is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data arrays are hardcoded so deterministic
-          regardless.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all actually used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: transform_fold + transform_filter is idiomatic. nudge dict is clean.
-          band_defs loop avoids repetition. No over-engineering.
+        comment: Appropriate complexity; fold for curves, list comprehension for bands
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses current Altair
-          6.2.1 API.
+        comment: plot-{THEME}.png and .html, current Altair API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: transform_fold, transform_filter, alt.layer(), alt.selection_point,
-          alt.condition, configure_axis/view — all high-level idiomatic Altair patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: selection_point(nearest=True, on='pointerover') for interactive hover
-          + alt.condition for size encoding on selection is distinctively Altair.
-          transform_fold for multi-column fold is also a distinctive grammar feature.
-          HTML export alongside PNG. Not a full 5 as the static PNG render loses the
-          interactivity advantage.
+        comment: transform_fold/transform_filter, mark_area with Y2, FieldValidPredicate
+          filter, alt.layer, configure_* chain
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point(nearest, pointerover) driving a conditional size,
+          with tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T21:31:29Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - transform-fold
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready

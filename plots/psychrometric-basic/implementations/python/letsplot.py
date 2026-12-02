@@ -1,7 +1,7 @@
 """ anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-16
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -16,6 +16,7 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_line,
     geom_path,
     geom_point,
@@ -44,9 +45,18 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "#E3E0D6" if THEME == "light" else "#33332E"
 
+# Columns: set these to your table's column names
+T_DB = "Dry-bulb temperature (°C)"  # role: dry_bulb_temp
+W = "Humidity ratio (g/kg)"  # role: humidity_ratio
+GROUP = "line"  # role: extra
+LABEL = "label"  # role: extra
+T_END = "Segment end temperature (°C)"  # role: extra
+W_END = "Segment end humidity ratio (g/kg)"  # role: extra
+
 # Imprint palette — one hue per psychrometric property family
 SATURATION = "#009E73"  # brand green — saturation curve & RH family (★ first series)
 WET_BULB = "#4467A3"  # blue
+WET_BULB_TEXT = "#4467A3" if THEME == "light" else "#8FA9DB"  # lighter tint of the blue for text on the dark page
 ENTHALPY = "#BD8233"  # ochre
 VOLUME = "#C475FD"  # lavender
 COMFORT = "#2ABCCD"  # cyan — comfort-zone region
@@ -90,15 +100,17 @@ def humidity_ratio(t_db, rh):
 def wet_bulb_line(t_wb, t_db_range):
     w_sat = humidity_ratio(t_wb, 1.0)
     h_fg, cp_a, cp_w = 2501.0, 1.006, 1.86
-    w_values = [
-        max((h_fg * w_sat - cp_a * (t_db - t_wb)) / (h_fg + cp_w * t_db - cp_a * t_wb + (cp_w - cp_a) * t_wb), 0)
-        for t_db in t_db_range
-    ]
-    return np.array(w_values)
+    return np.array(
+        [
+            (h_fg * w_sat - cp_a * (t_db - t_wb)) / (h_fg + cp_w * t_db - cp_a * t_wb + (cp_w - cp_a) * t_wb)
+            for t_db in t_db_range
+        ]
+    )
 
 
 # Data — relative-humidity curves (10% to 100%)
 t_db_fine = np.linspace(-10, 50, 300)
+w_sat_fine = np.array([humidity_ratio(t, 1.0) * 1000 for t in t_db_fine])  # g/kg, saturation limit per temperature
 rh_frames = []
 for rh_val in np.round(np.arange(0.1, 1.05, 0.1), 1):
     w_vals, t_valid = [], []
@@ -107,55 +119,53 @@ for rh_val in np.round(np.arange(0.1, 1.05, 0.1), 1):
         if 0 <= w <= 30:
             w_vals.append(w)
             t_valid.append(t)
-    rh_frames.append(pd.DataFrame({"t_db": t_valid, "w": w_vals, "group": f"rh{rh_val}"}))
+    rh_frames.append(pd.DataFrame({T_DB: t_valid, W: w_vals, GROUP: f"rh{rh_val}"}))
 df_rh = pd.concat(rh_frames, ignore_index=True)
 # Saturation curve (100% RH) — the prominent upper boundary
-df_sat = df_rh[df_rh["group"] == "rh1.0"]
-df_rh_inner = df_rh[df_rh["group"] != "rh1.0"]
+df_sat = df_rh[df_rh[GROUP] == "rh1.0"]
+df_rh_inner = df_rh[df_rh[GROUP] != "rh1.0"]
 
-# Wet-bulb temperature lines
+# Wet-bulb temperature lines: each runs from the saturation curve until it reaches 0 g/kg
 wb_temps = [0, 5, 10, 15, 20, 25, 30, 35]
 wb_frames = []
 for t_wb in wb_temps:
-    t_range = np.linspace(t_wb, min(t_wb + 30, 50), 100)
+    t_range = np.linspace(t_wb, min(t_wb + 30, 50), 200)
     w_vals = wet_bulb_line(t_wb, t_range) * 1000
     mask = (w_vals >= 0) & (w_vals <= 30)
-    wb_frames.append(pd.DataFrame({"t_db": t_range[mask], "w": w_vals[mask], "group": f"wb{t_wb}"}))
+    wb_frames.append(pd.DataFrame({T_DB: t_range[mask], W: w_vals[mask], GROUP: f"wb{t_wb}"}))
 df_wb = pd.concat(wb_frames, ignore_index=True)
 
-# Constant-enthalpy lines (kJ/kg)
-enthalpy_values = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]
-enth_frames = []
+# Constant-enthalpy lines (kJ/kg), cut off at the saturation curve; each label sits at the
+# line's saturation end, on the line's own extension above the curve
+enthalpy_values = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+enth_frames, enth_labels = [], []
 for h_target in enthalpy_values:
-    t_points, w_points = [], []
-    for t in np.linspace(-10, 50, 200):
-        w_gkg = (h_target - 1.006 * t) / (2501.0 + 1.86 * t) * 1000
-        if 0 <= w_gkg <= 30:
-            t_points.append(t)
-            w_points.append(w_gkg)
-    if len(t_points) > 1:
-        enth_frames.append(pd.DataFrame({"t_db": t_points, "w": w_points, "group": f"h{h_target}"}))
+    w_gkg = (h_target - 1.006 * t_db_fine) / (2501.0 + 1.86 * t_db_fine) * 1000
+    keep = (w_gkg >= 0) & (w_gkg <= 30) & (w_gkg <= w_sat_fine)
+    enth_frames.append(pd.DataFrame({T_DB: t_db_fine[keep], W: w_gkg[keep], GROUP: f"h{h_target}"}))
+    enth_labels.append({T_DB: t_db_fine[keep][0] - 0.7, W: w_gkg[keep][0] + 0.35, LABEL: f"{h_target} kJ/kg"})
 df_enth = pd.concat(enth_frames, ignore_index=True)
+df_enth_labels = pd.DataFrame(enth_labels)
 
-# Constant specific-volume lines (m3/kg)
-vol_values = [0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94]
-vol_frames = []
+# Constant specific-volume lines (m3/kg), cut off at the saturation curve; each label sits on
+# its line, just above the bottom axis (or at the right edge for the lines that leave the chart)
+vol_values = [0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94]
+vol_frames, vol_labels = [], []
 for v_target in vol_values:
-    t_points, w_points = [], []
-    for t in np.linspace(-10, 50, 200):
-        w_gkg = (v_target * (P_ATM / 1000) / (0.287042 * (t + 273.15)) - 1) / 1.6078 * 1000
-        if 0 <= w_gkg <= 30:
-            t_points.append(t)
-            w_points.append(w_gkg)
-    if len(t_points) > 1:
-        vol_frames.append(pd.DataFrame({"t_db": t_points, "w": w_points, "group": f"v{v_target}"}))
+    w_gkg = (v_target * (P_ATM / 1000) / (0.287042 * (t_db_fine + 273.15)) - 1) / 1.6078 * 1000
+    keep = (w_gkg >= 0) & (w_gkg <= 30) & (w_gkg <= w_sat_fine)
+    vol_frames.append(pd.DataFrame({T_DB: t_db_fine[keep], W: w_gkg[keep], GROUP: f"v{v_target}"}))
+    anchor = keep & (w_gkg >= 1.8) & (t_db_fine <= 47)
+    i_label = np.flatnonzero(anchor)[np.argmin(w_gkg[anchor])]
+    vol_labels.append({T_DB: t_db_fine[i_label], W: w_gkg[i_label], LABEL: f"{v_target:.2f} m³/kg"})
 df_vol = pd.concat(vol_frames, ignore_index=True)
+df_vol_labels = pd.DataFrame(vol_labels)
 
 # Comfort zone polygon (20-26 C, 30-60% RH)
 df_comfort = pd.DataFrame(
     {
-        "t_db": [20, 26, 26, 20],
-        "w": [
+        T_DB: [20, 26, 26, 20],
+        W: [
             humidity_ratio(20, 0.3) * 1000,
             humidity_ratio(26, 0.3) * 1000,
             humidity_ratio(26, 0.6) * 1000,
@@ -167,7 +177,7 @@ df_comfort = pd.DataFrame(
 # HVAC process path: cooling + dehumidification (32 C / 50% RH -> 24 C / 50% RH)
 s1_t, s2_t = 32, 24
 df_process = pd.DataFrame(
-    {"t_db": [s1_t, s2_t], "w": [humidity_ratio(s1_t, 0.50) * 1000, humidity_ratio(s2_t, 0.50) * 1000]}
+    {T_DB: [s1_t, s2_t], W: [humidity_ratio(s1_t, 0.50) * 1000, humidity_ratio(s2_t, 0.50) * 1000]}
 )
 
 # Direct labels (all property lines labelled on-chart, not in a legend)
@@ -177,7 +187,7 @@ rh_labels = []
 for rh_val, t_label in rh_label_t.items():
     w_label = humidity_ratio(t_label, rh_val) * 1000
     if w_label <= 28:
-        rh_labels.append({"t_db": t_label, "w": w_label, "label": f"{int(rh_val * 100)}%"})
+        rh_labels.append({T_DB: t_label, W: w_label, LABEL: f"{int(rh_val * 100)}%"})
 df_rh_labels = pd.DataFrame(rh_labels)
 
 # Wet-bulb labels — nudged down each diagonal (off the saturation curve) so they
@@ -185,91 +195,69 @@ df_rh_labels = pd.DataFrame(rh_labels)
 wb_label_offset = 7
 df_wb_labels = pd.DataFrame(
     [
-        {"t_db": t_wb + wb_label_offset, "w": w_lbl, "label": f"{t_wb}°C wb"}
+        {T_DB: t_wb + wb_label_offset, W: w_lbl, LABEL: f"{t_wb}°C wb"}
         for t_wb in wb_temps
-        if t_wb % 10 == 0
         for w_lbl in [wet_bulb_line(t_wb, [t_wb + wb_label_offset])[0] * 1000]
-        if 0.5 < w_lbl <= 27
-    ]
-)
-
-# Enthalpy labels — on the left edge
-df_enth_labels = pd.DataFrame(
-    [
-        {"t_db": -8, "w": w_gkg, "label": f"{h} kJ/kg"}
-        for h in enthalpy_values
-        for w_gkg in [(h - 1.006 * (-5)) / (2501.0 + 1.86 * (-5)) * 1000]
-        if 0 < w_gkg <= 28
-    ]
-)
-
-# Specific-volume labels — on the right edge
-df_vol_labels = pd.DataFrame(
-    [
-        {"t_db": 46, "w": w_gkg, "label": f"{v} m³/kg"}
-        for v in vol_values
-        for w_gkg in [(v * (P_ATM / 1000) / (0.287042 * (45 + 273.15)) - 1) / 1.6078 * 1000]
-        if 0 < w_gkg <= 28
+        if 0.8 < w_lbl <= 27
     ]
 )
 
 # Plot
+LABEL_STYLE = {"fill": PAGE_BG, "alpha": 0.88, "label_size": 0, "label_padding": 0.15}
 plot = (
     ggplot()
     # Comfort zone region
-    + geom_polygon(data=df_comfort, mapping=aes(x="t_db", y="w"), fill=COMFORT, alpha=0.16, color=COMFORT, size=1.0)
+    + geom_polygon(data=df_comfort, mapping=aes(x=T_DB, y=W), fill=COMFORT, alpha=0.16, color=COMFORT, size=1.0)
     # Specific-volume lines (secondary family)
-    + geom_line(data=df_vol, mapping=aes(x="t_db", y="w", group="group"), color=VOLUME, size=0.6, alpha=0.7)
+    + geom_line(data=df_vol, mapping=aes(x=T_DB, y=W, group=GROUP), color=VOLUME, size=0.6, alpha=0.7)
     # Enthalpy lines (secondary family)
-    + geom_line(data=df_enth, mapping=aes(x="t_db", y="w", group="group"), color=ENTHALPY, size=0.6, alpha=0.7)
+    + geom_line(data=df_enth, mapping=aes(x=T_DB, y=W, group=GROUP), color=ENTHALPY, size=0.6, alpha=0.7)
     # Wet-bulb lines
-    + geom_line(data=df_wb, mapping=aes(x="t_db", y="w", group="group"), color=WET_BULB, size=0.7, alpha=0.7)
+    + geom_line(data=df_wb, mapping=aes(x=T_DB, y=W, group=GROUP), color=WET_BULB, size=0.7, alpha=0.7)
     # Inner RH curves (10-90%)
-    + geom_line(data=df_rh_inner, mapping=aes(x="t_db", y="w", group="group"), color=INK_MUTED, size=0.7, alpha=0.7)
+    + geom_line(data=df_rh_inner, mapping=aes(x=T_DB, y=W, group=GROUP), color=INK_MUTED, size=0.7, alpha=0.7)
     # Saturation curve (100% RH) — prominent upper boundary
-    + geom_line(data=df_sat, mapping=aes(x="t_db", y="w"), color=SATURATION, size=2.4)
+    + geom_line(data=df_sat, mapping=aes(x=T_DB, y=W), color=SATURATION, size=2.4)
     # HVAC process path with arrowhead (focal point)
     + geom_path(
         data=df_process,
-        mapping=aes(x="t_db", y="w"),
+        mapping=aes(x=T_DB, y=W),
         color=PROCESS,
         size=2.6,
         arrow=arrow(type="closed", length=14, angle=20),
     )
-    + geom_point(data=df_process, mapping=aes(x="t_db", y="w"), color=PROCESS, size=5.5, shape=21, fill=PAGE_BG)
-    # Direct labels
-    + geom_text(data=df_rh_labels, mapping=aes(x="t_db", y="w", label="label"), size=4.6, color=INK_MUTED)
-    + geom_text(data=df_wb_labels, mapping=aes(x="t_db", y="w", label="label"), size=4.2, color=WET_BULB)
-    + geom_text(data=df_enth_labels, mapping=aes(x="t_db", y="w", label="label"), size=4.2, color=ENTHALPY, hjust=1)
-    + geom_text(data=df_vol_labels, mapping=aes(x="t_db", y="w", label="label"), size=4.2, color=VOLUME, hjust=0)
-    + geom_text(
-        data=pd.DataFrame({"t_db": [23], "w": [7.6], "label": ["Comfort\nzone"]}),
-        mapping=aes(x="t_db", y="w", label="label"),
+    + geom_point(data=df_process, mapping=aes(x=T_DB, y=W), color=PROCESS, size=5.5, shape=21, fill=PAGE_BG)
+    # Direct labels, each on a page-colored backing so no line runs through its text
+    + geom_label(**LABEL_STYLE, data=df_rh_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.6, color=INK_MUTED)
+    + geom_label(**LABEL_STYLE, data=df_wb_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=WET_BULB_TEXT)
+    + geom_text(data=df_enth_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=ENTHALPY, hjust=1)
+    + geom_label(**LABEL_STYLE, data=df_vol_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=VOLUME)
+    + geom_label(
+        **LABEL_STYLE,
+        data=pd.DataFrame({T_DB: [23], W: [3.3], LABEL: ["Comfort zone"]}),
+        mapping=aes(x=T_DB, y=W, label=LABEL),
         size=6.4,
         color=COMFORT,
         fontface="bold",
     )
-    + geom_text(
-        data=pd.DataFrame({"t_db": [40.5], "w": [16.5], "label": ["Cooling &\ndehumidification"]}),
-        mapping=aes(x="t_db", y="w", label="label"),
+    + geom_label(
+        **LABEL_STYLE,
+        data=pd.DataFrame({T_DB: [40.5], W: [16.5], LABEL: ["Cooling &\ndehumidification"]}),
+        mapping=aes(x=T_DB, y=W, label=LABEL),
         size=5.4,
         color=PROCESS,
         fontface="bold",
     )
     + geom_segment(
-        data=pd.DataFrame({"x": [38.5], "xend": [33.0], "y": [16.0], "yend": [14.2]}),
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        data=pd.DataFrame({T_DB: [38.5], T_END: [33.0], W: [16.0], W_END: [14.2]}),
+        mapping=aes(x=T_DB, y=W, xend=T_END, yend=W_END),
         color=PROCESS,
         size=0.6,
         alpha=0.7,
     )
     + scale_x_continuous(limits=[-10, 51], breaks=list(range(-10, 55, 5)))
     + scale_y_continuous(limits=[0, 30], breaks=list(range(0, 35, 5)))
-    + labs(
-        x="Dry-bulb temperature (°C)",
-        y="Humidity ratio (g/kg)",
-        title="psychrometric-basic · python · letsplot · anyplot.ai",
-    )
+    + labs(x=T_DB, y=W, title="psychrometric-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK),

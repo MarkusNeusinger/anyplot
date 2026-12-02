@@ -2,146 +2,134 @@ library: plotly
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:39:22Z'
-updated: '2026-06-21T06:01:04Z'
+updated: '2026-12-01T23:54:22Z'
 generated_by: claude-sonnet
-workflow_run: 27895032686
+workflow_run: 46772992108
 issue: 4417
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 90
 review:
   strengths:
-  - Accurate FIFA-spec pitch layout with all required markings (penalty areas, goal
-    areas, center circle, halfway line, corner arcs, penalty arcs, goal posts)
-  - 'Strong Imprint palette compliance — passes use brand green #009E73, shots use
-    semantic matte red #AE3030, all four event types use distinct Imprint hues'
-  - Outcome encoding via filled vs open markers is immediately legible — clear visual
-    distinction without relying on color alone
-  - 'Idiomatic Plotly usage: layer=''below'' for pitch shapes, None-separator batching
-    for direction lines, custom hovertemplate, html-export alongside PNG'
-  - Correct aspect ratio preserved via scaleanchor='x' / scaleratio=1 — pitch proportions
-    match 105:68 field dimensions
-  - Tactical 'Danger Zone' annotation adds storytelling and guides the viewer's attention
-    to the shot-dense final third
-  - Canvas dimensions at 3200×1800 (width=800, height=450, scale=4) match the landscape
-    hard target
-  - 'Theme-adaptive paper background (#FAF8F1 light / #1A1A17 dark) correctly applied;
-    pitch grass and surround are semantic real-world green (not theme chrome), which
-    is the correct exception'
+  - 'Accurate FIFA pitch: penalty and goal areas at both ends, center circle and spot,
+    penalty spots, penalty arcs meeting the 16.5 m line, corner arcs curving into
+    the pitch and goal frames, drawn as layer=''below'' shapes'
+  - Directional arrows for passes and shots via data-coordinate annotations with real
+    arrowheads, starting at the marker rim (startstandoff) so the markers stay readable
+  - Outcome encoded through plotly's filled vs '-open' symbol variants, with a distinct
+    shape and Imprint color per event type in canonical order
+  - 105:68 aspect preserved with scaleanchor/scaleratio, the pitch filling the full
+    plot height
+  - Per-trace hovertemplates for event inspection in the HTML export
   weaknesses:
-  - Pass direction lines are rendered at opacity 0.22 (successful) and 0.18 (unsuccessful)
-    — at these levels they are nearly invisible in the static PNG render; raise to
-    at least 0.45 / 0.30 so the directional component of passes reads clearly
-  - Event direction traces are lines only — no arrowheads; the spec explicitly requires
-    'directional arrows'. Consider using Plotly annotations (one per event, with arrow=True)
-    for at least the shot traces, or add small arrowhead markers at the endpoint via
-    a separate Scatter trace
-  - Legend occupies a large portion of the top-left pitch area (8 entries at 10px);
-    consider reducing tracegroupgap and splitting into two columns, or moving to an
-    outside-pitch position to free up playing-field readability
+  - 'Suggestion: the ''Danger Zone'' callout is an annotation the spec does not request
+    and its box covers pass markers and arrows near the top right; dropping it frees
+    that area.'
+  - 'Suggestion: plotly.colors.hex_to_rgb could replace the manual hex slicing in
+    the arrow loop.'
+  - 'Suggestion: the filled-symbol legend glyphs (Tackle/Shot successful) render smaller
+    than their open counterparts; a uniform legend marker size would balance the key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 paper surround, dark green (#1B5E20) pitch perimeter, bright green (#3A9D5C) playing surface — all semantically correct for a football pitch.
-      Chrome: Title "scatter-pitch-events · python · plotly · anyplot.ai" in dark ink, clearly readable above the canvas. Legend sits top-left inside the pitch with a semi-transparent dark background and white text — all 8 entries (Pass successful/unsuccessful, Tackle successful/unsuccessful, Interception successful/unsuccessful, Shot on/off target) are legible. "Danger Zone" annotation box (dark bg, white text) in the final third is readable.
-      Data: Green circles (passes, #009E73), purple triangles (tackles, #C475FD), blue diamonds (interceptions, #4467A3), red stars (shots, #AE3030). Filled = successful, open = unsuccessful. Shot direction lines (red, ~0.8 opacity) are clearly visible. Pass direction lines (green, ~0.22 opacity) are very faint and barely perceptible in the static render.
-      Legibility verdict: PASS — title and annotation text are clearly readable; legend white-on-dark is legible; pass direction lines are a functional weakness but not a legibility failure.
+      Background: warm off-white #FAF8F1 page; the plot area is the dark-green #17391F surround with the #2B6E40 grass inside the 105x68 pitch, white pitch lines.
+      Chrome: title 'scatter-pitch-events · python · plotly · anyplot.ai' in dark ink centered at top; no axes (permitted); two-row eight-entry legend below the pitch in dark ink; 'Danger Zone' callout (dark box, white text) at the top right of the pitch. All text readable.
+      Data: #009E73 pass circles (filled with white rim / open), #C475FD tackle triangles, #4467A3 interception diamonds, ochre #BD8233 shot stars; green pass arrows and ochre shot arrows with arrowheads fanning into the right goal mouth. Open markers clearly visible on the grass.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 paper surround (correct), same green pitch surface. The dark paper border provides clear contrast with the pitch edges.
-      Chrome: Title text shifts to light cream (#F0EFE8 INK token) — clearly readable against the dark background. Legend retains its dark semi-transparent background with white text — readable in both themes since the legend always uses its own dark container. "Danger Zone" annotation remains readable.
-      Data: All four event-type colors (#009E73, #C475FD, #4467A3, #AE3030) are identical to the light render — only chrome (paper background) flips, consistent with Imprint palette rules. No dark-on-dark text failure observed.
-      Legibility verdict: PASS — no dark-on-dark issues; all text elements are readable against their respective backgrounds in both themes.
+      Background: warm near-black #1A1A17 page; the same green surround and grass.
+      Chrome: title and legend text flip to light ink and read clearly; no dark-on-dark text. Callout unchanged.
+      Data: categorical colors identical to the light render; only the page and text flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, annotation, and legend text all readable in both themes. Legend
-          at fontsize=10 (40px at full res) is on the smaller side for mobile readability.
+        comment: Title (16 px x4), legend (11 px x4) and callout (13 px x4) explicitly
+          sized; all text readable in both themes, INK flips correctly.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor crowding in the shot-dense final third; shots (stars, size
-          22) overlap with some pass circles. No text-on-text collisions.
+        comment: No text-on-text collisions; legend sits below the pitch off the data.
+          Marker crowding at the goal mouth is permitted by the spec (C6).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker symbols are all clearly visible. Pass direction lines at opacity
-          0.18-0.22 are nearly invisible in the static render — directional component
-          of passes is weak.
+        comment: 'Hollow unsuccessful markers (opacity 1.0, 3 px stroke) and the pass
+          arrows read clearly on the #2B6E40 grass; marker sizes suit 134 events.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint CVD-safe palette used. Redundant encoding via marker shapes
-          (circles, triangles, diamonds, stars) means colorblind users can distinguish
-          event types.
+        comment: Event types carry redundant shape encoding, outcome carries filled
+          vs open; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Correct aspect ratio via scaleanchor.
-          Title proportion fits comfortably. Goal posts extend to x=-2/x=107 within
-          the axis range [-4,109].
+        comment: Pitch fills the full plot height and about 64 % of the width, near
+          the most the 105:68 pitch allows on a landscape canvas with the legend below;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis tick labels or axis titles — appropriate for a pitch map
-          where spatial context is provided by the field markings. Title is correct
-          and descriptive.
+        comment: Axes hidden as the spec permits (C6); legend entries are reader text
+          ('Pass (successful)', 'Shot (on target)').
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (passes) uses #009E73 brand green. Shots use semantic
-          matte red #AE3030 (appropriate danger/goal semantic exception). All colors
-          from Imprint palette. Paper backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Pass #009E73, tackle #C475FD, interception #4467A3, shot #BD8233:
+          Imprint positions 1-4 in canonical order; page backgrounds #FAF8F1 / #1A1A17;
+          categorical colors identical across themes.'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Professional tactical board aesthetic with dark-surround pitch, layered
-          event symbols, and tactical annotation. Clearly above generic defaults.
+        comment: 'Beyond baseline: a marker-size hierarchy per event type (shots 22
+          > tackles 16 > interceptions 15 > passes 11) with white rims on filled markers
+          gives a tactical-board look on a two-tone grass/surround.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Axes completely hidden (appropriate for pitch map), no grid, clean
-          pitch surface. Legend has refined styling. Pitch surround provides natural
-          frame.
+        comment: 'Beyond baseline: arrows start at the marker rim (startstandoff)
+          so markers stay legible; the eight-entry legend laid out in two centered
+          rows under the pitch, off the data.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: '''Danger Zone'' annotation effectively draws attention to shot clustering.
-          Multiple encodings (shape + color + fill) tell a layered tactical story.'
+        comment: Heavier shot arrows (2.2 vs 1.4) and the largest stars make the shot
+          fan into the goal the focal point; a 'Danger Zone' callout names it.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter/event map on accurately-drawn football pitch.
+        comment: Correct event map on a football pitch.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All four event types present with distinct shapes. Outcome encoding
-          via fill/open is clear. Direction lines shown for passes and shots but WITHOUT
-          arrowheads — spec explicitly requires 'directional arrows'.
+        comment: All markings (penalty and goal areas, center circle, halfway line,
+          corner arcs, goal posts, penalty arcs meeting the 16.5 m line), distinct
+          shapes and colors, filled vs open outcome, arrowheads on passes and shots
+          (C1-C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X/Y coordinates correctly mapped to pitch meters (0-105 x 0-68).
-          Correct zones: passes across pitch, shots in final third, tackles in midfield.'
+        comment: Events at their generated coordinates, no displacement; arrows from
+          start to end; 105:68 kept via scaleanchor; whole pitch in view.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-pitch-events · python · plotly · anyplot.ai' matches
-          required format. Legend labels all present and descriptive.
+        comment: Title matches the mandated format; legend labels match the markers
+          in both themes.
     data_quality:
       score: 15
       max: 15
@@ -181,25 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types shown (passes, shots, tackles, interceptions).
-          Both outcomes (successful/unsuccessful) encoded. Direction lines present.
-          All pitch markings included.
+        comment: All four event types, both outcomes, pass and shot directions, all
+          pitch markings shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '134 events total, realistic distribution: passes across pitch biased
-          attacking, shots in final third, tackles in midfield/defensive zones. No
-          controversial content.'
+        comment: 'Plausible, neutral synthetic match segment: passes biased to the
+          attacking half, shots in the final third, defensive actions deeper.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 134 events within spec range (50-500). Event counts per type are
-          realistic (70 passes, 16 shots, 28 tackles, 20 interceptions). Coordinates
-          within pitch bounds.
+        comment: 134 events (inside 50-500); coordinates in 0-105 x 0-68; shot ends
+          on the goal line inside y 27-41. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -209,65 +195,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, top-level code. No functions or classes. Clear section comments.
+        comment: Imports -> constants -> Data -> Plot -> Save, top to bottom, no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: None-separator batching for direction lines is idiomatic Plotly.
-          Shape layer='below' correctly used. No fake functionality.
+        comment: Loops over an EVENT_STYLE table instead of duplicated trace blocks;
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API
-          used.
+        comment: Saves plot-{THEME}.png at 3200x1800 and plot-{THEME}.html with the
+          current API.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Figure() with add_trace/add_shape/add_annotation pattern. scaleanchor
-          for aspect ratio. Custom hovertemplate. All idiomatic Plotly.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses shape layer system (layer=''below''), symbol variety (circle-open,
-          triangle-up-open, diamond-open, star), HTML export, hover interactivity
-          — strong Plotly-specific feature usage. Missing: arrowhead annotations on
-          event direction lines would be a distinctive Plotly feature worth using.'
+        comment: go.Figure with add_shape(layer='below') for the pitch, scaleanchor/scaleratio
+          for the true aspect, data-coordinate annotation arrows (axref/ayref).
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Annotation arrows with startstandoff anchored at the marker rim,
+          plotly '-open' symbol variants for outcome, per-trace hovertemplates in
+          the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T23:50:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
   - minimal-chrome

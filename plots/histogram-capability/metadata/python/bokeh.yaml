@@ -2,153 +2,125 @@ library: bokeh
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:44:22Z'
-updated: '2026-06-20T15:20:39Z'
+updated: '2026-12-01T22:35:54Z'
 generated_by: claude-sonnet
-workflow_run: 27874705896
+workflow_run: 46760069607
 issue: 4552
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Excellent semantic color mapping: histogram bars in brand green (#009E73), LSL/USL
-    in matte red (#AE3030 — out-of-spec semantic), target in amber (#DDCC77 — caution/nominal
-    semantic), mean in theme-adaptive INK_SOFT — all by-the-book Imprint palette rule
-    applications'
-  - 'Canonical Bokeh patterns throughout: ColumnDataSource with custom tooltip fields,
-    HoverTool, Span for reference lines, manually constructed Legend with LegendItems,
-    off-screen renderers to surface Span objects in the legend — idiomatic and correct'
-  - 'Full spec compliance: histogram + fitted normal curve + LSL/USL dashed lines
-    + target line + Cp/Cpk annotation + sample size (N=200) all present and correct'
-  - Theme-adaptive chrome properly threaded through all non-data elements (title,
-    axis labels, tick labels, grid, legend frame, legend text, annotation) — dark
-    render is clean with no dark-on-dark failures
-  - 'Realistic manufacturing context: shaft diameter (mm), LSL=9.950/USL=10.050/target=10.000,
-    Cp≈1.18/Cpk≈1.15 — a plausible barely-capable production process'
-  - CDP captureScreenshot with captureBeyondViewport=True ensures the full 3200×1800
-    canvas is captured correctly — advanced Bokeh-specific screenshot technique avoiding
-    the toolbar-shrinkage bug
+  - 'Semantic colour roles within Imprint: bars #009E73, LSL/USL in matte red, target
+    in the amber anchor, fitted curve and mean in theme ink'
+  - Fitted normal curve computed with scipy.stats.norm.pdf from the sample mean and
+    sd and scaled by N x bin width, so it follows the bars
+  - Cp/Cpk/N read-out in bold in the empty upper-left area, clear of bars, curve and
+    limit lines
+  - Legend placed outside the frame with add_layout(legend, 'right'), keeping every
+    limit line unobstructed
+  - 'Bokeh-native interactivity in the HTML: HoverTool with bin range and count, hover_fill_color
+    highlight on the quads'
   weaknesses:
-  - 'DE-02: Full 4-sided box outline is kept (outline_line_color=INK_SOFT) — the style
-    guide default is to remove top and right spines for a cleaner L-shaped frame.
-    In Bokeh this requires setting p.outline_line_alpha=0 or p.outline_line_color=None
-    and then manually adding bottom/left axis lines, or using a theme that suppresses
-    the outline'
-  - 'DE-01/DE-02: No spine suppression on the plot area means the chart looks slightly
-    boxy compared to the preferred minimal-chrome aesthetic'
-  - 'LM-02: The implementation does not exploit any Bokeh-specific interactive capabilities
-    beyond HoverTool (e.g. Slider widgets, Select callbacks, or TapTool for bar selection)
-    — these are optional for a static catalog render but would demonstrate deeper
-    library mastery'
-  - 'VQ-01 minor: The capability annotation font size (30pt) is slightly smaller than
-    the tick labels (34pt) for what is arguably the most important data element on
-    the plot — bumping it to 34-36pt bold would give it more visual weight appropriate
-    to its role'
+  - 'Suggestion: p.vspan(x=[lsl, usl], legend_label=...) (Bokeh >= 3.4) would key
+    the limit lines without the off-screen dummy renderers at -9999.'
+  - 'Suggestion: set legend.label_standoff (about 16 px) so the legend labels do not
+    abut their line glyphs, and drop the unused INK_MUTED constant.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "histogram-capability · python · bokeh · anyplot.ai" in bold dark ink, spans ~65% of canvas width — expected for the mandated 67-char title at 50pt. X-axis label "Shaft Diameter (mm)" and Y-axis label "Frequency" both in dark ink at 42pt. Tick labels (9.96, 9.98, 10, 10.02, 10.04 on x; 0-35 on y) in INK_SOFT at 34pt. Capability annotation "Cp = 1.18 | Cpk = 1.15 | N = 200" bold in the upper-left area of the plot. All text clearly readable against the light background.
-      Data: Histogram bars in #009E73 (brand green) with fill_alpha=0.75, white-ish bar edges for subtle separation. Normal fit curve in #009E73 (line_width=4). LSL/USL vertical dashed lines in matte red (#AE3030). Target vertical dashed line in amber (#DDCC77). Mean vertical dashed line in INK_SOFT. Legend in top-right with elevated background #FFFDF6 showing all 5 elements with numeric values. Y-grid subtle (alpha=0.15), no x-grid.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'histogram-capability · python · bokeh · anyplot.ai' at about half the width; axis titles 'Shaft Diameter (mm)' and 'Frequency' in dark ink; ticks 9.96-10.04 and 0-35 in INK_SOFT; subtle y-grid only, no outline; legend outside the frame at top right on #FFFDF6 with Normal Fit, LSL = 9.950, USL = 10.050, Target = 10.000, Mean = 10.0014; bold 'Cp = 1.18 | Cpk = 1.15 | N = 200' upper left just right of the LSL line.
+      Data: 25 contiguous #009E73 bars with page-coloured edges; near-black 6 px normal curve peaking at about 18.3 at the mean, clearly visible over the bars; red dashed LSL/USL at 9.95/10.05 running full height; 8 px amber dashed target at 10.00, visible on page and bars; grey dashed mean at 10.0014.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light cream text (#F0EFE8), axis labels and tick labels in INK_SOFT (#B8B7B0) — all clearly readable against the dark surface. Capability annotation in INK (light cream). Legend frame has elevated dark background #242420 with INK_SOFT border. No dark-on-dark failures detected.
-      Data: Histogram bars in #009E73 — identical green to light render (data colors unchanged). Normal fit curve same green. LSL/USL red dashed lines unchanged. Target amber dashed line unchanged. Mean neutral dashed line in dark-theme INK_SOFT (#B8B7B0). Brand green is clearly visible on dark background.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm near-black background. Data colors are identical between light and dark renders; only chrome (background, text, legend frame) flips as expected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and Cp/Cpk read-out in light ink, ticks in light INK_SOFT, legend on #242420 with light text; no dark-on-dark text.
+      Data: bars, red limits and amber target in the same colours as the light render; curve and mean line flip to light ink, and the curve stands out over the bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes; canonical bokeh font sizes (50pt
-          title, 42pt axis labels, 34pt ticks, 34pt legend). Minor: capability annotation
-          at 30pt is slightly smaller than tick labels for the most prominent statistic
-          — could be 34-36pt'
+        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks,
+          legend and Cp/Cpk read-out); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. Capability annotation placed
-          just right of LSL line at y=max_count*1.13, well within visible range and
-          not colliding with other elements
+        comment: Legend sits outside the frame on the right, so it covers none of
+          the limit lines; Cp/Cpk read-out clear of bars, curve and lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All elements clearly visible: green histogram bars, green fit curve
-          (line_width=4), red dashed LSL/USL (line_width=4), amber dashed target,
-          neutral dashed mean. Good alpha=0.75 on bars with alpha=0.9 on lines'
+        comment: Fitted curve in theme ink at 6 px stands out over the green bars
+          in both themes; 25 bars with page-coloured edges
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used with CVD-safe colors. Semantic color assignments
-          (red for out-of-spec, amber for caution) follow expected conventions
+        comment: Red dashed limits, amber 8 px target and ink curve are distinguishable
+          by style and lightness as well as hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). No text overflow or clipping. Good
-          whitespace. Title proportion expected for mandated 67-char title at 50pt
+        comment: Canvas gate passed (3200x1800); plot plus the outside legend fill
+          the canvas, with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. X-axis 'Shaft Diameter (mm)' with units, Y-axis
-          'Frequency' — descriptive and appropriate
+        comment: '''Shaft Diameter (mm)'' with unit, ''Frequency'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic red for spec limits, amber for target,
-          INK_SOFT for mean. PAGE_BG correct for both themes. All Imprint palette
-          rules followed'
+        comment: 'Bars #009E73, limits matte red #AE3030, target amber anchor, mean
+          and curve in theme ink; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default (4): intentional semantic color hierarchy (green data,
-          red limits, amber target, neutral mean) creates clear visual layers. Legend
-          styled with elevated background. Standard implementation of a known plot
-          type prevents higher score'
+        passed: false
+        comment: 'Above default: a deliberate semantic hierarchy (green data, ink
+          model curve, red limits, amber target) and a bold capability read-out set
+          apart from the axis text'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above default (2): x-grid removed, y-grid subtle (alpha=0.15), minor
-          ticks removed. Docked by: full 4-sided outline box kept (outline_line_color=INK_SOFT)
-          instead of preferred L-shaped frame'
+        passed: false
+        comment: 'Above default: legend moved outside the frame onto an elevated surface,
+          bars separated by page-coloured edges, y-grid only, minor ticks removed'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default (2): Cp/Cpk annotation immediately communicates process
-          capability. Legend labels include numeric values (LSL=9.950, etc.) adding
-          direct readability. Color hierarchy guides viewer from data (green) to limits
-          (red) to target (amber)'
+        passed: false
+        comment: 'Above default: legend entries carry the numeric limits, target and
+          mean, so the slightly off-target mean reads directly against the limits'
     spec_compliance:
       score: 15
       max: 15
@@ -158,29 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: histogram with fitted normal distribution curve and specification
-          limit lines'
+        comment: Histogram with fitted normal curve and specification limits
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: histogram, normal fit curve, LSL/USL
-          lines, target line, Cp/Cpk annotation. Bonus mean line adds value'
+        comment: C1 curve over contiguous bars; C2 LSL/USL/target lines keyed in the
+          legend, axis spans both limits; C3 red dashed limits vs amber dashed target,
+          all visible in both themes; C4 Cp/Cpk text in the empty upper-left area
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: shaft diameter measurements. Y: frequency counts. 200 measurements
-          across 25 bins, all data shown'
+        comment: Curve = norm.pdf(mean, sd) * N * bin_width, centred on the sample
+          mean; x-axis covers both limits and all data; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'histogram-capability · python · bokeh · anyplot.ai' correct
-          format. Legend shows all 5 elements with values
+        comment: Title format correct; every line keyed in the legend
     data_quality:
       score: 15
       max: 15
@@ -190,23 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full feature coverage: histogram, fitted curve, LSL, USL, target,
-          mean, Cp, Cpk, N shown'
+        comment: Mean slightly off target, tails approaching the limits, bars deviating
+          from the fit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic machined shaft diameter context. LSL=9.950, USL=10.050,
-          target=10.000 are plausible tolerances. Cp~1.18, Cpk~1.15 represent a realistic
-          barely-capable process
+        comment: Machined shaft diameter, LSL 9.950 / USL 10.050 mm
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in engineering-appropriate range, axis ranges tight around
-          data without excessive whitespace
+        comment: 'Checked: Cp 1.18 and Cpk 1.15 follow from the computed sample sigma
+          (~0.0141) and mean 10.0014 (lines 61-64); the limits read off the axis at
+          9.95 and 10.05'
     code_quality:
       score: 10
       max: 10
@@ -216,63 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, sequential code with no unnecessary functions or classes
+        comment: Flat top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used. Note: import base64 appears late in the file but
-          is used for CDP screenshot decoding — acceptable'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI. Off-screen renderer pattern for Span legend items is
-          clever and appropriate
+        comment: Appropriate complexity; scipy.stats.norm.pdf and np.histogram used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses CDP captureScreenshot
-          with captureBeyondViewport=True
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the CDP-pinned
+          viewport
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Excellent idiomatic Bokeh: ColumnDataSource, HoverTool, Span, Label,
-          Legend with LegendItems, output_file+save, Selenium CDP screenshot. Off-screen
-          renderer pattern for Span legend objects is an advanced Bokeh technique'
+        passed: false
+        comment: ColumnDataSource with extra tooltip columns, quad glyph, Span annotations,
+          Legend/LegendItem composed and placed outside with add_layout(legend, 'right')
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'Above default (1): HoverTool with custom tooltip fields, Span model
-          for reference lines, manual Legend composition, HTML+PNG dual output, CDP
-          captureBeyondViewport. No widget/callback interactivity used beyond hover'
+        passed: false
+        comment: hover_fill_color highlight on the quads plus a HoverTool with bin-range
+          tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T22:32:04Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
   - custom-legend
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation

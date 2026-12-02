@@ -12,157 +12,158 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 77
 review:
   strengths:
-  - 'Comprehensive root locus implementation satisfying all spec requirements: stability
-    regions, damping ratio lines, natural frequency circles, axis crossing markers,
-    direction arrows, and breakaway annotation all present.'
-  - 'Exemplary Imprint palette compliance: canonical ordering for branches (#009E73,
-    #C475FD, #4467A3) with semantically justified use of #AE3030 (matte red) for instability
-    crossing markers.'
-  - 'Mathematically rigorous data generation: analytically computed breakaway point,
-    linear-interpolated axis crossings, correct real-axis locus segments.'
-  - Perfect theme adaptation across both renders — no dark-on-dark or light-on-light
-    failures.
-  - Clean idiomatic plotnine code using coord_fixed(), mizani formatters, annotate('rect')
-    region shading, and arrow() direction indicators.
+  - 'Required features present: x markers on poles, continuous branches with gain
+    arrows, real-axis segments, red crossing diamonds at ±j1.73 with K=12.0, ζ rays
+    and ωn circles, equal scaling'
+  - 'Mathematically sound data: crossings interpolated on the imaginary axis, breakaway
+    K computed analytically'
+  - Theme tokens threaded through all chrome; both renders readable with identical
+    branch colors
+  - Idiomatic layered plotnine with coord_fixed, mizani formatter and guide_legend
+    override_aes
   weaknesses:
-  - Internal geom_text annotations (zeta damping labels at size=3.2, omega_n frequency
-    labels at size=3.2, breakaway annotation at size=3.0, K= crossing labels at size=3.0)
-    are small; at mobile scaling (~400px width) these elements become marginal — consider
-    increasing to 3.8-4.5.
-  - 'Chart area slightly compressed horizontally: coord_fixed aspect ratio combined
-    with right-side legend leaves less width for the plot panel; adjusting xlim or
-    reducing legend footprint would help.'
+  - 'SC-01 (both): on a -basic spec the plot adds pale-green/pale-red stable and unstable
+    region shading with ''Stable''/''Unstable'' labels and a breakaway-point square
+    with a ''Breakaway K=0.63'' callout, layers the spec''s characteristic section
+    excludes → remove the two annotate(''rect'') regions, their labels, the breakaway
+    marker and its annotation. Likely cause: annotate(''rect'') and annotate(''text'')
+    layers and breakaway_df in marker_df.'
+  - 'VQ-01 (both): the in-plot labels read small: ζ/ωn labels (size=3.2), K=12.0 and
+    breakaway labels (size=3.0) and Stable/Unstable (size=3.5) render at about 3-3.5
+    pt, well under the 8 pt tick-label reference → about 8 pt (+4.5 to +5 pt). Likely
+    cause: geom_text/annotate size values treated as mm.'
+  - 'VQ-02 (both): the ωn=2, ωn=3 and ωn=4 labels are stacked in a column at σ=−0.5
+    on top of the ζ=0.2 ray, and the ζ=0.8 label is crossed by its ray → place each
+    ωn label on its own circle away from the rays and offset ζ labels beside their
+    rays. Likely cause: wn_label_df at fixed real=-0.5, imaginary=wn+0.2.'
+  - 'CQ-04 (code): lines 113-129 scan 2000 linspace samples for the odd-count rule
+    and merge them back into intervals, where pairing the sorted real poles and zeros
+    gives the segments directly → build the segments from consecutive sorted pole
+    pairs. Likely cause: a sampled approach to the real-axis rule.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "root-locus-basic · python · plotnine · anyplot.ai" bold centered, readable; axis labels "Real Axis (σ)" / "Imaginary Axis (jω)" in dark ink; tick labels in dark gray; legend in light box — all readable
-      Data: Branch 1 green #009E73 (short negative real axis segment), Branch 2 lavender #C475FD (arcs upper-right), Branch 3 blue #4467A3 (extends steeply upward); stability shading (pale green left, pale pink right); dashed damping-ratio lines with zeta labels; dotted natural frequency circles with omega_n labels; red diamond crossings labeled K=12.0; x-markers for open-loop poles; square for breakaway point; direction arrows on branches
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1 with a pale-green tint left of the imaginary axis and a pale-pink tint right of it
+      Chrome: bold dark title, dark axis titles, grey ticks -5..2 and -4j..4j, full dark panel border, framed legend 'Markers' (Breakaway Point square, Open-loop Pole x) and 'Branch' (1-3); all readable
+      Data: Branch 1 #009E73 along the negative real axis, Branches 2 #C475FD and 3 #4467A3 curving into the right half-plane; black x poles at 0, -1, -3; black square at the breakaway near -0.45 with a small 'Breakaway K=0.63' callout; red diamonds at ±j1.73 labelled 'K=12.0'; small italic 'Stable'/'Unstable' labels; dashed ζ rays and dotted ωn circles, with the ωn labels stacked in a column on the ζ=0.2 ray
+      Legibility verdict: PASS (in-plot labels very small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title, axis labels, and tick labels all render in light cream (#F0EFE8 / #B8B7B0) — clearly readable; legend on elevated dark background (#242420) with light text; no dark-on-dark failures observed
-      Data: Identical data colors to light render — Branch 1 green #009E73, Branch 2 lavender #C475FD, Branch 3 blue #4467A3; stability shading adapts to dark tints; breakaway marker correctly renders as white square (fill=INK in dark mode); brand green #009E73 clearly visible
+      Background: warm near-black #1A1A17 with dark green and dark red region tints
+      Chrome: title, axis titles, ticks and panel border in light ink; legend on #242420; no dark-on-dark text
+      Data: branch colors identical to the light render; markers, breakaway square and arrows in light ink; red diamonds visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis=10, ticks=8, legend=8).
-          Internal geom_text annotations (zeta labels size=3.2, omega_n labels size=3.2,
-          breakaway annotation size=3.0) are small at mobile scale.
+        comment: Theme text at style-guide sizes; in-plot labels (ζ/ωn at 3.2, K and
+          breakaway labels at 3.0, Stable/Unstable at 3.5) render at well under half
+          the tick-label height and read small (defect line)
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: ωn=2, ωn=3 and ωn=4 labels stacked in a column on the ζ=0.2 ray,
+          and the ζ=0.8 label is crossed by its ray (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Branches, markers, and arrows well-sized. Branch 1 green segment
-          slightly thin behind real-axis segment overlay.
+        comment: Branches, x markers, breakaway square, diamonds and arrows clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette applied; CVD-safe; redundant marker-shape encoding.
+        comment: Imprint branch colors CVD-safe; shapes also differ
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 correct for symmetric plot. Minor horizontal compression
-          from coord_fixed + right-side legend.
+        comment: Square canvas; the panel fills the height and most of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis (sigma) and Imaginary Axis (jomega) descriptive with units.
-          Title format correct.
+        comment: Real Axis (σ) and Imaginary Axis (jω); mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Branch 1 = #009E73, Branches 2-3 follow Imprint canonical order.
-          #AE3030 used as semantic anchor for instability. Background #FAF8F1/#1A1A17.
-          Chrome correctly theme-adaptive in both renders.'
+        comment: 'Branch colors #009E73, #C475FD, #4467A3 in order; #AE3030 semantic;
+          backgrounds correct in both themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Stability region shading, damping ratio guide lines, natural frequency
-          circles, direction arrows, and annotated crossing markers produce professional
-          engineering-quality chart well above defaults.
+        comment: Style-guide baseline; the full panel border and framed legend keep
+          it at the default
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: theme_minimal base with custom overrides; subtle grid (alpha=0.12);
-          panel border retained (justified for coord_fixed). More refined than defaults
-          but all-spines box and legend frame keep it short of pristine.
+        passed: false
+        comment: Spine and grid rules met, nothing beyond; ωn labels sit off their
+          circles in a column
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: stability regions orient viewer; direction
-          arrows convey gain increasing; red diamonds draw attention to stability
-          boundary; muted damping/frequency guides recede appropriately.'
+        comment: Critical gain K=12.0 printed beside the red crossing diamonds as
+          a focal point; the stability shading and breakaway callout are excluded
+          additions and earn nothing
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct root locus chart with all required structure.
+        comment: Root locus, but on a -basic spec it adds highlighted stable/unstable
+          regions with labels and a breakaway marker with a callout, which C5 excludes
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Open-loop poles (x markers), locus branches with gain arrows, real
-          axis segments, imaginary axis crossings (red diamonds with K labels), damping
-          ratio and natural frequency guide grid, equal axis scaling via coord_fixed
-          — all present.
+        comment: 'Poles as x, branches with arrows, real-axis segments, crossings,
+          ζ rays and ωn circles, equal scaling: required features present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on X-axis, imaginary part on Y-axis, 3 branches for 3-pole
-          system. All data visible.
+        comment: Real on x, imaginary on y; crossings at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''root-locus-basic · python · plotnine · anyplot.ai''. Legend
-          shows Markers (Breakaway Point, Open-loop Pole) and Branch (1, 2, 3) with
-          correct labels.'
+        comment: Correct title; legend entries match
     data_quality:
       score: 15
       max: 15
@@ -172,27 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All root locus features shown: multi-branch trajectories, breakaway
-          point, imaginary axis crossings, real axis locus segments, direction of
-          increasing gain, damping/frequency guide overlays.'
+        comment: All locus aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = 1/[s(s+1)(s+3)] is a canonical control theory textbook transfer
-          function. Poles at 0, -1, -3 and derived breakaway/crossing values are mathematically
-          sound.
+        comment: Canonical plant G(s)=1/[s(s+1)(s+3)]
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Gain sweep K in [0,80] covers full pole migration. Axis range [-5.2,
-          2.2] x [-4.8, 4.8] correctly sized. Breakaway K~0.43 and crossing K~12 are
-          analytically correct.
+        comment: 'Checked: crossings at ±j1.73 with K=12.0; breakaway K=0.63 at σ≈−0.45'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,57 +195,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat linear script: imports -> data computation -> DataFrame assembly
-          -> plot construction -> save. No functions or classes.'
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data (np.roots/np.linspace); no random generation;
-          no seed required.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: sys/os, numpy, pandas, mizani.formatters, all
-          plotnine symbols.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity. Root-finding loop, crossing detection, breakaway
-          computation, and guide-line generation are all justified.
+        comment: Real-axis segments found by scanning 2000 linspace samples and merging
+          gaps (lines 113-129) where pairing the sorted real poles gives them directly
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=6, height=6. Current
-          plotnine API used.
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert grammar of graphics: layer composition via +, annotate(''rect'')
-          for shading without extra dataframes, coord_fixed() for equal scaling, mizani.formatters
-          for tick formatting, guide_legend() with override_aes.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: coord_fixed(), mizani formatter, annotate('rect') region shading,
-          and arrow() in geom_segment are distinctly plotnine/ggplot2 idioms. Not
-          5/5 as the arrow/geom_segment approach is also replicable in matplotlib.
+        comment: Layered grammar, coord_fixed, guide_legend override_aes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: mizani custom_format, arrow() on geom_segment; annotate('rect') region
+          shading is an excluded addition and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 15976
+    code: regression
+    note: '#15976 was kept because the review found it worse than the live version
+      here: The plot panel uses less of the canvas: empty bands of about 12 % above
+      the title and below the x-axis title, where the predecessor''s panel filled
+      the height (top and bottom of the canvas, both render. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - mizani

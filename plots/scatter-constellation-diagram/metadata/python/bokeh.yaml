@@ -2,146 +2,129 @@ library: bokeh
 language: python
 specification_id: scatter-constellation-diagram
 created: '2026-03-17T23:21:54Z'
-updated: '2026-06-18T03:35:56Z'
+updated: '2026-12-01T18:37:43Z'
 generated_by: claude-sonnet
-workflow_run: 27733943058
+workflow_run: 46715472429
 issue: 4562
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Imprint sequential colormap (green→blue) used correctly for continuous error-magnitude
-    data — adds a meaningful third dimension to the scatter without violating palette
-    rules
-  - Semantic red (#AE3030) for ideal 16-QAM reference points is the correct use of
-    the matte-red anchor; cross markers plus color gives redundant encoding
-  - match_aspect=True enforces the equal-aspect-ratio requirement; square 2400×2400
-    canvas is the right format for this symmetric constellation geometry
-  - Span elements for dashed decision boundaries are Bokeh-native and replace the
-    grid cleanly — the right approach for a constellation diagram
-  - 'Full theme-adaptive chrome: PAGE_BG, ELEVATED_BG, INK, INK_SOFT all flip correctly
-    between light and dark; no dark-on-dark failures visible'
-  - LinearColorMapper + transform() pattern is idiomatic and distinctive Bokeh usage;
-    HoverTool adds real interactivity to the HTML artifact
-  - SNR-based noise model (20 dB) and 1000 received symbols are exactly within the
-    spec's 500-2000 range; EVM computed correctly from received vs ideal vectors
-  - np.random.seed(42) ensures reproducibility; KISS script structure with no functions
-    or classes
+  - Decision boundaries are bokeh Span annotations computed midway between the ideal
+    levels from the data, dashed at alpha 0.4, so they separate the 16 regions while
+    staying subordinate to the symbols in both themes
+  - match_aspect=True on the square 2400x2400 canvas with symmetric limits derived
+    from the ideal points keeps the constellation geometry true and centered at the
+    origin
+  - Ideal points as large matte-red crosses (size 36, line width 7) stay recognizable
+    through every cloud in both themes; shape and color separate them from the received
+    dots
+  - Received symbols in one Imprint brand-green color at size 16 / alpha 0.45, so
+    1000 points form readable clouds with the spec-permitted pile-up near each ideal
+    point
+  - EVM computed from the data (RMS error over peak amplitude = 7.4 %) and placed
+    bold in the empty lower-left corner, in keeping with the visible cloud spread
+  - HoverTool on the received renderer shows I/Q, the ideal point and the error per
+    symbol in the HTML artifact
+  - Explicit Legend with LegendItems and theme-adaptive chrome; all text readable
+    on both backgrounds
   weaknesses:
-  - Legend label_text_font_size is 28pt, below the 34pt standard for a 2400×2400 canvas
-    — legend appears slightly small in both renders; raise to 34pt
-  - No ColorBar widget to explain the green→blue error-magnitude scale — viewers see
-    the gradient but cannot read quantitative error values off the color axis; add
-    a ColorBar positioned to the right of the plot
-  - Received symbol size=18 is just below the recommended ≥20 for 1000-point datasets;
-    alpha=0.55 is slightly above the ≤0.50 upper bound — together they cause mild
-    overplotting in the dense inner clusters; reduce to size=16 and alpha=0.45
-  - EVM annotation at 32pt is below the 34pt tick-label standard; increase to 34pt
-    for visual consistency with the rest of the chrome
+  - 'Suggestion: a descriptive title prefix such as ''16-QAM Constellation at 20 dB
+    SNR · '' would name the scenario at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — PASS, not pure white, not dark.
-      Chrome: Title "scatter-constellation-diagram · python · bokeh · anyplot.ai" in dark ink, legible. X-axis label "In-Phase (I)" and Y-axis label "Quadrature (Q)" in dark ink, appropriately sized. Tick labels (−4, −2, 0, 2, 4) in muted dark (#4A4A44), visible. EVM annotation "EVM = 7.4%" in bold dark ink at bottom-left, clearly readable. Legend in bottom-right with elevated off-white box — text slightly small but readable.
-      Data: 1000 received symbols as semi-transparent scatter dots colored along the Imprint sequential colormap (green #009E73 → blue #4467A3) encoding error magnitude — teal dots near ideal centers, blue dots at greater distances. 16 ideal constellation points as large red cross markers (#AE3030) centered in each symbol cluster. Dashed decision boundary lines at ±2 on both axes clearly delineate the 16 symbol regions.
-      Legibility verdict: PASS — all text readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; plot frame in muted ink.
+      Chrome: bold dark-ink title 'scatter-constellation-diagram · python · bokeh · anyplot.ai' top-left; italic axis titles 'In-Phase (I)' / 'Quadrature (Q)' in dark ink; ticks -4..4 in #4A4A44 on both axes; bold 'EVM = 7.4%' in the empty lower-left corner; legend bottom-right on #FFFDF6 with 'Received Symbols' and 'Ideal 16-QAM Points' and visible keys. All text readable.
+      Data: 1000 received dots in brand green #009E73 (size 16, alpha 0.45) form 16 clouds around 16 large matte-red #AE3030 crosses at ±1, ±3; dashed muted decision boundaries at -2, 0, 2 on both axes; equal aspect, symmetric limits about ±4.5.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — PASS, not pure black, not light.
-      Chrome: Title and axis labels in light cream (#F0EFE8), clearly readable. Tick labels in muted light (#B8B7B0), visible. EVM annotation in light ink, readable. Legend box uses elevated dark fill (#242420) with muted-light border and label text — legible. No dark-on-dark failures detected.
-      Data: Data colors (teal-to-blue received symbols, matte-red ideal crosses) are identical to the light render — only the chrome has flipped. Dashed decision boundaries still visible in muted tone.
-      Legibility verdict: PASS — all text readable against the warm near-black background; theme adaptation is complete and correct.
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: title, axis titles and EVM label in light ink #F0EFE8, ticks and legend labels in #B8B7B0, legend on #242420; no dark-on-dark text.
+      Data: identical positions and identical colors — brand green dots and #AE3030 crosses unchanged from light; the semi-transparent green reads darker on the dark page but every cloud is clearly visible; dashed boundaries subtle but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title 50pt, axis labels 42pt, ticks
-          34pt all correct. Minor deduction: legend at 28pt below the 34pt standard.'
+        comment: Title 50pt, axis titles 42pt, ticks/legend/EVM 34pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap with other text or data elements. Expected scatter-point
-          clustering handled by alpha=0.55.
+        comment: No text collides with text or data; EVM label and legend sit in empty
+          corners. Dot overlap inside the clouds is the pile-up the spec permits
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ideal crosses at size=36 are prominently visible. Received symbols
-          at size=18 / alpha=0.55 are slightly below recommended (≥20 / ≤0.50) for
-          1000 points — mild overplotting in inner clusters.
+        comment: 1000 dots at size 16/alpha 0.45 suit the density; ideal crosses stand
+          out; 40px legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential cmap (green→blue) is CVD-reasonably-safe. Cross
-          shape + color redundancy for ideal vs received points avoids hue-only encoding.
+        comment: Ideal points differ from received dots by shape (cross vs circle)
+          as well as color; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas is the correct choice for equal-aspect-ratio
-          constellation geometry. Canvas gate passed. Good min_border margins; no
-          clipping.
+        comment: Square 2400x2400 canvas; the equal-aspect plot fills it with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''In-Phase (I)'', Y: ''Quadrature (Q)'' — both descriptive with
-          component notation. Title format correct.'
+        comment: Axes titled 'In-Phase (I)' and 'Quadrature (Q)' as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential colormap (green #009E73 → blue #4467A3) used
-          correctly for continuous error-magnitude data. Ideal points use #AE3030
-          matte-red semantic anchor. Backgrounds #FAF8F1 / #1A1A17 correct. Chrome
-          adapts fully in both renders.'
+        comment: 'Received dots brand green #009E73 (position 1); ideal points matte
+          red #AE3030 as the spec suggests; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above-default: continuous colormap encoding of error magnitude adds
-          a meaningful third dimension; semantic red for reference points is thoughtful.
-          Not exceptional — no colorbar to explain the scale, visual hierarchy could
-          be stronger.'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
+          nothing beyond. Default'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Decision boundaries replace the standard grid cleanly (correct for
-          constellation diagram). Box frame retained for constellation framing — appropriate.
-          Minor ticks removed. Legend box uses elevated fill. Above default 2.
+        passed: false
+        comment: 'Grid off and boundary Spans subordinate: the spine/grid rules and
+          spec met, nothing beyond. Default'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: EVM annotation quantifies signal quality. Color gradient hints at
-          error distribution. However, the lack of a ColorBar means the gradient story
-          is implicit, not explicit.
+        passed: false
+        comment: The EVM label is required by the Notes. Default
     spec_compliance:
       score: 15
       max: 15
@@ -151,31 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct I/Q scatter plot showing 16-QAM constellation with ideal
-          and received symbols.
+        comment: Correct I/Q constellation scatter of 16-QAM with ideal reference
+          points
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: 16-QAM scheme, ideal cross markers, semi-transparent
-          received dots, dashed decision boundaries, equal aspect ratio, EVM annotation,
-          symmetric axis limits.'
+        comment: 'All Notes and ''A good version shows'' bullets met: large red ideal
+          crosses, small semi-transparent dots, dashed boundaries midway, equal aspect,
+          I/Q labels, EVM label clear of clouds, symmetric limits at 0'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: I on x-axis, Q on y-axis; 1000 received symbols (within 500-2000
-          range); symmetric ±4.5 limits centered at origin.
+        comment: I on x, Q on y; every dot at its own value (no snapping or jitter);
+          symmetric ±4.5 limits; round ticks -4..4
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-constellation-diagram · python · bokeh · anyplot.ai''
-          — correct format. Legend labels: ''Received Symbols (error magnitude)''
-          and ''Ideal 16-QAM Points'' — descriptive and accurate.'
+        comment: Title format correct; legend entries readable; both mark kinds keyed
     data_quality:
       score: 15
       max: 15
@@ -185,22 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: ideal reference points, received symbol clusters,
-          error magnitude coloring, decision boundaries, EVM metric.'
+        comment: Ideal grid, noisy clouds, strays, decision regions and EVM all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM at SNR=20dB is standard for wireless communications. EVM=7.4%
-          is realistic. Neutral educational context.
+        comment: 16-QAM at 20 dB SNR is a standard wireless diagnostic scenario; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Constellation points at ±1, ±3 (standard 16-QAM levels). 1000 symbols
-          within the 500-2000 spec range. Axis limits ±4.5 provide appropriate margin.
+        comment: Levels ±1, ±3; noise std sqrt(5/100)=0.224 per axis -> RMS error
+          0.316 / peak 4.243 = 7.45 %, matching the rendered 'EVM = 7.4%'. No 'Check
+          values:' in the Notes
     code_quality:
       score: 10
       max: 10
@@ -210,62 +190,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: imports → tokens → data → figure → chrome → glyphs
-          → legend → annotation → save.'
+        comment: 'Imports, tokens, column constants, Data block ending in df, plot,
+          save: top to bottom, no entry-point function'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imported symbols are used: ColumnDataSource, HoverTool, Label,
-          Legend, LegendItem, LinearColorMapper, Span, transform.'
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic; no over-engineering; HoverTool is real interactivity
-          for the HTML artifact, not fake functionality.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png correctly; Selenium
-          screenshot pattern is the correct Bokeh approach.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via headless Chrome;
+          current bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, transform() with LinearColorMapper, Span, Legend/LegendItem,
-          HoverTool, Selenium screenshot — all idiomatic Bokeh patterns used correctly.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: LinearColorMapper + transform() for color-encoding scatter by a third
-          variable is a distinctive Bokeh capability; Span for reference lines is
-          Bokeh-native; HoverTool provides real HTML interactivity.
+        comment: ColumnDataSource with column-name glyph args, Span layout annotations
+          computed from the data, explicit Legend/LegendItem
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool with formatted per-symbol tooltips (I/Q, ideal point, error)
+          in the HTML artifact
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T18:34:28Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   - custom-legend
   patterns:
   - data-generation
@@ -273,3 +253,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome

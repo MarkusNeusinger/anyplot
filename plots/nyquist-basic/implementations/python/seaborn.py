@@ -1,7 +1,7 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 85/100 | Updated: 2026-06-17
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -25,22 +25,6 @@ BRAND = "#009E73"  # position 1 — positive-frequency branch
 IMPRINT_PURPLE = "#C475FD"  # position 2 — negative-frequency (mirror) branch
 CRIT_RED = "#AE3030"  # semantic anchor — critical stability threshold
 
-# Data — open-loop transfer function: G(s) = 10 / ((s+1)(0.5s+1)(0.2s+1))
-num = [10.0]
-den = np.polymul(np.polymul([1.0, 1.0], [0.5, 1.0]), [0.2, 1.0])
-system = signal.TransferFunction(num, den)
-
-omega = np.logspace(-2, 2, 800)
-_, H = signal.freqresp(system, omega)
-
-real_part = H.real
-imag_part = H.imag
-
-# Build DataFrame for seaborn-idiomatic plotting
-df_pos = pd.DataFrame({"Real": real_part, "Imaginary": imag_part, "Branch": "G(jω), ω ≥ 0"})
-df_neg = pd.DataFrame({"Real": real_part, "Imaginary": -imag_part, "Branch": "G(jω), ω < 0"})
-df = pd.concat([df_pos, df_neg], ignore_index=True)
-
 # Seaborn theme — ticks style with theme-adaptive chrome
 sns.set_theme(
     style="ticks",
@@ -60,21 +44,46 @@ sns.set_theme(
     },
 )
 
+# Constants
+CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist stability criterion's critical point
+FREQ_MARKS = [0.1, 0.5, 1.0, 3.0, 10.0]  # key frequencies annotated on the curve (rad/s)
+
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (rad/s)"  # role: frequency
+REAL = "Real"  # role: real
+IMAGINARY = "Imaginary"  # role: imaginary
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Open-loop transfer function G(s) = 10 / ((s+1)(0.5s+1)(0.2s+1)), evaluated along s = jω
+den = np.polymul(np.polymul([1.0, 1.0], [0.5, 1.0]), [0.2, 1.0])
+omega = np.logspace(-2, 2, 800)
+_, H = signal.freqresp(signal.TransferFunction([10.0], den), omega)
+df = pd.DataFrame({FREQUENCY: omega, REAL: H.real, IMAGINARY: H.imag})
+
+# Plot: reads only df and the constants above
+# Both branches in one tidy table: the mirror (ω < 0) is the conjugate of the positive branch
+POS, NEG = "G(jω), ω ≥ 0", "G(jω), ω < 0"
+mirror = df.assign(Branch=NEG)
+mirror[IMAGINARY] = -mirror[IMAGINARY]
+branches = pd.concat([df.assign(Branch=POS), mirror], ignore_index=True)
+real_part = df[REAL].to_numpy()
+imag_part = df[IMAGINARY].to_numpy()
+
 # Canvas — square 2400×2400 for equal-aspect Nyquist plot
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 
 # Both branches via seaborn lineplot with hue + dashes
 sns.lineplot(
-    data=df,
-    x="Real",
-    y="Imaginary",
+    data=branches,
+    x=REAL,
+    y=IMAGINARY,
     hue="Branch",
     palette=[BRAND, IMPRINT_PURPLE],
     linewidth=2.5,
     sort=False,
     estimator=None,
     style="Branch",
-    dashes={"G(jω), ω ≥ 0": "", "G(jω), ω < 0": (5, 3)},
+    dashes={POS: "", NEG: (5, 3)},
     ax=ax,
     legend=True,
 )
@@ -82,22 +91,23 @@ sns.lineplot(
 # De-emphasize the mirror (negative-frequency) branch
 for line in ax.get_lines():
     if line.get_linestyle() != "-":
-        line.set_alpha(0.4)
+        line.set_alpha(0.55)
 
 # Unit circle for reference
 theta = np.linspace(0, 2 * np.pi, 200)
-ax.plot(np.cos(theta), np.sin(theta), color=INK_SOFT, linewidth=1.0, linestyle=":", alpha=0.5, zorder=1)
+ax.plot(np.cos(theta), np.sin(theta), color=INK_SOFT, linewidth=1.0, linestyle=":", alpha=0.7, zorder=1)
 
 # Axis reference lines
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.7, zorder=0, alpha=0.4)
 ax.axvline(x=0, color=INK_SOFT, linewidth=0.7, zorder=0, alpha=0.4)
 
 # Critical point (−1, 0) — semantic red anchor marks instability threshold
-ax.plot(-1, 0, marker="x", color=CRIT_RED, markersize=16, markeredgewidth=3, zorder=5)
+ax.plot(*CRITICAL_POINT, marker="x", color=CRIT_RED, markersize=16, markeredgewidth=3, zorder=5)
 ax.annotate(
     "Critical point\n(−1, 0)",
-    xy=(-1, 0),
-    xytext=(-1.8, 2.8),
+    xy=CRITICAL_POINT,
+    xytext=(70, 80),
+    textcoords="offset points",
     fontsize=8,
     color=CRIT_RED,
     fontweight="bold",
@@ -105,30 +115,24 @@ ax.annotate(
 )
 
 # Direction arrows along positive-frequency branch
-arrow_indices = [80, 250, 450]
+arrow_step = max(1, len(df) // 100)
+arrow_indices = [int(len(df) * share) for share in (0.1, 0.3125, 0.5625)]
 for idx in arrow_indices:
     ax.annotate(
         "",
-        xy=(real_part[idx + 8], imag_part[idx + 8]),
+        xy=(real_part[idx + arrow_step], imag_part[idx + arrow_step]),
         xytext=(real_part[idx], imag_part[idx]),
         arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 2.2},
     )
 
 # Frequency annotations — spread offsets to minimise crowding near origin
-freq_labels = [0.1, 0.5, 1.0, 3.0, 10.0]
-freq_indices = [np.argmin(np.abs(omega - f)) for f in freq_labels]
-freq_df = pd.DataFrame(
-    {
-        "Real": [real_part[i] for i in freq_indices],
-        "Imaginary": [imag_part[i] for i in freq_indices],
-        "Label": [f"ω={f}" for f in freq_labels],
-    }
-)
+freq_indices = [int(np.argmin(np.abs(df[FREQUENCY] - f))) for f in FREQ_MARKS]
+freq_df = df.iloc[freq_indices].assign(Label=[f"ω={f}" for f in FREQ_MARKS]).reset_index(drop=True)
 
 sns.scatterplot(
     data=freq_df,
-    x="Real",
-    y="Imaginary",
+    x=REAL,
+    y=IMAGINARY,
     color=BRAND,
     s=110,
     zorder=4,
@@ -140,10 +144,9 @@ sns.scatterplot(
 
 # Text offsets chosen to spread labels away from crowded low-frequency region
 offsets = {0.1: (0.0, -1.4), 0.5: (1.2, 0.0), 1.0: (0.9, -0.7), 3.0: (-2.0, -0.4), 10.0: (0.8, 0.6)}
-for i, (_, row) in enumerate(freq_df.iterrows()):
-    x, y = row["Real"], row["Imaginary"]
-    f = freq_labels[i]
-    ox, oy = offsets[f]
+for i, row in freq_df.iterrows():
+    x, y = row[REAL], row[IMAGINARY]
+    ox, oy = offsets.get(FREQ_MARKS[i], (0.8, 0.6))
     ax.annotate(
         row["Label"],
         xy=(x, y),

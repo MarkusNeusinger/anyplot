@@ -2,135 +2,129 @@ library: letsplot
 language: python
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:18:32Z'
-updated: '2026-06-15T05:40:27Z'
+updated: '2026-12-01T19:33:01Z'
 generated_by: claude-sonnet
-workflow_run: 27524883701
+workflow_run: 46726211052
 issue: 8659
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Luminance-adaptive text using full WCAG sRGB linearisation formula for correct
-    tile readability across any gradient
-  - Real factually accurate Pauling electronegativity data for all 118 elements with
-    correct missing-value handling
-  - 'Perfect Imprint sequential cmap (#009E73 to #4467A3) producing immediately legible
-    periodic trend'
-  - 'Canonical periodic table layout preserved exactly: 18 groups x 7 periods, group-3
-    gap, f-block rows at correct offset'
-  - Complete theme adaptation with INK / INK_SOFT / PAGE_BG / ELEVATED_BG — both renders
-    fully chrome-correct
-  - Interactive HTML tooltips via layer_tooltips() leveraging lets-plot native interactive
-    export
+  - 'Imprint imprint_seq fields ramp with each theme''s own stops, sampled at 256
+    steps into scale_fill_gradientn: mint→green→blue→violet on light, olive→green→pale
+    blue on dark'
+  - Text color switches with WCAG tile luminance for symbols and atomic numbers, mapped
+    once through scale_color_identity
+  - 'Canonical layout exact: 18 groups x 7 periods, group-3 gap in periods 6-7, detached
+    f-block rows with a visible gap'
+  - Bold element symbols now prominent at ~12 pt with readable top-left atomic numbers,
+    a clear two-level hierarchy on every tile
+  - Missing-EN elements kept as greyed tiles at their places in both themes
+  - Accurate Pauling electronegativity values; layer_tooltips() with named-field lines
+    for the HTML export
   weaknesses:
-  - Default panel border not explicitly removed — faint rectangular frame appears
-    around chart interior in both renders; add panel_border=element_blank() to anyplot_theme
-  - Atomic numbers on colored tiles always use hardcoded LIGHT_TEXT rather than same
-    luminance-adaptive logic as symbols — correct for this gradient but logically
-    inconsistent
-  - No Lanthanides / Actinides row labels to help readers identify the f-block rows;
-    small annotation would improve orientation
-  - LM-02 limited to layer_tooltips() as only clearly lets-plot-specific feature;
-    remaining grammar is identical to ggplot2/plotnine
+  - 'Suggestion: add the Pauling value in smaller text below each symbol, an optional
+    feature the Notes allow.'
+  - 'Suggestion: in the dark render the missing-value grey #383835 sits close in lightness
+    to the ramp''s dark olive low end; a slightly lighter missing fill would separate
+    them more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "Electronegativity · heatmap-periodic-table · python · letsplot · anyplot.ai" in dark ink (#1A1A17), spans ~80% canvas width, clearly readable. Colorbar labeled "Pauling EN" with light-grey tick values. No axis labels (intentionally removed). All chrome text readable.
-      Data: Teal-green (#009E73) for low-EN elements (alkali metals ~0.7-1.0) grading to blue (#4467A3) for high-EN elements (halogens ~3.5-4.0). Missing-EN elements (noble gases, period-7 transactinides, some f-block) in warm grey (#C4C4BE). Element symbols (bold, centered) and atomic numbers (small, top-left) visible on all tiles.
+      Background: warm off-white #FAF8F1, no panel frame.
+      Chrome: title 'Electronegativity · heatmap-periodic-table · python · letsplot · anyplot.ai' in dark ink (~64% width); colorbar 'Pauling EN' with ticks 1-3.5 on an elevated box; all readable.
+      Data: imprint_seq fields ramp, pale mint (Fr, K, Cs) -> brand green (Si, Ni) -> deep blue (O, Cl) -> dark violet (F); missing elements (He, Ne, Ar, Rf-Og, Pm, Eu, Tb, Yb, Lr) in grey #C4C4BE. Bold symbols (~12 pt) prominent, atomic numbers top-left clearly readable; dark text on light tiles, light text on N, O, F, Cl, Br, Kr, I, Xe, Au, W, Pb, C, S, Se.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title in light text (#F0EFE8), clearly readable. Colorbar labels in secondary light grey (#B8B7B0). Legend background elevated (#242420). All chrome elements theme-correct.
-      Data: Tile colors IDENTICAL to light render — same teal-green to blue gradient, same warm grey for missing elements (darker shade #383835). Element symbols and atomic numbers in #F0EFE8 on colored tiles, #B8B7B0 on grey tiles.
-      No dark-on-dark failures detected. All text readable against dark background.
+      Background: warm near-black #1A1A17, no panel frame.
+      Chrome: title and colorbar labels in light text, legend box #242420; no dark-on-dark.
+      Data: dark theme's imprint_seq fields stops, dark olive (Fr, Cs) -> brand green (Pt, Mo) -> pale lavender (F); the continuous ramp flips per theme as required. Missing tiles dark grey #383835 with soft light text. Light text on dark tiles, dark text on bright tiles (F, O, N, Cl, Br, Kr).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set including dynamic title formula. Atomic
-          numbers (size=1.7) small but appropriate for dense periodic table. Both
-          themes fully readable.
+        comment: All sizes explicit; symbols at geom_text 4.2 (~12 pt) prominent,
+          atomic numbers at 2.6 (~7.4 pt) smaller but clearly readable; title and
+          colorbar readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tiles uniformly spaced with width/height=0.93; no text collisions.
+        comment: No text collisions; symbol and corner number sit inside each tile
+          with the 0.93 gap.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 element tiles clearly visible; colored and grey variants
-          well-distinguished.
+        comment: All 118 tiles clearly visible; colorbar and ticks visible in both
+          themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Teal-green to blue gradient is CVD-safe. WCAG luminance-adaptive
-          text ensures adequate contrast.
+        comment: Ramp varies in lightness as well as hue; luminance-switched text;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Periodic table fills ~80% canvas
-          width with balanced margins.
+        comment: Canvas gate passed (3200x1800); table and colorbar fill the canvas
+          with balanced margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title includes Electronegativity descriptor. Colorbar labeled Pauling
-          EN.
+        comment: Descriptive title prefix 'Electronegativity'; colorbar titled 'Pauling
+          EN' (dimensionless Pauling scale); axes removed for the fixed layout.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'scale_fill_gradient(low=#009E73, high=#4467A3) is exactly imprint_seq.
-          Backgrounds #FAF8F1/#1A1A17 correct. Full theme chrome adaptation.'
+        comment: 'Imprint imprint_seq fields stops per theme sampled into scale_fill_gradientn;
+          backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above default; luminance-adaptive text via full WCAG formula shows
-          design thinking. Theme tokens throughout. Not exceptional but clearly polished.
+        passed: false
+        comment: 'Default: style-guide baseline; bold symbol over a smaller corner
+          number as the spec asks, nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: All axes/grid/ticks removed. Tile borders use PAGE_BG. Legend elevated
-          background with INK_SOFT border. Default panel border not explicitly removed
-          — faint frame visible.
+        passed: false
+        comment: 'Default: panel stroke off, axes/grid/ticks removed, tile borders
+          in PAGE_BG; the baseline.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Electronegativity trend immediately legible: metals teal-green left,
-          non-metals blue right, halogens stand out. Grey missing tiles contextually
-          meaningful.'
+        passed: false
+        comment: 'Default: the periodic trend reads off the ramp; no focal hierarchy
+          beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Canonical periodic table heatmap with geom_tile, continuous fill,
-          colorbar.
+        comment: Periodic-table heatmap with geom_tile, continuous fill and colorbar.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 18x7 layout, f-block rows at period_pos 8.5/9.5, group-3 gap, grey
-          missing tiles, element symbol + atomic number, labeled colorbar.
+        comment: 'C1-C5 checked: canonical 18x7 layout, detached f-block rows with
+          group-3 gap, equal tiles, symbol + top-left atomic number with luminance-switched
+          text, sequential ramp with labeled colorbar, grey missing tiles.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Groups 1-18 → x, periods 1-7 inverted → y, EN → fill. All 118 elements
-          positioned correctly.
+        comment: Group -> x, inverted period -> y, EN -> fill; tiles at fixed positions,
+          equal size.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Electronegativity · heatmap-periodic-table · python · letsplot ·
-          anyplot.ai follows correct format.
+        comment: Title 'Electronegativity · heatmap-periodic-table · python · letsplot
+          · anyplot.ai' in the required format; colorbar labeled.
     data_quality:
       score: 15
       max: 15
@@ -172,22 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 118 elements, full EN range 0.70-3.98, correct missing values,
-          f-block separation.
+        comment: Full EN range 0.70-3.98, missing values for noble gases, superheavies
+          and some lanthanides, both f-block rows.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pauling electronegativity is canonical, universally-taught periodic
-          property. Neutral scientific context.
+        comment: Pauling electronegativity, the canonical neutral teaching property.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Factually correct Pauling values (Li=0.98, F=3.98, C=2.55). Missing
-          elements correctly omitted.
+        comment: Checked F 3.98, O 3.44, C 2.55, Li 0.98, Fr 0.70, Kr 3.00, Xe 2.60,
+          Au 2.54, Pb 2.33 against Pauling tables; colorbar spans the data range.
     code_quality:
       score: 10
       max: 10
@@ -197,64 +190,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports → constants → data → DataFrame → luminance calc →
-          plot → save. No functions or classes.'
+        comment: Imports -> tokens -> two short helpers (ramp_color from the library
+          prompt, luminance) -> data -> plot -> save; no entry-point function.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all element data hardcoded.'
+        comment: Deterministic hardcoded element table.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, lets_plot, ggsave — all used, none superfluous.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and idiomatic. Inline luminance calc justified by lets-plot
-          API. Title size formula elegant.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html. Current API.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with current
+          ggsave.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert use of ggplot grammar: geom_tile, geom_text, scale_fill_gradient,
-          labs, ggsize, theme with element_blank/rect/text.'
+        comment: 'Raised: per-row text color mapped through scale_color_identity,
+          layered geom_tile with per-layer data; ramp sampled into scale_fill_gradientn
+          as the library prompt says.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips().line() chain for HTML interactivity is genuinely
-          lets-plot-specific. Dual PNG+HTML export leveraged. Beyond tooltips, approach
-          mirrors ggplot2/plotnine.
+        comment: 'Raised: layer_tooltips() with named-field lines for both tile layers
+          in the HTML export.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:29:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting

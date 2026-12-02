@@ -12,97 +12,102 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 78
 review:
   strengths:
-  - 'Full spec compliance: Ward linkage dendrogram with scipy, correct axis labels,
-    title format, and 15-sample iris dataset within the 10-50 recommended range'
-  - 'Imprint palette in canonical order (green/lavender/blue/ochre) correctly applied
-    to clusters, with first series (Setosa) using brand green #009E73'
-  - Theme-adaptive chrome is fully wired — PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED
-    tokens used throughout title, axis, grid, legend, and annotations
-  - Interactive tooltips via letsplot's native layer_tooltips() API — idiomatic and
-    distinctive library feature, also exports plot-{THEME}.html
-  - Color threshold line at 70% of max distance with annotation adds clear data storytelling
-    — reveals which merges cross species boundaries
-  - Both light and dark renders are fully legible with no dark-on-dark or light-on-light
-    failures; data colors identical across both themes
+  - Branch heights sit exactly at the Ward merge distances from scipy linkage, with
+    a readable 'Ward Linkage Distance' axis
+  - 'Imprint palette in canonical order (Setosa #009E73 first) with identical data
+    colors in both themes and correctly flipped chrome'
+  - Native layer_tooltips() with a titled 'Merge distance' line gives per-branch inspection
+    in the HTML output
+  - Monospace leaf labels colored to match their species branches tie every leaf to
+    its subtree
   weaknesses:
-  - Leaf label text (geom_text size=4mm) at the bottom is on the smaller side for
-    the canvas scale — readable but could be bumped to size=4.5-5 for mobile readability
-  - Minor crowding potential between the threshold annotation text and the rightmost
-    dendrogram segment, though no actual pixel overlap observed
-  - 'Design Excellence could be elevated further: the dendrogram structure itself
-    is clear but there is no explicit annotation or callout highlighting the three
-    main species groupings, which would reinforce the data story'
+  - 'SC-01 (both): a dashed threshold line at 7.4 with a ''threshold = 7.4'' label
+    is drawn, which the basic spec excludes (no cut or threshold lines) → remove the
+    line and its label. Likely cause: geom_hline(yintercept=color_threshold) plus
+    the annotation geom_text.'
+  - 'SC-02, VQ-02 (both): leaves sit in input order, so branches cross: Ver-6''s crossbar
+    at 1.3 runs over the whole Versicolor subtree to Vir-13, Set-1''s crossbar at
+    1.0 passes over the Set-2…Set-5 merges, and the Vir-11–Vir-15 crossbar at 0.3
+    cuts through the Vir-12…Vir-14 verticals, hiding which branches join → leaf order
+    from the tree with no crossings (spec bullet C3). Likely cause: leaf_positions
+    = {i: float(i)} instead of the order scipy''s dendrogram() returns in ''leaves''.'
+  - 'CQ-04 (code): lines 70–103 hand-build the segment coordinates from the linkage
+    matrix → scipy.cluster.hierarchy.dendrogram(linkage_matrix, no_plot=True) returns
+    icoord/dcoord and the non-crossing leaf order to feed geom_segment. Likely cause:
+    manual tree walk over linkage_matrix.'
+  - 'Suggestion: tooltips on the leaf dots could also show the four iris measurements
+    of each sample.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Bold title "dendrogram-basic · python · letsplot · anyplot.ai" in dark INK (#1A1A17), clearly readable. Y-axis label "Ward Linkage Distance" in INK_SOFT, readable. Y-axis tick labels (0, 2, 4, 6, 8, 10) in INK_SOFT, readable. No X-axis tick labels (leaf labels serve this role).
-      Data: Dendrogram segments colored by cluster — Setosa in brand green #009E73, Versicolor in lavender #C475FD, Virginica in blue #4467A3, Cross-cluster merges in ochre #BD8233. Dashed threshold line at 7.4 in INK_MUTED. 15 rotated leaf labels (Set-1 to Vir-15) in monospace font, colored by species, readable at 45-degree angle. Legend "Cluster" with all four entries on the right.
-      Legibility verdict: PASS — all text readable against the warm off-white background. No light-on-light failures.
+      Background: warm off-white #FAF8F1 with a full dark panel border box.
+      Chrome: bold dark title in mandated format, y ticks 0…10, axis title 'Ward Linkage Distance', subtle grid, legend 'Cluster' at right. All readable.
+      Data: 15 leaves with dots on the 0 baseline and 45° monospace labels (size 4) in species color; Setosa #009E73, Versicolor #C475FD, Virginica #4467A3, cross-species merges #BD8233 to the top merge at 10.5. A dashed grey threshold line at 7.4 with a small 'threshold = 7.4' label crosses the panel. Several crossbars run across other subtrees (Ver-6 to Vir-13 at 1.3).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title in light #F0EFE8 (INK token for dark), clearly readable. Y-axis label and tick labels in #B8B7B0 (INK_SOFT for dark), readable. Legend title and text are light-colored and readable. Threshold annotation text in INK_MUTED (dark variant), readable.
-      Data: Dendrogram segment colors are identical to light render — Setosa #009E73, Versicolor #C475FD, Virginica #4467A3, Cross-cluster #BD8233. Leaf labels colored by cluster, readable against dark background. Brand green #009E73 is visible and distinct on the dark surface.
-      Legibility verdict: PASS — all text readable against the near-black background. No dark-on-dark failures detected. Chrome correctly inverted while data colors remain constant.
+      Background: warm near-black #1A1A17 with a grey panel border.
+      Chrome: title light, ticks and axis title light grey, threshold line and its label light grey, legend on #242420; no dark-on-dark text.
+      Data: colors identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Leaf
-          labels (size=4mm) at bottom are slightly small but legible.
+        comment: Title, ticks, axis title, leaf labels (size 4 monospace) readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No overlap detected. Rotated leaf labels well-spaced. Threshold annotation
-          doesn't collide with dendrogram.
+        passed: false
+        comment: Crossbars run across other subtrees (Ver-6 to Vir-13 at 1.3, Set-1
+          over Set-2..5, Vir-11 to Vir-15 at 0.3) and hide which branches join (defect
+          line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dendrogram segments (size=1.5) clearly visible. Leaf dots (size=2.5)
-          appropriate for dendrogram context.
+        comment: Branches at size 1.5 and leaf dots clearly visible; legend line samples
+          match the branch colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. 4 colors used — all within safe discrimination
-          range.
+        comment: Imprint colors are CVD-safe; species also told apart by leaf label
+          prefix
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (800x450 ggsize x scale=4 = 3200x1800). Good proportions,
-          adequate margins, no overflow.
+        comment: Canvas gate passed (3200x1800); tree, labels and legend fill the
+          canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Ward Linkage Distance'' is descriptive. Title follows
-          mandated format exactly.'
+        comment: '''Ward Linkage Distance'' names the measure; title in mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Setosa=#009E73 (first series, brand green), then canonical Imprint
-          order. Backgrounds #FAF8F1 light / #1A1A17 dark. Both renders correct.'
+        comment: 'Setosa #009E73 first, then #C475FD, #4467A3, #BD8233 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,56 +115,53 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): custom Imprint palette, monospace font for leaf
-          labels, threshold visualization, color-coded cluster segments show intentional
-          design choices.'
+        comment: 'Above default: monospace leaf labels colored to match their branches
+          give the leaf row its own typographic voice'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): theme_void base cleanly removes unnecessary spines,
-          custom grid with INK_MUTED, elevated legend background, good whitespace
-          via plot_margin.'
+        passed: false
+        comment: 'Style-guide baseline: full panel border box, subtle grid; nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): threshold line creates a clear narrative breakpoint
-          distinguishing within-species vs cross-species merges. Color coding guides
-          viewer from leaf to root.'
+        comment: Leaf labels and branches share species color; the threshold line
+          is an excluded addition and earns nothing
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct dendrogram type with hierarchical clustering structure.
+        passed: false
+        comment: Dendrogram, but a dashed threshold line at 7.4 with a 'threshold
+          = 7.4' label is drawn, which the basic spec excludes (C4) (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: scipy.cluster.hierarchy linkage used, labels shown, branch heights
-          proportional to merge distances, 15 samples within 10-50 range.
+        passed: false
+        comment: 'C3 missed: leaf order is input order, so branches cross (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X shows samples in hierarchical order, Y shows Ward linkage distance.
-          Axes cover full data range.
+        comment: Branch heights at merge distances; axis ticks 0-10, no negative tick
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dendrogram-basic · python · letsplot · anyplot.ai''. Legend
-          ''Cluster'' with all four cluster labels.'
+        comment: Title exactly 'dendrogram-basic · python · letsplot · anyplot.ai';
+          legend 'Cluster' with Setosa/Versicolor/Virginica/Cross-cluster
     data_quality:
       score: 15
       max: 15
@@ -169,24 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all dendrogram aspects: hierarchical merging, distance-proportional
-          heights, leaf labels, cluster coloring, threshold visualization.'
+        comment: Shows merges at distance heights, leaf labels, cluster-colored branches,
+          one dominant top merge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Iris dataset with biologically meaningful species clustering.
-          Neutral scientific data.
+        comment: Real iris measurements, 15 samples (5 per species), neutral scientific
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 samples (5 per species) — ideal for a readable dendrogram. Distance
-          range 0-10.6 makes sense for Ward's method on Iris features.
+        comment: Ward distances 0.1 to 10.5 are plausible for 4 iris features; merge
+          heights follow the linkage matrix
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,54 +196,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear procedural flow.
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures reproducible sample selection.
+        comment: np.random.seed(42) fixes the sample
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols are used in the code.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake functionality. Appropriate complexity for a custom dendrogram
-          implementation.
+        passed: false
+        comment: Hand-built segment coordinates from the linkage matrix where scipy.cluster.hierarchy.dendrogram(no_plot=True)
+          computes icoord/dcoord and the leaf order (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html. Correct naming
-          convention.
+        comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Correct ggplot grammar, layer composition with geom_segment/geom_point/geom_text,
-          scale_color_manual with breaks, theme_void + theme customization. Minor:
-          could use more scale_* idiomatic patterns.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips() — letsplot's native interactive tooltip API.
-          Also exports HTML output. These are distinctive letsplot capabilities not
-          available in static libraries.
+        comment: Grammar of graphics layering with geom_segment/geom_point/geom_text
+          and scale_color_manual breaks; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips() with a title and a formatted 'Merge distance' line
+          per segment in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16053
+    code: regression
+    note: '#16053 was kept because the review found it worse than the live version
+      here: The distance axis now extends to -2.3 and prints a ''-2'' tick, a negative
+      value a Ward distance cannot take (predecessor showed ticks from 0 only) (y
+      axis below the leaf labels, both renders). Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - scipy

@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -24,7 +24,6 @@ from plotnine import (
     element_rect,
     element_text,
     geom_histogram,
-    geom_rect,
     geom_vline,
     ggplot,
     labs,
@@ -50,29 +49,32 @@ BRAND = IMPRINT_PALETTE[0]  # #009E73 — first series: histogram bars
 BLUE = IMPRINT_PALETTE[2]  # #4467A3 — target line
 RED = IMPRINT_PALETTE[4]  # #AE3030 — LSL/USL limits (semantic error anchor)
 
-# Data — shaft diameter measurements (mm)
+# Columns: set these to your table's column names
+MEASUREMENT = "Shaft Diameter (mm)"  # role: measurement
+LSL = "LSL"  # role: lsl
+USL = "USL"  # role: usl
+TARGET = "Target"  # role: target
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shafts.csv")
 np.random.seed(42)
-target = 10.00
-lsl = 9.95
-usl = 10.05
 # Mean slightly above target to illustrate Cp vs Cpk difference
-measurements = np.random.normal(loc=10.008, scale=0.012, size=200)
+df = pd.DataFrame({MEASUREMENT: np.random.normal(loc=10.008, scale=0.012, size=200)})
+df[LSL] = 9.95
+df[USL] = 10.05
+df[TARGET] = 10.00
+
+# Plot: reads only df and the constants above
+lsl, usl, target = df[LSL].iloc[0], df[USL].iloc[0], df[TARGET].iloc[0]
+span = usl - lsl
 
 # Capability indices
-mean_val = np.mean(measurements)
-sigma = np.std(measurements, ddof=1)
-cp = (usl - lsl) / (6 * sigma)
+mean_val = df[MEASUREMENT].mean()
+sigma = df[MEASUREMENT].std(ddof=1)
+cp = span / (6 * sigma)
 cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 
-df = pd.DataFrame({"diameter": measurements})
-
-# Fitted normal PDF
-norm_pdf = lambda x: stats.norm.pdf(x, mean_val, sigma)  # noqa: E731
-peak_density = norm_pdf(mean_val)
-
-# Specification zone — ymax set very high so the top edge is clipped by the panel,
-# eliminating the abrupt visual boundary from the previous implementation
-spec_zone = pd.DataFrame({"xmin": [lsl], "xmax": [usl], "ymin": [0.0], "ymax": [peak_density * 3.0]})
+# Fitted normal PDF peak
+peak_density = stats.norm.pdf(mean_val, mean_val, sigma)
 
 # Capability statistics box label
 stats_label = f"Cp  = {cp:.2f}\nCpk = {cpk:.2f}\nμ    = {mean_val:.4f}\nσ    = {sigma:.4f}"
@@ -83,35 +85,28 @@ n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_size = max(8, round(12 * ratio))
 
-# Plot
 plot = (
-    ggplot(df, aes(x="diameter"))
-    # Spec zone shading (extends beyond visible y range to avoid abrupt upper edge)
-    + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
-        data=spec_zone,
-        fill=BRAND,
-        alpha=0.07,
-        inherit_aes=False,
-    )
+    ggplot(df, aes(x=MEASUREMENT))
+    # Spec zone shading (ymax far above the visible range so the panel clips the top edge)
+    + annotate("rect", xmin=lsl, xmax=usl, ymin=0.0, ymax=peak_density * 3.0, fill=BRAND, alpha=0.07)
     # Histogram bars (density scale)
     + geom_histogram(aes(y=after_stat("density")), bins=25, fill=BRAND, color=PAGE_BG, alpha=0.8)
     # Fitted normal distribution curve
-    + stat_function(fun=norm_pdf, color=INK, size=1.0, n=300)
+    + stat_function(fun=stats.norm.pdf, args=(mean_val, sigma), color=INK, size=1.0, n=300)
     # Specification limit lines
     + geom_vline(xintercept=lsl, linetype="dashed", color=RED, size=1.2)
     + geom_vline(xintercept=usl, linetype="dashed", color=RED, size=1.2)
     # Target line
     + geom_vline(xintercept=target, linetype="dashdot", color=BLUE, size=1.0)
     # Limit labels
-    + annotate("text", x=lsl - 0.003, y=peak_density * 0.95, label="LSL", size=4.0, color=RED, fontweight="bold")
-    + annotate("text", x=usl + 0.003, y=peak_density * 0.95, label="USL", size=4.0, color=RED, fontweight="bold")
+    + annotate("text", x=lsl - 0.03 * span, y=peak_density * 0.95, label=LSL, size=5.0, color=RED, fontweight="bold")
+    + annotate("text", x=usl + 0.03 * span, y=peak_density * 0.95, label=USL, size=5.0, color=RED, fontweight="bold")
     + annotate(
         "label",
-        x=target + 0.004,
-        y=peak_density * 0.82,
-        label="Target",
-        size=4.2,
+        x=target - 0.02 * span,
+        y=peak_density * 1.07,
+        label=TARGET,
+        size=5.0,
         color=BLUE,
         fontweight="bold",
         fill=ELEVATED_BG,
@@ -122,10 +117,10 @@ plot = (
     # Capability statistics box (theme-adaptive fill and text color)
     + annotate(
         "label",
-        x=mean_val + 3.5 * sigma,
-        y=peak_density * 0.70,
+        x=lsl + 0.05 * span,
+        y=peak_density * 0.85,
         label=stats_label,
-        size=4.0,
+        size=5.0,
         color=INK,
         ha="left",
         fill=ELEVATED_BG,
@@ -133,8 +128,8 @@ plot = (
         label_padding=0.7,
         label_size=0.4,
     )
-    + labs(x="Shaft Diameter (mm)", y="Density", title=title)
-    + scale_x_continuous(breaks=np.round(np.arange(9.94, 10.07, 0.01), 2).tolist())
+    + labs(x=MEASUREMENT, y="Density", title=title)
+    + scale_x_continuous(breaks=np.linspace(lsl - span / 10, usl + span / 10, 13).tolist())
     + scale_y_continuous(expand=(0, 0, 0, 0))
     # Clip y-axis to data range; spec zone extends to ymax*3 so it fills the panel
     # without a visible upper boundary edge

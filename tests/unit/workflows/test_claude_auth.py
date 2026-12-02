@@ -1,8 +1,8 @@
 """Claude credential switch (vars.CLAUDE_AUTH), the session summary, and the stops Claude makes.
 
 Every job that runs Claude starts with the same "Resolve Claude credentials"
-step. It maps CLAUDE_AUTH (unset or `subscription`, `api`, `oidc`) to a mode,
-stops the job on an unknown value or a missing credential instead of falling
+step. It maps CLAUDE_AUTH (unset or `subscription`, `subscription-2`, `api`,
+`oidc`) to a mode, stops the job on an unknown value or a missing credential instead of falling
 back to the subscription, and hands the mode and, for `oidc`, the four
 workload identity federation IDs to every Claude step as outputs. Each step
 then passes exactly one credential; the action's precedence with several set
@@ -49,7 +49,8 @@ STOP = "Stop when Claude stopped the session"
 CREDENTIALS = {
     "anthropic_api_key": "${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}",
     "claude_code_oauth_token": (
-        "${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}"
+        "${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN"
+        " || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}"
     ),
     "anthropic_federation_rule_id": "${{ steps.claude_auth.outputs.federation_rule_id }}",
     "anthropic_organization_id": "${{ steps.claude_auth.outputs.organization_id }}",
@@ -130,7 +131,8 @@ def test_each_claude_step_reads_the_resolved_credentials(filename, name, job):
         assert {k: given.get(k) for k in CREDENTIALS} == CREDENTIALS, (filename, step.get("name"))
         assert not FOREIGN_INPUTS & set(given), (filename, step.get("name"))
         env = step.get("env") or {}
-        assert not {"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"} & set(env), (filename, step.get("name"))
+        credentials = {"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN_2"}
+        assert not credentials & set(env), (filename, step.get("name"))
 
 
 @pytest.mark.parametrize(("filename", "name", "job"), JOBS, ids=IDS)
@@ -158,6 +160,7 @@ def test_every_resolve_step_is_identical():
         "CLAUDE_AUTH": "${{ vars.CLAUDE_AUTH }}",
         "API_KEY_SET": "${{ secrets.ANTHROPIC_API_KEY != '' }}",
         "OAUTH_TOKEN_SET": "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}",
+        "OAUTH_TOKEN_2_SET": "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 != '' }}",
         "WIF_RULE_ID": "${{ vars.CLAUDE_WIF_RULE_ID }}",
         "WIF_ORG_ID": "${{ vars.CLAUDE_WIF_ORG_ID }}",
         "WIF_SERVICE_ACCOUNT_ID": "${{ vars.CLAUDE_WIF_SERVICE_ACCOUNT_ID }}",
@@ -233,16 +236,19 @@ def test_a_stop_skips_the_retry_and_fails_the_job(filename, name, job):
     assert "exit 1" in stop["run"] and "continue-on-error" not in stop
 
 
-def test_the_api_key_reaches_nothing_but_the_action_input():
-    """The key is never put into an env block, a script or another action."""
+def test_the_credentials_reach_nothing_but_the_action_inputs():
+    """The key and both tokens are never put into an env block, a script or another action."""
     allowed = {
         f"anthropic_api_key: {CREDENTIALS['anthropic_api_key']}",
+        f"claude_code_oauth_token: {CREDENTIALS['claude_code_oauth_token']}",
         "API_KEY_SET: ${{ secrets.ANTHROPIC_API_KEY != '' }}",
+        "OAUTH_TOKEN_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}",
+        "OAUTH_TOKEN_2_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 != '' }}",
     }
     for path in WORKFLOWS_DIR.glob("*.yml"):
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
-            if "secrets.ANTHROPIC_API_KEY" in stripped and not stripped.startswith("#"):
+            if re.search(r"secrets\.(ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN)", stripped) and stripped[0] != "#":
                 assert stripped in allowed, (path.name, stripped)
 
 
@@ -283,6 +289,7 @@ def _resolve(
     oauth_set: bool = True,
     event: str = "schedule",
     ref: str = "refs/heads/main",
+    oauth_2_set: bool = True,
     **wif: str,
 ):
     script = _named(RESOLVE)[0]["run"]
@@ -292,6 +299,7 @@ def _resolve(
     env |= {
         "API_KEY_SET": "true" if key_set else "false",
         "OAUTH_TOKEN_SET": "true" if oauth_set else "false",
+        "OAUTH_TOKEN_2_SET": "true" if oauth_2_set else "false",
         "EVENT": event,
         "REF": ref,
         "GITHUB_OUTPUT": str(out),
@@ -307,12 +315,12 @@ def _resolve(
     return result, outputs, summary.read_text() if summary.exists() else ""
 
 
-def _inputs(outputs: dict[str, str], key: str, token: str) -> dict[str, str]:
-    """The six action inputs as GitHub evaluates CREDENTIALS: `a && b || ''` yields b or ''."""
+def _inputs(outputs: dict[str, str], key: str, token: str, token_2: str = "oauth-token-2") -> dict[str, str]:
+    """The six action inputs as GitHub evaluates CREDENTIALS: `a && b || c && d || ''` yields b, d or ''."""
     mode = outputs.get("mode", "")
     return {
         "anthropic_api_key": key if mode == "api" and key else "",
-        "claude_code_oauth_token": token if mode == "subscription" and token else "",
+        "claude_code_oauth_token": (mode == "subscription" and token) or (mode == "subscription-2" and token_2) or "",
         "anthropic_federation_rule_id": outputs.get("federation_rule_id", ""),
         "anthropic_organization_id": outputs.get("organization_id", ""),
         "anthropic_service_account_id": outputs.get("service_account_id", ""),
@@ -326,6 +334,8 @@ def _inputs(outputs: dict[str, str], key: str, token: str) -> dict[str, str]:
         (None, False, "subscription", {"claude_code_oauth_token"}),
         ("", False, "subscription", {"claude_code_oauth_token"}),
         ("Subscription", True, "subscription", {"claude_code_oauth_token"}),
+        ("subscription-2", True, "subscription-2", {"claude_code_oauth_token"}),
+        ("Subscription-2", False, "subscription-2", {"claude_code_oauth_token"}),
         ("api", True, "api", {"anthropic_api_key"}),
         ("API", True, "api", {"anthropic_api_key"}),
         ("oidc", True, "oidc", {"anthropic_federation_rule_id", "anthropic_organization_id"}),
@@ -345,6 +355,22 @@ def test_resolve_passes_exactly_one_credential(tmp_path, auth, key_set, mode, gi
     else:
         assert {k for k, v in inputs.items() if v} == given
         assert not any(k in outputs for k in ("federation_rule_id", "organization_id"))
+
+
+@pytest.mark.parametrize(("auth", "token"), [("subscription", "oauth-token"), ("subscription-2", "oauth-token-2")])
+def test_each_subscription_passes_its_own_token(tmp_path, auth, token):
+    _, outputs, _ = _resolve(tmp_path, auth)
+    assert _inputs(outputs, "sk-ant-key", "oauth-token")["claude_code_oauth_token"] == token
+
+
+def test_the_second_subscription_never_runs_on_the_first_ones_token(tmp_path):
+    """A missing second token stops the job; the first account's quota is never spent in its place."""
+    result, outputs, _ = _resolve(tmp_path, "subscription-2", oauth_2_set=False)
+    assert result.returncode == 1 and "mode" not in outputs
+    assert result.stdout.startswith("::error::CLAUDE_AUTH is 'subscription-2'")
+    assert "CLAUDE_CODE_OAUTH_TOKEN_2 secret is missing" in result.stdout
+    # Were the check gone, the expression would still give an empty input, not the other account's token.
+    assert _inputs({"mode": "subscription-2"}, "", "oauth-token", token_2="")["claude_code_oauth_token"] == ""
 
 
 @pytest.mark.parametrize(
@@ -384,7 +410,8 @@ def test_oidc_routing_fails_fast_without_the_oauth_token(tmp_path):
         ("oidc", True, {**WIF, "WIF_RULE_ID": ""}, "CLAUDE_WIF_RULE_ID is missing"),
         ("oidc", True, {k: v for k, v in WIF.items() if k != "WIF_WORKSPACE_ID"}, "CLAUDE_WIF_WORKSPACE_ID"),
         ("oidc", True, {**WIF, "WIF_ORG_ID": "x\n::warning::y"}, "CLAUDE_WIF_ORG_ID is missing or not an ID"),
-        ("apikey", True, WIF, "must be unset, 'subscription', 'api' or 'oidc'"),
+        ("apikey", True, WIF, "must be unset, 'subscription', 'subscription-2', 'api' or 'oidc'"),
+        ("subscription-3", True, WIF, "must be unset"),
         (" api", True, WIF, "must be unset"),
         ("api\n::warning::injected", True, WIF, "must be unset"),
     ],
@@ -555,7 +582,7 @@ def test_summary_never_fails_without_a_cost(tmp_path, execution):
 
 
 @pytest.mark.parametrize("case", sorted(LIMIT_FIXTURES))
-@pytest.mark.parametrize("mode", ["subscription", "oidc", "api"])
+@pytest.mark.parametrize("mode", ["subscription", "subscription-2", "oidc", "api"])
 def test_summary_detects_a_spend_or_usage_limit(tmp_path, case, mode):
     result, summary, outputs = _summary(tmp_path, LIMIT_FIXTURES[case], mode)
     assert result.returncode == 0
@@ -574,8 +601,9 @@ def test_summary_detects_refused_credentials_with_api_and_oidc(tmp_path, case, m
 
 
 @pytest.mark.parametrize("case", sorted(AUTH_FIXTURES))
-def test_the_subscription_keeps_its_handling_of_refused_credentials(tmp_path, case):
-    assert _summary(tmp_path, AUTH_FIXTURES[case], "subscription")[2] == NOT_STOPPED
+@pytest.mark.parametrize("mode", ["subscription", "subscription-2"])
+def test_the_subscriptions_keep_their_handling_of_refused_credentials(tmp_path, case, mode):
+    assert _summary(tmp_path, AUTH_FIXTURES[case], mode)[2] == NOT_STOPPED
 
 
 def test_a_limit_wins_over_its_status_code(tmp_path):
@@ -676,6 +704,7 @@ GENERATION_ENV = {
     ("mode", "reason", "why"),
     [
         ("subscription", "limit", "Claude spend/usage limit reached"),
+        ("subscription-2", "limit", "Claude spend/usage limit reached"),
         ("oidc", "limit", "Claude spend/usage limit reached"),
         ("oidc", "auth", "Claude credentials refused"),
     ],

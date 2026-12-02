@@ -1,12 +1,13 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-21
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 90/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -15,381 +16,190 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Imprint palette — event type colors (semantic assignment)
-PASS_COLOR = "#009E73"  # Imprint brand green — passes (first categorical series)
-TACKLE_COLOR = "#C475FD"  # Imprint lavender — tackles
-INTERCEPT_COLOR = "#4467A3"  # Imprint blue — interceptions
-SHOT_COLOR = "#AE3030"  # Imprint matte red — shots (semantic: danger/goal)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Pitch domain colors — always green (real-world field, not theme-chrome)
-PITCH_GRASS = "#3A9D5C"  # bright green playing surface
-PITCH_SURROUND = "#1B5E20"  # dark green out-of-bounds surround
+# Constants
+PITCH_LENGTH = 105  # FIFA pitch, metres
+PITCH_WIDTH = 68
+PITCH_GRASS = "#2B6E40"  # bright green playing surface (real-world field, not theme chrome)
+PITCH_SURROUND = "#17391F"  # dark green out-of-bounds surround
 PITCH_LINE = "rgba(255,255,255,0.90)"
-lw = 2.5
+LINE_W = 2.5
+# Event type -> (Imprint position, filled symbol, open symbol, marker size, outcome names (good, bad), arrow width)
+EVENT_STYLE = {
+    "Pass": (0, "circle", "circle-open", 11, ("successful", "unsuccessful"), 1.4),
+    "Tackle": (1, "triangle-up", "triangle-up-open", 16, ("successful", "unsuccessful"), 0),
+    "Interception": (2, "diamond", "diamond-open", 15, ("successful", "unsuccessful"), 0),
+    "Shot": (3, "star", "star-open", 22, ("on target", "off target"), 2.2),
+}
+GOOD, BAD = "Successful", "Unsuccessful"
+HIGHLIGHT_EVENT = "Shot"  # the event type the "Danger Zone" callout points at
 
-# Data
+# Columns: set these to your table's column names
+X = "Pitch x (m)"  # role: x
+Y = "Pitch y (m)"  # role: y
+EVENT_TYPE = "Event type"  # role: event_type
+OUTCOME = "Outcome"  # role: outcome
+END_X = "End x (m)"  # role: end_x
+END_Y = "End y (m)"  # role: end_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 np.random.seed(42)
-n_passes = 70
-n_shots = 16
-n_tackles = 28
-n_interceptions = 20
+n_passes, n_shots, n_tackles, n_interceptions = 70, 16, 28, 20
 
-# Passes — distributed across pitch, biased toward attacking half
+# Passes: distributed across pitch, biased toward the attacking half
 pass_x = np.random.beta(2, 1.5, n_passes) * 105
 pass_y = np.random.normal(34, 16, n_passes).clip(2, 66)
 pass_end_x = (pass_x + np.random.normal(15, 8, n_passes)).clip(0, 105)
 pass_end_y = (pass_y + np.random.normal(0, 10, n_passes)).clip(0, 68)
 pass_success = np.random.choice([True, False], n_passes, p=[0.78, 0.22])
 
-# Shots — concentrated in final third
+# Shots: concentrated in the final third, ending at the goal line
 shot_x = np.random.uniform(72, 98, n_shots)
 shot_y = np.random.normal(34, 12, n_shots).clip(14, 54)
 shot_end_x = np.full(n_shots, 105.0)
 shot_end_y = np.random.normal(34, 4, n_shots).clip(27, 41)
 shot_success = np.random.choice([True, False], n_shots, p=[0.33, 0.67])
 
-# Tackles — midfield and defensive zones
+# Tackles: midfield and defensive zones
 tackle_x = np.random.beta(1.5, 2, n_tackles) * 80 + 10
 tackle_y = np.random.uniform(5, 63, n_tackles)
 tackle_success = np.random.choice([True, False], n_tackles, p=[0.65, 0.35])
 
-# Interceptions — defensive and midfield zones
+# Interceptions: defensive and midfield zones
 interception_x = np.random.beta(1.2, 2.5, n_interceptions) * 70 + 5
 interception_y = np.random.uniform(8, 60, n_interceptions)
 interception_success = np.random.choice([True, False], n_interceptions, p=[0.85, 0.15])
 
-# Figure
+df = pd.concat(
+    [
+        pd.DataFrame({X: px, Y: py, EVENT_TYPE: name, OUTCOME: np.where(ok, GOOD, BAD), END_X: ex, END_Y: ey})
+        for name, px, py, ok, ex, ey in [
+            ("Pass", pass_x, pass_y, pass_success, pass_end_x, pass_end_y),
+            ("Shot", shot_x, shot_y, shot_success, shot_end_x, shot_end_y),
+            ("Tackle", tackle_x, tackle_y, tackle_success, np.nan, np.nan),
+            ("Interception", interception_x, interception_y, interception_success, np.nan, np.nan),
+        ]
+    ],
+    ignore_index=True,
+)
+
+# Plot
 fig = go.Figure()
 
 # --- Pitch markings (layer="below" so event traces render on top) ---
+L, W = PITCH_LENGTH, PITCH_WIDTH
+line = {"color": PITCH_LINE, "width": LINE_W}
+fig.add_shape(type="rect", x0=0, y0=0, x1=L, y1=W, line=line, fillcolor=PITCH_GRASS, layer="below")
+fig.add_shape(type="line", x0=L / 2, y0=0, x1=L / 2, y1=W, line=line, layer="below")
 
-# Playing surface fill
-fig.add_shape(
-    type="rect",
-    x0=0,
-    y0=0,
-    x1=105,
-    y1=68,
-    line={"color": PITCH_LINE, "width": lw},
-    fillcolor=PITCH_GRASS,
-    layer="below",
-)
+# Penalty areas (16.5 m deep, 40.32 m wide) and goal areas (5.5 m deep, 18.32 m wide), at both ends
+for x_goal_line, sign in [(0, 1), (L, -1)]:
+    for depth, half_width in [(16.5, 20.16), (5.5, 9.16)]:
+        fig.add_shape(
+            type="rect",
+            x0=x_goal_line,
+            x1=x_goal_line + sign * depth,
+            y0=W / 2 - half_width,
+            y1=W / 2 + half_width,
+            line=line,
+            layer="below",
+        )
+    # Goal posts: 7.32 m wide frame behind the goal line
+    fig.add_shape(
+        type="rect",
+        x0=x_goal_line,
+        x1=x_goal_line - sign * 2,
+        y0=W / 2 - 3.66,
+        y1=W / 2 + 3.66,
+        line={"color": PITCH_LINE, "width": 2},
+        fillcolor="rgba(255,255,255,0.25)",
+        layer="below",
+    )
 
-# Halfway line
-fig.add_shape(type="line", x0=52.5, y0=0, x1=52.5, y1=68, line={"color": PITCH_LINE, "width": lw}, layer="below")
 
-# Penalty areas
-fig.add_shape(type="rect", x0=0, y0=13.84, x1=16.5, y1=54.16, line={"color": PITCH_LINE, "width": lw}, layer="below")
-fig.add_shape(type="rect", x0=88.5, y0=13.84, x1=105, y1=54.16, line={"color": PITCH_LINE, "width": lw}, layer="below")
-
-# Goal areas (6-yard box)
-fig.add_shape(type="rect", x0=0, y0=24.84, x1=5.5, y1=43.16, line={"color": PITCH_LINE, "width": lw}, layer="below")
-fig.add_shape(type="rect", x0=99.5, y0=24.84, x1=105, y1=43.16, line={"color": PITCH_LINE, "width": lw}, layer="below")
-
-# Goal posts
-fig.add_shape(
-    type="rect",
-    x0=-2,
-    y0=30.34,
-    x1=0,
-    y1=37.66,
-    line={"color": PITCH_LINE, "width": 2},
-    fillcolor="rgba(255,255,255,0.25)",
-    layer="below",
-)
-fig.add_shape(
-    type="rect",
-    x0=105,
-    y0=30.34,
-    x1=107,
-    y1=37.66,
-    line={"color": PITCH_LINE, "width": 2},
-    fillcolor="rgba(255,255,255,0.25)",
-    layer="below",
-)
-
-# Center circle
+# Center circle and spot, penalty spots (11 m from each goal line), penalty arcs outside the penalty areas
 theta = np.linspace(0, 2 * np.pi, 100)
-fig.add_trace(
-    go.Scatter(
-        x=52.5 + 9.15 * np.cos(theta),
-        y=34 + 9.15 * np.sin(theta),
-        mode="lines",
-        line={"color": PITCH_LINE, "width": lw},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# Center spot
-fig.add_trace(
-    go.Scatter(
-        x=[52.5], y=[34], mode="markers", marker={"size": 5, "color": PITCH_LINE}, showlegend=False, hoverinfo="skip"
-    )
-)
-
-# Penalty spots
-fig.add_trace(
-    go.Scatter(
-        x=[11, 94],
-        y=[34, 34],
-        mode="markers",
-        marker={"size": 4, "color": PITCH_LINE},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# Penalty arcs (outside penalty area)
-la = np.linspace(-0.65, 0.65, 50)
-fig.add_trace(
-    go.Scatter(
-        x=11 + 9.15 * np.cos(la),
-        y=34 + 9.15 * np.sin(la),
-        mode="lines",
-        line={"color": PITCH_LINE, "width": lw},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-ra = np.linspace(np.pi - 0.65, np.pi + 0.65, 50)
-fig.add_trace(
-    go.Scatter(
-        x=94 + 9.15 * np.cos(ra),
-        y=34 + 9.15 * np.sin(ra),
-        mode="lines",
-        line={"color": PITCH_LINE, "width": lw},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# Corner arcs
-for cx_pos, cy_pos in [(0, 0), (0, 68), (105, 0), (105, 68)]:
-    start = (
-        0
-        if cx_pos == 0 and cy_pos == 0
-        else (
-            np.pi * 1.5 if cx_pos == 0 and cy_pos == 68 else (np.pi * 0.5 if cx_pos == 105 and cy_pos == 0 else np.pi)
-        )
-    )
+arc = np.linspace(-np.arccos(5.5 / 9.15), np.arccos(5.5 / 9.15), 50)
+pitch_lines = [
+    (L / 2 + 9.15 * np.cos(theta), W / 2 + 9.15 * np.sin(theta)),
+    (11 + 9.15 * np.cos(arc), W / 2 + 9.15 * np.sin(arc)),
+    (L - 11 - 9.15 * np.cos(arc), W / 2 + 9.15 * np.sin(arc)),
+]
+# Corner arcs (1.5 m radius), each curving into the pitch
+for (cx, cy), start in zip([(0, 0), (0, W), (L, W), (L, 0)], [0, 1.5 * np.pi, np.pi, 0.5 * np.pi], strict=True):
     ct = np.linspace(start, start + np.pi / 2, 25)
-    fig.add_trace(
-        go.Scatter(
-            x=cx_pos + 1.5 * np.cos(ct),
-            y=cy_pos + 1.5 * np.sin(ct),
-            mode="lines",
-            line={"color": PITCH_LINE, "width": lw},
-            showlegend=False,
-            hoverinfo="skip",
+    pitch_lines.append((cx + 1.5 * np.cos(ct), cy + 1.5 * np.sin(ct)))
+for xs, ys in pitch_lines:
+    fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=line, showlegend=False, hoverinfo="skip"))
+fig.add_trace(
+    go.Scatter(
+        x=[L / 2, 11, L - 11],
+        y=[W / 2] * 3,
+        mode="markers",
+        marker={"size": 5, "color": PITCH_LINE},
+        showlegend=False,
+        hoverinfo="skip",
+    )
+)
+
+# --- Direction arrows: tail at the event, arrowhead at its end position ---
+# The tail starts at the marker's rim so the marker stays readable beneath it.
+for event, (_, _, _, size, _, arrow_w) in EVENT_STYLE.items():
+    if not arrow_w:
+        continue
+    base = IMPRINT_PALETTE[EVENT_STYLE[event][0]]
+    rgb = ",".join(str(int(base[i : i + 2], 16)) for i in (1, 3, 5))
+    for outcome, alpha in [(GOOD, 0.95), (BAD, 0.9)]:
+        rows = df[(df[EVENT_TYPE] == event) & (df[OUTCOME] == outcome)].dropna(subset=[END_X, END_Y])
+        for sx, sy, ex, ey in zip(rows[X], rows[Y], rows[END_X], rows[END_Y], strict=True):
+            fig.add_annotation(
+                x=ex,
+                y=ey,
+                ax=sx,
+                ay=sy,
+                xref="x",
+                yref="y",
+                axref="x",
+                ayref="y",
+                text="",
+                showarrow=True,
+                arrowhead=2,
+                arrowsize=1.1,
+                arrowwidth=arrow_w,
+                arrowcolor=f"rgba({rgb},{alpha})",
+                startstandoff=size / 2 + 1,
+            )
+
+# --- Event markers: filled = successful, open = unsuccessful ---
+for event, (palette_pos, filled, hollow, size, (good_name, bad_name), _) in EVENT_STYLE.items():
+    color = IMPRINT_PALETTE[palette_pos]
+    for outcome, label, symbol in [(GOOD, good_name, filled), (BAD, bad_name, hollow)]:
+        rows = df[(df[EVENT_TYPE] == event) & (df[OUTCOME] == outcome)]
+        is_filled = outcome == GOOD
+        fig.add_trace(
+            go.Scatter(
+                x=rows[X],
+                y=rows[Y],
+                mode="markers",
+                marker={
+                    "size": size,
+                    "color": color,
+                    "opacity": 1.0,
+                    "symbol": symbol,
+                    "line": {"width": 1.5 if is_filled else 3, "color": "white" if is_filled else color},
+                },
+                name=f"{event} ({label})",
+                hovertemplate=f"<b>{event} ({label})</b><br>x: %{{x:.0f}}m, y: %{{y:.0f}}m<extra></extra>",
+            )
         )
-    )
 
-# --- Pass direction lines (None-separator batching) ---
-pass_s_xs, pass_s_ys = [], []
-for i in np.where(pass_success)[0]:
-    pass_s_xs.extend([pass_x[i], pass_end_x[i], None])
-    pass_s_ys.extend([pass_y[i], pass_end_y[i], None])
-fig.add_trace(
-    go.Scatter(
-        x=pass_s_xs,
-        y=pass_s_ys,
-        mode="lines",
-        line={"color": "rgba(0,158,115,0.22)", "width": 1},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-pass_u_xs, pass_u_ys = [], []
-for i in np.where(~pass_success)[0]:
-    pass_u_xs.extend([pass_x[i], pass_end_x[i], None])
-    pass_u_ys.extend([pass_y[i], pass_end_y[i], None])
-fig.add_trace(
-    go.Scatter(
-        x=pass_u_xs,
-        y=pass_u_ys,
-        mode="lines",
-        # raised from 0.08 → 0.18 so unsuccessful lines are visible in static render
-        line={"color": "rgba(0,158,115,0.18)", "width": 1, "dash": "dot"},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# --- Shot direction lines ---
-shot_s_xs, shot_s_ys = [], []
-for i in np.where(shot_success)[0]:
-    shot_s_xs.extend([shot_x[i], shot_end_x[i], None])
-    shot_s_ys.extend([shot_y[i], shot_end_y[i], None])
-fig.add_trace(
-    go.Scatter(
-        x=shot_s_xs,
-        y=shot_s_ys,
-        mode="lines",
-        line={"color": "rgba(174,48,48,0.8)", "width": 2.5},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-shot_u_xs, shot_u_ys = [], []
-for i in np.where(~shot_success)[0]:
-    shot_u_xs.extend([shot_x[i], shot_end_x[i], None])
-    shot_u_ys.extend([shot_y[i], shot_end_y[i], None])
-fig.add_trace(
-    go.Scatter(
-        x=shot_u_xs,
-        y=shot_u_ys,
-        mode="lines",
-        line={"color": "rgba(174,48,48,0.35)", "width": 2, "dash": "dot"},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# --- Event markers ---
-
-# Passes (circles)
-fig.add_trace(
-    go.Scatter(
-        x=pass_x[pass_success],
-        y=pass_y[pass_success],
-        mode="markers",
-        marker={
-            "size": 11,
-            "color": PASS_COLOR,
-            "opacity": 0.92,
-            "symbol": "circle",
-            "line": {"width": 1.5, "color": "white"},
-        },
-        name="Pass (successful)",
-        hovertemplate="<b>Pass</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-fig.add_trace(
-    go.Scatter(
-        x=pass_x[~pass_success],
-        y=pass_y[~pass_success],
-        mode="markers",
-        marker={
-            "size": 11,
-            "color": PASS_COLOR,
-            "opacity": 0.6,
-            "symbol": "circle-open",
-            "line": {"width": 2, "color": PASS_COLOR},
-        },
-        name="Pass (unsuccessful)",
-        hovertemplate="<b>Pass (missed)</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-
-# Tackles (triangles)
-fig.add_trace(
-    go.Scatter(
-        x=tackle_x[tackle_success],
-        y=tackle_y[tackle_success],
-        mode="markers",
-        marker={
-            "size": 16,
-            "color": TACKLE_COLOR,
-            "opacity": 0.95,
-            "symbol": "triangle-up",
-            "line": {"width": 1.5, "color": "white"},
-        },
-        name="Tackle (successful)",
-        hovertemplate="<b>Tackle</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-fig.add_trace(
-    go.Scatter(
-        x=tackle_x[~tackle_success],
-        y=tackle_y[~tackle_success],
-        mode="markers",
-        marker={
-            "size": 16,
-            "color": TACKLE_COLOR,
-            "opacity": 0.6,
-            "symbol": "triangle-up-open",
-            "line": {"width": 2.5, "color": TACKLE_COLOR},
-        },
-        name="Tackle (unsuccessful)",
-        hovertemplate="<b>Tackle (missed)</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-
-# Interceptions (diamonds)
-fig.add_trace(
-    go.Scatter(
-        x=interception_x[interception_success],
-        y=interception_y[interception_success],
-        mode="markers",
-        marker={
-            "size": 15,
-            "color": INTERCEPT_COLOR,
-            "opacity": 0.95,
-            "symbol": "diamond",
-            "line": {"width": 1.5, "color": "white"},
-        },
-        name="Interception (successful)",
-        hovertemplate="<b>Interception</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-fig.add_trace(
-    go.Scatter(
-        x=interception_x[~interception_success],
-        y=interception_y[~interception_success],
-        mode="markers",
-        marker={
-            "size": 15,
-            "color": INTERCEPT_COLOR,
-            "opacity": 0.6,
-            "symbol": "diamond-open",
-            "line": {"width": 2.5, "color": INTERCEPT_COLOR},
-        },
-        name="Interception (unsuccessful)",
-        hovertemplate="<b>Interception (missed)</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-
-# Shots (stars — drawn last to sit above other event markers)
-fig.add_trace(
-    go.Scatter(
-        x=shot_x[shot_success],
-        y=shot_y[shot_success],
-        mode="markers",
-        marker={
-            "size": 22,
-            "color": SHOT_COLOR,
-            "opacity": 0.95,
-            "symbol": "star",
-            "line": {"width": 2, "color": "white"},
-        },
-        name="Shot (on target)",
-        hovertemplate="<b>Shot (on target)</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-fig.add_trace(
-    go.Scatter(
-        x=shot_x[~shot_success],
-        y=shot_y[~shot_success],
-        mode="markers",
-        marker={
-            "size": 22,
-            "color": SHOT_COLOR,
-            "opacity": 0.6,
-            "symbol": "star-open",
-            "line": {"width": 2.5, "color": SHOT_COLOR},
-        },
-        name="Shot (off target)",
-        hovertemplate="<b>Shot (off target)</b><br>x: %{x:.0f}m, y: %{y:.0f}m<extra></extra>",
-    )
-)
-
-# Tactical annotation — highlight the shot-dense zone
+# Tactical annotation: the shot-dense zone, placed from the shots themselves
+shots = df[df[EVENT_TYPE] == HIGHLIGHT_EVENT]
 fig.add_annotation(
-    x=85,
-    y=62,
+    x=shots[X].mean(),
+    y=shots[Y].max() + 3,
     text="<b>Danger Zone</b><br>Shots cluster in<br>the final third",
     showarrow=True,
     arrowhead=2,
@@ -397,7 +207,7 @@ fig.add_annotation(
     arrowwidth=1.5,
     arrowcolor="rgba(255,255,255,0.75)",
     ax=0,
-    ay=40,
+    ay=-36,
     font={"size": 13, "color": "white", "family": "Arial, sans-serif"},
     bgcolor="rgba(27,27,23,0.82)",
     bordercolor="rgba(255,255,255,0.45)",
@@ -405,7 +215,7 @@ fig.add_annotation(
     borderpad=6,
 )
 
-# Layout
+# Style
 fig.update_layout(
     autosize=False,
     title={
@@ -413,10 +223,10 @@ fig.update_layout(
         "font": {"size": 16, "color": INK, "family": "Arial Black, Arial, sans-serif"},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.975,
     },
     xaxis={
-        "range": [-4, 109],
+        "range": [-1.5, L + 1.5],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -424,7 +234,7 @@ fig.update_layout(
         "fixedrange": True,
     },
     yaxis={
-        "range": [-4, 72],
+        "range": [-1.5, W + 1.5],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -435,16 +245,16 @@ fig.update_layout(
     },
     plot_bgcolor=PITCH_SURROUND,
     paper_bgcolor=PAGE_BG,
-    margin={"l": 30, "r": 30, "t": 60, "b": 20},
+    margin={"l": 30, "r": 30, "t": 40, "b": 44},
     legend={
-        "font": {"size": 10, "color": "white", "family": "Arial, sans-serif"},
-        "bgcolor": "rgba(0,0,0,0.58)",
-        "bordercolor": "rgba(255,255,255,0.35)",
+        "font": {"size": 11, "color": INK, "family": "Arial, sans-serif"},
+        "bgcolor": "rgba(0,0,0,0)",
+        "bordercolor": "rgba(0,0,0,0)",
         "borderwidth": 1,
-        # shifted right to sit clearly inside the pitch (avoids left-boundary overlap)
-        "x": 0.04,
-        "y": 0.99,
-        "xanchor": "left",
+        "orientation": "h",
+        "x": 0.5,
+        "y": 0.0,
+        "xanchor": "center",
         "yanchor": "top",
         "itemsizing": "constant",
         "tracegroupgap": 3,
@@ -452,6 +262,6 @@ fig.update_layout(
     hoverlabel={"bgcolor": "white", "font_size": 14},
 )
 
-# Save — theme-suffixed filenames; 3200×1800 landscape target
+# Save: theme-suffixed filenames, 3200x1800 landscape
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

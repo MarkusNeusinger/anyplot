@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-06-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -17,11 +17,11 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     element_blank,
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_line,
     geom_point,
     geom_ribbon,
@@ -29,9 +29,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_alpha_manual,
-    scale_fill_manual,
     scale_x_continuous,
-    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -47,92 +45,84 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BOYS_BLUE = "#4467A3"  # Imprint position 3
 PATIENT_COLOR = "#009E73"  # Imprint position 1 — always first categorical series
 
-# Data — WHO-style weight-for-age reference for boys, 0–36 months
-np.random.seed(42)
+# Constants
+# z-scores of the reference percentiles (normal approximation of the weight spread)
+PCT_Z = [-1.881, -1.282, -0.674, 0.0, 0.674, 1.282, 1.881]  # one per percentile column, median in the middle
 
-age_months = np.arange(0, 37, 1)
+# Columns: set these to your table's column names
+AGE = "Age (months)"  # role: age_months
+WEIGHT = "Weight (kg)"  # role: measurement
+PATIENT_AGE = "Visit age (months)"  # role: patient_age
+PATIENT = "Patient weight (kg)"  # role: patient_value
+PCT_COLS = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
 
-# Approximate WHO growth standards for boys 0–36 months
-median_weight = 3.3 + 0.7 * age_months - 0.008 * age_months**2 + 0.00005 * age_months**3
-sd_weight = 0.4 + 0.02 * age_months
+# Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
+# WHO-style weight-for-age reference for boys, 0-36 months, plus one patient tracking near the 70th percentile
+age_months = np.arange(0, 37)
+median_weight = 3.256 + 3.672 * (1 - np.exp(-age_months / 2.833)) + 0.2421 * age_months - 0.001019 * age_months**2
+spread = 0.145 - 0.0008 * age_months  # relative spread narrows slowly with age
+df = pd.DataFrame({AGE: age_months})
+for col, z in zip(PCT_COLS, PCT_Z, strict=True):
+    df[col] = median_weight * np.exp(z * spread)
+visits = {0: 3.5, 1: 4.6, 2: 5.8, 4: 7.2, 6: 8.3, 9: 9.5, 12: 10.4, 15: 11.2, 18: 11.9, 24: 13.1, 30: 14.5, 36: 15.6}
+df[PATIENT] = df[AGE].map(visits)  # NaN where the patient has no visit
+df[PATIENT_AGE] = df[AGE].where(df[PATIENT].notna())
 
-percentiles = {
-    "P3": median_weight - 1.881 * sd_weight,
-    "P10": median_weight - 1.282 * sd_weight,
-    "P25": median_weight - 0.674 * sd_weight,
-    "P50": median_weight,
-    "P75": median_weight + 0.674 * sd_weight,
-    "P90": median_weight + 1.282 * sd_weight,
-    "P97": median_weight + 1.881 * sd_weight,
-}
-
-df_ref = pd.DataFrame({"age": age_months, **{k.lower(): v for k, v in percentiles.items()}})
-
-# Band data — graduated alpha: darker at extremes, lighter near median
-band_specs = [
-    ("P3–P10", "p3", "p10", 0.40),
-    ("P10–P25", "p10", "p25", 0.28),
-    ("P25–P75", "p25", "p75", 0.14),
-    ("P75–P90", "p75", "p90", 0.28),
-    ("P90–P97", "p90", "p97", 0.40),
-]
-
+# Plot: reads only df and the constants above
+# Bands between adjacent percentiles; alpha graduated from the median (lightest) to the extremes (darkest)
+MEDIAN = PCT_COLS[len(PCT_COLS) // 2]
+edge_cols = [c for c in PCT_COLS if c != MEDIAN]
+n_bands = len(edge_cols) - 1
+band_names = [f"{lo}–{hi}" for lo, hi in zip(edge_cols[:-1], edge_cols[1:], strict=True)]
+band_alpha = {name: 0.14 + 0.26 * abs(k - (n_bands - 1) / 2) / ((n_bands - 1) / 2) for k, name in enumerate(band_names)}
 df_bands = pd.concat(
     [
-        pd.DataFrame({"age": df_ref["age"], "ymin": df_ref[lo], "ymax": df_ref[hi], "band": label})
-        for label, lo, hi, _ in band_specs
+        pd.DataFrame({AGE: df[AGE], "ymin": df[lo], "ymax": df[hi], "band": name})
+        for name, lo, hi in zip(band_names, edge_cols[:-1], edge_cols[1:], strict=True)
     ],
     ignore_index=True,
 )
-band_order = [s[0] for s in band_specs]
-df_bands["band"] = pd.Categorical(df_bands["band"], categories=band_order, ordered=True)
+df_bands["band"] = pd.Categorical(df_bands["band"], categories=band_names, ordered=True)
 
-band_fill_map = {s[0]: BOYS_BLUE for s in band_specs}
-band_alpha_map = {s[0]: s[3] for s in band_specs}
+# Long format: one line per percentile edge, the median drawn separately and thicker
+df_edges = df.melt(id_vars=AGE, value_vars=edge_cols, var_name="percentile", value_name=WEIGHT)
 
-# Boundary percentile lines (long format, grouped by percentile)
-pct_non_median = ["P3", "P10", "P25", "P75", "P90", "P97"]
-df_boundary = pd.concat(
-    [pd.DataFrame({"age": df_ref["age"], "weight": df_ref[p.lower()], "percentile": p}) for p in pct_non_median],
-    ignore_index=True,
-)
+df_median = df.melt(id_vars=AGE, value_vars=[MEDIAN], value_name=WEIGHT)
 
-# Median line — emphasized separately
-df_median = pd.DataFrame({"age": df_ref["age"], "weight": df_ref["p50"]})
+# Right-margin labels at the last age, patient visits as their own table
+last = df.iloc[[-1]]
+df_labels = pd.DataFrame({AGE: last[AGE].iloc[0], WEIGHT: last[PCT_COLS].iloc[0].to_numpy(), "label": PCT_COLS})
+df_patient = df.dropna(subset=[PATIENT])
+df_end = df_patient.iloc[[-1]]
 
-# Individual patient — a healthy boy tracking around the 65th percentile
-patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weights = np.array([3.5, 4.6, 5.8, 7.2, 8.3, 9.5, 10.4, 11.2, 11.9, 13.1, 14.5, 15.6])
-df_patient = pd.DataFrame({"age": patient_ages, "weight": patient_weights})
-
-# Percentile labels at right margin (age=36)
-pct_all = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]
-df_labels = pd.DataFrame({"age": [36] * 7, "weight": [percentiles[p][-1] for p in pct_all], "label": pct_all})
-
-# Plot
+age_min, age_max = df[AGE].min(), df[AGE].max()
+age_step = (age_max - age_min) / 12  # twelve tick intervals; the same step is the room kept for the right-margin labels
 title = "line-growth-percentile · python · plotnine · anyplot.ai"
 plot = (
     ggplot()
-    + geom_ribbon(df_bands, aes(x="age", ymin="ymin", ymax="ymax", fill="band", alpha="band"))
-    + scale_fill_manual(values=band_fill_map)
-    + scale_alpha_manual(values=band_alpha_map)
-    + geom_line(df_boundary, aes(x="age", y="weight", group="percentile"), color=BOYS_BLUE, size=0.5, alpha=0.5)
-    + geom_line(df_median, aes(x="age", y="weight"), color=BOYS_BLUE, size=2.5)
-    + geom_text(df_labels, aes(x="age", y="weight", label="label"), ha="left", size=3.8, color=INK_SOFT, nudge_x=0.5)
-    + geom_line(df_patient, aes(x="age", y="weight"), color=PATIENT_COLOR, size=1.5)
-    + geom_point(df_patient, aes(x="age", y="weight"), color=PATIENT_COLOR, fill=PAGE_BG, size=4, stroke=1.0)
-    + annotate(
-        "text",
-        x=patient_ages[-1] + 0.8,
-        y=patient_weights[-1],
+    + geom_ribbon(df_bands, aes(x=AGE, ymin="ymin", ymax="ymax", alpha="band"), fill=BOYS_BLUE)
+    + scale_alpha_manual(values=band_alpha)
+    + geom_line(df_edges, aes(x=AGE, y=WEIGHT, group="percentile"), color=BOYS_BLUE, size=0.5, alpha=0.5)
+    + geom_line(df_median, aes(x=AGE, y=WEIGHT), color=BOYS_BLUE, size=2.5)
+    + geom_text(df_labels, aes(x=AGE, y=WEIGHT, label="label"), ha="left", size=5.5, color=INK_SOFT, nudge_x=0.6)
+    + geom_line(df_patient, aes(x=PATIENT_AGE, y=PATIENT), color=PATIENT_COLOR, size=1.5)
+    + geom_point(df_patient, aes(x=PATIENT_AGE, y=PATIENT), color=PATIENT_COLOR, fill=PAGE_BG, size=4, stroke=1.0)
+    + geom_label(
+        df_end,
+        aes(x=PATIENT_AGE, y=PATIENT),
         label="Patient",
         color=PATIENT_COLOR,
-        size=3.5,
-        ha="left",
+        fill=PAGE_BG,
+        label_size=0,
+        size=5.5,
+        ha="right",
+        nudge_x=-0.8,
+        nudge_y=0.9,
     )
-    + labs(x="Age (months)", y="Weight (kg)", title=title)
-    + scale_x_continuous(breaks=range(0, 37, 3), limits=(0, 39))
-    + scale_y_continuous(breaks=range(2, 20, 2))
+    + labs(x=AGE, y=WEIGHT, title=title)
+    + scale_x_continuous(
+        breaks=np.arange(age_min, age_max + age_step / 2, age_step), limits=(age_min, age_max + age_step)
+    )
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
