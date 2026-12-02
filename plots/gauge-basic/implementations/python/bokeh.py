@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-30
@@ -7,6 +7,7 @@ Quality: 89/100 | Updated: 2026-06-30
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -16,6 +17,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -35,11 +37,22 @@ ZONE_LOW = "#AE3030"  # Imprint matte red
 ZONE_MID = "#DDCC77"  # Imprint amber
 ZONE_HIGH = "#009E73"  # Imprint brand green
 
-# Data — CPU utilization
-value = 72
-min_value = 0
-max_value = 100
-thresholds = [30, 70]
+# Constants
+THRESHOLDS = [30, 70]  # zone boundaries between bad / caution / good
+ZONE_NAMES = ["Low", "Caution", "Optimal"]
+
+# Columns: set these to your table's column names
+VALUE = "CPU Utilization (%)"  # role: value
+MIN_VALUE = "Minimum"  # role: min_value
+MAX_VALUE = "Maximum"  # role: max_value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+
+# Plot
+value = float(df[VALUE].iloc[0])
+min_value = float(df[MIN_VALUE].iloc[0])
+max_value = float(df[MAX_VALUE].iloc[0])
 
 # Gauge geometry
 center_x, center_y = 0.0, 0.0
@@ -49,14 +62,19 @@ arc_mid_radius = (inner_radius + outer_radius) / 2  # label midpoint inside arc
 needle_length = 0.86
 start_angle = np.pi  # leftmost position (180°)
 
-# Map data values onto the semi-circle (pi → 0 radians)
-zone_bounds = np.array([min_value] + thresholds + [max_value])
-zone_angles = start_angle - (zone_bounds - min_value) / (max_value - min_value) * np.pi
 
-tick_values = np.array([0, 25, 50, 75, 100])
-tick_angles = start_angle - (tick_values - min_value) / (max_value - min_value) * np.pi
+def to_angle(v):
+    """Map a value on the scale onto the semi-circle (pi at the minimum, 0 at the maximum)."""
+    return start_angle - (np.asarray(v) - min_value) / (max_value - min_value) * np.pi
 
-needle_angle = start_angle - (value - min_value) / (max_value - min_value) * np.pi
+
+zone_bounds = np.array([min_value, *THRESHOLDS, max_value])
+zone_angles = to_angle(zone_bounds)
+
+tick_values = np.linspace(min_value, max_value, 5)
+tick_angles = to_angle(tick_values)
+
+needle_angle = float(to_angle(value))
 
 # Figure — landscape canvas; toolbar_location=None prevents height bloat in screenshot
 W, H = 3200, 1800
@@ -86,15 +104,15 @@ p.title.align = "center"
 
 # Zone arcs via annular_wedge — ColumnDataSource enables HoverTool
 zone_colors = [ZONE_LOW, ZONE_MID, ZONE_HIGH]
-zone_names = ["Low", "Caution", "Optimal"]
-zone_ranges = ["0–30", "30–70", "70–100"]
+zone_names = ZONE_NAMES
+zone_ranges = [f"{lo:g}–{hi:g}" for lo, hi in pairwise(zone_bounds)]
 
 zone_source = ColumnDataSource(
     data={
-        "x": [center_x, center_x, center_x],
-        "y": [center_y, center_y, center_y],
-        "inner_radius": [inner_radius, inner_radius, inner_radius],
-        "outer_radius": [outer_radius, outer_radius, outer_radius],
+        "x": [center_x] * len(zone_names),
+        "y": [center_y] * len(zone_names),
+        "inner_radius": [inner_radius] * len(zone_names),
+        "outer_radius": [outer_radius] * len(zone_names),
         "start_angle": [float(zone_angles[1]), float(zone_angles[2]), float(zone_angles[3])],
         "end_angle": [float(zone_angles[0]), float(zone_angles[1]), float(zone_angles[2])],
         "fill_color": zone_colors,
@@ -120,11 +138,11 @@ p.add_tools(HoverTool(renderers=[zone_renderer], tooltips=[("Zone", "@zone"), ("
 
 # Zone labels inside each arc segment — contrasting fixed colors (zones are theme-invariant)
 # red/green zones get light text; amber zone gets dark text for contrast
-zone_mid_values = [15.0, 50.0, 85.0]
+zone_mid_values = (zone_bounds[:-1] + zone_bounds[1:]) / 2
 zone_label_colors = ["#FFFDF6", "#1A1A17", "#FFFDF6"]
 
 for mid_val, label_text, label_color in zip(zone_mid_values, zone_names, zone_label_colors, strict=True):
-    a = start_angle - (mid_val / max_value) * np.pi
+    a = float(to_angle(mid_val))
     lx = arc_mid_radius * np.cos(a)
     ly = arc_mid_radius * np.sin(a)
     p.add_layout(
@@ -132,7 +150,7 @@ for mid_val, label_text, label_color in zip(zone_mid_values, zone_names, zone_la
             x=lx,
             y=ly,
             text=label_text,
-            text_font_size="22pt",
+            text_font_size="26pt",
             text_color=label_color,
             text_align="center",
             text_baseline="middle",
@@ -155,7 +173,7 @@ for tick_val, a in zip(tick_values, tick_angles, strict=True):
         Label(
             x=center_x + (outer_radius + 0.22) * cos_a,
             y=center_y + (outer_radius + 0.22) * sin_a,
-            text=str(tick_val),
+            text=f"{tick_val:g}",
             text_font_size="31pt",
             text_color=INK_SOFT,
             text_align="center",
@@ -185,7 +203,7 @@ p.add_layout(
     Label(
         x=center_x,
         y=-0.20,
-        text=str(value),
+        text=f"{value:g}",
         text_font_size="80pt",
         text_color=INK,
         text_align="center",
@@ -199,7 +217,7 @@ p.add_layout(
     Label(
         x=center_x,
         y=-0.44,
-        text="CPU Utilization (%)",
+        text=VALUE,
         text_font_size="30pt",
         text_color=INK_SOFT,
         text_align="center",
