@@ -2,141 +2,121 @@ library: letsplot
 language: python
 specification_id: quiver-basic
 created: '2025-12-23T18:17:36Z'
-updated: '2026-07-24T18:30:55Z'
+updated: '2026-12-02T13:05:59Z'
 generated_by: claude-sonnet
-workflow_run: 30116120627
+workflow_run: 46886442987
 issue: 1014
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Arrow-overlap fix verified: scale_factor=0.08 keeps the longest scaled arrow
-    (~0.34 units at the outer ring, magnitude ~4.24) under the ~0.43-unit grid spacing,
-    so shafts/heads stay visually separated as the spec requires — the prior review''s
-    VQ-02/SC-02 weakness is resolved'
-  - 'Correct Imprint sequential colormap (#009E73 -> #4467A3) mapped to vector magnitude
-    via scale_color_gradient, matching imprint_seq for single-polarity continuous
-    data, identical across both themes'
-  - Theme-adaptive chrome fully threaded through (background, ink, ink_soft, legend
-    box) - both renders pass the legibility check, no dark-on-dark or light-on-light
-    failures
-  - 'Code cleanup verified: dead np.random.seed(42) removed and the redundant normalize-then-rescale
-    formula simplified to a direct U*scale_factor / V*scale_factor multiply, with
-    an explanatory comment on the spacing math'
-  - New layer_tooltips() with custom .line() content (Position, u/v components, magnitude)
-    is a genuine lets-plot-specific interactive feature addressing the prior review's
-    Library Mastery weakness
-  - Arrow length correctly proportional to vector magnitude and direction correctly
-    represents the u=-y, v=x rotation field; canvas is exactly 3200x1800 with both
-    plot-{theme}.png and plot-{theme}.html saved
+  - 'One length scale for the whole field, derived from the data: the longest arrow
+    takes 80 % of the grid spacing, so stronger and weaker vectors read apart and
+    no arrow runs into its neighbor'
+  - Magnitude colored on the Imprint sequential marks ramp with the theme's own stops,
+    and a color bar titled Magnitude (m/s)
+  - Theme tokens reach every piece of chrome; both renders pass the legibility check
+  - layer_tooltips() with custom rows for position, u/v and magnitude makes the HTML
+    output inspectable
   weaknesses:
-  - Arrows near the origin (magnitude close to 0) remain very small, close to single
-    points, which slightly hurts element visibility there — this is an inherent property
-    of the rotation field rather than a styling bug, but a slightly larger minimum
-    arrow length or a subtle size floor could improve legibility at the center.
-  - 'Design Excellence is unchanged from the prior attempt: composition is still a
-    standard quiver layout elevated mainly by the magnitude color gradient. A stronger
-    focal point (e.g. annotating the calm center vs. fast outer ring, or a title subtitle
-    framing the story) would raise DE-01/DE-03 further.'
-  - 'Library Mastery: geom_segment + arrow() remains the standard lets-plot workaround
-    since there''s no native quiver geom (idiomatic but not distinctive on its own);
-    the new tooltip content helps, but further leaning into interactivity (e.g. distinct
-    tooltip formatting per magnitude tier) could push LM-02 higher.'
+  - 'Suggestion: coord_fixed() would keep one meter equal on both axes, so arrow angles
+    on screen match the vector angles and the rotation reads as a circle rather than
+    an ellipse.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "quiver-basic · python · letsplot · anyplot.ai" in dark ink top-left, fully visible and not clipped at any edge. Axis titles "X Position (m)" / "Y Position (m)" in dark ink, appropriately sized. Tick labels (-4..4 on both axes) in a softer gray-brown, balanced between X and Y axes. Subtle horizontal/vertical gridlines, not dominant. Legend "Magnitude" at right with a boxed, lightly-bordered elevated-background swatch, gradient bar with tick labels 0-4, fully readable and positioned near the plot (not isolated).
-      Data: 15x15 grid of arrows over x,y in [-3,3] forming a counterclockwise circular/rotational flow pattern (u=-y, v=x). Arrows are colored on a continuous sequential scale from brand green (#009E73, near-zero magnitude at the center) to blue (#4467A3, highest magnitude at the outer ring). Outer-ring arrows are now visibly separated (shaft/head no longer merge into neighbors) after the scale_factor reduction to 0.08; near-center arrows are tiny, correctly reflecting near-zero magnitude there.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "quiver-basic · python · letsplot · anyplot.ai" in dark ink at top left; axis titles "X Position (m)" / "Y Position (m)" dark; tick labels -3..3 in soft ink; faint grid; L-shaped axis lines; color bar "Magnitude (m/s)" 0-4 on an elevated box at right. All readable, nothing clipped.
+      Data: 15x15 grid of arrows forming a counter-clockwise rotation (u = -y, v = x); tails on the grid points; lengths grow outward, longest about 80 % of the spacing; colors run brand green #009E73 at the center through deep blue to dark violet at the corners. Near-center vectors show as small heads only.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title, axis titles, tick labels, and legend now rendered in light ink / off-white and soft gray tones, all clearly legible against the dark background. No dark-on-dark failures observed anywhere - text does not blend into the background.
-      Data: Arrow colors are identical to the light render (same green-to-blue sequential gradient) - confirms only chrome flipped between themes, not data colors. Grid lines remain subtle but visible. Outer-ring arrow separation matches the light render.
-      Legibility verdict: PASS - all text is clearly readable against the dark background, no dark-on-dark issues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink; tick labels in soft light grey; subtle grid; color bar on the #242420 elevated box. No dark-on-dark text.
+      Data: same arrows and geometry; the continuous ramp uses the dark marks stops (olive -> brand green -> pale blue), so low values recede and the outer ring stands out bright. Brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout theme(); all text readable in both
-          themes and at reduced scale; title fits without overflow
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 12/10);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: scale_factor reduced to 0.08 keeps the longest scaled arrow (~0.34)
-          under the grid spacing (~0.43) - outer-ring shafts/heads no longer merge,
-          resolving the prior review's overlap weakness
+        comment: No text collisions; the longest arrow takes 80 % of the grid spacing,
+          so no arrow runs into its neighbor
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arrows and color-coding clearly distinguishable; near-origin arrows
-          are very small, correctly reflecting near-zero magnitude there but slightly
-          hurting visibility at the center
+        comment: Arrows at size 1.2 with closed 20° heads are clearly visible on both
+          pages; near-zero vectors show as heads only, which C5 permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue Imprint gradient, CVD-safe, not red-green
-          sole encoding
+        comment: Imprint marks ramp keeps 3:1 against the page; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, balanced margins, no clipping/overflow
+        comment: Plot area fills the 3200x1800 canvas; color bar sits close to the
+          panel; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (m)
+        comment: X Position (m), Y Position (m), and Magnitude (m/s) all carry units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) used correctly for single-polarity
-          magnitude; theme-correct backgrounds and chrome in both renders'
+        comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Continuous magnitude-color mapping adds polish beyond a flat single-color
-          quiver; composition otherwise standard
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped axis lines, subtle theme-adaptive grid, generous whitespace
+        comment: Panel frame removed, and the arrow scale is derived from the grid
+          spacing so every arrow has clear whitespace around it and the field reads
+          as an even lattice
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Color gradient creates a clear focal contrast between calm center
-          and fast outer ring, guiding the eye through the flow field
+        comment: Magnitude is shown through color and length, as the Notes allow;
+          no hierarchy chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -146,28 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct quiver/vector-field representation via geom_segment + arrow()
+        comment: 'Quiver plot: one arrow per grid point via geom_segment + arrow();
+          no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Direction, magnitude-scaled length, magnitude color, and now sufficient
-          arrow spacing to prevent overlap - all spec notes honored
+        comment: 'C1 to C4 and C6 are met: tails on the grid points, one shared length
+          scale, uniform 15x15 grid, a sequential color bar naming Magnitude (m/s)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y grid positions and vector endpoints correctly mapped, axes show
-          the full field
+        comment: Tails sit on the grid values, ends at x + u·s and y + v·s with one
+          s; axes show the whole field
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labeled 'Magnitude'
-          with correct numeric scale
+        comment: Title in the mandated format; the color bar's title is reader text
+          with a unit
     data_quality:
       score: 15
       max: 15
@@ -177,22 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows direction, magnitude-proportional length, and magnitude via
-          color - full feature set from the spec
+        comment: Rotation field shows direction, magnitude-proportional length, and
+          the stubs near the center
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic rotation vector field (u=-y, v=x), physically plausible and
+        comment: u = -y, v = x rotation field in m and m/s, the spec's own example;
           neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinate range and magnitude values are sensible for a generic
-          flow-field example
+        comment: Grid ±3 m and magnitudes 0 to 4.24 m/s are sensible; the color bar's
+          top reads about 4.24 (checked against max |(-y, x)| = 3√2)
     code_quality:
       score: 10
       max: 10
@@ -202,52 +183,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; U_scaled/V_scaled simplified to a direct scale_factor
-          multiply, removing the prior convoluted normalize-then-rescale formula
+        comment: Imports, data, plot, save top to bottom; ramp_color is the short
+          helper the library prompt prescribes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is fully deterministic (meshgrid + closed-form vectors)
+        comment: Fully deterministic (meshgrid and closed-form vectors)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Dead np.random.seed(42) call removed; no fake functionality
+        comment: Scale factor computed in two lines from the data; no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current ggsave API
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_segment + arrow() is the standard lets-plot idiom for vector
-          fields since there is no native quiver geom
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: New layer_tooltips() with custom .line() content (Position, u/v,
-          Magnitude) is a genuine lets-plot-specific interactive feature, addressing
-          the prior review's generic-usage weakness
+        comment: geom_segment with arrow() and gradientn as the library prompt mandates;
+          the standard idiom, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips() with custom .line() rows (position, u/v, magnitude)
+          in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T13:02:17Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,7 +239,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
   - grid-styling
