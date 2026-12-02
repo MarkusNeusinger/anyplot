@@ -12,57 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - 'Title now correctly includes the mandated `python` language token: "ridgeline-basic
-    · python · bokeh · anyplot.ai"'
-  - Zero-baseline stroke issue is fixed — the outline now traces only the ridge silhouette
-    (multi_line on xs_line/ys_line) while the patch fill itself has no stroke, so
-    the full-width baseline clutter from Attempt 1 is gone
-  - Tick marks are now consistently removed on both axes (major/minor on x AND y),
-    matching the y-axis's cleaner treatment flagged in the previous review
-  - Excellent custom imprint_seq sequential colormap (brand green → blue) mapped to
-    mean monthly temperature, with an explicit theme-adaptive ColorBar making the
-    color encoding legible instead of purely decorative
-  - Real Gaussian KDE computed manually with Silverman's bandwidth rule, keeping the
-    implementation self-contained and mathematically transparent
-  - 'Both themes fully readable: explicit min_border_* reservations and theme-adaptive
-    INK/INK_SOFT tokens threaded through title, axes, grid, and ColorBar; data colors
-    identical between light and dark renders'
-  - 'Idiomatic, distinctive Bokeh usage: HoverTool tooltips (month + mean temp) and
-    a categorical FactorRange y-axis with float offsets driving the ridge-stacking
-    technique'
-  - x_range tied to the actual data support (with small margin) instead of an arbitrary
-    wide range, avoiding wasted canvas
+  - Ridges stacked with Bokeh's categorical (factor, offset) coordinates on a FactorRange,
+    each month label at its ridge baseline
+  - Curve-only multi_line outline keeps every ridge traceable while the fill has no
+    stroke
+  - Theme tokens threaded through title, axes, grid and ColorBar in both renders
+  - HoverTool on the patches adds month and mean temperature in the HTML view
   weaknesses:
-  - Adjacent high-temperature months (Jun/Jul/Aug) still render in very similar blue
-    hues from the imprint_seq gradient, making them harder to distinguish by color
-    alone — y-axis labels and outline strokes do most of the disambiguation work (imprint_seq
-    is mandatory so no colormap swap; consider alternating outline weight or leaning
-    on HoverTool)
-  - No explicit annotation sharpens the "hottest/coldest month" takeaway (e.g. a small
-    text callout near the Jul/Aug peak) — optional but would strengthen data storytelling
-  - All 12 monthly distributions still share identical spread (std=3, only the mean
-    shifts) — varying spread/skew across a few months would better showcase the ridgeline's
-    ability to reveal distribution-shape differences, not just mean shifts
+  - 'VQ-05 (both): FactorRange range_padding=0.2 pads both ends evenly, so about 1.7
+    band heights stay empty below the Dec baseline while Jan''s peak touches the top
+    of the plot frame → about 0.3 band below Dec and the ridge height (1.7) plus a
+    small margin above Jan. Likely cause: line 128 FactorRange(..., range_padding=0.2).'
+  - 'VQ-07 (both): the ridge fills come from a two-stop #009E73 -> #4467A3 blend that
+    is the same in both themes, not imprint_seq with the theme''s stops → imprint_seq
+    marks stops (#009E73 -> #024582 -> #351E45 light, #6F7E20 -> #009E73 -> #CDD9FF
+    dark) sampled with ramp_color. Likely cause: _lerp_hex at lines 41-48.'
+  - 'CQ-04 (code): lines 78-90 write out a Gaussian KDE loop with Silverman''s bandwidth
+    → scipy.stats.gaussian_kde(temps, bw_method="silverman")(x_grid). Likely cause:
+    hand-rolled density estimate.'
+  - 'Suggestion: set the page background on the HTML body so no light frame shows
+    at the canvas edge of the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 -- not pure white, not dark.
-      Chrome: Bold dark title "ridgeline-basic · python · bokeh · anyplot.ai" top-left (language token now present, fixing Attempt 1's SC-04 gap); italic "Month" (y-axis) and "Temperature (°C)" (x-axis) labels in dark ink; Jan-Dec category labels down the y-axis and numeric 0/10/20/30 x-ticks in softer gray; a vertical ColorBar on the right labeled "Mean °C" with ticks 5-25. All tick marks removed on both axes (labels retained) for consistent minimalism. All chrome is clearly readable against the light background.
-      Data: 12 partially overlapping density ridges (Jan at top, Dec at bottom), filled with the custom imprint_seq green→blue sequential gradient keyed to each month's mean temperature, ~65-70% overlap. Each ridge's outline now traces only the curve silhouette (no full-width zero-baseline stroke), removing the grid-like clutter flagged in Attempt 1. First categorical position is not forced to #009E73 because this is continuous (magnitude-encoded) data, correctly using imprint_seq per the style guide.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "ridgeline-basic · python · bokeh · anyplot.ai"; italic "Month" and "Temperature (°C)" axis titles; Jan-Dec labels at the baselines, 0/10/20/30 ticks; ColorBar "Mean °C" 5-25 on the right. No tick marks, no outline box, subtle grid. All readable, nothing clipped.
+      Data: 12 KDE ridges, Jan top to Dec bottom, ~70% overlap, thin dark curve-only outlines; fills from a two-stop green #009E73 -> blue #4467A3 blend by monthly mean (green winter, blue summer). Jan's peak touches the plot top; an empty band of about 1.7 rows sits below Dec.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 -- not pure black, not light.
-      Chrome: Title and axis labels render in light/white ink, tick labels in softer light gray, ColorBar title/ticks also light-colored -- all fully legible, no dark-on-dark failures anywhere. Tick marks removed on both axes, consistent with the light render.
-      Data: The 12 ridges use the exact same green→blue gradient as the light render (Jan's green and Aug's blue match) -- only chrome (background, text, grid/stroke colors) flips to the dark theme. Baseline-stroke cleanup and tick-mark removal are identical fixes carried through to this theme.
+      Background: warm near-black #1A1A17; a faint light 1 px frame shows at the canvas edge.
+      Chrome: light title and axis titles, soft light tick and colorbar labels; no dark-on-dark text.
+      Data: identical green-to-blue fills as the light render (the ramp does not take the dark theme's stops), light gray outlines; all ridges contrast with the page.
       Legibility verdict: PASS
-
-    Edge check (both renders): title, y-axis "Month" label, x-axis "Temperature (°C)" label, and the right-edge ColorBar (title + 5/10/15/20/25 ticks) were all inspected via cropped close-ups -- no clipped or missing pixels at any canvas border. No AR-09 violation.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -70,71 +57,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, well-proportioned, readable in both themes
-          and both edge crops
+        comment: Explicit sizes, all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ridge curves and fills clearly visible, appropriate alpha for overlap
+        comment: All 12 ridges visible with curve-only outline
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Jun/Jul/Aug sit close together on the sequential ramp and are hard
-          to tell apart by hue alone
+        passed: true
+        comment: Green-to-blue fills all keep contrast to both pages; months labelled
+          on the axis
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas gate passed; good proportions
+        passed: false
+        comment: Symmetric FactorRange padding leaves an empty band below Dec while
+          Jan's peak touches the top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes have units/descriptive labels
+        comment: Temperature (°C), Month, 'Mean °C'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq used correctly for continuous mean-temp encoding; #FAF8F1/#1A1A17
-          backgrounds correct in both themes'
+        passed: false
+        comment: 'A two-stop #009E73 -> #4467A3 blend, the same in both themes, instead
+          of imprint_seq with the theme''s stops (defect line)'
     design_excellence:
-      score: 17
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful temperature-keyed color ramp with ColorBar beyond a plain
-          multi-color ridgeline
+        passed: false
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 6
-        max: 6
-        passed: true
-        comment: Zero-baseline stroke fixed (curve-only outline), tick marks now consistently
-          removed on both axes, outline box removed, subtle grid
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Chronological order + color hierarchy guides the reader, but still
-          no explicit insight callout
+        comment: Curve-only silhouette stroke; x-range fitted to the data support
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Chronological order only, as the Notes ask
     spec_compliance:
       score: 15
       max: 15
@@ -144,50 +128,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ridgeline/joy plot
+        comment: Ridgeline; color gradient the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacked overlapping density curves, group labels on y-axis, meaningful
-          chronological order
+        comment: C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value on x, group on y, correct
+        comment: Value on x, group on y
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the mandated python language token
+        comment: Mandated title; colorbar keys the gradient
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: All 12 months share identical spread (std=3); only the mean shifts
+        passed: true
+        comment: 12 seasonal ridges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral monthly temperature data
+        comment: Monthly temperatures, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible Celsius range
+        comment: Means 5-27 °C, sd 3; checked on the axis
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +178,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Top to bottom; short _lerp_hex helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,37 +190,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI, appropriate complexity
+        passed: false
+        comment: Gaussian KDE loop written out at lines 78-90 (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{theme}.png + plot-{theme}.html via current API
+        comment: plot-{THEME}.html and .png
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, FactorRange, patches/multi_line, ColorBar all idiomatic
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: HoverTool + ColorBar are Bokeh-flavored but not pushed to a fully
-          unique feature
+        comment: ColumnDataSource, patches/multi_line, FactorRange offsets, ColorBar
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Categorical offset coordinates; HoverTool
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16622
+    code: regression
+    note: '#16622 was kept because the review found it worse than the live version
+      here: Jan, Feb and Dec ridges lost contrast against the page: the fields ramp''s
+      low end (dark olive on dark, pale mint on light) replaces the mid green that
+      read clearly (top and bottom ridges, both renders. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - selenium

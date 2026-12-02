@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: ridgeline-basic
 created: '2025-12-23T19:42:50Z'
-updated: '2026-12-02T13:24:26Z'
+updated: '2026-12-02T13:31:29Z'
 generated_by: claude-sonnet
-workflow_run: 46890026914
+workflow_run: 46891336382
 issue: 923
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Ridgeline built the matplotlib way: scipy gaussian_kde per month and ax.fill_between
@@ -20,34 +20,32 @@ review:
     it'
   - Page-colored edge strokes keep every ridge outline traceable against the ridge
     behind it in both themes
+  - Ordered months colored in steps of the theme's Imprint SEQ_MARKS ramp, so the
+    calendar order reads in both renders
   - X axis fitted to the data with ticks every 5 °C, and month labels sit exactly
     on each ridge baseline
   - Theme tokens applied consistently; both renders pass the legibility check
-  - Tidy long-format DataFrame with named columns makes the data block swappable for
-    real data
   weaknesses:
-  - 'VQ-07 (both): the twelve month ridges are colored from the legacy two-stop imprint_seq
-    (#009E73 -> #4467A3, identical in both themes), a ramp the style guide no longer
-    lists → steps of the theme''s SEQ_MARKS ramp (light #009E73 -> #024582 -> #351E45;
-    dark #6F7E20 -> #009E73 -> #CDD9FF). Likely cause: LinearSegmentedColormap.from_list("imprint_seq",
-    [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]).'
+  - 'Suggestion: the IMPRINT constant is kept only by the style guide''s convention
+    and is not read by this ordered-category chart; a comment could say so for readers
+    adapting the code.'
   - 'Suggestion: a slightly larger spacing between the month labels and the ridge
     start would let the left tails breathe.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'ridgeline-basic · python · matplotlib · anyplot.ai' in dark ink (~55% width); month labels January..December top to bottom at each ridge baseline in soft dark grey; x axis 'Temperature (°C)' with ticks -5..30 every 5; subtle vertical grid, left/top/right spines removed.
-      Data: 12 KDE ridges at 60% overlap, green (#009E73, January) to slate blue (December), page-colored edge strokes, faint baseline shelves. Seasonal shift to the right through July then back.
+      Chrome: title 'ridgeline-basic · python · matplotlib · anyplot.ai' in dark ink (~55% width); month labels January..December top to bottom at each ridge baseline in soft dark grey; x axis 'Temperature (°C)' with ticks -5..30 every 5; subtle vertical grid; left/top/right spines removed. All readable.
+      Data: 12 KDE ridges at 60% overlap, from brand green #009E73 (January) through teal and navy to deep aubergine (December) along the light SEQ_MARKS stops; page-colored edge strokes, faint baseline shelves. Seasonal shift right through July and back.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, month labels and ticks in light ink, all readable; no dark-on-dark text; grid subtle but visible.
-      Data: same ridge colors as light (the two-stop ramp does not flip per theme); brand green January clearly visible; outlines traceable via the dark page-colored edges.
+      Data: ordered-category steps flip per theme as intended: dark SEQ_MARKS stops from olive (January) through brand green (March/April) to pale lavender (December); every step distinct from its neighbours and from the page; outlines traceable via the dark page-colored edges.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,28 +60,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ridge overlap is the intended stacking
+        comment: No text collisions; ridge overlap is the intended stacking (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Twelve alpha-0.8 KDE fills clearly visible on both pages; page-colored
-          edge keeps each outline traceable
+          edge strokes keep every outline traceable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Months identified by y labels, color never the sole signal; adequate
-          contrast
+        comment: Months identified by y labels, color never the sole signal; every
+          step distinct from its neighbours and the page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); plot fills the canvas, nothing cut
-          off, title ~55% width
+        comment: 3200x1800 canvas (gate passed); drawing fills the canvas, nothing
+          cut off, title ~55% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,12 +90,12 @@ review:
         comment: '''Temperature (°C)'' with unit; month names on the y axis'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome theme-correct, January on #009E73, but the
-          ridges use the legacy two-stop imprint_seq (#009E73 -> #4467A3, same in
-          both themes) instead of the marks stops of the render''s theme (defect line)'
+        passed: true
+        comment: 'Backgrounds and chrome theme-correct; ordered months in steps of
+          the theme''s SEQ_MARKS ramp (light #009E73 -> #024582 -> #351E45, dark #6F7E20
+          -> #009E73 -> #CDD9FF), January at the low end'
     design_excellence:
       score: 10
       max: 20
@@ -138,8 +136,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '60% overlap, group labels on the y axis at each baseline, gradient
-          color, chronological order: all Notes and C1-C5 met'
+        comment: '60% overlap, group labels at each baseline, gradient color, chronological
+          order: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal, wide and narrow, shifting distributions show every aspect
-          of the ridgeline
+        comment: Shifting, wide and narrow distributions across 12 groups show every
+          aspect of the ridgeline
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -229,12 +227,12 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Nothing distinctive beyond what any library's area call does; default
-          1
+        comment: Nothing distinctive beyond a LinearSegmentedColormap ramp the style
+          guide mandates; default 1
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T13:21:10Z'
+  rendered_at: '2026-12-02T13:28:39Z'
 impl_tags:
   dependencies:
   - scipy
@@ -247,5 +245,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - custom-colormap
-  - edge-highlighting
