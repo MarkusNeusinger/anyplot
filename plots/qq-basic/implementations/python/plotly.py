@@ -1,7 +1,7 @@
 """anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: plotly 6.9.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-12-02
+Quality: pending | Updated: 2026-12-02
 """
 
 import os
