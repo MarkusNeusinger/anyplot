@@ -1,7 +1,7 @@
 """ anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -38,15 +38,13 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Red is kept for loss or error meaning, so neutral groups skip it
-GROUP_COLORS = [c for c in IMPRINT_PALETTE if c != "#AE3030"]
 low = (df[RESPONSE] - df[ERROR_DOWN]).min()
 high = (df[RESPONSE] + df[ERROR_UP]).max()
 pad = (high - low) * 0.08
 
 fig = go.Figure()
 for i, row in df.iterrows():
-    color = GROUP_COLORS[i % len(GROUP_COLORS)]
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     fig.add_trace(
         go.Scatter(
             x=[row[GROUP]],
