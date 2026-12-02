@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 75/100 | Updated: 2026-12-02
@@ -29,15 +29,16 @@ SEQ_MARKS = (
 )
 
 # Constants
-LENGTH_RANGE = (0.28, 0.77)  # shortest and longest arrow, as a share of the grid spacing
+MAX_LENGTH = 0.77  # longest arrow, as a share of the grid spacing
 HEAD_SHARE = 0.35  # arrowhead size as a share of the arrow length
 HEAD_ANGLE = 0.4  # half-opening of the arrowhead, in radians
-VIEW_ASPECT = 1.17  # plot area height over width under the fit layout: equal units on x and y
-MARGIN_STEPS = 2.1  # empty border around the grid, in grid spacings
+VIEW_ASPECT = 0.78  # plot area height over width under the fit layout: equal units on x and y
+STROKE = 2.4  # one arrow width for every arrow
+MARGIN_STEPS = 1.2  # empty border around the grid, in grid spacings
 
 # Columns: set these to your table's column names
-X = "X position"  # role: x
-Y = "Y position"  # role: y
+X = "x (m)"  # role: x
+Y = "y (m)"  # role: y
 U = "Horizontal component (u)"  # role: u
 V = "Vertical component (v)"  # role: v
 MAGNITUDE = "Magnitude"  # role: extra
@@ -55,14 +56,13 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 magnitude = np.hypot(df[U], df[V])
 step = np.diff(np.sort(df[X].unique())).min()
 
-# Unit direction (a zero vector points along +x, so it still draws a short stub)
+# Unit direction (a zero vector has no direction and gets zero length)
 safe = magnitude.where(magnitude > 0, 1.0)
-unit_u = (df[U] / safe).where(magnitude > 0, 1.0)
-unit_v = (df[V] / safe).where(magnitude > 0, 0.0)
+unit_u = df[U] / safe
+unit_v = df[V] / safe
 
-# Arrow length rescaled into LENGTH_RANGE so weak vectors stay visible
-share = magnitude / magnitude.max()
-length = (LENGTH_RANGE[0] + share * (LENGTH_RANGE[1] - LENGTH_RANGE[0])) * step
+# Arrow length proportional to magnitude on one scale shared by the whole field
+length = magnitude / magnitude.max() * MAX_LENGTH * step
 x2 = df[X] + unit_u * length
 y2 = df[Y] + unit_v * length
 
@@ -87,10 +87,10 @@ y_mid = (df[Y].max() + df[Y].min()) / 2
 lo, hi = magnitude.min(), magnitude.max()
 chart = (
     alt.Chart(arrows)
-    .mark_rule()
+    .mark_rule(strokeWidth=STROKE)
     .encode(
-        x=alt.X("x:Q", title=X, scale=alt.Scale(domain=[x_mid - half, x_mid + half])),
-        y=alt.Y("y:Q", title=Y, scale=alt.Scale(domain=[y_mid - half * VIEW_ASPECT, y_mid + half * VIEW_ASPECT])),
+        x=alt.X("x:Q", title=X, scale=alt.Scale(domain=[x_mid - half / VIEW_ASPECT, x_mid + half / VIEW_ASPECT])),
+        y=alt.Y("y:Q", title=Y, scale=alt.Scale(domain=[y_mid - half, y_mid + half])),
         x2="x2:Q",
         y2="y2:Q",
         color=alt.Color(
@@ -100,10 +100,14 @@ chart = (
             scale=alt.Scale(
                 domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
             ),
-            legend=alt.Legend(titleFontSize=10, labelFontSize=10, padding=8),
-        ),
-        strokeWidth=alt.StrokeWidth(
-            MAGNITUDE.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[1.4, 3.2]), legend=None
+            legend=alt.Legend(
+                orient="bottom",
+                direction="horizontal",
+                gradientLength=300,
+                titleFontSize=10,
+                labelFontSize=10,
+                padding=8,
+            ),
         ),
         tooltip=[
             alt.Tooltip("x:Q", title=X, format=".2f"),
