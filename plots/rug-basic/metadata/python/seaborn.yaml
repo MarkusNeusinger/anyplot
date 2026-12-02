@@ -2,135 +2,121 @@ library: seaborn
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:42:50Z'
-updated: '2026-07-25T06:49:48Z'
+updated: '2026-12-02T13:44:45Z'
 generated_by: claude-sonnet
-workflow_run: 30147780215
+workflow_run: 46893718928
 issue: 978
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Directly addressed both attempt-1 weaknesses: rug ticks now use height=0.08/alpha=0.85
-    (up from 0.06/0.6) so they read distinctly against the KDE fill, and outlier ticks
-    (50, 520, 550ms) are highlighted in amber (#DDCC77) as a deliberate focal point'
-  - Correct plot-type choice pairing rug with KDE exactly as the spec recommends,
-    rather than shipping a bare rug-only chart
-  - Theme-adaptive chrome implemented correctly with no readability issues in either
-    render, and the amber highlight color is unaffected by theme (identical position/hue
-    in both)
-  - Realistic bimodal response-time data with explicit tail outliers gives the rug
-    plot real work to do (clustering, gap, outlier detection)
-  - Clean, minimal, reproducible code with explanatory comments on the two-tier rugplot
-    design choice
+  - One sns.rugplot call draws every observation with a single height (0.08 of the
+    axes) and alpha 0.7, so the 80-point fast cluster reads as a darker band while
+    the sparse tail ticks stay individually visible in both themes
+  - Rug paired with a filled sns.kdeplot as the Notes allow; both read the tidy df
+    through the RESPONSE_TIME column constant, so the axis title comes from the column
+    name
+  - 'Theme tokens threaded through sns.set_theme rc: warm off-white and warm near-black
+    pages, INK/INK_SOFT chrome, all text readable in both renders'
+  - Plausible bimodal response-time data (fast and slow populations plus a few edge
+    values) gives the rug clusters, a gap and isolated edge ticks to show
   weaknesses:
-  - Aesthetic sophistication is still fairly close to the standard theme-token template
-    overall — the amber outlier accent is a good touch but the composition as a whole
-    (single KDE + rug) remains a modest design elaboration rather than a distinctive
-    visual treatment
-  - rugplot/kdeplot are still used with largely default statistical parameters (bw_adjust,
-    cut, etc. untouched) — the two-tier height/alpha/color split is a genuine improvement
-    but leaves other distinctive rugplot options unexplored
-  - Title width is comparatively narrow (~40% of plot width) leaving significant unused
-    horizontal space in the title band; not a deduction per the proportional-sizing
-    rules but a minor missed opportunity for balance
+  - 'SC-03 (both): the x axis runs from -100 to 700 ms while the observations span
+    50 to 550 ms, and the KDE tail is drawn at negative response times that cannot
+    occur → limit the density to the data range (about 0 to 600 ms). Likely cause:
+    sns.kdeplot with the default cut=3 and no clip.'
+  - 'Suggestion: drawing the rug ticks in the page-contrasting ink, or just below
+    the filled density, would separate them more from the green fill.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "rug-basic · python · seaborn · anyplot.ai" in dark ink, clearly legible and centered. X-axis label "Response Time (ms)" and y-axis label "Density" are dark and legible. Tick labels are a softer gray but still clearly readable. A subtle horizontal y-axis gridline is visible behind the curve, not dominant.
-      Data: Single brand-green (#009E73) KDE curve with semi-transparent fill (alpha≈0.28) showing a clearly bimodal response-time distribution (peaks near 150ms and 350ms). A dense rug of green tick marks (height=0.08, alpha=0.85) sits along the x-axis baseline for the main cluster of observations, now noticeably more opaque/taller than the previous attempt so it reads distinctly against the fill. Three isolated ticks near 50, 520, and 550ms are rendered in amber (#DDCC77, height=0.11), clearly calling out the tail outliers as a deliberate focal point. First series is #009E73 as required.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: title "rug-basic · python · seaborn · anyplot.ai" in dark ink, centered at about 42 % of the width; axis titles "Response Time (ms)" and "Density" in dark ink; tick labels (-100 to 700, 0.000 to 0.006) in soft grey; subtle horizontal grid; top and right spines removed. All readable.
+      Data: one #009E73 KDE line (2.5 lw) with a translucent green fill showing a bimodal distribution (peaks near 150 and 350 ms), and a rug of #009E73 ticks of one height along the baseline: a dense darker band from about 90 to 200 ms, a looser band from 300 to 400 ms, isolated ticks at 50, 520 and 550 ms. The curve's tails extend to about -75 and 675 ms.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and axis labels rendered in light off-white ink, clearly legible. Tick labels in a softer light gray, still legible. Grid subtle and unobtrusive.
-      Data: Same brand-green KDE curve, fill, and rug tick positions as the light render — data colors (green and amber) are identical between renders, confirming only chrome flipped. The amber outlier ticks remain clearly visible and distinguishable against the dark background.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every text element has strong contrast against the near-black background.
-
-    Both renders are theme-correct, legible, and the two-tier rug tick treatment (main cluster vs. amber-highlighted outliers) is consistent and identical in both.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light grey, grid subtle. No dark-on-dark text.
+      Data: identical #009E73 curve and rug ticks at the same positions; the fill reads as a deep green on the dark page, and the ticks remain visible against it. Data colors identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 12pt, axis labels 10pt, ticks 8pt), all
-          readable in both themes at full size
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, title, or data elements
+        comment: No text collisions; tick merging in clusters is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rug ticks now taller/more opaque (height=0.08, alpha=0.85) and clearly
-          pop against the KDE fill; amber outlier ticks are unmistakable
+        comment: Rug ticks at lw 1.5 and alpha 0.7 visible over the fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green + amber reads fine on both surfaces, no red/green sole-signal
-          issue
+        comment: Single hue, good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), good proportions, nothing clipped
+        comment: Canvas gate passed (3200x1800), tight_layout fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Response Time (ms)" and "Density" are descriptive with units'
+        comment: Response Time (ms) and Density
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, amber used correctly as caution/highlight
-          accent outside categorical pool, backgrounds theme-correct in both renders'
+        comment: '#009E73 only, theme-correct backgrounds'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Amber outlier accent is a deliberate design touch beyond boilerplate,
-          but overall composition remains a modest elaboration on the standard theme-token
-          template
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Spines reduced to L-shape, subtle y-grid, generous whitespace, and
-          now a differentiated two-tier tick treatment — solid but not exceptional
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Amber-highlighted outliers now give the plot a clear, explicit focal
-          point directly addressing the prior attempt's feedback
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,28 +124,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: KDE + rug combination matches the spec's guidance
+        comment: Rug complementing a density curve, no reference lines or highlights
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha transparency for overlaps, consistent small tick heights within
-          each group, default x-axis placement
+        comment: C1 one tick per observation, C2 one small height, C3 semi-transparent,
+          C4 no extras; all met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = response time values; rug marks correctly positioned along x-axis
-          at y=0
+        passed: false
+        comment: x axis -100 to 700 ms for data at 50-550 ms, KDE tail at negative
+          times (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend correctly omitted for
-          single series
+        comment: Mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -169,20 +154,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustering, gap between modes, and edge outliers (50, 520,
-          550ms), now explicitly emphasized
+        comment: Clusters, gap and isolated edge ticks all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Response-time data is plausible and domain-neutral
+        comment: Response times, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50-550ms range is sensible for response-time measurements
+        comment: 50-550 ms observations are sensible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,61 +176,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) fixes the data
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy, seaborn - all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity, clear comments explaining
-          design intent
+        comment: KDE computed by sns.kdeplot, nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with explicit facecolor, no bbox_inches='tight'
+        comment: plot-{THEME}.png, no bbox_inches
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Axes-level sns.kdeplot + two sns.rugplot layers composed cleanly
-          on a shared ax
+        comment: Axes-level sns.kdeplot and sns.rugplot on one shared ax, both reading
+          data=df with the column constant
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Two-tier rugplot calls (differing height/lw/alpha/color for cluster
-          vs. outliers) show more deliberate use of rugplot's parameters than attempt
-          1, though other distinctive options remain unexplored
+        comment: sns.rugplot with axes-fraction height layered on seaborn's filled
+          KDE
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T13:40:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - kde
   styling:
   - alpha-blending
-  - grid-styling
