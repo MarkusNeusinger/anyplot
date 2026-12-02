@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:43:20Z'
-updated: '2026-12-02T13:56:36Z'
+updated: '2026-12-02T14:03:34Z'
 generated_by: claude-sonnet
-workflow_run: 46895769634
+workflow_run: 46897170701
 issue: 978
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,38 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - 'Realistic multi-modal API response-time data: a dense 110-180 ms cluster, a sparser
     200-300 ms shoulder, an isolated 390-415 ms slow cluster and a few fast cache
     hits, with wide bare gaps between them'
-  - Brand-green ticks at opacity 0.7 let overlaps read darker, with every tick at
-    its exact value; only the baseline is jittered, perpendicular to the value axis
+  - Short brand-green ticks of one fixed length at opacity 0.7, every tick at its
+    exact x value; only the baseline is staggered, perpendicular to the value axis
   - 'Theme tokens threaded through pygal''s Style: correct #FAF8F1 / #1A1A17 surfaces
     and readable chrome in both renders'
   - Each tick's series title feeds pygal's native SVG hover tooltip with its exact
     value in the HTML output
   weaknesses:
-  - 'SC-02 (both): rug ticks span about 40 % of the plot height (TICK_LENGTH 0.02
-    of a 0.05 y range), not small relative to the plot as C2 and the Notes ask → about
-    5-10 % of the plot height (TICK_LENGTH about 0.0025-0.005 on the same range, or
-    a larger range). Likely cause: TICK_LENGTH = 0.02 with range=(0, 0.05).'
-  - 'VQ-02 (both): jittered tick bases dip below y = 0 and run into the tick-label
-    row, ending flush beside the ''100'', ''300'' and ''400'' digits → keep every
-    tick base at or above the plot floor, clear of the labels by at least 10 px. Likely
-    cause: jitter uniform(-JITTER, JITTER) shifts bases below range=(0, ...).'
-  - 'SC-03 (both): the x axis runs to about 521 ms while the last observation sits
-    near 415 ms, leaving about a fifth of the axis empty → end the axis a small pad
-    past the maximum (about +5 % of the span, symmetric with the left pad). Likely
-    cause: xrange upper pad 0.29 * span.'
-  - 'Suggestion: a flat, unjittered baseline would give the rug a crisp lower edge
+  - 'Suggestion: a flat, unstaggered baseline would give the rug a crisp lower edge
     and let the per-tick opacity alone carry the density.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title 'rug-basic · python · pygal · anyplot.ai' dark and centered at the top; x-axis title 'Response Time (ms)' and tick labels 100-500 dark and readable; no y labels, no grid, no frame.
-      Data: about 100 brand-green (#009E73) vertical ticks at opacity 0.7 in a band across the lower ~40 % of the plot; a dense block 110-180 ms, a sparser shoulder 200-300 ms, an isolated cluster 390-415 ms, a few ticks 50-100 ms; the upper half of the plot is empty. Tick bases are jittered, so the lower edge is ragged and some ticks run down beside the 100/300/400 labels. The x axis extends to about 520 ms, past the last tick near 415 ms.
+      Chrome: title 'rug-basic · python · pygal · anyplot.ai' dark and centered at the top; x-axis title 'Response Time (ms)' and tick labels 100-400 dark and readable; no y labels, no grid, no frame.
+      Data: about 100 short brand-green (#009E73) vertical ticks at opacity 0.7 in a thin band just above the tick labels (about 4 % of the plot height); dense block 110-175 ms, sparser shoulder 210-300 ms, isolated cluster 390-415 ms, a few ticks 50-100 ms. Bases are slightly staggered but all stay above the label row. The x axis ends about 5 % past the last tick on each side. The plot area above the rug is empty (permitted, C5).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,7 +41,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +49,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, tick labels 44 at the style-guide reference; all text readable
-          in both themes
+        comment: Title 66, axis title and tick labels 44 at the style-guide reference;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Jittered tick bases fall below the plot floor into the tick-label
-          row, flush beside the 100/300/400 digits (defect line)
+        passed: true
+        comment: No text collides with ticks; tick bases sit above the floor, clear
+          of the tick-label row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 px brand-green ticks at opacity 0.7, clearly visible on both surfaces;
-          merging in the dense cluster is permitted by the spec
+        comment: 5 px brand-green ticks at opacity 0.7, clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,14 +75,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot spans the canvas width; the empty area above a standalone rug
-          is permitted by the spec (C5)
+        comment: Rug spans the canvas width; the empty area above a standalone rug
+          is permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Response Time (ms) with unit
+        comment: '''Response Time (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -110,23 +97,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: Imprint green, theme tokens, explicit font
           sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Frame and axis line removed, no grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed; clusters read on their own, no hierarchy chosen
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,22 +121,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rug of vertical ticks along x, no reference lines or callouts
+        comment: Rug of vertical ticks along x, no reference lines, highlights or
+          callouts
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Alpha and x positioning present; ticks span about 40 % of the plot
-          height, not small relative to the plot (C2, defect line)
+        passed: true
+        comment: Alpha 0.7, x positioning, ticks of one height at about 4 % of the
+          plot height (C1-C3 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Ticks at their exact x values (baseline jitter is perpendicular only);
-          x axis runs to about 520 ms past the last observation near 415 ms (defect
-          line)
+        passed: true
+        comment: Ticks at exact x values (baseline jitter is perpendicular only);
+          x axis padded 5 % on both sides of the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +152,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cluster, sparser shoulder, isolated slow cluster, fast cache
-          hits, wide gaps
+        comment: Dense 110-180 ms cluster, sparser shoulder, isolated slow cluster
+          near 400 ms, fast cache hits, wide gaps
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +165,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Latencies 50-420 ms plausible for an API; no Check values in the
-          spec
+        comment: Latencies 50-420 ms plausible for an API; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -208,7 +194,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Per-point series workaround explained; no fake UI
+        comment: Per-point series workaround explained; CSS injection removes a frame
+          pygal cannot switch off; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,29 +210,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Style tokens and XY series via chart.add; rug needs one series per
-          tick plus CSS injection
+        passed: false
+        comment: Style tokens and XY series via chart.add; a rug needs one series
+          per tick plus CSS injection
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Each tick's series title (e.g. '152.3 ms') feeds pygal's native SVG
           hover tooltip with the exact value
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T13:52:45Z'
+  rendered_at: '2026-12-02T13:59:59Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
-  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
