@@ -2,136 +2,132 @@ library: plotnine
 language: python
 specification_id: histogram-kde
 created: '2025-12-24T21:30:10Z'
-updated: '2026-08-05T03:52:38Z'
+updated: '2026-12-02T23:32:22Z'
 generated_by: claude-sonnet
-workflow_run: 30972878836
+workflow_run: 46994620374
 issue: 1823
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Both title-format and panel-border issues from Attempt 1 are fully fixed: title
-    now reads ''histogram-kde · python · plotnine · anyplot.ai'' and the four-sided
-    panel_border was replaced with element_blank(), leaving a clean L-shaped axis-line
-    frame'
-  - 'Histogram uses the exact #009E73 brand fill at alpha=0.5, matching the spec''s
-    ''semi-transparent bars'' requirement, with a contrasting solid ink-colored KDE
-    line (dark in light mode, white in dark mode)'
-  - Y-axis correctly mapped to density via after_stat('density') so histogram and
-    KDE sit on a directly comparable scale
-  - Realistic 3-component return mixture (calm/volatile/low-volatility regimes) produces
-    authentic skew, fat tails, and a secondary tail bump - genuinely interesting distribution
-    shape
-  - All theme font sizes explicitly set and correctly threaded through both light
-    and dark renders; no dark-on-dark or light-on-light failures
-  - Dashed mean-return reference line adds a real storytelling focal point against
-    the skewed distribution
+  - Y axis mapped to density through after_stat('density') on geom_histogram, so the
+    bars and the geom_density curve share one scale and the curve runs at the level
+    of the bar tops
+  - 'Semi-transparent #009E73 bars (alpha 0.5) with a solid theme-ink KDE line (near-black
+    on light, off-white on dark): the curve reads as its own layer along its whole
+    length in both themes'
+  - '35 bins and the default bandwidth agree: the curve follows the peak near +0.3
+    %, the long left skew and the small bump near -5 % without chasing single bars,
+    and its tails end at the outermost bars'
+  - A three-regime daily-return mixture (calm, volatile, low-volatility days) gives
+    a plausible fat-tailed, left-skewed distribution in a sensible -9 % to +7 % range
+  - Theme tokens are threaded through every chrome element, with explicit font sizes;
+    both renders are fully legible
   weaknesses:
-  - Mean reference line (dashed) has no label or numeric annotation, so viewers can't
-    tell what it marks without reading the code - a small 'Mean' text or value annotation
-    near the line would push Data Storytelling further
-  - 'Design Excellence is solid but still close to a well-configured default: consider
-    a subtitle or small annotation calling out the skew/fat-tail behavior to add a
-    stronger custom focal point'
-  - Distinctive plotnine features are used correctly (after_stat('density'), layered
-    geoms) but modestly - no facet, no custom scale, no annotate() layer - leaving
-    Library Mastery short of a 'showcase' implementation
+  - 'SC-04 (both): the dashed vertical line at about -0.2 % has no legend entry or
+    direct label, so a reader cannot tell that it marks the mean return → give it
+    a key or a direct label (for example a short ''Mean'' label), or remove the line.
+    Likely cause: geom_vline(xintercept=mean_return, ...) at line 58 without an accompanying
+    label.'
+  - 'Suggestion: a subtitle naming the left skew and fat tails would give the chart
+    a focal point of its own.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "histogram-kde · python · plotnine · anyplot.ai" in dark ink, centered top, fully readable. Axis titles "Daily Return (%)" and "Density" in dark ink; tick labels in muted grey-ink. Subtle low-opacity gridlines. No four-sided panel border - only a clean left/bottom axis line frame (L-shaped spine), matching the style guide's minimalism convention.
-      Data: Histogram bars are semi-transparent brand green (#009E73 @ alpha 0.5) across 35 bins showing a right-of-center peaked, left-skewed, fat-tailed return distribution with a small secondary bump in the left tail (~-5%). A smooth dark (ink-colored) KDE line closely tracks the histogram shape. A grey dashed vertical line marks the mean return near x=0.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: title "histogram-kde · python · plotnine · anyplot.ai" in dark ink, centered and fully readable at about 47 % of the width; axis titles "Daily Return (%)" and "Density" in dark ink; tick labels in muted ink; subtle major and minor grid; left and bottom axis lines only.
+      Data: 35 contiguous semi-transparent #009E73 bars on a density y axis (0 to about 0.31), with a solid near-black KDE curve that runs at the level of the bar tops, peaks near +0.3 %, carries the long left tail with a small bump near -5 % and ends at the outermost bars. A dashed grey vertical line at about -0.2 % has no label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered light/off-white and muted light-grey respectively - all legible. Gridlines are faint light lines. No panel-border box, consistent left/bottom axis-line frame.
-      Data: Histogram bars use the identical underlying #009E73 hex; alpha-blending over the darker backdrop makes them read as a deeper saturated green (expected alpha-compositing effect over a dark background, not a palette violation) - confirmed same base hue/hex as light render. KDE line is rendered in off-white/ink for strong contrast. Dashed mean-reference line is a light grey, clearly visible.
-      Legibility verdict: PASS - all text is uniformly light-colored and legible; no dark-on-dark failures observed.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: the same title, axis titles and ticks in light ink, all readable; faint light grid; no dark-on-dark text.
+      Data: the bars use the same #009E73 at alpha 0.5, which blends to a deeper green over the dark page; the KDE curve is off-white and clearly visible; the dashed mean line is light grey. Categorical color identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (7/8/10/12pt); all text readable in both themes
+        comment: Explicit sizes (12/10/8/7 pt); every title, axis title and tick readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, bars, KDE line, or mean line
+        comment: No text collides with text or data; the curve over the bars is the
+          plot type's intended layering
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 35 bins appropriate for ~600 points; KDE line and mean line both
-          clearly distinguishable from bars in both themes
+        comment: 35 bins for 600 values; bars at alpha 0.5 and a 1.1 KDE line clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green fill + dark/light line + grey dashed line give sufficient contrast;
-          no red-green as sole signal
+        comment: 'Green fill against an ink-colored line: luminance contrast, not
+          hue alone'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas, good proportions, nothing clipped, title
-          ~55-60% width
+        comment: 3200x1800; the drawing fills the canvas, nothing cut off, balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Daily Return (%)'' and ''Density'' are descriptive with units'
+        comment: '''Daily Return (%)'' with unit and ''Density'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds match Imprint #FAF8F1/#1A1A17;
-          both renders theme-correct'
+        comment: 'Bars #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Alpha-blended contrast and mean reference line are above generic
-          defaults, but not yet publication-tier
+        comment: The style-guide baseline (theme tokens, explicit sizes, Imprint),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Four-sided panel_border from Attempt 1 was removed and replaced with
-          element_blank(); subtle grid and generous whitespace now match the L-shaped-spine
-          convention
+        comment: The spine and grid rules met (L-shaped axis lines, subtle grid),
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Dashed mean line creates a focal point but is unlabeled - a text/annotation
-          would strengthen the story
+        comment: Data displayed; the dashed mean line is unlabeled and gives no readable
+          focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,51 +135,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct histogram + KDE overlay
+        comment: Histogram with KDE overlay; the spec is not a -basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent bars, density y-axis, contrasting KDE line all present
+        comment: 'All Notes bullets and C1-C5 met: density scale, alpha 0.5 bars,
+          contrasting curve, agreeing bins and bandwidth, tails ending at the data
+          range'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=returns correctly mapped, full data range shown
+        comment: x = returns, y = density; all data shown; marks at their values
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title now reads 'histogram-kde · python · plotnine · anyplot.ai'
-          - Attempt 1's missing language segment is fixed; no legend needed (single
-          series)
+        passed: false
+        comment: Title format correct; the dashed reference line has no key or direct
+          label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows binning, density scaling, smooth KDE, and a mean reference
-          - most aspects of the plot type covered
+        comment: Skew, fat tails and a secondary bump show what the KDE adds over
+          the bins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 3-component stock-return mixture is plausible and neutral
+        comment: Daily stock returns, a neutral real-world scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily returns in the -9% to +7% range are sensible for equities including
-          volatile periods
+        comment: 'Checked: component sds 1.5 % / 3 % / 0.8 % (lines 43-45), range
+          about -9 % to +7 % on the axis, density peak about 0.3 - plausible for equities;
+          no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear Imports -> Data -> Plot -> Save, with the adaptable column
+          constant; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,38 +204,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (os, numpy, pandas, plotnine symbols)
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Native stats compute the density and KDE; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save(), current plotnine API
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, ...), current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics layering (geom_histogram + geom_density + geom_vline)
-          is idiomatic plotnine
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Uses after_stat('density'), a distinctive stat-transform feature,
-          but no facet/annotate/custom scale to fully showcase the library
+        comment: 'Layered geoms with after_stat(''density''): what the Notes require,
+          the default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T23:29:22Z'
 impl_tags:
   dependencies: []
   techniques:
