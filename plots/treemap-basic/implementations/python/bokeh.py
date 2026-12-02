@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -96,6 +96,23 @@ def squarify(sizes, x, y, w, h):
     return rects
 
 
+def luminance(color):
+    """Relative luminance of a #RRGGBB color."""
+    r, g, b = (
+        (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+        for v in (int(color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    )
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def label_ink(fill):
+    """Dark or light label ink, whichever has the higher contrast against the fill."""
+    return max(
+        ("#1A1A17", "#FAF8F1"),
+        key=lambda ink: (max(luminance(ink), luminance(fill)) + 0.05) / (min(luminance(ink), luminance(fill)) + 0.05),
+    )
+
+
 # Two levels: categories tile the canvas by total, subcategories tile their category
 totals = df.groupby(CATEGORY, sort=False)[VALUE].sum().sort_values(ascending=False)
 categories = list(totals.index)
@@ -119,6 +136,7 @@ for cat, (bx, by, bw, bh) in zip(categories, blocks, strict=False):
                 "w": w,
                 "h": h,
                 "label": text,
+                "ink": label_ink(IMPRINT_PALETTE[categories.index(cat) % len(IMPRINT_PALETTE)]),
             }
         )
 leaves = pd.DataFrame(leaves)
@@ -162,7 +180,6 @@ for i, cat in enumerate(categories):
         height="h",
         source=ColumnDataSource(leaves[leaves[CATEGORY] == cat]),
         fill_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-        fill_alpha=0.92,
         line_color=PAGE_BG,
         line_width=2,
         hover_line_color=INK,
@@ -188,8 +205,8 @@ p.add_layout(
         source=ColumnDataSource(leaves),
         text_align="center",
         text_baseline="middle",
-        text_font_size="26pt",
-        text_color=INK,
+        text_font_size="32pt",
+        text_color="ink",
     )
 )
 
