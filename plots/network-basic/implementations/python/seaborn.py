@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -44,16 +44,16 @@ COMMUNITY = "Community"  # role: extra
 # and a nodes table with one row per person and its community
 np.random.seed(42)
 people = {
-    "Team A": ["Alice", "Bob", "Carol", "David", "Eve"],
-    "Team B": ["Frank", "Grace", "Henry", "Ivy", "Jack"],
-    "Team C": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
-    "Team D": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
+    "Design": ["Alice", "Bob", "Carol", "David", "Eve"],
+    "Engineering": ["Frank", "Grace", "Henry", "Ivy", "Jack"],
+    "Marketing": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
+    "Sales": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
 }
 nodes = pd.DataFrame(
     [(person, team) for team, members in people.items() for person in members], columns=[PERSON, COMMUNITY]
 )
 # Friendship connections as index pairs into the node table: within the teams, then across them.
-# The direct Team A <-> Team D bridges close the A-B-C-D chain into a loop, which pulls the
+# The direct Design <-> Sales bridges close the A-B-C-D chain into a loop, which pulls the
 # force-directed layout into a rounder shape instead of stretching it diagonally.
 pairs = [
     (0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4),
@@ -138,19 +138,9 @@ sns.scatterplot(
     zorder=2,
 )
 
-# Labels sit just below each node, so text color never clashes with the node fill
+# Labels start below each node; their final spot is chosen after the layout is fixed
 text_artists = [
-    ax.text(
-        row["x"],
-        row["y"] - 0.09,
-        row[PERSON],
-        fontsize=10,
-        fontweight="bold",
-        ha="center",
-        va="top",
-        color=INK,
-        zorder=3,
-    )
+    ax.text(row["x"], row["y"], row[PERSON], fontsize=10, fontweight="bold", color=INK, zorder=3)
     for _, row in df_nodes.iterrows()
 ]
 
@@ -160,8 +150,7 @@ ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 # square canvas isn't mostly empty around an off-center force-directed layout
 margin = 0.2
 ax.set_xlim(positions[:, 0].min() - margin, positions[:, 0].max() + margin)
-# Extra headroom on top keeps the community legend clear of the topmost node
-ax.set_ylim(positions[:, 1].min() - margin - 0.09, positions[:, 1].max() + margin + 0.35)
+ax.set_ylim(positions[:, 1].min() - margin, positions[:, 1].max() + margin)
 ax.axis("off")
 
 # Keep only the community legend entries — drop the automatic size legend
@@ -172,7 +161,7 @@ community_labels = [lbl for lbl in labels if lbl in community_names]
 legend = ax.legend(
     community_handles,
     community_labels,
-    loc="upper left",
+    loc="lower left",
     fontsize=8,
     framealpha=0.95,
     title=COMMUNITY,
@@ -181,28 +170,49 @@ legend = ax.legend(
 legend.get_frame().set_facecolor(ELEVATED_BG)
 legend.get_frame().set_edgecolor(INK_SOFT)
 
-plt.tight_layout()
+fig.text(0.5, 0.025, "Node size = number of connections", ha="center", fontsize=9, color=INK_SOFT)
+plt.tight_layout(rect=(0, 0.05, 1, 1))
 
-# Measure the actual rendered label boxes (after the view/layout is final) and
-# nudge any that collide apart horizontally — cheaper than hand-tuning offsets
-# per node, and it adapts automatically if the layout places different nodes
-# close together on a re-run
+# Place each label where it touches no node, edge or other label: try spots around
+# the node and keep the one with the lowest overlap cost (labels move, nodes never do)
 fig.canvas.draw()
 renderer = fig.canvas.get_renderer()
-inv = ax.transData.inverted()
-label_boxes = [inv.transform_bbox(t.get_window_extent(renderer)) for t in text_artists]
-for i in range(len(text_artists)):
-    for j in range(i + 1, len(text_artists)):
-        if not label_boxes[i].overlaps(label_boxes[j]):
-            continue
-        left, right = (i, j) if label_boxes[i].x0 < label_boxes[j].x0 else (j, i)
-        overlap_x = min(label_boxes[left].x1, label_boxes[right].x1) - label_boxes[right].x0
-        push = overlap_x / 2 + 0.01
-        xl, yl = text_artists[left].get_position()
-        xr, yr = text_artists[right].get_position()
-        text_artists[left].set_position((xl - push, yl))
-        text_artists[left].set_ha("right")
-        text_artists[right].set_position((xr + push, yr))
-        text_artists[right].set_ha("left")
+to_px = ax.transData.transform
+px_per_unit = to_px((1, 0))[0] - to_px((0, 0))[0]
+node_px = to_px(positions)
+node_radius = np.sqrt(ax.collections[0].get_sizes() / np.pi) * fig.dpi / 72 + 6
+edge_samples = np.concatenate(
+    [node_px[edge_src, None, :] * (1 - t) + node_px[edge_tgt, None, :] * t for t in np.linspace(0, 1, 40)], axis=1
+)  # (edges, samples, 2)
+placed = []
+for i in np.argsort(-degree):
+    best_cost, best_spot = np.inf, None
+    for dist in (1.0, 1.25, 1.6):
+        for dx, dy, ha, va in [
+            (0, -1, "center", "top"), (0, 1, "center", "bottom"), (1, 0, "left", "center"),
+            (-1, 0, "right", "center"), (1, -1, "left", "top"), (-1, -1, "right", "top"),
+            (1, 1, "left", "bottom"), (-1, 1, "right", "bottom"),
+        ]:  # fmt: skip
+            gap = (node_radius[i] * dist) / px_per_unit
+            text_artists[i].set_position((positions[i, 0] + dx * gap, positions[i, 1] + dy * gap))
+            text_artists[i].set_ha(ha)
+            text_artists[i].set_va(va)
+            box = text_artists[i].get_window_extent(renderer).expanded(1.0, 1.0).padded(6)
+            nearest = np.clip(node_px, [box.x0, box.y0], [box.x1, box.y1])
+            node_hits = (np.linalg.norm(nearest - node_px, axis=1) < node_radius).sum()
+            inside = (
+                (edge_samples[..., 0] > box.x0) & (edge_samples[..., 0] < box.x1)
+                & (edge_samples[..., 1] > box.y0) & (edge_samples[..., 1] < box.y1)
+            )  # fmt: skip
+            edge_hits = inside.any(axis=1).sum()
+            label_hits = sum(box.overlaps(other) for other in placed)
+            off_canvas = not (0 <= box.x0 and box.x1 <= fig.bbox.width and 0 <= box.y0 and box.y1 <= fig.bbox.height)
+            cost = 1000 * (node_hits + label_hits + off_canvas) + 100 * edge_hits + 60 * dist
+            if cost < best_cost:
+                best_cost, best_spot = cost, (text_artists[i].get_position(), ha, va, box)
+    text_artists[i].set_position(best_spot[0])
+    text_artists[i].set_ha(best_spot[1])
+    text_artists[i].set_va(best_spot[2])
+    placed.append(best_spot[3])
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
