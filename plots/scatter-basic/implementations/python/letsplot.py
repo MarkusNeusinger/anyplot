@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-basic: Basic Scatter Plot
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-25
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -16,7 +16,6 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_point,
-    geom_smooth,
     ggplot,
     ggsize,
     labs,
@@ -34,21 +33,23 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-# Pre-blended ~10% INK over PAGE_BG (element_line has no alpha in lets-plot)
-GRID = "#E4E2DB" if THEME == "light" else "#2F2F2C"
+# element_line has no alpha argument; lets-plot reads the alpha from an rgba() color
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1
 
-# Data — study hours vs exam scores (moderate positive correlation ~0.7)
+# Columns: set these to your table's column names
+STUDY_HOURS = "Study Hours per Day"  # role: x
+EXAM_SCORE = "Exam Score (points)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 study_hours = np.random.uniform(1.0, 10.0, 180)
-exam_scores = study_hours * 6.8 + np.random.normal(0, 7.5, 180) + 28
-exam_scores = np.clip(exam_scores, 30, 105)
-df = pd.DataFrame({"study_hours": study_hours, "exam_scores": exam_scores})
+exam_scores = np.clip(study_hours * 6.8 + np.random.normal(0, 7.5, 180) + 28, 30, 105)
+df = pd.DataFrame({STUDY_HOURS: study_hours, EXAM_SCORE: exam_scores})
 
-# Plot — linear trend beneath points guides the eye to the correlation
+# Plot
 plot = (
-    ggplot(df, aes(x="study_hours", y="exam_scores"))
-    + geom_smooth(method="lm", se=True, color=INK_SOFT, fill=INK_SOFT, alpha=0.12, size=1.0)
+    ggplot(df, aes(x=STUDY_HOURS, y=EXAM_SCORE))
     + geom_point(
         shape=21,
         fill=BRAND,
@@ -56,19 +57,14 @@ plot = (
         size=2.5,
         alpha=0.75,
         stroke=0.8,
-        tooltips=layer_tooltips().line("Study Hours: @study_hours h").line("Exam Score: @exam_scores pts"),
+        tooltips=layer_tooltips().line(f"Study Hours: @{{{STUDY_HOURS}}} h").line(f"Exam Score: @{{{EXAM_SCORE}}} pts"),
     )
-    + labs(
-        x="Study Hours per Day",
-        y="Exam Score (points)",
-        title="scatter-basic · python · letsplot · anyplot.ai",
-        subtitle="Moderate positive correlation — more study time, higher scores",
-    )
+    + labs(title="scatter-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major=element_line(color=GRID, size=0.4),
         panel_grid_minor=element_blank(),
         axis_title=element_text(size=12, color=INK),
@@ -76,7 +72,6 @@ plot = (
         axis_line=element_line(color=INK_SOFT, size=0.4),
         axis_ticks=element_blank(),
         plot_title=element_text(size=16, color=INK, face="bold"),
-        plot_subtitle=element_text(size=12, color=INK_SOFT),
     )
 )
 

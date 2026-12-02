@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-basic: Basic Scatter Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -34,7 +34,7 @@ SCORE = "Exam Score (%)"  # role: y
 np.random.seed(42)
 n = 180
 study_hours = np.random.uniform(1, 12, n)
-exam_scores = np.clip(40 + study_hours * 4.2 + np.random.normal(0, 12.0, n), 30, 100)
+exam_scores = np.clip(40 + study_hours * 4.2 + np.random.normal(0, 12.0, n), 0, 100)
 df = pd.DataFrame({HOURS: study_hours, SCORE: exam_scores})
 
 # Plot: reads only df and the constants above

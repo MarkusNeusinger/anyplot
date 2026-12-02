@@ -2,52 +2,47 @@ library: letsplot
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:46:07Z'
+updated: '2026-12-02T07:59:41Z'
 generated_by: claude-sonnet
-workflow_run: 28140771159
+workflow_run: 46836426655
 issue: 611
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - 'Complete theme-adaptive implementation with correct warm #FAF8F1/#1A1A17 backgrounds
-    and all chrome tokens properly assigned to INK/INK_SOFT'
-  - Pre-blended GRID color workaround for lets-plot's element_line alpha limitation
-    demonstrates library expertise
-  - Subtitle + geom_smooth(lm) combination creates compelling data storytelling without
-    annotations
-  - Realistic, relatable educational dataset with convincing statistical properties
-    (r~0.7, clipped score range)
-  - layer_tooltips() with formatted custom lines leverages lets-plot's interactive
-    HTML output distinctively
-  - shape=21 with PAGE_BG stroke provides clean marker definition across both theme
-    surfaces
+  - 'Theme tokens threaded through every chrome element: background, title, axis titles,
+    ticks, axis lines and grid flip cleanly between #FAF8F1 and #1A1A17'
+  - shape=21 points with Imprint green fill, page-colored outline and alpha 0.75 keep
+    dense regions readable while piled-up areas still read darker
+  - Variant kept to x and y only, exactly as the basic spec asks
+  - layer_tooltips() adds formatted hover lines (hours, points) in the interactive
+    HTML output
+  - Neutral, relatable study-hours vs exam-score scenario with a convincing positive
+    correlation
   weaknesses:
-  - 'DE-01: Not yet publication-ready — the layout could be pushed further toward
-    editorial quality (e.g., more intentional whitespace distribution, bolder typographic
-    contrast between title and subtitle weights)'
-  - 'DE-02: The confidence interval alpha (0.12) nearly disappears in dark mode against
-    the dark GRID — slight increase to 0.15-0.18 would improve dark-render legibility
-    of the CI band'
-  - 'LM-02: Does not use faceting, scale transforms, or additional lets-plot-specific
-    layers (e.g., geom_text/geom_label for annotation, stat_summary) that would further
-    differentiate from a basic ggplot2 port'
+  - 'DQ-03 (both): np.clip(…, 30, 105) stacks about 5 points on a flat ceiling row
+    at 105 (above a 100-point exam scale) and about 5 on a floor row at 30, so part
+    of the cloud lies exactly on two lines (C4) → scores generated inside 0–100 without
+    a hard clip, or clipped at 100 with the noise reduced so no rows form. Likely
+    cause: exam_scores np.clip(…, 30, 105).'
+  - 'Suggestion: an optional descriptive title prefix (e.g. ''Study Hours vs Exam
+    Score · '') would tell a gallery visitor the data story at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "scatter-basic · python · letsplot · anyplot.ai" bold dark text ~80% width (expected for mandated format). Subtitle in secondary gray. Axis labels "Study Hours per Day" and "Exam Score (points)" in dark INK. Tick labels in INK_SOFT gray. All text readable.
-      Data: 180 scatter points in Imprint brand green #009E73, shape=21 with cream stroke. Linear trend line in INK_SOFT dark gray. Confidence interval as subtle light gray band (alpha=0.12). Major gridlines subtle and light.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'scatter-basic · python · letsplot · anyplot.ai' top-left at about 55% width; axis titles 'Study Hours per Day' and 'Exam Score (points)' in dark INK; ticks 1-10 and 30-100 in INK_SOFT; faint grid; left and bottom axis lines. All readable.
+      Data: 180 Imprint green #009E73 points with thin page-colored rings, alpha 0.75, rising cloud from (1, 30-55) to (10, 85-105); visible flat rows at y=30 and y=105 from clipping. No legend (single series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and subtitle in light text (#F0EFE8 / #B8B7B0) — clearly readable against dark background. Axis labels and tick labels light-colored and legible. No dark-on-dark text failures anywhere. Gridlines very subtle (pre-blended #2F2F2C) but perceptible. Trend line in lighter gray.
-      Data: 180 scatter points in identical Imprint brand green #009E73 — data colors unchanged from light render. CI band slightly less visible at alpha=0.12 on dark background but present.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light #F0EFE8, ticks in #B8B7B0, faint light grid; no dark-on-dark text anywhere.
+      Data: identical #009E73 points at identical positions; the ring now takes the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,78 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis_title=12, axis_text=10,
-          subtitle=12). Both renders fully readable. Title at ~80% width is expected
-          for mandated long format.
+        comment: 'Title 16 pt bold, axis titles 12 pt, ticks 10 pt, all set explicitly;
+          INK/INK_SOFT text readable on both #FAF8F1 and #1A1A17.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data element overlaps. Points have alpha=0.75.
+        comment: No text collisions; point overlap in the dense middle is permitted
+          (C2) and handled with alpha 0.75 plus a page-colored outline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 180 data points at size=2.5 (x scale=4 ~10px) with alpha=0.75 well-sized
-          for density. Trend line with CI adds clarity.
+        comment: '180 points at size 2.5 (about 10 px at scale 4) with a thin page-colored
+          ring: clearly visible in both themes.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single-series Imprint green #009E73 with excellent contrast on both
-          surfaces. CVD-safe.'
+        comment: Single Imprint green series with strong contrast on both surfaces;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills ~70% of canvas with balanced
-          margins. No cut-off content.
+        comment: Canvas gate passed (3200x1800); the panel fills the canvas with balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: Study Hours per Day and Exam Score
-          (points).'
+        comment: '''Study Hours per Day'' and ''Exam Score (points)'': descriptive,
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73. Backgrounds #FAF8F1 light / #1A1A17 dark.
-          Theme-adaptive chrome correct. Data colors identical across renders.'
+        comment: 'Points #009E73, backgrounds #FAF8F1 / #1A1A17, chrome flips per
+          theme, data color identical in both renders.'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Clearly above library defaults: Imprint palette, theme-adaptive
-          chrome, removed minor gridlines and tick marks. Strong design but not FiveThirtyEight-level
-          editorial quality.'
+        comment: Style-guide baseline (theme tokens, explicit sizes, Imprint green);
+          nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Minor grid removed, axis ticks blanked, grid pre-blended for both
-          themes (lets-plot workaround for no element_line alpha). Clean result above
-          defaults.
+        comment: 'Minor grid off, ticks blanked, faint grid: the spine and grid rules
+          met, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Subtitle narrates the insight. Trend line with CI creates clear
-          visual focal point. Visual hierarchy: CI band -> trend -> data points establishes
-          reading order.'
+        comment: Data displayed; no hierarchy chosen beyond the spec.
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D scatter plot using geom_point.
+        comment: 'Basic scatter with x and y only: no color/size channel, fit line
+          or annotation layer.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Transparency (alpha=0.75), axis labels and title, grid lines, appropriate
-          point size all present.
+        comment: 'Alpha ~0.7 (0.75), axis labels, descriptive title, grid lines, balanced
+          point size: every Notes bullet and C1/C3/C5 present (C4 partly, see DQ-03).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: study_hours (independent), Y: exam_scores (dependent). All 180
-          points visible.'
+        comment: x = study hours, y = exam score, all 180 points visible at their
+          values; no jitter or nudge.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'scatter-basic · python · letsplot · anyplot.ai'.
-          No legend needed for single-series.
+        comment: Title exactly 'scatter-basic · python · letsplot · anyplot.ai'; single
+          series, legend N/A.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,23 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 180 points spanning full range (1-10 hours, 30-105 scores). Shows
-          scatter, outliers, and moderate positive correlation across entire domain.
+        comment: Shows direction, spread, noise and a few outliers of a moderate positive
+          correlation across the full x range.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam scores is a real-world, relatable, neutral educational
-          scenario.
+        comment: 'Study hours vs exam score: neutral, relatable, spec-listed application.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Study hours 1-10/day realistic. Exam scores 30-105 matches real testing
-          distributions. Slope ~6.8 pts/hour and noise +/-7.5 produce convincing r~0.7
-          pattern.
+        passed: false
+        comment: 'Checked: x 1-10 h/day plausible, slope ~6.8 pts/h gives r about
+          0.85-0.9; but np.clip(…, 30, 105) puts about 5 points on a ceiling row at
+          105 (above a 100-point exam) and about 5 on a floor row at 30 (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -197,60 +188,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> constants -> data -> plot -> save. No functions
-          or classes.'
+        comment: Imports → tokens → data → plot → save, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used. os, numpy, pandas, and all lets_plot components
-          referenced.
+        comment: Every import used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. No fake UI elements. Pre-blended GRID comment informative
-          and correct.
+        comment: Appropriate complexity, no fake UI, nothing hand-computed that a
+          call provides.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current API. Correct
-          scale=4 for 3200x1800.
+        comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html with current
+          ggsave API.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert ggplot grammar with + composition. geom_smooth(method='lm',
-          se=True) idiomatic. theme_minimal() + theme() override correct. ggsize()
-          for canvas control.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() for formatted interactive HTML is distinctively
-          lets-plot. shape=21 with fill/color/stroke/stroke_width exploits letsplot
-          API. Pre-blended GRID workaround shows library-specific knowledge.
+        comment: Clean ggplot grammar (+ composition, theme_minimal + theme overrides,
+          ggsize); the default level, no idiom beyond the library prompt.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips() with formatted custom lines gives lets-plot-native
+          hover detail in the HTML output.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T07:56:30Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -259,3 +248,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
