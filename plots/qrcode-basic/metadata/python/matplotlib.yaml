@@ -12,39 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - Real scannable QR code using the qrcode library with proper Error Correction M
-    as spec recommends
-  - 'Smart design decision: QR card retains cream background in both light and dark
-    themes preserving real-world scannability'
-  - Three finder patterns highlighted with brand green rounded outlines adding educational
-    storytelling value
-  - 'Sophisticated design: rounded card with shadow, gradient accent divider using
-    Imprint palette colors, and PathEffects glow — well above generic defaults'
-  - Correct square 2400x2400 canvas appropriate for QR code symmetry with no bbox_inches
-    tight
-  - All theme-adaptive chrome tokens correctly applied — INK, INK_SOFT, INK_MUTED
-    flip correctly between themes
+  - Real, scannable QR code from the qrcode library at error-correction level M with
+    a 4-module quiet zone
+  - Cream card keeps the code dark-on-light in the dark theme, so it scans in both
+    themes
+  - Rounded FancyBboxPatch card with shadow and PathEffects-haloed text give a deliberate,
+    framed presentation
   weaknesses:
-  - Metadata footer text at 7.5pt is slightly small for the canvas — at thumbnail/mobile
-    scale (~400px width) it is approximately 7px tall and nearly unreadable; increase
-    to 8-9pt
-  - Gradient accent strip uses hardcoded fractional figure coordinates fig.add_axes([0.15,
-    0.116, 0.70, 0.0018]) — brittle and tightly coupled to subplots_adjust values;
-    use inset_axes for more robust positioning
+  - 'SC-01 (both): green rounded outlines highlight the three finder patterns, a highlighted-pattern
+    layer the -basic spec excludes → remove the outlines. Likely cause: the finder_centers
+    loop adding FancyBboxPatch outlines (lines 95–113).'
+  - 'SC-02 (both): the finder outlines stroke about 0.2 module into the quiet zone
+    and separators, so the quiet zone is not blank on all sides → no marks inside
+    the quiet zone. Likely cause: the outline patches with pad=0.2 around each finder.'
+  - 'VQ-01 (both): the italic metadata line is 7.5 pt, below the 8 pt reference, and
+    reads small under the 9 pt caption → at least 8 pt (+0.5 pt). Likely cause: meta_t
+    fontsize=7.5.'
+  - 'Suggestion: position the gradient divider relative to the axes instead of the
+    hard-coded fig.add_axes rectangle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "qrcode-basic · python · matplotlib · anyplot.ai" in dark #1A1A17 at fontsize 11 — clearly readable. Footer "Encoded: https://anyplot.ai" in monospace at fontsize 9 — readable. Metadata line in italic at fontsize 7.5 — readable at full size but borderline at thumbnail scale. No axis labels or ticks (ax.set_axis_off() appropriate for this visualization).
-      Data: QR code with near-black (#1A1A17) modules on cream (#FAF8F1) card. Card has brand green (#009E73) rounded border. Three finder patterns highlighted with thin brand green rounded rectangle outlines. Gradient accent bar (brand green to Imprint blue #4467A3) below card. Shadow effect on card at alpha=0.15.
+      Background: warm off-white #FAF8F1.
+      Chrome: title in dark ink at the top; monospace caption 'Encoded: https://anyplot.ai' in INK_SOFT and an italic 7.5 pt metadata line 'Version 2 · 33×33 modules · Error Correction M (15%) · 3 position detection patterns highlighted' in INK_MUTED below a thin green-to-blue gradient divider. All readable; the metadata line is small.
+      Data: version-2 QR code in near-black #1A1A17 on a cream rounded card with a #009E73 border and faint offset shadow; the three finder patterns are each outlined by a thin translucent green rounded rectangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light #F0EFE8 against dark background — clearly readable. Footer in #B8B7B0 — clearly readable. Metadata in #A8A79F — readable. No dark-on-dark failures detected. All chrome elements adapt correctly to dark theme.
-      Data: QR card intentionally retains cream background (#FAF8F1) and dark modules (#1A1A17) in dark theme — correct design decision for scanner readability. Brand green (#009E73) card border and finder pattern highlights are identical to light render (data colors do not flip). Gradient accent identical.
+      Background: warm near-black #1A1A17.
+      Chrome: title #F0EFE8, captions #B8B7B0 / #A8A79F, all readable; no dark-on-dark text.
+      Data: the card stays cream with dark modules; green border, finder outlines and gradient divider identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,110 +54,101 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Title (11pt) and footer (9pt) clearly legible in both themes. Metadata
-          at 7.5pt is borderline small at mobile/thumbnail scale (~7px tall at 400px
-          width).
+        passed: false
+        comment: Title 11 pt and monospace footer 9 pt readable; the italic metadata
+          line is 7.5 pt, below the 8 pt reference (P3)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements detected in either render.
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: QR modules sharp, finder pattern outlines clear, card border prominent
-          in both themes.
+        comment: Modules sharp and high-contrast in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Near-black on cream for QR modules provides excellent contrast. Brand
-          green border visible in both themes.
+        comment: Near-black on cream, high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for QR code. No clipping. Title well-proportioned
-          (~60% width). Canvas gate passed.
+        comment: Square 2400x2400, card centered, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels intentionally omitted (ax.set_axis_off() correct for
-          QR visualization). Title follows required format exactly.
+        comment: N/A for axes; mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for card border and finder highlights. Gradient
-          accent uses Imprint palette colors. Backgrounds #FAF8F1 / #1A1A17 correct.
-          QR card forced to cream for scannability — correct.'
+        comment: Backgrounds correct; frame and accents in Imprint green/blue
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above generic defaults: rounded card with FancyBboxPatch,
-          drop shadow, gradient accent divider using Imprint palette colors, PathEffects
-          glow on title and footer, brand green finder-pattern highlights.'
+        comment: 'Rounded card with Imprint-green border and offset shadow, gradient
+          accent divider, monospace caption: typography and framing decided beyond
+          the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axes off (appropriate for QR), generous whitespace, subtle shadow
-          at alpha=0.15, clean card boundary. Well above default minimal styling.
+        comment: Card padding, divider and tiered caption hierarchy are deliberate
+          whitespace and alignment choices
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Finder patterns highlighted educate viewers on QR structure. Clear
-          visual hierarchy: title → QR card → gradient divider → encoded URL → metadata.'
+        passed: false
+        comment: The finder-pattern highlights are an excluded addition on this -basic
+          spec and earn no credit; otherwise the code is just displayed
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Real, scannable QR code using qrcode library as spec recommends.
-          Not manually constructed.
+        passed: false
+        comment: 'Real QR code, but green outlines highlight the three finder patterns:
+          variant creep on a -basic spec (C5, P1)'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Quiet zone (4-module border), Error Correction M (15%), high contrast
-          QR, three finder patterns identified — all present.
+        passed: false
+        comment: 'C1, C3, C4 met; C2 missed: the finder outlines sit about 0.2 module
+          into the quiet zone and separators (P2)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: URL https://anyplot.ai encoded correctly; QR matrix rendered via
-          ax.imshow with proper binary colormap.
+        comment: get_matrix() drawn with imshow, nearest interpolation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'qrcode-basic · python · matplotlib · anyplot.ai'.
-          No legend needed.
+        comment: Title format correct; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -168,22 +158,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers QR encoding, quiet zone, error correction level, finder patterns,
-          metadata display, encoded content.
+        comment: All QR structures present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Encodes https://anyplot.ai — directly relevant, real-world URL for
-          the platform itself.
+        comment: Encodes https://anyplot.ai
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Version 2 QR (33x33 modules) is the natural fit for a short URL.
-          Error Correction M is the spec-recommended default.
+        comment: Version 2 at level M, natural for the URL
     code_quality:
       score: 10
       max: 10
@@ -193,54 +180,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with no functions or classes.
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: QR generation is fully deterministic.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: matplotlib.patches, matplotlib.patheffects, matplotlib.pyplot,
-          numpy, qrcode, LinearSegmentedColormap, ListedColormap.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented implementation. No fake UI. Correct use of
-          zorder for visual layering.
+        comment: No fake UI, nothing written out that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with no bbox_inches='tight'.
+        comment: plot-{THEME}.png, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses ax.imshow for matrix rendering, ax.add_patch for card and finder
-          highlights, fig.add_axes for gradient strip, fig.text for footer. All Axes-method-based.
-          Correct use of subplots_adjust.
+        comment: imshow + ListedColormap; finder-highlight patches earn no credit
+          (excluded addition)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: PathEffects (pe.withStroke) for glow, FancyBboxPatch with BoxStyle.Round
-          for rounded corners, LinearSegmentedColormap for accent gradient, ListedColormap
-          for binary QR colormap — genuinely library-distinctive features.
+        comment: PathEffects withStroke on text and FancyBboxPatch with BoxStyle.Round
+          for the card are matplotlib-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 16332
+    code: criterion_below
+    note: '#16332 was kept because it scored below the live version''s re-score on
+      these criteria: DE-01 4 < 5: The style-guide baseline (theme tokens, explicit
+      font sizes), nothing decided beyond it; DE-02 2 < 3: Clean axis-free layout,
+      the baseline and nothing beyond; LM-02 1 < 3: Generic: a binary image with a
+      two-color colormap, nothing beyond the library prompt. Do not score lower than
+      the live version on them.'
 impl_tags:
   dependencies:
   - qrcode
