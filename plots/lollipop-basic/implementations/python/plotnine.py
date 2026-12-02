@@ -1,7 +1,7 @@
 """ anyplot.ai
 lollipop-basic: Basic Lollipop Chart
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-07-01
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
@@ -26,7 +26,7 @@ from plotnine import (
     ggplot,
     ggsave,
     labs,
-    scale_size_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -36,43 +36,50 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"
+BRAND = "#009E73"  # Imprint palette position 1
 
-# Product sales by category, sorted ascending for ranking narrative
-data = {
-    "category": [
-        "Electronics",
-        "Furniture",
-        "Clothing",
-        "Groceries",
-        "Sports",
-        "Books",
-        "Toys",
-        "Beauty",
-        "Garden",
-        "Automotive",
-    ],
-    "value": [245, 198, 176, 152, 134, 118, 95, 87, 72, 58],
-}
+# Columns: set these to your table's column names
+CATEGORY = "Product Category"  # role: category
+VALUE = "Sales (thousands $)"  # role: value
 
-df = pd.DataFrame(data)
-df = df.sort_values("value", ascending=True).reset_index(drop=True)
-df["category"] = pd.Categorical(df["category"], categories=df["category"], ordered=True)
-df["label"] = df["value"].astype(str) + "k"
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Electronics",
+            "Furniture",
+            "Clothing",
+            "Groceries",
+            "Sports",
+            "Books",
+            "Toys",
+            "Beauty",
+            "Garden",
+            "Automotive",
+        ],
+        VALUE: [245, 198, 176, 152, 134, 118, 95, 87, 72, 58],
+    }
+)
+
+# Plot: reads only df and the constants above
+df = df.sort_values(VALUE, ascending=True).reset_index(drop=True)
+df[CATEGORY] = pd.Categorical(df[CATEGORY], categories=df[CATEGORY], ordered=True)
+df["label"] = df[VALUE].astype(str) + "k"
+top = df[VALUE].max()
 
 plot = (
-    ggplot(df, aes(x="category", y="value"))
-    + geom_segment(aes(x="category", xend="category", y=0, yend="value"), color=BRAND, size=0.6)
-    + geom_point(aes(size="value"), color=BRAND, fill=BRAND, show_legend=False)
+    ggplot(df, aes(x=CATEGORY, y=VALUE))
+    + geom_segment(aes(x=CATEGORY, xend=CATEGORY, y=0, yend=VALUE), color=BRAND, size=0.6)
+    + geom_point(color=BRAND, fill=BRAND, size=5)
     + geom_text(
         aes(label="label"),
         color=INK_SOFT,
-        size=2.8,  # geom_text size is in mm (~2.8mm ≈ 8pt at dpi=400)
-        nudge_y=16,
+        size=5,  # geom_text size is in mm
+        nudge_y=top * 0.05,
         va="bottom",
     )
-    + scale_size_continuous(range=[2, 7])
-    + labs(x="Product Category", y="Sales (thousands $)", title="lollipop-basic · python · plotnine · anyplot.ai")
+    + scale_y_continuous(limits=(0, top * 1.15))
+    + labs(title="lollipop-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -84,6 +91,7 @@ plot = (
         axis_text=element_text(size=8, color=INK_SOFT),
         axis_text_x=element_text(angle=45, ha="right", color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
+        axis_ticks=element_blank(),
         plot_title=element_text(size=12, color=INK),
         panel_grid_minor=element_blank(),
         panel_grid_major_x=element_blank(),
