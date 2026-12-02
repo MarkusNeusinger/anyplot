@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-24
@@ -8,6 +8,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Avoid name collision: pygal.py filename shadows the pygal package
@@ -26,8 +27,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette for temporal quartiles + structural reference layers
-PALETTE = (
+# Imprint palette: temporal quartiles take positions 1-4, then structural reference layers
+IMPRINT_PALETTE = (
     "#009E73",  # Q1 — brand green (ALWAYS first)
     "#C475FD",  # Q2 — lavender
     "#4467A3",  # Q3 — blue
@@ -37,7 +38,11 @@ PALETTE = (
     INK_SOFT,  # y = x reference diagonal
 )
 
-# Data — synthetic AR(1) hourly temperature process, moderate positive autocorrelation
+# Columns: set these to your table's column names
+VALUE = "Temperature (°C)"  # role: value
+LAG = "Lag order k"  # role: lag
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
 np.random.seed(42)
 n = 400
 phi = 0.78
@@ -46,48 +51,39 @@ temperature = np.zeros(n)
 temperature[0] = 20.0
 for i in range(1, n):
     temperature[i] = 20.0 + phi * (temperature[i - 1] - 20.0) + noise[i]
+df = pd.DataFrame({VALUE: temperature, LAG: 1})
 
-lag = 1
-y_t = temperature[:-lag]
-y_t_lag = temperature[lag:]
+# Plot: lagged pairs, derived from df
+lag = int(np.clip(round(df[LAG].iloc[0]), 1, len(df) // 2))
+series = df[VALUE].to_numpy()
+y_t = series[:-lag]
+y_t_lag = series[lag:]
+valid = np.isfinite(y_t) & np.isfinite(y_t_lag)
 
-# Temporal quartile masks — color by time to reveal temporal structure
+# Temporal quartiles — color by time to reveal temporal structure
 time_idx = np.arange(len(y_t))
 q_bounds = np.percentile(time_idx, [25, 50, 75])
-
-early = [
-    {"value": (float(y_t[i]), float(y_t_lag[i])), "label": f"Hour {i + 1}"}
-    for i in range(len(y_t))
-    if time_idx[i] < q_bounds[0]
-]
-mid_early = [
-    {"value": (float(y_t[i]), float(y_t_lag[i])), "label": f"Hour {i + 1}"}
-    for i in range(len(y_t))
-    if q_bounds[0] <= time_idx[i] < q_bounds[1]
-]
-mid_late = [
-    {"value": (float(y_t[i]), float(y_t_lag[i])), "label": f"Hour {i + 1}"}
-    for i in range(len(y_t))
-    if q_bounds[1] <= time_idx[i] < q_bounds[2]
-]
-late = [
-    {"value": (float(y_t[i]), float(y_t_lag[i])), "label": f"Hour {i + 1}"}
-    for i in range(len(y_t))
-    if time_idx[i] >= q_bounds[2]
-]
+quartile = np.searchsorted(q_bounds, time_idx, side="right")
+groups = []
+for q in range(len(q_bounds) + 1):
+    members = np.flatnonzero((quartile == q) & valid)
+    if len(members) == 0:
+        continue
+    points = [{"value": (float(y_t[i]), float(y_t_lag[i])), "label": f"Hour {i + 1}"} for i in members]
+    groups.append((f"Hours {members[0] + 1}–{members[-1] + 1}", points))
 
 # Correlation coefficient for title annotation
-r = np.corrcoef(y_t, y_t_lag)[0, 1]
+r = np.corrcoef(y_t[valid], y_t_lag[valid])[0, 1]
 
 # Reference geometry — diagonal y = x and ±1σ spread envelope
-data_min = float(min(y_t.min(), y_t_lag.min()))
-data_max = float(max(y_t.max(), y_t_lag.max()))
+data_min = float(min(np.nanmin(y_t), np.nanmin(y_t_lag)))
+data_max = float(max(np.nanmax(y_t), np.nanmax(y_t_lag)))
 pad = (data_max - data_min) * 0.05
 ref_start = data_min - pad
 ref_end = data_max + pad
 ref_line = [(ref_start, ref_start), (ref_end, ref_end)]
 
-sigma = float(np.std(y_t_lag - y_t))
+sigma = float(np.nanstd(y_t_lag - y_t))
 upper_env = [(ref_start, ref_start + sigma), (ref_end, ref_end + sigma)]
 lower_env = [(ref_start, ref_start - sigma), (ref_end, ref_end - sigma)]
 
@@ -104,11 +100,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=PALETTE,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT_PALETTE,
     font_family=font,
     title_font_family=font,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     legend_font_family=font,
@@ -126,11 +124,11 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title=title,
-    x_title="y(t)  — Temperature (°C)",
-    y_title=f"y(t+{lag})  — Temp. (°C)",
+    x_title=f"y(t)  — {VALUE}",
+    y_title=f"y(t+{lag})  — {VALUE}",
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=4,
+    legend_at_bottom_columns=5,
     legend_box_size=28,
     stroke=False,
     dots_size=8,
@@ -151,11 +149,9 @@ chart = pygal.XY(
     truncate_legend=40,
 )
 
-# Temporal quartile scatter series — size encodes temporal recency (7→10)
-chart.add("Hours 1–100", early, stroke=False, dots_size=7)
-chart.add("Hours 101–200", mid_early, stroke=False, dots_size=8)
-chart.add("Hours 201–300", mid_late, stroke=False, dots_size=9)
-chart.add("Hours 301–399", late, stroke=False, dots_size=10)
+# Temporal quartile scatter series — size encodes temporal recency
+for k, (name, points) in enumerate(groups):
+    chart.add(name, points, stroke=False, dots_size=7 + k)
 
 # ±1σ spread envelope (structural layer — no legend entry)
 env_style = {"width": 3, "dasharray": "6, 8", "linecap": "round"}
