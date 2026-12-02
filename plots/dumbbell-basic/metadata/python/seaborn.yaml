@@ -2,144 +2,132 @@ library: seaborn
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:03:31Z'
-updated: '2026-06-30T23:00:27Z'
+updated: '2026-12-02T10:29:46Z'
 generated_by: claude-sonnet
-workflow_run: 28480377208
+workflow_run: 46860772789
 issue: 945
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Correct Imprint palette: brand green (#009E73) for Before, lavender (#C475FD)
-    for After with correct canvas dimensions (3200×1800) and no bbox_inches clipping'
-  - Variable line widths encoding reduction magnitude adds intentional visual hierarchy
-    beyond generic defaults
-  - Delta annotations (−X.Xs) positioned precisely right of each Before dot provide
-    exact improvement values
-  - Data sorted by reduction magnitude reveals the performance story clearly
-  - 'Fully theme-adaptive chrome: background, text, grid, legend all correct in both
-    light (#FAF8F1) and dark (#1A1A17) renders'
-  - 'Spec fully satisfied: horizontal orientation, categories on y-axis, connecting
-    lines thin and subtle, distinct colors per endpoint'
-  - Clean idiomatic seaborn usage with sns.set_theme RC params, sns.scatterplot for
-    dots, sns.despine for spine removal
+  - 'Dumbbells drawn the seaborn way: two sns.scatterplot calls on a tidy table (data=,
+    x=, y=, label=) give the start and end dots and the legend, with an ax.plot segment
+    under each pair spanning exactly the gap'
+  - 'Connecting lines at one constant thin width (1.2, alpha 0.45) for every row:
+    subtle beside the s=210 dots and still visible on both pages'
+  - Rows sorted by reduction with the largest improvement at the top, in the horizontal
+    layout the Notes prefer
+  - Plain difference labels (-4.5s ... -1.8s) in muted ink at a fixed offset right
+    of each Before dot, clear of every dot, with x headroom derived from the data
+    to hold them
+  - 'Theme threaded through sns.set_theme rc (page, ink, grid, legend surface): every
+    text readable in both renders, Imprint green #009E73 / lavender #C475FD identical
+    across themes'
+  - 'Adaptable top-to-bottom structure: column-role constants above a Data block that
+    a CSV can replace, axis limits derived from the data'
   weaknesses:
-  - Marker size s=150 is below the style-guide recommendation of s=200-400 for sparse
-    data (< 30 points); increase to s=200-220 to give dots more visual prominence
-    on the 3200x1800 canvas
-  - Delta annotation fontsize=7 is very small; consider increasing to fontsize=8-9
-    for better readability when scaled to mobile widths (~400 px)
-  - LM-02 is modest because the dumbbell connecting lines rely on ax.plot() (matplotlib
-    primitive) since seaborn has no native dumbbell geom — consider using a more seaborn-forward
-    approach if available
-  - 'DE-01 could reach 6/8 with a minor typography upgrade: using fontweight=bold
-    on the title and adding subtle category separators or a thin reference line to
-    reinforce the ranking story'
+  - 'Suggestion: the connector loop can collapse into one `ax.hlines(table["y"], table[AFTER],
+    table[BEFORE], color=INK_SOFT, alpha=0.45, linewidth=1.2, zorder=1)` call.'
+  - 'Suggestion: the legend could sit above the plot area (ncol=2) so it no longer
+    shares the lower-right corner with the About Us row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "dumbbell-basic · python · seaborn · anyplot.ai" at 12pt in dark ink (#1A1A17) — clearly readable, fills ~70% of width as expected for the long mandated title. Y-axis tick labels (page names) in dark ink at 8pt — readable. X-axis label "Page Load Time (seconds)" at 10pt with units — readable. X-tick labels (0–7) at 8pt — readable. All chrome uses dark ink on warm off-white; no legibility failures.
-      Data: 12 horizontal dumbbell entries. "Before optimisation" dots rendered in brand green #009E73 on the right (larger values, range 2.5–6.8s). "After optimisation" dots in Imprint lavender #C475FD on the left (smaller values, range 0.7–2.3s). Connecting lines in INK_SOFT gray at alpha=0.45 — subtle and thin as required. Variable line widths (0.8–2.2) encode reduction magnitude. Small delta annotations (e.g., "−4.5s") positioned right of each Before dot at fontsize=7 in INK_MUTED.
-      Layout: Sorted by reduction ascending (About Us at bottom, Product Listing at top). Legend in lower right with correct color swatches. Top/right spines removed; vertical x-axis grid lines are subtle (alpha=0.12).
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1 on figure and axes, not pure white.
+      Chrome: title "dumbbell-basic · python · seaborn · anyplot.ai" in dark ink at 12 pt, fully inside the canvas (~48% of the width). Twelve page names on the y axis and x ticks 0-8 in INK_SOFT at 8 pt, x-axis title "Page load time (seconds)" at 10 pt. Left and bottom spines only, faint vertical grid, no y grid. Framed legend lower right on the elevated surface ("Before optimisation", "After optimisation") with dark text.
+      Data: 12 horizontal dumbbells sorted by reduction (Product Listing -4.5s at top, About Us -1.8s at bottom). Before dots #009E73 (2.5-6.8 s), After dots #C475FD (0.7-2.3 s), s=210 with a page-colored rim; grey connectors of one constant thin width at alpha 0.45; muted difference labels right of each Before dot. No overlap, nothing touches the canvas edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light ink (#F0EFE8) — clearly readable against dark background. Y-axis tick labels in light ink — readable. X-axis label in light ink with units — readable. X-tick labels in light INK_SOFT (#B8B7B0) — readable. Legend text set to INK (#F0EFE8) in dark theme via legend.get_texts() loop. Legend box uses ELEVATED_BG (#242420) — correct dark elevated surface. No dark-on-dark failures observed.
-      Data: Data colors are identical to the light render — brand green #009E73 for Before, lavender #C475FD for After. Connecting lines in lighter INK_SOFT gray (#B8B7B0) at alpha=0.45 — appropriately subtle on dark bg. Brand green #009E73 remains clearly visible on dark surface.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures; data colors identical to light render as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and x-axis title in light ink #F0EFE8, tick labels in the light INK_SOFT, faint but visible grid, legend on #242420 with light text and a light frame. No dark-on-dark text.
+      Data: Before #009E73 and After #C475FD identical to the light render; connectors in the lighter grey, still visible; difference labels in light muted ink, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 12pt, xlabel 10pt, ticks 8pt,
-          annotations 7pt). Readable in both themes. Minor: annotation fontsize=7
-          is slightly small at mobile widths.'
+        comment: All sizes set (title 12, axis title 10, ticks and legend 8, difference
+          labels 8.5); every text readable in both themes; title about 60% of the
+          width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. Delta annotations placed at
-          Before+0.18 stay within xlim=8.5 without collision. Legend sits in empty
-          lower-right region.
+        comment: Difference labels sit clear of the dots; the legend in the lower
+          right stays clear of the About Us row
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dots clearly visible. s=150 is below the style-guide recommendation
-          of s=200–400 for < 30 data points; minor undersize on high-res canvas.
+        comment: s=210 with a page-colored rim suits 24 sparse dots; legend glyphs
+          match the dots in both themes; connectors visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender — good luminance contrast, CVD-safe Imprint palette,
-          no red-green only reliance.
+        comment: 'Green #009E73 against lavender #C475FD differs strongly in luminance,
+          and position separates start and end as well'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200×1800. Plot fills ~65-70% of canvas area. Balanced
-          margins via subplots_adjust(left=0.18, right=0.95, top=0.93, bottom=0.12).
-          No elements cut off.
+        comment: Canvas gate passed (3200x1800); the drawing uses the canvas with
+          balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Page Load Time (seconds)'' with units. Y-axis empty (appropriate
-          — category names are self-explanatory). Title correct format.'
+        comment: '''Page load time (seconds)'' with its unit; page names are self-explanatory
+          on the category axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) for Before. Second series #C475FD
-          (Imprint position 2) for After. Backgrounds correct (#FAF8F1 light / #1A1A17
-          dark). Full theme-adaptive chrome. Data colors identical between renders.'
+        comment: 'Imprint #009E73 first, #C475FD second; backgrounds #FAF8F1 / #1A1A17;
+          theme-correct chrome in both renders'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured default: Imprint palette, variable line widths
-          encoding magnitude, delta annotations, clean layout. Not yet FiveThirtyEight-level
-          — typography could be bolder and layout slightly more refined.'
+        comment: 'The style-guide baseline: explicit typographic hierarchy, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed. X-axis only grid at alpha=0.12 (appropriate
-          for dumbbell). Generous whitespace via subplots_adjust. Legend with framealpha=1.0
-          is slightly heavy but acceptable.
+        comment: 'Beyond the baseline: grid kept to the value axis for a row chart,
+          difference labels at a fixed offset right of each Before dot, x headroom
+          derived from the data to hold them, y padding tuned to the rows'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Sorted by reduction reveals which pages improved most. Variable
-          line widths reinforce the magnitude story. Delta annotations provide exact
-          improvement. Clear narrative: ''Product Listing improved most (−4.5s), About
-          Us least (−1.8s)''.'
+        comment: Plain difference labels give each row's improvement at a glance on
+          top of the prescribed sort
     spec_compliance:
       score: 15
       max: 15
@@ -149,31 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dumbbell/connected dot plot: two dots per category connected
-          by a line, horizontal orientation, categories on y-axis.'
+        comment: Correct dumbbell with two dots and one constant-width connector per
+          row, nothing the -basic variant excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: two distinct colors, connecting lines
-          (thin/subtle), sorted by difference, horizontal layout with categories on
-          y-axis.'
+        comment: Horizontal layout, categories on y, distinct start/end colors named
+          in a legend, sorted by difference, thin subtle connectors (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: Page Load Time values. Y-axis: page category labels. Before/After
-          clearly mapped with distinct colors and legend.'
+        comment: Dots at their values, connectors span exactly the gap; zero-based
+          value axis is permitted (C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dumbbell-basic · python · seaborn · anyplot.ai'' — correct
-          format. Legend: ''Before optimisation'' / ''After optimisation'' with correct
-          color swatches.'
+        comment: Exact mandated title; legend names both ends in reader text
     data_quality:
       score: 15
       max: 15
@@ -183,23 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dumbbell aspects: varied magnitudes (1.8–4.5s reductions),
-          both endpoints per category, connecting lines, and a clear before/after
-          comparison.'
+        comment: 12 categories, gaps from 1.8 to 4.5 s, varied start values; the dumbbell
+          form is fully shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Page load times before/after performance optimization — real, neutral,
-          comprehensible business scenario.
+        comment: 'Web page load times before and after an optimisation: neutral, real-world
+          page names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Before: 2.5–6.8s (realistic unoptimized web pages). After: 0.7–2.3s
-          (realistic after optimization). Reductions of 1.8–4.5s are factually plausible.'
+        comment: 'Checked: labels are computed from the data (6.8-2.3=4.5, 2.5-0.7=1.8)
+          and match the render; 0.7-6.8 s plausible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -209,63 +193,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data → plot → save. No functions
-          or classes.'
+        comment: Imports -> theme -> column constants -> Data -> Plot -> Save, no
+          functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data — no random generation needed.
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, pandas, seaborn — all used.
+        comment: os, matplotlib.pyplot, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Loop for connecting lines is necessary. Two scatterplot
-          calls is idiomatic for two-series dumbbell.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400 without bbox_inches='tight'.
-          Current seaborn/matplotlib API.
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Idiomatic seaborn: sns.set_theme with RC params for full theming,
-          sns.scatterplot with edgecolor for dot rendering, sns.despine for spine
-          removal. Correct axes-level API.'
+        comment: 'Axes-level seaborn: two sns.scatterplot calls on a tidy table with
+          label=, sns.set_theme rc for the theme, sns.despine; connectors through
+          matplotlib ax.plot'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Uses seaborn-specific theming (sns.set_theme RC), scatter edgecolors,
-          and despine. However, the dumbbell connecting lines rely on ax.plot() (matplotlib
-          primitive) since seaborn has no native dumbbell geom — limits seaborn distinctiveness.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T10:26:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

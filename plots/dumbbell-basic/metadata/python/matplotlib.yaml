@@ -2,141 +2,129 @@ library: matplotlib
 language: python
 specification_id: dumbbell-basic
 created: 2025-12-15 16:43:15+00:00
-updated: '2026-06-30T22:55:49Z'
+updated: '2026-12-02T10:20:30Z'
 generated_by: claude-sonnet
-workflow_run: 28480287721
+workflow_run: 46859050696
 issue: 945
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Correct horizontal dumbbell chart with two Imprint palette colors (#009E73 and
-    #C475FD) for Before/After series'
-  - Variable line width encoding improvement magnitude is a clever data storytelling
-    technique
-  - Edge halos on scatter dots (edgecolors=PAGE_BG) give depth and improve contrast
-  - Data sorted by improvement magnitude — viewer immediately sees HR improved most,
-    Sales least
-  - Selective annotations on only top and bottom performers focus attention on the
-    extremes
-  - Both themes render correctly — data colors identical, chrome adapts cleanly (no
-    dark-on-dark)
-  - 'Perfect spec compliance: horizontal orientation, distinct colors for start/end,
-    sorted by difference, connecting lines'
-  - Clean KISS code structure with explicit sizing, no functions/classes, idiomatic
-    axes-based API
-  - Custom legend via empty-data scatter is the canonical matplotlib pattern
-  - Explicit subplots_adjust prevents canvas drift without using bbox_inches='tight'
+  - Start and end dots in Imprint positions 1 (#009E73) and 2 (#C475FD), identical
+    in both themes, with page-colored halos that separate them from the connectors
+  - Connecting lines drawn in one vectorised ax.hlines call at 1 pt and alpha 0.5
+    — thin and subtle while still visible on both backgrounds
+  - Departments sorted by the computed change, so HR (+28) leads and Sales (+6) closes
+    the chart
+  - Plain difference labels via ax.annotate with offset points on only the largest
+    and smallest change, in muted ink
+  - x-limits derived from the data instead of literals, leaving room for the labels
+    and the legend
+  - 'Clean adaptable structure: column constants, one Data block binding df, Plot
+    code that reads only df and the constants'
   weaknesses:
-  - Annotation text at fontsize=7 is below the readable floor at mobile widths (~400px);
-    consider raising to 8pt minimum
-  - Scatter dot size s=80 is below the style-guide recommendation of s=200-400 for
-    sparse data (<30 points); the connecting lines partially compensate but dots could
-    be more prominent — consider s=110-130 with corresponding edge halo adjustment
-  - 'DE-01 capped at 6 (strong but not FiveThirtyEight-level): visual hierarchy is
-    good but could be elevated further — e.g. a subtle fill between dots encoding
-    direction of change, or using a slightly thicker line for the top-performer row
-    as a highlight'
+  - 'Suggestion: the right ~20% of the x range (90–107) holds only the legend; a slightly
+    tighter upper limit would give the dumbbells more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct brand surface, not pure white.
-      Chrome: Title "dumbbell-basic · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Y-axis label "Department" and X-axis label "Satisfaction Score (0–100)" both dark, 10pt. Tick labels (department names, numeric x-ticks) in INK_SOFT. Subtle vertical grid lines at alpha=0.15. L-shaped spine frame (top+right removed). Legend bottom-right with ELEVATED_BG frame.
-      Data: 8 categories sorted by improvement magnitude (HR top, Sales bottom). Before-dots in #009E73 (brand green), After-dots in #C475FD (lavender). Connecting lines gray with variable width encoding magnitude (thicker = bigger improvement). Annotations "+28 pts" (HR, top) and "+6 pts" (Sales, bottom) in INK_MUTED.
-      Legibility verdict: PASS — all primary text readable; annotation text at 7pt is small but legible at full canvas resolution.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'dumbbell-basic · python · matplotlib · anyplot.ai' in dark ink at 12 pt (about half the width); x title 'Satisfaction Score (0–100)' and y title 'Department' at 10 pt in dark ink; ticks 30–100 and department names in INK_SOFT; subtle vertical grid; L-shaped spines; legend 'Before'/'After' in an elevated frame lower right. Every element sits fully inside the canvas.
+      Data: 8 departments sorted by change (HR top, Sales bottom); start dots #009E73 (first series) and end dots #C475FD at s=120 with page-colored halos; thin grey connectors at 1 pt / alpha 0.5; '+28 pts' and '+6 pts' difference labels in muted ink right of the HR and Sales end dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct brand surface, not pure black.
-      Chrome: Title in #F0EFE8 (light ink), clearly readable against dark background. Y-axis and X-axis labels in light ink. Tick labels in B8B7B0 (INK_SOFT dark). Grid lines appropriately faint. Spines in INK_SOFT dark. Legend frame uses ELEVATED_BG (#242420), legend text in INK_SOFT.
-      Data: Data colors identical to light render — Before dots remain #009E73, After dots remain #C475FD. No hue shift. Connecting lines slightly more visible against dark surface.
-      Legibility verdict: PASS — no dark-on-dark failure. All text is light-colored against the near-black background. Brand green #009E73 reads clearly on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks and department names in light grey, grid faint but visible, legend frame #242420 with light text — no dark-on-dark text anywhere.
+      Data: dot colors identical to the light render (#009E73 / #C475FD); halos now near-black; connectors light grey, subtle but visible; difference labels in light muted grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title, axis labels, ticks all readable
-          in both themes. Minor: annotation text at 7pt is at the floor for mobile
-          readability.'
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend/difference
+          labels 8 pt); every text element readable in both themes; title fills about
+          50% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render. Annotations
-          placed cleanly via offset points.
+        comment: No text collisions; difference labels sit clear right of their end
+          dots; legend in the empty lower-right corner clear of the Sales row and
+          its +6 pts label
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dots visible and distinguishable; s=80 is below the <30-point guideline
-          (200-400) but edge halos partially compensate. Connecting lines clear at
-          variable widths.
+        comment: 16 sparse dots at s=120 with page-colored halos are prominent; connecting
+          lines visible but subordinate; legend glyphs match the dots in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender have good luminance separation and are CVD-safe
-          in the Imprint palette. Not red-green only.
+        comment: 'Green #009E73 vs lavender #C475FD differ strongly in hue and lightness;
+          position also separates start from end'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas confirmed (no gate failure). Explicit
-          subplots_adjust margins. Plot fills canvas well. No cut-off elements.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins; y-axis title and longest category label fully inside the canvas;
+          x range derived from the data with room for labels and legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Satisfaction Score (0-100)'' with units. Y: ''Department''
-          (categorical, no units needed). Title in correct format.'
+        comment: '''Satisfaction Score (0–100)'' with its scale; ''Department'' for
+          the categorical axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before=#009E73 (Imprint position 1), After=#C475FD (Imprint position
-          2). Light bg #FAF8F1, dark bg #1A1A17. Chrome adapts correctly in both renders.'
+        comment: 'Start = #009E73 (Imprint 1), end = #C475FD (Imprint 2), identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: variable line widths encoding improvement magnitude,
-          edge halos on dots, selective annotations, sorted order. Clearly above well-configured
-          defaults.'
+        comment: Three-level text hierarchy (INK titles, INK_SOFT ticks/legend, INK_MUTED
+          difference labels) and page-colored halos on the dots, a step beyond the
+          baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle grid at alpha=0.15, styled legend frame,
-          explicit margins. Refined treatment throughout; short of 'every detail polished'.
+        comment: Halos separate dots cleanly from line ends; x-limits computed asymmetrically
+          from the data to leave headroom for the labels and legend
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Sort + variable line widths + selective annotations create a clear
-          narrative: HR improved most, Sales least. Visual hierarchy guides the viewer
-          well.'
+        comment: Beyond the required sort, only the largest (+28 HR) and smallest
+          (+6 Sales) changes are labelled, giving the reader the range at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct horizontal dumbbell chart: two dots per category connected
-          by a line, categories on y-axis, values on x-axis.'
+        comment: Horizontal dumbbell; two dots and one line per row; only plain difference
+          labels, which the spec permits — no extra encoding
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors for start/end dots, sorted by difference, connecting
-          lines present, horizontal orientation.
+        comment: C1 dots at values joined by a line spanning the gap; C2 distinct
+          start/end colors named in a legend; C3 1.0 px line at alpha 0.5, subtle
+          yet visible in both themes; C4 sorted by difference, horizontal; C5 no extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: satisfaction scores (correct). Y: department categories (correct).
-          All 8 categories visible.'
+        comment: Values on x, departments on y; all marks at their data values; x
+          axis fitted to the data (zero not needed for dot position, permitted by
+          C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dumbbell-basic · python · matplotlib · anyplot.ai'' — exact
-          format. Legend: ''Before'' / ''After'' correctly labels both series.'
+        comment: Title 'dumbbell-basic · python · matplotlib · anyplot.ai'; legend
+          'Before' / 'After' matches the two colors
     data_quality:
       score: 15
       max: 15
@@ -178,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dumbbell chart aspects: before/after dots, connecting
-          lines, range variation across 8 categories with different improvement magnitudes.'
+        comment: 8 categories with gaps from 6 to 28 points show long and short dumbbells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction scores before/after workplace policy changes
-          — real, neutral business scenario with named departments.
+        comment: Employee satisfaction before/after a policy change across named departments
+          — the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Satisfaction scores 40-88 on 0-100 scale. Improvements +6 to +28
-          are plausible for policy-driven changes. All values factually coherent.
+        comment: 'Scores 40–88 on a 0–100 scale; checked the labels: HR 73−45 = +28,
+          Sales 78−72 = +6, both computed from df'
     code_quality:
       score: 10
       max: 10
@@ -203,35 +192,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: data → sort → plot → save. No functions or classes.'
+        comment: Imports → constants → Data block → Plot → Save, top to bottom, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: hardcoded arrays, no random generation.'
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os (THEME env), matplotlib.pyplot, numpy — all used, none unused.
+        comment: os, matplotlib.pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code; zip(strict=True) is a good py3.10+ pattern;
-          appropriate complexity. No over-engineering.
+        comment: Vectorised hlines, sort via assign/sort_values; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. No deprecated
-          functions.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,28 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses axes methods (not pyplot), custom legend via empty-data scatter
-          (canonical matplotlib pattern), tick_params and spines managed idiomatically.
+        comment: ax.hlines draws all connectors in one vectorised call; legend built
+          from scatter label= without manual handles; set_yticks(y, labels) in one
+          call
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Empty-data scatter for legend handles, ax.annotate with textcoords='offset
-          points', edgecolors for marker halos, zorder layering — distinctly matplotlib
-          techniques.
+        comment: ax.annotate with textcoords='offset points' for data-anchored labels
+          at a fixed point offset; zorder layering of halos over lines
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T10:16:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - manual-ticks
   patterns:
-  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
   - grid-styling
+  - alpha-blending
