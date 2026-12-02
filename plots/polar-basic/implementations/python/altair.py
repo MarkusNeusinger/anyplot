@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -26,6 +26,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 CYCLE = 24  # theta is the hour of the day, one full turn per 24 hours
 LABEL_STEP = 3  # an angular label every 3 hours
+RING_COUNT = 4  # about this many rings, each labelled at a round value of the radius
 CENTER_OFFSET = 5  # radius units kept free at the center so low values are not squeezed into it
 
 # Columns: set these to your table's column names
@@ -53,7 +54,11 @@ path_df["order"] = np.arange(len(path_df))
 
 # Concentric radial gridlines
 max_radius = r.max() + 2
-grid_radii = np.linspace(CENTER_OFFSET, max_radius, 5)
+raw_step = (df[RADIUS].max() - low) / RING_COUNT
+magnitude = 10 ** np.floor(np.log10(raw_step))
+ring_step = magnitude * min([1, 2, 5, 10], key=lambda m: abs(m - raw_step / magnitude))  # a round step
+grid_values = np.arange(np.ceil(low / ring_step), np.floor(df[RADIUS].max() / ring_step) + 1) * ring_step
+grid_radii = grid_values - low + CENTER_OFFSET
 turn = np.linspace(0, 2 * np.pi, 101)
 grid_df = pd.DataFrame(
     [
@@ -78,14 +83,13 @@ label_df = pd.DataFrame(
     }
 )
 
-# Radial scale labels on two rings, at angles where the data path stays far from them
-ring_angle = np.deg2rad([-80, 80])
-ring_idx = [1, 3]
+# Radial scale labels: every ring, along one ray in the lower left where the path stays on the outer rings
+ring_angle = np.deg2rad(-150)
 ring_df = pd.DataFrame(
     {
-        "label": [f"{grid_radii[i] - CENTER_OFFSET + low:.0f}°C" for i in ring_idx],
-        "x": grid_radii[ring_idx] * np.cos(ring_angle),
-        "y": grid_radii[ring_idx] * np.sin(ring_angle),
+        "label": [f"{v:g}°C" for v in grid_values],
+        "x": grid_radii * np.cos(ring_angle),
+        "y": grid_radii * np.sin(ring_angle),
     }
 )
 
