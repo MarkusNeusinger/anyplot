@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-basic
 created: '2026-04-27T01:15:06Z'
-updated: '2026-12-02T11:36:28Z'
+updated: '2026-12-02T11:43:05Z'
 generated_by: claude-sonnet
-workflow_run: 46871767545
+workflow_run: 46873061797
 issue: 989
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,46 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Library draws everything: geom_segment edges, geom_point nodes and geom_text
-    labels from their own data frames in one layered ggplot'
+  - 'Library draws everything: geom_segment edges, geom_point nodes and geom_label
+    names from their own data frames in one layered ggplot'
+  - geom_label with fill=PAGE_BG and label_size=0 gives every name a page-colored
+    backing so edges stop cleanly at the text in both themes
   - scale_size_area with limits=(0, max) keeps node area proportional to degree, and
     guide_legend(override_aes) gives the size key visible neutral glyphs in both themes
-  - Community-seeded Fruchterman-Reingold layout keeps the four departments apart
-    with the bridge edges easy to follow
-  - 'Correct Imprint order (Engineering #009E73 first) with identical node colors
-    in both renders and theme-correct chrome'
-  - Clean top-level structure with column constants, seeded generator and the plot-{THEME}.png
-    save
+  - Community-seeded Fruchterman-Reingold layout keeps the four departments apart,
+    with the hub-to-hub bridges easy to follow
+  - 'Correct Imprint order (Engineering #009E73 first), identical node colors in both
+    renders and theme-correct chrome'
   weaknesses:
-  - 'VQ-02 (both): edges pass straight through about six node labels (Kate, Mia, Noah,
-    Jack, Paul, Sara), against the spec''s labels clear of edges → labels drawn over
-    a page-colored box so edges stop at the text, e.g. geom_label(fill=PAGE_BG, label_size=0)
-    instead of geom_text, or a label offset that avoids the incident edges. Likely
-    cause: line 171 geom_text with a fixed nudge_y=0.045 straight above every node.'
-  - 'DQ-01 (both): node degrees span only 2-4 (16 of 20 nodes at 3), so the degree-size
-    encoding barely separates central nodes from the rest → an edge list with one
-    or two clear hubs (degree 6-8) and a few single-connection peripheral nodes. Likely
-    cause: the symmetric hand-written edge list in the Data block.'
-  - 'Suggestion: the Degree legend lists 0 and 1, degrees no node has; breaks taken
-    from the observed degrees would make the key match the data.'
+  - 'Suggestion: the Degree legend lists 0, a degree no node has; breaks taken from
+    the observed degrees (1, 4, 7) would make the key match the data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'network-basic · python · plotnine · anyplot.ai' centered at top in dark ink, fully visible; no axes, ticks or grid. Legend column at the right on an elevated cream panel: 'Community' (Engineering, Design, Sales, Support) and 'Degree' (0-4, gray circles). All text dark and readable.
-      Data: 20 labeled nodes in four clusters - Engineering #009E73 top-left, Design #C475FD right, Sales #4467A3 left/bottom-left, Support #BD8233 bottom - joined by thin translucent gray edges including bridges between departments. Node size by degree (Carol, Ivy, Noah largest; David smallest). Several edges run through node labels (Kate, Mia, Noah, Jack, Paul, Sara).
+      Chrome: title 'network-basic · python · plotnine · anyplot.ai' centered at top in dark ink; no axes, ticks or grid. Legend column at the right on an elevated cream panel: 'Community' (Engineering, Design, Sales, Support) and 'Degree' (0, 2, 4, 6 as gray circles). All text dark and readable; nothing clipped.
+      Data: 20 labelled nodes in four hub-and-spoke clusters - Engineering #009E73 around Carol (upper left/center), Design #C475FD around Henry (upper right), Sales #4467A3 around Mia (lower center), Support #BD8233 around Ryan (lower left) - the four hubs, clearly the largest nodes, joined by bridge edges; peripheral single-connection nodes (David, Eve, Ivy, Jack, Noah, Olivia, Paul, Quinn, Tom) small. Thin translucent gray edges stop at the page-colored label boxes, so no name is crossed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, legend titles and node labels in light ink, legend text in soft light gray on a slightly lighter panel; no dark-on-dark text.
-      Data: identical layout and identical categorical node colors to the light render; edges a lighter gray, still subtle; size-legend circles light gray and visible. Same label/edge crossings.
+      Data: identical layout and identical categorical node colors to the light render; edges a lighter gray, still subtle; size-legend circles light gray and visible; label boxes in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,35 +50,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, node labels and legend text explicitly sized; all readable
-          in both themes
+        comment: Title 12 pt, node labels 9 pt, legend 8-9 pt explicitly set; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Edges run through about six node labels (Kate, Mia, Noah, Jack, Paul,
-          Sara) in both renders (defect line)
+        passed: true
+        comment: Labels sit on page-colored geom_label boxes; no edge, node or label
+          crosses a name in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes at prominent sizes, edges thin and translucent; legend glyphs
-          visible in both themes
+        comment: 20 nodes at clear sizes, thin translucent edges; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, good contrast against both surfaces
+        comment: Four distinct Imprint hues with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network spans the canvas left to the legend column; legend adjacent,
-          balanced margins, nothing clipped
+        comment: Network fills the canvas left of the legend column; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,29 +92,29 @@ review:
         comment: 'Engineering #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17
           backgrounds; theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Communities seeded on a ring so the four clusters sit apart with
-          readable bridges; elevated legend panel
+          readable bridges; label backing boxes cut edges cleanly at the text
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed with the allowed color and size encodings; no hierarchy
-          chosen beyond the Notes
+        comment: Edge list gives each department a clear hub (Carol, Henry, Mia, Ryan)
+          bridging to the others, so degree size draws the eye to the hubs
     spec_compliance:
       score: 15
       max: 15
@@ -134,15 +124,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Node-link diagram with only the encodings the spec allows; no unasked
-          layers
+        comment: Node-link diagram with only the encodings the spec allows (group
+          color, degree size); no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Spring layout, node size by degree, labels, sparse edges thinner
-          and lighter than nodes
+        comment: Spring layout, optional degree size, sparse edges thinner and lighter
+          than nodes, labels
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,19 +144,18 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'network-basic · python · plotnine · anyplot.ai'; Community
-          and Degree legends name both encodings
+        comment: Mandated title; Community and Degree legends name both encodings
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Clusters and bridges shown, but degrees span only 2-4 so central
-          nodes barely stand out (defect line)
+        passed: true
+        comment: 'Hubs of degree 6-7, single-connection peripheral nodes, clusters
+          and bridges: every aspect of the plot type shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,7 +167,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 31 edges inside the spec's 10-50 range; no Check values
+        comment: 20 nodes / 25 edges inside the spec's 10-50 range; no Check values
           in the Notes
     code_quality:
       score: 10
@@ -195,7 +184,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42)
+        comment: Seeded np.random.default_rng
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,14 +196,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Fruchterman-Reingold written out is allowed: networkx is not available
-          and no installed call computes it'
+        comment: Vectorized Fruchterman-Reingold written out; no installed call computes
+          the layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5)
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in)
     library_mastery:
       score: 6
       max: 10
@@ -223,25 +212,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Layered grammar: per-layer data frames for geom_segment / geom_point
-          / geom_text, manual scales'
+          / geom_label, manual scales, theme()'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: scale_size_area with zero-anchored limits and guide_legend(override_aes)
-          for the size key
+          for a visible neutral size key
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T11:32:48Z'
+  rendered_at: '2026-12-02T11:39:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
