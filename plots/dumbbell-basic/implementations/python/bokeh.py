@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-06-30
@@ -15,8 +15,9 @@ from pathlib import Path
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -28,41 +29,61 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — "Before" dots
-ACCENT = "#C475FD"  # Imprint palette position 2 — "After" dots
 
-# Data — Employee satisfaction scores before and after policy changes
-categories = [
-    "Engineering",
-    "Marketing",
-    "Sales",
-    "Customer Support",
-    "Human Resources",
-    "Finance",
-    "Operations",
-    "Research & Development",
-]
-start_values = [62, 58, 71, 55, 68, 78, 60, 65]
-end_values = [78, 74, 82, 70, 85, 72, 73, 88]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Sort ascending by change so the largest improvements sit at the top
-deltas = [e - s for s, e in zip(start_values, end_values, strict=True)]
-ordered = sorted(zip(categories, start_values, end_values, deltas, strict=True), key=lambda d: d[3])
-categories = [d[0] for d in ordered]
-start_values = [d[1] for d in ordered]
-end_values = [d[2] for d in ordered]
-deltas = [d[3] for d in ordered]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+BEFORE = "Before policy changes"  # role: start_value
+AFTER = "After policy changes"  # role: end_value
 
-# Plot
+# Data: replace this block with your own table, for example df = pd.read_csv("satisfaction.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: [
+            "Engineering",
+            "Marketing",
+            "Sales",
+            "Customer Support",
+            "Human Resources",
+            "Finance",
+            "Operations",
+            "Research & Development",
+        ],
+        BEFORE: [62, 58, 71, 55, 68, 78, 60, 65],
+        AFTER: [78, 74, 82, 70, 85, 72, 73, 88],
+    }
+)
+
+# Plot: reads only df and the constants above
 TITLE = "dumbbell-basic · python · bokeh · anyplot.ai"
+DELTA = "delta"
+MID = "mid"
+LABEL = "label"
+SEG_COLOR = "seg_color"
+
+# Sort ascending by change so the largest improvement sits at the top
+table = df.copy()
+table[DELTA] = table[AFTER] - table[BEFORE]
+table = table.sort_values(DELTA, kind="stable")
+table[MID] = (table[BEFORE] + table[AFTER]) / 2
+table[LABEL] = table[DELTA].map(lambda d: f"{d:+g}")
+# Segment color by direction: green = improvement, red = regression
+table[SEG_COLOR] = [IMPRINT_PALETTE[4] if d < 0 else IMPRINT_PALETTE[0] for d in table[DELTA]]
+source = ColumnDataSource(table)
+
+lo, hi = table[[BEFORE, AFTER]].min().min(), table[[BEFORE, AFTER]].max().max()
+span = hi - lo
+
 p = figure(
     width=3200,
     height=1800,
-    y_range=categories,
-    x_range=(45, 95),
+    y_range=list(table[DEPARTMENT]),
+    x_range=Range1d(lo - 0.3 * span, hi + 0.2 * span),
     title=TITLE,
     x_axis_label="Satisfaction Score",
-    y_axis_label="Department",
+    y_axis_label=DEPARTMENT,
     background_fill_color=PAGE_BG,
     border_fill_color=PAGE_BG,
     toolbar_location=None,
@@ -72,34 +93,24 @@ p = figure(
     min_border_right=60,
 )
 
-# Connecting segments — color-coded by direction: green = improvement, red = regression
-seg_source = ColumnDataSource(
-    data={
-        "y": categories,
-        "x_start": start_values,
-        "x_end": end_values,
-        "delta": [f"{d:+d}" for d in deltas],
-        "seg_color": [BRAND if d > 0 else "#AE3030" for d in deltas],
-    }
-)
 p.segment(
-    x0="x_start", x1="x_end", y0="y", y1="y", source=seg_source, line_color="seg_color", line_alpha=0.55, line_width=6
+    x0=BEFORE,
+    x1=AFTER,
+    y0=DEPARTMENT,
+    y1=DEPARTMENT,
+    source=source,
+    line_color=SEG_COLOR,
+    line_alpha=0.55,
+    line_width=6,
 )
 
-# Delta labels on connecting segments — makes improvement/regression story explicit
-label_source = ColumnDataSource(
-    data={
-        "x": [(s + e) / 2 for s, e in zip(start_values, end_values, strict=True)],
-        "y": categories,
-        "text": [f"{d:+d}" for d in deltas],
-    }
-)
+# Delta labels above each segment midpoint
 p.add_layout(
     LabelSet(
-        x="x",
-        y="y",
-        text="text",
-        source=label_source,
+        x=MID,
+        y=DEPARTMENT,
+        text=LABEL,
+        source=source,
         text_align="center",
         text_baseline="bottom",
         text_font_size="26pt",
@@ -108,53 +119,36 @@ p.add_layout(
     )
 )
 
-# "Before" dots — Imprint palette position 1 (brand green)
-before_source = ColumnDataSource(
-    data={
-        "x": start_values,
-        "y": categories,
-        "phase": ["Before"] * len(categories),
-        "after": end_values,
-        "delta": [f"{d:+d} pts" for d in deltas],
-    }
-)
 before_glyph = p.scatter(
-    x="x",
-    y="y",
-    source=before_source,
+    x=BEFORE,
+    y=DEPARTMENT,
+    source=source,
     size=28,
-    fill_color=BRAND,
+    fill_color=IMPRINT_PALETTE[0],
     line_color=PAGE_BG,
     line_width=3,
-    legend_label="Before policy changes",
-)
-
-# "After" dots — Imprint palette position 2 (lavender)
-after_source = ColumnDataSource(
-    data={
-        "x": end_values,
-        "y": categories,
-        "phase": ["After"] * len(categories),
-        "before": start_values,
-        "delta": [f"{d:+d} pts" for d in deltas],
-    }
+    legend_label=BEFORE,
 )
 after_glyph = p.scatter(
-    x="x",
-    y="y",
-    source=after_source,
+    x=AFTER,
+    y=DEPARTMENT,
+    source=source,
     size=28,
-    fill_color=ACCENT,
+    fill_color=IMPRINT_PALETTE[1],
     line_color=PAGE_BG,
     line_width=3,
-    legend_label="After policy changes",
+    legend_label=AFTER,
 )
 
-# Hover tooltip — shows department, phase, score, and delta change together
 p.add_tools(
     HoverTool(
         renderers=[before_glyph, after_glyph],
-        tooltips=[("Department", "@y"), ("Phase", "@phase"), ("Score", "@x"), ("Δ Change", "@delta")],
+        tooltips=[
+            (DEPARTMENT, f"@{{{DEPARTMENT}}}"),
+            (BEFORE, f"@{{{BEFORE}}}"),
+            (AFTER, f"@{{{AFTER}}}"),
+            ("Δ", f"@{LABEL}"),
+        ],
     )
 )
 
@@ -165,7 +159,7 @@ p.title.text_font_style = "normal"
 p.title.align = "center"
 
 p.xaxis.axis_label_text_font_size = "42pt"
-p.yaxis.axis_label_text_font_size = "36pt"
+p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
 p.xaxis.axis_label_text_color = INK
@@ -190,7 +184,7 @@ p.xgrid.grid_line_alpha = 0.10
 p.ygrid.grid_line_color = None
 
 # Legend
-p.legend.location = "bottom_left"
+p.legend.location = "bottom_right"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.95
 p.legend.border_line_color = INK_SOFT
