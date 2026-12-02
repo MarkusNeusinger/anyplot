@@ -12,129 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 79
 review:
   strengths:
-  - 'Perfectly spec-compliant: all required features present (linear regression, R²
-    annotation, Ea/kJ label, dual-format tick labels showing 1/T and temperature in
-    K)'
-  - Idiomatic plotnine grammar-of-graphics with elegant layer composition (geom_ribbon
-    + geom_line + geom_point)
-  - Theme-adaptive chrome correctly implemented for both light and dark renders with
-    proper token hierarchy
-  - Confidence band (geom_ribbon, 95% CI) adds genuine statistical insight without
-    obscuring data
-  - Clean annotation box styling via annotate label type with ELEVATED_BG fill and
-    label_size=0
+  - 'Idiomatic layer composition: geom_ribbon + geom_line + geom_point with markers
+    drawn on top of the fit line'
+  - Theme tokens threaded through every chrome element and the annotation label box
+    (ELEVATED_BG fill, label_size=0); readable in both themes
+  - Dual-line tick labels pair each 1/T position with its temperature in K, correctly
+    decreasing as 1/T rises
+  - Three-tier annotation hierarchy (boxed bold R², bold Ea, muted italic slope)
   weaknesses:
-  - 'Confidence band alpha=0.12 becomes barely perceptible in the dark render against
-    #1A1A17 — increase to alpha=0.18-0.20 for dark theme parity'
-  - Auto-generated minor tick marks appear on the X-axis between labeled major ticks
-    despite axis_ticks_minor=element_blank() — explicitly set minor_breaks=[] in scale_x_continuous
-    to suppress them cleanly
-  - 'LM-02 gap: implementation uses standard plotnine patterns only; consider using
-    plotnine stat_smooth or explicit ggplot2-style aesthetics (color/fill aes mapping)
-    to showcase more of plotnines grammar-of-graphics distinctive power'
+  - 'DE-02 (both): stray unlabeled minor tick marks sit on both axes between the labelled
+    ticks (e.g. at y = ±1.25, -3.75), against the style guide''s rule to remove small
+    tick marks → no minor marks. Likely cause: theme(axis_ticks_minor=element_blank())
+    does not suppress them; set minor_breaks=[] on both scales.'
+  - 'VQ-01 (both): the R², Ea and slope annotations render at about 4–4.5 pt, half
+    the 8 pt tick-label reference, so the plot''s key result reads small → at least
+    8 pt for Ea/slope and about 9 pt for R² (about +4 pt). Likely cause: annotate(size=4.0/4.5)
+    treated as mm while plotnine takes points.'
+  - 'SC-04 (both): the shaded band around the regression line has no key or direct
+    label, so a reader cannot tell it is the 95% confidence band → label it, e.g.
+    add ''95% CI band'' to the annotation stack. Likely cause: geom_ribbon without
+    any label or legend mapping.'
+  - 'CQ-04 (code): the fit line and 95% band are written out with np.polyfit, se_fit
+    and scipy t.ppf (new lines 59–72) where geom_smooth(method=''lm'', se=True, level=0.95)
+    computes both → draw them with geom_smooth and keep polyfit only for the slope,
+    R² and Ea text. Likely cause: hand-rolled regression band.'
+  - 'Suggestion: a slightly higher band alpha in the dark theme would keep the band
+    readable there.'
+  - 'Suggestion: stat_smooth would also showcase plotnine''s stat layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface, not pure white.
-      Chrome: Title "line-arrhenius · python · plotnine · anyplot.ai" bold at 12pt, dark ink, spanning ~70% width — well-proportioned. Y-axis label "ln(k)" rotated, clearly readable. X-axis label "1/T (K⁻¹)" clear with correct Unicode superscript. Two-line tick labels (scientific notation + temperature in K) at 8pt — readable. Y-axis tick labels (-7.5, -5.0, -2.5, 0.0) clear. Grid: y-only horizontal lines, subtle opacity ~15%. Top/right spines removed via theme_minimal.
-      Data: 7 data points in Imprint brand green #009E73, size=4.5, clearly visible. Regression line in Imprint blue #4467A3, size=1.5. Confidence band in brand green at alpha=0.12 — visible but subtle. Annotations: "R² = 0.9950" in styled label box (ELEVATED_BG fill, bold INK text), "Eₐ = 40.1 kJ/mol" bold below, slope annotation in italic INK_MUTED.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold 12 pt title about 53% of the width; axis titles 'ln(k)' and '1/T (K⁻¹)'; two-line x tick labels pairing 1/T and K; y ticks -7.5…0.0; subtle y-only grid. Small unlabeled minor tick marks appear on both axes between the labelled ticks. Drawing spans rows 160–1633 of 1800. R²/Ea/slope annotations legible but small (~4–4.5 pt).
+      Data: 7 #009E73 points on a #4467A3 regression line with a pale green 95% band; points on top of the line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title light-colored (#F0EFE8), clearly visible against dark background. Axis labels and tick labels in light INK_SOFT (#B8B7B0), all readable. Grid lines subtle. Annotation box uses ELEVATED_BG (#242420) fill with F0EFE8 text — readable. No dark-on-dark failures observed. All chrome elements correctly flipped to dark theme tokens.
-      Data: Data points remain Imprint brand green #009E73 — identical to light render ✓. Regression line Imprint blue #4467A3 identical ✓. Confidence band alpha=0.12 becomes very subtle on #1A1A17 background (barely perceptible vs. light render) — minor reduction in visual parity.
-      Legibility verdict: PASS — all primary text readable. Confidence band visibility is reduced in dark mode but the primary data elements (points, line, annotations) are all clear.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and #B8B7B0 tick labels, all readable; annotation box on #242420; no dark-on-dark text. Same stray minor tick marks.
+      Data: point and line colors identical to light; the band is very faint on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12, axis=10, tick=8, annotate=4.5/4.0).
-          Readable in both themes. Minor: auto minor ticks on X-axis between labeled
-          positions are slightly untidy.'
+        comment: Title 12 pt, axis titles 10 pt, tick labels 8 pt, readable in both
+          themes; the R²/Ea/slope annotations at 4–4.5 pt read small, below the 8
+          pt reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements. Annotation box
-          well-positioned in upper-center empty area.
+        comment: No text collides with text or data; annotation stack sits in empty
+          space above the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 data points with size=4.5 are prominent. Regression line size=1.5
-          is clearly visible. Confidence band visible in light; subtle but present
-          in dark.
+        comment: 7 points at size 4.5 are prominent and drawn above the 1.5-wide line
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green (#009E73) and Imprint blue (#4467A3) are well-contrasted
-          CVD-safe pair. No red-green sole signal.
+        comment: Green points vs blue line, high contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, plot fills ~70% canvas. Balanced margins. No
-          content cut off.
+        comment: Drawing spans rows 160–1633 of 1800, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''1/T (K⁻¹)'' with units; Y: ''ln(k)'' descriptive. Title correct
-          format.'
+        comment: 1/T (K⁻¹) and ln(k) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 ✓. Second series #4467A3 (Imprint pos 3, semantically
-          appropriate for regression line). Backgrounds #FAF8F1/#1A1A17 correct. Theme
-          chrome fully adaptive.'
+        comment: 'Points #009E73, fit line Imprint #4467A3, backgrounds #FAF8F1/#1A1A17,
+          chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: Imprint dual-color scheme (green points + blue line),
-          styled annotation box with ELEVATED_BG fill and label_size=0, warm background,
-          theme-adaptive chrome. Clearly above library defaults.'
+        comment: 'Three-tier annotation typography chosen beyond the baseline: boxed
+          bold R², bold Ea, muted italic slope'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: 'Good: theme_minimal removes top/right spines, y-only grid at subtle
-          opacity, minor ticks removed, generous whitespace via plot_margin=0.08.
-          Some minor cleanup possible (auto minor X-ticks).'
+        passed: false
+        comment: Stray unlabeled minor tick marks on both axes, against the style
+          guide's tick-mark guidance (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: Three-layer annotations (R², Ea, slope) create a clear focal
-          point. Contrasting colors guide the eye from data points to regression line.
-          Dual-format tick labels connect abstract 1/T scale to physical temperatures.
-          Story of excellent fit + quantified activation energy is immediately clear.'
+        comment: The confidence band and the annotation stack put the fit quality
+          and Ea in focus
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,30 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: scatter + regression line on 1/T vs ln(k)
-          axes.'
+        comment: 'Arrhenius plot: ln(k) vs 1/T scatter with linear fit'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: regression line with R², Ea/R annotation,
-          dual-format tick labels showing temperature in K.'
+        comment: Regression line with R², -Ea/R slope annotation with Ea, temperatures
+          in K as tick labels, markers on top of the line; C1–C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=1/T correctly, Y=ln(k) correctly. All 7 data points visible across
-          full range.
+        comment: Points at their own 1/T and ln(k); 300 K at 3.33e-03, 600 K at 1.67e-03;
+          axes fit the data
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title 'line-arrhenius · python · plotnine · anyplot.ai' correct.
-          No legend needed (annotations serve identification role for single main
-          series).
+        comment: Title format correct; the shaded band around the line has no key
+          or label, so a reader cannot tell it is a 95% confidence band (defect line)
     data_quality:
       score: 15
       max: 15
@@ -175,25 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full Arrhenius plot features: scatter data with realistic noise,
-          linear regression, confidence band, statistical annotation, dual-axis labeling.'
+        comment: Scatter, fit, R², Ea, temperature labels all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First-order decomposition reaction. Temperature range 300-600 K is
-          realistic for laboratory kinetics. Neutral science domain.
+        comment: First-order decomposition at 300–600 K, neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ea=40.1 kJ/mol is physically realistic. Rate constants spanning ~7
-          log units over 300-600 K is plausible. R²=0.9950 appropriate for a clean
-          synthetic dataset.
+        comment: 'Checked: Ea = 40.1 kJ/mol follows from the fitted slope -4819 K
+          × 8.314 (data generated with 4878 K → 40.6 kJ/mol, noise shifts it); ln(k)
+          from -6.6 to 1.5 plausible. No Check values in the Notes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -201,56 +196,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → regression → plot → save.
-          No functions or classes.'
+        comment: Top-to-bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data arrays. No random seed needed.
+        comment: Deterministic arrays
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. scipy.stats.t correctly imported for CI calculation.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Clean, appropriately complex. Confidence interval calculation is
-          well-structured. No over-engineering.
+        comment: Fit line and 95% band written out with polyfit + scipy t-distribution
+          where geom_smooth(method='lm', level=0.95) computes both (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dimensions. Current plotnine
-          API.
+        comment: plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly uses ggplot grammar-of-graphics: + operator for layer composition,
-          scale_*_continuous for axis customization, annotate() for positioned text,
-          theme() for chrome.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses geom_ribbon for confidence band (ggplot2-distinctive), annotate('label')
-          with label_padding/label_size (ggplot2-specific geom_label type), dict-style
-          margins in element_text. Good but doesn't reach full plotnine distinctiveness
-          (e.g. stat transforms, aes-mapped fills).
+        comment: Grammar layering with geom_ribbon/geom_line/geom_point and theme();
+          default, the fit itself is hand-computed instead of stat_smooth
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: annotate('label') is standard; nothing distinctive beyond the library
+          prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 16286
+    code: regression
+    note: '#16286 was kept because the review found it worse than the live version
+      here: Drawing shrank inside the canvas: about 14% empty space above the title
+      and below the x-axis title, panel noticeably shorter than before (whole layout,
+      both renders (content rows 256–1537 vs 160–1633). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - scipy
