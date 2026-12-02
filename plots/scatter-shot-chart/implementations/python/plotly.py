@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -26,7 +26,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Court aesthetics — warm hardwood (light) / dark parquet (dark)
 COURT_FLOOR = "#FDF3E3" if THEME == "light" else "#1E1509"
 PAINT_FILL = "#F5E5C5" if THEME == "light" else "#281C0A"
-COURT_LINE = "#7A6248" if THEME == "light" else "#A08850"
+COURT_LINE = "#6B6A63" if THEME == "light" else "#9A9992"
 SHADOW_CLR = "rgba(80,60,40,0.08)" if THEME == "light" else "rgba(0,0,0,0)"
 
 # Annotation background — theme-adaptive elevated surface with alpha
@@ -36,20 +36,20 @@ ANN_BG = "rgba(255,253,246,0.88)" if THEME == "light" else "rgba(36,36,32,0.88)"
 BRAND = "#009E73"  # Imprint pos 1 — made shots
 MISS_CLR = "#AE3030"  # Imprint pos 5 — missed shots
 
-# Constants: NBA half-court dimensions in feet, measured from the basket centre
+# Constants: NBA half-court dimensions in feet, measured from the basket centre (0, 0)
 COURT_HALF_WIDTH = 25
-COURT_DEPTH = 47
+BASELINE_Y = -5.25  # baseline sits 5.25 ft behind the basket centre
+COURT_TOP_Y = 41.75  # half-court line: 47 ft deep
 LANE_HALF_WIDTH = 8
-FT_LINE_Y = 19
+FT_LINE_Y = 13.75  # 15 ft from the backboard
 FT_RADIUS = 6
 RESTRICTED_RADIUS = 4
 THREE_TOP = 23.75
 THREE_CORNER_X = 22
 RIM_RADIUS = 0.75
-RIM_Y = 1.25
-BACKBOARD_Y = -0.5
+BACKBOARD_Y = -1.25
 MARGIN_X = 3  # empty floor shown beside the court
-MARGIN_Y = 3  # empty floor shown above and below the court
+MARGIN_Y = 2  # empty floor shown above and below the court
 FREE_THROW = "free-throw"  # shot_type labels
 THREE_POINTER = "3-pointer"
 
@@ -73,15 +73,15 @@ x = np.concatenate(
 )
 y = np.concatenate(
     [
-        np.random.uniform(0, 8, 110),
-        np.random.uniform(6, 18, 130),
-        np.random.uniform(0, 10, 70),
+        np.random.uniform(-3.5, 8, 110),
+        np.random.uniform(5, 17, 130),
+        np.random.uniform(-4.5, 9, 70),
         np.random.uniform(20, 28, 80),
-        np.full(30, 15.0) + np.random.normal(0, 0.3, 30),
+        np.full(30, FT_LINE_Y) + np.random.normal(0, 0.15, 30),
     ]
 )
 x = np.clip(x, -24.5, 24.5)
-y = np.clip(y, 0.5, 46)
+y = np.clip(y, BASELINE_Y + 0.5, COURT_TOP_Y - 0.5)
 
 dist = np.sqrt(x**2 + y**2)
 make_prob = np.clip(0.65 - dist * 0.012, 0.25, 0.70)
@@ -89,7 +89,7 @@ made = np.random.random(len(x)) < make_prob
 
 line_dist = np.where(np.abs(x) >= 22, 22.0, 23.75)
 kind = np.where(
-    (np.abs(x) < 1) & (y > 14) & (y < 16), FREE_THROW, np.where(dist > line_dist, THREE_POINTER, "2-pointer")
+    (np.abs(x) < 1) & (np.abs(y - FT_LINE_Y) < 1), FREE_THROW, np.where(dist > line_dist, THREE_POINTER, "2-pointer")
 )
 
 df = pd.DataFrame({X: x, Y: y, MADE: made, SHOT_TYPE: kind})
@@ -97,7 +97,7 @@ df = pd.DataFrame({X: x, Y: y, MADE: made, SHOT_TYPE: kind})
 # Plot: reads only df and the constants above
 distance = np.hypot(df[X], df[Y])
 free_throw = df[SHOT_TYPE] == FREE_THROW
-paint = (df[X].abs() < LANE_HALF_WIDTH) & (df[Y] < 10)
+paint = (df[X].abs() < LANE_HALF_WIDTH) & (df[Y] < FT_LINE_Y - 4)
 three = df[SHOT_TYPE] == THREE_POINTER
 mid = ~paint & ~three & ~free_throw
 
@@ -114,9 +114,9 @@ court_shapes = [
     {
         "type": "rect",
         "x0": -COURT_HALF_WIDTH + 0.3,
-        "y0": -0.5,
+        "y0": BASELINE_Y - 0.5,
         "x1": COURT_HALF_WIDTH + 0.3,
-        "y1": COURT_DEPTH + 0.5,
+        "y1": COURT_TOP_Y + 0.5,
         "line": {"width": 0},
         "fillcolor": SHADOW_CLR,
         "layer": "below",
@@ -125,9 +125,9 @@ court_shapes = [
     {
         "type": "rect",
         "x0": -COURT_HALF_WIDTH,
-        "y0": 0,
+        "y0": BASELINE_Y,
         "x1": COURT_HALF_WIDTH,
-        "y1": COURT_DEPTH,
+        "y1": COURT_TOP_Y,
         "line": {"color": COURT_LINE, "width": 2.5},
         "fillcolor": COURT_FLOOR,
         "layer": "below",
@@ -136,7 +136,7 @@ court_shapes = [
     {
         "type": "rect",
         "x0": -LANE_HALF_WIDTH,
-        "y0": 0,
+        "y0": BASELINE_Y,
         "x1": LANE_HALF_WIDTH,
         "y1": FT_LINE_Y,
         "line": {"color": COURT_LINE, "width": 2},
@@ -176,7 +176,7 @@ ra_y = RESTRICTED_RADIUS * np.sin(theta_ra)
 
 theta_rim = np.linspace(0, 2 * np.pi, 50)
 rim_x = RIM_RADIUS * np.cos(theta_rim)
-rim_y = RIM_Y + RIM_RADIUS * np.sin(theta_rim)
+rim_y = RIM_RADIUS * np.sin(theta_rim)
 
 fig = go.Figure()
 cline = {"color": COURT_LINE, "width": 2}
@@ -184,25 +184,14 @@ cline = {"color": COURT_LINE, "width": 2}
 # Three-point arc connected to corner three lines
 fig.add_trace(
     go.Scatter(
-        x=np.concatenate([[-THREE_CORNER_X], arc_x[::-1], [THREE_CORNER_X]]),
-        y=np.concatenate([[0], arc_y[::-1], [0]]),
+        x=np.concatenate([[-THREE_CORNER_X, -THREE_CORNER_X], arc_x[::-1], [THREE_CORNER_X, THREE_CORNER_X]]),
+        y=np.concatenate([[BASELINE_Y, corner_y], arc_y[::-1], [corner_y, BASELINE_Y]]),
         mode="lines",
         line={"color": COURT_LINE, "width": 2.5},
         showlegend=False,
         hoverinfo="skip",
     )
 )
-for side in (-1, 1):
-    fig.add_trace(
-        go.Scatter(
-            x=[side * THREE_CORNER_X, side * THREE_CORNER_X],
-            y=[0, corner_y],
-            mode="lines",
-            line=cline,
-            showlegend=False,
-            hoverinfo="skip",
-        )
-    )
 
 # Free-throw circle (top solid, bottom dashed)
 fig.add_trace(go.Scatter(x=ft_top_x, y=ft_top_y, mode="lines", line=cline, showlegend=False, hoverinfo="skip"))
@@ -256,8 +245,8 @@ for outcome, label, color, symbol, line_color, opacity, line_width in [
 # Zone shooting percentage annotations (data storytelling)
 ann_font = {"size": 18, "color": INK, "family": "Arial, sans-serif"}
 for xp, yp, txt in [
-    (0, 5, f"Paint<br><b>{paint_pct:.0f}%</b>"),
-    (13, 12, f"Mid<br><b>{mid_pct:.0f}%</b>"),
+    (0, 10.5, f"Paint<br><b>{paint_pct:.0f}%</b>"),
+    (14.5, 11, f"Mid<br><b>{mid_pct:.0f}%</b>"),
     (0, 34, f"3-Point<br><b>{three_pct:.0f}%</b>"),
 ]:
     fig.add_annotation(
@@ -283,7 +272,7 @@ fig.update_layout(
     autosize=False,
     width=600,
     height=600,
-    margin={"l": 40, "r": 40, "t": 110, "b": 40},
+    margin={"l": 40, "r": 40, "t": 80, "b": 30},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK, "family": "Arial, sans-serif"},
@@ -303,7 +292,7 @@ fig.update_layout(
         "scaleratio": 1,
     },
     yaxis={
-        "range": [-MARGIN_Y, COURT_DEPTH + MARGIN_Y],
+        "range": [BASELINE_Y - MARGIN_Y, COURT_TOP_Y + MARGIN_Y],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
