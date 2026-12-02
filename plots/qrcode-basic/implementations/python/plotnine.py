@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qrcode-basic: Basic QR Code Generator
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 88/100 | Created: 2026-06-24
@@ -38,7 +38,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 MODULE_ON = "#1A1A17" if THEME == "light" else "#F0EFE8"
 MODULE_OFF = PAGE_BG  # quiet zone matches page background
 
-# Data — encode anyplot.ai URL with error correction level M (15%)
+# Columns of the module table
+X = "x"  # role: extra
+Y = "y"  # role: extra
+MODULE = "module"  # role: extra
+
+# Data: encode the anyplot.ai URL with error correction level M (15%)
 URL = "https://anyplot.ai"
 qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=1, border=4)
 qr.add_data(URL)
@@ -50,14 +55,14 @@ n = len(matrix)
 rows = []
 for r, row in enumerate(matrix):
     for c, val in enumerate(row):
-        rows.append({"x": c, "y": n - 1 - r, "module": "on" if val else "off"})
+        rows.append({X: c, Y: n - 1 - r, MODULE: "on" if val else "off"})
 df = pd.DataFrame(rows)
 
 # Plot
 title = "qrcode-basic · python · plotnine · anyplot.ai"
 
 plot = (
-    ggplot(df, aes(x="x", y="y", fill="module"))
+    ggplot(df, aes(x=X, y=Y, fill=MODULE))
     + geom_tile(width=1.02, height=1.02)
     + scale_fill_manual(values={"on": MODULE_ON, "off": MODULE_OFF})
     + coord_fixed()
@@ -68,7 +73,8 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
         plot_title=element_text(color=INK, size=12, ha="center"),
-        plot_subtitle=element_text(color=INK_SOFT, size=9, ha="center"),
+        plot_subtitle=element_text(color=INK_SOFT, size=10, ha="center"),
+        plot_margin=0.03,
         legend_position="none",
     )
 )
