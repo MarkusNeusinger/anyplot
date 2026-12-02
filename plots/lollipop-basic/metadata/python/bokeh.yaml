@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:14:01Z'
-updated: '2026-12-02T11:09:09Z'
+updated: '2026-12-02T11:17:20Z'
 generated_by: claude-sonnet
-workflow_run: 46866954759
+workflow_run: 46868604765
 issue: 934
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,39 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Single brand-green #009E73 series for all stems and markers, identical in both
     themes'
   - Page-colored ring on the 42 px markers separates each dot from its 4 px stem in
     both themes
-  - Data sorted descending in the plot block (sort_values on df), so the categorical
-    x_range follows the data
-  - Tidy df in a ColumnDataSource with glyphs naming columns by constant; y range
-    derived from df
+  - Data sorted descending in the plot block, so the categorical x_range follows the
+    data
+  - Tidy df in a ColumnDataSource with every glyph naming its columns by constant;
+    y range derived from df
   - NumeralTickFormatter('$0,0') gives readable currency ticks
   - Theme tokens threaded through every chrome element; canvas painted to the edge
     in the page color
   weaknesses:
-  - 'DQ-03 (both): six of ten value labels truncate instead of round — 67,500 reads
-    $67K (→ $68K), 18,700 $18K (→ $19K), 12,900 $12K (→ $13K), 9,600 $9K (→ $10K),
-    6,800 $6K (→ $7K), 38,800 $38K (→ $39K); each understates by up to $0.9K → round
-    to the nearest thousand (+1K on those six). Likely cause: the label uses integer
-    division v // 1000.'
-  - 'Suggestion: the 24pt value labels could step up slightly to sit closer to the
-    34pt tick labels in the text hierarchy.'
+  - 'Suggestion: the 24pt value labels could step up slightly toward the 34pt tick
+    labels to tighten the text hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, edge included.
-      Chrome: bold dark title 'lollipop-basic · python · bokeh · anyplot.ai' (~50% width), italic axis titles 'Monthly Spend (USD)' and 'Cloud Service' in INK, y ticks $0-$100,000 and x category ticks rotated ~29 degrees in INK_SOFT, y-only faint grid, L-shaped axis lines. All readable.
-      Data: 10 green #009E73 lollipops sorted descending Compute $94K -> Monitoring $6K, thin 4 px stems from $0, 42 px dots with page-colored ring, '$NK' value labels above each dot. No reference line.
+      Chrome: bold dark title 'lollipop-basic · python · bokeh · anyplot.ai' (~50% width), italic axis titles 'Monthly Spend (USD)' and 'Cloud Service' in INK, y ticks $0-$100,000 and x category ticks rotated ~29 degrees in INK_SOFT, faint y-only grid, L-shaped axis lines. All readable.
+      Data: 10 green #009E73 lollipops sorted descending Compute $94K -> Monitoring $7K, thin 4 px stems from $0, 42 px dots with a page-colored ring, rounded '$NK' value labels above each dot ($94K, $68K, $48K, $39K, $28K, $22K, $19K, $13K, $10K, $7K). No reference line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 to the canvas edge, no light edge line.
-      Chrome: title in #F0EFE8, axis titles light, ticks and value labels in #B8B7B0; no dark-on-dark text.
-      Data: identical #009E73 stems and markers as in light; ring in the dark page color.
+      Background: warm near-black #1A1A17 to the canvas edge.
+      Chrome: title and axis titles in #F0EFE8, ticks and value labels in #B8B7B0; no dark-on-dark text.
+      Data: identical #009E73 stems and markers as in light; marker ring in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,29 +51,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 50pt, axis titles 42pt, ticks 34pt, value labels
-          24pt); every text element readable in both themes
+        comment: Sizes set per the bokeh column (title 50pt, axis titles 42pt, ticks
+          34pt); 24pt value labels read clearly in the full-size render; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; value labels sit clear above
-          their markers; rotated x ticks do not touch
+        comment: No text collisions; value labels sit clear above their markers; rotated
+          x ticks do not touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: '10 sparse lollipops: 42 px markers with a page-colored ring and
-          4 px stems are prominent in both renders'
+          4 px stems, prominent in both renders; ten value labels fit their slots'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, good contrast on both surfaces, no red-green
-          signal
+        comment: Single brand-green series with good contrast on both surfaces; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -109,17 +105,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: value labels in INK_SOFT at 24pt form a quiet third
-          text tier below ticks, and markers carry a page-colored ring that separates
-          dot from stem'
+        comment: 'Beyond baseline: value labels in INK_SOFT form a quiet third text
+          tier below the ticks, and a page-colored ring separates each dot from its
+          stem'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Compact '$NK' labels placed a fixed screen offset above each dot,
-          y-only grid at 10% alpha chosen for a categorical x axis; otherwise style-guide
-          baseline
+        comment: Compact '$NK' labels at a fixed screen offset above each dot; y-only
+          grid at 10% alpha chosen for the categorical x axis
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,14 +139,14 @@ review:
         max: 4
         passed: true
         comment: Thin stems, circular markers, vertical orientation, sorted by value;
-          C1, C2, C3 all shown
+          C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, spend on y, zero baseline, axis $0-$108K holds all
-          values; marks at their data values
+        comment: Categories on x, spend on y from a zero baseline; axis $0-$108K holds
+          all values; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +154,7 @@ review:
         passed: true
         comment: Title in the mandated format; single series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,14 +169,16 @@ review:
         max: 5
         passed: true
         comment: 'Monthly cloud spend by service category: neutral, plausible, specific
-          category names'
+          names'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Values plausible for a mid-size company; checked labels against
-          data: six of ten value labels truncate instead of round (defect line)'
+        passed: true
+        comment: 'Values plausible for a mid-size company''s monthly cloud spend;
+          checked all ten value labels against the data: 94,200->$94K, 67,500->$68K,
+          48,300->$48K, 38,800->$39K, 28,400->$28K, 22,100->$22K, 18,700->$19K, 12,900->$13K,
+          9,600->$10K, 6,800->$7K, all correctly rounded in the render'
     code_quality:
       score: 10
       max: 10
@@ -211,13 +208,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, nothing an available call replaces
+        comment: Appropriate complexity; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 5
       max: 10
@@ -227,9 +224,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: tidy df into ColumnDataSource with every glyph naming
-          its columns by constant, categorical x_range from the data, Range1d derived
-          from df, NumeralTickFormatter(''$0,0''), text glyph with screen-unit y_offset'
+        comment: 'Above default: categorical x_range from the data, Range1d derived
+          from df, NumeralTickFormatter(''$0,0''), text glyph with screen-unit y_offset,
+          all glyphs naming columns by constant'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,15 +237,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T11:05:45Z'
+  rendered_at: '2026-12-02T11:14:20Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
+  - html-export
+  - layer-composition
   patterns:
   - columndatasource
-  - explicit-figure
   dataprep: []
   styling:
   - edge-highlighting
