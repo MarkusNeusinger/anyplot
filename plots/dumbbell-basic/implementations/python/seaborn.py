@@ -1,7 +1,7 @@
 """ anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -72,17 +72,14 @@ df = pd.DataFrame(
 # Sort by reduction: the largest improvement ends up at the top
 table = df.assign(reduction=df[BEFORE] - df[AFTER]).sort_values("reduction").reset_index(drop=True)
 table["y"] = range(len(table))
-red_min, red_max = table["reduction"].min(), table["reduction"].max()
-red_span = (red_max - red_min) or 1.0
 x_max = table[[BEFORE, AFTER]].max().max()
 
 # Canvas: landscape 3200x1800 px (8 x 4.5 in @ dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 
-# Connecting lines (drawn first, beneath the dots); width encodes the size of the improvement
+# Connecting lines (drawn first, beneath the dots): thin and subtle, one width for every row
 for _, row in table.iterrows():
-    lw = 0.8 + (row["reduction"] - red_min) / red_span * 1.4
-    ax.plot([row[BEFORE], row[AFTER]], [row["y"], row["y"]], color=INK_SOFT, alpha=0.45, linewidth=lw, zorder=1)
+    ax.plot([row[BEFORE], row[AFTER]], [row["y"], row["y"]], color=INK_SOFT, alpha=0.45, linewidth=1.2, zorder=1)
 
 # Dots: one scatterplot per end of the dumbbell
 sns.scatterplot(
