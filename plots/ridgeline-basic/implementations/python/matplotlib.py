@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -19,8 +19,15 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (full list, canonical order); position 1 anchors the ridge ramp
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint palette (full list, canonical order); ordered months use the sequential ramp below
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks (stops per theme)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 OVERLAP = 0.6  # share of each ridge's baseline spacing covered by the next ridge
@@ -63,8 +70,8 @@ n_groups = len(groups)
 x_min, x_max = df[TEMPERATURE].min() - 2, df[TEMPERATURE].max() + 2
 x_range = np.linspace(x_min, x_max, 500)
 
-# Ordered months run through one ramp (brand green -> blue), first month at the green end
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Ordered months run through the Imprint marks ramp, first month at the low end
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 colors = imprint_seq(np.linspace(0, 1, n_groups))
 
 # Draw the last month first so each earlier (higher) ridge sits in front of the one behind it
