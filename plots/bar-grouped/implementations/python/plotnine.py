@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-grouped: Grouped Bar Chart
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-08-05
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -20,6 +20,7 @@ from plotnine import (
     labs,
     position_dodge,
     scale_fill_manual,
+    scale_x_discrete,
     scale_y_continuous,
     theme,
 )
@@ -33,25 +34,30 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Regional sales across product categories, ordered by total revenue
-# so the chart reads as a declining performance story left to right
+# Columns: set these to your table's column names
+REGION = "Region"  # role: category
+PRODUCT = "Product Category"  # role: group
+REVENUE = "Revenue ($M)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+# Regional sales across product categories, ordered by total revenue (descending)
 regions = ["North America", "Europe", "Asia Pacific", "Latin America", "Middle East"]
-data = {
-    "Region": regions * 3,
-    "Category": ["Electronics"] * 5 + ["Apparel"] * 5 + ["Home Goods"] * 5,
-    "Revenue": [145, 118, 162, 68, 52, 78, 95, 54, 42, 31, 62, 71, 48, 35, 28],
-}
-df = pd.DataFrame(data)
+df = pd.DataFrame(
+    {
+        REGION: regions * 3,
+        PRODUCT: ["Electronics"] * 5 + ["Apparel"] * 5 + ["Home Goods"] * 5,
+        REVENUE: [145, 118, 162, 68, 52, 78, 95, 54, 42, 31, 62, 71, 48, 35, 28],
+    }
+)
 
-# Order regions by total revenue (descending) and categories to match the Imprint order
-df["Region"] = pd.Categorical(df["Region"], categories=regions, ordered=True)
-df["Category"] = pd.Categorical(df["Category"], categories=["Electronics", "Apparel", "Home Goods"], ordered=True)
-
+# Plot: reads only df and the constants above
+# Keep the data's group order for the dodge (plotnine sorts strings alphabetically)
+df[PRODUCT] = pd.Categorical(df[PRODUCT], categories=df[PRODUCT].unique(), ordered=True)
 # Highlight the single top-performing region/category pairing as the chart's focal point
-top = df.loc[df["Revenue"].idxmax()]
-subtitle = f"{top.Region} leads all groups at ${top.Revenue:.0f}M in {top.Category}"
+top = df.loc[df[REVENUE].idxmax()]
+subtitle = f"{top[REGION]} leads all groups at ${top[REVENUE]:.0f}M in {top[PRODUCT]}"
 
 # Theme-adaptive chrome
 anyplot_theme = theme(
@@ -77,25 +83,20 @@ anyplot_theme = theme(
 
 # Plot
 plot = (
-    ggplot(df, aes(x="Region", y="Revenue", fill="Category"))
+    ggplot(df, aes(x=REGION, y=REVENUE, fill=PRODUCT))
     + geom_col(position=position_dodge(width=0.75), width=0.65)
     + geom_text(
-        aes(label="Revenue"),
+        aes(label=REVENUE),
         position=position_dodge(width=0.75),
         format_string="${:.0f}",
         va="bottom",
-        size=2.8,
+        size=3.5,
         color=INK_SOFT,
     )
-    + scale_fill_manual(values=IMPRINT)
+    + scale_x_discrete(limits=df[REGION].unique().tolist())
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=df[PRODUCT].unique().tolist())
     + scale_y_continuous(labels=lambda ticks: [f"${v:.0f}M" for v in ticks], expand=(0, 0, 0.12, 0))
-    + labs(
-        x="Region",
-        y="Revenue ($M)",
-        title="bar-grouped · python · plotnine · anyplot.ai",
-        subtitle=subtitle,
-        fill="Product Category",
-    )
+    + labs(x=REGION, y=REVENUE, title="bar-grouped · python · plotnine · anyplot.ai", subtitle=subtitle, fill=PRODUCT)
     + anyplot_theme
 )
 
