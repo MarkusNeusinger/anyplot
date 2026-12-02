@@ -2,60 +2,49 @@ library: bokeh
 language: python
 specification_id: ternary-basic
 created: 2025-12-17 11:55:23+00:00
-updated: '2026-08-04T15:12:59Z'
+updated: '2026-12-02T22:31:00Z'
 generated_by: claude-sonnet
-workflow_run: 30921296796
+workflow_run: 46984306713
 issue: 1001
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - Builds a true equilateral-triangle ternary projection from scratch (Bokeh has
-    no native ternary axis) via a manual ternary-to-Cartesian transform plus Label-based
-    tick/vertex annotations, with matched x/y range spans on a square canvas to keep
-    the triangle geometrically equilateral.
-  - 'Repair directly addressed both attempt-1 weaknesses: a HoverTool with formatted
-    Sand/Silt/Clay percentage tooltips is now wired into the figure for the HTML artifact,
-    and the single highest-purity sample is explicitly ringed and labeled (''81% Silt'')
-    as a concrete focal callout.'
-  - Purity-driven marker size (12-28px) and alpha (0.55-0.9), based on distance from
-    the balanced 1/3-1/3-1/3 centroid, gives near-pure samples visual prominence instead
-    of a flat uniform scatter.
-  - Theme-adaptive chrome correctly threaded through PAGE_BG/INK/INK_SOFT tokens;
-    brand-green (#009E73) data color is identical between light and dark renders,
-    and all spec-required elements (20% grid lines, vertex labels, edge tick marks)
-    are present and legible in both.
-  - 'Solid canvas discipline: toolbar disabled, min_border reserved on all sides,
-    square 2400x2400 canvas appropriate for a plot with no preferred horizontal axis,
-    no clipping in either render.'
+  - Builds a true equilateral ternary frame in Bokeh from a short ternary_to_cartesian
+    transform, with equal x/y range spans on the square canvas so the triangle stays
+    equilateral and every point sits at its true composition
+  - Grid lines for all three components at 20% steps, generated in one loop, each
+    parallel to the side opposite its vertex and drawn lighter than the points; edge
+    tick labels in the same steps, each edge counting from 100 at its own vertex
+  - Uniform brand-green markers (size 22, alpha 0.9, page-colored outline) are prominent
+    and distinct for 50 samples in both themes
+  - HoverTool tooltips read the df's Sand/Silt/Clay columns by name with a 0.0% formatter
+    for the HTML artifact
+  - Theme tokens threaded through all chrome, and the page painted in the theme color
+    so the dark render has no light edge line
   weaknesses:
-  - 'Visual refinement (DE-02) is still close to a clean-default treatment: triangle
-    border, grid, and labels are correct but a slightly more distinctive touch (e.g.
-    a soft accent on the grid intersections, or a subtly varied line weight on the
-    outer triangle vs. inner grid) would push polish further.'
-  - Data storytelling is now good (explicit focal callout) but still single-layered
-    — no soil-texture classification zone shading (e.g. loam/clay-loam/sand bands)
-    to help viewers map raw coordinates to real-world soil categories, which would
-    deepen the insight beyond the one highlighted point.
-  - A couple of markers in the low-Clay / high-Sand region sit close enough to visually
-    touch — not a legibility problem at this density, but worth a small alpha/size
-    tweak if this spec is revisited with more points.
+  - 'VQ-06 (both): vertex labels ''Sand'', ''Silt'', ''Clay'' and the 0–100 edge ticks
+    carry no unit, so the percent scale is implicit → name the unit once, e.g. ''Sand
+    (%)'' on the vertex labels. Likely cause: the vertex label text is the bare column
+    name.'
+  - 'Suggestion: short tick marks on the edges, angled along the grid direction, would
+    make it clearer which grid set each edge''s numbers belong to.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Title "Soil Composition · ternary-basic · python · bokeh · anyplot.ai" in bold dark ink, fully visible, centered, spanning ~78% of canvas width. Triangle outline and 20%-interval grid lines render in soft dark gray (INK_SOFT), subtle but legible. Vertex labels "Clay" (top), "Sand" (bottom-left), "Silt" (bottom-right) are bold dark ink, clearly readable. Edge tick labels (0/20/40/60/80/100) sit outside the triangle on all three sides in the same soft gray, evenly spaced with no collisions.
-      Data: ~50 brand-green (#009E73) circular markers scatter inside the triangle, sized/shaded by compositional purity (near-pure samples larger and more opaque, balanced/loam-like samples smaller and lighter). The single highest-purity sample is ringed in dark ink and labeled "81% Silt" as an explicit focal callout, positioned near the Silt vertex, fully inside the canvas with no clipping.
+      Background: warm off-white #FAF8F1, no white edge.
+      Chrome: title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai' bold dark ink at ~80% width, fully visible; triangle outline in soft dark grey, 20% grid lines faint but visible inside the triangle; bold dark vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right); soft-grey edge tick labels 0-100 on all three edges, no collisions. All readable.
+      Data: 50 uniform #009E73 circles (size 22, alpha 0.9, page-colored outline) spread across the triangle, from near-pure Sand and Silt samples to balanced ones; no callouts or extra channels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Same title now in light ink (INK), fully visible against the dark surface, same width proportion as the light render. Triangle outline and grid lines flip to a light soft-gray tone (INK_SOFT dark variant), still subtle but visible. Vertex and tick labels flip to light tones with good contrast — no dark-on-dark failures anywhere.
-      Data: Markers are identical in position, size, and opacity pattern to the light render, and remain brand-green (#009E73) — confirming only chrome (background/text/grid) flipped between themes. The focal-callout ring and "81% Silt" label flip to light ink and remain fully legible.
+      Background: warm near-black #1A1A17; page painted in the theme color, so no light edge line.
+      Chrome: title and vertex labels in light ink, ticks and triangle outline in light soft grey, grid faint light grey; no dark-on-dark text anywhere.
+      Data: the same #009E73 markers at the same positions as in the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,75 +53,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, ticks 34pt, vertex labels
-          42pt, callout 30pt); readable and well-proportioned in both themes
+        comment: Sizes set explicitly (title 50pt, vertex labels 42pt bold, edge ticks
+          34pt); all text readable in both themes; title ~80% of width, expected for
+          the mandated title
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render
+        comment: No text collisions; tick labels sit clear of the triangle edges and
+          the vertex labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Purity-driven marker size/alpha (12-28px, 0.55-0.9) appropriate for
-          n=50 scatter density
+        comment: '50 sparse points at a uniform size 22 with fill_alpha 0.9 and a
+          page-colored outline: prominent and distinct in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue markers with ink-colored ring for the focal callout; no
-          red-green reliance
+        comment: Single hue on a neutral surface with good contrast; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, triangle fills a healthy share of the square canvas,
-          nothing cut off
+        comment: Triangle fills the square canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Vertex labels + 0-100 tick scale match the spec's percentage components
+        passed: false
+        comment: Vertex labels Sand/Silt/Clay are descriptive, but neither the labels
+          nor the 0-100 ticks carry the percent unit (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 identical across themes; backgrounds match
-          #FAF8F1/#1A1A17; chrome theme-correct in both renders'
+        comment: 'Single series in #009E73, identical across themes; backgrounds #FAF8F1/#1A1A17;
+          page painted in the theme color so no light edge line; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Purity-driven size/alpha encoding is a genuine, non-generic design
-          decision; strong but not yet publication-tier
+        passed: false
+        comment: 'The style-guide baseline: Imprint green, theme tokens, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Axes hidden, custom triangle border, subtle grid, generous whitespace
+        passed: false
+        comment: Clean triangle with a subtle grid and hidden Cartesian axes, which
+          is the baseline for this plot type; nothing beyond it
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Explicit focal callout (ringed + labeled extreme sample) added this
-          attempt, on top of the size/alpha purity gradient
+        passed: false
+        comment: Data displayed without a chosen hierarchy; correct for a -basic variant
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary plot on an equilateral triangle
+        comment: Correct ternary plot on an equilateral triangle; single set of points
+          with no extra channels or layers (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines at 20% intervals, labeled vertices, edge tick marks, distinct
-          markers — all present
+        comment: 20% grid for all three components parallel to the opposite sides
+          (C3), labeled vertices (C1), edge tick labels in the grid's steps (C4),
+          distinct markers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sand/Silt/Clay correctly mapped to the three triangle axes via the
-          ternary-to-Cartesian transform
+        comment: Correct ternary-to-Cartesian transform; points at their true positions
+          (C2); equal x/y spans keep the triangle equilateral
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; no legend
-          needed for single-series
+        comment: Title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai'
+          matches the format; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -173,22 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points spread across the full composition space, including near-pure
-          and balanced samples
+        comment: Points spread across the composition space, from near-pure Sand and
+          Silt samples to balanced ones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soil sand/silt/clay composition is a real, neutral, textbook ternary-plot
-          use case
+        comment: Soil sand/silt/clay texture is a real, neutral textbook ternary use
+          case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Compositions sum to 100% via Dirichlet sampling, respecting the spec's
-          constant-total constraint
+        comment: 'Checked: rows are Dirichlet draws scaled by 100, so every row sums
+          to 100 (line 41); the edge-tick formulas read each component correctly (e.g.
+          bottom edge 100 at the Sand vertex)'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save; the one helper (ternary_to_cartesian)
-          is a pure coordinate transform reused ~15x, not structural over-engineering
+        comment: Imports -> tokens -> constants -> Data -> Plot -> Save top to bottom;
+          one short pure transform helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,52 +206,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (numpy, bokeh, selenium, stdlib)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI
+        comment: Grid and edge ticks generated in compact loops; no written-out algorithm
+          an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + plot-{THEME}.html via current Bokeh/Selenium
-          APIs
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with current Bokeh 3
+          and Selenium APIs
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: ColumnDataSource, figure(), scatter(), HoverTool — idiomatic Bokeh
-          patterns throughout
+        passed: false
+        comment: 'figure, ColumnDataSource built from the tidy df, scatter and Label
+          annotations: correct usage, the default'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool with formatted Sand/Silt/Clay tooltips now wired in (fixes
-          attempt-1 gap), combined with a from-scratch Label-based ternary axis system
+        passed: false
+        comment: HoverTool tooltips that read the df's columns by name with a 0.0%
+          formatter, written for the values the chart shows
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T22:26:54Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
-  - alpha-blending
+  - grid-styling
   - edge-highlighting
