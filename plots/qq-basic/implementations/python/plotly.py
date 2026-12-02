@@ -1,12 +1,13 @@
 """ anyplot.ai
 qq-basic: Basic Q-Q Plot
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-24
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,15 +24,26 @@ BRAND = "#009E73"  # Imprint palette position 1 — Q-Q scatter points
 REF_COLOR = INK  # Imprint semantic anchor "neutral" — reference line (baseline role)
 BAND_COLOR = INK_MUTED  # Imprint semantic anchor "muted" — confidence envelope
 
-# Data - sample with slight positive skew to demonstrate Q-Q plot interpretation
+# Columns: set this to your table's column name
+SAMPLE = "Sample"  # role: sample
+
+# Data: replace this block with your own table, for example df = pd.DataFrame({SAMPLE: values})
+# Sample with slight positive skew to demonstrate Q-Q plot interpretation
 np.random.seed(42)
-sample = np.concatenate(
-    [
-        np.random.normal(50, 10, 80),  # Main normal distribution
-        np.random.normal(75, 5, 20),  # Slight right tail for interest
-    ]
+df = pd.DataFrame(
+    {
+        SAMPLE: np.concatenate(
+            [
+                np.random.normal(50, 10, 80),  # Main normal distribution
+                np.random.normal(75, 5, 20),  # Slight right tail for interest
+            ]
+        )
+    }
 )
-sample = np.sort(sample)
+
+# Plot: reads only df and the constants above
+sample = np.sort(df[SAMPLE].to_numpy(dtype=float))
+sample = sample[~np.isnan(sample)]
 
 # Standardize sample for comparison with standard normal
 sample_standardized = (sample - np.mean(sample)) / np.std(sample)
@@ -54,7 +66,6 @@ margin = 0.3
 line_min = min(theoretical_quantiles.min(), sample_standardized.min()) - margin
 line_max = max(theoretical_quantiles.max(), sample_standardized.max()) + margin
 
-# Plot
 fig = go.Figure()
 
 fig.add_trace(
@@ -93,22 +104,6 @@ fig.add_trace(
         hovertemplate="Theoretical: %{x:.3f}<br>Sample: %{y:.3f}<extra></extra>",
         legendrank=1,
     )
-)
-
-# Annotate the largest tail deviation from the reference line (|theoretical| > 1.5)
-tail_mask = np.abs(theoretical_quantiles) > 1.5
-deviation = np.abs(sample_standardized - theoretical_quantiles)
-tail_idx = np.where(tail_mask)[0][np.argmax(deviation[tail_mask])]
-fig.add_annotation(
-    x=theoretical_quantiles[tail_idx],
-    y=sample_standardized[tail_idx],
-    text="Right-tail deviation",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=INK_SOFT,
-    ax=-50,
-    ay=-30,
-    font={"size": 10, "color": INK_SOFT},
 )
 
 # Style
