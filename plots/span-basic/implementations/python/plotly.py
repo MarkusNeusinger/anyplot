@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: pending | Updated: 2026-07-25
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
