@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T21:44:24Z'
-updated: '2026-12-02T10:04:33Z'
+updated: '2026-12-02T10:13:23Z'
 generated_by: claude-sonnet
-workflow_run: 46856048521
+workflow_run: 46857662012
 issue: 5365
 language_version: 3.14.10
 library_version: 4.11.0
@@ -19,30 +19,29 @@ review:
     roughness give a jagged alpine skyline, never bell curves
   - Dark silhouette is darker than the sky in both themes (theme-adaptive MOUNTAIN_FILL/SKY_COLOR)
     with a brand-green ridge outline
+  - 'The Matterhorn reads as the focal point: a larger hollow #009E73 ring marker
+    with a page-colored fill plus a larger bold name'
   - Three-row label stagger keeps all 16 clustered labels clear; leader lines stop
     below each label block
   - layer_tooltips() adds name and elevation on hover in the HTML output
   - Summit rows pinned to their exact spec elevations; axes and label rows derived
     from the data
   weaknesses:
-  - 'SC-02 (both): the Matterhorn, the anchor summit, reads as one of 16 equal peaks
-    — only its name is slightly larger (4.5 vs 3.5 mm), the marker and peak are identical
-    to the others → give the anchor a distinct emphasis (a larger summit marker or
-    a heavier label block) so it reads as the focal point (spec C4). Likely cause:
-    only the geom_text size differs for anchor_df.'
-  - 'Suggestion: elevation sub-labels at 3.0 mm could step up to 3.2 mm to balance
-    the bold names.'
+  - 'Suggestion: elevation sub-labels at 3.0 could step up to 3.2 to balance the bold
+    names.'
+  - 'Suggestion: a subtle sky gradient (the Notes allow one) would add photographic
+    mood behind the silhouette.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; light-blue sky panel (#B8D4E8) behind the ridgeline.
-      Chrome: title 'Wallis Panorama from Gornergrat · area-mountain-panorama · python · letsplot · anyplot.ai' dark, ~70% width; grey subtitle; y axis 'Elevation (m)' 3,000–4,500; x axis 'Bearing' with WSW/W/NW/N/NE at the panel edges and quarters; all readable.
-      Data: dark slate (#2C3E50) silhouette with a #009E73 ridge outline and #009E73 summit dots; 16 jagged triangular peaks; thin INK_SOFT leader lines ending below three staggered rows of bold names over grey elevations; Matterhorn label slightly larger.
+      Chrome: title 'Wallis Panorama from Gornergrat · area-mountain-panorama · python · letsplot · anyplot.ai' in dark ink at ~70% width; grey subtitle naming Gornergrat (3089 m); y axis 'Elevation (m)' 3,000–4,500; x axis 'Bearing' with WSW/W/NW/N/NE; all readable.
+      Data: dark slate (#2C3E50) silhouette with a #009E73 ridge outline and #009E73 summit dots; 16 jagged triangular peaks with asymmetric flanks and notches; thin dark-grey leader lines up to three staggered rows of bold names over grey elevations; the Matterhorn carries a large hollow green ring marker (page-colored fill) and a larger name.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; slate-blue sky panel (#24415F).
       Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark.
-      Data: near-black (#070B10) silhouette clearly darker than the sky; ridge outline and summit dots identical #009E73; light leader lines and near-white names, grey elevations — readable.
+      Data: near-black (#070B10) silhouette clearly darker than the sky; ridge outline, summit dots and the Matterhorn ring identical #009E73 (ring filled with the dark page color); light-grey leader lines, near-white names, grey elevations — readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,76 +53,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 12, axis titles 12, ticks 10, names 3.5/4.5
-          mm, elevations 3.0 mm); every text readable in both themes
+        comment: All sizes explicit (title ~11 pt scaled for length, axis titles 12,
+          ticks 10, names 3.5/4.5, elevations 3.0); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: three staggered label rows and leader lines that
-          stop below each label block'
+        comment: Three staggered label rows keep all 16 name/elevation blocks clear;
+          leader lines stop below each label block
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ridge outline, 16 summit dots and leader lines clearly visible on
-          the sky in both themes
+        comment: Ridge outline, summit dots and leader lines clearly visible on the
+          sky in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green outline on dark fill and blue sky; no red-green signal
+        comment: Green outline on a dark fill against a blue sky; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, ridgeline in the lower part, labels fill the
-          sky above; nothing clipped
+        comment: 3200x1800 landscape; ridgeline in the lower part, label rows fill
+          the sky; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Bearing'' with compass labels, ''Elevation (m)'' with unit'
+        comment: '''Elevation (m)'' with unit, ''Bearing'' with compass labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ridge and summit dots #009E73; page #FAF8F1/#1A1A17; dark silhouette
+        comment: 'Ridge and summit markers #009E73; pages #FAF8F1/#1A1A17; dark silhouette
           and sky are the spec''s atmosphere colors; chrome theme-adaptive'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: three-level label typography (bold name, softer
-          elevation, larger anchor), dark silhouette with green ridge on a themed
-          sky'
+        passed: false
+        comment: Three-level label typography (bold name, softer smaller elevation,
+          larger anchor name) over a themed sky with a dark silhouette and green ridge
+          line
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid and y axis line dropped, single x baseline, leader lines that
-          end clear of the text, panel frame removed
+        passed: false
+        comment: Leader lines end just below each label block; the y axis line and
+          ticks dropped in favour of a single x baseline with compass ticks
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle names the vantage point (Gornergrat 3089 m) and compass
+        passed: false
+        comment: Subtitle names the vantage point (Gornergrat, 3089 m) and compass
           bearings orient the reader, beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,21 +130,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct panorama area silhouette with labelled summits
+        comment: Panorama area silhouette with labelled summits, the spec's plot type
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All Notes features present; C4 only partly: the Matterhorn is set
-          apart only by a slightly larger label (defect line)'
+        comment: All Notes features present; the Matterhorn reads as the focal point
+          through its larger hollow ring marker and larger name (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bearing on x, elevation on y; summit rows pinned to their exact elevations;
-          y axis starts at 2800 m below the ridgeline
+          y axis from 2800 m so the ridge sits in the plot's lower-middle and labels
+          above
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tent-function peaks with asymmetric flanks, notches, sub-peaks, clustered
-          summits with staggered labels
+        comment: Tent-function peaks with asymmetric flanks, notches and sub-peaks,
+          clustered summits with staggered labels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All 16 elevations match the spec's list (checked 4478, 4634, 4545,
-          4092 on the labels); no Check values in Notes
+        comment: All 16 labelled elevations match the spec list (4478, 4358, 4063,
+          4221, 4506, 4545, 4491, 4206, 4027, 4199, 4190, 4634, 4527, 4223, 4092,
+          4164); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -204,13 +205,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised tent functions, concise stagger loop
+        comment: Vectorised tent functions, short stagger loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png (scale=4) and .html
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -219,30 +220,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered grammar with per-layer data frames, scale breaks/labels for
-          compass bearings, theme() tokens
+          compass bearings, theme() with element_* tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with name and elevation lines in the HTML output
+        comment: layer_tooltips() with name and elevation lines on the summit markers
+          in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T10:01:08Z'
+  rendered_at: '2026-12-02T10:10:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
-  - minimal-chrome
+  - edge-highlighting
