@@ -2,162 +2,156 @@ library: letsplot
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:15:14Z'
-updated: '2026-07-24T14:52:33Z'
+updated: '2026-12-02T12:30:18Z'
 generated_by: claude-sonnet
-workflow_run: 30101615237
+workflow_run: 46880639789
 issue: 1002
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/letsplot/plot-dark.html
-quality_score: 96
+quality_score: 83
 review:
   strengths:
-  - 'Correct Marimekko construction: bar widths are proportional to each region''s
-    total value AND segment heights are proportional to within-region share, matching
-    the spec''s core requirement precisely.'
-  - 'Genuine data storytelling: the leader-line callout on the largest market plus
-    region-total annotations above each bar surface the width variable, which is otherwise
-    easy to miss in a Marimekko chart.'
-  - 'Full Imprint palette compliance in canonical order (#009E73, #C475FD, #4467A3,
-    #BD8233), with theme-correct chrome (background, text, grid, legend box) consistent
-    across both light and dark renders.'
-  - 'Idiomatic, layered lets-plot usage: geom_rect + geom_text + geom_segment + geom_label
-    composed cleanly, plus layer_tooltips() for rich multi-line hover detail in the
-    HTML export.'
-  - Clean, deterministic, KISS-structured code with an explicit visual-hierarchy comment
-    (value labels > callout > region totals > tick labels) that shows real design
-    intent.
+  - 'Correct Marimekko construction: bar widths from each region''s share of the grand
+    total and segment heights from the share within the region, computed with pandas
+    groupby/cumsum'
+  - Imprint palette in canonical order (all eight positions listed) with theme-correct
+    chrome in both renders
+  - Value labels only where the segment area holds them, in bold white on the saturated
+    fills
+  - layer_tooltips() gives region, product, value and share on hover in the HTML export
+  - 'Flat, adaptable code: column-role constants, a replaceable Data block, the plot
+    reading only df'
   weaknesses:
-  - In-segment value labels (size=3.6) and italic region-total annotations (size=3.2)
-    are on the small side; at an ~400px mobile thumbnail these dense text elements
-    risk shrinking to marginal legibility — consider nudging them up slightly for
-    safety margin.
-  - The legend carries a full border box (legend_background color=INK_SOFT draws a
-    frame); per the style guide's decoration-removal checklist this could be dropped
-    for an even more minimal look, though it is a minor aesthetic preference, not
-    a defect.
+  - 'SC-01 (both): an italic ''$XM total'' annotation layer sits above every bar,
+    an element the -basic spec neither requires nor offers (C5 allows value labels
+    on segments only) → remove the totals layer and shrink the y limit to 0-100. Likely
+    cause: the second geom_text with data=totals at y=TOTAL_LABEL_Y.'
+  - 'Suggestion: the x-axis title ''Market Size Distribution'' could name what sets
+    the width, e.g. ''Region (bar width = share of total sales)''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: title "marimekko-basic · python · letsplot · anyplot.ai" centered at top in dark ink, clearly readable. X-axis title "Market Size Distribution" and Y-axis title "Share within Region (%)" both in dark ink, similarly sized. Angled x-tick region names (North America, Europe, Asia Pacific, Latin America) and y-tick percentages (0%-100%) in soft gray, all legible. Legend "Product Line" at right with a thin gray border box, swatches and labels crisp. Italic gray "$XXXM total" annotations above each bar, plus a bold "Largest market" callout box with a leader line pointing to the Asia Pacific bar. No grid lines (removed by design).
-      Data: Four variable-width bars (region totals: $315M, $320M, $425M, $130M), each stacked with four segments — Electronics (#009E73 green), Apparel (lavender), Home Goods (blue), Food & Beverage (ochre) — bold white dollar-value labels shown on segments large enough to hold text. First series is confirmed brand green #009E73.
-      Legibility verdict: PASS — all text (title, axis titles, tick labels, legend, annotations, callout) reads clearly against the light background; no light-on-light issues found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'marimekko-basic · python · letsplot · anyplot.ai' centered in dark ink; axis titles 'Market Size Distribution' and 'Share within Region (%)' dark; 0%-100% y ticks and slightly rotated region names (North America, Europe, Asia Pacific, Latin America) in soft gray; legend 'Product Line' on an elevated box at right. Italic gray '$315M/$320M/$425M/$130M total' labels above each bar. No grid.
+      Data: four variable-width bars (Asia Pacific widest, Latin America narrowest), each stacked to 100% with Electronics #009E73, Apparel #C475FD, Home Goods #4467A3, Food & Beverage #BD8233, separated by page-colored lines; bold white dollar labels on the larger segments, Latin America's upper three left unlabeled.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: same layout as light render. Title, axis titles, and legend text now render in light ink/off-white, clearly visible against the dark background. Tick labels and italic region-total annotations use a lighter soft-gray tone that remains legible. The "Largest market" callout box now has a dark elevated fill with light text and a light border, and its leader line is a visible light-gray.
-      Data: Identical segment colors to the light render — Electronics green, Apparel lavender, Home Goods blue, Food & Beverage ochre — confirming only chrome flipped, not data colors.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every text element (title, axes, ticks, legend, annotations, callout) is clearly legible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend title in light ink; ticks, legend text and total labels in light soft gray; legend box on #242420. No dark-on-dark text.
+      Data: segment colors identical to the light render; separators now near-black; white value labels unchanged.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; dense in-segment
-          labels are slightly small for the strictest mobile-thumbnail scaling
+        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt, segment labels 4.0 mm
+          bold white on saturated fills; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, ticks, legend, or annotations
+        comment: No text collisions; value labels sit inside their segments, totals
+          clear of bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All segments clearly visible and distinguishable, even the smallest
-          ones
+        comment: All 16 segments visible, page-colored separators, legend swatches
+          match fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, white text over colored
-          segments
+        comment: Imprint palette CVD-safe; white labels contrast well on all four
+          fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced use of canvas, legend near plot, nothing cut off
+        comment: Landscape 3200x1800 canvas well used; legend right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles, one with units (%)
+        comment: Descriptive axis titles, y with unit (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders'
+        comment: 'Canonical Imprint order, first series #009E73, #FAF8F1/#1A1A17 backgrounds,
+          chrome flips correctly'
     design_excellence:
-      score: 18
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom Imprint palette, intentional two-tier annotation hierarchy,
-          near publication-ready
+        passed: false
+        comment: Style-guide baseline with consistent type hierarchy; nothing distinctly
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Grid removed, generous whitespace, subtle leader line; legend keeps
-          a full border box
+        passed: false
+        comment: Page-colored segment separators and an area threshold that labels
+          only segments the text fits, beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Largest-market callout with leader line plus region-total annotations
-          make the insight immediate
+        passed: false
+        comment: Region-total annotations are an unasked addition and earn no credit;
+          data displayed without a chosen focal point
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct Marimekko construction via geom_rect with variable width
-          and stacked height
+        passed: false
+        comment: Correct Marimekko, but the '$XM total' annotation layer above each
+          bar is an unasked addition on a -basic spec (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Variable widths, stacked shares, legend, value labels, centered category
-          ticks all present
+        comment: Variable widths, 100% stacked shares, legend, value labels on larger
+          segments, names centered under bars (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = region (width proportional to total), Y = share within region
-          (%); all data visible
+        comment: Widths = region share of grand total, heights = share within region;
+          marks at their values, 0-100% axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match product-line data
+        comment: Title format exact; legend 'Product Line' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -167,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Regions vary in both total size and internal composition, showcasing
-          the technique
+        comment: Regions differ in width (130 to 425) and composition; shows both
+          dimensions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic market-share-by-region-and-product-line scenario
+        comment: Plausible, neutral regional sales by product line
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All totals verified to sum correctly; values are plausible dollar
-          figures
+        comment: 'Checked: region totals 315/320/425/130 sum to 1190; Asia Pacific
+          width ~35.7%, Latin America ~10.9% match the render'
     code_quality:
       score: 10
       max: 10
@@ -191,13 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; linear imports -> data -> plot -> save flow
+        comment: Imports, constants, data, plot, save top to bottom; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hand-authored data
+        comment: Deterministic hand-authored data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,42 +204,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via current ggsave API
+        comment: Saves plot-{THEME}.png and .html with current ggsave
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert layered grammar-of-graphics composition with scales and themes
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: layer_tooltips() fluent multi-line tooltip API is distinctive to
-          lets-plot
+        passed: false
+        comment: 'geom_rect with computed bounds, scale breaks/labels mapped to bar
+          centers, theme composition: idiomatic grammar of graphics'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() fluent multi-line tooltips in the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T12:26:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
   - edge-highlighting
-  - publication-ready
