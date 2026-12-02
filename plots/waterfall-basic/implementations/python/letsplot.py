@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-08-04
@@ -6,6 +6,7 @@ Quality: 90/100 | Updated: 2026-08-04
 
 import os
 
+import numpy as np
 import pandas as pd
 from lets_plot import (
     LetsPlot,
@@ -46,85 +47,63 @@ BRAND = "#009E73"  # Position 1 - green (increase)
 NEGATIVE = "#AE3030"  # Position 5 - matte red, semantic anchor for loss (decrease)
 TOTAL = "#4467A3"  # Position 3 - blue (start/end totals)
 
-# Data - Quarterly financial breakdown from revenue to net income
-categories = [
-    "Starting Balance",
-    "Product Sales",
-    "Service Revenue",
-    "Operating Costs",
-    "Marketing",
-    "Taxes",
-    "Net Profit",
-]
-values = [50000, 35000, 18000, -22000, -8000, -12000, 0]
+# Columns: set these to your table's column names
+STEP = "Step"  # role: category
+AMOUNT = "Amount ($)"  # role: value
 
-# Calculate waterfall positions
-running_total = 0
-bar_starts = []
-bar_ends = []
-bar_colors = []
-
-for i, (_cat, val) in enumerate(zip(categories, values, strict=True)):
-    if i == 0:  # Starting balance - total bar
-        bar_starts.append(0)
-        bar_ends.append(val)
-        bar_colors.append("total")
-        running_total = val
-    elif i == len(categories) - 1:  # Final total
-        bar_starts.append(0)
-        bar_ends.append(running_total)
-        bar_colors.append("total")
-    else:  # Intermediate changes
-        if val >= 0:
-            bar_starts.append(running_total)
-            bar_ends.append(running_total + val)
-            bar_colors.append("positive")
-        else:
-            bar_starts.append(running_total + val)
-            bar_ends.append(running_total)
-            bar_colors.append("negative")
-        running_total += val
-
-# Update final value for label
-values[-1] = running_total
-
-# Create DataFrame with pre-computed rectangle coordinates
-bar_width = 0.35
-x_positions = list(range(len(categories)))
-
+# Data: replace this block with your own table, for example df = pd.read_csv("pnl.csv").
+# The first row is the start total, the middle rows are changes, the last row is the end total.
+changes = [50000, 35000, 18000, -22000, -8000, -12000]
 df = pd.DataFrame(
     {
-        "category": categories,
+        STEP: [
+            "Starting Balance",
+            "Product Sales",
+            "Service Revenue",
+            "Operating Costs",
+            "Marketing",
+            "Taxes",
+            "Net Profit",
+        ],
+        AMOUNT: [*changes, sum(changes)],
+    }
+)
+
+# Plot: reads only df and the constants above
+n = len(df)
+values = df[AMOUNT].to_numpy(dtype=float)
+is_end = np.arange(n) == n - 1
+is_total = (np.arange(n) == 0) | is_end
+running = np.cumsum(np.where(is_end, 0, values))
+bar_from = np.where(is_end, 0, running - values)
+bar_to = np.where(is_end, values, running)
+
+bar_width = 0.35
+x_positions = list(range(n))
+bars = pd.DataFrame(
+    {
+        "step": df[STEP],
         "value": values,
-        "ymin": bar_starts,
-        "ymax": bar_ends,
-        "color_type": bar_colors,
+        "ymin": np.minimum(bar_from, bar_to),
+        "ymax": np.maximum(bar_from, bar_to),
+        "color_type": np.where(is_total, "total", np.where(values >= 0, "positive", "negative")),
         "x_pos": x_positions,
         "xmin": [x - bar_width for x in x_positions],
         "xmax": [x + bar_width for x in x_positions],
     }
 )
+bars["label_y"] = (bars["ymin"] + bars["ymax"]) / 2
+bars["label"] = np.where(is_total, [f"${v:,.0f}" for v in values], [f"{v:+,.0f}" for v in values])
+bars["tooltip_change"] = np.where(is_total, "Starting/ending total", bars["label"])
 
-# Calculate label position (center of each bar)
-df["label_y"] = (df["ymin"] + df["ymax"]) / 2
-
-# Format values for labels
-df["label"] = df.apply(
-    lambda row: f"${row['value']:,.0f}" if row["color_type"] == "total" else f"{row['value']:+,.0f}", axis=1
+# Connector lines: each bar's post-change running total, carried to the next bar
+connector_df = pd.DataFrame(
+    {
+        "x_start": [i + bar_width for i in range(n - 1)],
+        "x_end": [i + 1 - bar_width for i in range(n - 1)],
+        "y": bar_to[:-1],
+    }
 )
-df["tooltip_change"] = df.apply(
-    lambda row: "Starting/ending total" if row["color_type"] == "total" else row["label"], axis=1
-)
-
-# Calculate connector line data (connects bars) - connect at the edge that
-# matches the running total after this bar's change: ymin for decreases
-# (post-decrease level), ymax for increases and totals (post-increase level)
-connectors = []
-for i in range(len(categories) - 1):
-    y_val = df["ymin"].iloc[i] if df["color_type"].iloc[i] == "negative" else df["ymax"].iloc[i]
-    connectors.append({"x_start": i + bar_width, "x_end": i + 1 - bar_width, "y": y_val})
-
-connector_df = pd.DataFrame(connectors)
 
 # Build waterfall chart
 plot = (
@@ -132,11 +111,11 @@ plot = (
     # Draw bars using geom_rect with pre-computed coordinates; tooltip surfaces
     # the running-total range on hover, a lets-plot-specific interactive touch
     + geom_rect(
-        data=df,
+        data=bars,
         mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="color_type"),
         color=INK_SOFT,
         size=0.8,
-        tooltips=layer_tooltips().line("@category").line("Change|@tooltip_change").line("Running total|$@ymax"),
+        tooltips=layer_tooltips().line("@step").line("Change|@tooltip_change").line("Running total|$@ymax"),
     )
     # Connector lines between bars
     + geom_segment(
@@ -147,7 +126,7 @@ plot = (
         linetype="dashed",
     )
     # Value labels on bars
-    + geom_text(data=df, mapping=aes(x="x_pos", y="label_y", label="label"), color=INK, size=4, fontface="bold")
+    + geom_text(data=bars, mapping=aes(x="x_pos", y="label_y", label="label"), color=INK, size=4, fontface="bold")
     # Colors: Imprint palette with a profit/loss semantic exception
     + scale_fill_manual(
         values={"positive": BRAND, "negative": NEGATIVE, "total": TOTAL},
@@ -155,11 +134,11 @@ plot = (
         labels={"positive": "Increase", "negative": "Decrease", "total": "Total"},
     )
     # X axis with category labels
-    + scale_x_continuous(breaks=x_positions, labels=categories)
+    + scale_x_continuous(breaks=x_positions, labels=list(df[STEP]))
     # Y axis
     + scale_y_continuous(format="${,.0f}")
     # Labels
-    + labs(title="waterfall-basic · python · letsplot · anyplot.ai", x="", y="Amount ($)")
+    + labs(title="waterfall-basic · python · letsplot · anyplot.ai", x="", y=AMOUNT)
     # Theme
     + theme_minimal()
     + theme(
