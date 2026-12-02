@@ -2,50 +2,44 @@ library: plotly
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:26Z'
-updated: '2026-06-30T22:51:41Z'
+updated: '2026-12-02T10:18:35Z'
 generated_by: claude-sonnet
-workflow_run: 28480466483
+workflow_run: 46858691741
 issue: 945
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Perfect Visual Quality (30/30): explicit sizing, no overlaps, appropriate marker
-    scale for 9 sparse data points, full Imprint palette and theme-adaptive chrome
-    compliance in both renders'
-  - 'Strong spec and data coverage: all dumbbell features demonstrated including regression
-    case; realistic neutral employee satisfaction scenario; deterministic data'
-  - Amber semantic anchor used correctly for regression case — conditional coloring
-    on both connecting line and delta label is a thoughtful design decision that adds
-    storytelling without annotations
-  - 'Ascending-delta sort order creates an implicit visual hierarchy: best improvement
-    at top, regression outlier at bottom with amber highlighting'
+  - 'Clean horizontal dumbbell: Before in Imprint green, After in lavender, thin ink-soft
+    connectors that stay visible in both themes'
+  - Rows sorted by difference with signed difference labels, so the largest gain (Customer
+    Support) and the one decline (Legal) read at once
+  - Page-colored ring outlines on the dots keep them crisp where they meet the connector
+  - Hover templates written for the shown values (%{y}, /100, <extra></extra>) and
+    hoverinfo='skip' on connectors in the HTML
+  - Axis range derived from the data and column constants above a marked Data block
   weaknesses:
-  - Legend box border adds visual weight — set legend.borderwidth=0 or reduce to 0.5
-    for a cleaner, Tufte-inspired chrome
-  - Plotly axis frame lines are still visible on all four sides — add xaxis_showline=False
-    / yaxis_showline=False or mirror=False to achieve an L-shaped or open frame for
-    more visual refinement
-  - Regression outlier (Legal, -3 pts) sits at the bottom where the eye ends rather
-    than begins — an annotation callout or slightly enlarged amber dot would make
-    it a more immediate focal point for the viewer
+  - 'Suggestion: drawing all connectors as one go.Scatter trace with None separators
+    would replace the per-row loop of traces'
+  - 'Suggestion: a frameless legend (borderwidth=0) would lighten the chrome above
+    the plot'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "Employee Satisfaction · dumbbell-basic · python · plotly · anyplot.ai" in dark ink, centered, size=16 — fully readable. Y-axis title "Department" and x-axis title "Satisfaction Score (out of 100)" both in dark ink, size=12. Tick labels in ink-soft (#4A4A44), size=10. Legend above chart with "Before" (green swatch) and "After" (lavender swatch), size=10, in elevated box.
-      Data: Before dots in #009E73 (Imprint position 1, brand green), After dots in #C475FD (Imprint position 2, lavender), both size=14 with white ring strokes. Connecting lines in ink-soft gray for all improvements (#4A4A44 in light mode), amber (#DDCC77) for Legal regression (-3 pts). Delta annotations right-aligned past each dumbbell. 9 departments sorted ascending by delta — Customer Support (+24) at top, Legal (-3) at bottom.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'Employee Satisfaction · dumbbell-basic · python · plotly · anyplot.ai' in dark ink, centred, ~60% of width; framed horizontal legend Before/After below the title with clear space; x-axis 'Satisfaction score (out of 100)', ticks 40-100; y-axis 'Department' with 9 department names; all readable
+      Data: Before dots #009E73, After dots #C475FD, 14 px with page-colored rings; thin #4A4A44 connectors; signed difference labels (+24 pts ... -3 pts) to the right of each dumbbell; rows sorted by gain, Customer Support top, Legal (-3) bottom
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title and axis labels render in cream (#F0EFE8). Tick labels in #B8B7B0 (ink-soft dark token). Legend box in elevated dark background #242420. No dark-on-dark failures — all text is clearly light-colored against the dark surface.
-      Data: Before stays #009E73, After stays #C475FD — identical to light render as required. Connecting lines for improvements now light gray (#B8B7B0) — subtle but visible against the dark background. Amber line and "-3 pts" annotation for Legal remain clearly distinguishable in both themes.
-      Legibility verdict: PASS — all text clearly readable against the warm near-black background; no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light cream, ticks and difference labels in #B8B7B0, legend box #242420 with light border; no dark-on-dark text
+      Data: Before/After colors identical to the light render; connectors light grey and visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,52 +50,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis=12, ticks=10, annotations=11,
-          legend=10); well-proportioned in both renders; no overflow
+        comment: All sizes explicit (title 16, axis titles 12, ticks 10, legend 10,
+          difference labels 11); readable in both themes; title ~60% of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or marker collisions in either render; categories and delta
-          labels well-spaced
+        comment: 'No collisions: legend sits clear below the title, difference labels
+          clear of the dots'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=14 markers perfectly scaled for 9 sparse data points; both dot
-          series and connecting lines clearly visible
+        comment: 9 rows with 14 px dots and page-colored rings; 1.5 px connectors
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green and lavender are CVD-distinguishable; amber adds redundant
-          semantic encoding for regression
+        comment: Green vs lavender differ in hue and lightness; CVD-safe; legend names
+          them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; canvas gate passed; left margin=150 accommodates
-          category labels; plot fills canvas well
+        comment: Plot fills the canvas; margins hold the title, legend, category labels
+          and the difference labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis has units (out of 100); Y-axis Department is descriptive
+        comment: '''Satisfaction score (out of 100)'' with scale, ''Department'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before=#009E73 (position 1), After=#C475FD (position 2), amber for
-          regression; backgrounds #FAF8F1/#1A1A17; full theme-adaptive chrome in both
-          renders'
+        comment: 'Before #009E73, After #C475FD (Imprint 1-2), identical in both themes;
+          #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above generic defaults: conditional amber on regression, white ring
-          strokes, intentional sort. Not yet at FiveThirtyEight level.'
+        comment: 'Beyond baseline: page-colored ring outlines on the dots, ink vs
+          ink-soft hierarchy between titles and difference labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: X-axis-only vertical grid with low-opacity token; no horizontal grid;
-          white marker strokes; plotly default axis frame (all four sides) still present
+        comment: 'Grid density chosen for the chart: vertical value grid only, no
+          category grid; difference labels aligned just right of each dumbbell'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Ascending delta sort + amber regression highlight creates clear
-          narrative: most departments improved, Legal is the exception'
+        comment: Signed difference labels chosen by the implementation make the ranking
+          by gain and the one decline (Legal) readable at once
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal dumbbell/connected dot plot
+        comment: Horizontal dumbbell; no extra layers beyond plain difference labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, two distinct-color dots, connecting lines,
-          sorted by difference
+        comment: Horizontal, distinct start/end colors, thin subtle connectors, sorted
+          by difference; all C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Before dot at before value, After dot at after value; x-range 35-100
-          shows all data
+        comment: Dots at their values; axis range derived from data (min-10 to max+15)
+          with round ticks every 10
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          Before/After correct
+        comment: Title 'Employee Satisfaction · dumbbell-basic · python · plotly ·
+          anyplot.ai'; legend Before/After
     data_quality:
       score: 15
       max: 15
@@ -165,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full spectrum: before/after dots, lines, delta annotations, sort
-          order, AND regression case (Legal -3 pts)'
+        comment: Gaps from 3 to 24 points, one row whose change runs against the others
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction scores before/after policy changes; neutral
-          business scenario with named departments
+        comment: Employee satisfaction before/after policy change across named departments;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 45-85/100; deltas -3 to +24 — plausible satisfaction survey
-          values
+        comment: 'Checked: scores 45-85 on a 0-100 scale; labels equal end-start (e.g.
+          Legal 67-70 = -3)'
     code_quality:
       score: 10
       max: 10
@@ -190,61 +182,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: constants → data → sort → figure → traces → annotations
-          → layout → save; no functions or classes'
+        comment: Top to bottom, column constants, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects imported, both used
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Conditional loop for per-trace coloring is necessary; appropriate
-          complexity
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; autosize=False with
-          explicit dimensions; current API
+        comment: plot-{THEME}.png and .html, autosize=False with explicit size
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: go.Scatter with mode=lines/markers for dumbbell; showlegend=False
-          on connector traces; full layout dict with chrome tokens
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-trace hovertemplate with HTML formatting and extra suppression;
-          hoverinfo=skip on connectors; write_html with CDN plotlyjs
+        comment: go.Scatter traces with layout dict; correct but one trace per connector
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Hover templates written for the values shown (%{y}, /100, <extra></extra>)
+          and hoverinfo='skip' on connectors
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T10:15:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
+  - minimal-chrome
