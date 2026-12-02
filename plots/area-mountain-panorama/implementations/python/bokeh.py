@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-30
@@ -16,8 +16,9 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, Label
+from bokeh.models import ColumnDataSource, HoverTool, Label, SingleIntervalTicker
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -35,8 +36,20 @@ BRAND = "#009E73"  # Imprint palette position 1 — always first series
 SKY_TOP = "#4A8EC4" if THEME == "light" else "#081424"
 SKY_HORIZON = "#D4EBF7" if THEME == "light" else "#1C2E45"
 
-# Data — Wallis (Valais, Switzerland) summit panorama, ordered W → E
-peaks = [
+# Constants
+SKY_STEPS = 60  # stacked quads that build the sky gradient
+
+# Columns: set these to your table's column names
+ANGLE = "Bearing (°)"  # role: angle_deg
+ELEVATION = "Elevation (m)"  # role: elevation_m
+PEAKS = "Summit"  # role: peaks
+NAME = "Peak"  # role: name
+FOCAL = "Focal peak"  # role: extra
+
+# Data: replace this block with your own skyline table, for example df = pd.read_csv("skyline.csv");
+# summit rows carry PEAKS=True and a NAME, the anchor summit also FOCAL=True
+# Wallis (Valais, Switzerland) summit panorama, ordered W -> E
+summits = [
     ("Weisshorn", 8, 4506),
     ("Zinalrothorn", 20, 4221),
     ("Ober Gabelhorn", 31, 4063),
@@ -54,57 +67,70 @@ peaks = [
     ("Täschhorn", 162, 4491),
     ("Dom", 174, 4545),
 ]
+anchor = "Matterhorn"
 
-# Build ridgeline control points: peaks alternating with saddles (cols)
+# Control points: summits alternating with saddles (cols)
 np.random.seed(42)
 ctrl_x = [-3.0]
 ctrl_y = [3250.0]
-for i, (_, ang, el) in enumerate(peaks):
+ctrl_name = [None]
+for i, (summit, ang, el) in enumerate(summits):
     ctrl_x.append(float(ang))
     ctrl_y.append(float(el))
-    if i < len(peaks) - 1:
-        next_ang = peaks[i + 1][1]
-        next_el = peaks[i + 1][2]
+    ctrl_name.append(summit)
+    if i < len(summits) - 1:
+        next_ang = summits[i + 1][1]
+        next_el = summits[i + 1][2]
         col_ang = (ang + next_ang) / 2 + np.random.uniform(-1.2, 1.2)
         col_drop = np.random.uniform(420, 820)
-        col_el = min(el, next_el) - col_drop
         ctrl_x.append(float(col_ang))
-        ctrl_y.append(float(col_el))
+        ctrl_y.append(min(el, next_el) - col_drop)
+        ctrl_name.append(None)
 ctrl_x.append(184.0)
 ctrl_y.append(3350.0)
-ctrl_x = np.array(ctrl_x)
-ctrl_y = np.array(ctrl_y)
+ctrl_name.append(None)
 
-# Piecewise-linear ridgeline with fractal jitter — sharp triangular peaks
-# Uses linear interpolation (not cosine smoothstep) for pointed alpine apexes;
-# tapered Gaussian noise adds rocky texture while preserving clean summit tips.
-ridge_x_segs = []
-ridge_y_segs = []
+# Piecewise-linear ridgeline with fractal jitter: sharp triangular peaks.
+# Linear interpolation (not smoothstep) keeps pointed apexes; tapered Gaussian
+# noise adds rocky texture and leaves the exact summit and col samples clean.
+ridge_x, ridge_y, ridge_name = [], [], []
 for i in range(len(ctrl_x) - 1):
     n = 80
     last = i == len(ctrl_x) - 2
     t = np.linspace(0.0, 1.0, n, endpoint=last)
     y_linear = ctrl_y[i] + (ctrl_y[i + 1] - ctrl_y[i]) * t
-    seg_dx = abs(ctrl_x[i + 1] - ctrl_x[i])
-    jitter_scale = 28 * np.sqrt(seg_dx / 8.0)
-    taper = np.sin(np.pi * t)  # 0 at endpoints → no jitter at exact summit/col
-    jitter = np.random.normal(0, jitter_scale, n) * taper
-    ridge_x_segs.append(ctrl_x[i] + (ctrl_x[i + 1] - ctrl_x[i]) * t)
-    ridge_y_segs.append(y_linear + jitter)
+    jitter_scale = 28 * np.sqrt(abs(ctrl_x[i + 1] - ctrl_x[i]) / 8.0)
+    jitter = np.random.normal(0, jitter_scale, n) * np.sin(np.pi * t)
+    ridge_x.append(ctrl_x[i] + (ctrl_x[i + 1] - ctrl_x[i]) * t)
+    ridge_y.append(y_linear + jitter)
+    names = [None] * len(t)
+    names[0] = ctrl_name[i]
+    ridge_name.append(names)
 
-ridge_x = np.concatenate(ridge_x_segs)
-ridge_y = np.concatenate(ridge_y_segs)
+df = pd.DataFrame(
+    {
+        ANGLE: np.concatenate(ridge_x),
+        ELEVATION: np.concatenate(ridge_y),
+        NAME: [name for names in ridge_name for name in names],
+    }
+)
+df[PEAKS] = df[NAME].notna()
+df[FOCAL] = df[NAME] == anchor
 
-# Anchor silhouette polygon at y-floor
-Y_FLOOR = 2500
-Y_TOP = 5600
-poly_x = np.concatenate([[ridge_x[0]], ridge_x, [ridge_x[-1]]])
-poly_y = np.concatenate([[Y_FLOOR], ridge_y, [Y_FLOOR]])
+# Plot: reads only df and the constants above
+summit_rows = df[df[PEAKS]].reset_index(drop=True)
+x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
+y_floor = np.floor((df[ELEVATION].min() - 700) / 500) * 500
+y_top = np.ceil(summit_rows[ELEVATION].max() * 1.21 / 100) * 100
 
-# 4 label tiers — 3-previous penalty cycles all 4 evenly, spreading eastern cluster
-LEVEL_TIERS = [4880, 5040, 5200, 5360]
+# Anchor silhouette polygon at the y-floor
+poly_x = np.concatenate([[x_min], df[ANGLE], [x_max]])
+poly_y = np.concatenate([[y_floor], df[ELEVATION], [y_floor]])
+
+# 4 label tiers above the highest summit; the 3-previous penalty cycles them evenly
+LEVEL_TIERS = [summit_rows[ELEVATION].max() + 250 + 160 * k for k in range(4)]
 tier_assignments = []
-for i in range(len(peaks)):
+for i in range(len(summit_rows)):
     prev_tier = tier_assignments[i - 1] if i > 0 else -1
     prev2_tier = tier_assignments[i - 2] if i > 1 else -1
     prev3_tier = tier_assignments[i - 3] if i > 2 else -1
@@ -126,17 +152,17 @@ W, H = 3200, 1800
 p = figure(
     width=W,
     height=H,
-    title="Wallis 4000ers · area-mountain-panorama · bokeh · anyplot.ai",
-    y_axis_label="Elevation (m)",
-    x_range=(-3, 184),
-    y_range=(Y_FLOOR, Y_TOP),
+    title="Wallis 4000ers · area-mountain-panorama · python · bokeh · anyplot.ai",
+    y_axis_label=ELEVATION,
+    x_range=(x_min, x_max),
+    y_range=(y_floor, y_top),
     background_fill_color=PAGE_BG,
     border_fill_color=PAGE_BG,
     toolbar_location=None,  # disable toolbar — adds ~30-50px above canvas in PNG
     min_border_bottom=60,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=80,
 )
 
 
@@ -147,29 +173,23 @@ def _lerp_hex(c0, c1, t):
 
 
 # Atmospheric sky gradient — drawn first so mountain silhouette overlaps correctly
-N_SKY = 60
-for k in range(N_SKY):
-    t0, t1 = k / N_SKY, (k + 1) / N_SKY
-    y0 = Y_FLOOR + t0 * (Y_TOP - Y_FLOOR)
-    y1 = Y_FLOOR + t1 * (Y_TOP - Y_FLOOR)
+for k in range(SKY_STEPS):
+    t0, t1 = k / SKY_STEPS, (k + 1) / SKY_STEPS
+    y0 = y_floor + t0 * (y_top - y_floor)
+    y1 = y_floor + t1 * (y_top - y_floor)
     color = _lerp_hex(SKY_HORIZON, SKY_TOP, t0)
-    p.quad(top=[y1], bottom=[y0], left=[-3.0], right=[184.0], color=color, line_color=None)
+    p.quad(top=[y1], bottom=[y0], left=[x_min], right=[x_max], color=color, line_color=None)
 
 # Mountain silhouette — Imprint palette position 1 (brand green, always first series)
 p.patch(poly_x, poly_y, fill_color=BRAND, line_color=BRAND, line_width=2)
 
 # Peak labels, leader lines, summit dots
-peak_names, peak_angles, peak_elevs = [], [], []
 labels = []
 
-for i, (name, ang, el) in enumerate(peaks):
-    peak_names.append(name)
-    peak_angles.append(ang)
-    peak_elevs.append(el)
-
-    tier_idx = tier_assignments[i]
-    label_y = LEVEL_TIERS[tier_idx]
-    is_focal = name == "Matterhorn"
+for i, row in summit_rows.iterrows():
+    name, ang, el = row[NAME], row[ANGLE], row[ELEVATION]
+    label_y = LEVEL_TIERS[tier_assignments[i]]
+    is_focal = bool(row[FOCAL])
     leader_color = INK if is_focal else INK_SOFT
     leader_alpha = 0.9 if is_focal else 0.55
     leader_width = 3.0 if is_focal else 1.8
@@ -197,7 +217,7 @@ for i, (name, ang, el) in enumerate(peaks):
         Label(
             x=ang,
             y=label_y + 30,
-            text=f"{el:,} m",
+            text=f"{el:,.0f} m",
             text_color=INK_SOFT,
             text_font_size="18pt",
             text_align="center",
@@ -205,32 +225,31 @@ for i, (name, ang, el) in enumerate(peaks):
         )
     )
 
-# Matterhorn focal callout — 19pt INK_SOFT (stronger than prior 16pt INK_MUTED)
-labels.append(
-    Label(
-        x=58,
-        y=4290,
-        text="focal peak · 4478 m a.s.l.",
-        text_color=INK_SOFT,
-        text_font_size="19pt",
-        text_font_style="italic",
-        text_align="center",
-        text_baseline="bottom",
+# Anchor-summit callout, placed under its apex
+for _, row in summit_rows[summit_rows[FOCAL]].iterrows():
+    labels.append(
+        Label(
+            x=row[ANGLE] + 1.5,
+            y=row[ELEVATION] + 60,
+            text=f"focal peak · {row[ELEVATION]:,.0f} m a.s.l.",
+            text_color=INK,
+            text_font_size="19pt",
+            text_font_style="italic",
+            text_align="left",
+            text_baseline="bottom",
+        )
     )
-)
 
 for lbl in labels:
     p.add_layout(lbl)
 
 # HoverTool — invisible hit targets at each summit for interactive HTML artifact
-peak_source = ColumnDataSource(
-    {"x": peak_angles, "y": peak_elevs, "name": peak_names, "elevation": peak_elevs, "bearing": peak_angles}
-)
-hover_targets = p.scatter("x", "y", source=peak_source, size=30, fill_alpha=0.0, line_alpha=0.0)
+peak_source = ColumnDataSource(summit_rows)
+hover_targets = p.scatter(ANGLE, ELEVATION, source=peak_source, size=30, fill_alpha=0.0, line_alpha=0.0)
 p.add_tools(
     HoverTool(
         renderers=[hover_targets],
-        tooltips=[("Peak", "@name"), ("Elevation", "@elevation{0,0} m"), ("Bearing", "@bearing°")],
+        tooltips=[(NAME, f"@{{{NAME}}}"), (ELEVATION, f"@{{{ELEVATION}}}{{0,0}}"), (ANGLE, f"@{{{ANGLE}}}")],
     )
 )
 
@@ -247,7 +266,7 @@ p.yaxis.major_label_text_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
 p.yaxis.minor_tick_line_color = None
-p.yaxis.ticker = FixedTicker(ticks=[2500, 3000, 3500, 4000, 4500, 5000])
+p.yaxis.ticker = SingleIntervalTicker(interval=500)
 p.yaxis.axis_label_standoff = 18
 
 # Hide x-axis — bearing angles would clutter the panorama silhouette
@@ -261,7 +280,7 @@ p.ygrid.grid_line_alpha = 0.10
 
 # Save interactive HTML (required catalog artifact)
 html_path = Path(f"plot-{THEME}.html")
-output_file(str(html_path), title="Wallis 4000ers · area-mountain-panorama · bokeh · anyplot.ai")
+output_file(str(html_path), title="Wallis 4000ers · area-mountain-panorama · python · bokeh · anyplot.ai")
 save(p)
 
 # Inject body background CSS to prevent thin border artifact in headless-Chrome screenshot
