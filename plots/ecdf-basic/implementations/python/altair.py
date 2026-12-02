@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecdf-basic: Basic ECDF Plot
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-25
@@ -23,102 +23,51 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — always first series
 
-# Data: API response latency from a production web service
+# Columns: set these to your table's column names
+LATENCY = "API response time (ms)"  # role: values
+CUMULATIVE = "Cumulative proportion"  # derived below: share of observations <= each value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("latency.csv")
 np.random.seed(42)
-response_times_ms = np.random.normal(loc=120, scale=35, size=250)
-response_times_ms = np.clip(response_times_ms, 20, None)
+df = pd.DataFrame({LATENCY: np.clip(np.random.normal(loc=120, scale=35, size=250), 20, None)})
 
-# Raw data frame — ECDF computed declaratively via Vega-Lite window transform
-df = pd.DataFrame({"latency_ms": response_times_ms})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+latency_field = LATENCY.translate(ESCAPE)
 
-# Reference values at quartiles for focal emphasis and text annotations
-p25_ms = float(np.percentile(response_times_ms, 25))
-p50_ms = float(np.median(response_times_ms))
-p75_ms = float(np.percentile(response_times_ms, 75))
-ref_df = pd.DataFrame(
-    {
-        "latency_ms": [p25_ms, p50_ms, p75_ms],
-        "cumulative": [0.25, 0.50, 0.75],
-        "label": [f"~{p25_ms:.0f}ms", f"~{p50_ms:.0f}ms", f"~{p75_ms:.0f}ms"],
-    }
-)
-
-# Title
-title_str = "ecdf-basic · python · altair · anyplot.ai"
-
-# ECDF step function — cume_dist() window transform computes the ECDF declaratively
-# in Vega-Lite without numpy preprocessing; step-after gives the correct step shape
-ecdf_line = (
+# cume_dist() computes the ECDF declaratively in Vega-Lite; step-after keeps the steps exact
+chart = (
     alt.Chart(df)
-    .transform_window(ecdf="cume_dist()", sort=[alt.SortField("latency_ms")])
+    .transform_window(ecdf="cume_dist()", sort=[alt.SortField(latency_field)])
     .mark_line(interpolate="step-after", strokeWidth=3.5, color=BRAND)
     .encode(
-        x=alt.X("latency_ms:Q", title="API Response Time (ms)", scale=alt.Scale(nice=True)),
+        x=alt.X(latency_field, type="quantitative", title=LATENCY, scale=alt.Scale(nice=True)),
         y=alt.Y(
-            "ecdf:Q",
-            title="Cumulative Proportion",
+            "ecdf",
+            type="quantitative",
+            title=CUMULATIVE,
             scale=alt.Scale(domain=[0, 1]),
             axis=alt.Axis(format=".0%", tickCount=11),
         ),
         tooltip=[
-            alt.Tooltip("latency_ms:Q", title="Latency (ms)", format=".1f"),
-            alt.Tooltip("ecdf:Q", title="Proportion", format=".3f"),
+            alt.Tooltip(latency_field, type="quantitative", title=LATENCY, format=".1f"),
+            alt.Tooltip("ecdf", type="quantitative", title=CUMULATIVE, format=".3f"),
         ],
     )
-)
-
-# Dashed reference lines spanning the full axes at Q1, median, Q3
-h_rules = (
-    alt.Chart(ref_df)
-    .mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_MUTED, opacity=0.75)
-    .encode(y="cumulative:Q")
-)
-
-v_rules = (
-    alt.Chart(ref_df)
-    .mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_MUTED, opacity=0.75)
-    .encode(x="latency_ms:Q")
-)
-
-# Focal markers at quartile intersections on the ECDF
-focal_pts = (
-    alt.Chart(ref_df)
-    .mark_point(size=120, filled=True, color=BRAND, opacity=1.0)
-    .encode(
-        x="latency_ms:Q",
-        y="cumulative:Q",
-        tooltip=[
-            alt.Tooltip("latency_ms:Q", title="Latency (ms)", format=".1f"),
-            alt.Tooltip("cumulative:Q", title="Quartile", format=".0%"),
-        ],
-    )
-)
-
-# Text annotations at focal points for at-a-glance percentile reading without hover
-focal_labels = (
-    alt.Chart(ref_df)
-    .mark_text(align="left", dx=8, dy=-5, fontSize=9, color=INK_SOFT, fontWeight="bold")
-    .encode(x="latency_ms:Q", y="cumulative:Q", text="label:N")
-)
-
-# Compose layers and configure theme-adaptive chrome
-chart = (
-    alt.layer(ecdf_line, h_rules, v_rules, focal_pts, focal_labels)
     .interactive()
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
-        title=alt.Title(title_str, fontSize=16, color=INK),
+        title=alt.Title("ecdf-basic · python · altair · anyplot.ai", fontSize=16, color=INK),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -136,16 +85,11 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Canvas: pad to exactly 3200×1800 with PAGE_BG (vl-convert inner-view padding lands short)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
