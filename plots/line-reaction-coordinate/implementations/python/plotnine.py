@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -92,7 +92,8 @@ hline_df = pd.DataFrame(
 x_breaks = [at(f) for f in (0, 0.25, 0.5, 0.75, 1.0)]
 x_labels = [f"{b:g}" if i % 2 == 0 else "" for i, b in enumerate(x_breaks)]
 
-arrow_head = arrow(length=0.12, type="closed")
+arrow_head = arrow(length=0.12, type="closed", ends="both")
+LABEL_SIZE = 9  # annotation text renders in points in this plotnine release
 
 plot = (
     ggplot(df, aes(x=REACTION_COORD, y=ENERGY))
@@ -121,18 +122,8 @@ plot = (
         "segment",
         x=ea_x,
         xend=ea_x,
-        y=reactant_energy + 3,
-        yend=transition_energy - 3,
-        color=ea_color,
-        size=0.8,
-        arrow=arrow_head,
-    )
-    + annotate(
-        "segment",
-        x=ea_x,
-        xend=ea_x,
-        y=transition_energy - 3,
-        yend=reactant_energy + 3,
+        y=reactant_energy,
+        yend=transition_energy,
         color=ea_color,
         size=0.8,
         arrow=arrow_head,
@@ -142,38 +133,21 @@ plot = (
         x=ea_x + 0.04,
         y=(reactant_energy + transition_energy) / 2,
         label=f"Eₐ = {ea:.0f} kJ/mol",
-        size=3.5,
+        size=LABEL_SIZE,
         color=ea_color,
         ha="left",
         fontweight="bold",
     )
     # ΔH double-headed arrow (reactant level ↔ product level)
     + annotate(
-        "segment",
-        x=dh_x,
-        xend=dh_x,
-        y=reactant_energy - 2,
-        yend=product_energy + 2,
-        color=dh_color,
-        size=0.8,
-        arrow=arrow_head,
-    )
-    + annotate(
-        "segment",
-        x=dh_x,
-        xend=dh_x,
-        y=product_energy + 2,
-        yend=reactant_energy - 2,
-        color=dh_color,
-        size=0.8,
-        arrow=arrow_head,
+        "segment", x=dh_x, xend=dh_x, y=reactant_energy, yend=product_energy, color=dh_color, size=0.8, arrow=arrow_head
     )
     + annotate(
         "text",
         x=dh_x + 0.03,
         y=(reactant_energy + product_energy) / 2,
         label=f"ΔH = {dh:.0f}\nkJ/mol".replace("-", "−"),
-        size=3.5,
+        size=LABEL_SIZE,
         color=dh_color,
         ha="left",
         fontweight="bold",
@@ -182,12 +156,12 @@ plot = (
     + annotate(
         "text",
         x=at(0.02),
-        y=reactant_energy + 7,
+        y=reactant_energy - 5,
         label=f"Reactants\n{reactant_energy:.0f} kJ/mol",
-        size=3.5,
+        size=LABEL_SIZE,
         color=INK,
         ha="left",
-        va="bottom",
+        va="top",
         fontweight="bold",
     )
     + annotate(
@@ -195,7 +169,7 @@ plot = (
         x=df[REACTION_COORD].iloc[transition_idx],
         y=transition_energy + 6,
         label=f"Transition State\n{transition_energy:.0f} kJ/mol",
-        size=3.5,
+        size=LABEL_SIZE,
         color=INK,
         ha="center",
         va="bottom",
@@ -206,7 +180,7 @@ plot = (
         x=at(0.93),
         y=product_energy - 5,
         label=f"Products\n{product_energy:.0f} kJ/mol",
-        size=3.5,
+        size=LABEL_SIZE,
         color=INK,
         ha="right",
         va="top",
