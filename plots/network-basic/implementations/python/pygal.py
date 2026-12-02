@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-07-24
@@ -13,6 +13,7 @@ import sys
 sys.path.pop(0)
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -22,86 +23,106 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233")
+# Imprint palette, canonical order
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Set seed for reproducibility
+# Constants
+X_SPAN = 16  # plot area width in layout units (16:9 canvas)
+Y_SPAN = 9  # plot area height in layout units
+NODE_BASE_R = 12
+NODE_R_PER_DEGREE = 5
+
+NODE = "Person"  # role: nodes
+LABEL = "Name"  # role: extra
+GROUP = "Community"  # role: extra
+SOURCE = "From"  # role: edges
+TARGET = "To"  # role: extra
+
+# Data: replace this block with your own tables, for example
+# df = pd.read_csv("edges.csv") and nodes = pd.read_csv("people.csv")
 np.random.seed(42)
+nodes = pd.DataFrame(
+    {
+        NODE: range(20),
+        LABEL: [
+            "Alice",
+            "Bob",
+            "Carol",
+            "David",
+            "Eve",
+            "Frank",
+            "Grace",
+            "Henry",
+            "Ivy",
+            "Jack",
+            "Kate",
+            "Leo",
+            "Mia",
+            "Noah",
+            "Olivia",
+            "Paul",
+            "Quinn",
+            "Ryan",
+            "Sara",
+            "Tom",
+        ],
+        GROUP: ["Close Friends"] * 5 + ["Coworkers"] * 5 + ["Neighbors"] * 5 + ["College Friends"] * 5,
+    }
+)
+# Friendship connections: four rings inside the communities, then the bridges between them
+df = pd.DataFrame(
+    [
+        (0, 1),
+        (0, 2),
+        (1, 2),
+        (1, 3),
+        (2, 4),
+        (3, 4),
+        (5, 6),
+        (5, 7),
+        (6, 8),
+        (7, 8),
+        (7, 9),
+        (8, 9),
+        (10, 11),
+        (10, 12),
+        (11, 13),
+        (12, 13),
+        (12, 14),
+        (13, 14),
+        (15, 16),
+        (15, 17),
+        (16, 18),
+        (17, 18),
+        (17, 19),
+        (18, 19),
+        (0, 5),
+        (4, 10),
+        (9, 15),
+        (14, 19),
+        (2, 6),
+        (8, 11),
+        (13, 16),
+    ],
+    columns=[SOURCE, TARGET],
+)
 
-# Data: A small social network with 20 people in 4 communities
-nodes = [
-    {"id": 0, "label": "Alice", "group": 0},
-    {"id": 1, "label": "Bob", "group": 0},
-    {"id": 2, "label": "Carol", "group": 0},
-    {"id": 3, "label": "David", "group": 0},
-    {"id": 4, "label": "Eve", "group": 0},
-    {"id": 5, "label": "Frank", "group": 1},
-    {"id": 6, "label": "Grace", "group": 1},
-    {"id": 7, "label": "Henry", "group": 1},
-    {"id": 8, "label": "Ivy", "group": 1},
-    {"id": 9, "label": "Jack", "group": 1},
-    {"id": 10, "label": "Kate", "group": 2},
-    {"id": 11, "label": "Leo", "group": 2},
-    {"id": 12, "label": "Mia", "group": 2},
-    {"id": 13, "label": "Noah", "group": 2},
-    {"id": 14, "label": "Olivia", "group": 2},
-    {"id": 15, "label": "Paul", "group": 3},
-    {"id": 16, "label": "Quinn", "group": 3},
-    {"id": 17, "label": "Ryan", "group": 3},
-    {"id": 18, "label": "Sara", "group": 3},
-    {"id": 19, "label": "Tom", "group": 3},
-]
-
-# Edges: Friendship connections (within and between groups)
-edges = [
-    # Group 0 internal connections
-    (0, 1),
-    (0, 2),
-    (1, 2),
-    (1, 3),
-    (2, 4),
-    (3, 4),
-    # Group 1 internal connections
-    (5, 6),
-    (5, 7),
-    (6, 8),
-    (7, 8),
-    (7, 9),
-    (8, 9),
-    # Group 2 internal connections
-    (10, 11),
-    (10, 12),
-    (11, 13),
-    (12, 13),
-    (12, 14),
-    (13, 14),
-    # Group 3 internal connections
-    (15, 16),
-    (15, 17),
-    (16, 18),
-    (17, 18),
-    (17, 19),
-    (18, 19),
-    # Cross-group connections (bridges between communities)
-    (0, 5),
-    (4, 10),
-    (9, 15),
-    (14, 19),
-    (2, 6),
-    (8, 11),
-    (13, 16),
-]
-
-# Calculate spring layout (force-directed algorithm)
+# Plot
+groups = list(dict.fromkeys(nodes[GROUP]))
+node_group = dict(zip(nodes[NODE], nodes[GROUP], strict=True))
 n = len(nodes)
+edges = list(zip(df[SOURCE], df[TARGET], strict=True))
+node_ids = list(nodes[NODE])
+index_of = {node_id: i for i, node_id in enumerate(node_ids)}
 
-# Initialize positions clustered by group for better community structure (centered)
-group_centers = {0: (-0.4, 0.4), 1: (0.4, 0.4), 2: (-0.4, -0.4), 3: (0.4, -0.4)}
+# Spring layout (force-directed): start each community in its own quadrant
+corners = [(-0.4, 0.4), (0.4, 0.4), (-0.4, -0.4), (0.4, -0.4)]
 positions = np.zeros((n, 2))
-for i, node in enumerate(nodes):
-    cx, cy = group_centers[node["group"]]
+for i, node_id in enumerate(node_ids):
+    cx, cy = corners[groups.index(node_group[node_id]) % len(corners)]
     positions[i] = [cx + np.random.rand() * 0.25 - 0.125, cy + np.random.rand() * 0.25 - 0.125]
 
-k = 0.35  # Optimal distance parameter (slightly smaller for tighter clusters)
+k = 0.35  # optimal distance parameter, small for tight clusters
 
 for iteration in range(200):
     displacement = np.zeros((n, 2))
@@ -115,13 +136,13 @@ for iteration in range(200):
             displacement[i] += force
             displacement[j] -= force
 
-    # Attractive forces for edges (stronger to keep communities tight)
+    # Attractive forces along edges, strong to keep communities tight
     for src, tgt in edges:
-        diff = positions[src] - positions[tgt]
+        diff = positions[index_of[src]] - positions[index_of[tgt]]
         dist = max(np.linalg.norm(diff), 0.01)
         force = (dist * dist / k) * (diff / dist) * 1.2
-        displacement[src] -= force
-        displacement[tgt] += force
+        displacement[index_of[src]] -= force
+        displacement[index_of[tgt]] += force
 
     # Apply displacement with cooling
     cooling = 1 - iteration / 200
@@ -130,43 +151,36 @@ for iteration in range(200):
         if disp_norm > 0:
             positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.08 * cooling)
 
-# Normalize positions to [0, 1], then stretch anisotropically to fill the
-# 16:9 landscape canvas (equal x/y ranges left the left/right thirds empty)
+# Normalize to [0, 1], then stretch anisotropically to fill the 16:9 canvas
+# (equal x/y ranges left the left and right thirds empty)
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
 positions = (positions - pos_min) / (pos_max - pos_min + 1e-6)
-positions[:, 0] = positions[:, 0] * 12 + 2  # X: [2, 14] of a (0, 16) xrange
-positions[:, 1] = positions[:, 1] * 8.4 + 0.3  # Y: [0.3, 8.7] of a (0, 9) range
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
+positions[:, 0] = positions[:, 0] * (X_SPAN * 0.75) + X_SPAN * 0.125
+positions[:, 1] = positions[:, 1] * (Y_SPAN * 0.9333333333) + Y_SPAN * (0.3 / 9)
+pos = {node_id: positions[i] for i, node_id in enumerate(node_ids)}
 
-# Calculate node degrees to encode connection count as dot radius
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
-NODE_BASE_R = 12
-NODE_R_PER_DEGREE = 5
+# Node degree encodes connection count as dot radius
+degrees = pd.concat([df[SOURCE], df[TARGET]]).value_counts()
 
-# Custom style: theme-adaptive chrome, Imprint data colors
-# Edge series come first (intra-community, then cross-community bridges) so
-# their colors land in the neutral gray slots ahead of the 4 community colors
+# Theme-adaptive chrome, Imprint data colors. Two edge series come first
+# (their colors are the muted ink token), then one color per community.
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#888888", "#BBBBBB") + IMPRINT,
-    # pygal auto-picks black/white per-series for value/label text based on
-    # series color brightness, which puts near-black text on the near-black
-    # dark background. Force it to the theme-adaptive ink color instead.
-    value_colors=(INK,) * 6,
+    colors=(INK_MUTED, INK_MUTED) + IMPRINT_PALETTE[: len(groups)],
+    # pygal picks black or white per series for value/label text by series
+    # brightness, which puts near-black text on the dark page; force the ink token.
+    value_colors=(INK,) * (len(groups) + 2),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    # Also sets the label's pixel offset from its node (see label placement
-    # below) - kept large enough to clear the biggest (degree-scaled) nodes.
+    # Also sets the label's pixel offset from its node, so it stays large
+    # enough to clear the biggest (degree-scaled) nodes.
     value_font_size=40,
     value_label_font_size=32,
     stroke_width=2.5,
@@ -174,7 +188,6 @@ custom_style = Style(
     opacity_hover=1,
 )
 
-# Create XY chart with centered layout
 chart = pygal.XY(
     width=3200,
     height=1800,
@@ -191,33 +204,22 @@ chart = pygal.XY(
     dots_size=NODE_BASE_R,
     stroke_style={"width": 2, "linecap": "butt"},
     legend_at_bottom=True,
-    legend_at_bottom_columns=4,
-    range=(0, 9),
-    xrange=(0, 16),
+    legend_at_bottom_columns=len(groups),
+    range=(0, Y_SPAN),
+    xrange=(0, X_SPAN),
     print_labels=True,
     print_values=False,
 )
 
-# Split edges into intra-community links and cross-community "bridges", and
-# render each as its own series (solid vs. dashed/thinner) so the bridging
-# structure reads visually instead of as a uniform mesh of gray lines.
-# Each edge is represented as two points connected, with None to break between edges
-intra_edges = [(s, t) for s, t in edges if nodes[s]["group"] == nodes[t]["group"]]
-bridge_edges = [(s, t) for s, t in edges if nodes[s]["group"] != nodes[t]["group"]]
-
+# Two edge series: links inside a community (solid) and bridges between
+# communities (dashed, thinner). A None point breaks the line between edges.
 intra_points = []
-for src, tgt in intra_edges:
-    intra_points.append(tuple(pos[src]))
-    intra_points.append(tuple(pos[tgt]))
-    intra_points.append(None)  # Break the line for next edge
-
 bridge_points = []
-for src, tgt in bridge_edges:
-    bridge_points.append(tuple(pos[src]))
-    bridge_points.append(tuple(pos[tgt]))
-    bridge_points.append(None)  # Break the line for next edge
+for src, tgt in edges:
+    target = intra_points if node_group[src] == node_group[tgt] else bridge_points
+    target.extend([tuple(pos[src]), tuple(pos[tgt]), None])
 
-# Add edges (using None title to exclude from legend)
+# A None title keeps the edge series out of the legend
 chart.add(None, intra_points, stroke=True, show_dots=False, fill=False, stroke_style={"width": 2.5, "linecap": "round"})
 chart.add(
     None,
@@ -228,17 +230,15 @@ chart.add(
     stroke_style={"width": 1.6, "linecap": "round", "dasharray": "10, 8"},
 )
 
-# Group nodes by community; dot radius scales with degree (connection count)
-group_names = ["Close Friends", "Coworkers", "Neighbors", "College Friends"]
-for group_idx in range(4):
-    group_nodes = [node for node in nodes if node["group"] == group_idx]
+# One node series per community, dot radius scaled by degree
+for group_name in groups:
+    members = nodes[nodes[GROUP] == group_name]
     node_points = []
-    for node in group_nodes:
-        x, y = pos[node["id"]]
-        degree = degrees[node["id"]]
-        radius = NODE_BASE_R + degree * NODE_R_PER_DEGREE
-        node_points.append({"value": (x, y), "label": node["label"], "node": {"r": radius}})
-    chart.add(group_names[group_idx], node_points, stroke=False)
+    for node_id, name in zip(members[NODE], members[LABEL], strict=True):
+        x, y = pos[node_id]
+        radius = NODE_BASE_R + degrees.get(node_id, 0) * NODE_R_PER_DEGREE
+        node_points.append({"value": (x, y), "label": name, "node": {"r": radius}})
+    chart.add(group_name, node_points, stroke=False)
 
 # Save themed outputs
 chart.render_to_file(f"plot-{THEME}.svg")
