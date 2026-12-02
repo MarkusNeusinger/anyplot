@@ -1,59 +1,79 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-25
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint sequential colormap — brand green -> blue, single-polarity continuous data
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Monthly rainfall (mm) showing pronounced seasonal pattern
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-rainfall = [92, 74, 60, 45, 32, 18, 12, 22, 48, 75, 98, 105]
+# Imprint sequential ramp (marks): coloured bars on the page, single-polarity continuous data
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
-# Plot
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: category
+RAINFALL = "Rainfall (mm)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rainfall.csv")
+df = pd.DataFrame(
+    {
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        RAINFALL: [92, 74, 60, 45, 32, 18, 12, 22, 48, 75, 98, 105],
+    }
+)
+
+# Plot: reads only df and the constants above
+top = df[RAINFALL].max()
+tick_step = max(5 * round(top / 20), 1)
+tick_values = list(range(tick_step, int(top) + 1, tick_step))
+
 fig = go.Figure()
-
 fig.add_trace(
     go.Barpolar(
-        r=rainfall,
-        theta=months,
+        r=df[RAINFALL],
+        theta=df[MONTH],
         width=0.9,
         marker={
-            "color": rainfall,
-            "colorscale": imprint_seq,
-            "line": {"color": PAGE_BG, "width": 2},
+            "color": df[RAINFALL],
+            "colorscale": SEQ_MARKS,
             "cmin": 0,
-            "cmax": max(rainfall),
+            "cmax": top,
+            "line": {"color": PAGE_BG, "width": 2},
         },
-        hovertemplate="<b>%{theta}</b><br>Rainfall: %{r} mm<extra></extra>",
+        hovertemplate="<b>%{theta}</b><br>" + RAINFALL + ": %{r}<extra></extra>",
     )
 )
 
+# Style
 fig.update_layout(
     autosize=False,
     width=600,
     height=600,
     title={
         "text": "rose-basic · python · plotly · anyplot.ai",
-        "font": {"size": 34, "color": INK},
+        "font": {"size": 26, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
     paper_bgcolor=PAGE_BG,
+    font={"color": INK},
     polar={
         "bgcolor": PAGE_BG,
         "hole": 0.08,
@@ -70,8 +90,9 @@ fig.update_layout(
             "linecolor": INK_SOFT,
             "angle": 285,
             "tickmode": "array",
-            "tickvals": [25, 50, 75, 100],
-            "ticktext": ["25 mm", "50 mm", "75 mm", "100 mm"],
+            "tickvals": tick_values,
+            "ticktext": [f"{v} mm" for v in tick_values],
+            "range": [0, top * 1.05],
         },
     },
     showlegend=False,
