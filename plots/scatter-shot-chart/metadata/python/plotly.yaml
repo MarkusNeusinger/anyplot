@@ -2,145 +2,155 @@ library: plotly
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:27:50Z'
-updated: '2026-06-21T08:03:07Z'
+updated: '2026-12-02T00:03:32Z'
 generated_by: claude-sonnet
-workflow_run: 27897685382
+workflow_run: 46774148173
 issue: 4416
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - Sophisticated court geometry with theme-adaptive hardwood textures (COURT_FLOOR/PAINT_FILL),
-    shadow effect in light theme, and golden court lines in dark theme
-  - 'Excellent palette semantics: brand green (#009E73) for made shots and Imprint
-    matte red (#AE3030) for missed shots, with circle vs X shape redundancy for CVD
-    accessibility'
-  - Strong data storytelling via zone percentage annotations (Paint/Mid/3-Point) with
-    theme-adaptive semi-transparent backgrounds and overall FG% subtitle
-  - Proper 1:1 aspect ratio using scaleanchor='y' and correct 2400x2400 square canvas
-    for this symmetric court plot
-  - Domain-appropriate orange rim (#CC5500 structural element), dashed FT circle bottom
-    half, restricted area arc — all NBA-standard court elements present
-  - Distance-scaled marker sizes (np.clip(14 - distance*0.15, 8, 14)) add natural
-    visual depth cue, larger markers near basket
-  - 'Clean plotly patterns: shapes with layer=''below'', hoverinfo=''skip'' for court
-    lines, custom hovertemplate for data points, both PNG and HTML output'
+  - 'Made shots as #009E73 circles and missed shots as #AE3030 x markers: the outcome
+    is carried by shape as well as color, readable in both themes'
+  - 1:1 court via scaleanchor/scaleratio, with axes fully hidden so the court geometry
+    is the spatial reference
+  - Court floor, paint and backboard as layout shapes with layer='below' and the arcs
+    as hover-skipped traces, so the shot traces stay on top and alone in the hover
+  - Per-outcome hovertemplate giving the court coordinates of each shot in the HTML
+  - Subtitle summarising 193/420 made with FG% by zone in INK_SOFT under the mandated
+    title
   weaknesses:
-  - Shot type (2-pointer, 3-pointer, free-throw) from the spec data model is not visually
-    encoded — legend only shows made/missed, not shot type; the spec says 'optionally
-    include a legend for made/missed and shot type' but encoding shot type via marker
-    shape or a second legend group would enrich the visualization
-  - Annotation font at size=18px (72 source px at scale=4) is slightly large relative
-    to the canvas, making the zone labels visually dominant; size=14-15px would better
-    balance the annotations against the dense shot data
-  - No global font=dict(color=INK) set in update_layout — relies on explicit per-element
-    color overrides; if any element were missed it would fall back to plotly's default
-    (black), potentially causing dark-on-dark failure in dark theme
+  - 'SC-02 (both): the court is anchored with the basket on the baseline — floor and
+    lane start at y=0, the rim sits at y=1.25 and the backboard at y=-0.5, below the
+    baseline and outside the court, so the free-throw line at y=19 is 19.5 ft from
+    the backboard (spec: 15 ft, +4.5 ft) and the corner-three straights run about
+    9 ft from the baseline instead of 14 ft (−5 ft) → move the baseline to y=-5.25
+    (court y=-5.25…41.75), the backboard to y=-1.25, the rim centre to y=0 and the
+    free-throw line and circle centre to y=13.75, keeping the arcs centred on the
+    rim. Likely cause: COURT_DEPTH, FT_LINE_Y, BACKBOARD_Y and RIM_Y measured from
+    the baseline while the arcs and the shots are measured from the basket.'
+  - 'SC-02 (both): court lines drawn in warm brown #7A6248 (light) and gold #A08850
+    (dark), not the neutral gray or black the Notes ask for (C4) → a neutral INK_SOFT-style
+    gray for all court lines. Likely cause: COURT_LINE token.'
+  - 'DQ-03 (both): the 30 free throws are stacked at y=15 ft, 4 ft inside the drawn
+    free-throw line at y=19, in the middle of the lane → on the free-throw line (13.75
+    ft from the basket centre once the court is anchored on the rim, Δ follows the
+    SC-02 fix). Likely cause: np.full(30, 15.0) not tied to FT_LINE_Y.'
+  - 'VQ-05 (both): an empty band of about 200 of 2400 px between the subtitle and
+    the court''s top edge, so the court is drawn smaller than the canvas allows →
+    shrink the band to about the title''s height (t margin about 110 → 80 px, or trim
+    the y range above the court). Likely cause: margin t=110 together with MARGIN_Y=3
+    above the half-court line.'
+  - 'Suggestion: the Paint and Mid zone boxes sit on the densest shot clusters and
+    hide markers under them; placing them over empty floor (or dropping the box fill)
+    would keep every shot visible.'
+  - 'Suggestion: shot_type is in the data but not drawn; a marker-shape or legend
+    group for free throws vs field goals is an option the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 page background. Court floor rendered in warm cream (#FDF3E3) with a slightly deeper paint/key area (#F5E5C5). Court boundary and lines drawn in warm brown (#7A6248). Subtle shadow rectangle adds depth in light theme.
-      Chrome: Title "scatter-shot-chart · python · plotly · anyplot.ai" in dark (#1A1A17) at fontsize=16 — readable and occupies ~60% of canvas width. Subtitle "193/420 made (46.0% FG) · Paint 53% · Mid 48% · 3PT 28%" in INK_SOFT, clearly readable. Legend in top-right with warm elevated background (#FFFDF6), "Missed" and "Made" labels in INK_SOFT — readable. Zone annotation boxes (Paint 53%, Mid 48%, 3-Point 28%) have warm-white semi-transparent backgrounds with dark INK text — readable. No axis labels/ticks (intentionally hidden per spec).
-      Data: Made shots as green (#009E73) filled circles, missed shots as red (#AE3030) X markers. Variable marker sizes (8–14px) based on distance from basket. Both series visually distinct and prominent against the warm court floor. Orange rim circle (#CC5500) visible at basket center. Dashed bottom half of free-throw circle visible.
-      Legibility verdict: PASS — all text elements clearly readable against warm-off-white background; no light-on-light issues.
+      Background: warm off-white page #FAF8F1; court floor a cream #FDF3E3 rectangle with a slightly deeper paint #F5E5C5 and a faint drop shadow.
+      Chrome: title 'scatter-shot-chart · python · plotly · anyplot.ai' in dark ink, subtitle '193/420 made (46.0% FG) · Paint 53% · Mid 48% · 3PT 28%' in INK_SOFT, legend (Missed x / Made circle) in a framed elevated box at top right over the court corner, zone boxes 'Paint 53%', 'Mid 48%', '3-Point 28%' with dark text on near-white fills. No axes or ticks. Court lines in warm brown, orange rim. All text readable.
+      Data: 420 shots — made as #009E73 circles with a light outline, missed as #AE3030 x markers at alpha 0.7; dense cluster in the paint, ring beyond the arc, free throws stacked inside the lane. Basket and backboard sit on the baseline, backboard just below it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 page background. Court floor in very dark warm-black (#1E1509) with slightly less-dark paint area (#281C0A). Court lines in warm golden (#A08850) — excellent contrast against the dark floor.
-      Chrome: Title and subtitle render in light (#F0EFE8) text — clearly visible against dark background. Legend background is dark elevated (#242420) with medium-gray text (#B8B7B0) — readable. Zone annotation boxes have dark semi-transparent backgrounds (rgba(36,36,32,0.88)) with light (#F0EFE8) text — readable; no dark-on-dark failure. No axis labels/ticks.
-      Data: Made shots (#009E73 green circles) and missed shots (#AE3030 red X) colors are identical to light render — only chrome elements flipped. Both series clearly distinguishable against the dark court floor. The orange rim and golden court lines provide natural visual anchors.
-      Legibility verdict: PASS — all text readable against near-black background; brand green #009E73 remains visible and strong; no dark-on-dark failures detected.
+      Background: warm near-black page #1A1A17; court floor a darker brown-black #1E1509 with paint #281C0A.
+      Chrome: title and subtitle in light ink, legend in a #242420 box with light-gray text, zone boxes dark with light text; court lines gold. No dark-on-dark text.
+      Data: same #009E73 circles and #AE3030 x markers as the light render (identical categorical colors), made circles outlined in the dark page color; red x markers dimmer but distinguishable on the dark floor.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (16px), subtitle (12px), and legend (14px) all clearly readable
-          in both themes. Annotation text at 18px (72 source px) is slightly large
-          but functional. No light-on-light or dark-on-dark failures.
+        comment: Title 16 px, subtitle 12 px, legend 14 px and zone labels 18 px all
+          set explicitly; every text readable in both themes; the 49-char title fills
+          about 54% of the width
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Zone annotations intentionally overlay dense shot data with semi-transparent
-          backgrounds — readable but Paint/Mid annotations sit on top of marker clusters
-          by design. No text-on-text collisions.
+        comment: No text collides with text; the zone boxes over the shot markers
+          are an unrequested annotation layer, so moving them is a suggestion (8a);
+          marker pile-up near the basket is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 420 shots with 8-14px markers (32-56 source px) — appropriate density.
-          Made (green circles) and missed (red X) clearly visible in both themes.
-          Court geometry visible in both themes.
+        comment: 420 shots at 8-14 px with alpha 0.7/0.8 and a page-colored outline
+          on made circles; legend glyphs (red x, green circle) visible and matching
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red combo mitigated by redundant shape encoding (circle=made,
-          X=missed). CVD-accessible.
+        comment: Made/missed carried by shape (circle vs x) as well as green/red,
+          so not hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Correct 2400x2400 square canvas (600x600 @ scale=4). 1:1 aspect ratio
-          via scaleanchor. No clipping. Canvas gate passed.
+        passed: false
+        comment: Empty band of about 200 px between the subtitle and the court top
+          (defect line); otherwise the square court sits on the square canvas with
+          balanced side margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format. No axis labels needed per spec (court
-          geometry provides spatial reference).
+        comment: Axis titles and ticks omitted as the spec permits (C6); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint position 1 (#009E73) for made shots, position 5 (#AE3030)
-          for missed — semantic exception correctly applied. Page backgrounds #FAF8F1/#1A1A17
-          correct.'
+        comment: 'Made #009E73, missed #AE3030 (Imprint red, spec asks for red); backgrounds
+          #FAF8F1 / #1A1A17; marker colors identical across themes; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Well above default (4): theme-adaptive court textures (hardwood
-          light / dark parquet), shadow depth effect, orange domain-appropriate rim,
-          variable marker sizing by distance, dashed FT circle bottom half.'
+        comment: 'Above baseline: a per-theme court floor and paint fill, title/subtitle
+          hierarchy with the FG% summary in INK_SOFT at 12 px; zone boxes are an unrequested
+          layer and earn nothing'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean axes-off approach (no spines, no grid), dashed FT circle bottom,
-          semi-transparent zone annotation backgrounds, variable marker opacity (0.7/0.8).
-          Well above default (2).
+        comment: 'Above baseline: axes fully removed for the court, court shapes layered
+          below the traces, dashed lower half of the free-throw circle, page-colored
+          outline on made markers; held back by the empty band above the court and
+          the legend over the court corner'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Zone percentages as positioned annotations tell the primary story.
-          Overall FG% subtitle gives top-line metric. Distance-scaled markers add
-          spatial depth. Court geometry as natural spatial context.
+        comment: The subtitle summarises 193/420 made and FG% by zone, giving the
+          chart a reading line the spec does not prescribe; the zone boxes and the
+          distance-scaled marker size are unrequested additions and earn no credit
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -148,31 +158,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basketball shot chart on NBA half-court diagram.
+        comment: Shot chart on a half-court diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 1
         max: 4
-        passed: true
-        comment: All court elements present (3PT arc, FT line/circle, paint area,
-          restricted area arc, basket/backboard/rim). Shot type (2-pointer/3-pointer/free-throw)
-          from spec data model not visually encoded — legend only shows made/missed.
+        passed: false
+        comment: 'C1 broken: the basket sits on the baseline (backboard at y=-0.5
+          below the court), free-throw line 19.5 ft from the backboard instead of
+          15, corner-three straights about 9 ft instead of 14; C4 broken: court lines
+          warm brown/gold, not neutral gray or black (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y court coordinates correct. Made/missed encoded via color+shape.
-          NBA standard dimensions.
+        comment: Every shot plotted at its x/y with no jitter or displacement; 1:1
+          via scaleanchor; axis ranges cover the court
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format 'scatter-shot-chart · python · plotly · anyplot.ai'
-          correct. Legend labels 'Made'/'Missed' appropriate.
+        comment: Title 'scatter-shot-chart · python · plotly · anyplot.ai' correct;
+          legend Made/Missed matches the markers; marker size only repeats distance,
+          which position shows
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -180,23 +192,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full court coverage: paint, mid-range, corner threes, top-of-key
-          threes, free throws. Zone percentages shown. 420 shots within spec range.'
+        comment: Paint, mid-range, corner and above-the-break threes, free throws,
+          made and missed all present; 420 shots
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic NBA shot distribution. Make probability decreasing with
-          distance (realistic). Paint 53%, Mid 48%, 3PT 28% — plausible NBA percentages.
-          Player-season scale.
+        comment: One player's season of NBA shot attempts, neutral sports analytics
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: NBA half-court 50ft wide x 47ft deep. 420 shots within 200-500 spec
-          range. Court dimensions consistent with NBA standard.
+        passed: false
+        comment: 'Checked: court 50 x 47 ft, arc 23.75/22 ft, lane 16 ft, rim 0.75
+          ft radius; free throws plotted at y=15 sit 4 ft inside the drawn free-throw
+          line at y=19 (defect line); zone percentages 53/48/28% plausible'
     code_quality:
       score: 10
       max: 10
@@ -206,65 +217,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat procedural structure: data generation -> court shapes -> curved
-          geometry -> plot assembly -> annotations -> layout -> save. No unnecessary
-          abstractions.'
+        comment: Imports → constants → data → plot → save, top to bottom; one 2-line
+          pct() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(99) set.
+        comment: np.random.seed(99)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, numpy, plotly.graph_objects — all used.
+        comment: os, sys, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized. hoverinfo='skip' for court lines, proper hovertemplate
-          for data points. No fake interactivity.
+        comment: Appropriate complexity; arcs from closed-form parametric curves;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (width=600, height=600, scale=4) and plot-{THEME}.html
-          (include_plotlyjs='cdn').
+        comment: Writes plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scaleanchor='y'/scaleratio=1 for 1:1 aspect. shapes with layer='below'
-          for court background. Proper separation of paper_bgcolor vs plot_bgcolor.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses plotly-specific: scaleanchor for aspect ratio lock, shapes
-          parameter for non-data geometry, hoverinfo=''skip'' exclusion, custom hovertemplate,
-          write_html for interactive output. Minor: no global font=dict(color=INK)
-          safety net.'
+        comment: go.Scatter traces for shots and court arcs, layout shapes with layer='below'
+          for the floor, paint and backboard, hoverinfo='skip' on structural traces,
+          per-outcome loop over df
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: A hovertemplate written for the shot coordinates and outcome in the
+          HTML; scaleanchor is what the Notes' 1:1 requires and raises nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T23:59:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
