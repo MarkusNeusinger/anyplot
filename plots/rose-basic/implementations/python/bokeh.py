@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rose-basic: Basic Rose Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -50,8 +50,12 @@ start_angles = np.array([np.pi / 2 + angle_width / 2 - i * angle_width for i in 
 end_angles = start_angles - angle_width
 center_angles = (start_angles + end_angles) / 2
 
-# Normalize values to radius (max value = 1.0)
-radii = df[RAINFALL] / max_val
+# Radial scale: round up to a multiple of 20 so the rings sit at round values
+magnitude = 10 ** np.floor(np.log10(max_val / 5))
+ring_step = magnitude * next(m for m in (1, 2, 5, 10) if m * magnitude * 5 >= max_val)
+scale_max = np.ceil(max_val / ring_step) * ring_step
+ring_values = [ring_step * k for k in range(1, int(round(scale_max / ring_step)) + 1)]
+radii = df[RAINFALL] / scale_max
 
 # Brand green with alpha varying by rainfall intensity
 alphas = 0.35 + 0.65 * (df[RAINFALL] / max_val)
@@ -77,8 +81,9 @@ p = figure(
     width=W,
     height=H,
     title="rose-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.6, 1.6),
-    y_range=(-1.6, 1.6),
+    x_range=(-1.5, 1.5),
+    y_range=(-1.5, 1.5),
+    match_aspect=True,
     tools="",
     toolbar_location=None,
 )
@@ -102,9 +107,18 @@ wedge_renderer = p.wedge(
 p.add_tools(HoverTool(renderers=[wedge_renderer], tooltips=[(MONTH, "@month"), (RAINFALL, "@value")]))
 
 # Radial gridlines (concentric circles)
-theta = np.linspace(0, 2 * np.pi, 200)
-for r in [0.25, 0.5, 0.75, 1.0]:
-    p.line(r * np.cos(theta), r * np.sin(theta), line_color=INK, line_alpha=0.22, line_width=1.5, line_dash="dashed")
+# (drawn as circles so they match the wedges exactly)
+for v in ring_values:
+    p.circle(
+        x=0,
+        y=0,
+        radius=v / scale_max,
+        fill_color=None,
+        line_color=INK,
+        line_alpha=0.22,
+        line_width=1.5,
+        line_dash="dashed",
+    )
 
 # Radial divider lines from center
 for i in range(n):
@@ -112,7 +126,7 @@ for i in range(n):
     p.line([0, 1.05 * np.cos(angle)], [0, 1.05 * np.sin(angle)], line_color=INK, line_alpha=0.18, line_width=1)
 
 # Month labels centered outside each wedge
-label_radius = 1.2
+label_radius = 1.18
 for i, month in enumerate(df[MONTH]):
     angle = center_angles[i]
     p.text(
@@ -126,9 +140,10 @@ for i, month in enumerate(df[MONTH]):
     )
 
 # Rainfall scale labels (actual mm values, right side)
-for r in [0.25, 0.5, 0.75, 1.0]:
-    val_label = f"{int(r * max_val + 0.5)} mm"
-    p.text(x=[1.28], y=[r], text=[val_label], text_font_size="34pt", text_color=INK_SOFT, text_align="left")
+for v in ring_values:
+    p.text(
+        x=[1.25], y=[v / scale_max], text=[f"{v:g} mm"], text_font_size="34pt", text_color=INK_SOFT, text_align="left"
+    )
 
 # Title and chrome
 p.title.text_font_size = "50pt"
