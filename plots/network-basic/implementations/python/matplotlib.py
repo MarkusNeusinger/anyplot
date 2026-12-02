@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-07-24
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import FancyArrowPatch
 
 
@@ -18,189 +19,180 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette for 4 departments
-GROUP_COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-GROUP_NAMES = ["Engineering", "Research", "Marketing", "Design"]
-BRIDGE_COLOR = "#AE3030"  # Imprint palette position 5 (matte red) — cross-department highlight
+# Imprint palette: all eight positions, one per department in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: social network of 20 people across 4 company departments
-np.random.seed(42)
-nodes = [
-    {"id": 0, "label": "Alice", "group": 0},
-    {"id": 1, "label": "Bob", "group": 0},
-    {"id": 2, "label": "Carol", "group": 0},
-    {"id": 3, "label": "David", "group": 0},
-    {"id": 4, "label": "Eve", "group": 0},
-    {"id": 5, "label": "Frank", "group": 1},
-    {"id": 6, "label": "Grace", "group": 1},
-    {"id": 7, "label": "Henry", "group": 1},
-    {"id": 8, "label": "Ivy", "group": 1},
-    {"id": 9, "label": "Jack", "group": 1},
-    {"id": 10, "label": "Kate", "group": 2},
-    {"id": 11, "label": "Leo", "group": 2},
-    {"id": 12, "label": "Mia", "group": 2},
-    {"id": 13, "label": "Noah", "group": 2},
-    {"id": 14, "label": "Olivia", "group": 2},
-    {"id": 15, "label": "Paul", "group": 3},
-    {"id": 16, "label": "Quinn", "group": 3},
-    {"id": 17, "label": "Ryan", "group": 3},
-    {"id": 18, "label": "Sara", "group": 3},
-    {"id": 19, "label": "Tom", "group": 3},
-]
+# Columns: set these to your table's column names
+PERSON = "Person"  # role: nodes
+DEPARTMENT = "Department"  # role: extra
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: extra
 
-edges = [
+# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
+# df is the edge list (one row per friendship); nodes holds each person's department
+nodes = pd.DataFrame(
+    {
+        PERSON: [
+            *["Alice", "Bob", "Carol", "David", "Eve"],
+            *["Frank", "Grace", "Henry", "Ivy", "Jack"],
+            *["Kate", "Leo", "Mia", "Noah", "Olivia"],
+            *["Paul", "Quinn", "Ryan", "Sara", "Tom"],
+        ],
+        DEPARTMENT: ["Engineering"] * 5 + ["Research"] * 5 + ["Marketing"] * 5 + ["Design"] * 5,
+    }
+)
+friendships = [
     # Engineering internal
-    (0, 1),
-    (0, 2),
-    (1, 2),
-    (1, 3),
-    (2, 4),
-    (3, 4),
+    ("Alice", "Bob"),
+    ("Alice", "Carol"),
+    ("Bob", "Carol"),
+    ("Bob", "David"),
+    ("Carol", "Eve"),
+    ("David", "Eve"),
     # Research internal
-    (5, 6),
-    (5, 7),
-    (6, 8),
-    (7, 8),
-    (7, 9),
-    (8, 9),
+    ("Frank", "Grace"),
+    ("Frank", "Henry"),
+    ("Grace", "Ivy"),
+    ("Henry", "Ivy"),
+    ("Henry", "Jack"),
+    ("Ivy", "Jack"),
     # Marketing internal
-    (10, 11),
-    (10, 12),
-    (11, 13),
-    (12, 13),
-    (12, 14),
-    (13, 14),
+    ("Kate", "Leo"),
+    ("Kate", "Mia"),
+    ("Leo", "Noah"),
+    ("Mia", "Noah"),
+    ("Mia", "Olivia"),
+    ("Noah", "Olivia"),
     # Design internal
-    (15, 16),
-    (15, 17),
-    (16, 18),
-    (17, 18),
-    (17, 19),
-    (18, 19),
-    # Cross-department bridges
-    (0, 5),
-    (4, 10),
-    (9, 15),
-    (14, 19),
-    (2, 6),
-    (8, 11),
-    (13, 16),
+    ("Paul", "Quinn"),
+    ("Paul", "Ryan"),
+    ("Quinn", "Sara"),
+    ("Ryan", "Sara"),
+    ("Ryan", "Tom"),
+    ("Sara", "Tom"),
+    # Cross-department
+    ("Alice", "Frank"),
+    ("Eve", "Kate"),
+    ("Jack", "Paul"),
+    ("Olivia", "Tom"),
+    ("Carol", "Grace"),
+    ("Ivy", "Leo"),
+    ("Noah", "Quinn"),
 ]
-cross_edge_set = {(src, tgt) for src, tgt in edges if nodes[src]["group"] != nodes[tgt]["group"]}
+df = pd.DataFrame(friendships, columns=[SOURCE, TARGET])
 
-# Force-directed spring layout (Fruchterman-Reingold style, no networkx),
-# run independently within each department. Laying out each community on
-# its own — instead of one global simulation — guarantees 4 spatially
-# distinct clusters: cross-department bridge edges are drawn afterwards as
-# pure visual connectors and never distort the local layouts.
-quadrant_centers = {
-    0: np.array([-0.62, 0.62]),  # Engineering: upper-left
-    1: np.array([0.62, 0.62]),  # Research: upper-right
-    2: np.array([0.62, -0.62]),  # Marketing: lower-right
-    3: np.array([-0.62, -0.62]),  # Design: lower-left
-}
-K_LOCAL = 0.45
-pos = {}
-for group in range(4):
-    group_nodes = [node["id"] for node in nodes if node["group"] == group]
-    local_edges = [(src, tgt) for src, tgt in edges if (src, tgt) not in cross_edge_set and src in group_nodes]
-    m = len(group_nodes)
-    idx = {node_id: i for i, node_id in enumerate(group_nodes)}
-    local_pos = np.random.randn(m, 2) * 0.3
+# Plot: reads only df, nodes and the constants above
+people = list(nodes[PERSON])
+departments = list(nodes[DEPARTMENT].unique())
+member_of = dict(zip(nodes[PERSON], nodes[DEPARTMENT], strict=True))
+degree = pd.concat([df[SOURCE], df[TARGET]]).value_counts()
 
-    for iteration in range(150):
-        displacement = np.zeros((m, 2))
-        for i in range(m):
-            for j in range(i + 1, m):
-                diff = local_pos[i] - local_pos[j]
-                dist = max(np.linalg.norm(diff), 0.01)
-                force = (K_LOCAL * K_LOCAL / dist) * (diff / dist)
-                displacement[i] += force
-                displacement[j] -= force
-        for src, tgt in local_edges:
-            i, j = idx[src], idx[tgt]
-            diff = local_pos[i] - local_pos[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            force = (dist * dist / K_LOCAL) * (diff / dist)
-            displacement[i] -= force
-            displacement[j] += force
-        cooling = 1 - iteration / 150
-        for i in range(m):
-            disp_norm = np.linalg.norm(displacement[i])
-            if disp_norm > 0:
-                local_pos[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.08 * cooling)
+# Marker area (points^2) grows with degree; its radius in inches feeds the layout
+sizes = {person: 1000 + 200 * degree.get(person, 0) for person in people}
+radius_in = {person: np.sqrt(sizes[person]) / 2 / 72 for person in people}
 
-    local_pos -= local_pos.mean(axis=0)
-    radius = np.linalg.norm(local_pos, axis=1).max()
-    local_pos = local_pos / radius * 0.44
-    for node_id, i in idx.items():
-        pos[node_id] = quadrant_centers[group] + local_pos[i]
-
-all_pos = np.array([pos[node["id"]] for node in nodes])
-pos_min = all_pos.min(axis=0)
-pos_max = all_pos.max(axis=0)
-for node in nodes:
-    pos[node["id"]] = (pos[node["id"]] - pos_min) / (pos_max - pos_min) * 0.82 + 0.09
-
-# Node degrees for size encoding
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
-
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-fig.subplots_adjust(left=0.02, right=0.98, top=0.80, bottom=0.03)
+fig.subplots_adjust(left=0.02, right=0.98, top=0.82, bottom=0.02)
 ax.set_facecolor(PAGE_BG)
 
-# Draw curved edges using FancyArrowPatch
-for src, tgt in edges:
-    is_cross = (src, tgt) in cross_edge_set
-    patch = FancyArrowPatch(
-        tuple(pos[src]),
-        tuple(pos[tgt]),
-        connectionstyle="arc3,rad=0.18",
-        arrowstyle="-",
-        color=BRIDGE_COLOR if is_cross else INK_SOFT,
-        linewidth=2.5 if is_cross else 1.6,
-        alpha=0.80 if is_cross else 0.45,
-        zorder=1,
+# One data unit is one inch, so marker radii and node distances share a scale
+fig_w, fig_h = fig.get_size_inches()
+half_w = fig_w * 0.96 / 2
+half_h = fig_h * 0.80 / 2
+
+# Force-directed layout (Fruchterman-Reingold style, no networkx), one department at a time:
+# the department blocks sit in a grid, and bridges are drawn afterwards without bending them.
+# A final pass keeps every pair of markers apart by the sum of their rendered radii.
+rng = np.random.default_rng(42)
+K_LOCAL = 1.0
+columns = int(np.ceil(np.sqrt(len(departments))))
+rows = int(np.ceil(len(departments) / columns))
+pos = {}
+for g, department in enumerate(departments):
+    members = [person for person in people if member_of[person] == department]
+    m = len(members)
+    idx = {person: i for i, person in enumerate(members)}
+    local_edges = [(idx[s], idx[t]) for s, t in zip(df[SOURCE], df[TARGET], strict=True) if s in idx and t in idx]
+    angle = 2 * np.pi * np.arange(m) / m
+    local = np.column_stack([np.cos(angle), np.sin(angle)]) * K_LOCAL + rng.normal(0, 0.05, (m, 2))
+
+    for step in range(200):
+        move = np.zeros((m, 2))
+        for i in range(m):
+            for j in range(i + 1, m):
+                diff = local[i] - local[j]
+                dist = max(np.linalg.norm(diff), 0.01)
+                force = (K_LOCAL**2 / dist) * (diff / dist)
+                move[i] += force
+                move[j] -= force
+        for i, j in local_edges:
+            diff = local[i] - local[j]
+            dist = max(np.linalg.norm(diff), 0.01)
+            force = (dist**2 / K_LOCAL) * (diff / dist)
+            move[i] -= force
+            move[j] += force
+        length = np.linalg.norm(move, axis=1, keepdims=True)
+        local += move / np.maximum(length, 1e-9) * np.minimum(length, 0.08 * (1 - step / 200))
+
+    local[:, 1] *= 0.4  # flatten the block to fit its quadrant
+    for _ in range(300):  # marker-aware separation
+        for i in range(m):
+            for j in range(i + 1, m):
+                diff = local[i] - local[j]
+                dist = max(np.linalg.norm(diff), 1e-6)
+                need = (radius_in[members[i]] + radius_in[members[j]]) * 1.12
+                if dist < need:
+                    shift = (need - dist) / 2 * diff / dist
+                    local[i] += shift
+                    local[j] -= shift
+
+    local -= (local.min(axis=0) + local.max(axis=0)) / 2
+    cell_center = np.array([(g % columns - (columns - 1) / 2) * half_w, ((rows - 1) / 2 - g // columns) * half_h])
+    for person, i in idx.items():
+        pos[person] = cell_center + local[i]
+
+# Edges stay thinner and lighter than the nodes
+for s, t in zip(df[SOURCE], df[TARGET], strict=True):
+    ax.add_patch(
+        FancyArrowPatch(
+            tuple(pos[s]),
+            tuple(pos[t]),
+            connectionstyle="arc3,rad=0.15",
+            arrowstyle="-",
+            color=INK_SOFT,
+            linewidth=1.4,
+            alpha=0.5,
+            zorder=1,
+        )
     )
-    ax.add_patch(patch)
 
-# Draw nodes (size encodes degree; large enough to fully contain the label below)
-for node in nodes:
-    x, y = pos[node["id"]]
-    size = 1000 + degrees[node["id"]] * 200
-    color = GROUP_COLORS[node["group"]]
-    ax.scatter(x, y, s=size, c=color, edgecolors=PAGE_BG, linewidths=2.5, alpha=0.93, zorder=2)
-
-# Draw labels inside nodes — fontsize kept small enough that even the
-# longest name ("Olivia") stays within the smallest-degree node's circle
-for node in nodes:
-    x, y = pos[node["id"]]
-    ax.text(x, y, node["label"], fontsize=9, fontweight="bold", ha="center", va="center", color=INK, zorder=3)
+# Nodes: size by degree, color by department, label inside
+for person in people:
+    x, y = pos[person]
+    color = IMPRINT_PALETTE[departments.index(member_of[person])]
+    ax.scatter(x, y, s=sizes[person], c=color, edgecolors=PAGE_BG, linewidths=2.5, zorder=2)
+    ax.text(x, y, person, fontsize=9, fontweight="bold", ha="center", va="center", color=INK, zorder=3)
 
 # Style
 title = "Social Network · network-basic · python · matplotlib · anyplot.ai"
-fig.suptitle(title, fontsize=14, fontweight="medium", color=INK, y=0.965)
-ax.set_xlim(-0.05, 1.05)
-ax.set_ylim(-0.05, 1.05)
+fig.suptitle(title, fontsize=12, fontweight="medium", color=INK, y=0.97)
+ax.set_xlim(-half_w, half_w)
+ax.set_ylim(-half_h, half_h)
+ax.set_aspect("equal")
 ax.axis("off")
 
-# Legend — placed as a horizontal row in the reserved top margin, clear of
-# the network area, so it never overlaps a department cluster
+# Legend in the reserved top margin, clear of the network
 legend_handles = [
-    ax.scatter([], [], c=color, s=350, edgecolors=PAGE_BG, linewidths=2, label=name)
-    for color, name in zip(GROUP_COLORS, GROUP_NAMES, strict=True)
+    ax.scatter([], [], c=IMPRINT_PALETTE[i], s=350, edgecolors=PAGE_BG, linewidths=2, label=name)
+    for i, name in enumerate(departments)
 ]
 leg = fig.legend(
     handles=legend_handles,
     loc="upper center",
-    bbox_to_anchor=(0.5, 0.885),
-    ncol=4,
+    bbox_to_anchor=(0.5, 0.935),
+    ncol=len(departments),
     fontsize=10,
-    title="Departments",
+    title=DEPARTMENT,
     title_fontsize=11,
     frameon=True,
 )
