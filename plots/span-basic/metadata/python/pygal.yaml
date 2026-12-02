@@ -2,134 +2,130 @@ library: pygal
 language: python
 specification_id: span-basic
 created: 2025-12-17 03:09:41+00:00
-updated: '2026-07-25T14:38:59Z'
+updated: '2026-12-02T14:47:51Z'
 generated_by: claude-sonnet
-workflow_run: 30161438289
+workflow_run: 46905697675
 issue: 980
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Semantic color reassignment now correctly maps meaning: recession span is matte
-    red (#AE3030), risk zone is amber (#DDCC77), and brand green (#009E73) is freed
-    for the primary Stock Price line — directly resolves attempt 1''s biggest storytelling
-    weakness.'
-  - Inline CSS softens the default solid axis-box lines to ~25% stroke-opacity, reducing
-    the default-pygal-chrome look flagged in the previous review.
-  - 'Both direction cases from the spec are present: a vertical time-based span (Recession
-    Period, 2008-2009) and a horizontal threshold span (Risk Zone, $140-160), each
-    rendered as clean closed polygons since pygal''s XY chart has no native axvspan/axhspan
-    primitive.'
-  - 'Theme-adaptive chrome is fully correct — the three data colors are pixel-identical
-    between light and dark renders, and backgrounds match #FAF8F1/#1A1A17 exactly.'
-  - Per-point custom tooltip labels (dict format with formatted dollar values) add
-    real interactive value visible in the HTML export.
-  - 'Clean, reproducible KISS code: single seed, no unused imports, tight y-range
-    that avoids dead canvas space.'
+  - 'Semantic colors: the recession span in Imprint matte red and the risk zone in
+    the amber anchor keep brand green #009E73 for the price line, which reads as the
+    focal mark over the translucent spans.'
+  - Translucent fills (opacity .25 light / .3 dark) keep the line and the INK_MUTED
+    grid visible through both spans in both themes, with identical data colors across
+    themes.
+  - Spans are built from a tidy start/end/direction table and drawn by pygal as filled
+    XY series in one loop for both directions, padded so each reaches the plot frame.
+  - Per-point formatted dollar labels and human_readable give useful tooltips in the
+    HTML export.
+  - Inline CSS softens pygal's solid axis box to 25% opacity, and tick labels share
+    one size on both axes.
   weaknesses:
-  - Legend still crowds the left canvas edge — the spacing=28 knob only nudged the
-    margin slightly (roughly 1% of canvas width); increase left-side padding substantially
-    (e.g. a larger margin_left, or extra left-padding around the legend column) so
-    it has real breathing room.
-  - Where the vertical Recession span overlaps the horizontal Risk Zone span, the
-    two semi-transparent fills blend into a muddy brownish patch (most noticeable
-    in the dark render) that reads as an unintended third color region — consider
-    adjusting stacking order or opacity so the overlap reads cleaner.
-  - Overall polish is still closer to a well-configured pygal default than a fully
-    distinctive custom look — typography weight is uniform across the title/axis/tick
-    hierarchy; push more deliberate weight/size contrast to lift Design Excellence
-    further.
+  - 'Suggestion: the Risk Zone polygon''s fill-to-baseline outline still runs down
+    the y-axis below the band (visible as an amber axis segment in the dark render);
+    closing the polygon without that leg would leave the axis in its own color.'
+  - 'Suggestion: name the line series ''Stock Price'' in the legend instead of repeating
+    the y-axis title ''Price ($)''.'
+  - 'Suggestion: the Notes allow a short text label inside each span; it would let
+    the reader skip the corner legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Title "span-basic · pygal · anyplot.ai" is bold, dark, and fully visible at the top. Axis titles "Year" and "Price ($)" and all tick labels are dark ink, clearly legible against the light surface. Top-left legend ("Recession Period", "Risk Zone", "Stock Price") is dark text with small color swatches, fully readable but positioned with very little left margin (swatches/text start almost at the canvas edge).
-      Data: A matte-red translucent vertical band spans 2008-2009 (Recession Period), an amber translucent horizontal band spans price 140-160 (Risk Zone), and a brand-green (#009E73) line traces the stock price from ~$196 in 2006 down through the 2008-2009 recession dip to a ~$140-150 plateau through 2016. The green line is the clear focal point.
-      Legibility verdict: PASS — no light-on-light issues; only a minor legend-margin crowding concern (not a legibility failure).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'span-basic · python · pygal · anyplot.ai' in dark ink, centred; axis titles 'Year' and 'Price ($)' and ticks 2006-2016 / 130-210 in dark ink at one size; subtle dashed y-grid; top-left legend 'Recession Period', 'Risk Zone', 'Price ($)' readable.
+      Data: brand-green #009E73 line from ~$196 (2006) peaking ~$204, falling through 2008-2010 to a ~$141-153 plateau; matte-red translucent vertical span 2008-2009 from the top of the plot frame down to the x-axis; amber translucent horizontal span 140-160 from the y-axis to the right frame; overlap a light brown patch. A faint amber outline segment runs along the y-axis below the band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Title, axis titles, tick labels, and legend text all flip to light off-white tone, clearly legible against the dark surface. No dark-on-dark failures detected.
-      Data: The three data colors (matte-red span, amber span, brand-green line) are pixel-identical to the light render — only the chrome flipped, as required. Where the two spans overlap (2008-2009 within the 140-160 price range), the fills blend into a muddy brownish patch that is a bit visually busy but does not obscure the price line running through it.
-      Legibility verdict: PASS — all chrome text reads clearly on the dark surface; the only cosmetic note is the overlap blending, not a legibility failure.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; dashed grid in muted grey visible; no dark-on-dark text.
+      Data: same green line, red and amber span colors as the light render at slightly higher opacity; overlap a darker orange-brown patch; line visible through both spans; spans reach the frame in their other direction. The amber outline along the y-axis below the band is more noticeable here.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at good size
+        comment: Title 66, axis titles and ticks 44 in pygal units; all text readable
+          in both themes, x and y ticks the same size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions
+        comment: No text collides with text or data; the line runs through both spans
+          unobstructed
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line and spans clear; overlap region between the two spans is slightly
-          muddy
+        comment: 100-point line at stroke 2.5 clearly visible in both themes and through
+          both fills; legend swatches match the span fills and the line
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, redundant labels, CVD-safe
+        comment: Red span, amber span and green line differ in lightness as well as
+          hue; the legend names each, so red/green is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: No clipping, but legend still crowds the left edge despite spacing=28
+        comment: Plot area uses the canvas well, nothing cut off, title about half
+          the width, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: '''Year'' and ''Price ($)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct semantic-exception usage: brand green for primary series,
-          matte-red/amber anchors for spans; correct theme backgrounds'
+        comment: 'Brand green #009E73 for the price line; Imprint matte red #AE3030
+          and the amber anchor #DDCC77 by the semantic exception for a recession and
+          a risk zone; #FAF8F1 / #1A1A17 pages'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Semantic color scheme and axis-line softening show custom thought,
-          but overall still reads close to a configured default
+        comment: Style-guide baseline with semantic span colors; nothing beyond it
+          in typography or hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Subtle y-only grid, softened axis-box CSS; legend margin and typography
-          weight uniformity hold this back
+        comment: Inline CSS softens pygal's solid axis box to 25% opacity and x guides
+          are off, a y-only grid chosen for a time series
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Green primary line now correctly the visual focal point, spans reinforce
-          meaning via color; overlap blending muddies the story a bit
+        comment: Saturated green line as the focal mark over translucent red/amber
+          context spans whose colors carry meaning (loss event, caution zone)
     spec_compliance:
       score: 15
       max: 15
@@ -139,25 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct span-over-line chart via pygal.XY
+        comment: 'Span plot: translucent rectangles over a line series, no unasked
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both vertical and horizontal span directions present
+        comment: 'Both directions (C1 met: the vertical span runs the full plot height
+          and the horizontal span the full width), alpha 0.25/0.3 (C2), series unchanged
+          (C3), no extra layers (C5); edge labels optional and not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Year, Y=Price, spans correctly positioned
+        comment: Year on x, price on y, spans at 2008-2009 and 140-160; axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels are descriptive
+        comment: Mandated title with language; legend names each span and the series
     data_quality:
       score: 15
       max: 15
@@ -167,19 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both span directions plus an underlying line series
+        comment: Vertical and horizontal span, their overlap, and a series crossing
+          both
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral financial recession/risk-zone scenario
+        comment: 'Stock price with a 2008-2009 recession and a price risk zone: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range and span bounds are sensible for the domain
+        comment: Prices about 141-205 $, recession 2008-2009 as in the spec example;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat imports -> data -> plot -> save; one loop over the span rows
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,45 +204,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, numpy, pygal used
+        comment: os, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity
+        comment: No fake UI; complexity matches the task
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly
+        comment: plot-{THEME}.png and plot-{THEME}.html via render_to_png and render()
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Proper Style object, theme tokens, XY chart usage
+        passed: false
+        comment: Style object carrying all theme tokens, XY chart with per-series
+          fill/stroke overrides in add(), dict values with per-point labels
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Closed-polygon span workaround, per-point custom tooltip labels,
-          truncate_legend
+        passed: false
+        comment: Per-point formatted tooltip labels and human_readable in the HTML
+          export, pygal's inline css injection to soften the axis box
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T14:44:56Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
