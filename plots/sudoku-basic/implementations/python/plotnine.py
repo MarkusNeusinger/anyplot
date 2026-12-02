@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-25
@@ -22,6 +22,7 @@ from plotnine import (
     geom_tile,
     ggplot,
     labs,
+    scale_fill_identity,
     theme,
     theme_void,
 )
@@ -33,6 +34,14 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Columns of the layer tables built below
+X = "x"
+Y = "y"
+XEND = "xend"
+YEND = "yend"
+LABEL = "label"
+SHADE = "shade"
 
 # Data - a classic partially filled Sudoku puzzle
 grid = [
@@ -47,66 +56,63 @@ grid = [
     [0, 0, 0, 0, 8, 0, 0, 7, 9],
 ]
 
-# Cell number positions (row 0 at top → y=8.5)
-cells = []
-for row in range(9):
-    for col in range(9):
-        value = grid[row][col]
-        cells.append({"x": col + 0.5, "y": 8.5 - row, "value": str(value) if value != 0 else ""})
-df_cells = pd.DataFrame(cells)
+# Plot: derives every layer from grid
+size = len(grid)
+box = round(size**0.5)
+edges = range(size + 1)
 
-# Alternating 3×3 box backgrounds — subtle checkerboard for visual box differentiation
-boxes_a = []  # PAGE_BG shade
-boxes_b = []  # ELEVATED_BG shade
-for br in range(3):
-    for bc in range(3):
-        cx = bc * 3 + 1.5
-        cy = (2 - br) * 3 + 1.5
-        if (br + bc) % 2 == 0:
-            boxes_a.append({"x": cx, "y": cy})
-        else:
-            boxes_b.append({"x": cx, "y": cy})
-df_boxes_a = pd.DataFrame(boxes_a)
-df_boxes_b = pd.DataFrame(boxes_b)
+df_cells = pd.DataFrame(
+    [
+        {X: col + 0.5, Y: size - 0.5 - row, LABEL: str(value) if value else ""}
+        for row, line in enumerate(grid)
+        for col, value in enumerate(line)
+    ]
+)
 
-# Thin grid lines (cell divisions only — skips 3×3 box positions)
-thin_lines = []
-for i in range(1, 9):
-    if i % 3 != 0:
-        thin_lines.append({"x": i, "xend": i, "y": 0, "yend": 9})
-        thin_lines.append({"x": 0, "xend": 9, "y": i, "yend": i})
-df_thin = pd.DataFrame(thin_lines)
+# Alternating box backgrounds: a subtle checkerboard (PAGE_BG / ELEVATED_BG)
+df_boxes = pd.DataFrame(
+    [
+        {X: bc * box + box / 2, Y: (box - 1 - br) * box + box / 2, SHADE: ELEVATED_BG if (br + bc) % 2 else PAGE_BG}
+        for br in range(box)
+        for bc in range(box)
+    ]
+)
 
-# Interior box boundary lines (3×3 separators, not the outer border)
-box_lines = []
-for i in [3, 6]:
-    box_lines.append({"x": i, "xend": i, "y": 0, "yend": 9})
-    box_lines.append({"x": 0, "xend": 9, "y": i, "yend": i})
-df_box = pd.DataFrame(box_lines)
-
-# Outer border — slightly thicker than box lines for three-level visual hierarchy
-outer_border = [
-    {"x": 0, "xend": 9, "y": 0, "yend": 0},
-    {"x": 0, "xend": 9, "y": 9, "yend": 9},
-    {"x": 0, "xend": 0, "y": 0, "yend": 9},
-    {"x": 9, "xend": 9, "y": 0, "yend": 9},
-]
-df_outer = pd.DataFrame(outer_border)
+# Cell divisions, 3x3 box separators and the outer border: three line weights
+df_thin = pd.DataFrame(
+    [seg for i in edges if i % box for seg in ({X: i, XEND: i, Y: 0, YEND: size}, {X: 0, XEND: size, Y: i, YEND: i})]
+)
+df_box = pd.DataFrame(
+    [
+        seg
+        for i in edges
+        if i % box == 0 and 0 < i < size
+        for seg in ({X: i, XEND: i, Y: 0, YEND: size}, {X: 0, XEND: size, Y: i, YEND: i})
+    ]
+)
+df_outer = pd.DataFrame(
+    [
+        {X: 0, XEND: size, Y: 0, YEND: 0},
+        {X: 0, XEND: size, Y: size, YEND: size},
+        {X: 0, XEND: 0, Y: 0, YEND: size},
+        {X: size, XEND: size, Y: 0, YEND: size},
+    ]
+)
 
 # Plot
 title = "sudoku-basic · python · plotnine · anyplot.ai"
 plot = (
     ggplot()
-    + geom_tile(data=df_boxes_a, mapping=aes(x="x", y="y"), fill=PAGE_BG, color="none", width=3, height=3)
-    + geom_tile(data=df_boxes_b, mapping=aes(x="x", y="y"), fill=ELEVATED_BG, color="none", width=3, height=3)
-    + geom_segment(
-        data=df_thin, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=INK_MUTED, size=0.4, alpha=0.35
+    + geom_tile(
+        data=df_boxes, mapping=aes(x=X, y=Y, fill=SHADE), color="none", width=box, height=box, show_legend=False
     )
-    + geom_segment(data=df_box, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=INK, size=1.5)
-    + geom_segment(data=df_outer, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=INK, size=2.5)
-    + geom_text(data=df_cells, mapping=aes(x="x", y="y", label="value"), size=13, color=INK, fontweight="bold")
+    + scale_fill_identity()
+    + geom_segment(data=df_thin, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK_MUTED, size=0.4, alpha=0.35)
+    + geom_segment(data=df_box, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK, size=1.5)
+    + geom_segment(data=df_outer, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK, size=2.5)
+    + geom_text(data=df_cells, mapping=aes(x=X, y=Y, label=LABEL), size=13, color=INK, fontweight="bold")
     + labs(title=title)
-    + coord_fixed(ratio=1, xlim=(-0.05, 9.05), ylim=(-0.05, 9.05))
+    + coord_fixed(ratio=1, xlim=(-0.05, size + 0.05), ylim=(-0.05, size + 0.05))
     + theme_void()
     + theme(
         figure_size=(6, 6),
