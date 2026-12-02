@@ -1,7 +1,7 @@
 """ anyplot.ai
 marimekko-basic: Basic Marimekko Chart
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 96/100 | Updated: 2026-07-24
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -14,9 +14,7 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
-    geom_label,
     geom_rect,
-    geom_segment,
     geom_text,
     ggplot,
     ggsave,
@@ -33,122 +31,93 @@ from lets_plot import (
 
 LetsPlot.setup_html()
 
-THEME = os.getenv("ANYPLOT_THEME", "light")
-
 # Theme-adaptive chrome tokens (Imprint)
+THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — product lines are abstract categories, canonical order applies
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Market share by region and product line
-# Regions as x-categories (bar widths), product lines as y-categories (stacked segments)
-regions = ["North America", "Europe", "Asia Pacific", "Latin America"]
-products = ["Electronics", "Apparel", "Home Goods", "Food & Beverage"]
+# Constants
+TOTAL_LABEL_Y = 105  # height of the region-total annotations, just above the 100 % bars
+MIN_LABEL_AREA = 300  # a segment gets a value label from this area (share of width x share of height)
 
-# Values in millions - each row is a product, each column is a region
-values = {
-    "North America": [120, 85, 65, 45],  # Total: 315
-    "Europe": [95, 110, 55, 60],  # Total: 320
-    "Asia Pacific": [180, 70, 90, 85],  # Total: 425
-    "Latin America": [40, 35, 25, 30],  # Total: 130
-}
+# Columns: set these to your table's column names
+REGION = "Region"  # role: x_category
+PRODUCT = "Product Line"  # role: y_category
+SALES = "Sales (million USD)"  # role: value
 
-region_totals = {region: sum(vals) for region, vals in values.items()}
-grand_total = sum(region_totals.values())
-region_widths = {region: total / grand_total * 100 for region, total in region_totals.items()}
-largest_region = max(region_totals, key=region_totals.get)
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        REGION: ["North America"] * 4 + ["Europe"] * 4 + ["Asia Pacific"] * 4 + ["Latin America"] * 4,
+        PRODUCT: ["Electronics", "Apparel", "Home Goods", "Food & Beverage"] * 4,
+        SALES: [120, 85, 65, 45, 95, 110, 55, 60, 180, 70, 90, 85, 40, 35, 25, 30],
+    }
+)
 
-# Build rectangle coordinates for each segment
-# xmin/xmax: horizontal position (variable width = region's share of the total market)
-# ymin/ymax: vertical position (stacked from 0 to 100% = share within the region)
-rects = []
-x_pos = 0
+# Plot: reads only df and the constants above
+# Bar width = region's share of the grand total (0-100); segment height = share within the region (0-100)
+region_totals = df.groupby(REGION, sort=False)[SALES].sum()
+widths = region_totals / region_totals.sum() * 100
+x_start = widths.cumsum() - widths
 
-for region in regions:
-    region_width = region_widths[region]
-    region_vals = values[region]
-    region_total = region_totals[region]
+rects = df.copy()
+rects["total"] = rects[REGION].map(region_totals)
+rects["share"] = rects[SALES] / rects["total"] * 100
+rects["ymax"] = rects.groupby(REGION, sort=False)["share"].cumsum()
+rects["ymin"] = rects["ymax"] - rects["share"]
+rects["xmin"] = rects[REGION].map(x_start)
+rects["xmax"] = rects["xmin"] + rects[REGION].map(widths)
+rects["x_center"] = (rects["xmin"] + rects["xmax"]) / 2
+rects["y_center"] = (rects["ymin"] + rects["ymax"]) / 2
+area = (rects["xmax"] - rects["xmin"]) * rects["share"]
+rects["label"] = [
+    f"${v:g}M" if a >= MIN_LABEL_AREA else ""
+    for v, a in zip(rects[SALES].astype(float), area.astype(float), strict=True)
+]
+rects["share_text"] = rects["share"].round(1)
 
-    y_pos = 0
-    for i, product in enumerate(products):
-        product_value = region_vals[i]
-        segment_height = (product_value / region_total) * 100
-        # Visual area proxy (width% x height%) — only label segments large enough to hold text cleanly
-        area = region_width * segment_height
-
-        rects.append(
-            {
-                "region": region,
-                "product": product,
-                "value": product_value,
-                "share": round(segment_height, 1),
-                "region_total": region_total,
-                "xmin": x_pos,
-                "xmax": x_pos + region_width,
-                "ymin": y_pos,
-                "ymax": y_pos + segment_height,
-                "x_center": x_pos + region_width / 2,
-                "y_center": y_pos + segment_height / 2,
-                "label": f"${product_value}M" if area >= 300 else "",
-            }
-        )
-        y_pos += segment_height
-
-    x_pos += region_width
-
-df = pd.DataFrame(rects)
-
-# One row per region for the total-size annotation above each bar and the "largest market" callout
-totals_df = df.drop_duplicates(subset="region")[["region", "x_center", "region_total"]].copy()
-totals_df["label"] = totals_df["region_total"].apply(lambda v: f"${v}M total")
-callout_df = totals_df[totals_df["region"] == largest_region].copy()
-callout_df["label"] = "Largest market"
+# One row per region: total-size annotation above each bar, and the centered tick position
+totals = rects.drop_duplicates(subset=REGION).copy()
+totals["label"] = [f"${v:g}M total" for v in totals["total"]]
 
 plot = (
-    ggplot(df)
+    ggplot(rects)
     + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="product"),
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill=PRODUCT),
         color=PAGE_BG,
         size=0.6,
-        tooltips=layer_tooltips().line("@region").line("@product: $@value M").line("Share of region: @share%"),
+        tooltips=layer_tooltips()
+        .line(f"@{{{REGION}}}")
+        .line(f"@{{{PRODUCT}}}: $@{{{SALES}}} M")
+        .line("Share of region: @share_text%"),
     )
-    + geom_text(aes(x="x_center", y="y_center", label="label"), size=3.6, color="#FFFFFF", fontface="bold")
-    # Region-total annotation above each bar — surfaces the variable that actually sets bar width
+    + geom_text(aes(x="x_center", y="y_center", label="label"), size=4.0, color="#FFFFFF", fontface="bold")
+    # Region-total annotation above each bar: surfaces the variable that sets bar width
     + geom_text(
-        data=totals_df, mapping=aes(x="x_center", label="label"), y=105, size=3.2, color=INK_SOFT, fontface="italic"
-    )
-    # Leader line connecting the callout down to the top of its bar, so the association is explicit
-    + geom_segment(
-        data=callout_df, mapping=aes(x="x_center", xend="x_center"), y=113, yend=101, color=INK_SOFT, size=0.5
-    )
-    # Callout on the largest market by total value — sized up from the region-total annotations for a
-    # clear two-tier hierarchy (primary value labels > callout > region totals > tick labels)
-    + geom_label(
-        data=callout_df,
+        data=totals,
         mapping=aes(x="x_center", label="label"),
-        y=117,
-        size=4.2,
-        color=INK,
-        fill=ELEVATED_BG,
-        fontface="bold",
-        label_padding=0.4,
+        y=TOTAL_LABEL_Y,
+        size=3.6,
+        color=INK_SOFT,
+        fontface="italic",
     )
-    + scale_fill_manual(values=IMPRINT_PALETTE, name="Product Line")
+    + scale_fill_manual(values=IMPRINT_PALETTE, name=PRODUCT)
     + scale_x_continuous(
         name="Market Size Distribution",
-        breaks=[df[df["region"] == r]["x_center"].iloc[0] for r in regions],
-        labels=regions,
+        breaks=totals["x_center"].tolist(),
+        labels=totals[REGION].tolist(),
         limits=[-2, 102],
     )
     + scale_y_continuous(
         name="Share within Region (%)",
         breaks=[0, 25, 50, 75, 100],
         labels=["0%", "25%", "50%", "75%", "100%"],
-        limits=[0, 124],
+        limits=[0, TOTAL_LABEL_Y + 5],
     )
     + labs(title="marimekko-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
