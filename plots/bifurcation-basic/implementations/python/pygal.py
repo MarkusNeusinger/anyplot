@@ -1,7 +1,7 @@
 """ anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -28,12 +28,7 @@ R_PERIOD4 = 3.449
 R_PERIOD8 = 3.544
 R_CHAOS = 3.57
 R_MIN, R_MAX = 2.5, 4.0
-REGIONS = {
-    "Stable Fixed Point": (R_MIN, R_PERIOD2),
-    "Period-Doubling Cascade": (R_PERIOD2, R_CHAOS),
-    "Chaotic Regime": (R_CHAOS, R_MAX),
-}
-MAX_PER_REGION = {"Stable Fixed Point": 6000, "Period-Doubling Cascade": 18000, "Chaotic Regime": 28000}
+MAX_POINTS = 52000
 
 # Columns: set these to your table's column names
 PARAMETER = "Growth Rate Parameter (r)"  # role: parameter
@@ -58,20 +53,14 @@ for i in range(iterations):
 df = pd.DataFrame({PARAMETER: np.tile(r_values, iterations), STATE: states.ravel()})
 
 # Plot: reads only df and the constants above
-region_data = {}
-for name, (lo, hi) in REGIONS.items():
-    in_region = (df[PARAMETER] >= lo) & ((df[PARAMETER] < hi) | (hi == df[PARAMETER].max()))
-    sub = df[in_region]
-    if len(sub) > MAX_PER_REGION[name]:
-        sub = sub.iloc[np.sort(np.random.choice(len(sub), MAX_PER_REGION[name], replace=False))]
-    region_data[name] = [
-        {"value": (round(float(r), 5), round(float(v), 5)), "label": f"r={r:.4f}, x={v:.4f}"}
-        for r, v in zip(sub[PARAMETER], sub[STATE], strict=True)
-    ]
+sub = df.iloc[np.sort(np.random.choice(len(df), MAX_POINTS, replace=False))]
+state_points = [
+    {"value": (round(float(r), 5), round(float(v), 5)), "label": f"r={r:.4f}, x={v:.4f}"}
+    for r, v in zip(sub[PARAMETER], sub[STATE], strict=True)
+]
 
-# Color tuple: 3 Imprint data series + INK_MUTED for dashed annotation lines
-region_colors = tuple(IMPRINT_PALETTE[: len(REGIONS)])
-all_colors = region_colors + (INK_MUTED,)
+# Color tuple: first Imprint color for the states + INK_MUTED for dashed marker lines
+all_colors = (IMPRINT_PALETTE[0], INK_MUTED)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -111,7 +100,7 @@ chart = pygal.XY(
     show_y_guides=True,
     x_value_formatter=lambda v: f"{v:.3f}",
     value_formatter=lambda v: f"{v:.4f}",
-    margin_bottom=160,
+    margin_bottom=60,
     margin_left=70,
     margin_right=50,
     margin_top=55,
@@ -133,9 +122,8 @@ chart = pygal.XY(
     include_x_axis=True,
 )
 
-# Add each dynamical region as a separate series with per-point tooltip metadata
-for name, (lo, hi) in REGIONS.items():
-    chart.add(f"{name} (r≈{lo:g}–{hi:g})", region_data[name], stroke=False, show_dots=True, allow_interruptions=True)
+# All states form one series with per-point tooltip metadata
+chart.add("Long-term states", state_points, stroke=False, show_dots=True, allow_interruptions=True)
 
 # Dashed vertical lines at key bifurcation thresholds — no secondary axis
 annotation_points = [
