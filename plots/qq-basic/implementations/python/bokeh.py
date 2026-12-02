@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-24
@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
@@ -28,21 +29,24 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1
 
-# Data - adult heights (cm) with a few outliers to showcase Q-Q interpretation
+# Columns: set this to your table's column name
+SAMPLE = "Height (cm)"  # role: sample
+
+# Data: replace this block with your own table, for example df = pd.read_csv("heights.csv")
+# Adult heights (cm) with a few planted outliers to showcase Q-Q interpretation
 np.random.seed(42)
 core = np.random.normal(loc=170, scale=8, size=88)
 outliers = np.array([145.0, 147.0, 149.0, 196.0, 199.0, 202.0, 148.0, 198.0, 200.0, 203.0, 145.5, 201.5])
-sample = np.concatenate([core, outliers])
+df = pd.DataFrame({SAMPLE: np.concatenate([core, outliers])})
 
+# Plot: reads only df and the constants above
 # Theoretical and sample quantiles (standardised to z-scores)
-sample_sorted = np.sort(sample)
+sample_sorted = np.sort(df[SAMPLE].dropna().to_numpy())
 n = len(sample_sorted)
 probabilities = (np.arange(1, n + 1) - 0.5) / n
 theoretical_quantiles = stats.norm.ppf(probabilities)
 
-sample_mean = np.mean(sample)
-sample_std = np.std(sample, ddof=1)
-sample_quantiles = (sample_sorted - sample_mean) / sample_std
+sample_quantiles = (sample_sorted - sample_sorted.mean()) / sample_sorted.std(ddof=1)
 
 source = ColumnDataSource(
     data={"theoretical": theoretical_quantiles, "sample": sample_quantiles, "value": sample_sorted}
@@ -72,7 +76,7 @@ x_max = theoretical_quantiles.max() + pad
 p = figure(
     width=3200,
     height=1800,
-    title="qq-basic · bokeh · anyplot.ai",
+    title="qq-basic · python · bokeh · anyplot.ai",
     x_axis_label="Theoretical Quantiles",
     y_axis_label="Sample Quantiles",
     toolbar_location=None,
@@ -118,7 +122,7 @@ p.scatter(
 
 # Hover tooltips
 hover = HoverTool(
-    tooltips=[("Theoretical Q", "@theoretical{0.00}"), ("Sample Q", "@sample{0.00}"), ("Height", "@value{0.0} cm")]
+    tooltips=[("Theoretical Q", "@theoretical{0.00}"), ("Sample Q", "@sample{0.00}"), (SAMPLE, "@value{0.0}")]
 )
 p.add_tools(hover)
 
@@ -153,6 +157,11 @@ if p.legend:
     p.legend.border_line_color = INK_SOFT
     p.legend.label_text_color = INK_SOFT
     p.legend.label_text_font_size = "34pt"
+    p.legend.glyph_height = 40
+    p.legend.glyph_width = 40
+    p.legend.label_standoff = 16
+    p.legend.spacing = 12
+    p.legend.padding = 20
     p.legend.location = "top_left"
     p.legend.click_policy = "hide"  # toggle envelope / reference / points
 
@@ -180,6 +189,10 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H + 200)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)  # let bokeh's JS render the canvas
 raw = driver.get_screenshot_as_png()
 driver.quit()
