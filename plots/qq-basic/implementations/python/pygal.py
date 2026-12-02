@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 qq-basic: Basic Q-Q Plot
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: pending | Updated: 2026-07-24
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import sys
