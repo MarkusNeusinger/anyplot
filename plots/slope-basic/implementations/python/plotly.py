@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -58,14 +58,6 @@ output_end = df[END].tolist()
 
 colors = [COLOR_UP if end > start else COLOR_DOWN for start, end in zip(output_start, output_end, strict=True)]
 
-# Emphasize the biggest movers with bolder lines/markers (data-driven, not decorative)
-pct_changes = [abs(end - start) / start for start, end in zip(output_start, output_end, strict=True)]
-lo, hi = min(pct_changes), max(pct_changes)
-spread = hi - lo
-emphasis = [(c - lo) / spread if spread else 0.5 for c in pct_changes]
-line_widths = [2.0 + e * 2.0 for e in emphasis]
-marker_sizes = [9 + e * 6 for e in emphasis]
-
 all_values = output_start + output_end
 y_min, y_max = min(all_values), max(all_values)
 y_pad = (y_max - y_min) * 0.18
@@ -114,8 +106,8 @@ for i, sector in enumerate(sectors):
             x=[0, 1],
             y=[output_start[i], output_end[i]],
             mode="lines+markers",
-            line={"color": colors[i], "width": line_widths[i]},
-            marker={"size": marker_sizes[i], "color": colors[i]},
+            line={"color": colors[i], "width": 2.5},
+            marker={"size": 10, "color": colors[i]},
             name=sector,
             showlegend=False,
             hovertemplate=f"{sector}<br>{START}: ${output_start[i]}M<br>{END}: ${output_end[i]}M<extra></extra>",
