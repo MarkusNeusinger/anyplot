@@ -87,6 +87,9 @@ for (_, pos, elev), ratio in zip(peaks, asym, strict=False):
     width = np.where(angle <= pos, left_w, left_w * ratio)
     ridge = np.maximum(ridge, 2600.0 + (elev - 2600.0) * np.maximum(0.0, 1.0 - np.abs(angle - pos) / width))
 ridge += rng.normal(size=len(angle)) * 18.0
+for _, pos, elev in peaks:  # keep each summit the local apex despite the noise
+    near = np.abs(angle - pos) < 1.5
+    ridge[near] = np.minimum(ridge[near], elev - 2.0)
 depth = np.clip(midpoint_displacement(3300.0, 3200.0, 240.0), 3050.0, 3650.0) + rng.normal(size=len(angle)) * 10.0
 
 df = pd.DataFrame({ANGLE: angle, ELEVATION: ridge, DEPTH: depth, PEAK: None, SUMMIT: np.nan, FOCAL: False})
