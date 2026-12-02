@@ -2,128 +2,123 @@ library: altair
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-05-06T05:28:02Z'
-updated: '2026-08-04T18:50:39Z'
+updated: '2026-12-02T22:48:58Z'
 generated_by: claude-sonnet
-workflow_run: 30937896352
+workflow_run: 46987633655
 issue: 1015
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - interpolate="rgb" now forces a clean red → neutral → blue diverging gradient with
-    no teal/green artifact — pixel-checked via a legend crop in both themes
-  - Z-axis tick ladder now sits at its own farther-out corner (AXIS_OFFSET_Z), resolving
-    the prior origin-corner crowding between the X, Y, and Z reference axes
-  - Legend title "Height (Z)" clears its border with proper top padding in both renders
-  - Height-mapped diverging color gives the wireframe a clear focal point (center
-    peak/trough vs. outer ring) without relying on red-green as the sole signal
-  - Isometric projection (elevation 30°, azimuth 45°) matches the spec's suggested
-    viewing angle exactly, and all three axes (X, Y, Z) get real spatial tick marks
-  - Dead np.random.seed(42) call from attempt 1 has been removed; code is fully deterministic
-    and clean
+  - Height coloring through the Imprint diverging marks ramp (DIV_MARKS_RANGE, domainMid=0)
+    keeps every mesh line visible in both themes, with a 'Height (Z)' color bar
+  - Isometric projection at elevation 30 / azimuth 45 as the spec asks; all three
+    axes drawn, ticked and labeled outside the mesh footprint
+  - Vectorised edge construction in both grid directions; layered alt.Chart composition
+    reads only df and the constants
   weaknesses:
-  - The X-axis '-5' and Y-axis '-5' tick labels, while no longer overlapping, still
-    sit moderately close together near the shared corner — a slightly larger AXIS_OFFSET
-    or extra dx/dy stagger would remove any residual first-glance ambiguity about
-    which axis each label belongs to
-  - isometric_projection is a reasonable, necessary helper for the repeated 3D→2D
-    math, but technically deviates from the strictest 'no functions' reading of CQ-01
-    KISS — not a real issue given the alternative is duplicated trig code, but noted
-    for completeness
+  - 'VQ-07 (both): the ramp-colored mesh lines are drawn at opacity 0.75, which mixes
+    their color with the page so the plot no longer shows the color bar''s colors
+    → draw them opaque (opacity 1) as the style guide''s Opacity rule asks. Likely
+    cause: mark_line(opacity=0.75).'
+  - 'Suggestion: mark_rule is Altair''s native segment mark for x/y/x2/y2 edges and
+    would make the segment intent explicit.'
+  - 'Suggestion: a tooltip on the mesh (x, y, z) would add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target, not pure white.
-      Chrome: Bold dark title "wireframe-3d-basic · python · altair · anyplot.ai" fully readable; X/Y reference axes with tick marks (-5, 0, 5) and bold "X"/"Y" name labels outside the mesh footprint; a separate Z reference axis (ticks -1, 0, 1, bold "Z" label) sits at its own farther-out corner, clearly distinguishable from the X/Y "-5" ticks. Legend "Height (Z)" title clears its border with proper padding.
-      Data: Wireframe mesh lines colored via a red -> neutral/cream -> blue diverging scale (first series semantics preserved through the Imprint imprint_div ramp); pixel-cropped the legend gradient and confirmed a clean linear-RGB transition with no teal/green artifact (the defect flagged in attempt 2 is gone).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'wireframe-3d-basic · python · altair · anyplot.ai' in dark ink, centered at the top; bold X, Y, Z axis names and grey tick labels (-5/0/5 on X and Y, -1/0/1 on the Z ladder below the mesh); 'Height (Z)' color bar in an elevated box at the right. All readable.
+      Data: 30x30 wireframe from the isometric view, colored red (troughs) - mid grey (0) - blue (peaks); central blue peak, red trough ring, rising corners; every line visible against the page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target, not pure black.
-      Chrome: Title, axis names, tick labels, and legend text all flip to light ink (white/light-gray) and are clearly readable; no dark-on-dark failures. Z-axis ladder remains cleanly separated from the X/Y "-5" ticks at the shared corner.
-      Data: Legend gradient re-checked via pixel crop — identical clean red -> neutral -> blue transition as the light render, confirming only chrome changed between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis names, ticks and legend text flip to light ink; no dark-on-dark text.
+      Data: same mesh, red/blue poles identical, the midpoint uses the dark grey stop #686762; lines near z=0 stay visible against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; minor residual
-          proximity of the two '-5' ticks at the shared corner
+        comment: Explicit sizes (title 16, axis names 13 bold, ticks 10, legend 10/12);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No literal glyph collisions; X/Y '-5' ticks sit close but distinguishable,
-          Z ladder now fully separated
+        comment: No text collisions; X/Y tick ladders, Z ladder and legend all clear
+          of the mesh
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 30x30 mesh at strokeWidth=1.1/opacity=0.75 stays legible without
-          becoming a solid mass
+        comment: 30x30 mesh at strokeWidth 1.1 reads as open cells; lines near z=0
+          stay visible thanks to the grey marks midpoint
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Clean red/neutral/blue diverging ramp, no teal artifact, not red-green-only
-          signal
+        comment: Red/grey/blue diverging ramp, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing clipped; corner tick spacing improved but
-          not maximally separated
+        comment: Drawing fills the 3200x1800 canvas well; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y, and Z all spatially plotted with tick marks per spec
+        comment: X, Y, Z axis names plus 'Height (Z)' color title; unitless math function,
+          so no units needed
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_div range with interpolate="rgb" renders a correct linear
-          gradient; backgrounds match spec in both themes
+        passed: false
+        comment: DIV_MARKS_RANGE (grey midpoint) correct and backgrounds correct,
+          but the ramp-colored lines are drawn at opacity 0.75 (defect line)
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom isometric projection + height-mapped diverging color show
-          real design intent
+        passed: false
+        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clean chrome, no native axis clutter, legend border fixed; corner
-          spacing keeps this from a higher score
+        passed: false
+        comment: 'Reference axes offset outside the mesh footprint with the Z ladder
+          at its own corner, keeping all ticks clear of the mesh: chosen placement
+          beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diverging color creates a clear peak/trough focal point
+        passed: false
+        comment: Data displayed; color follows z as the Notes allow, no further hierarchy
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe via isometric-projected mesh
+        comment: Correct 3D wireframe; only the height coloring the Notes allow, no
+          extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines both directions, elevation 30/azimuth 45, height-based
-          coloring, all three axes labeled with ticks
+        comment: Both grid directions, elev 30/az 45 projection, all three axes labeled
+          and ticked, height color with color bar (C1-C4, C6 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped across full domain
+        comment: Every vertex at its z value; full x/y domain shown; ticks -5/0/5
+          and -1/0/1 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend clearly labeled
+        comment: Title format correct; legend 'Height (Z)' matches the encoding
     data_quality:
       score: 15
       max: 15
@@ -162,37 +159,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full radial oscillation, peaks/troughs/saddles visible, 30x30 grid
-          within spec range
+        comment: 'Full ripple: central peak, troughs ring, rising corners visible'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: sin(sqrt(x^2+y^2)) ripple is the spec's own suggested example
+        comment: The spec's own example function sin(sqrt(x^2+y^2))
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: x/y domain [-5,5], z range [-1,1] internally consistent
+        comment: x,y in [-5,5], z in [-1,1] as the function gives
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One necessary helper function for projection math, otherwise linear
-          script
+        comment: Linear script; short helpers (isometric_projection, tick_values,
+          fmt, segment, point) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; dead random seed removed
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,45 +200,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI
+        comment: Vectorised edge construction, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html, correct pad-to-target canvas logic
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic alt.Chart/alt.layer composition, alt.Scale for diverging
-          encoding
+        passed: false
+        comment: alt.layer composition of encoded charts, alt.Scale with domainMid;
+          library default level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Layered x2/y2 line-segment encoding to simulate 3D is a genuinely
-          Altair-idiomatic workaround
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T22:45:33Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - 3d-projection
-  - layer-composition
-  - manual-ticks
-  - annotations
   - colorbar
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
+  - long-to-wide
   dataprep: []
   styling:
+  - minimal-chrome
   - custom-colormap
+  - alpha-blending
