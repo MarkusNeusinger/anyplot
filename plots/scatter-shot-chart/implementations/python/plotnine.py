@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -158,8 +158,8 @@ _segs.append(pd.DataFrame({"cx": 0.75 * np.cos(_a), "cy": 0.75 * np.sin(_a), "se
 # Backboard
 _segs.append(pd.DataFrame({"cx": [-BACKBOARD_HALF_W, BACKBOARD_HALF_W], "cy": [BACKBOARD_Y] * 2, "seg": "backboard"}))
 
-# Half-court center circle (6 ft radius — partially visible at top)
-_a = np.linspace(0, 2 * np.pi, 80)
+# Half-court center circle (6 ft radius) — only the half inside this court is drawn
+_a = np.linspace(np.pi, 2 * np.pi, 60)
 _segs.append(pd.DataFrame({"cx": 6.0 * np.cos(_a), "cy": HALFCOURT_Y + 6.0 * np.sin(_a), "seg": "hc_circle"}))
 
 court_df = pd.concat(_segs, ignore_index=True)
@@ -203,12 +203,12 @@ plot = (
         mapping=aes(x="cx", y="cy", label="label"),
         color=INK,
         fill=ELEVATED_BG,
-        size=3.0,
+        size=8,
         ha="center",
         va="center",
         alpha=0.90,
     )
-    + coord_fixed(ratio=1, xlim=(-HALF_WIDTH - 1.5, HALF_WIDTH + 1.5), ylim=(BASELINE_Y - 2.25, HALFCOURT_Y + 3.75))
+    + coord_fixed(ratio=1, xlim=(-HALF_WIDTH - 1.5, HALF_WIDTH + 1.5), ylim=(BASELINE_Y - 1.5, HALFCOURT_Y + 1.0))
     + labs(title=_title, x="", y="")
     + theme(
         figure_size=(6, 6),
