@@ -2,51 +2,52 @@ library: bokeh
 language: python
 specification_id: strip-basic
 created: '2025-12-23T21:55:24Z'
-updated: '2026-08-05T05:44:07Z'
+updated: '2026-12-02T23:41:30Z'
 generated_by: claude-sonnet
-workflow_run: 30978587126
+workflow_run: 46995622113
 issue: 975
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 83
 review:
   strengths:
-  - 'Correct canonical Imprint palette order across all four categories (#009E73,
-    #C475FD, #4467A3, #BD8233), identical data colors in both light and dark renders'
-  - All font sizes explicitly set for the 3200x1800 canvas (50pt title, 42pt axis
-    labels, 34pt ticks/legend) and legible in both themes with no dark-on-dark or
-    light-on-light failures
-  - 'Clear data storytelling: BoxAnnotation + Label callout highlights HR''s higher
-    mean and tighter spread, giving the viewer an immediate focal point'
-  - Shared single 'Group Mean' legend entry across four per-category mean lines avoids
-    legend clutter
-  - 'Data shows genuine feature coverage for a strip plot: varying spread per department
-    and a low outlier in Marketing (~2.1) demonstrate real distributional differences'
-  - 'Theme-adaptive chrome fully correct: warm off-white/near-black backgrounds, INK/INK_SOFT
-    text and grid tokens threaded through title, axes, ticks, legend, and annotation'
+  - 'Correct strip plot: every observation is one point at its value on the y-axis,
+    jittered sideways by 0.25 category units (inside the spec''s 0.1-0.3) with clear
+    gaps between strips'
+  - Points of one size at alpha 0.6 with a thin page-colored outline, so dense value
+    ranges read darker and overlapping points stay distinguishable in both themes
+  - Per-category mean lines, which the Notes allow, are drawn as a single multi_line
+    glyph with one shared 'Group Mean' legend entry and a legend glyph enlarged to
+    40 px so the line sample is visible
+  - Y-axis range is fitted to the data (min/max plus 8 % padding) instead of typed
+    numbers, so the strips fill the plot height
+  - 'Idiomatic Bokeh data flow: one tidy DataFrame fed through ColumnDataSource(df),
+    with glyphs naming columns through the role constants and a per-row color column'
+  - Theme tokens are applied to every chrome element; Imprint colors in canonical
+    order are identical in light and dark renders
   weaknesses:
-  - Plot frame outline (p.outline_line_color) remains a full visible rectangle around
-    the axes in both renders — removing or further softening it would push Visual
-    Refinement (DE-02) closer to perfect
-  - Mean-line and BoxAnnotation techniques, while effective, are common patterns across
-    libraries — a more Bokeh-distinctive feature (e.g. HoverTool-driven detail exposed
-    via tooltips, or a Span/Whisker glyph) would strengthen Library Mastery (LM-02)
+  - 'Suggestion: the HR points at the scale maximum (10) sit just below the top-right
+    legend box; moving the legend to a free corner (e.g. bottom_right) would give
+    them more air.'
+  - 'Suggestion: blue Sales points (#4467A3) at alpha 0.6 read slightly dim on the
+    dark background; a marginally higher alpha within the spec''s 0.5-0.7 range would
+    lift them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent across the full canvas including the plot frame and margins.
-      Chrome: Bold dark title "strip-basic · bokeh · anyplot.ai" top-left, italic "Department" x-axis label and italic rotated "Survey Score (1–10)" y-axis label, dark tick labels — all clearly readable against the light background. Subtle horizontal y-grid lines only (x-grid disabled). A "−Group Mean" legend box sits top-right with dark text on an elevated near-white background, fully readable.
-      Data: Four jittered strip columns (Engineering, Marketing, Sales, HR) using the Imprint palette in canonical order — green (#009E73), lavender-purple (#C475FD), blue (#4467A3), amber (#BD8233). A soft amber-tinted BoxAnnotation shades the HR column, with a bordered callout label "Highest morale, tightest spread" placed above the HR cluster; both the annotation box and the data points remain distinct with no overlap. Dark horizontal mean-reference lines cross each category.
-      Legibility verdict: PASS — all text (title, axis labels, ticks, legend, annotation) is clearly readable against the light surface; no light-on-light issues.
+      Background: Warm off-white #FAF8F1 across canvas and plot area; no plot outline, only left and bottom axis lines.
+      Chrome: Bold dark title "strip-basic · python · bokeh · anyplot.ai" top-left (~45 % of width); italic axis titles "Department" and "Survey Score (1–10)"; soft-ink tick labels (Engineering, Marketing, Sales, HR; 4-10); subtle horizontal grid only; "— Group Mean" legend top-right on an elevated light box. All readable.
+      Data: Four jittered strips in Imprint order — green #009E73 (Engineering, 45 pts), lavender #C475FD (Marketing, 38), blue #4467A3 (Sales, 52), amber #BD8233 (HR, 30) — alpha 0.6 with page-colored outlines; dark-grey horizontal mean line per strip (≈7.3, 6.75, 7.25, 8.0). Y range ≈3.3-10.5 fitted to the data; three HR points pile at the 10 ceiling.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent across the full canvas.
-      Chrome: Title, axis labels, and tick labels flip to light/off-white text, clearly legible against the dark background. Grid, axis lines, and tick marks use the same soft light-grey ink token. The "−Group Mean" legend box uses a dark elevated background with light text, and the "Highest morale, tightest spread" annotation box likewise uses a dark elevated background with light border and light text — both fully readable.
-      Data: Same four Imprint palette colors as the light render (green, lavender-purple, blue, amber) — confirmed identical hex values, only the chrome (background/text/grid/legend/annotation surfaces) flipped for the theme. The amber BoxAnnotation shading over HR is still visible, just more subtle against the dark backdrop.
-      Legibility verdict: PASS — no dark-on-dark failures; every title, label, tick, legend, and annotation element is clearly visible against the near-black surface.
+      Background: Warm near-black #1A1A17 across canvas and plot area.
+      Chrome: Title in light ink, axis titles and tick labels in light grey, subtle grid, legend on a dark elevated box with light text — no dark-on-dark text anywhere.
+      Data: Same four categorical colors and same point positions as the light render (only chrome flipped); mean lines turn light grey and read well; blue Sales points are the dimmest but clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -57,73 +58,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50/42/34pt); readable at canvas size
-          in both themes, no overflow
+        comment: Explicit sizes (50/42/34 pt); all text readable at full size in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, annotation box, or data points
+        comment: No text collisions; point overlap handled with alpha and page-colored
+          outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=20 markers with alpha=0.6 well-matched to 30-52 points/category;
-          individually distinguishable even in dense clusters
+        comment: size=20 markers suit 30-52 points per strip; legend line sample enlarged
+          to 40 px and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinguishable hues, good contrast on both backgrounds, alpha
-          blending for overlap
+        comment: Four distinct Imprint hues plus category position on the x-axis;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot frame uses ~79% of canvas area with balanced margins via min_border_*
-          reservations
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Survey Score (1–10)" states the scale; "Department" is a clear
-          categorical label'
+        comment: '''Survey Score (1–10)'' states the scale; ''Department'' is reader
+          text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order across all 4 categories, identical between
-          themes, theme-correct backgrounds
+        comment: 'Imprint canonical order starting with #009E73; correct theme backgrounds;
+          identical data colors in both renders'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Strong design via BoxAnnotation highlight + callout label, clearly
-          above configured defaults, though not fully bespoke typography
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: X-grid removed, y-grid subtle (alpha 0.10), but the full plot-frame
-          outline remains visible in both renders
+        passed: false
+        comment: Spine and grid rules met (no outline, subtle y-grid), nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: HR shading + callout gives the viewer an immediate, unambiguous insight
+        passed: false
+        comment: Data displayed with the Notes' mean lines; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct strip plot: individual jittered points per category'
+        comment: Jittered strip plot with only the mean lines the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width 0.25 (within 0.1-0.3 spec range), alpha 0.6 (within
-          0.5-0.7), mean reference lines all present
+        comment: Jitter 0.25 (C2), alpha 0.6 with one point size (C3), per-category
+          means (C4), every observation at its value (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category on x, value on y, all points visible within range
+        comment: Category on x, value on y; y range fitted to the data; jitter is
+          categorical and exempt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly "strip-basic · bokeh · anyplot.ai"; legend label "Group
-          Mean" correct and de-duplicated
+        comment: Title 'strip-basic · python · bokeh · anyplot.ai'; single 'Group
+          Mean' legend entry; categories labelled on the axis
     data_quality:
       score: 15
       max: 15
@@ -163,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different spreads per department, low outlier in Marketing (~2.1),
-          tight HR cluster — genuine distributional variety
+        comment: Different centers, spreads and counts per department, outliers, ceiling
+          pile-up at 10
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Survey response scores by department — real, neutral business scenario
+        comment: 'Survey scores by department: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-10 survey scale with plausible per-department means (6.8-8.1) and
-          realistic variance
+        comment: Values clipped to the 1-10 scale; means 6.8-8.0 plausible; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,62 +189,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Seeded default_rng for data (42) and jitter (7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, time, pathlib, numpy, bokeh, selenium — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake UI or fake-interactivity code
+        comment: Appropriate complexity; groupby mean and multi_line, no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + plot-{THEME}.html via current bokeh.plotting API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with current Bokeh 3
+          API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: figure(), ColumnDataSource, scatter/line, add_layout(BoxAnnotation/Label)
-          — idiomatic high-level Bokeh API
+        passed: false
+        comment: ColumnDataSource(df) with glyphs referencing columns by name, a per-row
+          color column, and one multi_line glyph for all mean lines with a shared
+          legend_label
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: BoxAnnotation + Label overlay via add_layout is Bokeh-specific, though
-          the overall visual could be approximated in other libraries
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T23:37:49Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - annotations
-  - manual-ticks
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - columndatasource
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
