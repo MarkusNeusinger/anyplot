@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -59,8 +59,8 @@ fig = go.Figure(
             "color": codes,
             "colorscale": colorscale,
             "showscale": True,
-            "cmin": 0,
-            "cmax": max(n_species - 1, 1),
+            "cmin": -0.5,
+            "cmax": n_species - 0.5,
             "colorbar": {
                 "title": {"text": SPECIES, "font": {"size": 12, "color": INK}},
                 "tickvals": list(range(n_species)),
@@ -79,7 +79,8 @@ fig = go.Figure(
         ],
         labelfont={"size": 12, "color": INK},
         tickfont={"size": 10, "color": INK_SOFT},
-        rangefont={"size": 10, "color": INK_SOFT},
+        # Range labels would repeat the end ticks, so they are drawn fully transparent
+        rangefont={"size": 10, "color": "rgba(0,0,0,0)"},
     )
 )
 
