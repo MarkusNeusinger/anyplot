@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 92/100 | Created: 2026-08-04
@@ -6,6 +6,7 @@ Quality: 92/100 | Created: 2026-08-04
 
 import os
 
+import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
@@ -20,6 +21,7 @@ from plotnine import (
     labs,
     scale_fill_manual,
     scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -37,58 +39,64 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # theme-adaptive neutral anchor so they read as part of the chart's structure.
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - quarterly financial breakdown
-categories = ["Starting Balance", "Q1 Sales", "Operating Costs", "R&D Investment", "Tax Payment", "Ending Balance"]
-values = [1000, 450, -280, -120, -150, 900]
+# Constants
+BAR_HALF_WIDTH = 0.35
 
-df = pd.DataFrame({"category": categories, "value": values})
-df["category"] = pd.Categorical(df["category"], categories=categories, ordered=True)
+# Column constants
+CATEGORY = "Step"  # role: category
+VALUE = "Amount ($1K)"  # role: value
 
-# Calculate cumulative waterfall positions
-running_total = 0
-starts = []
-ends = []
-bar_types = []
+# Data: replace this block with your own table, for example df = pd.read_csv("steps.csv")
+# First and last rows are the start and end totals, the rows between are the changes.
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Starting Balance",
+            "Q1 Sales",
+            "Operating Costs",
+            "R&D Investment",
+            "Tax Payment",
+            "Ending Balance",
+        ],
+        VALUE: [1000, 450, -280, -120, -150, 900],
+    }
+)
 
-for i, val in enumerate(values):
-    if i == 0:
-        starts.append(0)
-        ends.append(val)
-        bar_types.append("total")
-        running_total = val
-    elif i == len(values) - 1:
-        starts.append(0)
-        ends.append(running_total)
-        bar_types.append("total")
-    else:
-        if val >= 0:
-            starts.append(running_total)
-            ends.append(running_total + val)
-            bar_types.append("positive")
-        else:
-            starts.append(running_total + val)
-            ends.append(running_total)
-            bar_types.append("negative")
-        running_total += val
+# Plot
+categories = df[CATEGORY].tolist()
+n = len(df)
+is_total = np.isin(np.arange(n), [0, n - 1])
+running = df[VALUE].iloc[0] + df[VALUE].where(~is_total, 0).cumsum()
+running = running.where(~is_total, df[VALUE])
 
-df["start"] = starts
-df["end"] = ends
-df["bar_type"] = pd.Categorical(bar_types, categories=["positive", "negative", "total"], ordered=True)
-df["x_pos"] = range(len(categories))
+bars = pd.DataFrame({"label_text": df[CATEGORY], "x_pos": np.arange(n), "total": running})
+bars["start"] = np.where(is_total, 0, running - df[VALUE])
+bars["end"] = np.where(is_total, df[VALUE], running)
+bars["xmin"] = bars["x_pos"] - BAR_HALF_WIDTH
+bars["xmax"] = bars["x_pos"] + BAR_HALF_WIDTH
+bars["ymin"] = bars[["start", "end"]].min(axis=1)
+bars["ymax"] = bars[["start", "end"]].max(axis=1)
+bars["bar_type"] = pd.Categorical(
+    np.where(is_total, "total", np.where(df[VALUE] >= 0, "positive", "negative")),
+    categories=["positive", "negative", "total"],
+    ordered=True,
+)
 
-# Value labels: signed deltas for changes, plain totals for start/end bars
-label_offset = 45
-df["label"] = [f"{v:+,}" if t != "total" else f"{v:,}" for v, t in zip(values, bar_types, strict=True)]
-df["label_y"] = [e + label_offset if e >= s else e - label_offset for s, e in zip(starts, ends, strict=True)]
+# Labels: totals show their value, changes show the signed delta over the running total
+bars["label"] = [f"{v:,}" if t else f"{v:+,}\n({r:,})" for v, r, t in zip(df[VALUE], running, is_total, strict=True)]
+label_offset = 0.02 * bars["ymax"].max()
+up = (df[VALUE] >= 0).to_numpy()
+labels_up = bars[up].assign(label_y=bars["ymax"][up] + label_offset)
+labels_down = bars[~up].assign(label_y=bars["ymin"][~up] - label_offset)
 
-# Connector lines bridging each bar's running total to the next bar's start.
-# The bridging y-value is always the post-change running total after step i:
-# for a decrease bar that value lives in "start", not "end".
-connectors = []
-for i in range(len(df) - 1):
-    bridge_y = df.iloc[i]["start"] if bar_types[i] == "negative" else df.iloc[i]["end"]
-    connectors.append({"x_start": df.iloc[i]["x_pos"] + 0.35, "x_end": df.iloc[i + 1]["x_pos"] - 0.35, "y": bridge_y})
-connector_df = pd.DataFrame(connectors) if connectors else pd.DataFrame()
+# Connectors bridge each bar's post-step running total to the next bar's start
+connectors = pd.DataFrame(
+    {
+        "x_start": bars["x_pos"][:-1] + BAR_HALF_WIDTH,
+        "x_end": bars["x_pos"][1:].to_numpy() - BAR_HALF_WIDTH,
+        "y": running[:-1],
+    }
+)
 
 colors = {"total": INK, "positive": IMPRINT_PALETTE[0], "negative": IMPRINT_PALETTE[4]}
 
@@ -96,31 +104,25 @@ colors = {"total": INK, "positive": IMPRINT_PALETTE[0], "negative": IMPRINT_PALE
 title = "Quarterly Financial Summary · waterfall-basic · python · plotnine · anyplot.ai"
 title_fontsize = round(12 * min(1.0, 67 / len(title)))
 
-plot = ggplot() + geom_rect(
-    df,
-    aes(xmin="x_pos - 0.35", xmax="x_pos + 0.35", ymin="start", ymax="end", fill="bar_type"),
-    color=PAGE_BG,
-    size=0.6,
-)
-
-if not connector_df.empty:
-    plot = plot + geom_segment(
-        connector_df,
+plot = (
+    ggplot()
+    + geom_rect(bars, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="bar_type"), color=PAGE_BG, size=0.6)
+    + geom_segment(
+        connectors,
         aes(x="x_start", xend="x_end", y="y", yend="y"),
         color=INK_SOFT,
         size=0.6,
         alpha=0.5,
         linetype="dashed",
     )
-
-plot = (
-    plot
-    + geom_text(df, aes(x="x_pos", y="label_y", label="label"), size=7, color=INK)
+    + geom_text(labels_up, aes(x="x_pos", y="label_y", label="label"), size=7, color=INK, va="bottom")
+    + geom_text(labels_down, aes(x="x_pos", y="label_y", label="label"), size=7, color=INK, va="top")
     + scale_fill_manual(
         values=colors, name="Change Type", labels={"total": "Total", "positive": "Increase", "negative": "Decrease"}
     )
-    + scale_x_continuous(breaks=list(range(len(categories))), labels=categories, limits=(-0.6, len(categories) - 0.4))
-    + labs(x="", y="Amount ($1K)", title=title)
+    + scale_x_continuous(breaks=bars["x_pos"].tolist(), labels=categories, limits=(-0.6, n - 0.4))
+    + scale_y_continuous(expand=(0.08, 0, 0.14, 0))
+    + labs(x="", y=VALUE, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
