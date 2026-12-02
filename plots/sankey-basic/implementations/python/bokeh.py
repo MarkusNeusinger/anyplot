@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -94,12 +94,21 @@ for _ in range(SWEEPS):
     ordered_sources = barycenter_order(ordered_sources, ordered_targets, SOURCE, TARGET)
 
 
+def column_scale(order, totals):
+    """Layout units per TWh that fit this column between the paddings, gaps included."""
+    return (100 - 2 * PADDING_Y - (len(order) - 1) * NODE_GAP) / totals.sum()
+
+
+# One value scale for both columns, so a link is equally wide at both ends
+VALUE_SCALE = min(column_scale(ordered_sources, source_totals), column_scale(ordered_targets, target_totals))
+
+
 def stack_nodes(order, totals, x):
-    """Stack nodes top to bottom with a gap; node height is proportional to its total."""
-    scale = (100 - 2 * PADDING_Y - (len(order) - 1) * NODE_GAP) / totals.sum()
-    nodes, y = {}, PADDING_Y
+    """Stack nodes top to bottom, centered in the column; node height is proportional to its total."""
+    used = totals.sum() * VALUE_SCALE + (len(order) - 1) * NODE_GAP
+    nodes, y = {}, (100 - used) / 2
     for name in order:
-        height = totals[name] * scale
+        height = totals[name] * VALUE_SCALE
         nodes[name] = {"x": x, "y": y, "height": height, "value": totals[name]}
         y += height + NODE_GAP
     return nodes
@@ -177,8 +186,8 @@ p = figure(
     title="sankey-basic · python · bokeh · anyplot.ai",
     # Generous L/R x_range margin — Label text clips at the frame/range boundary,
     # not the canvas edge, so overflow room must live in x_range, not min_border_*.
-    x_range=(-40, 150),
-    y_range=(-4, 100),
+    x_range=(-33, 137),
+    y_range=(1, 100),
     tools="",
     toolbar_location=None,  # bokeh's default toolbar adds ~30-50px above the canvas
     min_border_bottom=60,
@@ -225,7 +234,7 @@ for name, _, node, _ in all_nodes:
             x=node["x"] - 1.5 if on_left else node["x"] + NODE_WIDTH + 1.5,
             y=node["y"] + node["height"] / 2,
             text=f"{name} ({node['value']} TWh)",
-            text_font_size="26pt",
+            text_font_size="34pt",
             text_align="right" if on_left else "left",
             text_baseline="middle",
             text_color=INK,
