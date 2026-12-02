@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -6,6 +6,7 @@ Quality: 82/100 | Updated: 2026-12-02
 
 import os
 import sys
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -27,12 +28,28 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: temporal quartiles take positions 1-4, then structural reference layers
+# Imprint sequential ramp (marks) — time runs along it, early to late
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+N_QUARTILES = 4
+QUARTILE_COLORS = [ramp_color(SEQ_MARKS, k / (N_QUARTILES - 1)) for k in range(N_QUARTILES)]
 IMPRINT_PALETTE = (
-    "#009E73",  # Q1 — brand green (ALWAYS first)
-    "#C475FD",  # Q2 — lavender
-    "#4467A3",  # Q3 — blue
-    "#BD8233",  # Q4 — ochre
+    *QUARTILE_COLORS,  # time quartiles, ordered steps of the Imprint ramp
     INK_MUTED,  # +1σ envelope (structural, muted)
     INK_MUTED,  # −1σ envelope (structural, muted)
     INK_SOFT,  # y = x reference diagonal
@@ -84,8 +101,9 @@ ref_end = data_max + pad
 ref_line = [(ref_start, ref_start), (ref_end, ref_end)]
 
 sigma = float(np.nanstd(y_t_lag - y_t))
-upper_env = [(ref_start, ref_start + sigma), (ref_end, ref_end + sigma)]
-lower_env = [(ref_start, ref_start - sigma), (ref_end, ref_end - sigma)]
+sigma = min(sigma, (ref_end - ref_start) / 2)
+upper_env = [(ref_start, ref_start + sigma), (ref_end - sigma, ref_end)]
+lower_env = [(ref_start + sigma, ref_start), (ref_end, ref_end - sigma)]
 
 # Title — length-aware font scaling (baseline 66px for ~67 chars)
 title = f"Lag Plot (k={lag}, r={r:.2f}) · scatter-lag · python · pygal · anyplot.ai"
