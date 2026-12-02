@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -48,7 +48,7 @@ ax.set_xticklabels(departments, fontsize=8)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 score_min, score_max = df[SCORE].min(), df[SCORE].max()
 ax.set_yticks(np.arange(0, 101, 10))
-ax.set_ylim(score_min - 0.07 * (score_max - score_min), score_max + 0.65 * (score_max - score_min))
+ax.set_ylim(score_min - 0.07 * (score_max - score_min), score_max + 0.2 * (score_max - score_min))
 ax.set_xlim(-0.6, len(departments) - 0.4)
 
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
@@ -131,7 +131,7 @@ for i, dept in enumerate(departments):
 # Invisible mean-marker entry for legend (smaller than the on-plot marker so it doesn't crowd the legend rows)
 ax.scatter([], [], s=100, color=INK_SOFT, marker="D", edgecolors=INK_SOFT, linewidth=1, label="Mean")
 
-leg = ax.legend(title=DEPARTMENT, fontsize=8, title_fontsize=8, loc="upper right", framealpha=0.9)
+leg = ax.legend(title=DEPARTMENT, fontsize=8, title_fontsize=8, loc="upper center", ncol=5, framealpha=0.9)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp([*leg.get_texts(), leg.get_title()], color=INK_SOFT)
