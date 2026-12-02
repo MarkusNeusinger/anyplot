@@ -2,142 +2,128 @@ library: altair
 language: python
 specification_id: donut-basic
 created: '2025-12-23T00:48:06Z'
-updated: '2026-06-25T05:58:40Z'
+updated: '2026-12-02T08:25:23Z'
 generated_by: claude-sonnet
-workflow_run: 28149521573
+workflow_run: 46840146924
 issue: 733
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Correct Imprint palette (positions 1–5) applied in canonical order with Engineering
-    at #009E73 first'
-  - 'All spec requirements met: ring format, center key metric, percentage labels
-    on segments, thick ring width, category legend'
-  - Theme-adaptive chrome correct in both renders — INK token used for center text,
-    ELEVATED_BG and INK_SOFT for legend box
-  - Emphasis arc for the dominant Engineering segment (outerRadius=218 vs 200) creates
-    clear focal point without clutter
-  - Altair-idiomatic interactive hover (alt.selection_point + alt.condition) dims
-    non-hovered segments — clean storytelling technique
-  - Center text TWO-line layout using Y encoding hack positions Total budget + dollar
-    amount correctly in the donut hole
-  - Deterministic hardcoded data with realistic budget-allocation scenario (Engineering/Marketing/Operations/Sales/Support)
+  - 'Imprint positions 1-5 in canonical order with Engineering on #009E73, identical
+    across both renders'
+  - Percentage labels placed with mark_text radius sharing the arc's stacked theta
+    and order encodings, so every label sits centered in its segment
+  - Center total 'Total budget / $1,025K' in the INK token reads clearly in both themes
+  - 'Square canvas filled via autosize fit: title near the top, legend directly below
+    the ring'
+  - Native Vega-Lite tooltips with department, budget and formatted share in the HTML
+    output
   weaknesses:
-  - arc_emphasis layer (Engineering emphasis ring at outerRadius=218) does not include
-    add_params(highlight) or alt.condition for hover opacity — the emphasis ring will
-    not dim when hovering on other segments in the HTML interactive version, creating
-    a subtle inconsistency
-  - The hover selection (alt.selection_point with empty=False) means all segments
-    are fully opaque at rest and dim only on hover; this design choice is valid but
-    the arc_emphasis inconsistency means the Engineering outer extension glows while
-    the rest dim — consider either removing arc_emphasis or adding the same highlight
-    condition to it
-  - No minor complaints about visual quality or palette compliance — implementation
-    is clean
+  - 'VQ-01 (both): the white 20.5% label on the light purple #C475FD Marketing segment
+    has about 2.9:1 contrast and reads weaker than the other labels → dark ink (INK
+    #1A1A17, about 6:1) on the light fills, white on the dark ones. Likely cause:
+    mark_text color fixed to #FFFFFF for every segment.'
+  - 'Suggestion: center the legend under the ring (legend orient=''bottom'' with direction
+    horizontal plus legendX/align) so it balances the centered ring and title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 as expected — no pure white in sight.
-      Chrome: Title "donut-basic · python · altair · anyplot.ai" in bold dark #1A1A17 ink, spanning ~65% of chart width at fontSize=16; fully readable. Legend box (Department) in ELEVATED_BG fill with INK_SOFT stroke; labels "Engineering / Marketing / Operations / Sales / Support" all readable against the light background. Center hole background is the same warm #FAF8F1, with "Total budget" + "$1,025K" in bold dark INK — clearly readable.
-      Data: Five segments in Imprint positions 1–5 — Engineering #009E73 (dominant at 46.8%, slightly wider outer ring via arc_emphasis), Marketing #C475FD (20.5%), Operations #4467A3 (15.1%), Sales #BD8233 (12.2%), Support #AE3030 (5.4%). White percentage labels are bold and clearly visible on each colored segment, including the small 5.4% Support segment.
-      Legibility verdict: PASS — all text readable against warm off-white; no light-on-light failures.
+      Background: warm off-white #FAF8F1 throughout, ring hole the same color.
+      Chrome: title 'donut-basic · python · altair · anyplot.ai' centered at the top in dark INK; legend 'Department' in a rounded ELEVATED_BG box at the bottom left with INK_SOFT labels; center text 'Total budget' / '$1,025K' in bold dark ink. All readable.
+      Data: five segments in descending order clockwise from 12 o'clock: Engineering #009E73 46.8%, Marketing #C475FD 20.5%, Operations #4467A3 15.1%, Sales #BD8233 12.2%, Support #AE3030 5.4%, separated by page-colored gaps. White bold percentage labels in each segment; 20.5% on the light purple reads with lower contrast.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 as expected — not pure black.
-      Chrome: Title in light #F0EFE8 INK token, fully readable against dark background. Legend box styled with ELEVATED_BG (#242420) fill and INK_SOFT (#B8B7B0) stroke; label text in INK_SOFT — readable. Center hole background is the same dark #1A1A17, with center text in light INK (#F0EFE8) — clearly readable.
-      Data: Segment colors are IDENTICAL to the light render — Engineering #009E73, Marketing #C475FD, Operations #4467A3, Sales #BD8233, Support #AE3030. All data colors unchanged. White percentage labels remain visible on the colored segments in the dark render.
-      Legibility verdict: PASS — no dark-on-dark failures; brand green #009E73 reads well on dark background.
+      Background: warm near-black #1A1A17, ring hole the same.
+      Chrome: title and center text in light INK #F0EFE8; legend box #242420 with light-grey labels and a light outline. No dark-on-dark text.
+      Data: segment colors identical to the light render; separators now dark page color. White labels read on all fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set — title 16px, percentage labels 14px
-          bold, center text 20px bold, legend 10px. All readable at full resolution
-          and acceptable at mobile scale. No overflow.
+        comment: 'All sizes set (title 16, labels 14 bold, center 20 bold, legend
+          12) and readable in both themes; the white 20.5% label on the light purple
+          #C475FD fill reads with low contrast (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements — percentage labels on their respective segments,
-          center text in donut hole, legend in upper right whitespace.
+        comment: 'No collisions: every percentage label sits inside its segment, center
+          text clear of the ring, legend below the ring.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 5 segments clearly visible with Imprint palette. White percentage
-          labels readable on all segments including small 5.4% Support.
+        comment: Five thick segments with page-colored separators, legend swatches
+          visible and matching in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. White labels on colored segments provide
-          good luminance contrast.
+        comment: Imprint palette, segments also carry labels and legend; no red-green
+          sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square format appropriate for donut chart. Donut fills ~70% of canvas
-          area with balanced padding. Legend occupies top-right whitespace without
-          overlapping data.
+        comment: Square canvas filled by the ring; title near the top, legend near
+          the ring, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels needed (donut chart). Title in correct format. Center
-          text 'Total budget / $1,025K' and legend 'Department' are descriptive. N/A
-          for axis labels.
+        comment: N/A for axes; legend title 'Department' and center 'Total budget
+          / $1,025K' are descriptive.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Engineering=#009E73 correct. Positions 2–5 in Imprint
-          canonical order (#C475FD, #4467A3, #BD8233, #AE3030). Background #FAF8F1
-          light / #1A1A17 dark. Theme-adaptive chrome all correct.'
+        comment: 'Imprint positions 1-5 in canonical order, Engineering #009E73 first,
+          identical in both renders; #FAF8F1 / #1A1A17 backgrounds and theme-correct
+          chrome.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured default: emphasis arc for dominant segment,
-          segment stroke separators in PAGE_BG, styled legend box. Not quite FiveThirtyEight
-          publication-ready but clearly intentional design.'
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: segment strokes (PAGE_BG strokeWidth=3), configure_view
-          fill, configure_legend with themed fill/stroke/labelColor/titleColor. Above
-          the default of 2.'
+        comment: 'Raised one: segment gaps drawn in the page color (stroke=PAGE_BG,
+          width 3) give clean separation in both themes.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good storytelling: Engineering emphasis arc creates focal point
-          for the dominant 46.8% segment, hover dims context segments, center total
-          anchors the proportion context. Visual hierarchy is clear.'
+        passed: false
+        comment: Data displayed in descending order with the total in the center as
+          the Notes ask; no hierarchy chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct donut/ring chart with hollow center using mark_arc(innerRadius=100,
-          outerRadius=200).
+        comment: Correct single-ring donut, no exploded or highlighted segment.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: center space with key metric (Total budget
-          + $1,025K), percentage labels on segments, consistent descending ordering,
-          thick ring (100px width).'
+        comment: 'Center metric, percentage labels on every segment, consistent descending
+          order, thick ring: all Notes and C1-C5 met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category→color, value→theta. All 5 data points visible with correct
-          proportions.
+        comment: Category to color, budget to stacked theta; shares sum to 100%.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'donut-basic · python · altair · anyplot.ai' correct. Legend
-          'Department' with correct category labels.
+        comment: Title in the mandated format; legend 'Department' lists all five
+          categories.
     data_quality:
       score: 15
       max: 15
@@ -180,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all donut chart features: ring format, center metric, proportional
-          segments, percentage labels, category legend, dominant-segment emphasis.'
+        comment: Ring, hollow center with total, proportional segments, labels, a
+          dominant segment and a small one.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Budget allocation by department (Engineering/Marketing/Operations/Sales/Support)
-          is a realistic, neutral, comprehensible business scenario.
+        comment: Departmental budget allocation, neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (480K/210K/155K/125K/55K, total $1,025K) are sensible for
-          a mid-sized company departmental budget.
+        comment: 480/210/155/125/55 K USD sum to 1,025K; checked labels 46.8/20.5/15.1/12.2/5.4%
+          against the values.
     code_quality:
       score: 10
       max: 10
@@ -205,66 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports → data → chart layers → save. No functions
-          or classes.'
+        comment: Flat Imports, Data, Plot, Save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data — no random seed needed.
+        comment: Deterministic hardcoded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib, os, sys, altair (via importlib), pandas (via importlib),
-          PIL.Image — all used.
+        comment: importlib, os, sys, altair, pandas all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Altair layer composition. importlib pattern necessary to avoid
-          naming conflict (file named altair.py). arc_emphasis is a clear technique.
+        comment: Shared theta and order encodings reused across layers; no hand-rolled
+          computation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (with PIL padding to 2400x2400) and plot-{THEME}.html.
-          Current Altair 6.x API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert Altair usage: mark_arc with innerRadius/outerRadius, alt.Theta
-          for proportion encoding, alt.layer for composition, proper encoding types
-          (Q/N/O).'
+        comment: 'Raised one: mark_arc with stacked alt.Theta, alt.Order, and mark_text
+          with radius sharing the same theta encoding to place labels polarly; layered
+          composition with autosize fit.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses alt.selection_point(on='mouseover') with alt.condition for interactive
-          conditional opacity — a distinctive Vega-Lite/Altair capability not available
-          in static libraries. Layer composition for emphasis arc also demonstrates
-          Altair-specific patterns.
+        passed: false
+        comment: 'Raised one: native Vega-Lite tooltips with formatted Share (%) in
+          the HTML output.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T08:21:37Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
   - hover-tooltips
   - html-export
   patterns: []
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
+  - minimal-chrome
   - edge-highlighting
