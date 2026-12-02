@@ -2,123 +2,117 @@ library: altair
 language: python
 specification_id: qrcode-basic
 created: '2026-01-07T16:30:24Z'
-updated: '2026-06-24T17:31:37Z'
+updated: '2026-12-02T02:00:56Z'
 generated_by: claude-sonnet
-workflow_run: 28115668715
+workflow_run: 46790842410
 issue: 3184
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: real scannable QR code using the recommended qrcode
-    library with all required structural elements'
-  - Creative and informative color-coding of QR structural regions using Imprint palette
-    in exact canonical order
-  - Flawless theme adaptation — all chrome tokens (INK, INK_SOFT, PAGE_BG, ELEVATED_BG)
-    correctly applied to title, subtitle, legend, and background
-  - 'Perfect code quality: KISS structure, deterministic, clean imports, correct PAD-only
-    canvas correction'
-  - Descriptive subtitle effectively guides viewers through the color coding
+  - Real, correctly oriented QR encoding from the qrcode library at level M with the
+    standard 4-module quiet zone
+  - Black modules on a white tile in both themes keep the code scannable on the dark
+    page while title chrome flips with the INK token
+  - 'Idiomatic Altair module grid: mark_rect on ordinal band scales with an explicit
+    two-value color scale and a matching stroke channel that leaves no seams between
+    modules'
   weaknesses:
-  - In the dark render, background cells (module=0) use PAGE_BG (#1A1A17), making
-    the finder pattern inner white square dark-on-dark — the nested ring+fill structure
-    visible in the light render is lost in dark mode; consider using ELEVATED_BG (#242420)
-    for background cells in dark mode to preserve structural contrast
-  - Design sophistication is moderate — the large empty whitespace area below the
-    QR code before the legend could be tightened, and the legend frame could be more
-    refined
+  - 'Suggestion: an alt.Tooltip with row, column and module state would add inspection
+    value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "qrcode-basic · python · altair · anyplot.ai" in dark bold text, fully readable. Subtitle in muted gray, readable. Legend labels ("Finder Pattern", "Timing Pattern", "Data") in INK_SOFT, readable. No axis labels or ticks (hidden, appropriate for grid plot).
-      Data: Finder Patterns (#009E73 brand green) at three corners with clearly visible nested square structure (ring + light interior). Timing Pattern (#C475FD lavender) visible as scattered cells along timing row/column. Data modules (#4467A3 blue) throughout encoded area. Background/quiet-zone cells show as off-white PAGE_BG providing excellent contrast.
-      Legibility verdict: PASS — all text fully readable, no light-on-light issues
+      Background: warm off-white #FAF8F1 page; the code sits on a slightly lighter #FFFDF6 tile that spans nearly the full width.
+      Chrome: title 'qrcode-basic · python · altair · anyplot.ai' bold near-black, centered at top, fully readable. No axes, ticks, grid or legend (permitted).
+      Data: 21x21 version-1 QR code in near-black #1A1A17 modules; finder patterns intact at upper-left, upper-right and lower-left, lower-right corner without one; small alignment-like nested square and timing rows visible; 4-module blank quiet zone on all sides; crisp square modules with no seams.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light (#F0EFE8) text, fully readable. Subtitle in muted light gray (#B8B7B0), readable. Legend labels in light muted text, readable. No dark-on-dark text failures.
-      Data: Data colors IDENTICAL to light render — Finder (#009E73), Timing (#C475FD), Data (#4467A3). Trade-off: background cells use PAGE_BG (#1A1A17) same as canvas, so finder pattern "inner white squares" appear dark-on-dark, losing the nested ring+fill two-tone structure visible in light mode. Finder patterns appear as solid green squares rather than nested squares.
-      Legibility verdict: PASS for text — all title/subtitle/legend text readable. Minor visual concern with finder pattern interior structure in dark mode (not a text legibility failure).
+      Background: warm near-black #1A1A17 page with the same white #FFFDF6 tile behind the code (permitted by the spec).
+      Chrome: title in light #F0EFE8, fully readable; no dark-on-dark text.
+      Data: identical module pattern and colors to the light render — black on white, same orientation and quiet zone.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title (16pt), subtitle (11pt), legend (12/10pt) readable in both
-          themes; minor: subtitle may be near lower bound at 400px mobile scale'
+        comment: Title set at fontSize=16, renders bold and clearly readable in both
+          themes (INK token flips correctly); the only text on the chart
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions
+        comment: No text near the code; title sits above the tile with clear space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three region types clearly distinguishable in both themes
+        comment: 21x21 modules render as large crisp squares; no anti-alias seams
+          between adjacent dark modules (stroke channel mirrors fill)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three perceptually distinct Imprint hue families, CVD-safe
+        comment: 'Near-black #1A1A17 modules on #FFFDF6 tile: maximum contrast, no
+          hue-dependent signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas appropriate; canvas gate passed; no overflow
-          or clipping
+        comment: Square 2400x2400 canvas; the tile fills almost the full width with
+          a balanced margin; title ~50% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format; axes hidden appropriately; descriptive subtitle
+        comment: N/A — no axes by design (spec permission); title follows the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint canonical order (green/purple/blue); correct theme backgrounds;
-          colors identical across themes
+        comment: 'No categorical data; the spec''s black-on-white code on a white
+          tile in both themes, page backgrounds #FAF8F1 / #1A1A17 correct'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Color-coding QR regions is clever and educational; refined legend
-          styling; above default but not exceptional
+        passed: false
+        comment: 'Style-guide baseline: clean title, neutral tile; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grid disabled, axes hidden, strokeWidth=0 on rects; generous whitespace;
-          solid but limited beyond basics
+        passed: false
+        comment: Tidy and centered, but no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle decodes color coding for viewers; natural focal point at
-          corners; moderate depth
+        passed: false
+        comment: A QR code has no hierarchy to choose; the code is displayed as-is
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +122,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct QR code visualization using mark_rect grid; real scannable
-          QR code
+        comment: Correct QR code as a mark_rect module grid, the single basic code
+          with no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zone (4 cells), finder patterns, error correction M, qrcode
-          library, high-contrast light render all present
+        comment: C1 finders at upper-left, upper-right and lower-left; C2 4-module
+          white quiet zone on all sides; C3 one-size square black-on-white modules
+          in both themes; C4 real qrcode encoding at level M; C5 nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X->column, Y->row (inverted for correct orientation), color->region;
-          all data within view
+        comment: Column -> x, row -> y on ordinal band scales in matrix order, so
+          the orientation matches the encoder output
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: qrcode-basic · python · altair · anyplot.ai exact match; legend labels
-          correct
+        comment: Title exactly 'qrcode-basic · python · altair · anyplot.ai'; legend
+          N/A (two-state code, legend permitted absent)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All QR structural regions shown: finder patterns, timing patterns,
-          data modules, quiet zone'
+        comment: Shows finder, timing, alignment-free version 1 data area, format
+          info and quiet zone
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real URL https://anyplot.ai, actual qrcode library, error correction
-          M (spec-recommended)
+        comment: Encodes a real URL (https://anyplot.ai) — the spec's canonical use
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Version 1 QR (21x21 modules + 4-cell quiet zone), appropriate scale
+        comment: 'Version 1 (21x21) with level M for an 18-char URL is the right size;
+          checked: 7-module finders, 4-module quiet zone (29 modules total)'
     code_quality:
       score: 10
       max: 10
@@ -184,58 +179,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear procedural flow
+        comment: Imports -> Data -> Plot -> Save at top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; fixed URL always produces identical QR encoding
+        comment: 'Deterministic: fixed content and encoder settings'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path manipulation is documented necessary workaround
+        comment: All imports used (os, altair, numpy, pandas, qrcode, PIL)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean region classification logic; strict=True for zip; well-sectioned
+        comment: 'Lean: grid via np.indices, single encode block; the palette token
+          block is mandated and not deducted'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair API;
-          PAD-only canvas correction correct
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
+          API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Ordinal :O encoding for discrete grid, alt.Scale with explicit domain/range,
-          configure chaining, legend values= filter to exclude Background — all idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: alt.Title with structured subtitle, horizontal bottom legend, alt.Tooltip
-          interactive hover, HTML export; no layer composition or selection interactions
+        comment: 'Default: ordinal x/y with mark_rect, explicit scale domain/range,
+          autosize fit as the library prompt mandates'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: nothing distinctive beyond the mandated pattern'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T01:56:53Z'
 impl_tags:
   dependencies:
-  - pillow
   - qrcode
-  techniques:
-  - hover-tooltips
-  - html-export
+  - pillow
+  techniques: []
   patterns:
   - matrix-construction
   dataprep: []
