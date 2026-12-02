@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 87/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -29,17 +30,31 @@ IMPRINT_PALETTE = (
     "#99B314",  # lime
 )
 
-# Data - injection molding barrel temperature readings from a quality-control
-# monitoring line, target set-point 205C, with occasional cold-start and
-# overheat excursions that give the distribution its tail behavior
+# Constants
+TARGET_TEMP = 205.0  # set-point of the molding line, in C
+
+# Columns: set this to your table's column name
+TEMPERATURE = "Barrel Temperature (C)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("barrel.csv")
+# Injection molding barrel temperature readings from a quality-control
+# monitoring line, with occasional cold-start and overheat excursions that
+# give the distribution its tail behavior
 np.random.seed(42)
-temperatures = np.concatenate(
-    [
-        np.random.normal(205, 3.5, 550),  # steady-state process operation
-        np.random.normal(196, 2.0, 30),  # cold-start under-temp events
-        np.random.normal(216, 2.5, 20),  # overheat spikes
-    ]
+df = pd.DataFrame(
+    {
+        TEMPERATURE: np.concatenate(
+            [
+                np.random.normal(205, 3.5, 550),  # steady-state process operation
+                np.random.normal(196, 2.0, 30),  # cold-start under-temp events
+                np.random.normal(216, 2.5, 20),  # overheat spikes
+            ]
+        )
+    }
 )
+
+# Plot: reads only df and the constants above
+temperatures = df[TEMPERATURE].dropna().to_numpy()
 
 # Compute histogram bins with density normalization
 n_bins = 28
@@ -64,12 +79,11 @@ for i, count in enumerate(counts):
     hist_xy.append((right, height))
 hist_xy.append((float(bin_edges[-1]), 0.0))
 
-# Reference line at the 205C target set-point, spanning from the baseline up
+# Reference line at the target set-point, spanning from the baseline up
 # to the tallest peak so it reads as a data-storytelling cue without
 # stretching the y-axis beyond what the histogram/KDE already require
-target_temp = 205.0
 target_height = float(max(counts.max(), kde.max()))
-target_xy = [(target_temp, 0.0), (target_temp, target_height)]
+target_xy = [(TARGET_TEMP, 0.0), (TARGET_TEMP, target_height)]
 
 # Title fontsize scales with the mandated title length (see
 # prompts/plot-generator.md "Title fontsize must scale with title length")
@@ -79,16 +93,18 @@ title_font_size = max(round(66 * min(1.0, 67 / len(title))), 44)
 # Style for the 3200x1800 px canvas with theme-adaptive tokens
 # (see prompts/library/pygal.md "Sizing + Theme for 3200x1800 px")
 # Third series color is the "neutral" semantic anchor (same hex as INK) so the
-# 205C reference line reads as chart structure rather than a fourth data category
+# reference line reads as chart structure rather than a fourth data category
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], INK),
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -105,7 +121,7 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Barrel Temperature (C)",
+    x_title=TEMPERATURE,
     y_title="Probability Density",
     show_dots=False,
     show_legend=True,
@@ -126,11 +142,11 @@ chart.add("Histogram", hist_xy, fill=True, stroke_style={"width": 2.5})
 kde_data = [(float(x), float(y)) for x, y in zip(x_range, kde, strict=True)]
 chart.add("KDE Curve", kde_data, fill=False, stroke_style={"width": 8})
 
-# Dashed neutral-tone reference line calling out the 205C target set-point,
+# Dashed neutral-tone reference line calling out the target set-point,
 # turning the plot from a plain distribution into a QC story about how far
 # the cold-start/overheat tails drift from spec (third series)
 chart.add(
-    "Target Set-Point (205C)",
+    f"Target Set-Point ({TARGET_TEMP:.0f}C)",
     target_xy,
     fill=False,
     stroke_style={"width": 3, "dasharray": "16, 12", "linecap": "round"},
