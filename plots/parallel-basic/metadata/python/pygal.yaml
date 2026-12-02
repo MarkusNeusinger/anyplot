@@ -2,144 +2,124 @@ library: pygal
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:13:47Z'
-updated: '2026-07-24T11:36:34Z'
+updated: '2026-12-02T12:19:22Z'
 generated_by: claude-sonnet
-workflow_run: 30087245503
+workflow_run: 46878774380
 issue: 820
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Correct Imprint palette applied in canonical order (Setosa=#009E73, Versicolor=#C475FD,
-    Virginica=#4467A3), identical data colors across both themes with fully theme-correct
-    chrome (backgrounds, text, grid) in both renders
-  - 'Clever series-collapsing technique: 15 observations per species merged into one
-    allow_interruptions XY series instead of 45 separate series, avoiding a legend-margin
-    blowup while still rendering every individual observation'
-  - Thick mean-lines (stroke_width=7) layered over thin, semi-transparent (alpha=0.5)
-    individual-observation lines create real visual hierarchy — the species-level
-    trend is instantly visible above the raw spread
-  - Real, correctly-scaled Iris dataset (the spec's own suggested example) with per-dimension
-    min/max normalization, giving an honest and factually accurate parallel-coordinates
-    view
-  - Per-point tooltips carry the actual (non-normalized) measurement text, a nice
-    use of pygal's interactive SVG/HTML output that adds value beyond the static PNG
+  - 'Imprint palette in canonical order (Setosa #009E73, Versicolor #C475FD, Virginica
+    #4467A3), identical across themes with theme-correct chrome in both renders'
+  - pygal.XY with allow_interruptions collapses each species' 15 observations into
+    one series, so the legend holds exactly one entry per species
+  - Min-max scaling per dimension in one vectorized pandas line, as the Notes ask;
+    plain polylines, no added layers
+  - Per-point tooltips carry the original cm measurement in the interactive HTML
+  - Real Iris data, the spec's own example, shows the classic sepal overlap and petal
+    separation
   weaknesses:
-  - The y-axis '0' tick label visually collides with the 'L' of the first x-axis category
-    label ('Sepal Length (cm)') in BOTH themes — the tick glyph sits directly on top
-    of the ascender, momentarily reading like a merged character. Increase the left
-    margin slightly (e.g. margin=100 -> ~130) or nudge x_label_rotation further so
-    the first rotated label's start point clears the y-axis '0' label, similar to
-    the fix already applied for the general leftmost-label clearance.
-  - 'Vertical whitespace is unbalanced: content (title through legend) ends at ~y=1338
-    of 1800px, leaving ~460px (26%) of pure blank canvas at the very bottom with almost
-    no top margin (~50px) — all the slack sits on one side. Reduce the overall canvas
-    height/margin so the legend sits closer to the bottom edge, or add a small top
-    margin so the whitespace is distributed rather than stacked entirely below the
-    legend.'
-  - 'Design Excellence is still close to a well-configured default: beyond the mean/individual
-    line-weight contrast there is limited additional polish (no subtle background
-    banding per dimension, no axis-order-driven correlation story) — consider giving
-    the plot a stronger single point of emphasis (e.g., highlighting one crossing/separation
-    region) to push Data Storytelling further.'
+  - 'Suggestion: ordering the axes as Sepal Width, Sepal Length, Petal Length, Petal
+    Width would put the correlated petal measures and sepal length side by side, as
+    the Notes hint.'
+  - 'Suggestion: the 30-degree rotation of the four dimension labels is not needed
+    at this width; horizontal labels would free vertical space for the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white.
-      Chrome: Title "parallel-basic · python · pygal · anyplot.ai" in dark ink, centered, ~55% of canvas width. X-axis title "Dimensions" and Y-axis title "Normalized Value (0-1)" both dark, descriptive, similarly sized. Y-axis ticks (0, 0.1, ..., 1) and x-axis category labels ("Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)", rotated ~30°) are dark and legible, EXCEPT the y-axis "0" tick label visually overlaps the "L" of "Length" in the first rotated x-axis category label — a clear, localized text collision. Legend at bottom ("Setosa", "Versicolor", "Virginica") with colored swatches, well spaced, clearly readable. Subtle dashed horizontal + vertical guide lines.
-      Data: Three species, each with a thick mean-line and a bundle of thinner, semi-transparent individual-observation lines. Setosa = brand green #009E73 (correct first-series color), Versicolor = lavender #C475FD, Virginica = blue-gray #4467A3 — matches canonical Imprint order. Lines converge/cross heavily around Sepal Length/Width (expected overlap for Iris) and separate cleanly by Petal Length/Width, correctly showing species clustering.
-      Legibility verdict: PASS overall, with one flagged FAIL-adjacent detail (the "0"/"Length" overlap) — everything else reads clearly against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'parallel-basic · python · pygal · anyplot.ai' centered in dark ink; y title 'Normalized value (0–1)' and x title 'Dimensions' dark; y ticks 0-1 in 0.1 steps at one size; four dimension labels rotated 30 degrees below the axis; faint dashed horizontal and vertical guides, the vertical ones marking each parallel axis; legend at the bottom in three columns. All readable, no collisions.
+      Data: 45 polylines at opacity 0.6, Setosa #009E73 (first series), Versicolor #C475FD, Virginica #4467A3; Setosa bundle drops to the bottom of both petal axes, the other two separate in the upper half.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black.
-      Chrome: Same title, axis titles, tick labels, legend layout as the light render, all re-colored to light ink (white/off-white) and clearly legible against the dark background. No dark-on-dark text found. Same "0" tick / "Length" label overlap reproduces identically here (it is a geometry issue, not a color issue, so it persists in both themes as expected).
-      Data: Data colors are identical hex values to the light render (#009E73 / #C475FD / #4467A3) — only the chrome (background, text, grid) flipped, exactly per spec. The lines read with good contrast against the dark surface.
-      Legibility verdict: PASS overall, with the same localized "0"/"Length" collision as the light render — no dark-on-dark or unreadable elements otherwise.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout in light ink; title, axis titles, ticks, dimension labels and legend all readable; no dark-on-dark text.
+      Data: the same three hex colors as the light render; Virginica blue reads softer on the dark page but every line remains visible; brand green stays clear.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title_font_size, label_font_size,
-          major_label_font_size, legend_font_size, value_font_size) and readable in
-          both themes; deduction for the '0' tick label colliding with the first x-axis
-          category label
+        comment: All sizes set (title 66, ticks and major ticks 48, legend 48); every
+          label reads in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Localized overlap between y-axis '0' tick label and the 'L' of 'Sepal
-          Length (cm)' in both renders; everything else is clean
+        comment: No text collisions; rotated dimension labels start clear of the y-axis
+          0 tick
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Thick mean lines + thinner alpha=0.5 individual lines adapt well
-          to the 45-line density; central dimensions are inherently busy but readable
+        comment: 45 lines at stroke 4 and opacity 0.6 are all visible; legend swatches
+          match the line colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette hues are well separated, alpha blending keeps overlaps
-          readable, no red-green-only signal
+        comment: Green, lavender and blue are well separated; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'Content fills ~72% of canvas height but whitespace is unbalanced:
-          ~460px (26%) of blank canvas sits below the legend versus ~50px above the
-          title'
+        comment: Plot area, rotated labels, axis title and legend fill the canvas
+          evenly; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles descriptive with units (cm, 0-1 normalized)
+        comment: Y title states the normalization (0-1); dimension labels carry units
+          (cm)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, identical data colors across
-          themes, theme-correct backgrounds/chrome'
+        comment: 'Imprint order from #009E73; data colors identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Well-configured, above-default styling but not yet publication-level
-          polish
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit font
+          sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle theme-adaptive grid, alpha blending, clean legend — some refinement
-          visible but not maximal
+        passed: true
+        comment: Vertical guides at each dimension chosen as the parallel axes, a
+          grid decided for this chart; legend columns spread across the width
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Thick mean lines over thin individual lines create a real visual
-          hierarchy that guides the eye to species-level trends
+        comment: Data displayed; species separation emerges from the data, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -149,28 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine parallel coordinates plot via normalized XY axes per dimension
+        comment: 'Plain parallel coordinates: one polyline per observation, color
+          by species, nothing added'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, category color-coding, and alpha transparency for
-          overlap all present per spec notes
+        comment: Normalization, alpha, color by category with legend; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = dimension index/labels, Y = normalized value, all 4 dimensions
-          and all observations shown
+        comment: Each line crosses every axis at its min-max scaled value; straight
+          segments; full 0-1 range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'parallel-basic · python · pygal · anyplot.ai'; legend
-          labels match species names
+        comment: Title matches the mandated format; legend Setosa / Versicolor / Virginica
     data_quality:
       score: 15
       max: 15
@@ -180,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows overlapping ranges for sepal measures and clean separation
-          for petal measures — classic Iris multivariate structure fully represented
+        comment: Shows overlapping sepal measures and clean petal separation with
+          straying single lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, well-known Iris botanical dataset, exactly the spec's
-          suggested example
+        comment: Real Iris measurements, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Real Iris measurements in cm, factually correct proportions between
-          species
+        comment: 'Values checked against Iris: e.g. Setosa petal length 1.1-1.7 cm,
+          Virginica petal width 1.7-2.5 cm; scaled 0-1 per dimension'
     code_quality:
       score: 10
       max: 10
@@ -205,33 +183,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, data, style, chart, save — no functions/classes'
+        comment: Imports, theme, data df, plot, save read top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded dataset, no randomness
+        comment: Hard-coded dataset, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only pygal, os, sys (sys used deliberately to avoid local-file shadowing)
+        comment: sys, os, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI or over-engineering
+        comment: Vectorized min-max scaling in one line; the length comes from the
+          one-value-per-line data block
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,21 +218,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses pygal.XY with Style tokens, x_labels dict, allow_interruptions
-          — solid idiomatic usage beyond basics
+        comment: pygal.XY with allow_interruptions to put one species' 15 observations
+          into a single series, x_labels dicts, Style tokens, legend_at_bottom_columns
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point tooltips with real measurement text and interrupted multi-segment
-          series are pygal-distinctive SVG/interactive features
+        passed: false
+        comment: Per-point tooltip dicts carry the original cm measurement in the
+          interactive HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T12:15:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
-  - manual-ticks
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep:
