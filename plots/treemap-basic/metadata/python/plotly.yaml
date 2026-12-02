@@ -2,137 +2,147 @@ library: plotly
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:51:26Z'
-updated: '2026-08-04T09:17:52Z'
+updated: '2026-12-02T16:29:08Z'
 generated_by: claude-sonnet
-workflow_run: 30893483900
+workflow_run: 46923906583
 issue: 766
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotly/plot-dark.html
-quality_score: 95
+quality_score: 84
 review:
   strengths:
-  - 'Dark-mode contrast bug from Attempt 1 is fully resolved: per-tile text color
-    is now chosen via WCAG relative-luminance comparison (best_text_color()), so every
-    subcategory tile - including the palest, most heavily white-tinted ones like ''Events
-    $90K'' and ''Training $80K'' - renders fully legible text in both themes.'
-  - Canonical Imprint order across all 5 departments with brand green (#009E73) correctly
-    first; data colors verified identical between light and dark renders.
-  - Dual encoding of magnitude (rectangle area via branchvalues='total' AND color-shade
-    intensity within each department) directly implements the spec's explicit request
-    to 'show hierarchy through nesting depth or color shading intensity.'
-  - 'Depth-aware typography hierarchy: bold 24pt department headers vs. 16pt subcategory
-    labels creates a clear reading order.'
-  - 'Thoughtful, documented workaround: per-department roots (parent='''') instead
-    of one synthetic root avoid kaleido''s forced breadcrumb bar in static export.'
-  - 'Theme-adaptive chrome correctly implemented: page background, title/font color,
-    and tile border color all flip correctly between renders.'
-  - Rounded corners (cornerradius=6) and generous inter-tile padding give a polished,
-    non-default appearance.
-  - Realistic, neutral corporate budget dataset with plausible relative scale across
-    departments and cost centers.
-  - Deterministic, well-commented code explaining the non-obvious WCAG-contrast text-color
-    technique; correct current API usage (write_image + write_html) and file naming.
+  - Idiomatic go.Treemap with ids/parents/values and branchvalues='total', fed straight
+    from a tidy df with column constants and groupby totals
+  - Leaf label ink chosen per tile by WCAG contrast against its own tint, so every
+    cost-center label reads in both themes
+  - Plotly-specific marker.cornerradius and marker.pad give clean nested blocks with
+    page-colored borders that flip with the theme
+  - Hovertemplate with %{percentParent} and native click-to-zoom drilldown add real
+    value in the HTML
+  - 'Imprint canonical order with #009E73 first; shading intensity within each department
+    follows the spec''s Notes'
+  - Realistic, neutral budget data whose department totals are the exact sums of their
+    cost centers
   weaknesses:
-  - 'CQ-01: the implementation now carries three small helper functions (lighten,
-    relative_luminance, best_text_color) instead of a single one - still well justified
-    for the accessibility fix, but a further step away from the plain imports->data->plot->save
-    structure.'
-  - Title occupies only ~40% of plot width at 20pt - on the small side relative to
-    the ~50-70% guidance for a non-prefixed mandated title, though not a hard violation
-    since it doesn't overflow or look squeezed.
+  - 'VQ-01 (both): department header labels keep the theme INK on their full-hue fills
+    instead of following the fill - cream on Engineering #009E73 (3.0:1), Marketing
+    #C475FD (2.5:1) and Operations #BD8233 (2.8:1) in the dark render, near-black
+    on HR #AE3030 (2.7:1) and Sales #4467A3 (3.1:1) in the light render → choose each
+    header''s ink from its fill like the leaves (#1A1A17 on green/purple/ochre, #F0EFE8
+    on blue/red, at least 4.5:1, about +2:1). Likely cause: textcolors = [INK] * len(departments)
+    instead of best_text_color(dept_color).'
+  - 'VQ-05 (both): an empty band of about 175 px (of 1800) sits between the title
+    and the top of the treemap, while the 45 px top margin already holds the title
+    → start the treemap about 20-30 px under the title (about -150 px). Likely cause:
+    the Treemap trace reserves its pathbar strip at the top of its domain; set pathbar={''visible'':
+    False} on the trace (or thickness to its minimum).'
+  - 'CQ-01 (code): line 43 `def channel(c)` is nested inside relative_luminance (lines
+    40-48) → move it to the top level or inline the per-channel formula in the generator
+    expression. Likely cause: a nested helper.'
+  - 'Suggestion: the department headers render at the size the 22 px pad allows and
+    drop the bold total line ($1,150K etc.); a slightly taller pad.t would let each
+    header show its department total.'
+  - 'Suggestion: the lightest green tints reach a neon mint (Product Dev, Research);
+    capping the lightening amount for the green hue would keep Engineering closer
+    to the brand green.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Title "treemap-basic · python · plotly · anyplot.ai" is centered at the top in near-black ink (#1A1A17), clearly legible. All department-header labels (bold, 24pt) and subcategory labels (16pt, "Label / $XXXK") read cleanly in near-black text against every tile color, including the lightest tints (e.g. "Events $90K", "Training $80K"). Thin off-white borders separate all rectangles; no clipping at any canvas edge.
-      Data: Five department roots sized by total budget - Engineering=#009E73 (green, largest), Marketing=#C475FD (lavender), Sales=#4467A3 (blue), Operations=#BD8233 (ochre), HR=#AE3030 (red, smallest) - canonical Imprint order with brand green first. Subcategories within each department are shaded progressively lighter as their value share shrinks, layering a magnitude cue on top of rectangle area.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "treemap-basic · python · plotly · anyplot.ai" centered at the top in near-black, readable; no axes or grid. An empty band of about 175 px separates the title from the treemap.
+      Data: five department blocks in Imprint canonical order - Engineering #009E73 (largest, left), Marketing #C475FD, Sales #4467A3, Operations #BD8233, HR #AE3030 - each nesting its cost centers as rounded tiles tinted lighter as value shrinks, separated by off-white borders. Leaf labels ("Infrastructure $450K" ... "Training $80K") are near-black except cream on Recruiting, all readable. Department headers sit in the top pad in near-black; on Sales blue and HR red they read at only about 3:1.
+      Legibility verdict: PASS (headers on Sales and HR low-contrast but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Title and department headers use light cream text (#F0EFE8), clearly readable against the page. Crucially, the Attempt-1 dark-on-light-tint failure is fixed: subcategory tiles now pick per-node text color (black #1A1A17 or cream #F0EFE8) based on each tile's own computed WCAG contrast, so even the palest white-tinted tiles (e.g. "Events $90K", "Training $80K", "Content $150K") render crisp black text instead of washed-out cream-on-near-white. No dark-on-dark or light-on-light failures anywhere in the render, verified via close-up crops of the HR and Marketing groups.
-      Data: Colors confirmed identical to the light render (same #009E73/#C475FD/#4467A3/#BD8233/#AE3030 hues and the same per-tile shade gradient) - only the chrome (background, borders, text) flips.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in cream, readable; borders between tiles now near-black (page color). No dark-on-dark text.
+      Data: identical department hues and leaf tints to the light render; leaf labels keep their per-tile ink (near-black on light tints, cream on Recruiting) and read well. Department headers switch to cream and sit at about 2.5-3:1 on the green, purple and ochre header strips.
+      Legibility verdict: PASS (headers on Engineering, Marketing, Operations low-contrast but legible)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
         passed: true
-        comment: Explicit depth-aware sizing (24pt/16pt); dark-theme per-tile text
-          color fix resolves prior wash-out, fully readable in both themes and at
-          mobile scale
+        comment: Sizes set explicitly (title 20, headers 24 requested, leaves 16)
+          and leaf ink picked per tile by WCAG contrast; but department header labels
+          keep the theme INK on full-hue fills, about 2.5-3.1:1 on five headers across
+          the two renders (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between any text or data elements
+        comment: No text collides; every label sits inside its own rectangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rectangle sizes and shading clearly convey magnitude at this item
-          count
+        comment: 14 leaves and 5 parents clearly visible, rounded tiles with 2 px
+          page-colored borders in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-tile WCAG contrast selection fixes the prior critical contrast
-          failure; no red-green reliance
+        comment: Departments differ in hue and lightness; leaf tints step lightness;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization, nothing cut off
+        comment: Treemap fills the width, but an empty band of about 175 px sits between
+          the title and the top of the treemap (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title descriptive per mandated format; treemap has no axes
+        comment: N/A for axes (treemap); mandated title present, values carry the
+          $K unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, brand green first, theme-correct backgrounds
-          in both renders
+        comment: 'Imprint canonical order, #009E73 first; leaf shades are tints of
+          each department''s Imprint hue; backgrounds #FAF8F1 / #1A1A17; data colors
+          identical across themes'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Cornerradius, dual area+shade encoding, deliberate two-tier typography,
-          accessibility-aware text color
+        comment: 'Beyond baseline: per-tile WCAG text color, cornerradius 6, two-tier
+          typography, tinted leaves within each Imprint hue; lightened green reaches
+          a neon mint that slightly clashes'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Clean borders, generous padding, the prior dark-mode polish gap is
-          now closed
+        comment: Deliberate pad (t 22, sides 4) and page-colored borders give clean
+          nesting; the empty band under the title keeps it from 4
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Value-based lightness gradient gives a clear secondary read of magnitude
-          per the spec's own request
+        comment: Largest cost center per department keeps the full hue, so each block's
+          dominant item reads first
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +152,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct treemap with nested hierarchy
+        comment: Correct treemap, no axes, no extra layers or color scale for a second
+          variable
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Labels, borders, and shading hierarchy all present per spec notes
+        comment: Distinct department colors, labels on all rectangles, subtle borders,
+          nesting depth plus shading (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category/subcategory/value mapped correctly, all data visible
+        comment: Areas proportional via branchvalues='total'; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed, labels are
-          in-tile
+        comment: Title exactly in mandated format; no legend needed, departments labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -171,20 +183,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 departments, 14 subcategories, varied sizes showing full range
-          of the hierarchy
+        comment: Two levels, 5 departments with 2-4 cost centers, a dominant block
+          and small items
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic corporate budget-allocation scenario
+        comment: Realistic neutral corporate budget by department and cost center
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible department/cost-center dollar amounts
+        comment: 'Checked: department totals 1150/550/640/280/190 are the sums of
+          the leaves; tile areas visibly proportional (Infrastructure 450 vs Product
+          Dev 380)'
     code_quality:
       score: 9
       max: 10
@@ -194,60 +208,64 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Three small, justified helper functions (lighten, relative_luminance,
-          best_text_color) deviate from strict imports->data->plot->save
+        comment: Top-down zones with column constants; short helpers above first use,
+          but `def channel` is nested inside relative_luminance (line 43) (defect
+          line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: colorsys, os, sys all used
+        comment: colorsys, os, sys, (pandas), plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity for the accessibility
-          fix
+        comment: Appropriate complexity; WCAG contrast and HLS tint have no available
+          one-call replacement
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image/write_html with correct plot-{THEME} naming
+        comment: plot-{THEME}.png via write_image at 800x450 scale 4, plus plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic go.Treemap usage with proper ids/parents/branchvalues
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: cornerradius, per-node textfont.size/color arrays, marker.pad, percentParent
-          hovertemplate
+        comment: Idiomatic go.Treemap with ids/parents/values and branchvalues='total',
+          per-node textfont arrays
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Plotly-specific marker.cornerradius, marker.pad, hovertemplate with
+          %{percentParent}, native click-to-zoom drilldown in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T16:19:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
   - edge-highlighting

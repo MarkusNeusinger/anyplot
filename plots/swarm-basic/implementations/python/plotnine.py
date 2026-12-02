@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-26
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import sys
@@ -19,7 +19,6 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
-    geom_line,
     geom_point,
     ggplot,
     labs,
@@ -30,87 +29,66 @@ from plotnine import (
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
 
-# Data - Patient biomarker levels across treatment groups
-np.random.seed(42)
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-treatment_groups = ["Placebo", "Low Dose", "Medium Dose", "High Dose"]
+# Columns: set these to your table's column names
+TREATMENT = "Treatment Group"  # role: category
+BIOMARKER = "Biomarker Level (ng/mL)"  # role: value
 
-distributions = {
-    "Placebo": {"mean": 45, "std": 12, "n": 50},
-    "Low Dose": {"mean": 55, "std": 10, "n": 45},
-    "Medium Dose": {"mean": 68, "std": 8, "n": 55},
-    "High Dose": {"mean": 75, "std": 6, "n": 40},
-}
-
-data = []
-for group, params in distributions.items():
-    values = np.random.normal(params["mean"], params["std"], params["n"])
-    values = np.clip(values, 20, 100)
-    data.extend([(group, value) for value in values])
-
-df = pd.DataFrame(data, columns=["treatment", "biomarker"])
-df["treatment"] = pd.Categorical(df["treatment"], categories=treatment_groups, ordered=True)
-df["x_num"] = df["treatment"].cat.codes.astype(float)
+# Data: replace this block with your own table, for example df = pd.read_csv("biomarkers.csv")
+rng = np.random.default_rng(42)
+groups = {"Placebo": (45, 12, 50), "Low Dose": (55, 10, 45), "Medium Dose": (68, 8, 55), "High Dose": (75, 6, 40)}
+df = pd.DataFrame(
+    {
+        TREATMENT: np.repeat(list(groups), [n for _, _, n in groups.values()]),
+        BIOMARKER: np.concatenate([rng.normal(mean, std, n) for mean, std, n in groups.values()]).clip(20, 100),
+    }
+)
 
 
-# Deterministic beeswarm packing: sweep points in ascending value order and
-# place each one in the nearest-to-center offset slot (alternating sides)
-# whose most recent occupant already cleared a minimum vertical gap — a slot
-# only frees up once its last point is far enough below the new one, so
-# offsets keep growing in dense stretches instead of every sparse column
-# resetting back to center and stacking near-concentrically with its neighbor.
-# min_gap is fixed to the shared y-axis scale (not each group's own spread)
-# since the marker's on-canvas footprint is the same regardless of group.
-def beeswarm_offsets(values, min_gap, spacing=0.09):
-    offsets = np.zeros(len(values))
-    slot_last_y = {}  # offset slot (int) -> value of the last point placed there
-    for idx in np.argsort(values):
-        y = values[idx]
-        step = 0
-        while True:
-            for slot in (0,) if step == 0 else (step, -step):
-                last_y = slot_last_y.get(slot)
-                if last_y is None or y - last_y >= min_gap:
-                    offsets[idx] = slot * spacing
-                    slot_last_y[slot] = y
-                    step = None
-                    break
-            if step is None:
+# Plot: reads only df and the constants above
+def beeswarm_offsets(values, y_span, panel_h=3.4, panel_w=7.0, x_span=4.0, diameter=0.062):
+    """Sideways offsets (x units): each point, in value order, takes the smallest offset that clears its neighbors."""
+    ys = (np.asarray(values) - np.min(values)) / y_span * panel_h  # inches
+    placed_x, placed_y, offsets = [], [], np.zeros(len(ys))
+    for i in np.argsort(ys):
+        for step in range(400):
+            dx = np.ceil(step / 2) * (0.04 * diameter) * (1 if step % 2 else -1)
+            near = np.hypot(np.array(placed_x) - dx, np.array(placed_y) - ys[i]) < diameter if placed_x else []
+            if not np.any(near):
                 break
-            step += 1
+        placed_x.append(dx)
+        placed_y.append(ys[i])
+        offsets[i] = dx / panel_w * x_span
     return offsets
 
 
-swarm_min_gap = (df["biomarker"].max() - df["biomarker"].min()) * 0.05
-for group in treatment_groups:
-    mask = df["treatment"] == group
-    df.loc[mask, "x_num"] += beeswarm_offsets(df.loc[mask, "biomarker"].to_numpy(), swarm_min_gap)
+categories = df[TREATMENT].unique().tolist()
+y_span = df[BIOMARKER].max() - df[BIOMARKER].min()
+df["x_num"] = df[TREATMENT].map({name: i for i, name in enumerate(categories)}).astype(float)
+for name in categories:
+    mask = df[TREATMENT] == name
+    df.loc[mask, "x_num"] += beeswarm_offsets(df.loc[mask, BIOMARKER].to_numpy(), y_span)
 
-medians_df = df.groupby("treatment", observed=True)["biomarker"].median().reset_index()
-medians_df["x_num"] = medians_df["treatment"].cat.codes.astype(float)
+medians = df.groupby(TREATMENT, sort=False)[BIOMARKER].median().reset_index()
+medians["x_num"] = np.arange(len(medians), dtype=float)
 
-# Plot
 plot = (
-    ggplot(df, aes(x="x_num", y="biomarker", color="treatment"))
-    + geom_point(size=2.2, alpha=0.75)
-    + geom_line(
-        medians_df,
-        aes(x="x_num", y="biomarker", group=1),
-        linetype="dashed",
-        color=INK_SOFT,
-        size=1.0,
-        inherit_aes=False,
+    ggplot(df, aes(x="x_num", y=BIOMARKER, color=TREATMENT))
+    + geom_point(size=2.2, alpha=0.8)
+    + geom_point(
+        medians, aes(x="x_num", y=BIOMARKER), size=4, shape="D", color=INK, fill="none", stroke=0.9, inherit_aes=False
     )
-    + geom_point(medians_df, aes(x="x_num", y="biomarker"), size=6, shape="D", color=INK, inherit_aes=False)
-    + scale_color_manual(values=IMPRINT)
-    + scale_x_continuous(breaks=list(range(len(treatment_groups))), labels=treatment_groups)
-    + labs(x="Treatment Group", y="Biomarker Level (ng/mL)", title="swarm-basic · plotnine · anyplot.ai")
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=categories)
+    + scale_x_continuous(breaks=list(range(len(categories))), labels=categories)
+    + labs(x=TREATMENT, y=BIOMARKER, title="swarm-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -123,7 +101,7 @@ plot = (
         axis_ticks_major=element_blank(),
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
-        plot_title=element_text(color=INK, size=13),
+        plot_title=element_text(color=INK, size=12),
         legend_position="none",
     )
 )
