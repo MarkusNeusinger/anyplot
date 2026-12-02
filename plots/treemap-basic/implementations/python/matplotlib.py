@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import colorsys
@@ -23,6 +23,39 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions, one per main category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+
+# Constants
+def squarify(areas, x, y, w, h):
+    """Squarified layout: (x, y, w, h) rectangles for areas that sum to w * h, in input order."""
+    out = []
+    pending = list(enumerate(areas))
+    while pending:
+        vertical = w >= h
+        fixed = h if vertical else w  # side the current strip runs along
+        strip, total = [], 0.0
+        for item in pending:
+            trial = total + item[1]
+            if strip:
+                worst_now = max(max((trial / fixed) ** 2 / a, a / (trial / fixed) ** 2) for _, a in [*strip, item])
+                worst_before = max(max((total / fixed) ** 2 / a, a / (total / fixed) ** 2) for _, a in strip)
+                if worst_now > worst_before:
+                    break
+            strip.append(item)
+            total = trial
+        thick = total / fixed
+        pos = y if vertical else x
+        for i, a in strip:
+            length = a / thick
+            out.append((i, (x, pos, thick, length) if vertical else (pos, y, length, thick)))
+            pos += length
+        if vertical:
+            x, w = x + thick, w - thick
+        else:
+            y, h = y + thick, h - thick
+        pending = pending[len(strip) :]
+    return [r for _, r in sorted(out)]
+
 
 # Columns: set these to your table's column names
 DEPARTMENT = "Department"  # role: category
@@ -51,69 +84,24 @@ unique_categories = list(dict.fromkeys(categories))
 category_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(unique_categories)}
 category_max = df.groupby(DEPARTMENT)[BUDGET].max().to_dict()
 
-# Normalize values to fill a 160x90 area (matching figsize aspect ratio)
-total = sum(values)
-width, height = 160, 90
-normalized = [v / total * width * height for v in values]
-
-# Squarify algorithm - compute rectangle positions
-rects = []
-remaining = list(zip(normalized, range(len(normalized)), strict=True))
-x, y, w, h = 0, 0, width, height
-
-while remaining:
-    vertical = w >= h
-    fixed = h if vertical else w  # dimension held constant while the strip fills
-
-    # Add items to the current strip one at a time, backing off as soon as
-    # the strip's worst aspect ratio would get worse. Shared by both the
-    # vertical-strip and horizontal-strip cases below, which differ only in
-    # which dimension (h or w) is held fixed.
-    strip_items = []
-    strip_area = 0
-    for area, idx in remaining:
-        strip_items.append((area, idx))
-        strip_area += area
-        thickness = strip_area / fixed
-        if len(strip_items) > 1:
-            aspects = [max(thickness / (a / thickness), (a / thickness) / thickness) for a, _ in strip_items]
-            prev_area = strip_area - area
-            prev_aspects = []
-            if prev_area > 0:
-                prev_thickness = prev_area / fixed
-                prev_aspects = [
-                    max(prev_thickness / (a / prev_thickness), (a / prev_thickness) / prev_thickness)
-                    for a, _ in strip_items[:-1]
-                ]
-            if prev_aspects and max(aspects) > max(prev_aspects):
-                strip_items.pop()
-                strip_area -= area
-                break
-
-    # Lay out the finished strip along its fixed dimension
-    thickness = strip_area / fixed if fixed > 0 else 0
-    pos = y if vertical else x
-    for area, idx in strip_items:
-        length = area / thickness if thickness > 0 else 0
-        if vertical:
-            rects.append((x, pos, thickness, length, idx))
-        else:
-            rects.append((pos, y, length, thickness, idx))
-        pos += length
-    if vertical:
-        x += thickness
-        w -= thickness
-    else:
-        y += thickness
-        h -= thickness
-
-    # Remove placed items
-    placed_indices = {idx for _, idx in strip_items}
-    remaining = [(a, i) for a, i in remaining if i not in placed_indices]
-
-# Create plot (3200x1800 px)
+# Create plot (3200x1800 px); the layout box takes the aspect of the axes area so the tiling fills it
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+LEFT, RIGHT, TOP, BOTTOM = 0.02, 0.98, 0.90, 0.13
+fig.subplots_adjust(left=LEFT, right=RIGHT, top=TOP, bottom=BOTTOM)
+width = 160
+height = width * (TOP - BOTTOM) * 4.5 / ((RIGHT - LEFT) * 8)
+
+# Two-level squarify: departments first, then the projects inside each department's rectangle
+dept_totals = df.groupby(DEPARTMENT, sort=False)[BUDGET].sum()
+dept_areas = (dept_totals / dept_totals.sum() * width * height).tolist()
+rects = []
+for (_, rows), (dx, dy, dw, dh) in zip(
+    df.groupby(DEPARTMENT, sort=False), squarify(dept_areas, 0, 0, width, height), strict=True
+):
+    sub_areas = (rows[BUDGET] / rows[BUDGET].sum() * dw * dh).tolist()
+    for idx, (rx, ry, rw, rh) in zip(rows.index, squarify(sub_areas, dx, dy, dw, dh), strict=True):
+        rects.append((rx, ry, rw, rh, idx))
 
 # Draw rectangles with labels. Fill lightness is value-driven within each
 # category (largest item keeps the full-strength hue, smaller ones lighten
@@ -133,10 +121,12 @@ for rx, ry, rw, rh, idx in rects:
 
     # Add labels for all visible rectangles
     area = rw * rh
-    if area > 80:
-        fontsize = min(9, max(6, round(area**0.35 * 0.5)))
-
+    if area > 150:
         label = f"{cat if pd.isna(subcategories[idx]) else subcategories[idx]}\n${values[idx]}M"
+        # One layout unit is about 3.4 pt; bold glyphs are ~0.72 em wide, two lines ~2.4 em tall
+        longest = max(len(line) for line in label.split("\n"))
+        fit = min(rw * 3.4 * 0.88 / (0.72 * longest), rh * 3.4 * 0.8 / 2.4)
+        fontsize = min(14, max(8, round(fit)))
         ax.text(
             rx + rw / 2,
             ry + rh / 2,
@@ -152,7 +142,6 @@ for rx, ry, rw, rh, idx in rects:
 ax.set_xlim(0, width)
 ax.set_ylim(0, height)
 ax.axis("off")
-ax.set_aspect("equal")
 
 # Title
 ax.set_title("treemap-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
@@ -176,5 +165,4 @@ leg.get_title().set_color(INK_SOFT)
 for text in leg.get_texts():
     text.set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.13)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
