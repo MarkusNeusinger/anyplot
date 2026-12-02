@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import sys
@@ -83,7 +83,9 @@ medians["x_num"] = np.arange(len(medians), dtype=float)
 plot = (
     ggplot(df, aes(x="x_num", y=BIOMARKER, color=TREATMENT))
     + geom_point(size=2.2, alpha=0.8)
-    + geom_point(medians, aes(x="x_num", y=BIOMARKER), size=4, shape="D", color=INK, inherit_aes=False)
+    + geom_point(
+        medians, aes(x="x_num", y=BIOMARKER), size=4, shape="D", color=INK, fill="none", stroke=0.9, inherit_aes=False
+    )
     + scale_color_manual(values=IMPRINT_PALETTE, limits=categories)
     + scale_x_continuous(breaks=list(range(len(categories))), labels=categories)
     + labs(x=TREATMENT, y=BIOMARKER, title="swarm-basic · python · plotnine · anyplot.ai")

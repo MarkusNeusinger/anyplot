@@ -2,140 +2,132 @@ library: pygal
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:49:59Z'
-updated: '2026-08-04T09:21:09Z'
+updated: '2026-12-02T16:32:28Z'
 generated_by: claude-sonnet
-workflow_run: 30894080359
+workflow_run: 46924241493
 issue: 766
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-dark.html
-quality_score: 93
+quality_score: 80
 review:
   strengths:
-  - Per-cell captions are now uniformly sized (value_label_font_size drives both the
-    company name and the dollar value in the same text block) — the disproportionate
-    label/value sizing flagged in Attempt 1 is fully resolved
-  - New value-proportional shading (_lighten helper) darkens the largest company in
-    each sector and lightens smaller ones toward white, adding a second layer of visual
-    hierarchy inside each category — directly answers the spec's 'nesting depth or
-    color shading intensity' note and elevates Design Excellence beyond the flat-color
-    Attempt 1 version
-  - Correct Imprint palette order with identical data colors across themes; theme-adaptive
-    chrome (background, title ink, legend ink) is spot-on in both renders with no
-    dark-on-dark/light-on-light failures
-  - Faithful two-level hierarchy (sector to company) matching the spec's category/subcategory
-    requirement, with subtle strokes delineating rectangle boundaries
-  - Realistic, well-scaled real-world market-cap data across four neutral business
-    sectors; sizing plus shading communicate the story at a glance
-  - Clean, KISS-structured, deterministic, idiomatic pygal Treemap code with no edge
-    clipping
+  - Captions (company names and values) follow the theme ink through pygal's inline
+    css option, so they stay readable on the dark render's fills as well as the light
+    one
+  - 'Idiomatic pygal.Treemap: one series per sector, per-value dicts carrying value,
+    label and color, value_formatter for $B'
+  - In-sector shading by value gives the second hierarchy level the Notes ask for,
+    identical in both themes
+  - Full mandated title with a descriptive prefix, font size scaled to its length
+  - Realistic, neutral market-cap data in a tidy DataFrame with role constants
   weaknesses:
-  - Narrowest cells (e.g. 'Johnson & Johnson' at $430B, the smallest Healthcare wedge)
-    render their caption very close to the cell's right divider — not clipped or overlapping,
-    but tight enough that it's worth a small safety margin if data were ever less
-    generous
-  - 'Design Excellence is strong but still short of publication-ready: the per-sector
-    shading is a good hierarchy cue, yet the four sector colors themselves are flat
-    single hues with no additional refinement (e.g. a subtle border treatment or typographic
-    distinction for the sector-level cells vs. company-level cells)'
-  - value-proportional shading is a generic per-item color computation rather than
-    a pygal-distinctive feature — Library Mastery would benefit from leaning on a
-    pygal-specific Treemap capability beyond value_formatter/print_labels/print_values/legend_at_bottom_columns
+  - 'VQ-01 (both): company names in the cells render at 20 px, below the 44 px tick/legend
+    reference, and read small beside the 36 px values and 44 px legend → about 32-36
+    px (+12 to +16). Likely cause: value_label_font_size=20.'
+  - 'VQ-02 (both): the "JPMorgan Chase" caption runs about 20 px past its cell''s
+    right border into the Visa cell → keep it inside its rectangle (a shorter label
+    such as "JPMorgan" or a smaller caption). Likely cause: the long company label
+    at the caption''s left-aligned anchor in a narrow cell.'
+  - 'VQ-07 (both): pygal''s default fill opacity blends each sector fill with the
+    page, so Technology''s #009E73 reads about #50BA98 on the light render and about
+    #127A5E on the dark one → categorical fills identical in both themes (Style opacity="1",
+    hover opacity kept). Likely cause: Style without opacity, pygal default 0.8.'
+  - 'Suggestion: a slightly heavier border between sector blocks than between companies
+    would make the two hierarchy levels read even more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Market Capitalization by Sector · treemap-basic · pygal · anyplot.ai" renders in dark ink, fully readable, spanning ~80-85% of canvas width without clipping or overflow. Bottom legend shows all four sector names (Technology, Financials, Healthcare, Energy) with matching color swatches, clearly readable.
-      Data: Technology (brand green #009E73) occupies the left ~45% of the canvas as three sub-cells (Apple $3400B, Microsoft $3100B, Nvidia $2900B); Financials (lavender/purple), Healthcare (blue), and Energy (ochre) fill three stacked rows on the right, each split into three company cells. Within each sector, the largest company keeps the full saturated sector color while smaller companies lighten toward white (e.g. Berkshire Hathaway $950B is a deeper purple than JPMorgan Chase $610B and Visa $560B), reinforcing size hierarchy. Every cell's caption (company name + dollar value) is now uniformly sized — the Attempt 1 mismatch between company-name and value-label font sizes is resolved. First series is confirmed #009E73.
-      Legibility verdict: PASS — all text, including the narrowest cell ("Johnson & Johnson" at $430B), is fully readable with no clipping or overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Market Capitalization by Sector · treemap-basic · python · pygal · anyplot.ai' in dark ink, ~82% of width, no clipping; bottom legend in four columns (Technology, Financials, Healthcare, Energy) readable. No axes or grid.
+      Data: Technology (#009E73 family) fills the left ~65% (Apple, Microsoft stacked, Nvidia as a tall column); on the right Energy (ochre), Healthcare (blue) and Financials (purple) rows of three companies each, smaller companies lightened. Captions: small company name over a larger $ value in dark ink, readable on every fill. Fills look paler than the palette hex because of pygal's fill opacity. 'JPMorgan Chase' runs past its cell's right border into Visa.
+      Legibility verdict: PASS (company names small at 20 px)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and legend text flip to light ink and remain fully readable against the dark background. No dark-on-dark failures.
-      Data: Rectangle layout and categorical colors (green/lavender/blue/ochre, including the per-company shading gradient) are pixel-identical to the light render — only chrome (background, title ink, legend ink) flipped, as required. Per-cell caption text stays dark navy/black and remains legible in both themes because the four category colors are medium-toned enough to contrast against dark caption text regardless of page theme.
-      Legibility verdict: PASS — all text readable in both themes; no dark-on-dark or light-on-light failures observed.
-
-    Both renders pass the theme-readability check (5c) and the proportional sizing check (5d). No canvas-dimension gate file was present, confirming the 3200x1800 landscape canvas was hit within tolerance.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend in light ink, fully readable; no dark-on-dark.
+      Data: same layout and hex colors, but the translucent fills blend with the dark page and read darker than in the light render. Captions switch to light ink and are readable on all fills. Same JPMorgan Chase spill-over.
+      Legibility verdict: PASS (company names small at 20 px)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Company-name and value captions now share one font-size token (value_label_font_size)
-          and are uniformly legible in both themes; the Attempt 1 disproportionate-sizing
-          issue is fixed
+        passed: false
+        comment: Title, legend and $ values readable in both themes; captions now
+          use theme ink (dark on light, light on dark). Company names at value_label_font_size=20
+          read small beside the 44 px legend (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text; narrowest cell (J&J) caption is tight against
-          its border but not overlapping or clipped
+        passed: false
+        comment: '"JPMorgan Chase" caption runs past its cell''s right border into
+          the Visa cell (defect line); all other captions stay inside their cells'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rectangles and captions clearly visible and proportioned to value
+        comment: Rectangles, borders and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categorical hues plus shading, no red-green
-          reliance
+        comment: Four well-separated Imprint hues, no red-green reliance, good caption
+          contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills nearly the full canvas, balanced legend placement, no
-          cut-off content
+        comment: Treemap fills the canvas below the title, legend row balanced, nothing
+          outside the plot area
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title descriptive; per-cell dollar values include units ($B)
+        comment: Descriptive title prefix; values carry the $B unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint palette in canonical order, first series #009E73, identical
-          data colors across themes, theme-correct backgrounds'
+        passed: false
+        comment: 'Imprint order correct, #009E73 first, backgrounds theme-correct;
+          but pygal''s default fill opacity blends the sector fills with the page
+          so the same category reads lighter on light and darker on dark (defect line)'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Value-proportional shading within sectors is a thoughtful, intentional
-          hierarchy cue that clearly moves beyond flat-default coloring
+        passed: false
+        comment: 'Style-guide baseline: Imprint hues with in-sector shading the Notes
+          ask for, explicit sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle stroke dividers, generous legend whitespace, and the new shading
-          add real polish; not yet every-detail-perfect
+        passed: false
+        comment: Subtle borders and bottom legend as required; no further refinement
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Two-level hierarchy (sector hue + company shade) lets the viewer
-          see both category dominance and within-category rank at a glance
+        passed: false
+        comment: Data displayed with the shading the Notes prescribe; no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -145,26 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct treemap with nested rectangles
+        comment: Correct two-level treemap, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Labels, borders, and shading hierarchy all present per spec notes
+        comment: Distinct sector colors, labels on rectangles, subtle borders, shading
+          intensity for the second level; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category/subcategory/value correctly mapped to nested area
+        comment: Areas proportional to market cap; sectors grouped as blocks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend labels match
-          sector names
+        comment: Title 'Market Capitalization by Sector · treemap-basic · python ·
+          pygal · anyplot.ai' correct; legend names the four sectors
     data_quality:
       score: 15
       max: 15
@@ -174,20 +167,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both sector-level and company-level hierarchy with varied magnitudes
+        comment: Two levels, dominant sector, varied magnitudes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral business scenario (market capitalization by sector)
+        comment: Real, neutral market-cap by sector scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and relative proportions align with plausible real-world market-cap
-          figures
+        comment: Plausible 2025-era market caps in $B; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,54 +189,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; imports, data, helper, plot, save flow linearly
+        comment: Imports, constants, Data block, a short _lighten helper, plot, save
+          — top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic literal data, no randomness
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pygal, and pygal.style.Style are imported and used
+        comment: os, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Small, purposeful _lighten helper; no over-engineering or fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current pygal API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic pygal.Treemap + Style usage with per-item color overrides
+        passed: false
+        comment: Idiomatic pygal.Treemap with series per sector and per-value dicts
+          (value, label, color), Style tokens, value_formatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses pygal-specific value_formatter, print_labels/print_values, legend_at_bottom_columns,
-          and value_label_font_size discovery; shading itself is a generic technique
+        passed: false
+        comment: pygal's inline css option overrides the caption fill with theme ink;
+          per-value color dicts and legend_at_bottom_columns
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T16:21:17Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - html-export
+  - hover-tooltips
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - gradient-fill
+  - minimal-chrome
