@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -38,6 +38,10 @@ TARGET_TEAM = "Target team"  # role: extra
 NODE = "Node"  # role: extra
 TEAM = "Team"  # role: extra
 CONNECTIONS = "Connections"  # role: extra
+ROLE = "Role"  # role: extra
+SOURCE_NAME = "Source name"  # role: extra
+TARGET_NAME = "Target name"  # role: extra
+NAME = "Name"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 np.random.seed(42)
@@ -54,17 +58,25 @@ for start, end in zip(bounds[:-1], bounds[1:], strict=True):
                 edge_list.append((i, j))
 edge_list += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
 team_of_id = dict(zip(range(bounds[-1]), np.repeat(community_names, community_sizes), strict=True))
+first_names = (
+    "Ava Ben Cleo Dev Elin Finn Gia Hugo Iris Jon Kai Lena Milo Nia Omar Pia Quinn Rosa Sam Tess "
+    + "Uma Vik Wren Xan Yara Zed Abel Bria Cruz Dina Eli Faye Gus Hana Igor Jade Karl Lia Matt Nora "
+    + "Otto Paz Rhea Seth Tara Uri Vera Walt Xena Yusuf"
+).split()
+person = dict(enumerate(first_names))
 df = pd.DataFrame(edge_list, columns=[SOURCE, TARGET])
 df[SOURCE_TEAM] = df[SOURCE].map(team_of_id)
 df[TARGET_TEAM] = df[TARGET].map(team_of_id)
+df[SOURCE_NAME] = df[SOURCE].map(person)
+df[TARGET_NAME] = df[TARGET].map(person)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 teams = (
     pd.concat(
         [
-            df[[SOURCE, SOURCE_TEAM]].set_axis([NODE, TEAM], axis=1),
-            df[[TARGET, TARGET_TEAM]].set_axis([NODE, TEAM], axis=1),
+            df[[SOURCE, SOURCE_TEAM, SOURCE_NAME]].set_axis([NODE, TEAM, NAME], axis=1),
+            df[[TARGET, TARGET_TEAM, TARGET_NAME]].set_axis([NODE, TEAM, NAME], axis=1),
         ]
     )
     .drop_duplicates(NODE)
@@ -116,11 +128,12 @@ is_bridge[tgt[cross]] = True
 node_df = pd.DataFrame(
     {
         NODE: node_ids,
+        NAME: teams[NAME].to_numpy(),
         "x": positions[:, 0],
         "y": positions[:, 1],
         TEAM: team_of,
         CONNECTIONS: degree,
-        "is_bridge": is_bridge,
+        ROLE: np.where(is_bridge, "Cross-team bridge", "Team member"),
     }
 )
 
@@ -136,7 +149,7 @@ edge_df = pd.DataFrame(
 
 # Label only the four most-connected nodes to avoid clutter
 hub_df = node_df.nlargest(4, CONNECTIONS).copy()
-hub_df["label"] = "Hub " + hub_df[NODE].astype(str)
+hub_df["label"] = hub_df[NAME]
 
 # Edges layer: thin and light so the structure shows
 edges_chart = (
@@ -151,7 +164,7 @@ edges_chart = (
     )
 )
 
-# Nodes layer: bridge nodes get an amber outline
+# Nodes layer: bridge nodes get an amber outline, explained by the Role legend
 nodes_chart = (
     alt.Chart(node_df)
     .mark_circle(strokeWidth=1.8, opacity=0.95)
@@ -177,10 +190,18 @@ nodes_chart = (
             scale=alt.Scale(range=IMPRINT_PALETTE),
             legend=alt.Legend(titleFontSize=11, labelFontSize=11, symbolSize=100),
         ),
-        stroke=alt.condition("datum.is_bridge", alt.value(BRIDGE_STROKE), alt.value(PAGE_BG)),
+        stroke=alt.Stroke(
+            ROLE.translate(ESCAPE),
+            type="nominal",
+            title=ROLE,
+            sort=None,
+            scale=alt.Scale(domain=["Cross-team bridge", "Team member"], range=[BRIDGE_STROKE, PAGE_BG]),
+            legend=alt.Legend(titleFontSize=11, labelFontSize=11, symbolSize=100, symbolStrokeWidth=3),
+        ),
         tooltip=[
             alt.Tooltip(TEAM.translate(ESCAPE), type="nominal", title=TEAM),
             alt.Tooltip(CONNECTIONS.translate(ESCAPE), type="quantitative", title=CONNECTIONS),
+            alt.Tooltip(ROLE.translate(ESCAPE), type="nominal", title=ROLE),
         ],
     )
 )
