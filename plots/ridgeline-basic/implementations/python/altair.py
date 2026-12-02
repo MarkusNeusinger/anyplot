@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -24,7 +24,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 BANDWIDTH = 2  # Gaussian kernel width of the density estimate, in the unit of the value axis
-ROW_HEIGHT = 28  # height of one ridge row in px; the negative facet spacing below makes neighbors overlap
+ROW_HEIGHT = 29  # height of one ridge row in px; the tallest ridge is drawn OVERLAP times this high
+OVERLAP = 1.8  # tallest ridge height as a multiple of the row step, so ridges reach into the row above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Columns: set these to your table's column names
@@ -47,10 +48,16 @@ df = pd.DataFrame(
 groups = list(df[MONTH].unique())
 n_groups = len(groups)
 
-# Gradient from the first to the third Imprint position, one step per ridge in row order
-c0 = np.array([int(IMPRINT_PALETTE[0][i : i + 2], 16) for i in (1, 3, 5)])
-c1 = np.array([int(IMPRINT_PALETTE[2][i : i + 2], 16) for i in (1, 3, 5)])
-ridge_rgb = [np.round(c0 + (c1 - c0) * i / max(n_groups - 1, 1)).astype(int) for i in range(n_groups)]
+# Ordered months: twelve steps along the imprint_seq marks ramp of the theme, in sRGB
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+stop_pos = [p for p, _ in SEQ_MARKS]
+stop_rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for _, c in SEQ_MARKS])
+steps = np.linspace(0, 1, n_groups)
+ridge_rgb = np.round([np.interp(steps, stop_pos, stop_rgb[:, k]) for k in range(3)]).astype(int).T
 ridge_colors = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in ridge_rgb]
 
 # Shared value axis: the data range rounded outward to steps of 5, with room on the right for the tails
@@ -58,14 +65,14 @@ x_lo = float(np.floor(df[TEMPERATURE].min() / 5) * 5)
 x_hi = float(np.ceil(df[TEMPERATURE].max() / 5) * 5 + 5)
 
 # Common density scale: the tallest Gaussian-kernel peak over the grid, with headroom
-grid = np.linspace(x_lo, x_hi, 200)
+grid = np.linspace(x_lo, x_hi, 2000)
 peak = max(
     np.exp(-0.5 * ((grid[:, None] - g[TEMPERATURE].to_numpy()[None, :]) / BANDWIDTH) ** 2).sum(axis=1).max()
     / (len(g) * BANDWIDTH * np.sqrt(2 * np.pi))
     for _, g in df.groupby(MONTH, sort=False)
 )
 
-# Ridgeline via row faceting with negative spacing for overlap
+# Ridgeline via row faceting; the y domain ends below the peak and the unclipped areas spill into the row above
 chart = (
     alt.Chart(df)
     .transform_density(
@@ -75,7 +82,7 @@ chart = (
         extent=[x_lo, x_hi],
         bandwidth=BANDWIDTH,
     )
-    .mark_area(fillOpacity=0.85, stroke=INK_SOFT, strokeWidth=1, interpolate="monotone")
+    .mark_area(clip=False, fillOpacity=0.85, stroke=INK_SOFT, strokeWidth=1, interpolate="monotone")
     .encode(
         x=alt.X(
             "value",
@@ -84,7 +91,7 @@ chart = (
             axis=alt.Axis(labelFontSize=10, titleFontSize=12, grid=False),
             scale=alt.Scale(domain=[x_lo, x_hi]),
         ),
-        y=alt.Y("density", type="quantitative", title=None, axis=None, scale=alt.Scale(domain=[0, peak * 1.36])),
+        y=alt.Y("density", type="quantitative", title=None, axis=None, scale=alt.Scale(domain=[0, peak / OVERLAP])),
         fill=alt.Fill(
             MONTH.translate(ESCAPE), type="nominal", scale=alt.Scale(domain=groups, range=ridge_colors), legend=None
         ),
@@ -100,6 +107,7 @@ chart = (
     .properties(
         width=650,
         height=ROW_HEIGHT,
+        bounds="flush",
         background=PAGE_BG,
         title=alt.Title(
             text="Monthly Temperature Distribution · ridgeline-basic · python · altair · anyplot.ai",
@@ -107,7 +115,7 @@ chart = (
             anchor="middle",
         ),
     )
-    .configure_facet(spacing=-13)
+    .configure_facet(spacing=0)
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=10,
