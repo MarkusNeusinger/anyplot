@@ -1,7 +1,7 @@
 """ anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-07-25
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -41,69 +41,71 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor — recession (vertical span)
-STIMULUS_BLUE = "#4467A3"  # Imprint palette position 3 — policy response (vertical span)
-TARGET_TEAL = "#2ABCCD"  # Imprint palette position 6 — acceptable-value threshold (horizontal span)
 
-# Data - simulated economic indicator over time (2006-2011)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Recession keeps the semantic amber anchor; the other spans follow Imprint positions 2, 3, ...
+SPAN_COLORS = [ANYPLOT_AMBER, *IMPRINT_PALETTE[1:]]
+
+# Constants
+VERTICAL = "vertical"  # the spec's direction value for a span along the x-axis
+
+# Columns: set these to your table's column names
+START = "start"  # role: start
+END = "end"  # role: end
+DIRECTION = "direction"  # role: direction
+REGION = "Highlighted Region"  # role: extra
+NOTE = "note"  # role: extra
+PERIOD = "period"  # role: extra
+XMIN = "xmin"  # role: extra
+XMAX = "xmax"  # role: extra
+YMIN = "ymin"  # role: extra
+YMAX = "ymax"  # role: extra
+TX = "tx"  # role: extra
+TY = "ty"  # role: extra
+HJUST = "hjust"  # role: extra
+MONTH = "month"  # role: extra
+INDEX = "Economic Index (pts)"  # role: extra
+
+# Data: replace this block with your own spans, for example df = pd.read_csv("spans.csv")
+# Spans sit on month positions (0 = Jan 2006) for "vertical", on index values for "horizontal"
+df = pd.DataFrame(
+    {
+        START: [24, 42, 95],
+        END: [42, 54, 105],
+        DIRECTION: ["vertical", "vertical", "horizontal"],
+        REGION: ["Recession Period", "Stimulus Response", "Target Range"],
+        NOTE: ["Recession\n2008-2009", "Stimulus\nResponse", "Target Range"],
+        PERIOD: ["Jan 2008 - Jun 2009", "Jul 2009 - Jun 2010", "95 - 105 index pts"],
+    }
+)
+
+# Plot
+# Underlying series: simulated economic indicator, growth -> recession dip -> recovery
 np.random.seed(42)
 months = pd.date_range("2006-01", periods=72, freq="ME")
-# Economic cycle: growth -> recession dip -> recovery
 base = np.linspace(105, 90, 24).tolist() + np.linspace(90, 75, 18).tolist() + np.linspace(75, 115, 30).tolist()
-noise = np.random.randn(72) * 2.5
-values = np.array(base) + noise
+series = pd.DataFrame({MONTH: np.arange(len(months)), INDEX: np.array(base) + np.random.randn(len(months)) * 2.5})
 
-df = pd.DataFrame({"date": months, "index": values})
-df["date_num"] = np.arange(len(df))
+x_start, x_end = series[MONTH].min(), series[MONTH].max()
+y_min, y_max = series[INDEX].min() - 8, series[INDEX].max() + 8
+year_breaks = [int(m) for m in series[MONTH] if months[m].month == 1]
+year_labels = [str(months[m].year) for m in year_breaks]
 
-# Year labels for x-axis
-year_positions = [0, 12, 24, 36, 48, 60]
-year_labels = ["2006", "2007", "2008", "2009", "2010", "2011"]
+# Each span covers the full extent of the other axis
+vertical = df[DIRECTION] == VERTICAL
+df[XMIN] = np.where(vertical, df[START], x_start)
+df[XMAX] = np.where(vertical, df[END], x_end)
+df[YMIN] = np.where(vertical, y_min, df[START])
+df[YMAX] = np.where(vertical, y_max, df[END])
+# Labels: vertical spans centred above the series, horizontal ones in the right third, above the band
+df[TX] = np.where(vertical, (df[START] + df[END]) / 2, x_end - 16)
+df[TY] = np.where(vertical, series[INDEX].max() + 4, df[END] + 1.5)
+df[HJUST] = np.where(vertical, 0.5, 0.0)
 
-x_start, x_end = df["date_num"].min(), df["date_num"].max()
-y_min, y_max = df["index"].min() - 8, df["index"].max() + 8
-
-# Vertical spans - time periods of interest (recession, then policy response)
-vertical_spans = pd.DataFrame(
-    {
-        "xmin": [24, 42],
-        "xmax": [42, 54],
-        "ymin": [y_min, y_min],
-        "ymax": [y_max, y_max],
-        "label": ["Recession Period", "Stimulus Response"],
-        "range_desc": ["Jan 2008 - Jun 2009", "Jul 2009 - Jun 2010"],
-    }
-)
-
-# Horizontal span - acceptable value-range threshold across the full period
-horizontal_span = pd.DataFrame(
-    {
-        "xmin": [x_start],
-        "xmax": [x_end],
-        "ymin": [95],
-        "ymax": [105],
-        "label": ["Target Range"],
-        "range_desc": ["95 - 105 index pts"],
-    }
-)
-
-spans = pd.concat([horizontal_span, vertical_spans], ignore_index=True)
-span_colors = {"Recession Period": ANYPLOT_AMBER, "Stimulus Response": STIMULUS_BLUE, "Target Range": TARGET_TEAL}
-span_order = list(span_colors.keys())
-
-# Label positions for span annotations
-span_label = pd.DataFrame(
-    {
-        "x": [33, 48, x_end - 1],
-        "y": [df["index"].max() + 4, df["index"].max() + 4, 106.5],
-        "text": ["Recession\n2008-2009", "Stimulus\nResponse", "Target Range"],
-        "hjust": [0.5, 0.5, 1.0],
-    }
-)
-
-# Theme-adaptive chrome (see prompts/library/letsplot.md "Theme-adaptive Chrome")
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_border=element_blank(),
     panel_grid_major_x=element_blank(),
     panel_grid_minor_x=element_blank(),
@@ -118,33 +120,29 @@ anyplot_theme = theme(
     legend_title=element_text(color=INK, size=10, face="bold"),
 )
 
-# Plot
 plot = (
     ggplot()
-    # Highlighted spans: one horizontal (value threshold) + two vertical (time periods),
-    # each with its own tooltip surfaced in the interactive HTML export
+    # Highlighted spans, each with its own tooltip in the interactive HTML export
     + geom_rect(
-        data=spans,
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="label", color="label"),
+        data=df,
+        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=REGION, color=REGION),
         alpha=0.22,
-        tooltips=layer_tooltips().title("@label").line("@range_desc"),
+        tooltips=layer_tooltips().title(f"@{{{REGION}}}").line(f"@{PERIOD}"),
     )
     # Economic indicator line
     + geom_line(
-        data=df,
-        mapping=aes(x="date_num", y="index"),
+        data=series,
+        mapping=aes(x=MONTH, y=INDEX),
         color=BRAND,
         size=1.8,
-        tooltips=layer_tooltips().line("Index|@index"),
+        tooltips=layer_tooltips().line(f"Index|@{{{INDEX}}}"),
     )
     # Span label annotations
-    + geom_text(
-        data=span_label, mapping=aes(x="x", y="y", label="text", hjust="hjust"), size=4, color=INK, tooltips="none"
-    )
-    + labs(x="Year", y="Economic Index", title="span-basic · python · letsplot · anyplot.ai")
-    + scale_fill_manual(values=list(span_colors.values()), limits=span_order, name="Highlighted Region")
-    + scale_color_manual(values=list(span_colors.values()), limits=span_order, guide="none")
-    + scale_x_continuous(breaks=year_positions, labels=year_labels)
+    + geom_text(data=df, mapping=aes(x=TX, y=TY, label=NOTE, hjust=HJUST), size=4, color=INK, tooltips="none")
+    + labs(x="Year", y=INDEX, title="span-basic · python · letsplot · anyplot.ai")
+    + scale_fill_manual(values=SPAN_COLORS, limits=list(df[REGION]), name=REGION)
+    + scale_color_manual(values=SPAN_COLORS, limits=list(df[REGION]), guide="none")
+    + scale_x_continuous(breaks=year_breaks, labels=year_labels)
     + theme_minimal()
     + anyplot_theme
     + ggsize(800, 450)
