@@ -1,7 +1,7 @@
 """ anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -108,7 +108,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK, "family": "Inter, system-ui, sans-serif"},
-    margin={"l": 110, "r": 60, "t": 80, "b": 140},
+    margin={"l": 110, "r": 60, "t": 50, "b": 110},
     showlegend=False,
     hoverlabel={"bgcolor": ELEVATED_BG, "bordercolor": INK_SOFT, "font": {"color": INK, "size": 14}},
 )
