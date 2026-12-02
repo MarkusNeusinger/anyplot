@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 85/100 | Updated: 2026-06-25
@@ -8,232 +8,195 @@ import importlib
 import math
 import os
 import sys
-from collections import defaultdict
 
 
 # Drop script dir from sys.path so `altair` package resolves, not this file
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 alt = importlib.import_module("altair")
 pd = importlib.import_module("pandas")
+PILImage = importlib.import_module("PIL.Image")
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — first series is always #009E73
-COLOR_A = "#009E73"
-COLOR_B = "#C475FD"
-COLOR_C = "#4467A3"
+# Imprint palette: all eight positions, one per circle in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Canvas: square 2400×2400 target (inner view 500×460, scale_factor=4.0)
-CANVAS_W = 500
-CANVAS_H = 460
-TARGET_W, TARGET_H = 2400, 2400
+# Constants: the standard three-circle Venn layout, as (direction in degrees, distance in circle radii)
+# from the diagram centre to the middle of each zone. Circle A sits lower left, B lower right, C on top.
+ZONE_LAYOUT = {
+    "A": (210, 1.10),
+    "B": (330, 1.10),
+    "C": (90, 1.10),
+    "AB": (270, 0.75),
+    "AC": (150, 0.75),
+    "BC": (30, 0.75),
+    "ABC": (90, 0.0),
+    "outside": (270, 1.55),
+}
+CANVAS = 600  # square canvas, in chart units (scale_factor 4 gives 2400 px)
+PADDING = 10
+RADIUS = 140.0
+LINE_HEIGHT = 18.0
 
-# Symmetric three-circle Venn layout in a 500×460 coordinate space.
-# center_y=240 (below midpoint) shifts diagram toward canvas bottom, reducing empty lower space.
-center_x, center_y = 250.0, 240.0
-RADIUS = 90.0
-OFFSET = RADIUS / math.sqrt(3)  # ≈ 51.96
+# Columns: set these to your table's column names
+CIRCLES = "Category"  # role: circles
+CIRCLE_NAME = "Category"  # role: name
+ITEMS = "Item"  # role: items
+ITEM_LABEL = "Item"  # role: label
+ZONE = "Zone"  # role: zone
 
-cx_a = center_x - OFFSET * math.sin(math.radians(60))  # ≈ 205
-cy_a = center_y + OFFSET * math.cos(math.radians(60))  # ≈ 266
-cx_b = center_x + OFFSET * math.sin(math.radians(60))  # ≈ 295
-cy_b = cy_a
-cx_c = center_x  # 250
-cy_c = center_y - OFFSET  # ≈ 188
-
-df_circles = pd.DataFrame(
-    [
-        {"name": "Overhyped", "x": cx_a, "y": cy_a, "color": COLOR_A},
-        {"name": "Actually Useful", "x": cx_b, "y": cy_b, "color": COLOR_B},
-        {"name": "Secretly Loved", "x": cx_c, "y": cy_c, "color": COLOR_C},
-    ]
+# Data: replace this block with your own table, for example df = pd.read_csv("items.csv").
+# The first rows name the circles (Category set), the others are items with their zone.
+df = pd.DataFrame(
+    {
+        CIRCLES: ["Overhyped", "Actually Useful", "Secretly Loved"] + [None] * 14,
+        ITEMS: [None] * 3
+        + [
+            "NFTs",
+            "Metaverse",
+            "Spreadsheets",
+            "USB Hubs",
+            "Bubble Wrap",
+            "Karaoke",
+            "ChatGPT",
+            "Smartphones",
+            "Vinyl Records",
+            "Avocado Toast",
+            "Google Maps",
+            "Dolly Parton",
+            "Sourdough",
+            "Coffee",
+        ],
+        ZONE: [None] * 3 + ["A", "A", "B", "B", "C", "C", "AB", "AB", "AC", "AC", "BC", "BC", "ABC", "ABC"],
+    }
 )
 
-# Category labels — placed outside each circle on the side away from the diagram centre
-label_a_x = cx_a + math.cos(math.radians(150)) * (RADIUS + 12)
-label_a_y = cy_a + math.sin(math.radians(150)) * (RADIUS + 12)
-label_b_x = cx_b + math.cos(math.radians(30)) * (RADIUS + 12)
-label_b_y = cy_b + math.sin(math.radians(30)) * (RADIUS + 12)
-label_c_x = cx_c
-label_c_y = cy_c - (RADIUS + 12)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+view_w = CANVAS - 2 * PADDING
+view_h = view_w - 60  # the title block takes about 60 units of the height
+circles = df.dropna(subset=[CIRCLES])[[CIRCLES]].reset_index(drop=True)
+n_circles = len(circles)
 
-items_raw = [
-    ("NFTs", "A"),
-    ("Metaverse", "A"),
-    ("Spreadsheets", "B"),
-    ("USB Hubs", "B"),
-    ("Bubble Wrap", "C"),
-    ("Karaoke", "C"),
-    ("ChatGPT", "AB"),
-    ("Smartphones", "AB"),
-    ("Vinyl Records", "AC"),
-    ("Avocado Toast", "AC"),
-    ("Google Maps", "BC"),
-    ("Dolly Parton", "BC"),
-    ("Sourdough", "ABC"),
-    ("Coffee", "ABC"),
+# Circle centres on a ring around the origin: first circle lower left, second lower right, last on top.
+# Category names sit outside, in the direction facing away from the diagram centre.
+offset = RADIUS / math.sqrt(3)
+angles = [210 + 120 * i for i in range(n_circles)]
+label_angles = [225, 315] + [90 + 120 * (i - 2) for i in range(2, n_circles)]
+circles["x"] = [offset * math.cos(math.radians(a)) for a in angles]
+circles["y"] = [offset * math.sin(math.radians(a)) for a in angles]
+circles["color"] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_circles)]
+circles["label_x"] = [
+    c + (RADIUS + 10) * math.cos(math.radians(a)) for c, a in zip(circles["x"], label_angles, strict=False)
 ]
+circles["label_y"] = [
+    c + (RADIUS + 10) * math.sin(math.radians(a)) for c, a in zip(circles["y"], label_angles, strict=False)
+]
+circles["label_align"] = [
+    "right" if math.cos(math.radians(a)) < -0.1 else "left" if math.cos(math.radians(a)) > 0.1 else "center"
+    for a in label_angles
+]
+circles["label_base"] = ["top" if math.sin(math.radians(a)) < 0 else "bottom" for a in label_angles]
 
-# Geometric centroids of each Venn region, verified to lie in the correct zone.
-# AC/BC pushed outward (x±50) and downward (y-41) from original to separate from
-# the ABC centroid, eliminating the collision in the densely-packed centre cluster.
-zone_centers = {
-    "A": (155.0, 252.0),
-    "B": (345.0, 252.0),
-    "C": (250.0, 135.0),
-    "AB": (250.0, 290.0),
-    "AC": (200.0, 213.0),
-    "BC": (300.0, 213.0),
-    "ABC": (250.0, 254.0),
-}
+# Item positions: stacked around the middle of their zone, in the order of df
+rows = []
+for zone, group in df.dropna(subset=[ZONE]).groupby(ZONE, sort=False):
+    angle, dist = ZONE_LAYOUT.get(zone, ZONE_LAYOUT["outside"])
+    zone_x = dist * RADIUS * math.cos(math.radians(angle))
+    zone_y = dist * RADIUS * math.sin(math.radians(angle))
+    n = len(group)
+    for idx, item in enumerate(group[ITEMS]):
+        rows.append({ITEMS: item, "x": zone_x, "y": zone_y + ((n - 1) / 2 - idx) * LINE_HEIGHT})
+items = pd.DataFrame(rows, columns=[ITEMS, "x", "y"])
 
-LINE_HEIGHT = 14.0
-zone_to_items = defaultdict(list)
-for lbl, zone in items_raw:
-    zone_to_items[zone].append(lbl)
+# Centre the diagram, category names included, in the space below the title
+drop = 0.25 * RADIUS
+for frame, cols in ((circles, ["y", "label_y"]), (items, ["y"])):
+    for col in cols:
+        frame[col] = frame[col] - drop
 
-records = []
-for zone, labels in zone_to_items.items():
-    cx_zone, cy_zone = zone_centers[zone]
-    n = len(labels)
-    start_y = cy_zone + (n - 1) * LINE_HEIGHT / 2
-    for idx, label in enumerate(labels):
-        records.append({"label": label, "zone": zone, "x": cx_zone, "y": start_y - idx * LINE_HEIGHT})
-df_items = pd.DataFrame(records)
-
-domain_x = [0, CANVAS_W]
-domain_y = [0, CANVAS_H]
-# circle_size: mark_point size is area in px² at view scale; radius = RADIUS px (1 data unit = 1 px here)
-circle_size = math.pi * RADIUS * RADIUS
+# Data units equal chart units; a Vega circle symbol has the diameter sqrt(size), so size = (2 * RADIUS) squared
+circle_size = (2 * RADIUS) ** 2
+x_scale = alt.Scale(domain=[-view_w / 2, view_w / 2])
+y_scale = alt.Scale(domain=[-view_h / 2, view_h / 2])
+x_enc = alt.X("x:Q", scale=x_scale, axis=None)
+y_enc = alt.Y("y:Q", scale=y_scale, axis=None)
 
 filled_circles = (
-    alt.Chart(df_circles)
+    alt.Chart(circles)
     .mark_point(shape="circle", filled=True, opacity=0.30, strokeWidth=0)
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-        color=alt.Color("color:N", scale=None, legend=None),
-        size=alt.value(circle_size),
-    )
+    .encode(x=x_enc, y=y_enc, color=alt.Color("color:N", scale=None, legend=None), size=alt.value(circle_size))
 )
 
 outline_circles = (
-    alt.Chart(df_circles)
+    alt.Chart(circles)
     .mark_point(shape="circle", filled=False, strokeWidth=2.5, opacity=0.85)
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-        stroke=alt.Color("color:N", scale=None, legend=None),
-        size=alt.value(circle_size),
-    )
+    .encode(x=x_enc, y=y_enc, stroke=alt.Color("color:N", scale=None, legend=None), size=alt.value(circle_size))
 )
 
-label_a = (
-    alt.Chart(pd.DataFrame([{"x": label_a_x, "y": label_a_y}]))
-    .mark_text(
-        text="Overhyped",
-        fontSize=14,
-        fontWeight="bold",
-        fontStyle="italic",
-        font="serif",
-        color=COLOR_A,
-        align="right",
-        baseline="bottom",
+# Category names sit outside their circle, on the side facing away from the diagram centre
+category_labels = []
+for _, circ in circles.iterrows():
+    category_labels.append(
+        alt.Chart(pd.DataFrame([{"x": circ["label_x"], "y": circ["label_y"]}]))
+        .mark_text(
+            text=circ[CIRCLES],
+            fontSize=15,
+            fontWeight="bold",
+            fontStyle="italic",
+            font="serif",
+            color=circ["color"],
+            align=circ["label_align"],
+            baseline=circ["label_base"],
+        )
+        .encode(x=x_enc, y=y_enc)
     )
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-    )
-)
-
-label_b = (
-    alt.Chart(pd.DataFrame([{"x": label_b_x, "y": label_b_y}]))
-    .mark_text(
-        text="Actually Useful",
-        fontSize=14,
-        fontWeight="bold",
-        fontStyle="italic",
-        font="serif",
-        color=COLOR_B,
-        align="left",
-        baseline="bottom",
-    )
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-    )
-)
-
-label_c = (
-    alt.Chart(pd.DataFrame([{"x": label_c_x, "y": label_c_y}]))
-    .mark_text(
-        text="Secretly Loved",
-        fontSize=14,
-        fontWeight="bold",
-        fontStyle="italic",
-        font="serif",
-        color=COLOR_C,
-        align="center",
-        baseline="top",
-    )
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-    )
-)
 
 item_labels = (
-    alt.Chart(df_items)
-    .mark_text(fontSize=10, color=INK, fontWeight="normal")
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=domain_x), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=domain_y), axis=None),
-        text="label:N",
-    )
+    alt.Chart(items)
+    .mark_text(fontSize=12, color=INK, fontWeight="normal")
+    .encode(x=x_enc, y=y_enc, text=alt.Text(ITEMS.translate(ESCAPE), type="nominal"))
 )
 
 chart = (
-    alt.layer(filled_circles, outline_circles, label_a, label_b, label_c, item_labels)
+    alt.layer(filled_circles, outline_circles, *category_labels, item_labels)
     .properties(
-        width=CANVAS_W,
-        height=CANVAS_H,
+        width=CANVAS,
+        height=CANVAS,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=PADDING,
         background=PAGE_BG,
         title=alt.Title(
             text="Pop Culture Vibes · venn-labeled-items · python · altair · anyplot.ai",
             subtitle="An opinionated three-circle taxonomy",
             fontSize=16,
-            subtitleFontSize=11,
+            subtitleFontSize=12,
             color=INK,
             subtitleColor=INK_SOFT,
             anchor="middle",
             font="serif",
             subtitleFont="serif",
             subtitleFontStyle="italic",
-            offset=16,
+            offset=10,
         ),
-        padding={"left": 20, "right": 20, "top": 10, "bottom": 10},
     )
     .configure_view(fill=PAGE_BG, stroke=None)
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact 2400×2400 — vl-convert may land slightly short; never crop
-from PIL import Image as PILImage  # noqa: E402
-
-
+# Fit-to-canvas block: pad a shortfall with PAGE_BG, scale an overshoot down, never crop
+TW, TH = 2400, 2400
 _img = PILImage.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TARGET_W or _h > TARGET_H:
-    raise SystemExit(
-        f"vl-convert produced {_w}×{_h}, exceeds target {TARGET_W}×{TARGET_H}. Shrink chart width/height and re-render."
-    )
-if _w < TARGET_W or _h < TARGET_H:
-    _canvas = PILImage.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-    _canvas.paste(_img, ((TARGET_W - _w) // 2, (TARGET_H - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), PILImage.LANCZOS)
+    _canvas = PILImage.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
