@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -6,7 +6,6 @@ Quality: 83/100 | Updated: 2026-12-02
 
 import os
 
-import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -65,26 +64,13 @@ for i, group in enumerate(table.columns):
     )
     bars.append(bar)
 
-    # Drop shadow for depth, via matplotlib's native path-effect
-    for rect in bar:
-        rect.set_path_effects([patheffects.withSimplePatchShadow(offset=(4, -4), shadow_rgbFace="#000000", alpha=0.30)])
 
-# Value labels and top-performer markers
+# Value labels, the per-category leader in bold
 for bar_group in bars:
     for j, bar in enumerate(bar_group):
         height = bar.get_height()
         is_max = height == top_per_category.iloc[j]
 
-        ax.scatter(
-            bar.get_x() + bar.get_width() / 2,
-            height,
-            s=60 if is_max else 34,
-            color=bar.get_facecolor(),
-            edgecolors=INK_SOFT,
-            linewidth=1.0 if is_max else 0.6,
-            alpha=1.0 if is_max else 0.6,
-            zorder=3,
-        )
         ax.annotate(
             f"{int(height)}",
             xy=(bar.get_x() + bar.get_width() / 2, height),
