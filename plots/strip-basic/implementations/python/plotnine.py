@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -42,9 +42,9 @@ RESPONSE_TIME = "Response Time (seconds)"  # role: value
 np.random.seed(42)
 distributions = {
     "Placebo": {"mean": 45, "std": 12, "n": 40},
-    "Drug A": {"mean": 32, "std": 8, "n": 45},
-    "Drug B": {"mean": 28, "std": 10, "n": 42},
-    "Drug C": {"mean": 25, "std": 6, "n": 38},
+    "Low dose": {"mean": 32, "std": 8, "n": 45},
+    "Medium dose": {"mean": 28, "std": 10, "n": 42},
+    "High dose": {"mean": 25, "std": 6, "n": 38},
 }
 rows = []
 for treatment, params in distributions.items():
