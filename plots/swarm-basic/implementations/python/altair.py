@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-26
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -19,107 +19,119 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per department in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Employee performance scores across departments
-np.random.seed(42)
+# Constants
+POINT_PX = 11  # marker diameter in chart pixels; neighbours in a swarm keep this distance
 
-departments = ["Engineering", "Marketing", "Sales", "HR"]
-n_per_dept = [45, 38, 52, 35]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+SCORE = "Performance Score"  # role: value
 
-data = []
-for dept, n in zip(departments, n_per_dept, strict=True):
-    if dept == "Engineering":
-        scores = np.random.normal(78, 8, n)
-    elif dept == "Marketing":
-        scores = np.random.normal(72, 12, n)
-    elif dept == "Sales":
-        scores = np.concatenate([np.random.normal(65, 6, n // 2), np.random.normal(82, 5, n - n // 2)])
-    else:  # HR
-        scores = np.concatenate([np.random.normal(68, 9, n - 3), np.array([45, 92, 95])])
-    scores = np.clip(scores, 30, 100)
-    for score in scores:
-        data.append({"Department": dept, "Performance Score": score})
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+rng = np.random.default_rng(42)
+sizes = {"Engineering": 45, "Marketing": 38, "Sales": 52, "HR": 35}
+scores = {
+    "Engineering": rng.normal(78, 8, sizes["Engineering"]),
+    "Marketing": rng.normal(72, 12, sizes["Marketing"]),
+    "Sales": np.concatenate([rng.normal(65, 6, 26), rng.normal(82, 5, 26)]),
+    "HR": np.concatenate([rng.normal(68, 9, 32), [45, 92, 95]]),
+}
+df = pd.DataFrame(
+    {
+        DEPARTMENT: np.repeat(list(sizes), list(sizes.values())),
+        SCORE: np.clip(np.concatenate(list(scores.values())), 30, 100),
+    }
+)
 
-df = pd.DataFrame(data)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+FIELD_X = "Swarm position"
+categories = list(dict.fromkeys(df[DEPARTMENT]))
+lo, hi = df[SCORE].min(), df[SCORE].max()
+y_pad = (hi - lo) * 0.06
+y_domain = [lo - y_pad, hi + y_pad]
 
-# Numeric x position per department, with jitter drawn from the same seeded
-# generator as the scores above — deterministic across renders, unlike
-# Vega-Lite's in-chart random() which reseeds on every render.
-dept_positions = {dept: i for i, dept in enumerate(departments)}
-df["x_pos"] = df["Department"].map(dept_positions)
-df["x_jitter"] = df["x_pos"] + np.random.uniform(-0.28, 0.28, len(df))
+# Swarm layout: approximate pixels per axis unit of the 800x450 chart, then place
+# each point (in value order) at the smallest sideways offset that clears its neighbours
+px_per_x = 600 / len(categories)
+px_per_y = 330 / (y_domain[1] - y_domain[0])
+df[FIELD_X] = 0.0
+for i, category in enumerate(categories):
+    rows = df.index[df[DEPARTMENT] == category]
+    order = rows[np.argsort(df.loc[rows, SCORE].to_numpy())]
+    placed = []  # (x_px, y_px) of points already in this swarm
+    for row in order:
+        y_px = df.at[row, SCORE] * px_per_y
+        x_px = 0.0
+        for step in range(1, 200):
+            clear = all((x_px - px) ** 2 + (y_px - py) ** 2 >= POINT_PX**2 for px, py in placed)
+            if clear:
+                break
+            x_px = (step + 1) // 2 * POINT_PX * 0.5 * (1 if step % 2 else -1)
+        placed.append((x_px, y_px))
+        df.at[row, FIELD_X] = i + x_px / px_per_x
 
-# Calculate means
-means = df.groupby("Department")["Performance Score"].mean().reset_index()
-means["x_pos"] = means["Department"].map(dept_positions)
+means = df.groupby(DEPARTMENT, sort=False)[SCORE].mean().reset_index()
+means[FIELD_X] = means[DEPARTMENT].map({c: i for i, c in enumerate(categories)})
 
-# Flag outliers (>2 std from the department mean) for a hierarchy-emphasis layer
-df["dept_mean"] = df["Department"].map(means.set_index("Department")["Performance Score"])
-df["dept_std"] = df["Department"].map(df.groupby("Department")["Performance Score"].std())
-outliers = df[(df["Performance Score"] - df["dept_mean"]).abs() > 2 * df["dept_std"]]
+x_axis = alt.Axis(
+    values=list(range(len(categories))),
+    labelExpr=f"{[str(c) for c in categories]}[datum.value]",
+    title=DEPARTMENT,
+    grid=False,
+    labelAngle=0,
+)
+x_enc = alt.X(
+    FIELD_X.translate(ESCAPE), type="quantitative", scale=alt.Scale(domain=[-0.6, len(categories) - 0.4]), axis=x_axis
+)
+y_enc = alt.Y(SCORE.translate(ESCAPE), type="quantitative", title=SCORE, scale=alt.Scale(domain=y_domain, nice=False))
 
-# Swarm points — jitter precomputed in pandas (see above) for reproducibility.
-# A thin background-matching stroke cuts a halo around each circle so dense
-# clusters (Sales, Engineering) stay individually distinguishable.
 swarm = (
     alt.Chart(df)
-    .mark_circle(size=140, opacity=0.75, stroke=PAGE_BG, strokeWidth=0.6)
+    .mark_circle(size=POINT_PX**2 * 1.1, opacity=0.9, stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
-        x=alt.X(
-            "x_jitter:Q",
-            scale=alt.Scale(domain=[-0.65, 3.65]),
-            axis=alt.Axis(
-                values=list(range(4)),
-                labelExpr="['Engineering', 'Marketing', 'Sales', 'HR'][datum.value]",
-                title="Department",
-                grid=False,
-                labelAngle=0,
-            ),
-        ),
-        y=alt.Y("Performance Score:Q", scale=alt.Scale(domain=[30, 100])),
+        x=x_enc,
+        y=y_enc,
         color=alt.Color(
-            "Department:N", scale=alt.Scale(domain=departments, range=IMPRINT), legend=alt.Legend(orient="right")
+            DEPARTMENT.translate(ESCAPE),
+            type="nominal",
+            title=DEPARTMENT,
+            sort=None,
+            scale=alt.Scale(domain=categories, range=IMPRINT_PALETTE),
+            legend=alt.Legend(orient="right"),
         ),
-        tooltip=["Department", "Performance Score"],
+        tooltip=[
+            alt.Tooltip(DEPARTMENT.translate(ESCAPE), title=DEPARTMENT),
+            alt.Tooltip(SCORE.translate(ESCAPE), title=SCORE),
+        ],
     )
 )
 
-# Mean diamond markers (theme-adaptive color)
+# Subtle per-department mean marker
 mean_markers = (
     alt.Chart(means)
-    .mark_point(shape="diamond", size=260, filled=True, color=INK, strokeWidth=1.5)
+    .mark_point(shape="diamond", size=170, filled=True, color=INK, stroke=PAGE_BG, strokeWidth=1.2)
     .encode(
-        x="x_pos:Q",
-        y="Performance Score:Q",
-        tooltip=[alt.Tooltip("Department"), alt.Tooltip("Performance Score:Q", title="Mean", format=".1f")],
+        x=x_enc,
+        y=y_enc,
+        tooltip=[
+            alt.Tooltip(DEPARTMENT.translate(ESCAPE), title=DEPARTMENT),
+            alt.Tooltip(SCORE.translate(ESCAPE), type="quantitative", title="Mean", format=".1f"),
+        ],
     )
 )
 
-# Mean reference lines (theme-adaptive color)
-mean_lines = (
-    alt.Chart(means)
-    .mark_rule(color=INK, strokeWidth=1.5, strokeDash=[4, 4])
-    .encode(x=alt.X("x_start:Q"), x2="x_end:Q", y="Performance Score:Q")
-    .transform_calculate(x_start="datum.x_pos - 0.35", x_end="datum.x_pos + 0.35")
-)
-
-# Outlier rings — unfilled ink-stroke circles emphasize the notable
-# out-of-band observations (e.g. the HR 45/92/95 points) as a hierarchy cue
-outlier_rings = (
-    alt.Chart(outliers)
-    .mark_point(shape="circle", size=220, filled=False, stroke=INK, strokeWidth=1.5)
-    .encode(x="x_jitter:Q", y="Performance Score:Q")
-)
-
-# Compose and apply theme-adaptive chrome
 chart = (
-    (swarm + mean_lines + outlier_rings + mean_markers)
+    (swarm + mean_markers)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        title=alt.Title("swarm-basic · altair · anyplot.ai", fontSize=16, anchor="middle"),
+        title=alt.Title("swarm-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
     .configure_axis(
         domainColor=INK_SOFT,
@@ -143,18 +155,16 @@ chart = (
     )
 )
 
-# Save — hard target 3200x1800 (landscape). vl-convert pads the small inner
-# view with title/axis/legend extents, then we pad-only to the exact target.
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. Shrink chart dims.")
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")

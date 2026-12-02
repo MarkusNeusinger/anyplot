@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import sys
@@ -105,6 +105,7 @@ for i, (name, rows) in enumerate(df.groupby(CLASSROOM, sort=False)):
             y=scores,
             mode="markers",
             name=str(name),
+            showlegend=False,
             marker={"color": color, "size": MARKER_SIZE, "line": {"width": 1, "color": PAGE_BG}},
             hovertemplate=f"{name}<br>Score: %{{y:.1f}}<extra></extra>",
         )
@@ -114,8 +115,10 @@ for i, (name, rows) in enumerate(df.groupby(CLASSROOM, sort=False)):
             x=[i],
             y=[float(scores.mean())],
             mode="markers",
-            marker={"symbol": "line-ew", "size": 30, "line": {"width": 3.5, "color": INK}},
-            name=f"{name} mean",
+            marker={"symbol": "line-ew", "size": 30, "opacity": 0.65, "line": {"width": 2, "color": INK}},
+            name="Group mean",
+            legendgroup="mean",
+            showlegend=i == 0,
             hovertemplate=f"{name} mean<br>Score: %{{y:.1f}}<extra></extra>",
         )
     )
@@ -151,7 +154,16 @@ fig.update_layout(
         "zeroline": False,
         "range": list(y_range),
     },
-    showlegend=False,
+    showlegend=True,
+    legend={
+        "orientation": "h",
+        "x": 1,
+        "xanchor": "right",
+        "y": 1.02,
+        "yanchor": "bottom",
+        "font": {"size": 10, "color": INK_SOFT},
+        "bgcolor": "rgba(0,0,0,0)",
+    },
     margin=MARGIN,
 )
 
