@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -94,7 +94,7 @@ plot = (
     + geom_label(
         data=label_df,
         mapping=aes(x="xcenter", y="ycenter", label="label"),
-        size=4.5,
+        size=7.5,
         color=INK,
         fill=ELEVATED_BG,
         label_size=0.15,
@@ -124,7 +124,8 @@ plot = (
         axis_text_y=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_position="right",
     )
 )
