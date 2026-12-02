@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-24
@@ -7,6 +7,7 @@ Quality: 93/100 | Updated: 2026-06-24
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -25,25 +26,39 @@ EA_COLOR = "#4467A3"  # blue — activation energy (Imprint position 3, kinetic)
 DH_COLOR = "#BD8233"  # ochre — enthalpy change (Imprint position 4, thermodynamic)
 FILL_COLOR = "rgba(0,158,115,0.10)" if THEME == "light" else "rgba(0,158,115,0.15)"
 
-# Data — single-step exothermic reaction
+# Columns: set these to your table's column names
+REACTION_COORD = "Reaction Coordinate"  # role: reaction_coordinate
+ENERGY = "Potential Energy (kJ/mol)"  # role: energy
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
 reactant_energy = 50.0
 transition_energy = 120.0
 product_energy = 20.0
 peak_pos = 0.4
-
-reaction_coord = np.linspace(0, 1, 500)
-
-baseline = reactant_energy + (product_energy - reactant_energy) * (3 * reaction_coord**2 - 2 * reaction_coord**3)
-
-barrier_height = transition_energy - (
-    reactant_energy + (product_energy - reactant_energy) * (3 * peak_pos**2 - 2 * peak_pos**3)
-)
-gaussian_bump = barrier_height * np.exp(-((reaction_coord - peak_pos) ** 2) / (2 * 0.018))
-
-energy = baseline + gaussian_bump
-peak_idx = int(np.argmax(energy))
+coord = np.linspace(0, 1, 500)
+smooth_step = 3 * coord**2 - 2 * coord**3
+baseline = reactant_energy + (product_energy - reactant_energy) * smooth_step
+gauss = np.exp(-((coord - peak_pos) ** 2) / (2 * 0.018))
+gauss = gauss - gauss[0] * (1 - coord) - gauss[-1] * coord  # tails vanish: ends stay on the stated levels
+peak_i = int(np.argmax(gauss))
+bump = (transition_energy - baseline[peak_i]) * gauss / gauss[peak_i]
+df = pd.DataFrame({REACTION_COORD: coord, ENERGY: baseline + bump})
 
 # Plot
+reaction_coord = df[REACTION_COORD].to_numpy()
+energy = df[ENERGY].to_numpy()
+peak_idx = int(np.argmax(energy))
+reactant_level = energy[0]
+product_level = energy[-1]
+peak_level = energy[peak_idx]
+peak_x = reaction_coord[peak_idx]
+x_min, x_span = reaction_coord.min(), np.ptp(reaction_coord)
+ea_x = x_min + 0.14 * x_span
+dh_x = x_min + 0.88 * x_span
+ea_value = peak_level - reactant_level
+dh_value = product_level - reactant_level
+
 fig = go.Figure()
 
 # Filled area under curve with brand green tint
@@ -85,39 +100,39 @@ fig.add_trace(
 )
 
 # Horizontal dashed lines at reactant and product energy levels
-for x0, x1, y_level in [(-0.05, 0.28, reactant_energy), (0.72, 1.05, product_energy)]:
+for x0, x1, y_level in [
+    (x_min - 0.05 * x_span, x_min + 0.28 * x_span, reactant_level),
+    (x_min + 0.72 * x_span, x_min + 1.05 * x_span, product_level),
+]:
     fig.add_shape(
         type="line", x0=x0, x1=x1, y0=y_level, y1=y_level, line={"color": INK_SOFT, "width": 1.5, "dash": "dash"}
     )
 
-# Reference dashed line at reactant level on ΔH side
+# Reference dotted line at reactant level on ΔH side
 fig.add_shape(
     type="line",
-    x0=0.82,
-    x1=0.94,
-    y0=reactant_energy,
-    y1=reactant_energy,
+    x0=dh_x - 0.06 * x_span,
+    x1=dh_x + 0.06 * x_span,
+    y0=reactant_level,
+    y1=reactant_level,
     line={"color": INK_SOFT, "width": 1, "dash": "dot"},
 )
 
-# Reference dashed line at transition state level for Ea
-ea_x = 0.14
+# Reference dotted line at transition state level for Ea
 fig.add_shape(
     type="line",
-    x0=ea_x - 0.02,
-    x1=peak_pos + 0.08,
-    y0=transition_energy,
-    y1=transition_energy,
+    x0=ea_x - 0.02 * x_span,
+    x1=peak_x + 0.08 * x_span,
+    y0=peak_level,
+    y1=peak_level,
     line={"color": INK_SOFT, "width": 1, "dash": "dot"},
 )
 
 # Activation energy (Ea) double-headed arrow
-fig.add_shape(
-    type="line", x0=ea_x, y0=reactant_energy, x1=ea_x, y1=transition_energy, line={"color": EA_COLOR, "width": 2.5}
-)
+fig.add_shape(type="line", x0=ea_x, y0=reactant_level, x1=ea_x, y1=peak_level, line={"color": EA_COLOR, "width": 2.5})
 fig.add_annotation(
     x=ea_x,
-    y=transition_energy,
+    y=peak_level,
     ax=0,
     ay=-14,
     text="",
@@ -129,7 +144,7 @@ fig.add_annotation(
 )
 fig.add_annotation(
     x=ea_x,
-    y=reactant_energy,
+    y=reactant_level,
     ax=0,
     ay=14,
     text="",
@@ -141,22 +156,21 @@ fig.add_annotation(
 )
 fig.add_annotation(
     x=ea_x,
-    y=(reactant_energy + transition_energy) / 2,
-    text="<b>E<sub>a</sub> = 70 kJ/mol</b>",
+    y=(reactant_level + peak_level) / 2,
+    text=f"<b>E<sub>a</sub> = {ea_value:.0f} kJ/mol</b>",
     showarrow=False,
     xanchor="right",
     xshift=-14,
-    font={"size": 12, "color": EA_COLOR, "family": "Arial, sans-serif"},
+    font={"size": 14, "color": EA_COLOR, "family": "Arial, sans-serif"},
 )
 
 # Enthalpy change (ΔH) double-headed arrow
-dh_x = 0.88
 fig.add_shape(
-    type="line", x0=dh_x, y0=product_energy, x1=dh_x, y1=reactant_energy, line={"color": DH_COLOR, "width": 2.5}
+    type="line", x0=dh_x, y0=product_level, x1=dh_x, y1=reactant_level, line={"color": DH_COLOR, "width": 2.5}
 )
 fig.add_annotation(
     x=dh_x,
-    y=reactant_energy,
+    y=reactant_level,
     ax=0,
     ay=-14,
     text="",
@@ -168,7 +182,7 @@ fig.add_annotation(
 )
 fig.add_annotation(
     x=dh_x,
-    y=product_energy,
+    y=product_level,
     ax=0,
     ay=14,
     text="",
@@ -180,29 +194,29 @@ fig.add_annotation(
 )
 fig.add_annotation(
     x=dh_x,
-    y=(reactant_energy + product_energy) / 2,
-    text="<b>ΔH = −30 kJ/mol</b>",
+    y=(reactant_level + product_level) / 2,
+    text=f"<b>ΔH = {dh_value:.0f} kJ/mol</b>".replace("-", "−"),
     showarrow=False,
     xanchor="left",
     xshift=14,
-    font={"size": 12, "color": DH_COLOR, "family": "Arial, sans-serif"},
+    font={"size": 14, "color": DH_COLOR, "family": "Arial, sans-serif"},
 )
 
 # Labels — Reactants, Transition State, Products
 fig.add_annotation(
-    x=0.02,
-    y=reactant_energy,
-    text="<b>Reactants</b><br>50 kJ/mol",
+    x=x_min + 0.02 * x_span,
+    y=reactant_level,
+    text=f"<b>Reactants</b><br>{reactant_level:.0f} kJ/mol",
     showarrow=False,
     yshift=34,
     xanchor="left",
-    font={"size": 12, "color": INK, "family": "Arial, sans-serif"},
+    font={"size": 14, "color": INK, "family": "Arial, sans-serif"},
 )
 
 fig.add_annotation(
-    x=reaction_coord[peak_idx],
-    y=energy[peak_idx],
-    text="<b>Transition State</b><br>120 kJ/mol",
+    x=peak_x,
+    y=peak_level,
+    text=f"<b>Transition State</b><br>{peak_level:.0f} kJ/mol",
     showarrow=True,
     ay=-55,
     ax=45,
@@ -210,17 +224,17 @@ fig.add_annotation(
     arrowsize=1,
     arrowwidth=1.5,
     arrowcolor=INK_SOFT,
-    font={"size": 12, "color": INK, "family": "Arial, sans-serif"},
+    font={"size": 14, "color": INK, "family": "Arial, sans-serif"},
 )
 
 fig.add_annotation(
-    x=0.98,
-    y=product_energy,
-    text="<b>Products</b><br>20 kJ/mol",
+    x=x_min + 0.84 * x_span,
+    y=product_level,
+    text=f"<b>Products</b><br>{product_level:.0f} kJ/mol",
     showarrow=False,
     yshift=-32,
     xanchor="right",
-    font={"size": 12, "color": INK, "family": "Arial, sans-serif"},
+    font={"size": 14, "color": INK, "family": "Arial, sans-serif"},
 )
 
 # Title — length 55 chars < 67 baseline, no scaling needed
@@ -242,7 +256,7 @@ fig.update_layout(
     },
     xaxis={
         "title": {
-            "text": "Reaction Coordinate",
+            "text": REACTION_COORD,
             "font": {"size": 12, "family": "Arial, sans-serif", "color": INK},
             "standoff": 15,
         },
@@ -250,22 +264,18 @@ fig.update_layout(
         "showgrid": False,
         "showticklabels": False,
         "zeroline": False,
-        "range": [-0.08, 1.08],
+        "range": [x_min - 0.08 * x_span, x_min + 1.08 * x_span],
         "showline": True,
         "linecolor": INK_SOFT,
         "linewidth": 1,
     },
     yaxis={
-        "title": {
-            "text": "Potential Energy (kJ/mol)",
-            "font": {"size": 12, "family": "Arial, sans-serif", "color": INK},
-            "standoff": 10,
-        },
+        "title": {"text": ENERGY, "font": {"size": 12, "family": "Arial, sans-serif", "color": INK}, "standoff": 10},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
         "zeroline": False,
-        "range": [0, 140],
+        "range": [0, peak_level * 7 / 6],
         "showline": True,
         "linecolor": INK_SOFT,
         "linewidth": 1,
