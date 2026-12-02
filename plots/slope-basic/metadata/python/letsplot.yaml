@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:47:50Z'
-updated: '2026-12-02T15:39:11Z'
+updated: '2026-12-02T15:47:35Z'
 generated_by: claude-sonnet
-workflow_run: 46915702090
+workflow_run: 46917478801
 issue: 981
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,39 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Basic variant respected: one straight segment per entity on one shared value
     scale, no highlights, reference lines or callouts'
-  - Entity + value labels at both ends, evenly spaced and aligned into clean columns
-    with no collisions across 10 entities
+  - Entity + value labels at both ends, aligned into clean columns with no collisions
+    across 10 entities
   - Direction carried redundantly by Imprint green/red and solid/dashed linetype on
     every line, CVD-safe in both themes
   - Time-point axes named by the x tick labels ('Q1 sales ($K)', 'Q4 sales ($K)')
     from the column constants, with the redundant x title removed
+  - Lines and label columns spread across the landscape canvas with balanced margins
   - lets-plot layer_tooltips() gives each segment a titled hover with Q1, Q4 and change
     in the HTML output
   - 'Fully theme-adaptive chrome: identical data colors across renders, correct #FAF8F1/#1A1A17
     backgrounds, all text readable'
   weaknesses:
-  - 'VQ-03 (both): the legend''s Decrease sample is a solid red line while every decrease
-    line in the plot is dashed, so the glyph does not match the marks it explains
-    → show the dashed linetype in the legend. Likely cause: scale_linetype_manual(...,
-    guide="none") drops linetype from the merged color legend; give both scales the
-    same name ("Change") and keep the linetype guide so they merge.'
-  - 'VQ-05 (both): x limits [-1.05, 2.05] leave empty bands of about 280 px (display
-    scale) between the y tick labels and the Q1 label column and between the Q4 label
-    column and the legend → tighten to about [-0.75, 1.75] (−0.3 on each side) so
-    the lines and labels spread across the canvas. Likely cause: scale_x_continuous(limits=[-1.05,
-    2.05]).'
+  - 'VQ-03 (both): the legend''s Decrease sample reads as a solid red line beside
+    the dashed decrease lines in the plot; the linetype guide is now merged into the
+    color legend, but the legend key is shorter than one dash at size 2.4, so no gap
+    shows → make one dash gap visible in the key (a wider key, e.g. theme(legend_key_width=...),
+    or a shorter dash pattern). Likely cause: the default legend key width with linetype
+    ''dashed'' at segment size 2.4.'
   - 'Suggestion: a slightly heavier weight or the INK token for the entity names would
     separate them from the values in the end labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Title "slope-basic · python · letsplot · anyplot.ai" in dark ink at top left, fully visible. Y-axis title "Sales ($K)" and ticks 50–300 in soft dark ink; x tick labels "Q1 sales ($K)" and "Q4 sales ($K)" name the two time points. Subtle horizontal grid only, no spines. Legend "Change" (Increase/Decrease) at the right in an elevated box. All text readable.
-      Data: 10 straight segments from Q1 to Q4; increases solid #009E73 green (7), decreases dashed #AE3030 red (Smartphones 250→180, Monitors 184→115, Speakers 206→200), points size 6 at both ends. Entity + value labels at both ends ("Cameras ($228K)" … "Cameras ($270K)"), evenly spaced, no collisions. Lines cross (permitted). Empty bands remain left of the Q1 label column and right of the Q4 label column.
+      Chrome: Title "slope-basic · python · letsplot · anyplot.ai" in dark ink at top left, fully visible. Y-axis title "Sales ($K)" and ticks 50–300 in soft dark ink; x tick labels "Q1 sales ($K)" and "Q4 sales ($K)" name the two time points. Subtle horizontal grid only, no spines. Legend "Change" (Increase / Decrease) at the right in an elevated box. All text readable.
+      Data: 10 straight segments from Q1 to Q4 at x = 0 and 1 within limits [-0.75, 1.75]; increases solid #009E73 green (7), decreases dashed #AE3030 red (Smartphones 250→180, Monitors 184→115, Speakers 206→200), points size 6 at both ends. Entity + value labels at both ends ("Cameras ($228K)" … "Cameras ($270K)"), evenly spaced, no collisions. Lines cross (permitted). The legend's Decrease sample shows as a solid red line with a point; the key is too short for a dash gap to show.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,7 +51,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,51 +59,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 16, axis titles 12, ticks 10/12, end labels
-          4.2 mm ≈ 12 pt); all text readable in both themes
+        comment: All sizes explicit (title 16, axis titles 12, ticks 12/10, end labels
+          4.2 mm ≈ 12 pt); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 20 end labels evenly spaced on both sides, no text collisions; crossing
+        comment: 20 end labels in clean columns with no text collisions; crossing
           lines are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Lines 2.4 and points 6 fit 10 entities; the legend's Decrease sample
-          is a solid line while the decrease lines are dashed (defect line)
+        comment: Lines 2.4 and points 6 suit 10 entities; the legend's Decrease sample
+          still reads as a solid line while the decrease lines are dashed (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direction carried by hue and by linetype (solid/dashed) on every
-          line, CVD-safe
+        comment: Direction carried by hue and by solid/dashed linetype on every line,
+          so not hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: x limits [-1.05, 2.05] leave empty bands left of the Q1 label column
-          and right of the Q4 label column (defect line)
+        comment: x limits [-0.75, 1.75] spread the lines and the two label columns
+          across the canvas; margins hold the tick labels, the end labels and the
+          legend, balanced left and right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sales ($K) and time-point ticks 'Q1 sales ($K)' / 'Q4 sales ($K)'
-          with units
+        comment: '''Sales ($K)'' with unit; time points named ''Q1 sales ($K)'' /
+          ''Q4 sales ($K)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 for increases, #AE3030 for decreases (semantic),
-          identical across themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct
-          chrome'
+        comment: 'Imprint #009E73 for increases, #AE3030 for decreases, identical
+          in both renders; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
       score: 9
       max: 20
@@ -123,9 +121,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: vertical grid and redundant x-axis title dropped
-          since the ticks name the time points; end labels right-/left-aligned into
-          clean columns against the points'
+        comment: 'Beyond the baseline: vertical grid and the redundant x-axis title
+          dropped because the ticks name the time points; end labels right-/left-aligned
+          into columns against the points'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,8 +140,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Basic slopegraph: one straight line per entity, no highlights, reference
-          lines or callouts (C5 met)'
+        comment: 'Basic slopegraph: one straight segment per entity, no reference
+          lines, highlights or callouts (C5)'
       - id: SC-02
         name: Required Features
         score: 4
@@ -156,14 +154,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Line ends sit at their values; y axis fitted to 50-270 with round
-          ticks
+        comment: Line ends at their values; y limits derived from the data with an
+          8 % pad; readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Change' with Increase/Decrease
+        comment: Mandated title; one merged legend 'Change' with Increase / Decrease
     data_quality:
       score: 15
       max: 15
@@ -180,14 +178,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Consumer-electronics Q1 vs Q4 sales, neutral business scenario
+        comment: Consumer-electronics product categories, Q1 vs Q4 sales; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values in the spec; checked end labels against df (e.g.
-          Cameras 228→270, Smartphones 250→180) and their positions on the axis
+        comment: No Check values in the spec; checked end labels against df (Cameras
+          228→270, Smartphones 250→180, Monitors 184→115) and their positions on the
+          axis
     code_quality:
       score: 10
       max: 10
@@ -197,8 +197,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports, tokens, column constants, Data block, Plot,
-          Save; no functions'
+        comment: Imports, tokens, column constants, Data block, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -244,16 +243,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T15:34:57Z'
+  rendered_at: '2026-12-02T15:43:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   - annotations
   - hover-tooltips
   - html-export
-  - manual-ticks
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - grid-styling
+  - minimal-chrome

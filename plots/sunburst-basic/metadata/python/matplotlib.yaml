@@ -2,55 +2,47 @@ library: matplotlib
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:54:20Z'
-updated: '2026-07-26T04:17:14Z'
+updated: '2026-12-02T15:50:18Z'
 generated_by: claude-sonnet
-workflow_run: 30187072858
+workflow_run: 46918424632
 issue: 821
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - Correct 3-level hierarchy (department → team → project) built from three concentric
-    ax.pie() rings whose angles are exactly proportional to the aggregated child values,
-    so inner segments visually encompass their children as the spec requires
-  - Consistent, theme-independent tint family per department branch (green/lavender/blue,
-    each lightening outward) makes parent-child relationships immediately readable
-    without a legend
-  - 'Genuine data storytelling: bold ink outline emphasizes the largest department''s
-    wedges across all 3 rings, paired with a center ''$1,530k'' total and a plain-language
-    caption calling out the 46% share'
-  - 'Theme-adaptive chrome verified correct in both renders — #FAF8F1/#1A1A17 backgrounds,
-    ink tokens for title/caption/center text, and halo-stroke ring labels all stayed
-    legible with no dark-on-dark or light-on-light failures'
-  - 'First 3 categorical colors follow the canonical Imprint order (#009E73 green,
-    #C475FD lavender, #4467A3 blue) and are identical across both themes'
-  - 'Clean KISS script: deterministic dict-based data (no seed needed), only used
-    imports, correct plot-{theme}.png output with default bbox_inches'
+  - Builds the three rings idiomatically from one df.groupby(sort=False) loop and
+    nested ax.pie calls with wedgeprops width/radius, so every child sits inside its
+    parent's span
+  - Branch hues follow Imprint positions 1-3 in canonical order, with children as
+    graded tints toward white, identical in both themes
+  - Labels placed from each Wedge's theta1/theta2, with the narrow inner ring's department
+    names set tangentially and upright so they stay inside their segments
+  - Inner-ring label ink chosen per fill by relative luminance, so Engineering, Sales
+    and Marketing all read with strong contrast in both themes
+  - Page-colored 2.5 pt separators make every ring and segment boundary visible in
+    both themes; clean -basic variant with no extra layers
   weaknesses:
-  - Path-effect halo stroke around the level-2/level-3 ring labels is fairly heavy
-    (linewidth 2-2.5), giving the text a slightly outlined look rather than blending
-    seamlessly into the ring color — a thinner stroke (~1.5) would read a bit more
-    refined
-  - The nested concentric ax.pie() construction is the standard matplotlib recipe
-    for sunburst-style charts; well executed, but not a technique unique to this library
-    — LM-02 kept at a moderate score for that reason
+  - 'Suggestion: INK_SOFT and INK_MUTED are defined but unused; dropping them would
+    shorten the token block.'
+  - 'Suggestion: the thin ''Content'' segment is unlabeled (permitted by the spec);
+    a small tangential label would complete the outer ring.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Company Budget · sunburst-basic · python · matplotlib · anyplot.ai" in bold dark ink at top (~78% of canvas width, no clipping); center donut hole shows "$1,530k" in bold dark ink; bottom callout box (cream fill, dark border) reads "Engineering is the largest department at 46% of the $1,530k budget" in bold dark ink. All chrome text clearly readable against the light background.
-      Data: Three concentric rings form a sunburst/nested-donut. Innermost ring = 3 departments (Engineering #009E73 green, Sales #C475FD lavender, Marketing #4467A3 blue) with bold white labels. Middle ring = teams, colored as lighter tints of their parent department's hue. Outer ring = projects, tinted lighter still. Ring/segment labels use a soft ink color with a light halo stroke for legibility against the tinted fills. The Engineering department's wedges across all 3 rings carry a bold dark outline, visually marking it as the focal point. Wedge boundaries are separated by thin light-colored strokes matching the page background.
-      Legibility verdict: PASS — no overlapping or clipped text found; smallest ring labels (8pt) remain legible even in the 400px mobile thumbnail check.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Company Budget · sunburst-basic · python · matplotlib · anyplot.ai' at ~80% width near the top, no clipping; no axes or grid.
+      Data: three concentric rings around an empty centre. Inner ring: Engineering #009E73 (~165 deg), Sales #C475FD, Marketing #4467A3, bold tangential labels - dark ink on Engineering and Sales, white on Marketing. Middle ring: 7 teams in mid tints of their branch hue, 9 pt dark labels. Outer ring: 14 projects in pale tints, 8 pt dark labels; only Marketing's thin 'Content' segment is unlabeled. Page-colored separators split rings and segments. First branch is #009E73.
+      Legibility verdict: PASS - all text readable with strong contrast.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, center total, and callout box now render in light ink (#F0EFE8) against the dark background and dark-tinted callout box; fully readable, no dark-on-dark failures observed.
-      Data: Identical wedge colors and layout to the light render — the three department base hues (#009E73, #C475FD, #4467A3) and every tinted child color are pixel-identical between themes, confirming only chrome (background, text, wedge-separator strokes) flipped. Ring/segment labels keep their soft-ink fill but the halo stroke switches to match the dark page background, so the label text (still visible against the light-tinted, theme-constant ring fills) never disappears into the dark surface. The Engineering focal-point outline again uses the theme's ink color.
-      Legibility verdict: PASS — verified via pixel crops that ring labels (e.g. "Web App") render with a clear light-gray fill and matching dark halo in both themes, remaining legible against the light pastel ring backgrounds; no text collides with the dark page background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: ring fills and branch colors identical to the light render; separators flip to the dark page color; all segment labels sit on the theme-constant fills with the same inks as in light.
+      Legibility verdict: PASS - all text readable.
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,77 +53,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 9pt, dept labels 11pt, ring
-          labels 8-9pt, center 10pt, caption 9pt); title spans ~78% of canvas width
-          (measured), within the expected 70-85% range for the mandated title; confirmed
-          legible at 400px mobile thumbnail
+        comment: 'All sizes set (title 9 pt for the long mandated title, departments
+          11 pt bold, teams 9 pt, projects 8 pt); inner-ring ink picked per fill:
+          dark on the green and lavender segments, white on blue; all labels readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; small wedges below the angle threshold are simply
-          unlabeled rather than crowding text
+        comment: No text collides with other text or with ring separators; every label
+          sits inside its own segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 14 leaf wedges and their parents are clearly visible and well-sized
-          for a 2400x2400 canvas
+        comment: Three 0.35-wide rings fill the square canvas; all 14 leaves visible,
+          page-colored 2.5 pt separators keep neighbors apart in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every visible wedge carries a redundant text label, so same-branch
-          tint similarity never relies on hue alone; white department labels have
-          adequate contrast on all 3 base hues
+        comment: Every labelled segment carries its name, so same-branch tints never
+          rely on hue alone; green/lavender/blue branches are CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins on all sides, pie + title + caption use ~80%+ of
-          the square canvas, nothing cut off (checked all 4 edges)
+        comment: The sunburst reaches close to the canvas sides under the title; only
+          the circle's corners are empty, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title prefix 'Company Budget' plus mandated spec-id/lang/lib
-          suffix; center total and caption provide data context in lieu of axes
+        comment: N/A for axes (none, by the spec); descriptive 'Company Budget' title
+          prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, positions 2-3 follow canonical Imprint order
-          (#C475FD, #4467A3); backgrounds #FAF8F1/#1A1A17; all chrome theme-correct
-          in both renders'
+        comment: 'Branches take Imprint positions 1-3 in canonical order (#009E73,
+          #C475FD, #4467A3) with tints toward white for children; identical across
+          themes; backgrounds #FAF8F1/#1A1A17 and title ink theme-correct'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Custom per-branch tint gradients and consistent hierarchy, clearly
-          above library defaults, though the nested-pie form itself is a known recipe
-          rather than a wholly original composition
+        passed: false
+        comment: 'Beyond baseline: a three-step typographic hierarchy (bold 11 / 9
+          / 8 pt) matching ring depth, and department names set tangentially along
+          the narrow inner ring'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Generous whitespace, clean ring separators, no chart junk; halo strokes
-          on labels are slightly heavy, a minor polish nit
+        passed: false
+        comment: Per-ring label thresholds (15 deg / 12 deg) leave thin segments clean
+          instead of crowded; upright tangential rotation chosen for the inner ring
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        comment: Clear focal point (bold outline on the largest department across
-          all 3 rings) plus an explicit plain-language caption stating the 46% insight
+        passed: false
+        comment: Data displayed with the spec's branch tints; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,24 +134,31 @@ review:
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct sunburst / nested-ring hierarchy
+        passed: true
+        comment: A sunburst of three concentric rings with no additions (no highlights,
+          callouts or reference elements)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Consistent branch coloring, labeled major segments, clear ring separation,
-          inner-encompasses-children geometry — all present
+        passed: true
+        comment: C1 rings innermost-first, separated; C2 children inside parents;
+          C3 branch hues with shade steps; C4 major segments labelled inside their
+          segments; C5 no axes or extras - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: Wedge angles correctly proportional to value at every level
+        passed: true
+        comment: Angles proportional to values at every level (ax.pie on aggregated
+          sums in data order, same start angle and direction for all rings)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title format 'Company Budget · sunburst-basic · python · matplotlib
-          · anyplot.ai' matches spec; in-wedge labels serve as the legend
+        passed: true
+        comment: Title 'Company Budget · sunburst-basic · python · matplotlib · anyplot.ai'
+          correct; direct labels make a legend unnecessary
     data_quality:
       score: 15
       max: 15
@@ -166,18 +167,21 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: 14 leaf nodes across 3 levels with varied values, showing the full
-          range of the hierarchy
+        passed: true
+        comment: 14 leaves over 3 levels, branches of 2-3 children, values 50 to 200
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, plausible company-budget scenario
+        passed: true
+        comment: Neutral, comprehensible company budget by department, team and project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Dollar-thousands values and department proportions are realistic
+        passed: true
+        comment: 'Checked: department sums 700/500/330 k USD; Engineering''s inner
+          arc spans ~165 deg = 700/1530 of 360 deg'
     code_quality:
       score: 10
       max: 10
@@ -186,45 +190,57 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Straightforward imports → data → plot → save, no functions/classes
+        passed: true
+        comment: Imports, constants, Data block, Plot, Save top to bottom; one 3-line
+          tint helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fully deterministic hardcoded data, no randomness to seed
+        passed: true
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: os, patheffects, pyplot, numpy all used
+        passed: true
+        comment: os, pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: No over-engineering, no fake UI/interactivity
+        passed: true
+        comment: 'Lean: one loop builds all three rings from df.groupby; one loop
+          places all labels with a 4-line luminance check for the inner ink'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
+        passed: true
         comment: Saves plot-{THEME}.png with default bbox_inches
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        comment: Expert use of ax.pie() wedgeprops width/radius to build a donut sunburst,
-          plus patheffects.withStroke for label halos
+        passed: false
+        comment: Nested ax.pie rings with wedgeprops width/radius, labels placed from
+          each returned Wedge's theta1/theta2 - the high-level matplotlib sunburst
+          idiom
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        comment: Direct Wedge patch manipulation (per-wedge edgecolor/linewidth for
-          the focal-point highlight) goes beyond generic usage, though the overall
-          nested-pie sunburst technique is a well-known matplotlib recipe
+        passed: false
+        comment: Text rotation with rotation_mode='anchor' driven by Wedge angles;
+          otherwise generic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T15:47:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -232,8 +248,8 @@ impl_tags:
   - patches
   patterns:
   - iteration-over-groups
-  - explicit-figure
+  - groupby-aggregation
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - publication-ready
