@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 92/100 | Created: 2026-08-04
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 82/100 | Created: 2026-12-02
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -16,68 +17,44 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1
 
-# Data - Soil composition samples (Sand, Silt, Clay)
+# Imprint palette: a single series uses position 1
+BRAND = "#009E73"
+
+# Constants
+GRID_STEP = 20  # percent between grid lines and edge ticks
+
+# Columns: set these to your table's column names
+SAND = "Sand"  # role: component_a
+SILT = "Silt"  # role: component_b
+CLAY = "Clay"  # role: component_c
+
+# Data: replace this block with your own table, for example df = pd.read_csv("soil.csv")
+# Soil composition samples (percent), each row sums to 100
 np.random.seed(42)
-n_points = 50
-
-# Generate random compositions that sum to 100%
-raw = np.random.dirichlet(alpha=[2, 2, 2], size=n_points) * 100
-sand = raw[:, 0]
-silt = raw[:, 1]
-clay = raw[:, 2]
-
-# Compositional "purity" (distance from the balanced 1/3-1/3-1/3 centroid) —
-# drives the size/opacity emphasis below so near-pure samples pop forward
-# and balanced (loam-like) samples recede, surfacing the clustering pattern
-# instead of a flat, uniform scatter.
-dominance = raw.max(axis=1) / 100
-purity = np.clip((dominance - 1 / 3) / (1 - 1 / 3), 0, 1)
-marker_size = 12 + purity * 16
-marker_alpha = 0.55 + purity * 0.35
-
-# Most extreme sample — the single highest-purity point becomes the plot's
-# explicit focal callout, giving viewers a concrete entry point beyond the
-# implicit size/alpha gradient.
-idx_extreme = int(np.argmax(purity))
-extreme_component = ["Sand", "Silt", "Clay"][int(np.argmax(raw[idx_extreme]))]
-extreme_pct = raw[idx_extreme].max()
+raw = np.random.dirichlet(alpha=[2, 2, 2], size=50) * 100
+df = pd.DataFrame({SAND: raw[:, 0], SILT: raw[:, 1], CLAY: raw[:, 2]})
 
 
-# Convert ternary coordinates to Cartesian (equilateral triangle)
+# Plot
 def ternary_to_cartesian(a, b, c):
-    """Convert ternary coordinates (a, b, c) to Cartesian (x, y).
-    Triangle vertices: bottom-left (1,0,0), bottom-right (0,1,0), top (0,0,1)
-    """
+    """Map ternary parts to the equilateral triangle: a at bottom-left, b at bottom-right, c at the top."""
     total = a + b + c
-    b_norm = b / total
-    c_norm = c / total
-    x = 0.5 * (2 * b_norm + c_norm)
-    y = (np.sqrt(3) / 2) * c_norm
-    return x, y
+    return (b + 0.5 * c) / total, (np.sqrt(3) / 2) * c / total
 
 
-# Convert data points
-x_data, y_data = ternary_to_cartesian(sand, silt, clay)
+x_data, y_data = ternary_to_cartesian(df[SAND].to_numpy(), df[SILT].to_numpy(), df[CLAY].to_numpy())
+source = ColumnDataSource(df.assign(tern_x=x_data, tern_y=y_data))
 
-# Triangle vertices (in Cartesian coordinates)
-tri_x = [0, 1, 0.5, 0]
-tri_y = [0, 0, np.sqrt(3) / 2, 0]
-
-# Create figure. Square canvas: a ternary plot has no preferred horizontal
-# axis. Equal-span ranges below (x: -0.12..1.12, y: -0.15..1.09, both span
-# 1.24) paired with symmetric min_border on a square figure keep the pixel
-# scale uniform in x and y, so the triangle renders truly equilateral.
-# HoverTool works as an active inspector even with toolbar_location=None (it
-# only shows a toolbar *button*, not the hover behavior), so the static PNG
-# render is unaffected while the HTML artifact gains sand/silt/clay tooltips.
-hover = HoverTool(tooltips=[("Sand", "@sand{0.0}%"), ("Silt", "@silt{0.0}%"), ("Clay", "@clay{0.0}%")])
-
+# Square canvas with equal x and y spans keeps the triangle equilateral.
+hover = HoverTool(
+    tooltips=[(SAND, f"@{{{SAND}}}{{0.0}}%"), (SILT, f"@{{{SILT}}}{{0.0}}%"), (CLAY, f"@{{{CLAY}}}{{0.0}}%")]
+)
 p = figure(
     width=2400,
     height=2400,
@@ -85,187 +62,95 @@ p = figure(
     x_range=(-0.12, 1.12),
     y_range=(-0.15, 1.09),
     tools=[hover],
-    toolbar_location=None,  # IMPORTANT: default toolbar adds ~30-50px, shrinking the saved PNG
+    toolbar_location=None,  # the default toolbar would shrink the saved PNG
     min_border_left=60,
     min_border_right=60,
     min_border_top=60,
     min_border_bottom=60,
 )
-
-# Theme styling
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
-
-# Remove default axes
 p.xaxis.visible = False
 p.yaxis.visible = False
 p.xgrid.visible = False
 p.ygrid.visible = False
 
-# Draw triangle outline
-p.line(tri_x, tri_y, line_width=3, color=INK_SOFT)
+# Triangle outline
+corners = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0)]
+cx, cy = ternary_to_cartesian(*np.array(corners).T)
+p.line(cx, cy, line_width=3, color=INK_SOFT)
 
-# Draw grid lines at 20% intervals
-grid_color = INK_SOFT
-grid_alpha = 0.15
-grid_width = 1.5
+# Grid: for each component, lines of constant share parallel to the opposite side
+levels = np.arange(GRID_STEP, 100, GRID_STEP) / 100
+for frac in levels:
+    for hold in range(3):
+        start, end = [0.0] * 3, [0.0] * 3
+        start[hold] = end[hold] = frac
+        start[(hold + 1) % 3] = 1 - frac
+        end[(hold + 2) % 3] = 1 - frac
+        gx, gy = ternary_to_cartesian(*np.array([start, end]).T)
+        p.line(gx, gy, line_width=1.5, color=INK_SOFT, alpha=0.15)
 
-for pct in [20, 40, 60, 80]:
-    frac = pct / 100
-
-    # Lines parallel to each side
-    a1, b1, c1 = frac, 1 - frac, 0
-    a2, b2, c2 = frac, 0, 1 - frac
-    x1, y1 = ternary_to_cartesian(a1, b1, c1)
-    x2, y2 = ternary_to_cartesian(a2, b2, c2)
-    p.line([x1, x2], [y1, y2], line_width=grid_width, color=grid_color, alpha=grid_alpha)
-
-    a1, b1, c1 = 1 - frac, frac, 0
-    a2, b2, c2 = 0, frac, 1 - frac
-    x1, y1 = ternary_to_cartesian(a1, b1, c1)
-    x2, y2 = ternary_to_cartesian(a2, b2, c2)
-    p.line([x1, x2], [y1, y2], line_width=grid_width, color=grid_color, alpha=grid_alpha)
-
-    a1, b1, c1 = 1 - frac, 0, frac
-    a2, b2, c2 = 0, 1 - frac, frac
-    x1, y1 = ternary_to_cartesian(a1, b1, c1)
-    x2, y2 = ternary_to_cartesian(a2, b2, c2)
-    p.line([x1, x2], [y1, y2], line_width=grid_width, color=grid_color, alpha=grid_alpha)
-
-# Add tick labels along each edge
-tick_font_size = "34pt"
+# Edge ticks: bottom edge reads Sand, right edge reads Silt, left edge reads Clay,
+# each counting down from 100 at its own vertex
 tick_offset = 0.045
-
-for pct in [0, 20, 40, 60, 80, 100]:
+for pct in np.arange(0, 101, GRID_STEP):
     frac = pct / 100
+    text = f"{round(100 - pct)}"
+    edge_ticks = [
+        (ternary_to_cartesian(1 - frac, frac, 0), (0, -tick_offset), "center", "top"),
+        (ternary_to_cartesian(0, 1 - frac, frac), (tick_offset * 0.8, tick_offset * 0.5), "left", "middle"),
+        (ternary_to_cartesian(frac, 0, 1 - frac), (-tick_offset * 0.8, tick_offset * 0.5), "right", "middle"),
+    ]
+    for (tx, ty), (dx, dy), align, baseline in edge_ticks:
+        p.add_layout(
+            Label(
+                x=tx + dx,
+                y=ty + dy,
+                text=text,
+                text_font_size="34pt",
+                text_color=INK_SOFT,
+                text_align=align,
+                text_baseline=baseline,
+            )
+        )
 
-    x_tick, y_tick = ternary_to_cartesian(1 - frac, frac, 0)
-    label = Label(
-        x=x_tick,
-        y=y_tick - tick_offset,
-        text=f"{int(100 - pct)}",
-        text_font_size=tick_font_size,
-        text_color=INK_SOFT,
-        text_align="center",
-        text_baseline="top",
-    )
-    p.add_layout(label)
-
-    x_tick, y_tick = ternary_to_cartesian(0, 1 - frac, frac)
-    label = Label(
-        x=x_tick + tick_offset * 0.8,
-        y=y_tick + tick_offset * 0.5,
-        text=f"{int(100 - pct)}",
-        text_font_size=tick_font_size,
-        text_color=INK_SOFT,
-        text_align="left",
-        text_baseline="middle",
-    )
-    p.add_layout(label)
-
-    x_tick, y_tick = ternary_to_cartesian(frac, 0, 1 - frac)
-    label = Label(
-        x=x_tick - tick_offset * 0.8,
-        y=y_tick + tick_offset * 0.5,
-        text=f"{int(100 - pct)}",
-        text_font_size=tick_font_size,
-        text_color=INK_SOFT,
-        text_align="right",
-        text_baseline="middle",
-    )
-    p.add_layout(label)
-
-# Add vertex labels
-label_font_size = "42pt"
+# Vertex labels
 label_offset = 0.08
+vertex_labels = [
+    (SAND, -label_offset, -label_offset, "top"),
+    (SILT, 1 + label_offset, -label_offset, "top"),
+    (CLAY, 0.5, np.sqrt(3) / 2 + label_offset, "bottom"),
+]
+for name, lx, ly, baseline in vertex_labels:
+    p.add_layout(
+        Label(
+            x=lx,
+            y=ly,
+            text=name,
+            text_font_size="42pt",
+            text_font_style="bold",
+            text_color=INK,
+            text_align="center",
+            text_baseline=baseline,
+        )
+    )
 
-sand_label = Label(
-    x=0 - label_offset,
-    y=0 - label_offset,
-    text="Sand",
-    text_font_size=label_font_size,
-    text_font_style="bold",
-    text_color=INK,
-    text_align="center",
-    text_baseline="top",
-)
-p.add_layout(sand_label)
-
-silt_label = Label(
-    x=1 + label_offset,
-    y=0 - label_offset,
-    text="Silt",
-    text_font_size=label_font_size,
-    text_font_style="bold",
-    text_color=INK,
-    text_align="center",
-    text_baseline="top",
-)
-p.add_layout(silt_label)
-
-clay_label = Label(
-    x=0.5,
-    y=np.sqrt(3) / 2 + label_offset,
-    text="Clay",
-    text_font_size=label_font_size,
-    text_font_style="bold",
-    text_color=INK,
-    text_align="center",
-    text_baseline="bottom",
-)
-p.add_layout(clay_label)
-
-# Plot data points — size and opacity scale with compositional purity so
-# near-pure (single-component-dominant) samples read as prominent, distinct
-# markers while balanced/loam-like samples recede into the cluster.
-source = ColumnDataSource(
-    data={
-        "x": x_data,
-        "y": y_data,
-        "sand": sand,
-        "silt": silt,
-        "clay": clay,
-        "size": marker_size,
-        "alpha": marker_alpha,
-    }
-)
-
-p.scatter(x="x", y="y", source=source, size="size", color=BRAND, fill_alpha="alpha", line_color=PAGE_BG, line_width=1.5)
-
-# Ring the single most extreme (highest-purity) sample and annotate it —
-# an explicit focal callout so the viewer has a concrete entry point into
-# the composition space, not just the implicit size/alpha gradient.
+# Samples
 p.scatter(
-    x=[x_data[idx_extreme]],
-    y=[y_data[idx_extreme]],
-    size=marker_size[idx_extreme] + 14,
-    fill_color=None,
-    line_color=INK,
-    line_width=2.5,
+    x="tern_x", y="tern_y", source=source, size=22, color=BRAND, fill_alpha=0.9, line_color=PAGE_BG, line_width=1.5
 )
-extreme_label = Label(
-    x=x_data[idx_extreme],
-    y=y_data[idx_extreme] + 0.05,
-    text=f"{extreme_pct:.0f}% {extreme_component}",
-    text_font_size="30pt",
-    text_font_style="bold",
-    text_color=INK,
-    text_align="center",
-    text_baseline="bottom",
-)
-p.add_layout(extreme_label)
 
-# Style title
+# Style
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.title.align = "center"
 
-# Save HTML
+# Save HTML + PNG
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome
 W, H = 2400, 2400
 opts = Options()
 for arg in (
@@ -280,11 +165,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-# IMPORTANT: headless Chrome's --window-size sets the OUTER window, which
-# still reserves a phantom title-bar height even headless; pin the viewport
-# exactly via CDP so the screenshot matches W x H.
+# Pin the viewport exactly: --window-size alone leaves a phantom title-bar height
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so no white edge line shows through
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
