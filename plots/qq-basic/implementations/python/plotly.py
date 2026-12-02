@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from scipy.stats import norm
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -25,10 +26,11 @@ REF_COLOR = INK  # Imprint semantic anchor "neutral" — reference line (baselin
 BAND_COLOR = INK_MUTED  # Imprint semantic anchor "muted" — confidence envelope
 
 # Columns: set this to your table's column name
-SAMPLE = "Sample"  # role: sample
+SAMPLE = "Shaft diameter (mm)"  # role: sample
 
 # Data: replace this block with your own table, for example df = pd.DataFrame({SAMPLE: values})
-# Sample with slight positive skew to demonstrate Q-Q plot interpretation
+# Shaft diameters from a production line, mostly one machine setting plus a second batch
+# that runs wider, giving a slight positive skew to demonstrate Q-Q plot interpretation
 np.random.seed(42)
 df = pd.DataFrame(
     {
@@ -48,17 +50,13 @@ sample = sample[~np.isnan(sample)]
 # Standardize sample for comparison with standard normal
 sample_standardized = (sample - np.mean(sample)) / np.std(sample)
 
-# Theoretical quantiles via Blom's plotting positions + Winitzki erfinv approximation
+# Theoretical quantiles via Blom's plotting positions
 n = len(sample)
 probabilities = (np.arange(1, n + 1) - 0.375) / (n + 0.25)
-q = 2 * probabilities - 1  # map to [-1, 1] for erfinv
-a = 0.147
-ln1q2 = np.log(1 - q**2)
-b = 2 / (np.pi * a) + ln1q2 / 2
-theoretical_quantiles = np.sign(q) * np.sqrt(2) * np.sqrt(np.sqrt(b**2 - ln1q2 / a) - b)
+theoretical_quantiles = norm.ppf(probabilities)
 
 # 95% confidence envelope from the asymptotic variance of normal order statistics
-normal_density = np.exp(-(theoretical_quantiles**2) / 2) / np.sqrt(2 * np.pi)
+normal_density = norm.pdf(theoretical_quantiles)
 band_half_width = 1.96 * np.sqrt(probabilities * (1 - probabilities) / n) / normal_density
 
 # Reference line (y=x for standardized data)
