@@ -2,58 +2,46 @@ library: pygal
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:43:20Z'
-updated: '2026-07-25T07:07:01Z'
+updated: '2026-12-02T14:03:34Z'
 generated_by: claude-sonnet
-workflow_run: 30148082814
+workflow_run: 46897170701
 issue: 978
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Multi-modal, realistic API response-time distribution with clear clusters, gaps,
-    and a distinct slow-outlier cluster.
-  - Floating y-axis spine artifact from attempt 1 is fully resolved via targeted CSS
-    suppression of the x-axis path group - clean left edge in both renders now.
-  - Jitter on the tick baseline adds genuine texture to the densest cluster and a
-    subtle non-default visual signature.
-  - Correct Imprint brand green (#009E73) applied consistently with opacity=0.7 correctly
-    revealing overlap density, matching the spec's own transparency guidance.
-  - Both themes render correctly with proper background colors and fully readable
-    text - no dark-on-dark or light-on-light failures.
-  - Clean, well-documented workaround for pygal's lack of a native rug/strip mark,
-    and genuine use of pygal's built-in SVG hover tooltips per point.
+  - 'Realistic multi-modal API response-time data: a dense 110-180 ms cluster, a sparser
+    200-300 ms shoulder, an isolated 390-415 ms slow cluster and a few fast cache
+    hits, with wide bare gaps between them'
+  - Short brand-green ticks of one fixed length at opacity 0.7, every tick at its
+    exact x value; only the baseline is staggered, perpendicular to the value axis
+  - 'Theme tokens threaded through pygal''s Style: correct #FAF8F1 / #1A1A17 surfaces
+    and readable chrome in both renders'
+  - Each tick's series title feeds pygal's native SVG hover tooltip with its exact
+    value in the HTML output
   weaknesses:
-  - Design Excellence is still close to a well-configured default - brand color, hidden
-    grid, and the new jitter texture are solid but don't yet create a distinctive
-    visual identity (e.g. density shading or a count annotation was suggested but
-    not attempted).
-  - In the densest cluster (~130-170ms) overlapping ticks still largely fuse into
-    a near-solid block despite the added jitter - the jitter range is subtle enough
-    that it helps but doesn't fully separate individual observations.
-  - Noticeable empty space on the right side of the plot (no data beyond ~420ms out
-    of the 30-520 xrange) leaves that portion of the canvas visually idle, though
-    this is a natural consequence of the realistic data distribution rather than a
-    layout defect.
+  - 'Suggestion: a flat, unstaggered baseline would give the rug a crisp lower edge
+    and let the per-tick opacity alone carry the density.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "rug-basic · python · pygal · anyplot.ai" is dark, centered, fully visible with no clipping. X-axis title "Response Time (ms)" and tick labels (100, 200, 300, 400, 500) are dark and legible. The floating y-axis spine from attempt 1 is gone - left edge now shows only the leftmost data tick, no extraneous baseline segment.
-      Data: All rug ticks render in brand green (#009E73), clustering into a dense band ~110-180ms, a sparser band ~180-300ms, and an isolated slow-outlier cluster ~390-420ms, with clear gaps between groups. Jitter gives the tick tops/bottoms a slightly organic, non-flat edge in the dense cluster.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title 'rug-basic · python · pygal · anyplot.ai' dark and centered at the top; x-axis title 'Response Time (ms)' and tick labels 100-400 dark and readable; no y labels, no grid, no frame.
+      Data: about 100 short brand-green (#009E73) vertical ticks at opacity 0.7 in a thin band just above the tick labels (about 4 % of the plot height); dense block 110-175 ms, sparser shoulder 210-300 ms, isolated cluster 390-415 ms, a few ticks 50-100 ms. Bases are slightly staggered but all stay above the label row. The x axis ends about 5 % past the last tick on each side. The plot area above the rug is empty (permitted, C5).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title and axis text flip to light/off-white ink and remain clearly readable. Tick labels and axis title correctly follow suit. Same clean left edge with no floating spine artifact.
-      Data: Identical brand-green ticks in identical positions to the light render - confirms only chrome flipped between themes.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis title and tick labels flip to light ink and are clearly readable; no dark-on-dark text.
+      Data: identical brand-green ticks at identical positions to the light render; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,49 +49,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes at full size and
-          scaled down
+        comment: Title 66, axis title and tick labels 44 at the style-guide reference;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements
+        comment: No text collides with ticks; tick bases sit above the floor, clear
+          of the tick-label row
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Jitter improves texture in the densest cluster, but ticks still largely
-          fuse into a near-solid block there
+        comment: 5 px brand-green ticks at opacity 0.7, clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue brand green with sufficient alpha, no red-green reliance
+        comment: Single hue, strong contrast on both backgrounds, no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Floating axis spine fixed and margin_top tightened; some idle whitespace
-          remains on the right side (data-driven, not a defect)
+        comment: Rug spans the canvas width; the empty area above a standalone rug
+          is permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive with units: Response Time (ms)'
+        comment: '''Response Time (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, both themes use correct #FAF8F1/#1A1A17
-          backgrounds and theme-correct chrome'
+        comment: '#009E73 ticks, #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -111,22 +98,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured default; no distinctive flourish attempted (e.g.
-          density shading)
+        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit font
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Floating spine artifact from attempt 1 fully resolved; jitter adds
-          subtle non-default texture
+        passed: false
+        comment: 'Frame and axis line removed, no grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Multi-modal clusters and gaps naturally guide the viewer without
-          needing annotations
+        passed: false
+        comment: Data displayed; clusters read on their own, no hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +121,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY chart used as rug plot, correct approach for pygal
+        comment: Rug of vertical ticks along x, no reference lines, highlights or
+          callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha transparency, consistent short tick height, x-axis positioning
-          all present
+        comment: Alpha 0.7, x positioning, ticks of one height at about 4 % of the
+          plot height (C1-C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values correctly mapped to x-axis
+        comment: Ticks at exact x values (baseline jitter is perpendicular only);
+          x axis padded 5 % on both sides of the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend intentionally hidden (single series,
-          per-point labels only used for tooltips)
+        comment: Mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -166,19 +152,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multi-modal distribution with clusters, gaps, and outliers
+        comment: Dense 110-180 ms cluster, sparser shoulder, isolated slow cluster
+          near 400 ms, fast cache hits, wide gaps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: API response times, real and neutral scenario
+        comment: API response times, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and clustering plausible for API latency in ms
+        comment: Latencies 50-420 ms plausible for an API; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,58 +175,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> style -> plot -> save, no functions/classes
+        comment: Imports, constants, data, plot, save top to bottom; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42) and default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only cairosvg, pygal, numpy used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, clean CSS-injection workaround well explained
+        comment: Per-point series workaround explained; CSS injection removes a frame
+          pygal cannot switch off; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html correctly
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Good use of Style tokens and XY chart, though rug marks require a
-          manual per-point workaround since pygal has no native rug type
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Leverages pygal's native SVG hover tooltips per point, a feature
-          distinctive to pygal's interactive rendering
+        passed: false
+        comment: Style tokens and XY series via chart.add; a rug needs one series
+          per tick plus CSS injection
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Each tick's series title (e.g. '152.3 ms') feeds pygal's native SVG
+          hover tooltip with the exact value
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T13:59:59Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
