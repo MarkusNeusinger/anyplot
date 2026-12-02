@@ -1,7 +1,7 @@
 """ anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-25
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 # Theme tokens
@@ -34,134 +33,106 @@ WARNING_COLOR = ANYPLOT_AMBER  # amber — warning semantic anchor
 # Amber text on the pale-cream light bg falls below WCAG 3:1 (documented amber/light
 # tension in the style guide); darken the "Warning Zone" label text only in light mode
 # — the span fill/edge rules keep the true amber anchor in both themes.
+RECESSION_LABEL_COLOR = RECESSION_COLOR if THEME == "light" else "#E58A8A"  # red lightened for the dark fill
 WARNING_LABEL_COLOR = "#6B5518" if THEME == "light" else WARNING_COLOR
 
-# Data — stock price with recession dip and warning threshold zone
+# Constants
+WARNING_LOW = 85  # lower edge of the warning zone, in price units
+WARNING_HIGH = 95  # upper edge of the warning zone, in price units
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: extra
+PRICE = "Stock Price ($)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("prices.csv", parse_dates=[DATE])
 np.random.seed(42)
 dates = pd.date_range(start="2007-01-01", periods=36, freq="MS")
-
-base_price = 100
-prices = [base_price]
+prices = [100.0]
 for i in range(1, 36):
-    if 12 <= i < 24:
-        drift = -0.01
-    else:
-        drift = 0.008
-    change = drift + np.random.randn() * 0.03
-    prices.append(prices[-1] * (1 + change))
+    drift = -0.01 if 12 <= i < 24 else 0.008
+    prices.append(prices[-1] * (1 + drift + np.random.randn() * 0.03))
+df = pd.DataFrame({DATE: dates, PRICE: prices})
 
-df = pd.DataFrame({"Date": dates, "Price": prices})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+date_field = DATE.translate(ESCAPE)
+price_field = PRICE.translate(ESCAPE)
 
-recession_start = pd.Timestamp("2008-01-01")
-recession_end = pd.Timestamp("2009-12-01")
-threshold_low = 85
-threshold_high = 95
+# Vertical span: from the first date of the dip to the last date of the data
+recession_start = df[DATE].iloc[len(df) // 3]
+recession_end = df[DATE].max()
+recession_middle = recession_start + (recession_end - recession_start) / 2
 
-price_scale = alt.Scale(domain=[60, 130])
+price_lo = min(df[PRICE].min(), WARNING_LOW) * 0.9
+price_hi = df[PRICE].max() * 1.05
+price_scale = alt.Scale(domain=[price_lo, price_hi], nice=False)
+label_top = price_hi - 0.04 * (price_hi - price_lo)
+warning_middle = (WARNING_LOW + WARNING_HIGH) / 2
 
-# Base line chart
-line = (
-    alt.Chart(df)
-    .mark_line(strokeWidth=3, color=BRAND)
-    .encode(
-        x=alt.X(
-            "Date:T",
-            title="Date",
-            axis=alt.Axis(
-                labelFontSize=10, titleFontSize=12, tickCount={"interval": "month", "step": 6}, format="%b %Y"
-            ),
-        ),
-        y=alt.Y(
-            "Price:Q", title="Stock Price ($)", scale=price_scale, axis=alt.Axis(labelFontSize=10, titleFontSize=12)
-        ),
-        tooltip=[alt.Tooltip("Date:T", format="%b %Y"), alt.Tooltip("Price:Q", format=".2f", title="Price ($)")],
-    )
+x_enc = alt.X(
+    date_field,
+    type="temporal",
+    title=DATE,
+    axis=alt.Axis(labelFontSize=10, titleFontSize=12, tickCount={"interval": "month", "step": 6}, format="%b %Y"),
 )
-
-points = (
-    alt.Chart(df)
-    .mark_point(size=90, color=BRAND, filled=True)
-    .encode(
-        x="Date:T",
-        y=alt.Y("Price:Q", scale=price_scale),
-        tooltip=[alt.Tooltip("Date:T", format="%b %Y"), alt.Tooltip("Price:Q", format=".2f", title="Price ($)")],
-    )
+y_enc = alt.Y(
+    price_field, type="quantitative", title=PRICE, scale=price_scale, axis=alt.Axis(labelFontSize=10, titleFontSize=12)
 )
+tooltip = [
+    alt.Tooltip(date_field, type="temporal", title=DATE, format="%b %Y"),
+    alt.Tooltip(price_field, type="quantitative", title=PRICE, format=".2f"),
+]
 
-# Vertical span — recession period
-recession_span_data = pd.DataFrame({"start": [recession_start], "end": [recession_end]})
+line = alt.Chart(df).mark_line(strokeWidth=3, color=BRAND).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+points = alt.Chart(df).mark_point(size=90, color=BRAND, filled=True).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+
+# Spans and their edge lines and labels
+recession = pd.DataFrame({"start": [recession_start], "end": [recession_end]})
 vertical_span = (
-    alt.Chart(recession_span_data)
-    .mark_rect(opacity=0.30, color=RECESSION_COLOR)
-    .encode(x=alt.X("start:T"), x2=alt.X2("end:T"))
+    alt.Chart(recession).mark_rect(opacity=0.30, color=RECESSION_COLOR).encode(x=alt.X("start:T"), x2=alt.X2("end:T"))
 )
-
-left_edge = (
-    alt.Chart(pd.DataFrame({"x": [recession_start]}))
+recession_edges = (
+    alt.Chart(pd.DataFrame({"edge": [recession_start, recession_end]}))
     .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=RECESSION_COLOR)
-    .encode(x="x:T")
+    .encode(x=alt.X("edge:T"))
 )
 
-right_edge = (
-    alt.Chart(pd.DataFrame({"x": [recession_end]}))
-    .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=RECESSION_COLOR)
-    .encode(x="x:T")
-)
-
-# Horizontal span — warning threshold zone
-threshold_span_data = pd.DataFrame({"y": [threshold_low], "y2": [threshold_high]})
+warning = pd.DataFrame({"low": [WARNING_LOW], "high": [WARNING_HIGH]})
 horizontal_span = (
-    alt.Chart(threshold_span_data)
+    alt.Chart(warning)
     .mark_rect(opacity=0.2, color=WARNING_COLOR)
-    .encode(y=alt.Y("y:Q", scale=price_scale), y2=alt.Y2("y2:Q"))
+    .encode(y=alt.Y("low:Q", scale=price_scale), y2=alt.Y2("high:Q"))
 )
-
-bottom_edge = (
-    alt.Chart(pd.DataFrame({"y": [threshold_low]}))
+warning_edges = (
+    alt.Chart(pd.DataFrame({"edge": [WARNING_LOW, WARNING_HIGH]}))
     .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=WARNING_COLOR)
-    .encode(y=alt.Y("y:Q", scale=price_scale))
+    .encode(y=alt.Y("edge:Q", scale=price_scale))
 )
 
-top_edge = (
-    alt.Chart(pd.DataFrame({"y": [threshold_high]}))
-    .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=WARNING_COLOR)
-    .encode(y=alt.Y("y:Q", scale=price_scale))
-)
-
-# Text labels for span regions
 recession_label = (
-    alt.Chart(pd.DataFrame({"x": [pd.Timestamp("2008-07-01")], "y": [125], "text": ["Recession Period"]}))
-    .mark_text(fontSize=12, fontWeight="bold", color=RECESSION_COLOR)
+    alt.Chart(pd.DataFrame({"x": [recession_middle], "y": [label_top], "text": ["Recession Period"]}))
+    .mark_text(fontSize=12, fontWeight="bold", color=RECESSION_LABEL_COLOR)
+    .encode(x="x:T", y=alt.Y("y:Q", scale=price_scale), text="text:N")
+)
+warning_label = (
+    alt.Chart(pd.DataFrame({"x": [df[DATE].min()], "y": [warning_middle], "text": ["Warning Zone"]}))
+    .mark_text(fontSize=11, fontWeight="bold", color=WARNING_LABEL_COLOR, align="left", dx=8)
     .encode(x="x:T", y=alt.Y("y:Q", scale=price_scale), text="text:N")
 )
 
-threshold_label = (
-    alt.Chart(pd.DataFrame({"x": [pd.Timestamp("2007-06-01")], "y": [90], "text": ["Warning Zone"]}))
-    .mark_text(fontSize=11, fontWeight="bold", color=WARNING_LABEL_COLOR)
-    .encode(x="x:T", y=alt.Y("y:Q", scale=price_scale), text="text:N")
-)
-
-# Combine all layers with theme-adaptive chrome
 chart = (
     alt.layer(
-        horizontal_span,
-        bottom_edge,
-        top_edge,
-        vertical_span,
-        left_edge,
-        right_edge,
-        line,
-        points,
-        recession_label,
-        threshold_label,
+        horizontal_span, warning_edges, vertical_span, recession_edges, line, points, recession_label, warning_label
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title("span-basic · python · altair · anyplot.ai", fontSize=16, color=INK),
     )
-    .configure_view(fill=PAGE_BG, continuousWidth=620, continuousHeight=320, strokeWidth=0)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -181,21 +152,6 @@ chart = (
     .configure_title(color=INK, fontSize=16)
 )
 
-# Save — hard target: 3200 x 1800 (landscape). See prompts/library/altair.md "Canvas".
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
-
-# PAD-only to the exact canonical canvas — vl-convert's title/axis/legend padding
-# means the saved PNG rarely lands exactly on target. Never crop (would clip text).
-TW, TH = 3200, 1800
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")

@@ -2,51 +2,44 @@ library: altair
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:45Z'
-updated: '2026-07-25T14:32:52Z'
+updated: '2026-12-02T14:33:13Z'
 generated_by: claude-sonnet
-workflow_run: 30161308382
+workflow_run: 46902717868
 issue: 980
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Title now includes the mandated language segment: "span-basic · python · altair
-    · anyplot.ai"'
-  - '"Warning Zone" label now uses a darkened #6B5518 tone in light mode, resolving
-    the low-contrast amber-on-pale-cream issue while leaving the dark-mode instance
-    (already legible) unchanged'
-  - Semantically appropriate color choices (red for the recession/"bad" period, amber
-    for the warning threshold) with the rationale documented directly in code comments
-  - Both span directions from the spec (vertical time-based recession, horizontal
-    value-based threshold) are demonstrated in a single cohesive chart
-  - Dashed edge-boundary rules plus inline text labels avoid relying on color alone
-    to convey meaning (CVD-safe)
-  - Clean 10-layer alt.layer() composition with a shared price_scale keeps all layers
-    consistent across the chart
-  - Canvas padding logic lands the PNG at the exact 3200×1800 target with no cropping
-    or clipping in either theme
+  - 'Both span directions over one series: a full-height recession rect (mark_rect
+    x/x2) and a full-width warning band (y/y2), with dashed edge rules and in-span
+    labels as the Notes allow'
+  - 'Theme-specific label inks keep each label readable on its own fill: darkened
+    amber text on light, lightened red text on dark'
+  - Semantic span colors (matte red for the recession, amber anchor for the warning
+    zone), named by their labels
+  - autosize fit with contains='padding' fills the 3200x1800 canvas without any post-processing
+  - Y-domain derived from the data and the zone (nice=False), so the series uses the
+    full plot height
+  - Native Vega-Lite tooltips with formatted date and price in the HTML output
   weaknesses:
-  - Design excellence is competent but conventional — no additional visual-hierarchy
-    device beyond the color-coded bands and labels (e.g. no callout or emphasis on
-    the trough)
-  - Doesn't reach for more distinctive altair-only capabilities (e.g. transform_filter,
-    interactive() selections, faceting) that would strengthen Library Mastery
+  - 'Suggestion: end the recession span at the price trough (mid-2009) instead of
+    the last data month, so the shaded period matches the dip the series shows'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "span-basic · python · altair · anyplot.ai" in bold dark ink, centered and fully visible (language segment now present, fixing the attempt-1 gap). Axis titles "Date" and "Stock Price ($)" and tick labels render dark-on-light and are clearly readable. Grid lines are faint, non-intrusive.
-      Data: Green (#009E73) line with circular markers traces the monthly stock price Jan 2007–Dec 2009. A rose-red band (mark_rect, ~30% opacity) spans Jan 2008–Dec 2009 with dashed red boundary rules and a bold "Recession Period" label in solid red — clearly legible against the lighter blended pink fill. An amber/khaki band spans the 85–95 price range with dashed gold boundary rules and a "Warning Zone" label now rendered in a darkened brown (#6B5518) instead of the raw amber used in attempt 1 — contrast is now solid against the pale khaki band, resolving the prior low-contrast flag.
+      Background: warm off-white #FAF8F1, not pure white; the chart fills the canvas with even margins.
+      Chrome: title "span-basic · python · altair · anyplot.ai" bold dark ink, axis titles "Date" and "Stock Price ($)", ticks 80-125 and Jan 2007-Jul 2009 in INK_SOFT; all readable. Grid faint at 10% opacity.
+      Data: green #009E73 line with filled markers (36 monthly prices). Translucent matte-red recession span Jan 2008-Dec 2009 at full height with dashed red edge rules and a bold red "Recession Period" label near the top; translucent amber band 85-95 $ at full width with dashed amber edges and a dark-brown "Warning Zone" label at the left. Gridlines and the line stay visible through both fills; the overlap patch blends orange.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, axis titles, and tick labels all render in light ink (near-white/soft-grey) and are clearly readable against the dark background — no dark-on-dark failures.
-      Data: Same green (#009E73) line/markers, identical hue to the light render. The recession band renders as a dark maroon fill with the same red dashed rules and "Recession Period" label in solid red — clearly readable. The warning band renders as an olive-brown fill with light-gold dashed rules and the "Warning Zone" label in light gold — clearly legible (this side was already fine in attempt 1 and is unchanged). Data colors (green line/markers, red span, amber span) are identical to the light render; only chrome (background, ink, grid) flipped as expected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text.
+      Data: same green line and markers, same red and amber span fills and edges as the light render (only chrome flips). The "Recession Period" label is a lightened red that reads clearly on the dark maroon fill; "Warning Zone" is amber on the olive band, readable. Brand green stays vivid.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,69 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit, both themes readable at full size, mobile-scalable
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, span labels 11-12
+          bold); all text readable in both themes, and the Recession Period label
+          switches to a lightened red on the dark maroon fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels placed clear of the line/markers in both spans
+        comment: No text collides with text or the line; labels sit in empty parts
+          of their spans
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers sized appropriately for 36 sparse monthly points
+        comment: 36 sparse points with size-90 filled markers and a 3 px line; spans
+          and dashed edges clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Warning Zone label contrast fix (darkened to #6B5518 in light mode)
-          resolves the prior low-contrast issue; both renders now hold good contrast'
+        comment: Spans are named by text labels and dashed edges, so color is not
+          the only signal; green line contrasts with both fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct proportions, no cropping, canvas gate passed exactly (3200x1800)
+        comment: autosize fit fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date and Stock Price ($) descriptive with units
+        comment: '''Date'' and ''Stock Price ($)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary series #009E73; semantic red/amber span colors match documented
-          style-guide exception; backgrounds correct in both themes'
+        comment: 'Primary series #009E73; recession on matte red and warning on the
+          amber anchor per the semantic exception, both labelled; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Deliberate semantic color choice (red=bad/recession, amber=warning)
-          with rationale in code comments; dashed boundary rules add polish
+        passed: false
+        comment: 'Beyond baseline: theme-specific label inks (darkened amber text
+          on light, lightened red text on dark) so each label reads on its own fill;
+          bold in-span labels form a clear second typographic tier'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: No visible spines/frame, subtle 10%-opacity grid, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Color-coded zones plus labels guide the eye but the pattern is conventional;
-          no additional hierarchy device
+        comment: 'Beyond baseline: dashed edge rules frame each span, y-domain fitted
+          with nice=False to the data and the zone, label positions derived from the
+          scale (top-of-span, left-in-band)'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Spans and labels shown as the spec asks; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Span/highlighted-region plot correctly implemented via layered mark_rect
-          + mark_rule
+        comment: 'Correct span plot: one vertical and one horizontal translucent span
+          over a line series, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both vertical (time-based) and horizontal (value-based) spans demonstrated,
-          plus edge lines and in-region text labels
+        comment: Translucent fills (0.30/0.20), both directions, optional edge lines
+          and in-span labels; C1-C5 all hold
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped; shared price_scale domain covers all layers
-          consistently
+        comment: Line at its data values; vertical span full height, horizontal span
+          full width; y-axis fitted to data and the 85-95 zone
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads "span-basic · python · altair · anyplot.ai" (language
-          segment fixed)
+        comment: Title 'span-basic · python · altair · anyplot.ai'; no legend needed,
+          spans labelled directly
     data_quality:
       score: 15
       max: 15
@@ -162,20 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both span directions, edge boundaries, and inline labels
+        comment: Shows both span directions, edge lines, labels and the series visible
+          through the fills, including the overlap patch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Stock price with 2008-2009 recession dip and threshold zone is realistic
-          and non-controversial
+        comment: 'Stock price through the 2008-2009 recession with a warning price
+          band: realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $60-130 price range and 36-month span are sensible for the domain
+        comment: Prices 84-124 $ over 36 months, a 85-95 $ band; sensible. No Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -185,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,46 +200,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image all used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a 10-layer composition, no fake UI
+        comment: Appropriate complexity; one rule chart per span for both edges
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html, current altair API, correct PAD-to-target
-          block
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic alt.layer() composition, correct T/Q encoding types, shared
-          scale reused cleanly
+        passed: false
+        comment: Idiomatic alt.layer of mark_rect with x/x2 and y/y2, mark_rule and
+          mark_text sharing one Scale, autosize fit with contains='padding' instead
+          of post-processing
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Good use of mark_rect/mark_rule layering and alt.Title, but doesn't
-          reach for more distinctive altair-only capabilities (transform_filter, interactive()
-          selections, faceting)
+        comment: Native tooltips with temporal formats in the HTML output and a monthly
+          tickCount interval object; nothing more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T14:29:47Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -244,3 +249,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - publication-ready
