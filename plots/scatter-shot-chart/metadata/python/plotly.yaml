@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:27:50Z'
-updated: '2026-12-02T00:03:32Z'
+updated: '2026-12-02T00:13:40Z'
 generated_by: claude-sonnet
-workflow_run: 46774148173
+workflow_run: 46775651377
 issue: 4416
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,56 +12,52 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Made shots as #009E73 circles and missed shots as #AE3030 x markers: the outcome
-    is carried by shape as well as color, readable in both themes'
-  - 1:1 court via scaleanchor/scaleratio, with axes fully hidden so the court geometry
-    is the spatial reference
-  - Court floor, paint and backboard as layout shapes with layer='below' and the arcs
-    as hover-skipped traces, so the shot traces stay on top and alone in the hover
-  - Per-outcome hovertemplate giving the court coordinates of each shot in the HTML
-  - Subtitle summarising 193/420 made with FG% by zone in INK_SOFT under the mandated
-    title
+  - 'Made shots as #009E73 circles and missed shots as #AE3030 x markers: outcome
+    carried by shape as well as color, readable in both themes'
+  - 'Court geometry measured from the basket centre: baseline 5.25 ft behind the rim,
+    free-throw line 15 ft from the backboard, 22 ft corner straights meeting the 23.75
+    ft arc at 8.95 ft'
+  - 'Neutral gray court lines (#6B6A63 light, #9A9992 dark) under the colored shots,
+    as the Notes ask'
+  - 1:1 court via scaleanchor/scaleratio with axes hidden, so the court geometry is
+    the spatial reference
+  - Court floor, paint and backboard as layout shapes with layer='below' and arcs
+    as hover-skipped traces, so only the shot traces answer hover; per-outcome hovertemplate
+    with court coordinates
+  - Zone FG% boxes and a subtitle summary (196/420, 46.7%) give the chart a focal
+    reading
   weaknesses:
-  - 'SC-02 (both): the court is anchored with the basket on the baseline — floor and
-    lane start at y=0, the rim sits at y=1.25 and the backboard at y=-0.5, below the
-    baseline and outside the court, so the free-throw line at y=19 is 19.5 ft from
-    the backboard (spec: 15 ft, +4.5 ft) and the corner-three straights run about
-    9 ft from the baseline instead of 14 ft (−5 ft) → move the baseline to y=-5.25
-    (court y=-5.25…41.75), the backboard to y=-1.25, the rim centre to y=0 and the
-    free-throw line and circle centre to y=13.75, keeping the arcs centred on the
-    rim. Likely cause: COURT_DEPTH, FT_LINE_Y, BACKBOARD_Y and RIM_Y measured from
-    the baseline while the arcs and the shots are measured from the basket.'
-  - 'SC-02 (both): court lines drawn in warm brown #7A6248 (light) and gold #A08850
-    (dark), not the neutral gray or black the Notes ask for (C4) → a neutral INK_SOFT-style
-    gray for all court lines. Likely cause: COURT_LINE token.'
-  - 'DQ-03 (both): the 30 free throws are stacked at y=15 ft, 4 ft inside the drawn
-    free-throw line at y=19, in the middle of the lane → on the free-throw line (13.75
-    ft from the basket centre once the court is anchored on the rim, Δ follows the
-    SC-02 fix). Likely cause: np.full(30, 15.0) not tied to FT_LINE_Y.'
-  - 'VQ-05 (both): an empty band of about 200 of 2400 px between the subtitle and
-    the court''s top edge, so the court is drawn smaller than the canvas allows →
-    shrink the band to about the title''s height (t margin about 110 → 80 px, or trim
-    the y range above the court). Likely cause: margin t=110 together with MARGIN_Y=3
-    above the half-court line.'
-  - 'Suggestion: the Paint and Mid zone boxes sit on the densest shot clusters and
-    hide markers under them; placing them over empty floor (or dropping the box fill)
-    would keep every shot visible.'
-  - 'Suggestion: shot_type is in the data but not drawn; a marker-shape or legend
-    group for free throws vs field goals is an option the Notes allow.'
+  - 'VQ-05 (both): the court spans about 77% of the canvas width, with about 3 ft
+    of empty floor on each side and empty bands of about 200 px above and below the
+    court → trim the floor margins so the court reaches toward the canvas edges (about
+    +10% court size). Likely cause: MARGIN_X=3 and MARGIN_Y=2 in the axis ranges,
+    with scaleanchor expanding the y range further.'
+  - 'DQ-03 (both): the 30 free throws convert at about 48% (make_prob from distance)
+    and are counted in the subtitle''s ''46.7% FG'', while field-goal percentage excludes
+    free throws and NBA free throws convert near 75-80% → give free throws their own
+    make rate (about 0.75) and compute FG% over field goals only. Likely cause: make_prob
+    applied to all shots and overall_pct = df[MADE].mean().'
+  - 'Suggestion: the Paint box sits over the free-throw stack and the densest paint
+    shots, and the Mid box over a few mid-range markers; placing the zone labels over
+    empty floor would keep every shot visible.'
+  - 'Suggestion: the rim and backboard are buried under the shot pile-up; drawing
+    them after the shot traces would keep the basket readable.'
+  - 'Suggestion: zone labels at 18 px outrank the 16 px title; a size at or below
+    the title would keep the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page #FAF8F1; court floor a cream #FDF3E3 rectangle with a slightly deeper paint #F5E5C5 and a faint drop shadow.
-      Chrome: title 'scatter-shot-chart · python · plotly · anyplot.ai' in dark ink, subtitle '193/420 made (46.0% FG) · Paint 53% · Mid 48% · 3PT 28%' in INK_SOFT, legend (Missed x / Made circle) in a framed elevated box at top right over the court corner, zone boxes 'Paint 53%', 'Mid 48%', '3-Point 28%' with dark text on near-white fills. No axes or ticks. Court lines in warm brown, orange rim. All text readable.
-      Data: 420 shots — made as #009E73 circles with a light outline, missed as #AE3030 x markers at alpha 0.7; dense cluster in the paint, ring beyond the arc, free throws stacked inside the lane. Basket and backboard sit on the baseline, backboard just below it.
+      Background: warm off-white page #FAF8F1; court floor cream #FDF3E3 with a slightly deeper paint #F5E5C5 and a faint drop shadow.
+      Chrome: title 'scatter-shot-chart · python · plotly · anyplot.ai' in dark ink, subtitle '196/420 made (46.7% FG) · Paint 55% · Mid 47% · 3PT 28%' in INK_SOFT; Made/Missed legend in a framed elevated box over the court's top-right corner; zone boxes 'Paint 55%', 'Mid 47%', '3-Point 28%' dark on near-white. No axes. Court lines neutral gray #6B6A63, orange rim. All text readable.
+      Data: 420 shots — made #009E73 circles with light outline, missed #AE3030 x markers at alpha 0.7; dense pile in the paint around the rim, mid-range ring, threes beyond the arc incl. corners, free throws stacked on the FT line (y=13.75). Court geometry correct: baseline 5.25 ft behind rim, corner straights meet the arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black page #1A1A17; court floor a darker brown-black #1E1509 with paint #281C0A.
-      Chrome: title and subtitle in light ink, legend in a #242420 box with light-gray text, zone boxes dark with light text; court lines gold. No dark-on-dark text.
-      Data: same #009E73 circles and #AE3030 x markers as the light render (identical categorical colors), made circles outlined in the dark page color; red x markers dimmer but distinguishable on the dark floor.
+      Background: warm near-black page #1A1A17; court floor dark brown-black #1E1509, paint #281C0A.
+      Chrome: title and subtitle in light ink, legend in a #242420 box with light-gray text, zone boxes dark with light text; court lines light gray #9A9992. No dark-on-dark text.
+      Data: identical #009E73 circles and #AE3030 x markers as the light render, made circles outlined in the dark page color; red x markers distinguishable on the dark floor.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -73,40 +69,40 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, subtitle 12 px, legend 14 px and zone labels 18 px all
-          set explicitly; every text readable in both themes; the 49-char title fills
-          about 54% of the width
+        comment: Title 16 px, subtitle 12 px, legend 14 px and zone labels 18 px set
+          explicitly; all text readable in both themes; the 49-char title fills about
+          54% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; the zone boxes over the shot markers
-          are an unrequested annotation layer, so moving them is a suggestion (8a);
-          marker pile-up near the basket is permitted (C6)
+        comment: No text collides with text; the zone-percentage boxes over shot markers
+          are an annotation the spec does not request, so moving them is a suggestion
+          (8a); marker pile-up near the basket is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 420 shots at 8-14 px with alpha 0.7/0.8 and a page-colored outline
-          on made circles; legend glyphs (red x, green circle) visible and matching
-          in both themes
+        comment: 420 shots at 8-14 px, alpha 0.7/0.8, page-colored outline on made
+          circles; legend glyphs (red x, green circle) visible and matching in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Made/missed carried by shape (circle vs x) as well as green/red,
-          so not hue alone
+        comment: Outcome carried by shape (circle vs x) as well as green/red, so not
+          hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Empty band of about 200 px between the subtitle and the court top
-          (defect line); otherwise the square court sits on the square canvas with
-          balanced side margins
+        comment: Square court on the square canvas, but about 3 ft of empty floor
+          each side plus empty bands above and below the court leave it about 10%
+          smaller than the canvas allows (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,39 +114,38 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Made #009E73, missed #AE3030 (Imprint red, spec asks for red); backgrounds
+        comment: 'Made #009E73, missed #AE3030 (Imprint red, as the spec asks); backgrounds
           #FAF8F1 / #1A1A17; marker colors identical across themes; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: a per-theme court floor and paint fill, title/subtitle
-          hierarchy with the FG% summary in INK_SOFT at 12 px; zone boxes are an unrequested
-          layer and earn nothing'
+        passed: false
+        comment: 'Beyond baseline: per-theme hardwood court floor and paint fill,
+          title/subtitle hierarchy with the FG% summary in INK_SOFT at 12 px'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above baseline: axes fully removed for the court, court shapes layered
-          below the traces, dashed lower half of the free-throw circle, page-colored
-          outline on made markers; held back by the empty band above the court and
-          the legend over the court corner'
+        passed: false
+        comment: 'Beyond baseline: axes removed for the court, heavier outer court
+          line than interior lines, dashed lower half of the free-throw circle, faint
+          drop shadow; held back by the legend sitting over the court''s top-right
+          corner'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: The subtitle summarises 193/420 made and FG% by zone, giving the
-          chart a reading line the spec does not prescribe; the zone boxes and the
-          distance-scaled marker size are unrequested additions and earn no credit
+        passed: false
+        comment: Zone FG% boxes (Paint/Mid/3-Point) and the subtitle summary give
+          a focal reading of where the player is efficient, a hierarchy the spec does
+          not prescribe
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,31 +153,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Shot chart on a half-court diagram
+        comment: Shot chart on an NBA half-court diagram
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 broken: the basket sits on the baseline (backboard at y=-0.5
-          below the court), free-throw line 19.5 ft from the backboard instead of
-          15, corner-three straights about 9 ft instead of 14; C4 broken: court lines
-          warm brown/gold, not neutral gray or black (defect lines)'
+        passed: true
+        comment: 'All C1 elements in true place: baseline 5.25 ft behind the rim,
+          backboard at -1.25, free-throw line at 13.75 (15 ft from backboard), corner-three
+          straights 14.2 ft long, lane 16 ft, restricted 4 ft; court lines neutral
+          gray #6B6A63/#9A9992 (C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every shot plotted at its x/y with no jitter or displacement; 1:1
-          via scaleanchor; axis ranges cover the court
+          via scaleanchor/scaleratio
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'scatter-shot-chart · python · plotly · anyplot.ai' correct;
-          legend Made/Missed matches the markers; marker size only repeats distance,
-          which position shows
+          Made/Missed legend matches the markers
     data_quality:
       score: 14
       max: 15
@@ -192,22 +186,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Paint, mid-range, corner and above-the-break threes, free throws,
-          made and missed all present; 420 shots
+        comment: Paint cluster, mid-range, corner and above-the-break threes, free
+          throws, made and missed all present; 420 shots
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: One player's season of NBA shot attempts, neutral sports analytics
+        comment: One player's season of NBA shot attempts; neutral sports analytics
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: 'Checked: court 50 x 47 ft, arc 23.75/22 ft, lane 16 ft, rim 0.75
-          ft radius; free throws plotted at y=15 sit 4 ft inside the drawn free-throw
-          line at y=19 (defect line); zone percentages 53/48/28% plausible'
+        comment: 'Checked: court 50 x 47 ft, arc 23.75/22 ft, FT line 15 ft from backboard,
+          lane 16 ft, rim radius 0.75 ft; zone rates 55/47/28% plausible; but free
+          throws convert at about 48% and are counted in the ''FG'' percentage (defect
+          line)'
     code_quality:
       score: 10
       max: 10
@@ -236,14 +231,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; arcs from closed-form parametric curves;
-          no fake UI
+        comment: Closed-form parametric arcs; no fake UI, no written-out algorithm
+          an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
+        comment: write_image plot-{THEME}.png at 600x600 scale 4 plus write_html plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -252,21 +247,22 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Scatter traces for shots and court arcs, layout shapes with layer='below'
-          for the floor, paint and backboard, hoverinfo='skip' on structural traces,
-          per-outcome loop over df
+        passed: false
+        comment: go.Scatter traces per outcome, layout shapes with layer='below' for
+          floor/paint/backboard, hoverinfo='skip' on structural traces so only shots
+          answer hover, legend itemsizing='constant' to normalise the size-varying
+          glyphs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: A hovertemplate written for the shot coordinates and outcome in the
-          HTML; scaleanchor is what the Notes' 1:1 requires and raises nothing
+        passed: false
+        comment: Hovertemplate written for the shot coordinates and outcome in the
+          HTML; scaleanchor is what the 1:1 Note requires and raises nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T23:59:21Z'
+  rendered_at: '2026-12-02T00:09:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -277,6 +273,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
