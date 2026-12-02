@@ -2,55 +2,52 @@ library: altair
 language: python
 specification_id: bar-grouped
 created: '2025-12-24T21:28:44Z'
-updated: '2026-08-05T01:17:24Z'
+updated: '2026-12-02T23:10:01Z'
 generated_by: claude-sonnet
-workflow_run: 30965186146
+workflow_run: 46991154287
 issue: 1822
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - X-axis tick labels are now horizontal (labelAngle=0), fixing the attempt-1 readability
-    issue
-  - New 'peak quarter' callout on the Q4/Software bar gives the plot an explicit,
-    legible focal point (DE-03)
-  - Correct grouped-bar encoding via xOffset (idiomatic altair pattern), not a manual
-    position workaround
-  - Layered composition (bars + mark_text value labels + callout) gives precise per-bar
-    reading without clutter
-  - 'Genuine, non-fake interactivity: alt.selection_point bound to the legend for
-    click-to-isolate filtering, using the current (non-deprecated) selection API'
-  - 'Imprint palette applied correctly in canonical order with #009E73 as the first
-    series; data colors identical between light/dark renders'
-  - 'Clean theme-adaptive chrome: subtle low-opacity gridlines, styled legend box,
-    no stray view border'
-  - Deterministic, realistic dataset (quarterly revenue by product line) with sensible
-    magnitudes and a clear growth trend
+  - 'Grouped layout via xOffset on a nominal product field with sort=None: idiomatic
+    Vega-Lite clustering, wider gap between quarters than within them, same group
+    order in every cluster'
+  - Layout uses autosize type='fit' with contains='padding' at 800x450, so the chart
+    fills the 3200x1800 canvas with no padded empty frame
+  - Legend-bound alt.selection_point (click a product to isolate it) plus per-bar
+    tooltips in the HTML output
+  - 'Imprint palette listed in full with Software on #009E73; bar colors identical
+    across the light and dark renders, chrome threaded through INK/INK_SOFT/ELEVATED_BG
+    tokens'
+  - Value labels sit just above their own bars in INK_SOFT and stay readable in both
+    themes without colliding
+  - Column constants, escaped fields and explicit titles make the file adaptable to
+    a user's table; realistic quarterly-revenue scenario in chronological order on
+    a zero-based axis
   weaknesses:
-  - 'Aesthetic sophistication is solid but not yet publication-tier: rounded bar corners
-    and legend styling read as ''well-executed default'' rather than a distinctive
-    custom design language'
-  - Visual refinement is good but not maximal — spines/border are gone but the plot
-    could push whitespace and typographic hierarchy further
+  - 'Suggestion: the ''peak'' callout repeats what the tallest bar and its 168 label
+    already show; dropping it or giving it more meaning (e.g. growth vs. Q1) would
+    make the focal point earn its space.'
+  - 'Suggestion: the legend sits in the bottom-left corner with the bottom-right empty;
+    centering it under the plot would balance the lower band.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "bar-grouped · python · altair · anyplot.ai" centered at top (~67% of plot width, well within the expected range for the mandated title). Y-axis title "Revenue (thousands USD)" and X-axis title "Quarter" both bold and dark. X-axis tick labels "Q1"-"Q4" are now horizontal (fixed from attempt 1's ~90° rotation). Legend box "Product Line" bottom-left with light fill, thin border, dark-on-light swatches/labels. A green "peak quarter" callout sits above the Q4/Software bar.
-      Data: Three bars per quarter group: Software (#009E73 green), Hardware (violet #C475FD), Services (muted blue #4467A3) — matches Imprint canonical order. Black numeric value labels sit above each bar.
-      Legibility verdict: PASS — all text dark-on-light and readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
+      Chrome: centered bold title "bar-grouped · python · altair · anyplot.ai" in dark ink (~38% of width); y-axis title "Revenue (thousands USD)" and x-axis title "Quarter" bold dark; tick labels 0–180 and Q1–Q4 horizontal in INK_SOFT; subtle low-opacity horizontal gridlines; bottom-left boxed legend "Product Line" (Software, Hardware, Services) on an elevated light fill.
+      Data: four quarter clusters of three rounded-top bars — Software #009E73, Hardware #C475FD, Services #4467A3 — from a shared zero baseline; value labels above every bar; a small green bold "peak" label above Q4 Software (168). Chart fills the canvas.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis titles, and tick labels render in light/white text against the dark background — clearly legible. X-axis "Q1"-"Q4" labels horizontal, matching the light render. Legend box has a dark fill with a light border and light-colored text. The "peak quarter" callout remains in the same brand green, clearly visible against the dark surface.
-      Data: Bar colors are pixel-identical to the light render (green/violet/blue) — only chrome (background, gridlines, text, legend fill) flips between themes, as required. Value labels above each bar render in light-colored text, clearly legible.
-      Legibility verdict: PASS — no dark-on-dark failures; brand green callout remains highly visible on the near-black surface.
-
-    Both renders confirmed readable in both themes; theme-adaptive chrome and the fixed tick-label orientation both work correctly.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels in light INK_SOFT, gridlines subtle dark grey, legend box with dark elevated fill and light text — no dark-on-dark text anywhere.
+      Data: bar colors identical to the light render (green/violet/blue); value labels light grey and readable; the green "peak" label remains visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,71 +58,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit fontsizes throughout, readable in both themes and at 400px
-          mobile thumbnail, title fits without clipping
+        comment: Explicit font sizes (16 title, 12 axis titles, 10 ticks/legend, 9
+          value labels); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between value labels, bars, axis text, callout, or
-          legend
+        comment: No collisions between value labels, 'peak' label, bars, axes or legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars across 4 groups, well-proportioned width/spacing
+        comment: 12 wide bars, legend swatches match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, no red-green-only encoding
+        comment: Green/violet/blue are CVD-distinguishable; good contrast on both
+          backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Nothing cut off; the attempt-1 tick-label rotation issue is fixed
-          (labelAngle=0)
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off; title proportion
+          fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (Revenue in thousands USD)
+        comment: '''Revenue (thousands USD)'' with unit, ''Quarter'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds,
-          data colors identical across themes'
+        comment: 'Software on #009E73, canonical Imprint order, correct theme backgrounds,
+          identical data colors'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Rounded bar corners, styled legend chrome, layered value labels —
-          solid polish, not exceptional
+        comment: Style-guide baseline with tokens and a styled legend box; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Subtle gridlines, no stray view border, generous whitespace
+        comment: Rounded bar tops and value labels tucked right above each bar give
+          a cleaner finish than the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New 'peak quarter' callout on the standout Q4/Software bar gives
-          the plot an explicit, immediately-visible focal point
+        passed: false
+        comment: 'A chosen focal point: the ''peak'' marker on the Q4 Software bar,
+          beyond the spec''s Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -135,26 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped bar chart
+        comment: Grouped (side-by-side) bar chart via xOffset
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, consistent bar widths, meaningful
-          chronological ordering, value labels
+        comment: Distinct colors + legend, consistent widths, wider inter-cluster
+          gap, chronological order, optional value labels clear of neighbours (C1–C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Quarter on X, Revenue on Y, all data visible
+        comment: Quarter on x, revenue on y from zero, all bars at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match Product data
+        comment: Mandated title; legend 'Product Line' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -164,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows variation across groups/categories and a clear growth trend
+        comment: Within- and across-cluster comparisons visible; groups differ clearly
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business scenario (quarterly revenue by product
-          line)
+        comment: Neutral quarterly revenue by product line
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible revenue magnitudes and relative proportions
+        comment: Plausible revenue magnitudes in thousands USD; no Check values in
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -187,60 +186,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports → constants → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os/sys/pandas/PIL/altair all used
+        comment: os, altair, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real (non-fake) legend-bound selection interactivity
+        comment: Appropriate complexity; canvas block is the library-mandated one
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, current API
+        comment: Saves plot-{THEME}.png and .html with current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Typed encodings, xOffset grouping, configure_* chaining, correct
-          axis tick orientation
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Legend-bound alt.selection_point (click-to-isolate) and layer composition
-          (bars+labels+callout)
+        passed: false
+        comment: xOffset grouping, typed escaped encodings, layered marks via alt.layer,
+          configure_* chaining
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Legend-bound selection_point with conditional opacity — Vega-Lite's
+          declarative interaction grammar
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T23:06:36Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
   - grid-styling

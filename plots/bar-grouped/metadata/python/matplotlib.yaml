@@ -2,58 +2,44 @@ library: matplotlib
 language: python
 specification_id: bar-grouped
 created: '2025-12-24T21:29:23Z'
-updated: '2026-08-05T01:11:35Z'
+updated: '2026-12-02T23:10:50Z'
 generated_by: claude-sonnet
-workflow_run: 30964765072
+workflow_run: 46991306526
 issue: 1822
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - 'Every specific weakness from Attempt 1 was fixed: drop shadow now uses matplotlib''s
-    native patheffects.withSimplePatchShadow and is visibly intentional depth in both
-    renders'
-  - Explicit data-story callout added (bracket + "Near-tie in Q3" annotation) makes
-    the Electronics/Clothing near-tie immediately legible instead of merely implied
-  - 'Correct Imprint palette in canonical order (#009E73 / #C475FD / #4467A3), pixel-identical
-    data colors between light and dark renders'
-  - Theme-adaptive chrome fully correct in both renders — backgrounds (#FAF8F1/#1A1A17),
-    text, grid, legend frame all flip correctly with no dark-on-dark or light-on-light
-    failures
-  - Correct 3200x1800 canvas, no clipping at any edge, no overlap between value labels,
-    bracket annotation, legend, or bars
-  - Clean KISS code, deterministic hardcoded data, correct plot-{THEME}.png output
-    naming
-  - subplots_adjust replaces tight_layout for exact, reproducible margin control tied
-    to the fixed canvas size
+  - 'Imprint positions 1-3 in canonical order on ink-edged bars, identical in both
+    themes, with fully theme-adaptive chrome (#FAF8F1 / #1A1A17)'
+  - Clusters of three bars with a clear gap between quarters, zero baseline and a
+    fixed group order, so each product line can be followed across Q1-Q4
+  - Per-quarter leader label in bold gives a quiet hierarchy without extra marks
+  - Data handled as one tidy DataFrame reshaped with pivot_table, with the palette
+    indexed per group, so the script adapts to other tables
   weaknesses:
-  - Library Mastery is solid but not maximal — the bracket/near-tie callout is hand-drawn
-    with ax.plot+ax.text rather than a more distinctive matplotlib-only construct;
-    consider annotate() with arrowprops or a ConnectionPatch for an even more idiomatic
-    touch
-  - Data storytelling covers the Q3 near-tie explicitly but the broader trend (Electronics
-    leads every quarter, growing from 245 to 425) is still only implied by the bold
-    top-performer labels, not stated
-  - The per-bar top marker (small circle at every bar's peak, larger for the per-category
-    max) is a slightly unconventional decorative device — effective for hierarchy
-    but adds visual density that a simpler bold-label-only approach would avoid
+  - 'LM-01 (code): value labels are placed with a per-bar ax.annotate loop (lines
+    72-90) instead of matplotlib''s native ax.bar_label → ax.bar_label(bar, padding=6,
+    fontsize=9, color=INK) per group, bolding the leader through the returned Text
+    objects. Likely cause: the annotate loop over bar_group.'
+  - 'Suggestion: a legend title ("Product line") would name the grouping variable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white and not dark.
-      Chrome: Bold dark-ink title "bar-grouped · python · matplotlib · anyplot.ai" centered at top, ~52% of plot width, fully visible with no clipping. "Quarter" (x) and "Sales (Thousands USD)" (y) axis labels and tick labels render in dark/soft-dark ink, clearly legible. Legend (upper-left: Electronics/Clothing/Home & Garden) sits on a light elevated-cream box with dark-ink swatched text, no overlap with any bar. Grid is subtle, horizontal-only, barely visible as intended.
-      Data: Four Q1-Q4 category groups, each with 3 side-by-side bars in Imprint green/purple/blue, edge-highlighted with a soft ink stroke. A visible drop shadow trails each bar (down-right offset), a small ink-stroked circle marker sits atop every bar (larger + full opacity for the per-quarter top performer), and a bold or regular value label sits above each marker. A bracket annotation reading "Near-tie in Q3" explicitly calls out Electronics (287) vs. Clothing (285).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bar-grouped · python · matplotlib · anyplot.ai' (~58% of width), axis titles 'Quarter' and 'Sales (Thousands USD)' in dark ink, soft-dark tick labels (0-400, Q1-Q4), subtle horizontal grid, left/bottom spines only, legend upper left on a cream box with a dark frame. All readable.
+      Data: four clusters Q1-Q4 of three ink-edged bars: Electronics #009E73, Clothing #C475FD, Home & Garden #4467A3; value labels above each bar, the per-quarter leader in bold (245, 312, 287, 425); italic 'Near-tie in Q3' bracket over Electronics 287 and Clothing 285. No shadows, no dots on bar ends.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black and not light.
-      Chrome: Title, axis labels, and tick labels render in light ink (#F0EFE8/#B8B7B0) and are clearly legible against the dark surface. Legend uses a dark elevated fill (#242420) with light text, no overlap with bars. Grid remains subtle.
-      Data: Bar colors are pixel-identical to the light render (#009E73 / #C475FD / #4467A3) — only chrome flipped, confirming palette consistency. Value labels, marker outlines, and the "Near-tie in Q3" bracket annotation all render in light ink and remain fully legible against the near-black background.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every text element (title, axis labels, ticks, value labels, legend, annotation) is clearly distinguishable from the #1A1A17 surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and value labels in light ink, tick labels and legend text in soft light grey, legend on a dark elevated box with a light frame, grid subtle. No dark-on-dark text.
+      Data: bar colors identical to the light render; bar edges flip to light grey; bracket and its italic label in light grey and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,73 +50,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, axes, ticks, value labels, annotation) fully readable
-          in both themes; explicit fontsizes set throughout
+        comment: Sizes set explicitly (title 13 pt, axis titles 10 pt, ticks and legend
+          8 pt, value labels 9 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Bracket annotation, value labels, legend, and bars are all spaced
-          with no collisions
+        comment: 'No collisions: the close 287/285 labels in Q3 stay apart, the near-tie
+          bracket sits clear above them, legend over empty space'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars with clear markers and labels, appropriately sized for this
-          sparse (4x3) dataset
+        comment: 12 bars, ink-edged and clearly visible in both themes; value labels
+          fit their bars, no per-bar decoration
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/purple/blue triad, CVD-safe, no red-green as sole signal
+        comment: Green/purple/blue Imprint triad with ink edges, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas (gate passed), balanced axis labels, no
-          overflow
+        comment: 3200x1800, drawing fills the canvas, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (Thousands USD)
+        comment: '''Quarter'' and ''Sales (Thousands USD)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme-adaptive backgrounds in both
-          renders
+        comment: 'Imprint positions 1-3 in canonical order, identical in both renders;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom palette, edge highlighting, native path-effect shadow, top-performer
-          emphasis — above library defaults
+        passed: false
+        comment: 'Typographic hierarchy beyond the baseline: per-quarter leader labels
+          in bold against regular labels, ink-edged bars that hold their colors on
+          both surfaces'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, styled legend; drop shadow now visible
-          and intentional (fixed from Attempt 1)
+        passed: false
+        comment: Consistent 6 pt label offset keeps the close Q3 labels (287/285)
+          apart; legend placed in the empty upper-left area; clean bars without decoration
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Explicit Q3 near-tie callout added (fixed from Attempt 1); broader
-          Electronics-leads-every-quarter trend still only implied
+        passed: false
+        comment: 'Chosen hierarchy: the per-quarter leader label in bold, so the leader
+          of each quarter reads at once'
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped bar chart
+        comment: Grouped bar chart, clusters side by side, never stacked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, consistent widths/spacing, value labels
-          included
+        comment: C1 zero baseline, C2 clusters with wider gaps between them and fixed
+          group order, C3 one color per group with legend, C4 quarters in natural
+          order, C5 value labels above own bars without collisions
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, group as offset, value as bar height — correct
+        comment: Quarter on x, product line by offset and color, sales as height from
+          zero; ticks at round 100s
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match group
-          names
+        comment: Title 'bar-grouped · python · matplotlib · anyplot.ai'; legend names
+          all three product lines
     data_quality:
       score: 15
       max: 15
@@ -170,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 categories x 3 groups, within spec's recommended range, shows full
-          comparative structure
+        comment: 4 categories x 3 groups, groups swap rank (Home & Garden over Clothing
+          in Q2), near-tie in Q3
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly product-line sales, plausible and neutral
+        comment: Quarterly sales by product line, a real neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 125-425 thousand USD range, sensible for the domain
+        comment: No check values in the spec; checked the labels against the data
+          list (Q4 Electronics 425, Q3 Clothing 285) and the plausible 125-425 k USD
+          range
     code_quality:
       score: 10
       max: 10
@@ -193,26 +184,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: 'Flat top-to-bottom script: column constants, Data block ending in
+          df, Plot, Style, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no randomness
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, patheffects, pyplot, numpy — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual shadow Rectangle patches replaced with idiomatic patheffects.withSimplePatchShadow
-          (fixed from Attempt 1)
+        comment: Grouping via pivot_table, near-tie detection derived from the table;
+          no written-out algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,35 +212,36 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Axes-level API throughout; native path_effects for shadow (fixed
-          from Attempt 1's manual patch workaround)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: path_effects.withSimplePatchShadow is a genuine matplotlib-specific
-          feature, but the bracket/annotation callout is a generic manual construction
-          rather than a standout library-specific technique
+        comment: Correct axes-level use (ax.bar per group, set_xticks with labels,
+          pivot_table); value labels written out with ax.annotate rather than ax.bar_label
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T23:07:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   patterns:
-  - explicit-figure
+  - long-to-wide
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - edge-highlighting
-  - alpha-blending
   - grid-styling
