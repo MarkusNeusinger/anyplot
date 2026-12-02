@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rug-basic: Basic Rug Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -51,7 +51,16 @@ df = pd.DataFrame({RESPONSE_TIME: np.concatenate([fast_responses, slow_responses
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-sns.kdeplot(data=df, x=RESPONSE_TIME, color=BRAND, linewidth=2.5, fill=True, alpha=0.28, ax=ax)
+sns.kdeplot(
+    data=df,
+    x=RESPONSE_TIME,
+    color=BRAND,
+    linewidth=2.5,
+    fill=True,
+    alpha=0.28,
+    clip=(0, df[RESPONSE_TIME].max() * 1.1),  # response times cannot be negative
+    ax=ax,
+)
 # One tick per observation, one height, semi-transparent so overlapping ticks read darker
 sns.rugplot(data=df, x=RESPONSE_TIME, height=0.08, lw=1.5, alpha=0.7, color=BRAND, ax=ax)
 
