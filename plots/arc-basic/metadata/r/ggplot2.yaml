@@ -2,142 +2,128 @@ library: ggplot2
 language: r
 specification_id: arc-basic
 created: '2026-05-30T01:00:00Z'
-updated: '2026-05-30T01:16:17Z'
+updated: '2026-12-02T02:45:26Z'
 generated_by: claude-sonnet
-workflow_run: 26669833157
+workflow_run: 46796755291
 issue: 991
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Clean semi-transparent arcs with alpha=0.60 that elegantly handle overlapping
-    connections in the dense Hamlet region
-  - Correct Imprint palette ordering (Family=green, Friendship=lavender, Political=blue,
-    Romantic=ochre) with identical data colors across both themes
-  - 'Theme-adaptive chrome correctly implemented — INK/INK_SOFT tokens applied to
-    all text, backgrounds switch cleanly between #FAF8F1 and #1A1A17'
-  - Idiomatic tidyverse arc generation using rowwise()/unnest() to compute semi-ellipse
-    points per edge — avoids a for-loop
-  - 'Perfect spec compliance: arc height proportional to node distance, node labels
-    rotated along baseline, color-coded by relationship type'
-  - 'Correct canvas: 3200x1800 px via width=8, height=4.5, dpi=400 with ragg::agg_png'
+  - Semi-ellipse arcs computed per edge with rowwise() + list-column + unnest() and
+    drawn by a single geom_path(group = edge_id), so ggplot2 draws every arc from
+    the data; height scales with node distance (0.55 * r)
+  - 'Semi-transparent arcs (alpha 0.60) keep the dense Hamlet fan readable: each arc
+    can be followed to both end nodes in both themes'
+  - Nodes ordered by narrative prominence put Hamlet first, so his fan of nine arcs
+    reads as the hub of the play at a glance
+  - Node dots carry a page-colored ring, so arc ends terminate cleanly on the baseline
+    in both themes; the legend sits on an ELEVATED_BG panel
+  - 'Theme tokens threaded through every text element; Imprint positions 1-4 identical
+    across light and dark, Family on #009E73'
+  - Balanced horizontal expansion (8 % each side) centers the diagram under the centered
+    title and legend
   weaknesses:
-  - 'Design excellence is moderate (DE defaults apply): no focal point emphasis, no
-    weight-based arc thickness, no node-degree visual encoding — adding degree-proportional
-    node size would improve DE-01 and DE-03 significantly'
-  - Rotated labels on the left side (Hamlet through Gertrude) are close together at
-    40° rotation — minor crowding risk; increasing hjust or spacing slightly could
-    help
-  - Bottom plot margin is only margin(t=20,r=20,b=10,l=20) which is tight given rotated
-    labels extending below the baseline — increasing bottom margin to 20 would add
-    safety
-  - Node label size=3.0 (mm ≈ 8.5pt) is at the lower edge of mobile readability; size=3.5
-    would improve legibility at 400px mobile scale
-  - 'Right-side canvas imbalance: 12% right expansion vs 4% left creates asymmetric
-    whitespace; balancing to ~8% each side would improve visual centering'
+  - 'Suggestion: the Political arcs (#4467A3 at alpha 0.60) read dim on the dark background;
+    a slightly higher arc alpha in the dark theme would keep the long political arcs
+    easier to follow.'
+  - 'Suggestion: the legend title at 9 pt could use the style guide''s 10 pt legend-title
+    size to balance the 12 pt title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct surface color, not pure white.
-      Chrome: Bold centered title "arc-basic · r · ggplot2 · anyplot.ai" in dark #1A1A17 ink, readable. Node labels rotated 40° in #4A4A44 (INK_SOFT), readable against the light background. Legend at bottom with "Relationship" heading in dark bold ink, 4 color entries clearly labeled. Horizontal baseline in INK_SOFT, subtle.
-      Data: 10 nodes (Hamlet characters) as filled dark circles on the baseline. 17 arcs in 4 Imprint colors — Family=#009E73 (brand green), Friendship=#C475FD (lavender), Political=#4467A3 (blue), Romantic=#BD8233 (ochre). Arcs are semi-transparent (alpha=0.60), height proportional to node distance. Arc density is highest near Hamlet (position 1) where 9 connections originate.
-      Legibility verdict: PASS — all text readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 over the whole canvas (3200x1800); legend on a slightly lighter ELEVATED_BG panel.
+      Chrome: bold centered title "arc-basic · r · ggplot2 · anyplot.ai" in dark INK, about half the width. Ten node labels (Hamlet ... Guildenstern) rotated 40° below the baseline in INK_SOFT at ~10 pt, no collisions between neighbors. Bottom legend "Relationship: Family, Friendship, Political, Romantic" in dark text. Thin INK_SOFT baseline; no axes or grid (theme_void).
+      Data: 10 dark node dots with page-colored rings, evenly spaced and centered under the title. 17 semi-transparent arcs above the line, heights growing with node distance: Family #009E73, Friendship #C475FD, Political #4467A3, Romantic #BD8233. Hamlet's fan of nine arcs dominates the left; Hamlet–Guildenstern is the tallest arc.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct surface color, not pure black.
-      Chrome: Title in light #F0EFE8 (INK token), clearly readable against dark background. Node labels in #B8B7B0 (INK_SOFT dark), readable — no dark-on-dark failure. Legend heading and labels in appropriate light tones. Horizontal baseline visible in muted tone.
-      Data: Arc colors are identical to the light render — Family=#009E73, Friendship=#C475FD, Political=#4467A3, Romantic=#BD8233. All four relationship types clearly distinguishable on the dark background. Node circles filled with INK (#F0EFE8 in dark mode) with PAGE_BG border, clearly visible.
-      Legibility verdict: PASS — all text readable against the warm near-black background. No dark-on-dark failures observed. Brand green #009E73 remains visible on the dark surface.
+      Background: warm near-black #1A1A17; legend on a slightly lighter #242420 panel.
+      Chrome: title in light INK #F0EFE8, node labels and legend labels in light grey INK_SOFT — all readable, no dark-on-dark text. Baseline light grey.
+      Data: node dots flip to light INK with dark ring; arc colors are the same four Imprint hexes as the light render (green, lavender, blue, ochre). Political blue arcs are dimmer against the dark surface but still clearly traceable; brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (12pt bold) and node labels (~8.5pt, 3.0mm) readable in both
-          themes. Slight mobile-scale concern at 3.0mm — 3.5mm would improve 400px
-          readability.
+        comment: Title 12 pt, node labels 3.5 mm (~10 pt), legend 8/9 pt — all at
+          or above the style-guide reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap observed. Minor crowding risk between rotated
-          labels (Hamlet/Horatio/Claudius) on left side but no actual collision.
+        comment: Rotated node labels clear of each other and of the nodes; legend
+          clear of the diagram
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arcs clearly visible with alpha=0.60. Dense left region (Hamlet)
-          shows some arc overlap but colors remain distinguishable. Nodes clearly
-          visible as filled circles.
+        comment: Arcs at linewidth 0.85 and alpha 0.60 visible in both themes; nodes
+          and legend line keys match the arcs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 Imprint palette colors all CVD-safe per palette design. No red-green
-          sole-signal issue.
+        comment: Four Imprint hue families, CVD-safe; color is backed by the legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good overall proportions. Bottom margin (10pt) is slightly tight
-          for rotated labels — clip=off compensates. Right-side 12% vs left 4% expansion
-          creates minor asymmetric whitespace.
+        comment: Diagram centered with balanced 8 % expansion; uses the canvas width;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows exact required format. Arc diagram correctly uses no
-          axis labels (theme_void); node names serve as categorical axis.
+        comment: N/A for value axes (spec wants none); node names and legend title
+          'Relationship' read as text for a reader
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Family=#009E73 (brand green). Canonical Imprint order
-          positions 1-4. Backgrounds #FAF8F1/#1A1A17 correct. Data colors identical
-          across both themes.'
+        comment: 'Family = #009E73, Imprint positions 1-4 in order, identical across
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Default score — clean implementation but no node-degree sizing, no
-          weight-based arc thickness, no focal point emphasis. Relationship type coloring
-          shows thought but doesn't elevate above functional.
+        comment: 'Beyond baseline: page-colored node rings and an ELEVATED_BG legend
+          panel give a finished, layered look'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: theme_void() gives clean minimal chrome, semi-transparent
-          arcs are a refined choice, node circles with PAGE_BG border are well-defined.
-          Legend with ELEVATED_BG is nicely separated.'
+        comment: Node rings let arcs terminate cleanly on the baseline; balanced horizontal
+          padding; generous space under the title
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: relationship type coloring tells a clear analytical
-          story about Hamlet''s connections. Arc height encoding of distance is correct
-          per spec. No additional emphasis or hierarchy beyond color.'
+        comment: Ordering characters by narrative prominence makes Hamlet's nine-arc
+          fan the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes along horizontal axis, semi-ellipse arcs
-          curving above.'
+        comment: 'Arc diagram: single row of nodes, arcs above; color by type is allowed
+          by the Notes, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arc height proportional to node distance, semi-transparent arcs,
-          readable node labels, color-coded by relationship type.
+        comment: Height proportional to distance, semi-transparent arcs, readable
+          labels, color by type; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes as ordered entities, edges as arcs, correct x-axis ordering.
-          Weights optional per spec — not used.
+        comment: Nodes at sequence positions; arcs join the right node pairs; no value
+          axes needed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''arc-basic · r · ggplot2 · anyplot.ai'' correct. Legend
-          shows all 4 relationship types.'
+        comment: Title exactly 'arc-basic · r · ggplot2 · anyplot.ai'; legend 'Relationship'
+          with readable entries
     data_quality:
       score: 15
       max: 15
@@ -179,22 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 nodes, 17 edges, 4 relationship categories. Arc height encoding,
-          semi-transparency, node markers — all spec features demonstrated.
+        comment: Short and long-range arcs, nesting and crossing, a hub node; optional
+          weights not used (no deduction)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hamlet character interactions — culturally neutral, narratively accurate,
-          real-world plausible.
+        comment: Hamlet character relationships — the spec's own example domain, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes within 10-50 spec range. 17 edges creates meaningful visual
-          density without overwhelming.
+        comment: 10 nodes (in 10-50 range), 17 edges; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,63 +188,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean linear script.
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: Fully deterministic data; set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 libraries (ggplot2, dplyr, tibble, tidyr, ragg) are actively
-          used.
+        comment: ggplot2, dplyr, tibble, tidyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: rowwise()/unnest() arc generation is elegant. tribble() for human-readable
-          edge table. Title size scaling formula is thoughtful.
+        comment: Appropriate complexity; title-size formula follows the generator
+          rule
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png. No bare plot.png.
+        comment: ggsave plot-{THEME}.png via ragg at 3200x1800; linewidth API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_path() with group aesthetic for arcs, scale_color_manual(),
-          coord_cartesian(clip='off'), theme_void() — all idiomatic ggplot2. expansion(mult=...)
-          for scale padding is modern API.
+        passed: false
+        comment: Arc geometry as a tidy long table fed to one geom_path(group = edge_id)
+          + scale_color_manual — the grammar-of-graphics way rather than a per-arc
+          loop
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: rowwise()/mutate(pts=list(...))/unnest() is a distinctive R/tidyverse
-          idiom for vectorized arc computation. tribble() for readable edge data.
-          coord_cartesian(clip='off') is ggplot2-specific label overflow solution.
+        passed: false
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-02T02:42:21Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - layer-composition
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  - annotations
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
