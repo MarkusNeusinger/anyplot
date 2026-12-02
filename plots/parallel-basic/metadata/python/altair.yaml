@@ -12,97 +12,87 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'All four attempt-1 weaknesses substantively addressed: title now includes the
-    python language segment (SC-04); base line opacity dropped 0.60->0.40 (highlighted)
-    / 0.08->0.06 (dimmed) to reduce overplotting; dimensions expanded from 4 to 6
-    via two well-chosen derived features (Petal Area, Sepal Aspect Ratio); legend
-    border softened with cornerRadius=4 and thinner strokeWidth=0.5'
-  - Correct Imprint palette order (green/lavender/blue = positions 1-3), identical
-    hex values across light and dark renders
-  - Theme-adaptive chrome fully threaded through background, axes, grid, title, and
-    legend - both renders pass the light/dark legibility check, no edge clipping on
-    either render
-  - 'Genuine altair-native interactivity: legend-bound selection_point to highlight/dim
-    a species, plus tooltips retaining original (denormalized) measurement values
-    for all 6 dimensions'
-  - Reproducible (fixed seed), clean KISS top-level script, no unused imports
+  - 'Plain parallel coordinates with min-max normalization, transparency and category
+    color: every characteristic bullet of the spec is met in both themes'
+  - Long-format melt plus a detail channel per observation is the idiomatic Vega-Lite
+    parallel-coordinates pattern
+  - Legend-bound selection_point dims the other species in the HTML, and tooltips
+    keep the original measurement units
+  - Theme tokens threaded through background, axes, grid, title and legend; Imprint
+    colors identical across the two renders
   weaknesses:
-  - Overplotting is improved but still present in the densest crossing regions (e.g.
-    the Virginica band near the top of Sepal Length / Petal Length) - with ~150 lines
-    at opacity 0.40, individual paths still blur into solid bands; consider pushing
-    base opacity a bit lower still (~0.25-0.30)
-  - Composition remains fairly standard for a vega-lite line chart - DE-01 stays capped
-    without an extra distinctive touch (e.g. per-axis background shading, a highlighted
-    mean/median reference line, or curve interpolation)
-  - 6 dimensions sit in the lower-middle of the spec's recommended 4-10 range; 1-2
-    more would lean further into showcasing high-dimensional comparison
+  - 'Suggestion: a slightly heavier stroke for the Virginica lines would lift the
+    blue bundle on the dark background, where #4467A3 at 0.4 opacity reads dimmest.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec target
-      Chrome: Bold dark title "parallel-basic · python · altair · anyplot.ai" (language segment now present, fixing attempt-1 gap) with gray insight subtitle; Y-axis titled "Normalized Value"; X-axis shows 6 angled (-20deg) dimension labels; Species legend top-right in a rounded, thin-bordered box. All readable, no clipping at any edge (verified via crops of title, legend, both bottom corners).
-      Data: ~150 lines in green (#009E73, Setosa), lavender (#C475FD, Versicolor), blue (#4467A3, Virginica) connecting 6 axes; first series confirmed as brand green
+      Background: warm off-white #FAF8F1 across the whole canvas
+      Chrome: bold dark title 'parallel-basic · python · altair · anyplot.ai' with a gray insight subtitle; y-axis 'Normalized Value' with larger ticks 0.0-1.0; six angled dimension labels (Sepal Length (cm) … Sepal Aspect Ratio); Species legend on a rounded light card at the top right. All readable, nothing clipped
+      Data: about 150 polylines, Setosa #009E73 (first series), Versicolor #C475FD, Virginica #4467A3 at 0.4 opacity; Setosa drops to the bottom on the petal axes, Versicolor and Virginica mix on the sepal axes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec target
-      Chrome: Title/axis titles near-white, tick labels/subtitle light gray, legend uses dark elevated fill with light text/border - only chrome flipped from light render
-      Data: Identical hex values to light render (#009E73/#C475FD/#4467A3) - confirmed unchanged across theme
-      Legibility verdict: PASS - no dark-on-dark failures, brand green vivid on both surfaces
+      Background: warm near-black #1A1A17
+      Chrome: title and axis title near-white; ticks, subtitle and legend labels light gray; legend on a dark elevated card; no dark-on-dark text
+      Data: same three hex colors as the light render; Virginica blue is the dimmest bundle but stays visible; brand green vivid
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, explicit font sizes
+        comment: Explicit sizes (title 24, labels 13-17) at or above the library reference;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Angled -20deg dimension labels give clean spacing across 6 axes,
-          no collisions
+        comment: Angled -20° dimension labels clear each other; no text collides with
+          data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Opacity reduced 0.60->0.40 improves density handling but densest
-          bands still blur
+        comment: About 150 lines at 0.4 opacity; bundles read darker than single lines;
+          legend line swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 3-series Imprint palette, no red-green as sole signal
+        comment: Green, lavender and blue differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, no overflow, good proportions
+        comment: Canvas gate passed; view, title, angled labels and legend fill the
+          padded canvas evenly
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive dimension labels with units, clear Y-axis title
+        comment: Dimension names carry units; y-axis titled 'Normalized Value'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds
-          both renders'
+        comment: 'Imprint positions 1-3 in canonical order, first series #009E73;
+          #FAF8F1 / #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,21 +100,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom palette and theme chrome but still a fairly standard composition
+        comment: 'Clear hierarchy: bold title, muted INK_SOFT subtitle, legend on
+          an elevated rounded card with a hairline border'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Legend border softened (cornerRadius=4, strokeWidth=0.5) per attempt-1
-          feedback
+        comment: Legend card with cornerRadius 4 and 0.5 stroke, view stroke removed,
+          label padding tuned for the angled labels
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtitle narrates the insight; 2 new derived dimensions add multivariate
-          depth
+        comment: Insight subtitle names the Setosa petal separation; axis order puts
+          the petal traits side by side so the Setosa drop reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -134,48 +125,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel coordinates plot
+        comment: Plain parallel coordinates, color by category only, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, category color coding, alpha for overlap all present
+        comment: 'C1-C4 all met: evenly spaced named axes, min-max normalization,
+          transparency, category color with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dimensions on X, normalized value on Y, all data shown
+        comment: Each polyline crosses every axis at its normalized value, straight
+          segments, 0-1 domain
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes python language segment; legend labels match Species
-          values
+        comment: Mandated title format; legend titled 'Species' with the three species
+          names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 6 dimensions used (up from 4), mid-range of spec's 4-10 recommendation
+        comment: Six dimensions, 150 observations, a clean cluster (Setosa), two overlapping
+          ones and a stray outlier
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible Iris-like measurements, neutral domain
+        comment: Iris-like flower measurements, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic value ranges per species
+        comment: Species means match the real Iris (petal length 1.5 / 4.3 / 5.5 cm);
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, top-level script
+        comment: 'Top-level script: imports, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,21 +192,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, current vl-convert API
+        comment: Saves plot-{THEME}.png and .html with vl-convert, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -219,16 +214,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-format melt + detail encoding is the idiomatic altair parallel-coordinates
-          pattern
+        comment: Long-format melt with a detail channel per observation, the idiomatic
+          Vega-Lite parallel-coordinates pattern
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Legend-bound selection_point interactivity, rich tooltips with denormalized
-          values
+        comment: Legend-bound selection_point with conditional opacity, tooltips carrying
+          the original units
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 16560
+    code: no_visible_improvement
+    note: '#16560 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - pillow
