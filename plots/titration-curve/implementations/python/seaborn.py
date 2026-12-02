@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 90/100 | Created: 2026-06-24
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -54,63 +54,80 @@ sns.set_theme(
     },
 )
 
-# Data — 0.1 M HCl (25 mL) titrated with 0.1 M NaOH
-# Extra density near the equivalence point for a smooth inflection
-vol_naoh = np.unique(np.concatenate([np.linspace(0.0, 50.0, 150), np.linspace(24.2, 25.8, 200)]))
+# Constants
+PH_RANGE = (0.0, 14.0)  # the full pH scale
+TRANSITION_HALF_WIDTH = 3.0  # mL either side of the equivalence point
+INDICATOR_RANGE = (8.2, 10.0)  # phenolphthalein colour change, in pH
 
-n_hcl = 2.5  # mmol  (25 mL × 0.1 mmol/mL)
+# Column constants
+VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
+PH = "pH"  # role: ph
+PH_MODEL = "pH (noise-free curve)"  # role: extra
+
+# Data — 0.1 M HCl (25 mL) titrated with 0.1 M NaOH, eight replicate runs
+vol_naoh = np.unique(np.concatenate([np.linspace(0.0, 50.0, 150), np.linspace(24.2, 25.8, 200)]))
+n_hcl = 2.5  # mmol  (25 mL x 0.1 mmol/mL)
 n_naoh = vol_naoh * 0.1
 total_ml = 25.0 + vol_naoh
-
 conc_h = np.maximum((n_hcl - n_naoh) / total_ml, 1e-15)
 conc_oh = np.maximum((n_naoh - n_hcl) / total_ml, 1e-15)
-
-ph = np.where(n_naoh < n_hcl, -np.log10(conc_h), np.where(n_naoh > n_hcl, 14.0 + np.log10(conc_oh), 7.0))
-ph = np.clip(ph, 0.0, 14.0)
-
-dph_dv = np.gradient(ph, vol_naoh)
-
-eq_vol = 25.0
-eq_ph = 7.0
-
-# Simulate replicate titration measurements (fixed seed → fully deterministic)
-# Enables seaborn's native errorbar aggregation — not available in plain matplotlib
+ph_curve = np.where(n_naoh < n_hcl, -np.log10(conc_h), np.where(n_naoh > n_hcl, 14.0 + np.log10(conc_oh), 7.0))
+ph_curve = np.clip(ph_curve, 0.0, 14.0)
 rng = np.random.default_rng(42)
 n_reps = 8
 ph_noise = rng.normal(0, 0.15, (n_reps, len(vol_naoh)))
-ph_df = pd.DataFrame(
-    {"volume": np.tile(vol_naoh, n_reps), "pH": np.clip((ph[np.newaxis, :] + ph_noise).ravel(), 0.0, 14.0)}
+df = pd.DataFrame(
+    {
+        VOLUME: np.tile(vol_naoh, n_reps),
+        PH: np.clip((ph_curve[np.newaxis, :] + ph_noise).ravel(), 0.0, 14.0),
+        PH_MODEL: np.tile(ph_curve, n_reps),
+    }
 )
 
 # Plot
+curve = df.groupby(VOLUME)[PH_MODEL].first()
+volumes = curve.index.to_numpy()
+dph_dv = np.gradient(curve.to_numpy(), volumes)
+i_eq = int(np.argmax(dph_dv))
+eq_vol = volumes[i_eq]  # steepest point of the curve
+eq_ph = curve.iloc[[max(i_eq - 1, 0), min(i_eq + 1, len(curve) - 1)]].mean()  # mid-jump, where the steep rise crosses
+shade = 1.0 if THEME == "light" else 2.0  # translucent fills need more opacity on the dark page
+
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
 
 # Shaded transition zone (±3 mL around equivalence point)
-ax1.axvspan(eq_vol - 3.0, eq_vol + 3.0, alpha=0.07, color=BRAND, zorder=1, label="Transition zone")
+ax1.axvspan(
+    eq_vol - TRANSITION_HALF_WIDTH,
+    eq_vol + TRANSITION_HALF_WIDTH,
+    alpha=0.07 * shade,
+    color=BRAND,
+    zorder=1,
+    label="Transition zone",
+)
 
 # Phenolphthalein indicator range (pH 8.2–10.0) — guides endpoint indicator selection
-ax1.axhspan(8.2, 10.0, alpha=0.08, color=INDICATOR_COLOR, zorder=1, label="Phenolphthalein range")
+ax1.axhspan(*INDICATOR_RANGE, alpha=0.08 * shade, color=INDICATOR_COLOR, zorder=1, label="Phenolphthalein range")
 
 # Primary curve — seaborn lineplot with SD confidence band from replicate data
 # errorbar='sd' is seaborn-native statistical aggregation over the replicate DataFrame
 sns.lineplot(
-    data=ph_df,
-    x="volume",
-    y="pH",
+    data=df,
+    x=VOLUME,
+    y=PH,
     ax=ax1,
     color=BRAND,
     linewidth=2.5,
     errorbar="sd",
     err_kws={"alpha": 0.22, "linewidth": 0},
-    label="pH",
+    label=PH,
     zorder=3,
 )
 
-ax1.set_xlim(0, 50)
-ax1.set_ylim(0, 14)
-ax1.set_xlabel("Volume of NaOH added (mL)", fontsize=10, color=INK)
-ax1.set_ylabel("pH", fontsize=10, color=INK)
+ax1.set_xlim(volumes.min(), volumes.max())
+ax1.set_ylim(*PH_RANGE)
+ax1.set_xlabel(VOLUME, fontsize=10, color=INK)
+ax1.set_ylabel(PH, fontsize=10, color=INK)
 ax1.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax1.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK, zorder=0)
 
@@ -119,7 +136,7 @@ ax1.axvline(x=eq_vol, color=INK_MUTED, linestyle="--", linewidth=1.2, alpha=0.85
 ax1.annotate(
     f"Equiv. point\n{eq_vol:.0f} mL · pH {eq_ph:.0f}",
     xy=(eq_vol, eq_ph),
-    xytext=(33.0, 3.0),
+    xytext=(volumes.max() * 0.66, PH_RANGE[1] * 0.215),
     fontsize=8,
     color=INK_SOFT,
     arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.9},
@@ -131,8 +148,8 @@ ax2 = ax1.twinx()
 ax2.patch.set_visible(False)
 
 # Fill under spike for strong visual prominence, then overlay the seaborn line
-ax2.fill_between(vol_naoh, 0, dph_dv, alpha=0.20, color=DERIV_COLOR, zorder=2)
-sns.lineplot(x=vol_naoh, y=dph_dv, ax=ax2, color=DERIV_COLOR, linewidth=2.0, label="dpH/dV", zorder=3)
+ax2.fill_between(volumes, 0, dph_dv, alpha=0.20, color=DERIV_COLOR, zorder=2)
+sns.lineplot(x=volumes, y=dph_dv, ax=ax2, color=DERIV_COLOR, linewidth=2.0, label="dpH/dV", zorder=3)
 
 ax2.set_ylabel("dpH / dV  (pH / mL)", fontsize=10, color=DERIV_COLOR)
 ax2.tick_params(axis="y", labelsize=8, colors=DERIV_COLOR)
