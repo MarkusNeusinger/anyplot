@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -73,31 +73,26 @@ df["weekday"] = pd.Categorical(dates.dt.day_of_week.map(lambda d: WEEKDAYS[d]), 
 df["month"] = dates.dt.month
 df["month_name"] = dates.dt.strftime("%b")
 
-# Zero-activity days become NA so they blend with the panel background
-df["shown"] = df[VALUE].where(df[VALUE] > 0)
-
 # Month labels sit above the top row, at the first week each month appears
 month_labels = df.groupby("month", sort=False).agg(week=("week", "min"), month_name=("month_name", "first"))
 month_labels["top_row"] = WEEKDAYS[0]
 
 plot = (
-    ggplot(df, aes(x="week", y="weekday", fill="shown"))
+    ggplot(df, aes(x="week", y="weekday", fill=VALUE))
     + geom_tile(color=PAGE_BG, size=0.4)
     + geom_text(
         month_labels,
         aes(x="week", y="top_row", label="month_name"),
         inherit_aes=False,
-        nudge_y=0.9,
+        nudge_y=0.6,
         ha="left",
         va="bottom",
         size=8,
         color=INK_SOFT,
     )
-    + scale_fill_gradientn(
-        colors=[c for _, c in IMPRINT_SEQ], values=[p for p, _ in IMPRINT_SEQ], na_value=PAGE_BG, name=VALUE
-    )
+    + scale_fill_gradientn(colors=[c for _, c in IMPRINT_SEQ], values=[p for p, _ in IMPRINT_SEQ], na_value=PAGE_BG)
     + scale_x_continuous(breaks=[], expand=(0, 0.5, 0, 2))
-    + scale_y_discrete(expand=(0, 0.6, 0, 1))
+    + scale_y_discrete(expand=(0, 0.6, 0, 0.9))
     + labs(x="", y="", title="heatmap-calendar · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
