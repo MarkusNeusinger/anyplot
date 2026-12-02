@@ -1,7 +1,7 @@
 """ anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-24
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -19,69 +19,52 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 
-# Imprint palette discrete colorscale: Setosa=#009E73, Versicolor=#C475FD, Virginica=#4467A3
-# Kept fully opaque (no alpha blending) so hues stay pixel-identical between themes —
-# translucency would composite against PAGE_BG, which differs between light and dark.
-IMPRINT_COLORSCALE = [
-    [0.0, "#009E73"],
-    [0.33, "#009E73"],
-    [0.33, "#C475FD"],
-    [0.67, "#C475FD"],
-    [0.67, "#4467A3"],
-    [1.0, "#4467A3"],
-]
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris-like dataset for multivariate demonstration
+# Columns: set these to your table's column names
+DIMENSIONS = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: dimension_
+SPECIES = "Species"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flowers.csv")
 np.random.seed(42)
 n_per_species = 50
-
-setosa = pd.DataFrame(
-    {
-        "sepal_length": np.random.normal(5.0, 0.35, n_per_species),
-        "sepal_width": np.random.normal(3.4, 0.38, n_per_species),
-        "petal_length": np.random.normal(1.5, 0.17, n_per_species),
-        "petal_width": np.random.normal(0.25, 0.11, n_per_species),
-        "species": "setosa",
-    }
-)
-
-versicolor = pd.DataFrame(
-    {
-        "sepal_length": np.random.normal(5.9, 0.52, n_per_species),
-        "sepal_width": np.random.normal(2.8, 0.31, n_per_species),
-        "petal_length": np.random.normal(4.3, 0.47, n_per_species),
-        "petal_width": np.random.normal(1.3, 0.20, n_per_species),
-        "species": "versicolor",
-    }
-)
-
-virginica = pd.DataFrame(
-    {
-        "sepal_length": np.random.normal(6.6, 0.64, n_per_species),
-        "sepal_width": np.random.normal(3.0, 0.32, n_per_species),
-        "petal_length": np.random.normal(5.6, 0.55, n_per_species),
-        "petal_width": np.random.normal(2.0, 0.27, n_per_species),
-        "species": "virginica",
-    }
-)
-
-df = pd.concat([setosa, versicolor, virginica], ignore_index=True)
-species_map = {"setosa": 0, "versicolor": 1, "virginica": 2}
-df["species_code"] = df["species"].map(species_map)
+profiles = {
+    "Setosa": [(5.0, 0.35), (3.4, 0.38), (1.5, 0.17), (0.25, 0.11)],
+    "Versicolor": [(5.9, 0.52), (2.8, 0.31), (4.3, 0.47), (1.3, 0.20)],
+    "Virginica": [(6.6, 0.64), (3.0, 0.32), (5.6, 0.55), (2.0, 0.27)],
+}
+frames = []
+for species, params in profiles.items():
+    frame = pd.DataFrame(
+        {dim: np.random.normal(mean, sd, n_per_species) for dim, (mean, sd) in zip(DIMENSIONS, params, strict=True)}
+    )
+    frame[SPECIES] = species
+    frames.append(frame)
+df = pd.concat(frames, ignore_index=True)
 
 # Plot
+# Parcoords has no categorical legend: a stepped colorscale plus a colorbar with
+# one tick per species stands in for it. Colors are plain hex, so hues match across themes.
+species_names = list(df[SPECIES].unique())
+codes = df[SPECIES].map({name: i for i, name in enumerate(species_names)})
+n_species = len(species_names)
+colorscale = []
+for i in range(n_species):
+    colorscale += [[i / n_species, IMPRINT_PALETTE[i]], [(i + 1) / n_species, IMPRINT_PALETTE[i]]]
+
 fig = go.Figure(
     data=go.Parcoords(
         line={
-            "color": df["species_code"],
-            "colorscale": IMPRINT_COLORSCALE,
+            "color": codes,
+            "colorscale": colorscale,
             "showscale": True,
             "cmin": 0,
-            "cmax": 2,
+            "cmax": max(n_species - 1, 1),
             "colorbar": {
-                "title": {"text": "Species", "font": {"size": 12, "color": INK}},
-                "tickvals": [0, 1, 2],
-                "ticktext": ["Setosa", "Versicolor", "Virginica"],
+                "title": {"text": SPECIES, "font": {"size": 12, "color": INK}},
+                "tickvals": list(range(n_species)),
+                "ticktext": species_names,
                 "tickfont": {"size": 10, "color": INK_SOFT},
                 "len": 0.6,
                 "y": 0.5,
@@ -91,10 +74,8 @@ fig = go.Figure(
             },
         },
         dimensions=[
-            {"label": "Sepal Length (cm)", "values": df["sepal_length"], "range": [4, 8]},
-            {"label": "Sepal Width (cm)", "values": df["sepal_width"], "range": [2, 4.5]},
-            {"label": "Petal Length (cm)", "values": df["petal_length"], "range": [0.5, 7]},
-            {"label": "Petal Width (cm)", "values": df["petal_width"], "range": [0, 2.8]},
+            {"label": dim, "values": df[dim], "range": [float(np.floor(df[dim].min())), float(np.ceil(df[dim].max()))]}
+            for dim in DIMENSIONS
         ],
         labelfont={"size": 12, "color": INK},
         tickfont={"size": 10, "color": INK_SOFT},
