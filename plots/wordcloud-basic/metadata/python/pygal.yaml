@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:58:23Z'
-updated: '2026-12-02T23:02:39Z'
+updated: '2026-12-02T23:11:04Z'
 generated_by: claude-sonnet
-workflow_run: 46989759567
+workflow_run: 46991066853
 issue: 1012
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,43 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Font size maps linearly from frequency (50-187 px), so Kubernetes, Docker, Terraform
-    and Ansible are plainly the largest words and the tail stays readable at about
-    50 px bold
-  - Every word sits clear of its neighbours with a visible gap (48 px box padding,
-    0.7 width factor), and nothing touches the canvas edge or the title band
-  - Golden-angle spiral start offsets plus a final recentre spread the tail words
-    around the core instead of stacking them in one column
-  - 'Kubernetes, the first word, is drawn in brand green #009E73; the eight Imprint
-    hues cycle decoratively and are identical in both renders, while only the background
+  - Font size maps linearly from frequency (50-187 px bold), so Kubernetes, Docker,
+    Terraform and Ansible are plainly the largest words and the tail stays readable
+    at about 50 px
+  - 'pygal draws every word: one XY series per word whose single point carries the
+    word through a per-value formatter, printed with print_values=True, so the data
+    goes in through chart.add(...)'
+  - Every word sits clear of its neighbours with a visible gap (48 px box padding)
+    and nothing touches the canvas edge or the title band, in both themes
+  - 'Kubernetes, the most frequent term, is brand green #009E73; the eight Imprint
+    hues cycle decoratively and are identical in both renders while only background
     and title ink flip'
-  - 'Clean adaptable structure: WORD/FREQUENCY column constants and one DataFrame
-    Data block, deterministic placement with no RNG, the word text escaped before
-    it goes into the SVG'
-  - Title uses pygal's own Style API and title rendering, in the mandated wordcloud-basic
-    · python · pygal · anyplot.ai format
+  - Frequency-keyed opacity tier (0.85 to 1.0) and a matched sans-serif title add
+    a subtle depth cue beyond the style-guide baseline
+  - 'Adaptable structure: WORD/FREQUENCY column constants and one DataFrame Data block,
+    deterministic spiral placement with no RNG'
   weaknesses:
-  - 'LM-01 (code): pygal draws none of the data: the only series is the placeholder
-    chart.add("", [(0, 0)]) on line 225, and every word is a <text> element written
-    into the finished SVG on lines 230-238 → pygal has no word-cloud type and no chart.add(...)
-    call that takes the words, so the library draws only the title and background.
-    Likely cause: pygal has no primitive for freely placed text of varying size.'
-  - 'Suggestion: a slightly tighter spiral could fill the small void at the right
-    edge between Consul and Prometheus.'
+  - 'Suggestion: the plot-area calibration X_RANGE/Y_RANGE (77.5, 3154.5 / -1712.2,
+    -54.5) is hard-coded from pygal''s margins; deriving it from the canvas constants
+    would keep words aligned if the title size changes.'
+  - 'Suggestion: a slightly tighter spiral could fill the void at the right edge below
+    PagerDuty and between Consul and Prometheus.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matching #FAF8F1; not pure white.
-      Chrome: centred title "wordcloud-basic · python · pygal · anyplot.ai" in dark ink, about 45% of the width, fully readable. No axes, grid or legend, as a word cloud should be.
-      Data: 28 bold sans-serif DevOps tool names. Kubernetes (largest, centre) in brand green #009E73; Docker (lavender), Terraform (blue), Ansible (ochre), Helm (red), Jenkins (cyan) and GitLab (plum) form the core; the mid-size words (ArgoCD lime, Prometheus, Grafana, Vault, Consul, CircleCI) and the small tail (HAProxy, Nginx, Zabbix, Nagios, PagerDuty, Kibana, Fluentd, Loki, Packer, Istio) spread around them on all sides. Every word has a visible gap to its neighbours, and none is cut at an edge. All 8 Imprint hues cycle decoratively.
+      Chrome: centred title "wordcloud-basic · python · pygal · anyplot.ai" in dark ink at about 46% of the width, fully readable. No axes, grid or legend, as a word cloud should be.
+      Data: 28 bold sans-serif DevOps tool names. Kubernetes (largest, centre) in brand green #009E73; Docker (lavender), Terraform (blue), Ansible (ochre), Helm (red), Jenkins (cyan) and GitLab (plum) form the core; mid-size words (ArgoCD, Prometheus, Grafana, Vault, Consul, CircleCI) and the small tail (HAProxy, Nginx, Zabbix, Nagios, PagerDuty, Kibana, Fluentd, Loki, Packer, Istio) surround them. Every word has a visible gap to its neighbours and none is cut at an edge; the cloud starts well below the title band and ends about 70 px above the bottom edge. Imprint hues cycle decoratively.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matching #1A1A17; not pure black.
       Chrome: title in light ink, clearly readable; no dark-on-dark text.
-      Data: the same layout, sizes and Imprint hues as the light render; only the background and title ink flip. The tail words at 0.85 opacity (Packer and Puppet in #954477, Nagios in #4467A3) are the dimmest but stay readable against the near-black page. Brand green Kubernetes reads strongly.
+      Data: identical layout, sizes and Imprint hues as the light render; only background and title ink flip. The 0.85-opacity tail words in the darker hues (Packer, Puppet in #954477; Nagios, Fluentd in #4467A3) are the dimmest but stay readable. Kubernetes in brand green reads strongly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at 66 px and words from 50 px to 187 px bold, all readable
-          in both themes
+        comment: Title at 66 px and words from 50 to 187 px bold, all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,7 +71,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 28 words at 50-187 px, the tail clearly visible in both themes
+        comment: 28 words at 50-187 px; the 0.85-opacity tail stays visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +85,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The cloud fills the 3200x1800 canvas around the centre, recentred,
-          nothing clipped
+        comment: The cloud fills the 3200x1800 canvas around the centre, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First word #009E73, Imprint cycle, theme-correct backgrounds'
+        comment: 'First word #009E73, Imprint cycle, #FAF8F1/#1A1A17 backgrounds,
+          identical hues in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold sans words with a matched sans title, plus a frequency-keyed
-          opacity tier (0.85 to 1.0) that adds depth beyond the baseline
+        comment: Bold sans words with a matched sans title and a frequency-keyed opacity
+          tier (0.85-1.0) as a secondary depth cue
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Uniform inter-word padding and a recentre that balances the leftover
-          whitespace around the cloud
+        comment: Uniform 48 px inter-word padding and a recentre that balances the
+          leftover whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Large core words placed centrally with the tail orbiting them, a
-          clear focal hierarchy
+        passed: false
+        comment: 'Default: the hierarchy is the size encoding the spec requires; core-at-centre
+          comes from the spiral itself'
     spec_compliance:
       score: 15
       max: 15
@@ -140,8 +139,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Size by frequency, layout-placed words with no axes, no touching
-          words, preprocessed terms, decorative color, basic variant only (C1-C5 met)
+        comment: 'C1-C5 met: size by frequency, layout-placed words without axes or
+          touching, preprocessed terms in usual case, decorative color, basic variant
+          only'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +154,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches the format; no legend needed for decorative color
+        comment: Title in the mandated format; no legend needed for decorative color
     data_quality:
       score: 15
       max: 15
@@ -164,7 +164,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Frequencies from 10 to 195 exercise the full size range
+        comment: Frequencies 10-195 exercise the full size range
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +177,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Mention counts fall off plausibly, like a power law; no Check values
-          in the spec
+        comment: Mention counts fall off plausibly; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,7 +193,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and placement
+        comment: Deterministic data and placement, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Placement loop is needed because pygal has no word-cloud layout;
-          no fake UI
+        comment: The spiral placement is needed because pygal has no word-cloud layout;
+          saving uses render_to_png and render(); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,35 +214,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, .svg and .html
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: words are SVG text injected beside a placeholder
-          series'
+        passed: true
+        comment: 'pygal draws the words: one XY series per word with a per-value formatter
+          and print_values; CSS per series via the css option. Default, the CSS !important
+          overrides are a workaround rather than an idiom'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data; route gives 0
+        comment: 'Default: nothing beyond what the library prompt describes'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T22:59:20Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-02T23:07:50Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
-  - annotations
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
