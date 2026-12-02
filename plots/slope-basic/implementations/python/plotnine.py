@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: pending | Updated: 2026-07-26
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 76/100 | Updated: 2026-12-02
 """
 
 import os
