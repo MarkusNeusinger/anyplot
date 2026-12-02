@@ -1,11 +1,12 @@
 """ anyplot.ai
 lollipop-basic: Basic Lollipop Chart
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-07-01
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -16,57 +17,48 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
-ACCENT = "#C475FD"  # Imprint palette position 2 — focal point for top performer
+BRAND = "#009E73"  # Imprint palette position 1, the single series
 
-# Data — streaming platform monthly watch hours by genre (thousands of hours, sorted descending)
-genres = [
-    "Drama",
-    "Comedy",
-    "Thriller",
-    "Action",
-    "Documentary",
-    "Animation",
-    "Romance",
-    "Horror",
-    "Reality TV",
-    "Sci-Fi",
-]
-watch_hours = [3840, 2970, 2450, 2180, 1820, 1540, 1280, 990, 820, 650]
+# Columns: set these to your table's column names
+GENRE = "Content Genre"  # role: category
+HOURS = "Watch Hours (thousands/month)"  # role: value
 
-# Plot
-fig = go.Figure()
-
-# Accent stem first — anchors Drama as the leftmost category on the x-axis
-fig.add_trace(
-    go.Scatter(
-        x=[genres[0], genres[0], None],
-        y=[0, watch_hours[0], None],
-        mode="lines",
-        line={"color": ACCENT, "width": 3},
-        showlegend=False,
-        hoverinfo="skip",
-    )
+# Data: replace this block with your own table, for example df = pd.read_csv("hours.csv")
+df = pd.DataFrame(
+    {
+        GENRE: [
+            "Drama",
+            "Comedy",
+            "Thriller",
+            "Action",
+            "Documentary",
+            "Animation",
+            "Romance",
+            "Horror",
+            "Reality TV",
+            "Sci-Fi",
+        ],
+        HOURS: [3840, 2970, 2450, 2180, 1820, 1540, 1280, 990, 820, 650],
+    }
 )
 
-# Standard stems — brand color for positions 1–9 via None-separator trick
+# Plot
+# One trace for all stems: each stem is (genre, 0) -> (genre, value), separated by None
 stem_x, stem_y = [], []
-for genre, hours in zip(genres[1:], watch_hours[1:], strict=True):
+for genre, hours in zip(df[GENRE], df[HOURS], strict=True):
     stem_x.extend([genre, genre, None])
     stem_y.extend([0, hours, None])
 
+fig = go.Figure()
 fig.add_trace(
     go.Scatter(x=stem_x, y=stem_y, mode="lines", line={"color": BRAND, "width": 3}, showlegend=False, hoverinfo="skip")
 )
-
-# Markers — top performer in accent, rest in brand green
-marker_colors = [ACCENT] + [BRAND] * (len(genres) - 1)
 fig.add_trace(
     go.Scatter(
-        x=genres,
-        y=watch_hours,
+        x=df[GENRE],
+        y=df[HOURS],
         mode="markers",
-        marker={"color": marker_colors, "size": 22, "line": {"color": PAGE_BG, "width": 2.5}, "symbol": "circle"},
+        marker={"color": BRAND, "size": 22, "line": {"color": PAGE_BG, "width": 2.5}, "symbol": "circle"},
         showlegend=False,
         hovertemplate="<b>%{x}</b><br>%{y:,.0f}k hours/month<extra></extra>",
         cliponaxis=False,
@@ -88,7 +80,7 @@ fig.update_layout(
         "y": 0.97,
     },
     xaxis={
-        "title": {"text": "Content Genre", "font": {"size": 12, "color": INK}},
+        "title": {"text": GENRE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickangle": -35,
         "showgrid": False,
@@ -100,7 +92,7 @@ fig.update_layout(
         "ticklen": 6,
     },
     yaxis={
-        "title": {"text": "Watch Hours (thousands/month)", "font": {"size": 12, "color": INK}},
+        "title": {"text": HOURS, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": ",.0f",
         "gridcolor": GRID,
@@ -111,7 +103,7 @@ fig.update_layout(
         "showline": True,
         "mirror": False,
         "linecolor": INK_SOFT,
-        "range": [0, max(watch_hours) * 1.12],
+        "range": [0, df[HOURS].max() * 1.12],
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,

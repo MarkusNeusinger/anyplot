@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-07-01
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -38,47 +38,72 @@ sns.set_theme(
     },
 )
 
-np.random.seed(42)
-
 # Imprint categorical palette — canonical order, first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — organizational social network: 3 departments
-num_nodes = 37
+# Columns: set these to your edge list's column names
+SOURCE = "Source node"  # role: nodes
+TARGET = "Target node"  # role: edges
+WEIGHT = "Edge weight"  # role: weight
+SOURCE_DEPT = "Source department"  # role: extra
+TARGET_DEPT = "Target department"  # role: extra
+
+# Columns of the node table derived below the Data block (also the legend title)
+LAYOUT_X = "Layout x"  # role: extra
+LAYOUT_Y = "Layout y"  # role: extra
+DEPARTMENT = "Department"  # role: extra
+DEGREE = "Degree"  # role: extra
+NODE_TYPE = "Node type"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+# Organizational social network: 3 departments, stochastic block model
+np.random.seed(42)
 community_sizes = [15, 12, 10]
 community_names = ["Engineering", "Marketing", "Sales"]
 communities = []
 for comm_idx, size in enumerate(community_sizes):
     communities.extend([comm_idx] * size)
 
-# Generate edges with community structure
-edges = []
-for i in range(num_nodes):
-    for j in range(i + 1, num_nodes):
+people = [
+    "Ana", "Ben", "Chloe", "Dev", "Elif", "Finn", "Grace", "Hugo", "Iris", "Jon", "Kira", "Liam", "Mia", "Noah", "Omar",
+    "Pia", "Quinn", "Ravi", "Sara", "Tom", "Uma", "Vik", "Wen", "Xena", "Yara", "Zoe", "Alba", "Bram", "Cleo", "Dara",
+    "Eli", "Faye", "Gus", "Hana", "Ivan", "Jade", "Kai",
+]  # fmt: skip
+rows = []
+for i in range(len(communities)):
+    for j in range(i + 1, len(communities)):
         if communities[i] == communities[j]:
             if np.random.random() < 0.35:
-                weight = np.random.uniform(0.5, 1.0)
-                edges.append((i, j, weight))
+                rows.append((people[i], people[j], np.random.uniform(0.5, 1.0)))
         else:
             if np.random.random() < 0.05:
-                weight = np.random.uniform(0.3, 0.7)
-                edges.append((i, j, weight))
+                rows.append((people[i], people[j], np.random.uniform(0.3, 0.7)))
+df = pd.DataFrame(
+    {
+        SOURCE: [r[0] for r in rows],
+        TARGET: [r[1] for r in rows],
+        WEIGHT: [r[2] for r in rows],
+        SOURCE_DEPT: [community_names[communities[people.index(r[0])]] for r in rows],
+        TARGET_DEPT: [community_names[communities[people.index(r[1])]] for r in rows],
+    }
+)
 
-# Calculate node degrees
-degrees = [0] * num_nodes
-for src, tgt, _ in edges:
+# Plot: node table from the edge list
+node_ids = list(dict.fromkeys(node for pair in zip(df[SOURCE], df[TARGET], strict=True) for node in pair))
+index_of = {node: i for i, node in enumerate(node_ids)}
+n = len(node_ids)
+dept_of = {**dict(zip(df[SOURCE], df[SOURCE_DEPT], strict=True)), **dict(zip(df[TARGET], df[TARGET_DEPT], strict=True))}
+edges = [(index_of[s], index_of[t], w) for s, t, w in zip(df[SOURCE], df[TARGET], df[WEIGHT], strict=True)]
+
+degrees = [0] * n
+bridge_nodes = set()
+for (src, tgt, _), dept_s, dept_t in zip(edges, df[SOURCE_DEPT], df[TARGET_DEPT], strict=True):
     degrees[src] += 1
     degrees[tgt] += 1
-
-# Identify bridge nodes (cross-community edges)
-bridge_nodes = set()
-for src, tgt, _ in edges:
-    if communities[src] != communities[tgt]:
-        bridge_nodes.add(src)
-        bridge_nodes.add(tgt)
+    if dept_s != dept_t:
+        bridge_nodes.update((src, tgt))
 
 # Force-directed layout (Fruchterman-Reingold inline)
-n = num_nodes
 k = 0.5
 iterations = 150
 pos = np.random.rand(n, 2) * 2 - 1
@@ -113,43 +138,46 @@ max_coord = np.abs(pos).max()
 if max_coord > 0:
     pos /= max_coord
 
-x_coords = pos[:, 0]
-y_coords = pos[:, 1]
-
-# Node DataFrame for seaborn three-way encoding (hue + size + style)
-node_df = pd.DataFrame(
+# Node table for seaborn three-way encoding (hue + size + style)
+nodes = pd.DataFrame(
     {
-        "x": x_coords,
-        "y": y_coords,
-        "department": [community_names[c] for c in communities],
-        "degree": degrees,
-        "node_type": ["Bridge" if i in bridge_nodes else "Member" for i in range(num_nodes)],
+        LAYOUT_X: pos[:, 0],
+        LAYOUT_Y: pos[:, 1],
+        DEPARTMENT: [dept_of[node] for node in node_ids],
+        DEGREE: degrees,
+        NODE_TYPE: ["Bridge" if i in bridge_nodes else "Member" for i in range(n)],
     }
 )
+departments = list(pd.unique(nodes[DEPARTMENT]))
+dept_colors = {dept: IMPRINT_PALETTE[i] for i, dept in enumerate(departments)}
 
-# Plot — 3200×1800 px landscape (figsize=(8,4.5) × dpi=400)
+# Canvas — 3200×1800 px landscape (figsize=(8,4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Edges
 for src, tgt, weight in edges:
-    x0, y0 = pos[src]
-    x1, y1 = pos[tgt]
-    ax.plot([x0, x1], [y0, y1], color=EDGE_COLOR, linewidth=0.5 + weight * 1.0, alpha=0.22, zorder=1)
+    ax.plot(
+        [pos[src, 0], pos[tgt, 0]],
+        [pos[src, 1], pos[tgt, 1]],
+        color=EDGE_COLOR,
+        linewidth=0.5 + weight * 1.0,
+        alpha=0.22,
+        zorder=1,
+    )
 
 # Nodes via seaborn three-way encoding: hue=department, size=degree, style=node_type
 # Diamond markers distinguish bridge nodes (cross-community connectors) from regular members
-palette = {name: IMPRINT[i] for i, name in enumerate(community_names)}
 sns.scatterplot(
-    data=node_df,
-    x="x",
-    y="y",
-    hue="department",
-    hue_order=community_names,
-    palette=palette,
-    size="degree",
+    data=nodes,
+    x=LAYOUT_X,
+    y=LAYOUT_Y,
+    hue=DEPARTMENT,
+    hue_order=departments,
+    palette=dept_colors,
+    size=DEGREE,
     sizes=(80, 400),
-    style="node_type",
+    style=NODE_TYPE,
     style_order=["Member", "Bridge"],
     markers={"Member": "o", "Bridge": "D"},
     alpha=0.90,
@@ -161,10 +189,10 @@ sns.scatterplot(
 )
 
 # Label top 4 hubs by degree only — prevents center-cluster label overlap
-top_hubs = sorted(range(num_nodes), key=lambda i: degrees[i], reverse=True)[:4]
+top_hubs = sorted(range(n), key=lambda i: degrees[i], reverse=True)[:4]
 for node in top_hubs:
     ax.annotate(
-        f"Node {node}",
+        node_ids[node],
         (pos[node, 0], pos[node, 1]),
         fontsize=8,
         ha="center",
@@ -177,11 +205,17 @@ for node in top_hubs:
 
 # Legend — departments (circle) + bridge node indicator (diamond)
 legend_elements = []
-for idx, name in enumerate(community_names):
-    count = community_sizes[idx]
+for dept in departments:
     legend_elements.append(
         plt.scatter(
-            [], [], c=IMPRINT[idx], s=80, marker="o", label=f"{name} ({count})", edgecolor=PAGE_BG, linewidth=0.8
+            [],
+            [],
+            c=dept_colors[dept],
+            s=80,
+            marker="o",
+            label=f"{dept} ({(nodes[DEPARTMENT] == dept).sum()})",
+            edgecolor=PAGE_BG,
+            linewidth=0.8,
         )
     )
 legend_elements.append(
@@ -192,31 +226,21 @@ ax.legend(
     handles=legend_elements,
     loc="upper left",
     fontsize=8,
-    title="Department",
+    title=DEPARTMENT,
     title_fontsize=9,
     frameon=True,
     labelcolor=INK,
 )
 
-# Network summary inside the axes (bottom centre)
-total_edges = len(edges)
-avg_degree = sum(degrees) / num_nodes
-stats_text = (
-    f"Nodes: {num_nodes}  ·  Edges: {total_edges}  ·  Avg degree: {avg_degree:.1f}  ·  Bridges: {len(bridge_nodes)}"
-)
-ax.text(0.5, 0.02, stats_text, transform=ax.transAxes, fontsize=7, ha="center", va="bottom", color=INK_MUTED)
+# Network summary below the plot (bottom centre)
+avg_degree = sum(degrees) / n
+stats_text = f"Marker size = degree  ·  Nodes: {n}  ·  Edges: {len(edges)}  ·  Avg degree: {avg_degree:.1f}  ·  Bridges: {len(bridge_nodes)}"
+fig.text(0.5, 0.025, stats_text, fontsize=8, ha="center", va="bottom", color=INK_MUTED)
 
 # Style
 title = "network-force-directed · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
-ax.set_xlabel("Force-directed X", fontsize=10, color=INK)
-ax.set_ylabel("Force-directed Y", fontsize=10, color=INK)
-ax.set_xticks([])
-ax.set_yticks([])
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.spines["left"].set_color(INK_SOFT)
-ax.spines["bottom"].set_color(INK_SOFT)
+ax.axis("off")
 
-plt.subplots_adjust(left=0.07, right=0.97, top=0.91, bottom=0.10)
+plt.subplots_adjust(left=0.07, right=0.97, top=0.91, bottom=0.08)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

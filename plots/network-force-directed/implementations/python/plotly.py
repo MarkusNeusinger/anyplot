@@ -1,12 +1,13 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-01
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,43 +20,43 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette (positions 1-3)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: extra
+NODE = "Node"  # role: nodes
+TEAM = "Teams"  # role: extra
 
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 # Social network: 50 nodes in 3 teams, corporate collaboration graph
-community_sizes = [18, 17, 15]
-community_names = ["Engineering", "Marketing", "Sales"]
-nodes = []
-node_id = 0
-for comm_idx, size in enumerate(community_sizes):
-    for _ in range(size):
-        nodes.append({"id": node_id, "community": comm_idx})
-        node_id += 1
+np.random.seed(42)
+team_names = ["Engineering", "Marketing", "Sales"]
+team_sizes = [18, 17, 15]
+bounds = np.cumsum([0, *team_sizes])
+nodes = pd.DataFrame({NODE: np.arange(bounds[-1]), TEAM: np.repeat(team_names, team_sizes)})
 
-# Intra-community edges (dense within-team connections)
-edges_intra = []
-for i in range(18):
-    for j in range(i + 1, 18):
-        if np.random.random() < 0.3:
-            edges_intra.append((i, j))
-for i in range(18, 35):
-    for j in range(i + 1, 35):
-        if np.random.random() < 0.3:
-            edges_intra.append((i, j))
-for i in range(35, 50):
-    for j in range(i + 1, 50):
-        if np.random.random() < 0.3:
-            edges_intra.append((i, j))
+# Intra-team edges (dense within-team connections), then sparse cross-team bridges
+edge_pairs = []
+for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):
+    for i in range(lo, hi):
+        for j in range(i + 1, hi):
+            if np.random.random() < 0.3:
+                edge_pairs.append((i, j))
+edge_pairs += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
+df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
 
-# Inter-community bridge edges (sparse cross-team links)
-edges_bridge = [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-
-all_edges = edges_intra + edges_bridge
+# Plot
+n = len(nodes)
+team_names = list(dict.fromkeys(nodes[TEAM]))
+team_of = dict(zip(nodes[NODE], nodes[TEAM], strict=True))
+is_bridge = df[SOURCE].map(team_of) != df[TARGET].map(team_of)
+edges_intra = list(zip(df.loc[~is_bridge, SOURCE], df.loc[~is_bridge, TARGET], strict=True))
+edges_bridge = list(zip(df.loc[is_bridge, SOURCE], df.loc[is_bridge, TARGET], strict=True))
+all_edges = list(zip(df[SOURCE], df[TARGET], strict=True))
 
 # Force-directed layout: Fruchterman-Reingold algorithm
-n = len(nodes)
 positions = np.random.rand(n, 2) * 2 - 1
 k = 0.5
 
@@ -85,11 +86,11 @@ for iteration in range(200):
 
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.86 + 0.07
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
+positions = (positions - pos_min) / (pos_max - pos_min + 1e-6)
+pos = dict(zip(nodes[NODE], positions, strict=True))
 
 # Node degrees
-degrees = {node["id"]: 0 for node in nodes}
+degrees = dict.fromkeys(nodes[NODE], 0)
 for src, tgt in all_edges:
     degrees[src] += 1
     degrees[tgt] += 1
@@ -116,7 +117,7 @@ fig.add_trace(
     )
 )
 
-# Bridge edges: thicker dotted lines — highlight cross-team connections
+# Bridge edges: dotted lines of the same width — highlight cross-team connections
 bridge_x, bridge_y = [], []
 for src, tgt in edges_bridge:
     x0, y0 = pos[src]
@@ -129,7 +130,7 @@ fig.add_trace(
         x=bridge_x,
         y=bridge_y,
         mode="lines",
-        line={"width": 2.2, "color": INK_MUTED, "dash": "dot"},
+        line={"width": 1.2, "color": INK_MUTED, "dash": "dot"},
         opacity=0.65,
         hoverinfo="none",
         name="Cross-team link",
@@ -138,21 +139,24 @@ fig.add_trace(
 )
 
 # Node traces: one per community for legend grouping
-for comm_idx, comm_name in enumerate(community_names):
-    comm_nodes = [node for node in nodes if node["community"] == comm_idx]
-    x_vals = [pos[node["id"]][0] for node in comm_nodes]
-    y_vals = [pos[node["id"]][1] for node in comm_nodes]
-    sizes = [10 + degrees[node["id"]] * 2 for node in comm_nodes]
-    hover_text = [
-        f"Node {node['id']}<br>Team: {comm_name}<br>Connections: {degrees[node['id']]}" for node in comm_nodes
-    ]
+for comm_idx, comm_name in enumerate(team_names):
+    comm_ids = list(nodes.loc[nodes[TEAM] == comm_name, NODE])
+    x_vals = [pos[nid][0] for nid in comm_ids]
+    y_vals = [pos[nid][1] for nid in comm_ids]
+    sizes = [10 + degrees[nid] * 2 for nid in comm_ids]
+    hover_text = [f"Node {nid}<br>Team: {comm_name}<br>Connections: {degrees[nid]}" for nid in comm_ids]
 
     fig.add_trace(
         go.Scatter(
             x=x_vals,
             y=y_vals,
             mode="markers",
-            marker={"size": sizes, "color": IMPRINT[comm_idx], "line": {"width": 2, "color": PAGE_BG}, "opacity": 0.92},
+            marker={
+                "size": sizes,
+                "color": IMPRINT_PALETTE[comm_idx],
+                "line": {"width": 2, "color": PAGE_BG},
+                "opacity": 0.92,
+            },
             name=comm_name,
             text=hover_text,
             hoverinfo="text",
@@ -166,25 +170,60 @@ ratio = 67 / n_chars if n_chars > 67 else 1.0
 title_fontsize = max(round(16 * ratio), 11)
 
 hub_annotations = []
-for comm_idx, comm_name in enumerate(community_names):
-    comm_nodes = [node for node in nodes if node["community"] == comm_idx]
-    top_node = max(comm_nodes, key=lambda node: degrees[node["id"]])
-    x, y = pos[top_node["id"]]
+for comm_name in team_names:
+    top_node = max(nodes.loc[nodes[TEAM] == comm_name, NODE], key=lambda nid: degrees[nid])
+    x, y = pos[top_node]
+    # Label box (about 0.24 x 0.06 data units) goes to the nearest spot that covers no node
+    half_w, half_h = 0.12, 0.03
+    candidates = sorted(
+        ((dx, dy) for dx in np.linspace(-0.3, 0.3, 25) for dy in np.linspace(-0.2, 0.2, 21)),
+        key=lambda d: np.hypot(d[0] * 0.6, d[1]),
+    )
+    for dx, dy in candidates:
+        cx, cy = x + dx, y + dy
+        covers_node = np.any(
+            (np.abs(positions[:, 0] - cx) < half_w + 0.03) & (np.abs(positions[:, 1] - cy) < half_h + 0.03)
+        )
+        inside = half_w - 0.04 < cx < 1.04 - half_w and half_h - 0.04 < cy < 1.04 - half_h
+        if inside and not covers_node and np.hypot((dx) * 0.6, dy) > 0.07:
+            break
     hub_annotations.append(
         {
             "x": x,
-            "y": y + 0.055,
+            "y": y,
+            "ax": cx,
+            "ay": cy,
+            "axref": "x",
+            "ayref": "y",
             "text": f"{comm_name} hub",
-            "showarrow": False,
-            "font": {"size": 16, "color": INK, "family": "Arial Black"},
+            "showarrow": True,
+            "arrowwidth": 1,
+            "arrowcolor": INK_SOFT,
+            "arrowhead": 0,
+            "standoff": 0,
+            "font": {"size": 12, "color": INK, "family": "Arial"},
             "bgcolor": ELEVATED_BG,
             "bordercolor": INK_SOFT,
             "borderwidth": 1,
             "borderpad": 4,
             "xanchor": "center",
-            "yanchor": "bottom",
+            "yanchor": "middle",
         }
     )
+
+hub_annotations.append(
+    {
+        "xref": "paper",
+        "yref": "paper",
+        "x": 0.5,
+        "y": -0.01,
+        "text": "Node size = number of connections (degree); dotted lines link teams",
+        "showarrow": False,
+        "font": {"size": 12, "color": INK_SOFT, "family": "Arial"},
+        "xanchor": "center",
+        "yanchor": "top",
+    }
+)
 
 fig.update_layout(
     autosize=False,
@@ -192,19 +231,21 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.05, 1.05]},
-    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.05, 1.05]},
+    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
+    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
     legend={
-        "title": {"text": "Teams", "font": {"size": 12, "color": INK}},
+        "title": {"text": TEAM, "font": {"size": 12, "color": INK}},
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
-        "y": 0.98,
+        "x": 0.98,
+        "y": 0.02,
+        "xanchor": "right",
+        "yanchor": "bottom",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
     annotations=hub_annotations,
-    margin={"l": 40, "r": 40, "t": 80, "b": 40},
+    margin={"l": 30, "r": 30, "t": 70, "b": 55},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)

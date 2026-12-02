@@ -2,127 +2,123 @@ library: altair
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:07Z'
-updated: '2026-06-30T23:11:57Z'
+updated: '2026-12-02T10:31:57Z'
 generated_by: claude-sonnet
-workflow_run: 28480646536
+workflow_run: 46860967569
 issue: 945
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/altair/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Perfect Imprint palette assignment: Before=#009E73 (pos 1), After=#C475FD (pos
-    2); theme-adaptive chrome correctly wired in both light and dark renders'
-  - 'Excellent spec compliance: horizontal dumbbell, sorted by difference, subtle
-    connecting lines, distinct endpoint colors - all spec requirements met'
-  - Bold '+X pts' difference labels via transform_calculate add immediate storytelling
-    clarity without extra data
-  - Idiomatic Altair layer composition (mark_rule + mark_circle + mark_text) is clean
-    and maintainable
-  - PIL canvas-padding block correctly handles vl-convert sizing to exact 3200x1800
+  - 'Layered Altair composition: mark_rule with x/x2 for the connectors, mark_circle
+    for the endpoints, mark_text for gain labels, all sharing one EncodingSortField
+    sort by gain'
+  - Imprint positions 1 and 2 for Before/After, identical in both themes, with theme-token
+    chrome (INK, INK_SOFT, ELEVATED_BG legend) readable on both backgrounds
+  - Gain labels sit clear of the After dots and use a signed format that also handles
+    negative changes
+  - 'Axis domain derived from the data (min-7, max+7) with ticks every 5 units: a
+    clean, readable value axis'
+  - Tooltips with readable titles in the HTML output
   weaknesses:
-  - 'Grid density: 23 vertical grid lines (every 2 units from 46-92) is slightly noisy;
-    reducing to every 5 or 10 units (e.g., configure_axis tickCount=10 or tickMinStep=5)
-    would improve visual refinement'
-  - 'Tick label granularity: ticks every 2 units creates a crowded axis; fewer ticks
-    at rounder values would improve readability at small scales'
-  - 'LM-02 ceiling: conditional encodings (e.g., highlight the department with the
-    highest gain) are Altair-exclusive and would demonstrate more distinctive library
-    mastery'
+  - 'Suggestion: the empty strip below the legend could be reclaimed by placing the
+    legend at the top (orient=''top'') so the plot area widens.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 - correct
-      Chrome: Title "Employee Satisfaction · dumbbell-basic · python · altair · anyplot.ai" in dark ink, top-left, ~75% width. Y-axis category labels in dark soft-ink. X-axis label "Employee Satisfaction Score (%)" in dark ink. Tick labels in soft-ink #4A4A44. All readable.
-      Data: Green #009E73 dots for Before values, lavender #C475FD dots for After values. Semi-transparent gray connecting lines. Bold "+X pts" difference labels right of each After dot. Legend box with elevated background, labeled "Policy Change".
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: title 'Employee Satisfaction · dumbbell-basic · python · altair · anyplot.ai' bold dark ink top left (~65% width); department names on the y axis in soft ink; x axis 'Employee Satisfaction Score (%)' with ticks 45-90 every 5; subtle vertical grid; legend 'Policy change' (Before/After) on a cream card top right. All readable.
+      Data: 10 horizontal dumbbells sorted by gain (IT +5 at top to Customer Support +26 at bottom); Before dots #009E73, After dots #C475FD with page-colored outlines; grey translucent connectors; bold '+N pts' labels clear right of each After dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 - correct
-      Chrome: Title in light #F0EFE8 ink, clearly visible. Y-axis and X-axis labels in light ink. Tick labels in soft #B8B7B0. Legend box uses elevated dark fill #242420. No dark-on-dark failures observed.
-      Data: Colors identical to light render - #009E73 green for Before, #C475FD lavender for After. Connecting lines and diff labels also visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title in light ink #F0EFE8, ticks and department names in #B8B7B0, legend on a #242420 card with a light outline; grid subtle but visible. No dark-on-dark text.
+      Data: same #009E73 / #C475FD dots as light; connectors darker grey but visible; gain labels light grey and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; well-proportioned in both themes.
-          Minor deduction for dense tick labels (every 2 units, ~23 ticks)
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks 10, gain
+          labels 11 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; diff labels well-spaced
+        comment: Gain labels sit 14 px clear of the After dots; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=350 dots prominent for sparse 10-category data; connecting lines
-          clearly visible
+        comment: 10 sparse rows with size-350 dots and page-colored outline; connecting
+          rules visible in both themes; legend glyphs match the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe green/lavender pair; PAGE_BG dot stroke adds definition
+        comment: 'Green #009E73 vs lavender #C475FD differ in hue and lightness; CVD-safe,
+          not red-green'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed 3200x1800; plot fills space well with legend in
-          upper right
+        comment: Canvas gate passed (3200x1800); chart fills the canvas with the legend
+          top right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Employee Satisfaction Score (%)' descriptive with units;
-          title correctly formatted
+        comment: X axis 'Employee Satisfaction Score (%)' with unit; categories self-explanatory,
+          no y title needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before=#009E73 (Imprint pos 1), After=#C475FD (Imprint pos 2); backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Before = #009E73 (Imprint 1), After = #C475FD (Imprint 2), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design above defaults: Imprint palette, PAGE_BG dot-stroke,
-          semi-transparent lines, bold diff labels. Not quite publication-level polish.'
+        comment: 'Beyond baseline: dots outlined in the page color, bold gain labels
+          in INK_SOFT as a second text level, left-anchored title, legend on an elevated
+          card'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Domain lines removed (domainOpacity=0), no border frame (stroke=None),
-          subtle 10% grid, styled legend. Grid density slightly high (23 lines every
-          2 units).
+        comment: Grid density chosen for this chart (ticks every 5 instead of the
+          default every 2), gain labels evenly spaced off the dots
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Sort by difference + bold '+X pts' labels creates clear story; viewer
-          immediately sees Customer Support improved most (+26 pts)
+        comment: Plain '+N pts' difference labels (allowed by C5) let the reader rank
+          gains directly beside the sorted rows
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dumbbell/connected dot plot with two endpoints per category
+        comment: Correct horizontal dumbbell; only the plain difference labels the
+          spec permits, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, distinct colors, connecting lines, sorted
-          by difference - all present
+        comment: Horizontal layout, distinct start/end colors, thin subtle connector,
+          sorted by gain; all A-good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on Y-axis, satisfaction scores on X-axis, Before/After
-          correctly mapped
+        comment: Dots at their values on a shared x axis, rules span exactly Before..After;
+          axis 45-92 fitted to the data (non-zero allowed by C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title uses descriptive prefix + mandatory format; legend 'Policy
-          Change' with correct labels
+        comment: Title 'Employee Satisfaction · dumbbell-basic · python · altair ·
+          anyplot.ai'; legend Before/After
     data_quality:
       score: 15
       max: 15
@@ -163,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 departments with varying improvement magnitudes (5-26 pts)
+        comment: 10 departments with gains from 5 to 26 pts show both magnitude and
+          direction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before/after policy changes; neutral business
-          scenario with real department names
+        comment: Employee satisfaction by real department names before/after a policy
+          change; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 52-85 on 0-100 scale; plausible improvements; coherent narrative
+        comment: Scores 52-85 on a 0-100 % scale; gains read off the axis match the
+          labels (e.g. Customer Support 52->78 = +26)
     code_quality:
       score: 10
       max: 10
@@ -186,61 +185,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> chart layers -> save; no functions or classes
+        comment: Imports -> theme -> data -> layers -> save, top to bottom; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data; no random seed needed
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL - all used, none superfluous
+        comment: os, altair, pandas, PIL.Image all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Altair layer composition, concise transform_calculate, appropriate
-          complexity
+        comment: Appropriate complexity; gain label formatted with {g:+g} which also
+          handles negative gains
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6.x
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert layer composition, x2 encoding for dumbbell lines, EncodingSortField,
-          transform_calculate - all canonical Altair patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: transform_calculate, x2 encoding, and EncodingSortField are Altair-specific.
-          Could further use conditional encodings to highlight top-performer row.
+        comment: Layered chart (mark_rule + mark_circle + mark_text) with x/x2 rule
+          encoding and a shared EncodingSortField sort, long-form melt feeding a color
+          scale
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Tooltips with readable titles in the HTML output; nothing beyond
+          that
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T10:28:34Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  patterns:
+  patterns: []
+  dataprep:
   - wide-to-long
-  dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
+  - grid-styling
