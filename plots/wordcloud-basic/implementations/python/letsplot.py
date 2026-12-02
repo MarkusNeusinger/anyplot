@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -20,7 +20,6 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_alpha_identity,
     scale_color_manual,
     scale_size_identity,
     scale_x_continuous,
@@ -137,8 +136,6 @@ for freq in frequencies:
     size = min_size + (normalized**0.6) * (max_size - min_size)
     sizes.append(size)
 
-# Fade lower-frequency words slightly so the eye lands on the dominant terms first
-alphas = [0.55 + 0.45 * ((freq - min_freq) / (max_freq - min_freq)) for freq in frequencies]
 
 # Vertical rotation for a subset of words (skip the top 3 focal terms) - a
 # lets-plot geom_text `angle` aesthetic, the classic word-cloud variety cue
@@ -196,7 +193,7 @@ for word, size, angle in zip(words, sizes, angles, strict=True):
         positions_y.append(None)
 
 # Keep the placed words with their layout
-df = df.assign(size=sizes, angle=angles, alpha=alphas, x=positions_x, y=positions_y).dropna(subset=["x", "y"])
+df = df.assign(size=sizes, angle=angles, x=positions_x, y=positions_y).dropna(subset=["x", "y"])
 df = df.reset_index(drop=True)
 
 # Assign Imprint colors to words
@@ -215,10 +212,9 @@ anyplot_theme = theme(
 word_tooltips = layer_tooltips().title(f"@{WORD}").line(f"{FREQUENCY}|@{FREQUENCY}")
 
 plot = (
-    ggplot(df, aes(x="x", y="y", label=WORD, size="size", color="color", angle="angle", alpha="alpha"))
+    ggplot(df, aes(x="x", y="y", label=WORD, size="size", color="color", angle="angle"))
     + geom_text(fontface="bold", tooltips=word_tooltips)
     + scale_size_identity()
-    + scale_alpha_identity()
     + scale_color_manual(values=df["color"].unique(), guide="none")
     + scale_x_continuous(limits=(0, canvas_width), expand=[0, 0])
     + scale_y_continuous(limits=(0, canvas_height), expand=[0, 0])
