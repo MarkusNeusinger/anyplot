@@ -12,48 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - Perfect spec compliance — force-directed Fruchterman-Reingold layout with community
-    structure, degree-scaled nodes, hub identification, and cross-community bridge
-    edge highlighting
-  - Amber glow ring around the top hub and dashed amber bridge edges create strong
-    visual storytelling that guides the viewer from hub nodes → bridge connections
-    → community clusters
-  - Excellent code quality — clean reproducible implementation with np.random.seed(42),
-    ColumnDataSource per community for scoped HoverTool, CDP viewport for precise
-    PNG dimensions
-  - 'Correct Imprint palette usage: Engineering=#009E73 (first series), Marketing=#C475FD,
-    Sales=#4467A3, amber anchor for bridge edges — both light and dark themes correct'
-  - No axes or grid lines (appropriate for network graph), node outlines using page
-    background color for clean visual separation
+  - Seeded Fruchterman-Reingold layout gives a clearly irregular three-community structure
+    with peripheral nodes and dense cores
+  - 'Edge hierarchy: faint within-team edges stay below the nodes while amber dashed
+    bridges make cross-team links legible'
+  - Imprint palette in order with correct backgrounds in both themes
+  - ColumnDataSource per community with field-driven size and a HoverTool scoped to
+    the node renderers
   weaknesses:
-  - Hub labels set at 24pt, which is below the recommended 34pt minimum for 3200x1800
-    bokeh canvas — may be hard to read when scaled to mobile widths; increase hub
-    label text_font_size to 32-34pt to match the standard
-  - Two adjacent Hub labels in the Engineering (green) cluster appear close together;
-    slightly increase the y-offset from 0.045 to 0.065 to improve separation and reduce
-    risk of overlap with node markers
-  - Canvas utilization slightly uneven — the force-directed layout clusters the network
-    in the left-center and right portions with some wasted empty space on the bottom-left
-    quadrant; consider tuning layout parameters or normalization bounds to use more
-    of the vertical canvas
+  - 'VQ-01 (both): the hub labels are 24 pt and read small beside the 34 pt legend
+    and the 50 pt title → about 32 pt (+8 pt). Likely cause: text_font_size=''24pt''
+    on the hub labels.'
+  - 'VQ-02 (both): the ''Top Hub'' label sits on a Sales node above the top hub, and
+    an Engineering ''Hub'' label overlaps a node → each label clear of every node
+    (at least ~10 px). Likely cause: the fixed y offset of 0.045 above each hub.'
+  - 'VQ-03 (both): the legend keys are dots of about 8 px, far smaller than the 20-40
+    px nodes they explain → keys about the size of a mid-degree node (+15 to +25 px).
+    Likely cause: the legend draws the scatter glyph without a fixed size; glyph_height/glyph_width
+    alone do not scale a field-sized marker.'
+  - 'SC-02 (both): node size scales with degree but no legend or caption says so (spec
+    bullet C4) → a size key or caption naming degree. Likely cause: only the team
+    colour has a legend entry.'
+  - 'SC-04 (both): the amber dashed edges and the amber ring are drawn in a style
+    a reader must tell apart but have no key or label → a legend entry for cross-team
+    edges and the top hub. Likely cause: the bridge segment and ring glyphs have no
+    legend_label.'
+  - 'Suggestion: bokeh''s GraphRenderer with a StaticLayoutProvider would carry nodes
+    and edges in one renderer with node/edge hover policies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "network-force-directed · python · bokeh · anyplot.ai" in dark ink (#1A1A17), centered at top — fully readable. Legend top-left with "Teams" title and three entries (Engineering, Marketing, Sales) in dark-soft ink on an elevated (#FFFDF6) semi-transparent background — readable.
-      Data: Three-community force-directed network. Engineering (#009E73 green) cluster on the right; Marketing (#C475FD lavender) cluster in the lower-left; Sales (#4467A3 blue) cluster in the upper-center. Intra-community edges are subtle gray (alpha=0.22). Bridge edges are amber (#DDCC77) dashed lines clearly connecting communities. Node sizes scale with degree. "Top Hub" label above the highlighted Sales hub (amber glow ring), "Hub" labels near Engineering cluster hubs.
-      Legibility verdict: PASS — all text readable against light background. No light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: title bold dark ink centred top; legend top-left 'Teams' with Engineering/Marketing/Sales on an elevated panel; three small bold hub labels ('Top Hub' over the Sales hub, 'Hub' x2 in Engineering) at 24pt. All readable, labels small.
+      Data: three clusters - Sales (#4467A3) top-centre, Marketing (#C475FD) lower-left, Engineering (#009E73) right; thin grey within-team edges, amber dashed bridges; amber ring around the top Sales hub; node size by degree. 'Top Hub' text sits on a Sales node.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in cream (#F0EFE8), clearly readable against dark background. Legend with dark elevated background (#242420) and cream text — readable.
-      Data: Node colors identical to light render — green (#009E73), lavender (#C475FD), blue (#4467A3) all remain the same. Amber (#DDCC77) bridge edges visible on dark bg. Hub labels appear in cream-colored text against dark background — no dark-on-dark failures observed.
-      Legibility verdict: PASS — all text readable against dark background. Brand green #009E73 clearly visible. No dark-on-dark failures.
+      Background: warm near-black #1A1A17; a faint plot outline frame is visible.
+      Chrome: title, legend and hub labels in light ink; no dark-on-dark text.
+      Data: node colours identical to light; amber bridges and ring visible; brand green clear.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -61,78 +64,74 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All sizes explicitly set; title 50pt, legend 34pt correct; hub labels
-          at 24pt below recommended 34pt floor — boarderline at mobile scale
+        comment: Hub labels at 24pt read small beside the 34pt legend and 50pt title
+          (defect line)
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: '''Top Hub'' label sits on a Sales node; Engineering ''Hub'' label
+          overlaps a node (defect line)'
+      - id: VQ-03
+        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 'Minor risk: two Hub labels in Engineering cluster are close together
-          near dense node area'
-      - id: VQ-03
-        name: Element Visibility
-        score: 6
-        max: 6
-        passed: true
-        comment: All nodes visible with degree-scaled sizes; edge types clearly differentiated
-          by color and style
+        comment: Nodes and edges well visible; legend keys are tiny dots far smaller
+          than the nodes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; amber bridge edges add redundant encoding
-          beyond color
+        comment: Imprint hues CVD-safe; bridge edges carry dash style as well as amber
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; layout slightly uneven with empty space in bottom-left
-          quadrant typical of force-directed but improvable
+        comment: Network fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format exact; no axis labels needed for network graph; legend
-          provides context
+        comment: 'N/A: no axes on a network; title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Engineering=#009E73 (first series), Marketing=#C475FD, Sales=#4467A3;
-          amber anchor for bridge/hub; correct backgrounds both themes
+        comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3; amber anchor
+          for bridges; correct backgrounds'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: amber glow ring spotlight, differentiated edge types,
-          degree-scaled nodes, intentional color hierarchy — clearly above configured
-          defaults'
+        comment: 'Deliberate edge hierarchy: faint within-team edges against amber
+          dashed bridges; page-coloured node outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Axes/grid removed, no outline frame, subtle intra-community edges,
-          white node outlines for definition, semi-transparent legend — good refinement
+        passed: false
+        comment: Elevated semi-transparent legend, no grid; held back by the label
+          collisions
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Hub spotlight + amber dashed bridge edges create clear visual hierarchy;
-          viewer eye is guided from hub → cross-community links → clusters
+        comment: 'Chosen focal point: amber ring + ''Top Hub'' on the best-connected
+          node, bridges lead the eye between teams'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,29 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Force-directed graph with Fruchterman-Reingold physics simulation
-          — correct plot type fully implemented
+        comment: Force-directed (Fruchterman-Reingold) network
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Nodes with IDs, edges with source/target, degree-scaled node sizes,
-          edge thickness variation, hub labels for key nodes — all present
+        comment: 'C4 missed: node size encodes degree with no legend or caption saying
+          so (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Force-directed x/y positions correctly computed and mapped; community-color
-          mapping correct
+        comment: Layout-positioned type; positions from the seeded force layout
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title 'network-force-directed · python · bokeh · anyplot.ai' exact;
-          legend 'Teams' with Engineering/Marketing/Sales
+        comment: Title correct, team legend correct; amber dashed bridge edges and
+          the ring have no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -172,22 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows community structure, hub nodes, bridge connections, degree
-          variation, and cross-community dynamics — comprehensive
+        comment: Communities, hubs, bridges, peripheral nodes, degree variation all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Company social network (Engineering, Marketing, Sales) — real-world
-          neutral business scenario with 50 nodes
+        comment: Company teams social network, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes in spec range (20-200); 3 balanced communities (18/17/15);
-          sparse bridge edges (8); 30% intra-community connection probability is realistic
+        comment: 50 nodes, 18/17/15 teams, 8 bridges; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -197,37 +192,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Sequential: sys.path fix → imports → tokens → data → layout → figure
-          → edges → nodes → labels → legend → save → screenshot'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random operations
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, time, Path, numpy, bokeh.io, bokeh.models,
-          bokeh.plotting, selenium'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code; force-directed algorithm clear and readable
-          inline; ColumnDataSource per community is elegant
+        comment: Layout written out, but no available package computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current bokeh 3.9.1
-          API
+        comment: Saves plot-{THEME}.png and .html; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,18 +226,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per community, HoverTool scoped to renderers, figure()
-          with canonical settings, CDP for precise viewport, save() + Selenium for
-          PNG — proper idiomatic bokeh patterns
+        comment: ColumnDataSource per community, field-driven scatter size, legend_label,
+          scoped HoverTool
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive HoverTool with community-specific tooltips (team, node_id,
-          degree), ColumnDataSource data binding, dual HTML+PNG artifacts — distinctly
-          bokeh features used well
+        passed: false
+        comment: HoverTool with per-node team/id/degree tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16493
+    code: regression
+    note: '#16493 was kept because the review found it worse than the live version
+      here: Two more ''Hub'' labels added in the Engineering cluster; the left one
+      now runs into a neighbouring node, so it is unclear which node it labels (Engineering
+      cluster, left ''Hub'' label, both renders). Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - selenium
