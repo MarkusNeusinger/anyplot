@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-07-25
@@ -10,14 +10,12 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     element_blank,
     element_line,
     element_rect,
     element_text,
     geom_line,
     geom_ribbon,
-    geom_text,
     ggplot,
     labs,
     scale_fill_gradient,
@@ -33,13 +31,24 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-ACCENT = "#009E73"  # Imprint palette position 1 — focal annotation accent
 
-# Data - Monthly temperature distributions for a temperate climate
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+RIDGE_SCALE = 2.5  # height of the tallest ridge, in units of the baseline spacing (gives the overlap)
+TAIL_CUTOFF = 0.05  # share of a ridge's height below which its tails are trimmed
+
+# Columns: set these to your table's column names
+TEMP = "Temperature (°C)"  # role: value
+MONTH = "Month"  # role: group
+GRID_X = "grid_x"  # role: extra
+BASE = "baseline"  # role: extra
+TOP = "ridge_top"  # role: extra
+SHADE = "month_position"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
 np.random.seed(42)
-
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
 temp_params = {
     "Jan": (2, 3),
     "Feb": (4, 3),
@@ -54,90 +63,60 @@ temp_params = {
     "Nov": (8, 4),
     "Dec": (4, 3),
 }
+df = pd.DataFrame(
+    {
+        MONTH: [month for month in temp_params for _ in range(200)],
+        TEMP: np.concatenate([np.random.normal(mean, std, 200) for mean, std in temp_params.values()]),
+    }
+)
 
-# Generate raw samples for KDE
-data = []
-for month in months:
-    mean, std = temp_params[month]
-    values = np.random.normal(mean, std, 200)
-    for v in values:
-        data.append({"month": month, "temp": v})
+# Plot: reads only df and the constants above
+groups = df[MONTH].unique().tolist()
+span = df[TEMP].max() - df[TEMP].min()
+x_range = np.linspace(df[TEMP].min() - 0.2 * span, df[TEMP].max() + 0.2 * span, 300)
 
-df = pd.DataFrame(data)
-
-# Compute KDE density curves for ridgeline layout
-x_range = np.linspace(-10, 40, 300)
-ridge_scale = 2.5
-
-# Trim each month's near-zero-density tails before building ridge_df so the
-# ribbon fill (and the top-edge line drawn separately below) only cover the
-# visible bump, instead of a sliver extending across the full x_range. The
-# threshold mask alone isn't guaranteed contiguous -- gaussian_kde's tail
-# estimate can ripple back above a lenient threshold far from the mode -- so
-# walk outward from the density peak and stop at the first drop below
-# threshold, keeping only that single contiguous run for geom_line to trace.
-density_data = []
-for i, month in enumerate(months):
-    month_data = df[df["month"] == month]["temp"]
-    kde = stats.gaussian_kde(month_data)
-    density = kde(x_range)
-    density_scaled = density / density.max() * ridge_scale
-
-    threshold = 0.05 * ridge_scale
-    peak_idx = int(np.argmax(density_scaled))
-    left = peak_idx
-    while left > 0 and density_scaled[left - 1] > threshold:
+# Trim each group's near-zero-density tails so the ribbon only covers the visible
+# bump. gaussian_kde's tail estimate can ripple back above the cutoff far from the
+# mode, so walk outward from the density peak and keep one contiguous run.
+rows = []
+for i, group in enumerate(groups):
+    density = stats.gaussian_kde(df.loc[df[MONTH] == group, TEMP].dropna().astype(float))(x_range)
+    density = density / density.max() * RIDGE_SCALE
+    threshold = TAIL_CUTOFF * RIDGE_SCALE
+    left = right = int(np.argmax(density))
+    while left > 0 and density[left - 1] > threshold:
         left -= 1
-    right = peak_idx
-    while right < len(density_scaled) - 1 and density_scaled[right + 1] > threshold:
+    while right < len(density) - 1 and density[right + 1] > threshold:
         right += 1
-
-    x_visible = x_range[left : right + 1]
-    density_visible = density_scaled[left : right + 1]
-
-    for x, d in zip(x_visible, density_visible, strict=True):
-        density_data.append(
-            {"x": x, "ymin": float(i), "ymax": float(i) + d, "group": month, "month_idx": float(i) / 11.0}
+    rows.append(
+        pd.DataFrame(
+            {
+                GRID_X: x_range[left : right + 1],
+                BASE: float(i),
+                TOP: i + density[left : right + 1],
+                MONTH: group,
+                SHADE: i / max(len(groups) - 1, 1),
+            }
         )
+    )
+ridges = pd.concat(rows, ignore_index=True)
+ridges[MONTH] = pd.Categorical(ridges[MONTH], categories=groups, ordered=True)
 
-ridge_df = pd.DataFrame(density_data)
-ridge_df["group"] = pd.Categorical(ridge_df["group"], categories=months, ordered=True)
-
-# Peak label data: placed at July's baseline level (y=jul_idx) to the right
-# of where the Jul ridge tapers off — clearly within July's y-band on the axis
-jul_idx = months.index("Jul")
-peak_df = pd.DataFrame([{"x": 34.5, "y": float(jul_idx) + 0.5, "label": "Peak: Jul ≈ 25°C"}])
-
-# Plot — month order is a continuous temporal axis, so the ridges use the
-# Imprint sequential gradient (imprint_seq: brand green -> blue) rather than
-# a categorical palette; this keeps January anchored at #009E73.
+# Month order is a continuous temporal axis, so the ridges use a sequential gradient
+# anchored at Imprint position 1 (brand green) rather than a categorical palette.
+# Only the top density curve is stroked (a ribbon outline would also stroke the
+# baseline across neighboring ridges).
 plot = (
-    ggplot(ridge_df, aes(x="x", ymin="ymin", ymax="ymax", fill="month_idx", group="group"))
-    # No ribbon outline: the ymin edge would stroke a flat line across each
-    # ridge's full visible x-span, cutting through neighboring ridges. Instead
-    # only the top density curve (ymax) is stroked, drawn as a separate line.
+    ggplot(ridges, aes(x=GRID_X, ymin=BASE, ymax=TOP, fill=SHADE, group=MONTH))
     + geom_ribbon(alpha=0.85, color=None)
-    + geom_line(aes(y="ymax"), color=INK_SOFT, size=0.5)
-    + scale_fill_gradient(low="#009E73", high="#4467A3")
-    # geom_text from a separate dataframe anchored to July's y-band (showcases multi-layer grammar)
-    + geom_text(
-        data=peak_df,
-        mapping=aes(x="x", y="y", label="label"),
-        inherit_aes=False,
-        color=ACCENT,
-        size=3.5,
-        fontweight="bold",
-        ha="right",
-        va="center",
+    + geom_line(aes(y=TOP), color=INK_SOFT, size=0.5)
+    + scale_fill_gradient(low=IMPRINT_PALETTE[0], high=IMPRINT_PALETTE[2])
+    + scale_y_continuous(
+        breaks=list(range(len(groups))), labels=groups, limits=(-0.5, len(groups) - 1 + RIDGE_SCALE + 0.3)
     )
-    # Diagonal leader segment from label anchor to July's density peak at (25, jul_idx+ridge_scale)
-    + annotate(
-        "segment", x=25.5, xend=33.5, y=jul_idx + ridge_scale - 0.3, yend=float(jul_idx) + 0.5, color=ACCENT, size=0.8
-    )
-    + scale_y_continuous(breaks=list(range(12)), labels=months, limits=(-0.5, 13.8))
     + labs(
-        x="Temperature (°C)",
-        y="Month",
+        x=TEMP,
+        y=MONTH,
         title="ridgeline-basic · python · plotnine · anyplot.ai",
         subtitle="Monthly temperature distributions — Northern Hemisphere temperate climate",
     )
