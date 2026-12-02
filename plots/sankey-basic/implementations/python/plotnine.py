@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
