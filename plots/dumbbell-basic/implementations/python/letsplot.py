@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-30
@@ -22,7 +22,6 @@ from lets_plot import (
     layer_tooltips,
     scale_color_manual,
     scale_x_continuous,
-    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -39,96 +38,71 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Imprint palette — position 1 = After (hero), position 2 = Before, position 5 = semantic decline
-BRAND = "#009E73"  # position 1 — After scores / positive change direction
-LAVENDER = "#C475FD"  # position 2 — Before scores
-DECLINE = "#AE3030"  # position 5 — semantic red for regressions
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Employee satisfaction scores before and after policy changes
-categories = [
-    "Engineering",
-    "Marketing",
-    "Sales",
-    "Customer Support",
-    "HR",
-    "Finance",
-    "Operations",
-    "Product",
-    "Legal",
-    "R&D",
-]
-before_scores = [62, 58, 71, 55, 68, 64, 72, 73, 66, 61]
-after_scores = [78, 72, 85, 80, 81, 70, 65, 88, 67, 75]
+# Column constants
+DEPARTMENT = "Department"  # role: category
+BEFORE = "Before"  # role: start_value
+AFTER = "After"  # role: end_value
 
-df = pd.DataFrame({"category": categories, "before": before_scores, "after": after_scores})
-df["diff"] = df["after"] - df["before"]
-df = df.sort_values("diff", ascending=True).reset_index(drop=True)
-df["y_pos"] = range(len(df))
-
-df_improved = df[df["diff"] > 0]
-df_declined = df[df["diff"] <= 0]
-
-df_points = pd.concat(
-    [
-        pd.DataFrame(
-            {
-                "y_pos": df["y_pos"],
-                "value": df["before"],
-                "period": "Before",
-                "category": df["category"].values,
-                "diff": df["diff"].values,
-            }
-        ),
-        pd.DataFrame(
-            {
-                "y_pos": df["y_pos"],
-                "value": df["after"],
-                "period": "After",
-                "category": df["category"].values,
-                "diff": df["diff"].values,
-            }
-        ),
-    ]
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: [
+            "Engineering",
+            "Marketing",
+            "Sales",
+            "Customer Support",
+            "HR",
+            "Finance",
+            "Operations",
+            "Product",
+            "Legal",
+            "R&D",
+        ],
+        BEFORE: [62, 58, 71, 55, 68, 64, 72, 73, 66, 61],
+        AFTER: [78, 72, 85, 80, 81, 70, 65, 88, 67, 75],
+    }
 )
+
+# Plot
+SCORE = "Satisfaction Score"
+PERIOD = "Period"
+
+# Sort by change so the largest gain sits at the top
+df = df.assign(change=df[AFTER] - df[BEFORE]).sort_values("change").reset_index(drop=True)
+points = df.melt(id_vars=[DEPARTMENT, "change"], value_vars=[BEFORE, AFTER], var_name=PERIOD, value_name=SCORE)
+points[PERIOD] = pd.Categorical(points[PERIOD], categories=[BEFORE, AFTER])
+
+low, high = points[SCORE].min(), points[SCORE].max()
+margin = (high - low) * 0.08
 
 # Scale title fontsize for longer-than-baseline title (floor: 11px)
 title = "Employee Satisfaction · dumbbell-basic · python · letsplot · anyplot.ai"
 n = len(title)
 title_size = max(11, round(16 * 67 / n)) if n > 67 else 16
 
-# Plot — horizontal dumbbell; segments color-coded by change direction
 plot = (
     ggplot()
     + geom_segment(
-        data=df_improved,
-        mapping=aes(x="before", xend="after", y="y_pos", yend="y_pos"),
-        color=BRAND,
-        size=1.2,
-        alpha=0.65,
-    )
-    + geom_segment(
-        data=df_declined,
-        mapping=aes(x="before", xend="after", y="y_pos", yend="y_pos"),
-        color=DECLINE,
-        size=1.2,
-        alpha=0.65,
+        data=df, mapping=aes(x=BEFORE, xend=AFTER, y=DEPARTMENT, yend=DEPARTMENT), color=INK_SOFT, size=1.0, alpha=0.55
     )
     + geom_point(
-        data=df_points,
-        mapping=aes(x="value", y="y_pos", color="period"),
+        data=points,
+        mapping=aes(x=SCORE, y=DEPARTMENT, color=PERIOD),
         size=5,
-        tooltips=layer_tooltips().line("@category").line("@period: @value").line("Change: @diff"),
+        tooltips=layer_tooltips().line(f"@{DEPARTMENT}").line(f"@{PERIOD}: @{{{SCORE}}}"),
     )
-    + scale_color_manual(values=[BRAND, LAVENDER], name="Period")
-    + scale_x_continuous(limits=[50, 95])
-    + scale_y_continuous(breaks=list(range(len(df))), labels=df["category"].tolist())
-    + labs(x="Satisfaction Score", y="Department", title=title)
+    + scale_color_manual(values=IMPRINT_PALETTE[:2], name=PERIOD)
+    + scale_x_continuous(limits=[low - margin, high + margin])
+    + labs(x=SCORE, y=DEPARTMENT, title=title)
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        legend_background=element_rect(fill=ELEVATED_BG, color="transparent"),
+        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         panel_grid_major_x=element_line(color=RULE, size=0.3),
         panel_grid_minor_x=element_blank(),
         panel_grid_major_y=element_blank(),
