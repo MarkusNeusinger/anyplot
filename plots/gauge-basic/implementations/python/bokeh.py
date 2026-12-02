@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -82,7 +82,7 @@ p = figure(
     width=W,
     height=H,
     title="gauge-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.5, 1.5),
+    x_range=(-1.805, 1.805),  # equal px per unit on both axes: frame 3040 x 1600 px
     y_range=(-0.58, 1.32),
     tools="",
     toolbar_location=None,

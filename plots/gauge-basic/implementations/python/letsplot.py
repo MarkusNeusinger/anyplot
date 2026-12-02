@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import math
@@ -11,20 +11,21 @@ import pandas as pd
 from lets_plot import (
     LetsPlot,
     aes,
+    coord_fixed,
     element_blank,
     element_rect,
     element_text,
     geom_polygon,
     geom_segment,
     geom_text,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
     labs,
+    scale_color_identity,
     scale_fill_manual,
     theme,
-    xlim,
-    ylim,
 )
 
 
@@ -36,7 +37,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-ZONE_INK = "#1A1A17"  # zone fills are identical in both themes, so their labels use dark ink in both
+ZONE_INK = {"Low": "#FAF8F1", "Medium": "#1A1A17", "High": "#1A1A17"}  # fills are theme-independent; light label on red
 
 # Imprint palette — semantic exception for gauge zones
 # bad/low → matte red (#AE3030), caution/medium → amber (#DDCC77), good/high → brand green (#009E73)
@@ -124,7 +125,12 @@ for i, name in enumerate(zone_names):
     mid_ratio = ((start_val + end_val) / 2 - min_value) / (max_value - min_value)
     mid_angle = math.radians(180 - mid_ratio * 180)
     df_zone_labels_rows.append(
-        {"x": zone_label_radius * math.cos(mid_angle), "y": zone_label_radius * math.sin(mid_angle), "label": name}
+        {
+            "x": zone_label_radius * math.cos(mid_angle),
+            "y": zone_label_radius * math.sin(mid_angle),
+            "label": name,
+            "ink": ZONE_INK[name],
+        }
     )
 df_zone_labels = pd.DataFrame(df_zone_labels_rows)
 
@@ -137,10 +143,12 @@ plot = (
     + geom_text(aes(x="x", y="y", label="label"), data=df_label, size=14, color=INK, fontface="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_subtitle, size=7, color=INK_MUTED)
     + geom_text(aes(x="x", y="y", label="label"), data=df_min_max, size=7, color=INK_SOFT)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_zone_labels, size=7, color=ZONE_INK, fontface="bold")
+    + geom_text(aes(x="x", y="y", label="label", color="ink"), data=df_zone_labels, size=7, fontface="bold")
+    + scale_color_identity()
     + labs(title="gauge-basic · python · letsplot · anyplot.ai")
-    + xlim(-1.4 * outer_radius, 1.4 * outer_radius)
-    + ylim(-0.55 * outer_radius, 1.15 * outer_radius)
+    + coord_fixed(
+        ratio=1, xlim=[-1.4 * outer_radius, 1.4 * outer_radius], ylim=[-0.55 * outer_radius, 1.15 * outer_radius]
+    )
     + theme(
         axis_title=element_blank(),
         axis_text=element_blank(),
@@ -152,8 +160,9 @@ plot = (
         legend_position="none",
         plot_title=element_text(size=16, face="bold", color=INK),
     )
-    + ggsize(800, 450)
 )
+# Fixed aspect: a one-panel grid paints the whole canvas with the page color
+plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
 ggsave(plot, f"plot-{THEME}.html", path=".")
