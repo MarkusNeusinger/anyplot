@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-basic: Basic Contour Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -294,10 +294,13 @@ above.append(
     f'<rect x="{cb_x:.2f}" y="{cb_y:.2f}" width="{cb_w}" height="{cb_h:.2f}" '
     f'fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>'
 )
-for frac in np.linspace(0, 1, 6):
+for tick in sorted(major_levels):
+    tick_y = cb_y + (1 - (tick - z_min) / span) * cb_h
     above.append(
-        f'<text x="{cb_x + cb_w + 16:.2f}" y="{cb_y + frac * cb_h + 13:.2f}" fill="{INK_SOFT}" '
-        f'style="font-size:38px;font-family:{FONT}">{z_max - (z_max - z_min) * frac:.0f}</text>'
+        f'<line x1="{cb_x + cb_w:.2f}" y1="{tick_y:.2f}" x2="{cb_x + cb_w + 10:.2f}" y2="{tick_y:.2f}" '
+        f'stroke="{INK_SOFT}" stroke-width="1.5"/>'
+        f'<text x="{cb_x + cb_w + 16:.2f}" y="{tick_y + 13:.2f}" fill="{INK_SOFT}" '
+        f'style="font-size:38px;font-family:{FONT}">{tick:.0f}</text>'
     )
 cb_title_x, cb_title_y = cb_x + cb_w + 160, cb_y + cb_h / 2
 above.append(

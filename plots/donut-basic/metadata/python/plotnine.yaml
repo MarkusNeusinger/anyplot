@@ -2,121 +2,107 @@ library: plotnine
 language: python
 specification_id: donut-basic
 created: '2026-04-24T05:43:19Z'
-updated: '2026-06-25T06:20:05Z'
+updated: '2026-12-02T08:37:31Z'
 generated_by: claude-sonnet
-workflow_run: 28149599086
+workflow_run: 46841942564
 issue: 733
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Correct Imprint palette with brand green (#009E73) for Engineering first, canonical
-    order through position 5
-  - Center metric ('$1,025K Total Budget') fulfills the spec hollow-center requirement
-    elegantly
-  - Threshold-based combined label for small Support segment (5.4%) prevents label
-    crowding
-  - Clean segment gap implementation using gap angle parameter
-  - Adaptive title font size correctly handles the 68-character title string
-  - Both themes correctly adapt all chrome (backgrounds, text, borders) while keeping
-    data colors identical
-  - 'All spec requirements met at perfect score: ring format, percentage labels, center
-    metric, consistent ordering'
-  - Realistic neutral business dataset with plausible proportions (Engineering-heavy
-    budget for a tech company)
-  - 'Idiomatic plotnine: geom_polygon + scale_fill_identity() + coord_fixed() for
-    custom donut shape'
+  - 'Imprint positions 1-5 in canonical order with Engineering on #009E73; chrome
+    flips cleanly between themes while data colors stay identical'
+  - Center total '$1,025K' with a softer 'Total Budget' sub-label fills the hollow
+    center as the Notes ask
+  - 'Idiomatic plotnine route: geom_polygon grouped per category + scale_fill_identity
+    + coord_fixed for an undistorted ring'
+  - Clear typographic hierarchy between bold on-wedge percentages and regular outside
+    category names
   weaknesses:
-  - Title appears left-aligned rather than centered across the full figure width —
-    plotnine element_text(ha='center') for plot_title does not horizontally center
-    the title over the full canvas; try hjust=0.5 or a wider margin to shift it toward
-    center
-  - Slight crowding between inner percentage labels (PCT_R=0.75) and outer category
-    labels (LABEL_R=1.32) at the 3 o'clock and 9 o'clock positions — '46.8%' and 'Engineering'
-    are visually tight on the right side, 'Operations' and '15.1%' are tight on the
-    left; consider increasing PCT_R to 0.80 or LABEL_R to 1.38
-  - Data storytelling could be strengthened — the Engineering segment's dominance
-    (46.8%) is visible but not explicitly called out; a subtle annotation near the
-    center or a slightly bolder percentage label for the largest segment would improve
-    DE-03
+  - 'VQ-05 (both): the ring spans only about half the canvas width, leaving wide empty
+    bands above and below it → let the ring and its labels fill more of the square
+    (ring about 60-65 % of the width). Likely cause: X_LIM=1.85 / Y_LIM=1.6 axis limits
+    much wider than the outermost label radius LABEL_R=1.44.'
+  - 'SC-02 (both): the 5.4 % Support label sits about 0.44 radius units above its
+    narrow red sliver with no connector, while C3 asks for a leader line beside a
+    narrow segment → draw a leader line from the sliver to its outside label. Likely
+    cause: small segments get only a geom_text at LABEL_R, no geom_segment.'
+  - 'Suggestion: tie all category labels closer to the ring (a smaller LABEL_R) so
+    names like ''Marketing'' and ''Sales'' sit nearer their segments.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface.
-      Chrome: Title "Budget by Department · donut-basic · python · plotnine · anyplot.ai" at top; appears left-aligned rather than centered (plotnine element_text quirk). All text rendered in dark INK (#1A1A17) or INK_SOFT (#4A4A44) tones. Category labels (Engineering, Marketing, Operations, Sales) outside ring; "Support 5.4%" combined label (below threshold). Percentage labels inside ring (46.8%, 20.5%, 15.1%, 12.2%); white/cream LABEL_ON_WEDGE color is readable against the colored segments. Center shows bold "$1,025K" and softer "Total Budget".
-      Data: Five Imprint palette segments clockwise from 12 o'clock: Engineering (#009E73 green, ~46.8%), Marketing (#C475FD lavender, ~20.5%), Operations (#4467A3 blue, ~15.1%), Sales (#BD8233 ochre, ~12.2%), Support (#AE3030 matte red, ~5.4%). First series is #009E73 as required.
-      Notable: Slight crowding between "46.8%" (inside ring, right) and "Engineering" (outside ring, right), and between "Operations" / "15.1%" on the left, but the ring boundary provides visual separation and all labels are readable.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'Budget by Department · donut-basic · python · plotnine · anyplot.ai' in dark ink; category labels Engineering, Marketing, Operations, Sales and 'Support 5.4%' in dark ink outside the ring; center '$1,025K' bold dark ink over 'Total Budget' in INK_SOFT; no axes or grid. All readable.
+      Data: five-segment ring clockwise from 12 o'clock: Engineering #009E73 (46.8%), Marketing #C475FD (20.5%), Operations #4467A3 (15.1%), Sales #BD8233 (12.2%), Support #AE3030 (5.4%); page-colored gaps; bold cream percentages fully inside their wedges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title and all category labels rendered in light INK (#F0EFE8 cream); "Total Budget" sub-label in INK_SOFT (#B8B7B0 warm gray) — both clearly visible against dark background. No dark-on-dark failures observed. Percentage labels inside ring use LABEL_ON_WEDGE (#F0EFE8) — readable against the colored segments on dark background.
-      Data: All five Imprint palette data colors are identical to the light render — Engineering #009E73, Marketing #C475FD, Operations #4467A3, Sales #BD8233, Support #AE3030. Only chrome flips, data colors are theme-invariant as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels and '$1,025K' in light ink #F0EFE8, 'Total Budget' in #B8B7B0; no dark-on-dark text.
+      Data: segment colors identical to the light render; wedge gaps in the dark page color; cream percentages readable on every wedge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (percentage labels size=16, category
-          labels size=14, center metric size=26, title adaptive 12pt). Readable in
-          both themes. Title appears left-aligned rather than centered due to plotnine
-          element_text behavior.
+        comment: Title 12 pt, category labels 14, bold percentages 13 and center metric
+          21 are all set explicitly and read cleanly in both themes; every percentage
+          stays on its wedge.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Very tight between 46.8%/Engineering (right) and Operations/15.1%
-          (left) — ring boundary provides visual separation and all text remains readable,
-          but slight crowding reduces score.
+        comment: 'No text collides: percentage labels sit inside their wedges, category
+          labels sit well outside the ring, center text clears the ring.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five segments clearly visible including small Support (5.4%).
-          Center metric and all text labels prominent and clear.
+        comment: All five segments visible, including the 5.4% Support sliver; page-colored
+          gaps separate the wedges.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Category labels provide redundant text
-          encoding.
+        comment: Imprint colors with a text label on every segment; color is never
+          the sole signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas appropriate for symmetric donut. Ring and
-          labels occupy canvas well with balanced margins.
+        comment: The ring takes only about half the canvas width, with wide empty
+          bands above and below (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title with chart context. No axis labels needed for donut
-          chart. Center metric provides quantitative summary.
+        comment: Descriptive title prefix; no axes needed on a donut. N/A for axis
+          labels.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = #009E73 first. Canonical Imprint order through position
-          5. Light #FAF8F1 and dark #1A1A17 backgrounds correct. Chrome adapts correctly
-          in both renders.'
+        comment: 'Imprint positions 1-5 in canonical order, Engineering #009E73; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -124,27 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above standard defaults: center metric display, threshold-based
-          combined label for small segment, adaptive title sizing, clean ring gaps.
-          Well-executed standard donut chart but not publication-ready.'
+        comment: 'Deliberate typographic hierarchy: bold on-wedge percentages vs regular
+          ink category names, bold center total over a softer INK_SOFT sub-label.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: 'All unnecessary chrome removed: no axes, ticks, grid lines, legend
-          box. Inline category labels replace separate legend. Minor: title left-aligned
-          rather than horizontally centered.'
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
+        passed: true
+        comment: Page-colored wedge outlines create clean gaps between segments in
+          both themes; small-segment percentage folded into its outside label.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
         passed: false
-        comment: Center metric contextualizes total budget. Engineering dominance
-          visible through large green segment. No explicit callout or annotation highlighting
-          the key insight beyond natural geometry.
+        comment: Data displayed with the total in the center as the Notes ask; no
+          hierarchy chosen beyond that.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct donut/ring chart with hollow center.
+        comment: Correct single-ring donut with hollow center; no additions.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Center key metric, percentage labels on all segments, consistent
-          clockwise ordering, thick ring width (0.38 units) all present.
+        comment: Center metric, percentage per segment, consistent clockwise order
+          and thick ring are present; the narrow Support segment's label sits outside
+          without the leader line C3 asks for (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 5 categories mapped to proportional ring segments. All data visible.
+        comment: Arcs proportional to values, clockwise from 12 o'clock, closing the
+          full ring.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix. Inline labels replace
-          separate legend appropriately.
+        comment: Title format correct with prefix; every segment named by a direct
+          label, so no legend is needed.
     data_quality:
       score: 15
       max: 15
@@ -182,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied sizes from 5.4% to 46.8% showcase full range including small-segment
-          edge case (combined label handling).
+        comment: Five segments from 5.4% to 46.8%, including one dominant segment
+          and a thin sliver.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Corporate department budget allocation is real, neutral, and recognizable.
-          Standard department names.
+        comment: 'Department budget allocation: neutral, plausible business context.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $1,025K total budget plausible for mid-sized tech company. Engineering
-          at 46.8% is realistic. All proportions credible.
+        comment: 'Checked: shares 480/1025=46.8%, 210=20.5%, 155=15.1%, 125=12.2%,
+          55=5.4% and the $1,025K total all match the render and are computed from
+          df.'
     code_quality:
       score: 10
       max: 10
@@ -207,34 +192,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Geometry -> Plot -> Save, no functions or classes.
+        comment: Imports, tokens, constants, data block, plot, save, top to bottom;
+          no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no random elements.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used including sys.path manipulation for execution context.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean polygon geometry construction with threshold-based combined
-          label logic and adaptive title font sizing.
+        comment: Vectorised wedge and label geometry; nothing a library call would
+          replace (plotnine has no coord_polar).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using current plotnine API.
+        comment: Saves plot-{THEME}.png with the current plotnine API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -242,26 +228,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic plotnine: geom_polygon + scale_fill_identity() + coord_fixed()
-          for custom donut. Grammar-of-graphics approach maintained. Clean use of
-          annotate() for center text.'
+        comment: 'Grammar-of-graphics construction: geom_polygon grouped by category
+          with scale_fill_identity, coord_fixed for an undistorted ring, theme() element_blank
+          for chrome.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Manual polygon construction for donut and scale_fill_identity() for
-          pre-assigned per-polygon colors are distinctively plotnine/ggplot2 patterns
-          not easily replicated in other libraries.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T08:34:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - minimal-chrome
   - edge-highlighting
