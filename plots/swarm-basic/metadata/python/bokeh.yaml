@@ -2,58 +2,51 @@ library: bokeh
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:56:08Z'
-updated: '2026-07-26T07:20:09Z'
+updated: '2026-12-02T16:10:29Z'
 generated_by: claude-sonnet
-workflow_run: 30192000807
+workflow_run: 46921373832
 issue: 974
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 78
 review:
   strengths:
-  - 'Overlap issue from attempt 1 is fully resolved: the rewritten swarm_dodge greedy
-    incremental algorithm checks each new point against every already-placed point
-    in pixel space, so no two markers in any category collide even in the densest
-    bands (verified via close crops of Engineering ~78-85, Sales ~85-90, and HR ~78-82).'
-  - 'Genuine data storytelling now present: a BoxAnnotation highlights the gap in
-    the bimodal Sales distribution (found programmatically via the largest gap between
-    sorted values, not hardcoded) with an italic ''Bimodal distribution'' label, and
-    both HR outliers are individually labeled ''outlier'' — directly addressing attempt
-    1''s DE-03 feedback.'
-  - Library Mastery improved with bokeh-distinctive BoxAnnotation and Label models
-    layered alongside HoverTool, beyond generic hover-only interactivity.
-  - Correct, theme-consistent Imprint palette across both renders with identical data
-    colors; explicit, well-proportioned typography (50/42/34pt) readable in both themes.
-  - Excellent data diversity (tight normal, wide-spread, bimodal, outlier-laden distributions)
-    and clean, reproducible, KISS-structured code.
+  - Greedy pixel-space beeswarm (swarm_dodge) checks every placed point, so no two
+    markers touch and outliers stay at their exact values.
+  - Tidy df read through ColumnDataSource(df) with column-name constants, and a HoverTool
+    with braced column names for exact values in the HTML.
+  - Imprint colors identical across themes with page-colored marker outlines; chrome
+    threaded through INK/INK_SOFT tokens, readable in both renders.
+  - Varied, realistic group shapes (tight, wide, bimodal, outliers) with a subtle
+    median marker per category as the Notes allow.
   weaknesses:
-  - The 'Bimodal distribution' and 'outlier' annotation labels are small italic text
-    — effective but understated; a slightly bolder treatment (or a leader line from
-    the outlier labels to their points) would push the storytelling further toward
-    publication-level.
-  - 'LM-02 still has room to grow: BoxAnnotation/Label are useful but a truly bokeh-unique
-    interactive touch (e.g. CustomJS-driven cross-filtering or a linked selection)
-    would more strongly showcase capabilities unique to bokeh versus other interactive
-    libraries.'
+  - 'VQ-03, SC-02 (both): 170 points drawn at 12 px on the 3200x1800 canvas read as
+    thin dotted columns; each swarm spreads only about ±25 px even in its densest
+    band, so the swarm shape (widest where values are densest, C1/C2) barely shows
+    and each category''s ±0.42 lane stays mostly empty → markers of about 28-36 px
+    (+16 to +24 px), with MIN_GAP_PX following the new size. Likely cause: MARKER_SIZE
+    = 12.'
+  - 'Suggestion: a thinner median marker (2-3 px) spanning only the swarm''s width
+    would keep it subtler next to the points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold centered dark title "swarm-basic · python · bokeh · anyplot.ai" at top. "Bimodal distribution" italic annotation sits just below the title, within canvas bounds (no clipping). X-axis "Department" and Y-axis "Performance Score" labels are dark and clearly legible; tick labels use a softer ink tone. Grid is a subtle horizontal-only line (y-grid alpha 0.10, x-grid hidden). No spines/outline visible.
-      Data: Four department columns (Engineering green #009E73, Marketing lavender #C475FD, Sales blue #4467A3, HR amber #BD8233) in canonical Imprint order, each a clean beeswarm of individually-visible points with no overlap (verified via zoomed crops of the densest bands in each column). A dark horizontal median line sits in each column. A dashed BoxAnnotation highlights the gap in the Sales distribution, with "Bimodal distribution" labeling it. Two "outlier" labels flank the HR column's extreme high/low points.
-      Legibility verdict: PASS — all text readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold centered dark title 'swarm-basic · python · bokeh · anyplot.ai'; italic 'Department' and 'Performance Score' axis titles in dark ink; soft-dark tick labels (Engineering, Marketing, Sales, HR; 40-100); faint horizontal grid only; no outline. All readable.
+      Data: four swarms in #009E73, #C475FD, #4467A3, #BD8233 with a dark median bar each; 12 px points form narrow columns about ±25 px wide; HR outlier at 45, Marketing tail to 43; y-axis fitted 37-106.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout as light render. Title and axis labels render in light/white tones, tick labels in a lighter soft gray — all clearly legible against the dark surface. Median lines and BoxAnnotation adapt to light-on-dark tones (light median line, dark-gray fill box with light-gray dashed border) rather than remaining dark-on-dark.
-      Data: The four data-series colors (green/lavender/blue/amber) are pixel-identical to the light render — only chrome flipped, confirming theme-adaptive tokens were threaded correctly. Same clean, non-overlapping swarm layout and annotations as the light render.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/axis/tick/annotation text reads clearly against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels light grey, faint grid; no dark-on-dark text.
+      Data: same four categorical colors as the light render; median bars flip to light grey; same narrow swarms.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -61,77 +54,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 50/42/34pt sizing, well-proportioned, no overflow, readable
-          in both themes.
+        comment: Title 50pt, axis labels 42pt, ticks 34pt set explicitly; all readable
+          in both themes, title ~40% of width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Verified via zoomed crops of the densest bands in every category
-          — no point-to-point overlap anywhere; annotations don't collide with data
-          or each other.
+        comment: No text collisions; the greedy dodge keeps every point clear of its
+          neighbours.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: New incremental swarm_dodge algorithm guarantees a minimum pixel
-          gap between every pair of points, resolving attempt 1's clustering collisions.
+        passed: false
+        comment: 170 points at 12 px on a 3200x1800 canvas read as thin dotted columns
+          (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe with adequate contrast and alpha.
+        comment: Imprint positions 1-4 with page-colored outlines; color is redundant
+          with the axis category, so no CVD dependence.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas is exactly 3200x1800, balanced margins, nothing clipped, good
-          utilization.
+        comment: Y-range fitted to the data with 10% pad, balanced margins, nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Department' / 'Performance Score' labels.
+        comment: '''Department'' and ''Performance Score'' are reader text.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for series 2-4, theme-correct
-          chrome in both renders, data colors identical across themes.'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          data colors identical across themes.'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint palette, median markers, and callout annotations lift
-          it clearly above a configured default; not quite FiveThirtyEight-level polish.
+        comment: Style-guide baseline (explicit sizes, theme tokens, Imprint); nothing
+          beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Outline removed, x-grid hidden, y-grid very subtle (alpha 0.10),
-          generous margins.
+        comment: 'Outline off, x-grid hidden, faint y-grid: the spine and grid rules
+          met, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: BoxAnnotation + label calls out the bimodal Sales gap, HR outliers
-          are individually labeled, median lines add hierarchy — viewer sees the insight
-          quickly.
+        comment: Median markers are the Notes' allowed element; no hierarchy chosen
+          beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,29 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct beeswarm/swarm implementation via a proper incremental dodge
-          algorithm.
+        comment: Correct beeswarm; only the allowed median marker and color by category,
+          no excluded layers.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Jitter with guaranteed no-overlap spread, consistent point sizes,
-          color-by-category, median markers, clear group spacing — all present.
+        passed: false
+        comment: 'Consistent sizes, median markers, color by category and clear group
+          spacing present; C1/C2 only partly met: the tiny markers barely widen the
+          swarm where values are densest (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Department on X, Performance Score on Y, all data visible within
-          the y-range.
+        comment: Points sit at their values; sideways swarm offsets are exempt layout.
+          Axis fitted to data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches 'swarm-basic · python · bokeh · anyplot.ai';
-          no legend needed since category color already keys to the labeled X-axis.
+        comment: Title exactly 'swarm-basic · python · bokeh · anyplot.ai'; legend
+          N/A (color keyed by labelled category axis).
     data_quality:
       score: 15
       max: 15
@@ -171,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tight normal (Engineering), wide spread (Marketing), clearly bimodal
-          (Sales), and outlier-laden (HR) — showcases the full value of a swarm plot.
+        comment: Tight normal, wide spread, bimodal and outlier-laden groups show
+          every aspect of a swarm.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business scenario (employee performance by
-          department).
+        comment: Neutral, plausible employee performance by department.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores clipped to a sensible 30-100 band, proportions plausible.
+        comment: Scores clipped to 30-100, 35-52 per group (170 total, inside 20-300);
+          sensible. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -195,9 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save; the single swarm_dodge helper
-          is a necessary, single-purpose algorithmic function reused per category,
-          not gratuitous abstraction.
+        comment: Imports -> data -> plot -> save; one layout helper swarm_dodge above
+          its use.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,46 +201,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (os, time, pathlib, numpy, bokeh, selenium).
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a manual swarm layout, no fake functionality.
+        comment: No available bokeh call computes a beeswarm layout; complexity appropriate.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{THEME}.png/.html output, current bokeh API, no export_png.
+        comment: plot-{THEME}.html + .png via Selenium, current Bokeh 3 API.
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper ColumnDataSource, figure(), p.scatter(), HoverTool, BoxAnnotation,
-          and Label usage.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: BoxAnnotation and Label annotation models go beyond generic hover
-          tooltips, though a CustomJS-driven interactive feature would be more strongly
-          bokeh-unique.
+        comment: 'figure + ColumnDataSource(df) + p.scatter with column-name constants
+          and a HoverTool: the mandated pattern, default.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: HoverTool only; nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T16:04:09Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
-  - annotations
   - html-export
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -257,3 +251,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
