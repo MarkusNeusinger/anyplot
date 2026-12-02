@@ -2,54 +2,56 @@ library: matplotlib
 language: python
 specification_id: waterfall-basic
 created: '2025-12-24T09:50:00Z'
-updated: '2026-08-04T11:10:56Z'
+updated: '2026-12-02T16:42:53Z'
 generated_by: claude-sonnet
-workflow_run: 30903062087
+workflow_run: 46925283857
 issue: 777
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Correct semantic color mapping (green increase / red decrease / blue total) matches
-    the spec''s explicit convention and stays within the Imprint palette (#009E73,
-    #AE3030, #4467A3)'
-  - Dashed connector lines with join-point markers clearly communicate the cumulative
-    flow between bars, satisfying the spec's 'connecting lines' requirement
-  - Theme-adaptive chrome is fully correct in both renders — no dark-on-dark or light-on-light
-    failures, identical data colors across themes
-  - Custom Patch-based legend clarifies the Total/Increase/Decrease color semantics
-    without cluttering the chart
-  - Clean KISS code structure, deterministic data, correct axes-level API usage (ax.bar,
-    ax.bar_label, ax.scatter, ax.plot) and correct save/output contract
+  - 'Running total labels (''= $650'', ''= $450'', …) sit where each connector leaves
+    its bar: below a decrease, above an increase, so the running total reads along
+    the flow without colliding with the dashed connectors'
+  - Floating bars drawn in one vectorised ax.bar call with bottom= computed from np.cumsum,
+    and the end total derived from the start plus all changes rather than typed in
+  - ax.bar_label(label_type='center') places the signed change labels natively inside
+    every bar
+  - 'Semantic Imprint colors: #009E73 for increases, #AE3030 for decreases, #4467A3
+    for the start and end totals, with a Patch-based legend explaining all three'
+  - Theme-adaptive chrome is correct in both renders; categorical bar colors are identical
+    across themes
+  - 'Code follows the Data block convention: column constants, one df, plot code derived
+    from df only'
   weaknesses:
-  - Bar labels show the per-step delta (+$100/-$150) rather than the running-total
-    value the spec calls for ('Display running total labels on or near bars for clarity')
-    — consider adding the cumulative total near each connector marker or as a secondary
-    smaller label
-  - 'Design Excellence is solid but stops short of publication-grade: grid and spine
-    treatment follow style-guide defaults closely rather than pushing further refinement
-    (e.g. slightly thinner bar edges in dark mode, more deliberate whitespace around
-    the legend)'
-  - Waterfall construction relies on generic manual cumulative-sum logic rather than
-    a matplotlib-distinctive feature; ax.bar_label is a nice idiomatic touch but the
-    overall technique is portable to any library
+  - 'VQ-01 (both): the bold change labels inside the bars use one ink for every fill
+    instead of following the fill: in the light render near-black #1A1A17 text sits
+    on the dark red #AE3030 and blue #4467A3 bars (about 2.7:1 and 3:1 contrast),
+    in the dark render near-white text sits on the green #009E73 bars (about 2.9:1)
+    → light ink on red and blue, dark ink on green, in both themes. Likely cause:
+    ax.bar_label(..., color=INK) with a single theme color rather than a per-bar color
+    chosen from the fill.'
+  - 'Suggestion: the bar and running-total labels read ''$650'' while the axis is
+    in $K; ''$650K'' would make the unit explicit on the labels themselves.'
+  - 'Suggestion: a thinner bar outline (linewidth about 1.0) would let the fills carry
+    the chart in the dark render, where the light-grey edges are prominent.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "waterfall-basic · python · matplotlib · anyplot.ai" in dark ink at top, centered, comfortably sized without clipping. Y-axis "Amount ($K)" and X-axis "Budget Component" labels are dark and clearly legible. X-axis category tick labels (Initial Budget, Personnel, Technology, Marketing, Contingency, Savings, Final Budget) are rotated ~15°, dark gray, non-overlapping. Subtle horizontal gridlines at 15% alpha. Legend box (Total/Increase/Decrease) sits top-right with a light elevated-background frame and dark text.
-      Data: First total bar (Initial Budget) is blue (#4467A3), decreases (Personnel, Technology, Marketing) are matte red (#AE3030), increases (Contingency, Savings) are brand green (#009E73), final total bar is blue again. Dashed gray connector lines with small circular markers link each bar's running-total level to the next bar's start, clearly showing cumulative flow. Bold value labels (+$1000, -$350, -$200, -$150, +$100, +$50, $450) are centered inside each bar in dark text.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title "waterfall-basic · python · matplotlib · anyplot.ai" in dark ink, centered, ~50% width, no clipping. Axis titles "Budget Component" and "Amount ($K)" in dark ink at 10 pt; category tick labels rotated 15° in soft dark grey, no overlap; y ticks 0–1000 at 200 steps; subtle horizontal grid; top/right spines removed. Legend (Total / Increase / Decrease) top right on an elevated light frame.
+      Data: blue (#4467A3) start total $1,000 rising from zero; red (#AE3030) floating decreases -$350, -$200, -$150; green (#009E73) floating increases +$100, +$50; blue end total $450 from zero. Dashed soft-grey connectors with join dots at each running total. Bold change labels centered in bars in near-black; running-total labels "= $650", "= $450", "= $300" below the decreases and "= $400", "= $450" above the increases, all clear of the connectors. Near-black labels on the dark red and blue fills are readable but low-contrast.
+      Legibility verdict: PASS (label-on-fill contrast weak on red/blue bars, noted as VQ-01 defect)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/gray, clearly legible against the dark background. Gridlines remain subtle. Legend box uses a dark elevated background (#242420-ish) with light text and a light border, matching the theme.
-      Data: Bar colors are pixel-identical to the light render — blue totals, red decreases, green increases — confirming only chrome (background/text/grid/legend) flipped. Bar edges and connector-line/markers now render in a light gray tone appropriate for the dark surface. Value labels inside bars are white/light and fully readable, including on the dark-red and dark-blue bars.
-      Legibility verdict: PASS — no dark-on-dark failures found; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light grey, all clearly legible; grid subtle; legend on a dark elevated frame with light text and light border. No dark-on-dark text.
+      Data: bar colors identical to the light render (blue totals, red decreases, green increases); bar edges, connectors and join dots flip to light grey. Change labels are near-white: strong on red and blue, weaker on the green bars. Running-total labels in light grey, readable on the page.
+      Legibility verdict: PASS (light labels on green fill low-contrast, noted as VQ-01 defect)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -59,77 +61,79 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks/legend
-          8pt); readable in both themes, title fits within ~60% width without clipping
+        passed: false
+        comment: 'Sizes explicit (12/10/8/9/8 pt) and readable in both themes, but
+          the in-bar change labels use one ink for all fills: dark on red/blue in
+          light, light on green in dark (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between bars, connector labels, tick labels, or legend
+        comment: 'No text collides: change labels fit inside their bars, tick labels
+          clear, legend over empty area'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, connector lines, and join markers are all clearly visible at
-          this data density (7 steps)
+        comment: 7 bars at width 0.6 with 1.5 px edges, dashed connectors with join
+          dots, all clearly visible; legend swatches match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green semantic pair is redundantly encoded by bar position (above/below
-          connector line) and bold +/- text labels, not color alone
+        comment: Increase/decrease also encoded by direction from the connector level
+          and by +/- signs on labels, not by red/green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins; legend sits near
-          the plot, not isolated
+        comment: Chart fills the 3200x1800 canvas with balanced margins; legend sits
+          in the empty top-right corner of the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Amount ($K)'' includes units, ''Budget Component'' is descriptive'
+        comment: '''Amount ($K)'' with unit, ''Budget Component'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Green/red/blue are Imprint palette members (#009E73, #AE3030, #4467A3)
-          used via the documented finance semantic exception (profit/gain→green, loss→red);
-          backgrounds correct in both themes'
+        comment: 'Imprint #009E73 increases, #AE3030 decreases (semantic gain/loss
+          exception), #4467A3 totals; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful semantic color scheme and custom legend, clearly above
-          library defaults, but short of full publication polish
+        passed: false
+        comment: 'Style-guide baseline: Imprint semantic colors, theme tokens, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, subtle grid, edge-highlighted bars — good
-          refinement but close to style-guide defaults
+        passed: false
+        comment: 'Beyond baseline: running-total labels placed direction-aware where
+          the connector leaves each bar (below decreases, above increases), with join
+          dots punctuating each level'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Connector lines and color-coded direction guide the reader through
-          the cumulative flow, creating clear visual hierarchy
+        passed: false
+        comment: Data displayed with the spec-prescribed total/increase/decrease hierarchy;
+          no emphasis chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,28 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waterfall chart with totals and intermediate steps
+        comment: 'Correct basic waterfall: start total, floating changes, end total,
+          no subtotals or extra layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Differentiated colors, connecting lines, and distinct total bars
-          all present; bar labels show step deltas rather than the spec's requested
-          running-total values
+        comment: 'All Notes met: semantic colors, connectors, distinct totals, running-total
+          labels on every bar (totals show their value, changes show ''= $…''), totals
+          first and last'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on X, amounts on Y, all steps visible
+        comment: Categories on x in order, amounts on y from a zero baseline, ticks
+          at round 200 steps, all bars within range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels (Total/Increase/Decrease)
-          match the data semantics
+        comment: Title matches the mandated format; legend Total/Increase/Decrease
+          explains every color
     data_quality:
       score: 15
       max: 15
@@ -168,21 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both increases and decreases plus start/end totals — all waterfall
-          elements covered
+        comment: Shows both decreases and increases between distinct start and end
+          totals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral project-budget-allocation scenario
+        comment: Plausible, neutral project-budget scenario with concrete component
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and proportions are internally consistent and realistic for
-          a budget breakdown
+        comment: 'Checked: 1000-350-200-150+100+50 = 450 matches the end bar; running
+          totals 650/450/300/400/450 consistent with the bars'
     code_quality:
       score: 10
       max: 10
@@ -192,56 +199,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → data → compute → plot → save, no functions/classes
+        comment: Top-down Imports -> tokens -> constants -> Data -> Plot -> Save,
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, Patch — all used
+        comment: os, pyplot, numpy, pandas, Patch all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake UI elements
+        comment: Running total computed with np.cumsum and np.where in a few lines;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; uses current bar_label API, no deprecated
-          calls
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Axes-level API throughout, ax.bar_label for centered labels, Patch-based
-          custom legend handles
+        passed: false
+        comment: Vectorised floating bars via ax.bar(bottom=...), bar_label on the
+          container, annotate with textcoords='offset points' for running totals,
+          Patch legend handles
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Combines bar + scatter + plot layering and bar_label, but the waterfall
-          technique itself is portable to other libraries
+        passed: false
+        comment: ax.bar_label (matplotlib-specific label placement on bar containers)
+          beyond generic plotting; otherwise generic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T16:27:37Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
-  - patches
+  - manual-ticks
+  - layer-composition
   patterns:
   - explicit-figure
   dataprep:

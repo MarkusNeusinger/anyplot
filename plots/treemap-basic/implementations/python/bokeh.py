@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 81/100 | Updated: 2026-08-04
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,319 +23,200 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - budget allocation by department and project
-data = [
-    {"category": "Engineering", "subcategory": "Backend", "value": 220},
-    {"category": "Engineering", "subcategory": "Frontend", "value": 180},
-    {"category": "Sales", "subcategory": "Enterprise", "value": 200},
-    {"category": "Marketing", "subcategory": "Digital", "value": 150},
-    {"category": "Sales", "subcategory": "SMB", "value": 120},
-    {"category": "Engineering", "subcategory": "DevOps", "value": 90},
-    {"category": "Marketing", "subcategory": "Brand", "value": 80},
-    {"category": "HR", "subcategory": "Recruiting", "value": 70},
-    {"category": "Marketing", "subcategory": "Events", "value": 60},
-    {"category": "Finance", "subcategory": "Accounting", "value": 60},
-    {"category": "HR", "subcategory": "Training", "value": 50},
-    {"category": "Finance", "subcategory": "Planning", "value": 40},
-]
+# Columns: set these to your table's column names
+CATEGORY = "Department"  # role: category
+SUBCATEGORY = "Project"  # role: subcategory
+VALUE = "Budget (thousand USD)"  # role: value
 
-# Create dataframe
-df = pd.DataFrame(data)
-
-# Group rows by category (largest total budget first), then by value
-# descending within each category. Keeping same-category rows contiguous
-# makes the squarify layout cluster them spatially, so category membership
-# reads as a spatial grouping and not just a color coincidence.
-category_totals = df.groupby("category")["value"].sum().sort_values(ascending=False)
-category_rank = {cat: i for i, cat in enumerate(category_totals.index)}
-df["_cat_rank"] = df["category"].map(category_rank)
-df = df.sort_values(["_cat_rank", "value"], ascending=[True, False]).drop(columns="_cat_rank").reset_index(drop=True)
-
-# Map categories to colors using the Imprint palette
-unique_categories = df["category"].unique()
-category_color_map = {cat: IMPRINT[i % len(IMPRINT)] for i, cat in enumerate(unique_categories)}
-
-# Extract values and labels
-values = df["value"].values
-labels = df["subcategory"].values
-categories = df["category"].values
-
-# Normalize sizes to fit in 100x100 area
-total_value = sum(values)
-normalized = [v * 10000 / total_value for v in values]
-
-
-# Squarify algorithm for treemap layout
-def squarify(sizes, x=0, y=0, w=100, h=100):
-    """Layout rectangles using squarify algorithm."""
-    rects = []
-    if not sizes:
-        return rects
-
-    remaining = list(enumerate(sizes))
-
-    while remaining:
-        if w >= h:
-            # Horizontal layout
-            row = []
-            row_area = 0
-            best_ratio = float("inf")
-
-            for _i, (idx, size) in enumerate(remaining):
-                test_row = row + [(idx, size)]
-                test_area = row_area + size
-                col_width = test_area / h if h > 0 else 0
-
-                ratios = []
-                for _, s in test_row:
-                    rect_h = s / col_width if col_width > 0 else 0
-                    ratio = max(col_width / rect_h, rect_h / col_width) if rect_h > 0 else float("inf")
-                    ratios.append(ratio)
-                test_ratio = max(ratios) if ratios else float("inf")
-
-                if test_ratio <= best_ratio:
-                    row = test_row
-                    row_area = test_area
-                    best_ratio = test_ratio
-                else:
-                    break
-
-            col_width = row_area / h if h > 0 else 0
-            rect_y = y
-            for idx, size in row:
-                rect_h = size / col_width if col_width > 0 else 0
-                rects.append({"idx": idx, "x": x, "y": rect_y, "dx": col_width, "dy": rect_h})
-                rect_y += rect_h
-
-            x += col_width
-            w -= col_width
-            remaining = remaining[len(row) :]
-        else:
-            # Vertical layout
-            row = []
-            row_area = 0
-            best_ratio = float("inf")
-
-            for _i, (idx, size) in enumerate(remaining):
-                test_row = row + [(idx, size)]
-                test_area = row_area + size
-                row_height = test_area / w if w > 0 else 0
-
-                ratios = []
-                for _, s in test_row:
-                    rect_w = s / row_height if row_height > 0 else 0
-                    ratio = max(rect_w / row_height, row_height / rect_w) if rect_w > 0 else float("inf")
-                    ratios.append(ratio)
-                test_ratio = max(ratios) if ratios else float("inf")
-
-                if test_ratio <= best_ratio:
-                    row = test_row
-                    row_area = test_area
-                    best_ratio = test_ratio
-                else:
-                    break
-
-            row_height = row_area / w if w > 0 else 0
-            rect_x = x
-            for idx, size in row:
-                rect_w = size / row_height if row_height > 0 else 0
-                rects.append({"idx": idx, "x": rect_x, "y": y, "dx": rect_w, "dy": row_height})
-                rect_x += rect_w
-
-            y += row_height
-            h -= row_height
-            remaining = remaining[len(row) :]
-
-    return rects
-
-
-rects = squarify(normalized)
-rects = sorted(rects, key=lambda r: r["idx"])
-
-
-def category_boundaries(rects, categories, tol=1e-6):
-    """Find shared edges between rectangles of different categories.
-
-    Returns the (x0, y0, x1, y1) segments to draw as bold divider lines —
-    the spec calls for subtle borders that "show hierarchy boundaries", so
-    only edges between two different categories get the heavier treatment.
-    """
-    segments = []
-    for i, a in enumerate(rects):
-        ax0, ay0, ax1, ay1 = a["x"], a["y"], a["x"] + a["dx"], a["y"] + a["dy"]
-        for b in rects[i + 1 :]:
-            if categories[a["idx"]] == categories[b["idx"]]:
-                continue
-            bx0, by0, bx1, by1 = b["x"], b["y"], b["x"] + b["dx"], b["y"] + b["dy"]
-
-            if abs(ax1 - bx0) < tol or abs(bx1 - ax0) < tol:
-                shared_x = ax1 if abs(ax1 - bx0) < tol else ax0
-                lo, hi = max(ay0, by0), min(ay1, by1)
-                if hi - lo > tol:
-                    segments.append((shared_x, lo, shared_x, hi))
-
-            if abs(ay1 - by0) < tol or abs(by1 - ay0) < tol:
-                shared_y = ay1 if abs(ay1 - by0) < tol else ay0
-                lo, hi = max(ax0, bx0), min(ax1, bx1)
-                if hi - lo > tol:
-                    segments.append((lo, shared_y, hi, shared_y))
-
-    return segments
-
-
-boundary_segments = category_boundaries(rects, categories)
-
-# Extract rectangle data for plotting
-x_centers = []
-y_centers = []
-widths = []
-heights = []
-colors = []
-display_labels = []
-hover_category = []
-hover_subcategory = []
-hover_value = []
-hover_share = []
-
-for r in rects:
-    idx = r["idx"]
-    rx, ry = r["x"], r["y"]
-    rw, rh = r["dx"], r["dy"]
-
-    x_centers.append(rx + rw / 2)
-    y_centers.append(ry + rh / 2)
-    widths.append(rw)
-    heights.append(rh)
-    colors.append(category_color_map[categories[idx]])
-    hover_category.append(categories[idx])
-    hover_subcategory.append(labels[idx])
-    hover_value.append(int(values[idx]))
-    hover_share.append(round(100 * values[idx] / total_value, 1))
-
-    if rw > 10 and rh > 8:
-        display_labels.append(f"{labels[idx]}\n${int(values[idx])}K")
-    elif rw > 6 or rh > 6:
-        display_labels.append(labels[idx])
-    else:
-        display_labels.append("")
-
-# Create data source
-source = ColumnDataSource(
-    data={
-        "x": x_centers,
-        "y": y_centers,
-        "width": widths,
-        "height": heights,
-        "color": colors,
-        "label": display_labels,
-        "category": hover_category,
-        "subcategory": hover_subcategory,
-        "value": hover_value,
-        "share": hover_share,
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Engineering",
+            "Engineering",
+            "Engineering",
+            "Sales",
+            "Sales",
+            "Marketing",
+            "Marketing",
+            "Marketing",
+            "HR",
+            "HR",
+            "Finance",
+            "Finance",
+        ],
+        SUBCATEGORY: [
+            "Backend",
+            "Frontend",
+            "DevOps",
+            "Enterprise",
+            "SMB",
+            "Digital",
+            "Brand",
+            "Events",
+            "Recruiting",
+            "Training",
+            "Accounting",
+            "Planning",
+        ],
+        VALUE: [220, 180, 90, 200, 120, 150, 80, 60, 70, 50, 60, 40],
     }
 )
 
-# Hover tooltip — idiomatic bokeh interactivity for the HTML detail view
-# (inert in the static PNG since toolbar_location=None, but active on hover
-# in plot-{THEME}.html)
+
+# Plot: reads only df and the constants above
+def worst_ratio(areas, side):
+    """Worst aspect ratio of a row of rectangles laid along a side."""
+    total = sum(areas)
+    return max(max(side * side * a / (total * total), total * total / (side * side * a)) for a in areas)
+
+
+def squarify(sizes, x, y, w, h):
+    """Tile the box with rectangles (x, y, w, h), areas proportional to sizes (largest first)."""
+    areas = [s * w * h / sum(sizes) for s in sizes]
+    rects = []
+    while areas:
+        side = min(w, h)
+        n = 1
+        while n < len(areas) and worst_ratio(areas[: n + 1], side) <= worst_ratio(areas[:n], side):
+            n += 1
+        row, areas = areas[:n], areas[n:]
+        thick = sum(row) / side
+        pos = y if w >= h else x
+        for a in row:
+            rects.append((x, pos, thick, a / thick) if w >= h else (pos, y, a / thick, thick))
+            pos += a / thick
+        if w >= h:
+            x, w = x + thick, w - thick
+        else:
+            y, h = y + thick, h - thick
+    return rects
+
+
+# Two levels: categories tile the canvas by total, subcategories tile their category
+totals = df.groupby(CATEGORY, sort=False)[VALUE].sum().sort_values(ascending=False)
+categories = list(totals.index)
+blocks = squarify(list(totals), 0, 0, 100, 100)
+
+leaves = []
+for cat, (bx, by, bw, bh) in zip(categories, blocks, strict=False):
+    rows = df[df[CATEGORY] == cat].sort_values(VALUE, ascending=False)
+    for (_, row), (x, y, w, h) in zip(rows.iterrows(), squarify(list(rows[VALUE]), bx, by, bw, bh), strict=True):
+        text = row[SUBCATEGORY] if w > 6 and h > 4 else ""
+        if w > 10 and h > 8:
+            text = f"{row[SUBCATEGORY]}\n${row[VALUE]:,.0f}K"
+        leaves.append(
+            {
+                CATEGORY: cat,
+                SUBCATEGORY: row[SUBCATEGORY],
+                VALUE: row[VALUE],
+                "share": round(100 * row[VALUE] / df[VALUE].sum(), 1),
+                "x": x + w / 2,
+                "y": y + h / 2,
+                "w": w,
+                "h": h,
+                "label": text,
+            }
+        )
+leaves = pd.DataFrame(leaves)
+
 hover = HoverTool(
     tooltips=[
-        ("Department", "@category"),
-        ("Project", "@subcategory"),
-        ("Budget", "$@value{0,0}K"),
+        (CATEGORY, f"@{{{CATEGORY}}}"),
+        (SUBCATEGORY, f"@{{{SUBCATEGORY}}}"),
+        (VALUE, f"@{{{VALUE}}}{{0,0}}"),
         ("Share of total", "@share%"),
     ]
 )
 
-# Create figure
 p = figure(
     width=3200,
     height=1800,
-    title="treemap-basic · bokeh · anyplot.ai",
-    x_range=(-2, 102),
-    y_range=(-2, 102),
+    title="treemap-basic · python · bokeh · anyplot.ai",
+    x_range=(0, 100),
+    y_range=(0, 100),
     tools=[hover],
     toolbar_location=None,
+    min_border_top=150,
+    min_border_left=50,
+    min_border_bottom=50,
+    min_border_right=50,
 )
-
-# Style figure background
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
-
-# Draw rectangles
-p.rect(
-    x="x",
-    y="y",
-    width="width",
-    height="height",
-    source=source,
-    fill_color="color",
-    fill_alpha=0.90,
-    line_color=PAGE_BG,
-    line_width=2,
-    hover_fill_alpha=1.0,
-    hover_line_color=INK,
-)
-
-# Bold divider lines only where two different categories meet — reinforces
-# the hierarchy spatially (not just via color), leaving within-category
-# rectangles separated by the thin uniform border above.
-if boundary_segments:
-    bx0, by0, bx1, by1 = zip(*boundary_segments, strict=True)
-    p.segment(x0=list(bx0), y0=list(by0), x1=list(bx1), y1=list(by1), line_color=INK_SOFT, line_width=5)
-
-# Add labels
-labels_set = LabelSet(
-    x="x",
-    y="y",
-    text="label",
-    source=source,
-    text_align="center",
-    text_baseline="middle",
-    text_font_size="26pt",
-    text_color=INK,
-)
-p.add_layout(labels_set)
-
-# Style title
-p.title.text_font_size = "50pt"
-p.title.text_color = INK
-p.title.align = "center"
-
-# Hide axes for cleaner look
 p.xaxis.visible = False
 p.yaxis.visible = False
 p.xgrid.visible = False
 p.ygrid.visible = False
 
-# Legend — real bokeh Legend anchored in the right gutter, outside the
-# treemap's 0-100 data area, so it never overlaps a rectangle. Each item
-# references an invisible dummy renderer colored from category_color_map.
-legend_items = []
-for cat, color in category_color_map.items():
-    dummy = p.scatter(x=[-10], y=[-10], marker="square", size=0, fill_color=color, line_color=color)
-    legend_items.append(LegendItem(label=cat, renderers=[dummy]))
+# One rect glyph per category: its fill carries the category color and its legend entry
+for i, cat in enumerate(categories):
+    p.rect(
+        x="x",
+        y="y",
+        width="w",
+        height="h",
+        source=ColumnDataSource(leaves[leaves[CATEGORY] == cat]),
+        fill_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        fill_alpha=0.92,
+        line_color=PAGE_BG,
+        line_width=2,
+        hover_line_color=INK,
+        legend_label=cat,
+    )
 
-legend = Legend(
-    items=legend_items,
-    location="center",
-    label_text_font_size="30pt",
-    label_text_color=INK_SOFT,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    padding=20,
-    spacing=14,
+# A heavier page-colored gap around each category block marks the hierarchy boundary
+p.rect(
+    x=[bx + bw / 2 for bx, _, bw, _ in blocks],
+    y=[by + bh / 2 for _, by, _, bh in blocks],
+    width=[bw for _, _, bw, _ in blocks],
+    height=[bh for _, _, _, bh in blocks],
+    fill_alpha=0,
+    line_color=PAGE_BG,
+    line_width=10,
 )
-p.add_layout(legend, "right")
 
-# Save HTML
+p.add_layout(
+    LabelSet(
+        x="x",
+        y="y",
+        text="label",
+        source=ColumnDataSource(leaves),
+        text_align="center",
+        text_baseline="middle",
+        text_font_size="26pt",
+        text_color=INK,
+    )
+)
+
+# Style
+p.title.text_font_size = "50pt"
+p.title.text_color = INK
+p.title.align = "center"
+
+p.legend.title = CATEGORY
+p.legend.title_text_font_size = "34pt"
+p.legend.title_text_color = INK
+p.legend.label_text_font_size = "34pt"
+p.legend.label_text_color = INK_SOFT
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
+p.legend.background_fill_color = ELEVATED_BG
+p.legend.border_line_color = INK_SOFT
+p.legend.location = "center"
+p.add_layout(p.legend[0], "right")
+
+# Save HTML and PNG
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -351,10 +232,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-# Headless Chrome's --window-size sets the OUTER window, which still reserves
-# a phantom title-bar height even headless — pin the viewport exactly via CDP.
+# Pin the viewport exactly: headless --window-size sets the outer window and loses height
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so no white edge shows through the canvas
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

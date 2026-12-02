@@ -2,60 +2,59 @@ library: matplotlib
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:49:49Z'
-updated: '2026-08-04T09:07:04Z'
+updated: '2026-12-02T16:36:05Z'
 generated_by: claude-sonnet
-workflow_run: 30893190288
+workflow_run: 46923143819
 issue: 766
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - Correct squarified treemap algorithm implemented from scratch (matplotlib has
-    no native treemap primitive) producing accurate area-proportional rectangles
-  - 'Excellent spec-compliant hierarchy signaling: value-driven color-shading intensity
-    within each category directly satisfies the spec''s ''nesting depth OR color shading
-    intensity'' requirement'
-  - 'Clean theme-adaptive chrome: title, legend, and label tokens correctly branch
-    on ANYPLOT_THEME; both renders are fully readable with no dark-on-dark or light-on-light
-    failures'
-  - Focal-point highlight (bold ink outline on the single largest rectangle, Product
-    Dev $45M) adds clear visual hierarchy and a storytelling cue beyond area/shading
-    alone
-  - Deterministic, realistic company-budget dataset that explicitly covers the 'no
-    subcategory' edge case (Operations renders as one unsubdivided rectangle), demonstrating
-    the optional-hierarchy behavior
-  - Clean KISS script structure, correct current matplotlib API usage, canonical plot-{THEME}.png
-    output naming, no bbox_inches='tight' pitfall
+  - Squarified layout gives compact, near-square rectangles whose areas are proportional
+    to budget
+  - Label ink follows each fill's luminance, so every cell label reads in both themes
+  - Within-department shading intensity (largest project at full hue, smaller ones
+    lighter) as the Notes ask
+  - 'Clean theme tokens: title, legend frame, legend title and entries flip correctly
+    between #FAF8F1 and #1A1A17'
+  - Adaptable tidy DataFrame with column constants; Operations exercises the optional-subcategory
+    case
   weaknesses:
-  - Rectangle fills use lightness-tinted derivatives of the Imprint hues (for value
-    shading) rather than the canonical hex itself — legend swatches correctly use
-    the canonical hex. This is a deliberate, spec-sanctioned technique for encoding
-    magnitude, but strictly it introduces custom hex values outside the 8-position
-    + 3-anchor palette, costing a partial VQ-07 point.
-  - Library Mastery leans on generic Rectangle/Patch drawing; could push further into
-    matplotlib-distinctive capabilities (e.g. PatchCollection, blended transforms,
-    or a colorbar-driven shading legend) to raise LM-02 beyond 'uses some library-specific
-    features'.
-  - Label font sizes across differently-sized rectangles look fairly uniform rather
-    than clearly scaling with area (fontsize formula is clamped to a narrow 6-9pt
-    band) — a slightly wider spread would sharpen the size hierarchy further.
+  - 'SC-02 (both): the departments do not sit together as one block each: Engineering''s
+    Product Dev, Infrastructure and QA lie in three separate places (left, middle,
+    right), Sales'' Enterprise, SMB and Partners and Marketing''s Digital and Events
+    are split the same way → each department''s projects tiled together inside one
+    department rectangle (squarify the department totals first, then the projects
+    inside each department''s rectangle). Likely cause: the squarify loop runs over
+    the flat rows in data order instead of a department-level layout.'
+  - 'VQ-01 (both): cell labels at 6-7 pt read small below the 8 pt tick/legend reference,
+    e.g. ''Enterprise $35M'' in one of the largest rectangles is visibly smaller than
+    the 8 pt legend text → at least 8 pt for labelled cells (+1 to +2 pt), larger
+    for the big ones. Likely cause: fontsize = min(9, max(6, round(area**0.35 * 0.5)))
+    with its 6 pt floor.'
+  - 'VQ-05 (both): the treemap stops at about 11 % of the canvas width from each side,
+    leaving empty bands left and right → let the tiling reach the side margins. Likely
+    cause: ax.set_aspect("equal") on the 160x90 layout inside an axes box of about
+    2.2:1 after subplots_adjust(bottom=0.13, top=0.90).'
+  - 'Suggestion: once departments are grouped, a slightly heavier gutter between departments
+    than between projects would mark the hierarchy boundary.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "treemap-basic · python · matplotlib · anyplot.ai" in dark ink (#1A1A17), centered at top, fully readable and not clipped. Legend below the treemap with 5 swatches (Engineering, Sales, Marketing, Operations, HR) in a light elevated box with dark ink text — fully legible.
-      Data: 11 rectangles sized proportionally to their dollar values via a squarified layout. First category (Engineering, alphabetically/canonically first in the legend) renders in Imprint brand green #009E73 for its full-strength cell (Product Dev); other categories use lavender, blue, ochre, and matte red in canonical Imprint order. Smaller items within a category are rendered as lighter tints of the same hue (value-driven shading). The single largest rectangle (Product Dev, $45M) has a bold dark-ink outline as a focal-point callout; all other rectangles have thin page-background-colored dividers. Labels (category/subcategory + dollar value) are dark ink text centered in each rectangle, clearly readable against every fill color.
-      Legibility verdict: PASS — no light-on-light text anywhere, all labels and chrome text read clearly against the light background.
+      Background: warm off-white consistent with #FAF8F1.
+      Chrome: title "treemap-basic · python · matplotlib · anyplot.ai" in dark ink at the top, about 50 % of the width; framed legend below the treemap with title "Department" and five swatches (Engineering, Sales, Marketing, Operations, HR) in soft dark ink — all readable, nothing clipped.
+      Data: 11 squarified rectangles separated by thin page-colored gutters; Engineering in #009E73 (Product Dev full hue, Infrastructure and QA lighter tints), Sales lavender, Marketing blue, Operations ochre, HR red. Labels (project + $ value) bold, dark ink on all fills except Recruiting (light ink on dark red); 6-9 pt, the smaller ones read small. Departments are not grouped: Engineering and Sales cells are scattered across the canvas. Empty bands left and right of the treemap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title text now in light ink (#F0EFE8), fully readable and not clipped. Legend box uses the dark elevated fill (#242420) with light secondary-ink text (#B8B7B0) — fully legible.
-      Data: Identical rectangle layout and identical Imprint hues/tints to the light render — confirms the palette data colors did not shift between themes. The focal rectangle's outline switches to the light ink token so it still reads as a bold callout against the dark background. Rectangle divider lines switch to the dark page-background color as expected.
-      Legibility verdict: PASS — no dark-on-dark text; all title, label, and legend text is light-colored and clearly legible against the near-black surface.
+      Background: warm near-black consistent with #1A1A17.
+      Chrome: title in light ink, legend on the #242420 elevated fill with light soft-ink title and entries — all readable, no dark-on-dark.
+      Data: identical layout and identical Imprint hues and tints as the light render; gutters now near-black. Labels keep dark ink on the light fills and light ink on Recruiting, so every label reads against its fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -66,78 +65,76 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12pt, dynamic 6-9pt cell labels,
-          legend=8pt); readable in both themes, title fits without clipping. Cell-label
-          size range is a bit narrow relative to area spread.
+        comment: All sizes set explicitly and every label follows its fill (dark ink
+          on light fills, light ink on dark red) in both themes; cell labels at 6-7
+          pt read small below the 8 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render
+        comment: Every label sits inside its own rectangle, no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 11 rectangles clearly visible and appropriately sized for an
-          11-item treemap
+        comment: All 11 rectangles and the 5 legend swatches clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 5 categorical hues, well within CVD-safe range for n<=6; focal outline
-          adds redundant non-color cue
+        comment: Five distinct Imprint hues plus direct labels on every cell; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Treemap fills the canvas efficiently, legend sits directly below,
-          balanced margins, nothing cut off
+        comment: Equal-aspect tiling leaves empty bands about 11 % of the width on
+          both sides (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a treemap; mandated title present and correctly
-          formatted
+        comment: N/A for axes (treemap has none); mandated title present
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Legend swatches use canonical Imprint hex correctly and first category
-          is #009E73, but cell fills use lightness-tinted derivatives of the canonical
-          hues for value shading rather than the canonical hex itself'
+        passed: true
+        comment: 'Engineering on #009E73, then Imprint positions 2-5 in order; within-category
+          tints are the shading intensity the Notes ask for; backgrounds #FAF8F1 /
+          #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom squarified algorithm, value-driven tinting, and focal-point
-          outline show thoughtful design well above library defaults
+        comment: The style-guide baseline; shading and borders are what the Notes
+          ask for, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Axis fully removed, subtle page-colored dividers between cells, generous
-          margin around the whole composition
+        comment: Axes off, page-colored gutters as the Notes ask; nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Focal-point outline and value-shading create a clear visual hierarchy
-          that guides the eye to the largest allocation
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -145,28 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct treemap with properly area-proportional nested rectangles
+        comment: Squarified treemap, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Distinct category colors, labels on all cells, subtle borders, and
-          hierarchy shown via color-shading intensity as explicitly permitted by the
-          spec
+        passed: false
+        comment: 'Distinct category colors, labels, subtle borders and shading present;
+          C2 missed: a department''s projects are scattered across the canvas instead
+          of forming one block (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rectangle area maps correctly to dollar value; all data represented
+        comment: Areas proportional to budget; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend labels match the
-          5 categories
+        comment: Title in the mandated format; legend titled Department with the five
+          departments
     data_quality:
       score: 15
       max: 15
@@ -176,20 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide value range (8-45M), multiple categories with varying subcategory
-          counts, and an explicit no-subcategory case
+        comment: Five departments with 1-3 projects each, a no-subcategory case, values
+          8-45
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible company budget-allocation scenario
+        comment: Neutral company budget by department and project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Department/project budget figures are realistic and internally consistent
+        comment: 'Checked: labels match the data ($45M ... $8M), areas consistent
+          with values; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,61 +197,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> layout -> plot -> save, no functions/classes
+        comment: Top to bottom, no functions; the squarify loop is a layout computation
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded dataset, no randomness
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import (colorsys, os, mpatches, pyplot, colors, Rectangle)
-          is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch squarified layout; no fake
-          functionality
+        comment: Hand-rolled squarify is allowed (squarify not available)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, no deprecated calls, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic use of Axes-level Rectangle patches and custom legend handles,
-          the standard matplotlib approach given no native treemap
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: colorsys HLS manipulation and manual patch compositing are matplotlib-specific,
-          though the technique is portable in concept to other patch-drawing libraries
+        comment: 'Rectangle patches on the Axes, custom legend handles: correct, default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Generic patch drawing, nothing distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T16:13:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
   - custom-legend
+  - annotations
   patterns:
   - explicit-figure
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - normalization
   styling:
