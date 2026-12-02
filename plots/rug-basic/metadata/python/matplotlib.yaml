@@ -2,64 +2,46 @@ library: matplotlib
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:45:08Z'
-updated: '2026-07-25T06:50:23Z'
+updated: '2026-12-02T13:52:19Z'
 generated_by: claude-sonnet
-workflow_run: 30147719119
+workflow_run: 46895313088
 issue: 978
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Now uses ax.eventplot(), matplotlib's dedicated top-level API for 1D event/rug
-    distributions, directly addressing the prior review's LM-01 feedback and matching
-    prompts/library/matplotlib.md's recommended pattern
-  - Alpha lowered from 0.7 to 0.55 keeps individual ticks in the densest cluster (n=50)
-    more distinguishable — pixel-level crop inspection confirms visible tick-to-tick
-    striations persist even in the core of the blob
-  - ax.set_ylim() tightened from a wider default to (0.25, 1.0), reducing the previously-flagged
-    empty vertical band between the rug marks and the x-axis (measured ~27% of canvas
-    height now vs. ~33% before)
-  - Correct Imprint palette (#009E73) confirmed identical in both renders; theme-adaptive
-    chrome (background, text, spine, annotation colors) correctly flips light/dark
-    with no dark-on-dark or light-on-light failures
-  - Realistic trimodal response-time dataset with distinct cluster widths/densities
-    plus paired outliers at both extremes exercises every rug-plot feature named in
-    the spec (clustering, gaps, exact-value ticks, outliers)
-  - Clean KISS code structure, reproducible via np.random.seed(42), correct mandated
-    title format, correct per-theme save handling with bbox_inches left at default
+  - 'Uses ax.eventplot(), matplotlib''s dedicated call for one-dimensional event data:
+    one equal-height tick per observation at its exact value'
+  - Ticks are short (about 12 % of the axes height) and sit just above the spine,
+    a rug that reads as ticks rather than bars
+  - 'Pure rug as the basic variant asks: no reference lines, highlights or callouts'
+  - 'Theme tokens threaded through title, label, ticks and spine; identical #009E73
+    in both renders'
+  - Trimodal response-time data with isolated values at both ends shows clusters,
+    gaps and extremes
   weaknesses:
-  - 'Dead space between the rug marks and the x-axis spine is still substantial: pixel
-    measurement shows marks end at y≈1091 and the axis spine sits at y≈1577 of the
-    1800px-tall canvas — a ~486px (~27%) blank band. The ylim change (0.25→1.0) mostly
-    added room above the marks for the annotation callouts (which is used space) but
-    left the region below the marks under-tightened. Fix: tighten the lower ylim bound
-    further (e.g. ax.set_ylim(0.32, 1.0)) or shift lineoffsets closer to the bottom
-    of the axis so the spine sits just beneath the tick marks with only a small margin.'
-  - The densest cluster (n=50 around 25ms) is improved but its core third still reads
-    mostly as a solid blob; a further alpha reduction (~0.4-0.45) or slightly thinner
-    linewidths would make individual observations even more distinguishable there.
+  - 'Suggestion: a slightly lower alpha in the dark theme would let the dense cluster
+    cores contrast more with isolated ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white — correct light-theme surface.
-      Chrome: Title "rug-basic · python · matplotlib · anyplot.ai" centered in dark ink, fully readable. Five arrow-anchored callouts ("Dense cluster (n=50)", "Wider spread (n=35)", "Small group (n=15)", two "outliers") in soft dark gray sit above the data, each with a thin connector line down to the rug marks. X-axis line, tick labels ("0" through "100"), and the axis label "Response Time (ms)" are all in dark/soft-dark ink and clearly legible.
-      Data: Vertical rug ticks in brand green (#009E73) at alpha=0.55, grouped into three clusters of differing width/density (tight ~25ms cluster, wider ~55ms cluster, small ~75ms cluster) plus two outlier pairs at the extremes — matches the spec's trimodal + outliers dataset. Individual ticks remain distinguishable even in the densest cluster (confirmed via close crop) rather than fusing into one flat block.
-      Legibility verdict: PASS — no light-on-light issues anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'rug-basic · python · matplotlib · anyplot.ai' centered in dark ink; bottom spine in soft dark gray; x ticks 20-100 and the label 'Response Time (ms)'; y axis hidden. All readable.
+      Data: about 104 vertical #009E73 ticks at alpha 0.5, one height of about 12 % of the axes, sitting just above the spine; a dense cluster around 17-33 ms reads darker, a wider one around 46-66 ms, a small one around 71-78 ms, isolated ticks at about 5, 8, 95 and 99 ms. The plot area above the rug is empty (permitted, C5).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black — correct dark-theme surface.
-      Chrome: Same title and callout text, correctly flipped to light ink / soft light gray, fully legible against the dark surface. Bottom spine and tick labels correctly use dark-theme ink tokens. No dark-on-dark failures anywhere.
-      Data: Rug ticks are the identical brand green #009E73 as the light render — confirmed unchanged; only chrome (background, text, spine, annotation color) flipped, exactly per the theme-adaptive-chrome rule.
-      Legibility verdict: PASS — all text and data fully readable against the dark background.
-
-    Shared layout note (not a legibility failure, scored under VQ-05/DE-02): pixel measurement of plot-light.png shows the rug marks end at y≈1091px and the x-axis spine sits at y≈1577px of the 1800px canvas height — a ~486px (~27%) blank vertical band between the two. This is reduced from the ~33% flagged in Attempt 1 (ylim tightened to (0.25, 1.0)) but not fully resolved, since the tightening mainly added room above the marks for the annotation callouts rather than closing the gap below them.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis label in light ink, tick labels and spine in soft light gray; no dark-on-dark text.
+      Data: the same #009E73 ticks at alpha 0.5, identical to the light render; isolated ticks read dim green, dense cores bright green; all visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,73 +49,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, title fits without
-          clipping
+        comment: Title 12 pt, axis label 10 pt, ticks 8 pt (style-guide sizes); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Callouts well spaced, no collisions with data or each other
+        comment: No text collisions; tick overlap in clusters handled by alpha 0.5
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: alpha=0.55 keeps individual ticks distinguishable even in the n=50
-          dense cluster, though its core third still reads mostly solid
+        comment: 2 px ticks at alpha 0.5 visible on both backgrounds; dense clusters
+          read darker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green, high contrast, no CVD concerns
+        comment: Single brand green, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: ~27% of canvas height is still an unused blank band between rug marks
-          and x-axis spine (measured ~486/1800px), improved from ~33% but not resolved
+        passed: true
+        comment: Rug and axis span the width; empty area above a stand-alone rug is
+          permitted (C5); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Response Time (ms)'' descriptive with units; y-axis correctly
-          omitted'
+        comment: '''Response Time (ms)'' with unit; y axis hidden as the rug is one-dimensional'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 identical in both renders, correct theme-adaptive backgrounds
-          and chrome'
+        comment: '#009E73 identical in both renders; #FAF8F1 / #1A1A17 backgrounds;
+          theme-adaptive chrome'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful callout design and clean typography, clearly above library
-          defaults
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/grid handled well, but the still-present vertical gap undercuts
-          otherwise polished whitespace
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Arrow-anchored callouts with sample counts actively guide the viewer
-          through the distribution's structure
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,25 +121,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rug plot via ax.eventplot()
+        comment: Pure rug via eventplot; no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha for overlap, small consistent tick height, default x-axis positioning
+        comment: Alpha, one consistent tick height, x-axis placement; ticks about
+          12 % of the axes height, small relative to the plot (C2)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values correctly on x-axis; y correctly hidden
+        comment: Every tick at its exact value; x range fitted with a 4 % pad
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, no legend needed
+        comment: Mandated title format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -171,20 +150,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trimodal clusters of varying width/size plus outlier pairs cover
-          clustering, gaps, extremes
+        comment: Three clusters of different width and density, gaps, isolated ticks
+          at both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Response-time measurement data, neutral and plausible
+        comment: Response times in ms, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic 0-100ms latency-style scale
+        comment: 'Checked on the axis: values span about 5-99 ms, plausible latencies;
+          spec has no check values'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +174,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,45 +186,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy and matplotlib used
+        comment: os, matplotlib, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or over-engineering
+        comment: Compact; eventplot instead of hand-drawn lines; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, bbox_inches left at default
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Now uses ax.eventplot(), matplotlib's dedicated top-level API, matching
-          the prior review's requested fix
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: ax.eventplot is the idiomatic high-level call; at the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: eventplot() is a matplotlib-specific primitive for 1D event distributions
-          not trivially replicated elsewhere, but usage here is straightforward
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T13:49:47Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
