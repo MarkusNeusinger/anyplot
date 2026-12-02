@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qrcode-basic: Basic QR Code Generator
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-24
@@ -6,7 +6,6 @@ Quality: 90/100 | Updated: 2026-06-24
 
 import os
 
-import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
 import qrcode
@@ -17,42 +16,43 @@ from matplotlib.colors import ListedColormap
 # Theme tokens — Imprint palette chrome
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint palette position 1
 
-# Configure seaborn with theme-adaptive background
-sns.set_theme(
-    style="white",
-    rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "axes.edgecolor": "none", "text.color": INK},
-)
+# Imprint palette (the code itself is black on white so that a reader scans it in both themes)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+MODULE_DARK = "#1A1A17"
+TILE_LIGHT = "#FFFDF6"
 
-# WiFi credentials QR code (spec §Applications: "Generating WiFi network credentials")
-# Version 7 (45×45 modules) showcases alignment patterns alongside the three finder patterns
-encoded_content = "WIFI:S:AnyPlotLab;T:WPA2;P:OpenDataViz2024!;;"
-qr = qrcode.QRCode(version=7, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=1, border=4)
-qr.add_data(encoded_content)
-qr.make(fit=False)
+sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 
-# Convert QR matrix to numpy array (includes 4-cell quiet zone on each side)
-qr_matrix = np.array(qr.get_matrix(), dtype=np.uint8)
-border = 4
-n_modules = qr_matrix.shape[0] - 2 * border  # 45 for version 7
+# Columns: set these to your own content and error correction level
+CONTENT = "content"  # role: content
+ERROR_CORRECTION = "error_correction"  # role: error_correction
 
-# QR colormap: 0=empty (elevated bg) → 1=filled module (ink) — theme-adaptive
-qr_cmap = ListedColormap([ELEVATED_BG, INK])
+# Constants
+QUIET_ZONE = 4  # modules of blank border the QR standard requires
 
-# Square canvas: 2400×2400 px (figsize=(6,6) × dpi=400)
+# Data: replace the values below with your own text or URL and level (L 7%, M 15%, Q 25%, H 30%)
+params = {CONTENT: "WIFI:S:AnyPlotLab;T:WPA2;P:OpenDataViz2024!;;", ERROR_CORRECTION: "M"}
+
+levels = {
+    "L": qrcode.constants.ERROR_CORRECT_L,
+    "M": qrcode.constants.ERROR_CORRECT_M,
+    "Q": qrcode.constants.ERROR_CORRECT_Q,
+    "H": qrcode.constants.ERROR_CORRECT_H,
+}
+qr = qrcode.QRCode(error_correction=levels[params[ERROR_CORRECTION]], box_size=1, border=QUIET_ZONE)
+qr.add_data(params[CONTENT])
+qr.make(fit=True)
+matrix = np.array(qr.get_matrix(), dtype=np.uint8)
+
+# Plot
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
-fig.set_facecolor(PAGE_BG)
-ax.set_facecolor(PAGE_BG)
 
 sns.heatmap(
-    qr_matrix,
+    matrix,
     ax=ax,
-    cmap=qr_cmap,
+    cmap=ListedColormap([TILE_LIGHT, MODULE_DARK]),
     vmin=0,
     vmax=1,
     square=True,
@@ -61,112 +61,20 @@ sns.heatmap(
     yticklabels=False,
     linewidths=0,
 )
-
-# Build region overlay matrix — NaN cells render transparent via seaborn heatmap (masked bad-color)
-finder_size = 7
-finder_positions = [
-    (border, border),
-    (border, qr_matrix.shape[1] - border - finder_size),
-    (qr_matrix.shape[0] - border - finder_size, border),
-]
-align_module_centers = [(6, 22), (22, 6), (22, 22), (22, 38), (38, 22), (38, 38)]
-
-region_matrix = np.full(qr_matrix.shape, np.nan)
-for row, col in finder_positions:
-    region_matrix[row : row + finder_size, col : col + finder_size] = 1.0
-for am_row, am_col in align_module_centers:
-    mr, mc = am_row + border, am_col + border
-    region_matrix[mr - 2 : mr + 3, mc - 2 : mc + 3] = 2.0
-
-
-# Second sns.heatmap overlays region colors using RGBA colors with built-in alpha so
-# set_alpha() on the collection is not needed (it would override NaN transparency)
-def _rgba(hex_color, alpha):
-    r, g, b = mcolors.to_rgb(hex_color)
-    return (r, g, b, alpha)
-
-
-region_cmap = ListedColormap([_rgba(BRAND, 0.4), _rgba(INK_SOFT, 0.35)])
-region_cmap.set_bad(alpha=0)  # NaN cells stay fully transparent
-region_masked = np.ma.masked_invalid(region_matrix)
-xlim, ylim = ax.get_xlim(), ax.get_ylim()
-sns.heatmap(
-    region_masked,
-    ax=ax,
-    cmap=region_cmap,
-    vmin=0.5,
-    vmax=2.5,
-    cbar=False,
-    xticklabels=False,
-    yticklabels=False,
-    linewidths=0,
-)
-ax.set_xlim(xlim)
-ax.set_ylim(ylim)
-
-# Remove all chrome for clean QR presentation
-sns.despine(ax=ax, left=True, bottom=True, top=True, right=True)
-ax.set_xlabel("")
-ax.set_ylabel("")
+sns.despine(ax=ax, left=True, bottom=True)
 ax.tick_params(left=False, bottom=False)
 
-# Annotate the top-right finder pattern; label sits in the quiet zone area
-fp_col = qr_matrix.shape[1] - border - finder_size
-fp_row = border
-fp_cx = fp_col + finder_size / 2
-fp_cy = fp_row + finder_size / 2
-ax.annotate(
-    "Finder Pattern",
-    xy=(fp_cx, fp_cy),
-    xytext=(37, 1.8),
-    fontsize=14,
-    color=BRAND,
-    ha="center",
-    arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 1.5},
-)
-
-# Annotate the center alignment pattern — label in bottom quiet zone
-ap_mc = 22 + border
-ap_mr = 22 + border
-ax.annotate(
-    "Alignment Pattern",
-    xy=(ap_mc, ap_mr),
-    xytext=(26, 51),
-    fontsize=14,
-    color=INK_SOFT,
-    ha="center",
-    va="center",
-    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.2},
-)
-
-# Quiet zone label — rotated text in the left quiet zone
-ax.text(
-    1.5,
-    qr_matrix.shape[0] / 2,
-    "Quiet Zone",
-    fontsize=14,
-    color=INK_MUTED,
-    rotation=90,
-    ha="center",
-    va="center",
-    fontstyle="italic",
-)
-
-# Title: mandatory format {spec-id} · {language} · {library} · anyplot.ai
+n_modules = matrix.shape[0] - 2 * QUIET_ZONE
 title = "qrcode-basic · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="bold", pad=10, color=INK)
-
-# Subtitle with technical details
+ax.set_title(title, fontsize=12, fontweight="bold", pad=12, color=INK)
 fig.text(
     0.5,
-    0.025,
-    f"WiFi: AnyPlotLab (WPA2)  ·  Error Correction: M (15%)  ·  Version {qr.version}  ·  {n_modules}×{n_modules} modules",
+    0.03,
+    f"Version {qr.version} · {n_modules}×{n_modules} modules · error correction {params[ERROR_CORRECTION]}",
     ha="center",
-    va="bottom",
     fontsize=10,
-    color=INK_MUTED,
-    fontstyle="italic",
+    color=INK,
 )
 
-plt.subplots_adjust(bottom=0.07, top=0.93, left=0.03, right=0.97)
+plt.subplots_adjust(bottom=0.08, top=0.92, left=0.04, right=0.96)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
