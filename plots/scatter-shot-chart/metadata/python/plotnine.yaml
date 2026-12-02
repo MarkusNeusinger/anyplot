@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:10:28Z'
-updated: '2026-12-02T00:12:26Z'
+updated: '2026-12-02T00:20:18Z'
 generated_by: claude-sonnet
-workflow_run: 46775856550
+workflow_run: 46777045327
 issue: 4416
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,44 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - 'Accurate NBA half-court geometry: 23.75 ft arc meeting 22 ft corner straights,
-    FT line 15 ft from the backboard, 16 ft paint, 4 ft restricted arc, rim and backboard
-    all in true proportion'
-  - 'Made in #009E73 and missed in #AE3030 with a circle/x shape redundancy, so outcomes
-    separate without hue'
-  - coord_fixed(ratio=1) on the square 2400x2400 canvas keeps every arc circular
-  - Court drawn as one geom_path layer grouped by segment, and FG% labels computed
-    from the shot data via groupby
+  - 'Accurate NBA half-court geometry: 23.75 ft arc meeting the 22 ft corner straights,
+    FT line 15 ft from the backboard, 16 ft paint, 4 ft restricted arc, rim, backboard
+    and a half center circle at the half-court line, all in true proportion'
+  - 'Made in #009E73 and missed in #AE3030 with circle/x shape redundancy, so outcomes
+    separate without relying on hue'
+  - coord_fixed(ratio=1) on the square 2400x2400 canvas keeps every arc circular,
+    and the court fills the plot with minimal padding
+  - Court drawn as one geom_path layer grouped by segment; FG% labels computed from
+    the shot data via groupby
   - Theme tokens threaded through title, labels, legend and court lines; both renders
     read cleanly
   weaknesses:
-  - 'VQ-01 (both): the nine FG% zone labels render at about 3 pt, well below the 8
-    pt tick-label reference, and read small beside the 13 pt title and 8 pt legend
-    → about 8 pt (+5 pt). Likely cause: geom_label(size=3.0) is in points here, not
-    mm.'
-  - 'VQ-05, SC-02 (both): the full 6 ft center circle drawn above the half-court line,
-    plus the empty band between baseline and legend, shrink the court to about three
-    quarters of the canvas width (C2: court fills the plot with minimal padding) →
-    draw only the lower half of the circle and end ylim at the half-court line, so
-    the court grows by about 15 %. Likely cause: hc_circle spans 0..2π and coord_fixed
-    ylim reaches HALFCOURT_Y + 3.75.'
-  - 'CQ-04 (code): line 161 comment says the center circle is ''partially visible
-    at top'' while lines 162–163 draw and show the full circle → make the comment
-    match the code (or draw the half circle it describes). Likely cause: a comment
-    left from an earlier clipping intent.'
-  - 'Suggestion: a short caption or legend note such as ''labels: zone FG%'' would
-    tell a first-time reader what the percentages mean.'
-  - 'Suggestion: give the legend keys the legend''s ELEVATED_BG fill so the frame
-    reads as one box instead of alternating page and elevated patches.'
+  - 'Suggestion: move the baseline-row FG% labels (42 %, 58 %, 36 %) and the 80 %
+    / 62 % / 45 % labels off the court lines and shot markers they now sit on, e.g.
+    just outside the baseline or beside the arc.'
+  - 'Suggestion: give the legend keys the legend''s ELEVATED_BG fill (legend_key=element_rect(fill=ELEVATED_BG,
+    color=''none'')) so the frame reads as one box instead of alternating page and
+    elevated patches.'
+  - 'Suggestion: a short caption such as ''labels: zone FG%'' would tell a first-time
+    reader what the percentages mean.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'scatter-shot-chart · python · plotnine · anyplot.ai' in dark ink at the top (~73% of width); no axes (permitted); legend 'Made / Missed' at the bottom in dark-gray text on an elevated box; nine boxed FG% labels (31%–80%) in dark ink, readable but very small (~3 pt)
-      Data: ~360 shots, made as #009E73 circles and missed as #AE3030 x marks at alpha 0.7 over a gray (#6B6A63) half-court outline with a faint amber paint tint; full center circle above the half-court line
-      Legibility verdict: PASS (FG% labels small but legible)
+      Chrome: title 'scatter-shot-chart · python · plotnine · anyplot.ai' in dark ink at the top (~73 % of width); no axes (permitted); legend 'Made / Missed' at the bottom in dark-gray text in a framed elevated box; nine boxed FG% labels (30 %-80 %) in dark ink at about 8 pt, all readable
+      Data: ~360 shots, made as #009E73 circles and missed as #AE3030 x marks at alpha 0.7 over a gray (#6B6A63) half-court outline with a faint amber paint tint; only the lower half of the center circle hangs from the half-court line; court fills about 80 % of the width
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
@@ -58,31 +49,30 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title 13 pt and legend 8 pt set explicitly and readable in both themes;
-          the nine FG% zone labels render at about 3 pt, well below the 8 pt tick-label
-          reference, and read small at full size (defect line)
+        passed: true
+        comment: Title 13 pt, legend 8 pt and the nine FG% labels (~8 pt) set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or hides data; dense paint and free-throw
-          overlap is permitted by the spec and handled with alpha 0.7
+        comment: No text collides with other text; dense paint and free-throw overlap
+          is permitted by the spec (C6) and handled with alpha 0.7
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'About 360 shots at size 2.0, alpha 0.7: right for the density; legend
-          glyphs match the marks in both themes'
+        comment: About 360 shots at size 2.0, alpha 0.7, right for the density; legend
+          circle and x glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,27 +82,28 @@ review:
           never the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas matches the 1:1 court, but the full 6 ft center circle
-          drawn above the half-court line plus the gap above the legend shrink the
-          court to about three quarters of the width (defect line)
+        passed: true
+        comment: Square canvas matches the 1:1 court; only the lower half of the center
+          circle is drawn and ylim ends 1 ft past the half-court line, so the court
+          fills about 80 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes omitted as the spec permits; title correct'
+        comment: 'N/A: axes omitted as the spec permits (C6); title in the mandated
+          format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Made #009E73, missed #AE3030 (semantic red anchor), neutral court
-          lines from INK_MUTED, backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
+        comment: 'Made #009E73, missed #AE3030 (semantic red), court lines INK_MUTED,
+          backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,25 +111,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: redundant shape encoding, a faint amber paint tint
-          and elevated-fill label boxes give the court a considered look; held back
-          by the tiny labels'
+        comment: 'Beyond baseline: redundant circle/x shape encoding, a faint Imprint-amber
+          paint tint and elevated-fill label boxes give the court a considered look'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: All chrome stripped so the court is the only frame, court lines a
-          muted token at a chosen weight; the legend shows patchwork key/label fills
+        comment: All axis chrome stripped so the court outline is the only frame,
+          court lines a muted token at a chosen weight; legend keys still sit on page-colored
+          tiles inside the elevated box
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Per-zone FG% callouts computed from the data give a reading path
-          (paint vs three-point efficiency), but at 3 pt they barely carry it
+        comment: Per-zone FG% labels computed from the data, now legible, give a reading
+          path (paint 58 % and FT 80 % vs 30-37 % threes)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,27 +140,26 @@ review:
         comment: Shot chart over an NBA half-court diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Arc (23.75/22 ft), FT line at 15 ft from backboard, 16 ft paint,
-          restricted arc, rim and backboard all present; C2 'court filling the plot
-          area with minimal padding' missed because the full center circle extends
-          6 ft past the half-court line (defect line)
+        passed: true
+        comment: C1 arc/corners, FT line, paint, restricted arc, rim and backboard
+          present; C2 1:1 with minimal padding; C3 raw coordinates; C4 green/red over
+          gray; C5 Made/Missed legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Shots at their raw court coordinates, no jitter or displacement;
-          limits fitted to the court
+          coord limits fitted to the court
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend Made/Missed matches color and
-          shape
+        comment: Title 'scatter-shot-chart · python · plotnine · anyplot.ai'; legend
+          Made/Missed matches color and shape
     data_quality:
       score: 15
       max: 15
@@ -179,25 +169,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Paint, mid-range elbows, corners, wings, top-of-key threes and stacked
-          free throws; made and missed everywhere
+        comment: Paint, elbows, corners, wings, top-of-key threes and stacked free
+          throws; made and missed everywhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: One NBA player's season shot distribution, neutral sports context
+        comment: One NBA player's shot distribution, neutral sports context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: baseline -5.25 ft, half-court 41.75 ft (=47-5.25), arc
-          23.75 ft, corner 22 ft, FT line 13.75 ft from rim (15 ft from backboard
-          at -1.25), paint 16 ft, restricted 4 ft, rim radius 0.75 ft; zone FG% 30-62%,
-          FT 80% plausible'
+        comment: 'Checked in code and render: baseline -5.25 ft, half-court 41.75
+          ft (=47-5.25), arc 23.75 ft, corners 22 ft, FT line 13.75 ft from rim (15
+          ft from backboard at -1.25), paint 16 ft, restricted 4 ft, rim radius 0.75
+          ft, center circle 6 ft; zone FG% 30-62%, FT 80% plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports, tokens, constants, data, geometry, plot,
-          save; no functions or classes'
+        comment: 'Top to bottom: imports, tokens, constants, data, court geometry,
+          plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,11 +211,10 @@ review:
         comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The center-circle comment says 'partially visible at top' while the
-          full circle is drawn and shown (defect line)
+        passed: true
+        comment: Appropriate complexity; comments match the code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,9 +230,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered ggplot() with per-layer data frames, group aesthetic on geom_path
-          for all court segments, color and shape scales merged into one legend, coord_fixed(ratio=1)
-          with limits
+        comment: Layered ggplot() with per-layer data frames, group aesthetic on one
+          geom_path for all court segments, color and shape scales merged into one
+          legend, coord_fixed(ratio=1) with limits
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -254,17 +243,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T00:08:44Z'
+  rendered_at: '2026-12-02T00:16:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending

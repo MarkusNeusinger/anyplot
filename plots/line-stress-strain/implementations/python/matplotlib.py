@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Quality: 90/100 | Updated: 2026-12-02
 """
 
 import os
@@ -87,7 +87,7 @@ uts_strain_plot, uts_plot = strain[uts_idx], stress[uts_idx]
 fracture_strain_plot, fracture_stress = strain[-1], stress[-1]
 
 # 0.2% offset construction line, parallel to the elastic slope
-offset_line_strain = np.linspace(OFFSET, offset_yield_strain + 1.5 * OFFSET, 50)
+offset_line_strain = np.linspace(OFFSET, offset_yield_strain, 50)
 offset_line_stress = modulus * (offset_line_strain - OFFSET)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -173,7 +173,7 @@ ax.annotate(
 # Region shading (axvspan) and labels, one per region of the table
 region_colors = [BRAND, LAVENDER, BRAND, BLUE]
 region_alphas = [0.07, 0.05, 0.04, 0.04]
-for i, (name, x_vals, _) in enumerate(regions):
+for i, (name, x_vals, y_vals) in enumerate(regions):
     x0, x1 = x_vals.min(), x_vals.max()
     ax.axvspan(
         x0, x1, alpha=region_alphas[i % len(region_alphas)], color=region_colors[i % len(region_colors)], zorder=1
@@ -197,10 +197,12 @@ for i, (name, x_vals, _) in enumerate(regions):
         )
     else:
         label = name.replace(" ", "\n") if i == 1 else name
-        # The narrow plateau label starts right of the steep elastic line instead of centering on it
+        # The narrow plateau label starts right of the steep elastic line instead of centering on it;
+        # every label sits just under the part of the curve it names
+        x_label = x0 + 0.2 * (x1 - x0) if i == 1 else (x0 + x1) / 2
         ax.text(
-            x0 + 0.2 * (x1 - x0) if i == 1 else (x0 + x1) / 2,
-            stress_top * (0.125 if i == 1 else 0.075),
+            x_label,
+            np.interp(x_label, x_vals, y_vals) - stress_top * 0.12,
             label,
             fontsize=8,
             ha="left" if i == 1 else "center",
