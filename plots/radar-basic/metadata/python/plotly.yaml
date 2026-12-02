@@ -2,136 +2,130 @@ library: plotly
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:18Z'
-updated: '2026-07-24T16:16:32Z'
+updated: '2026-12-02T12:42:18Z'
 generated_by: claude-sonnet
-workflow_run: 30107246016
+workflow_run: 46882570560
 issue: 744
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - The Teamwork crossover (Junior 82 vs Senior 78) is now called out with a star
-    marker + inline text label placed directly in polar coordinates via a dedicated
-    go.Scatterpolar trace, giving the plot a genuine focal point that directly resolves
-    the attempt-1 storytelling gap
-  - Junior Developer markers now carry an explicit ink-colored stroke (line width
-    1), improving contrast for the lavender series on the cream background per the
-    style guide's optional outline-pattern guidance
-  - Translucent fill colors are still derived programmatically from the Imprint hexes
-    (no hardcoded rgba), and the radial-axis ticks remain angle-offset into the Technical
-    Skills/Teamwork gap so they never collide with a spoke label
-  - Correct 2400x2400 square canvas for a symmetric polar chart, mandated title format,
-    and fully theme-adaptive chrome verified correct in both light and dark renders
-  - 'First series is brand green #009E73 and second is Imprint position 2 (#C475FD),
-    correct canonical order; both polygons close correctly via categories + [categories[0]]'
-  - 'Clean, KISS-structured script: no functions/classes, only used imports, deterministic
-    hardcoded data, correct plot-{theme}.png/.html outputs'
+  - Idiomatic go.Scatterpolar traces with fill='toself' and 0.25-alpha Imprint fills
+    keep both polygons visible through each other in both themes
+  - Radial axis placed at 3 o'clock (radialaxis.angle=0) in the gap between spoke
+    labels, so the 20-100 ring values never collide with a category label
+  - Ink-outlined markers keep the near-coincident Teamwork vertices distinguishable
+  - Theme tokens threaded through title, ticks, grid, legend box and marker outlines;
+    dark render fully readable
+  - Per-trace hovertemplate gives clean value readout in the HTML view
   weaknesses:
-  - Visual refinement is still fairly standard polar chrome — grid and outer angular-axis
-    ring use library-typical treatment with no extra polish beyond the subtle opacity
-    already in place (DE-02)
-  - The new star callout is a nice touch but is a single isolated flourish; a leader
-    line or subtle highlight box around the Teamwork axis label would push the storytelling
-    from 'good' to 'excellent'
-  - Library Mastery usage is solid (idiomatic Scatterpolar, distinctive polar-native
-    text callout) but doesn't yet use a feature that's hard to replicate in any other
-    library, e.g. angular sector shading or per-axis fill emphasis
+  - 'VQ-02 (both): the radial tick label ''60'' touches the Junior Developer polygon
+    edge between Technical Skills and Teamwork → keep the tick labels clear of the
+    data lines by a few pixels. Likely cause: radialaxis tick labels drawn inside
+    the polygon area at angle 0 with the default tick label position; set radialaxis.ticklabelstep/side
+    or a tickangle so the labels sit clear of the edges.'
+  - 'VQ-05 (both): the polar area spans only about 56 % of the canvas width and leaves
+    a band of about 300 px of empty space between the title and the Communication
+    label → enlarge the polar domain to about 70 % of the width (+14 %). Likely cause:
+    polar.domain y=[0.12, 0.88] together with the 90 px top margin.'
+  - 'Suggestion: a light radial axis title such as ''Score (0-100)'' would tell a
+    reader what the ring values measure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "radar-basic · python · plotly · anyplot.ai" centered at top in dark ink, ~59% of canvas width, fully visible with no clipping. Six category labels (Communication, Technical Skills, Teamwork, Problem Solving, Leadership, Creativity) sit at the outer edge in dark ink, all clearly readable. Radial tick labels (20, 40, 60, 80, 100) are soft-gray, placed horizontally in the gap between the Technical Skills and Teamwork spokes, avoiding any collision with axis labels or data. Grid (concentric hexagons + spokes) is subtle and light. Legend is a horizontal, bordered, elevated-background box at the bottom with both series clearly labeled.
-      Data: Senior Developer polygon in brand green (#009E73, line width 3.5, marker size 11) leads on 5 of 6 axes with ~25% alpha fill. Junior Developer polygon in lavender (#C475FD, line width 2.5, marker size 11 now with a 1px ink-colored outline stroke) is nested inside except on Teamwork, where a purple star (size 20, ink-outlined) plus the inline text label "Junior leads" calls out the crossover directly on the chart, with no overlap with the "Teamwork" category label or any other text/data element.
-      Legibility verdict: PASS — all text (title, category labels, tick labels, legend, and the new callout text) is dark-on-light and clearly readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'radar-basic · python · plotly · anyplot.ai' centered in dark ink; six spoke labels (Communication, Technical Skills, Teamwork, Problem Solving, Leadership, Creativity) at the outer ring in dark ink; radial ticks 20-100 in soft gray along the 3 o'clock axis; subtle gray ring and spoke grid; horizontal legend in an elevated box at the bottom. All readable.
+      Data: Senior Developer polygon in #009E73 (3.5 px line, 0.25 fill), Junior Developer in #C475FD (2.5 px line, 0.25 fill), markers outlined in ink. Polygons cross at Teamwork where the purple marker sits partly over the green one. The '60' tick touches the purple edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, category labels, and radial tick labels correctly flip to light ink/soft-gray tokens and remain fully legible in the same positions as the light render. Grid lines are subtle light strokes on the dark surface. Legend box uses the elevated dark surface (#242420) with light text, borders intact.
-      Data: Data colors confirmed identical to the light render — same brand green and lavender hexes, same fill/line/marker treatment, same star callout with "Junior leads" label now rendered in light ink (INK token), clearly visible against the dark-themed fill region with no dark-on-dark issue.
-      Legibility verdict: PASS — no dark-on-dark failures; title, axis labels, tick labels, legend, and the callout text all correctly use the light INK/INK_SOFT tokens.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, spoke labels in light ink; ticks and legend text in light soft gray; grid subtle but visible; legend box #242420 with light border. No dark-on-dark text.
+      Data: identical #009E73 and #C475FD series colors; marker outlines flip to light ink. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes and at both
-          desktop and mobile widths; title fits at ~59% width without clipping
+        comment: Explicit sizes (title 20, spoke labels 16, radial ticks and legend
+          13 at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: New star+text callout does not collide with the Teamwork category
-          label, tick labels, or other data
+        comment: The radial tick label '60' touches the Junior Developer polygon edge
+          between Technical Skills and Teamwork (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers appropriately sized (11px) for the sparse 6-axis, 2-series
-          data; star callout marker (20px) is prominent
+        comment: Six sparse vertices per series with 11 px markers outlined in ink;
+          lines 3.5/2.5 px; legend glyphs show line, marker and fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-colored outline stroke added to Junior Developer markers, addressing
-          the lavender series' WCAG contrast note from attempt 1
+        comment: Green vs purple differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Correct 2400x2400 square canvas, balanced margins, no cut-off content
+        comment: Square 2400x2400 canvas, nothing clipped, but the polar area fills
+          only about 56 % of the width with a wide empty band under the title (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format correct; category axis labels are descriptive
-          competency names
+        comment: Spoke labels are readable competency names; title in the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series Imprint position 2 #C475FD;
-          theme-correct chrome confirmed in both renders'
+        comment: 'First series #009E73, second #C475FD; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Computed translucent fills from Imprint hexes, angle-offset radial
-          ticks, and the new outlined star callout show intentional visual hierarchy
-          above a well-configured default
+        comment: 'Clean style-guide baseline: theme tokens, elevated legend box; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Subtle grid, generous whitespace, elevated legend box; otherwise
-          standard polar chrome with no additional refinement added in this repair
+        passed: true
+        comment: Radial axis set at 3 o'clock in the gap between Technical Skills
+          and Teamwork so the tick values clear every spoke label
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Star + 'Junior leads' text label now directly calls out the Teamwork
-          crossover, creating a clear focal point the viewer immediately notices
+        comment: Heavier 3.5 px line for the first series against 2.5 px for the second
+          sets a reading order between the two profiles
     spec_compliance:
       score: 15
       max: 15
@@ -141,49 +135,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar/spider chart via Scatterpolar
+        comment: Correct radar chart; no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled translucent polygons, gridlines at 20-interval steps, distinct
-          colors + legend, closed polygons, clear axis labels — all present
+        comment: Translucent fills (0.25), gridlines at 20-100, labels at the outer
+          edge, distinct colors with legend, polygons closed; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta/r correctly mapped to categories/values, all 6 axes shown
+        comment: Vertices on their spokes at the data values, range 0-100 starting
+          at the center, straight edges (no smoothing)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly correct; legend labels match trace names
+        comment: Title 'radar-basic · python · plotly · anyplot.ai'; legend entries
+          'Senior Developer' / 'Junior Developer' match the series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows dominant-series pattern plus a genuine crossover on Teamwork;
-          could show slightly more spread/variation across axes
+        comment: Six axes, two series that cross at Teamwork; shows overlap through
+          translucent fills
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible employee-performance-review scenario
+        comment: 'Employee competency review: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 competency scores are realistic and internally consistent
+        comment: Scores 55-92 on a 0-100 scale; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,59 +189,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save structure, no functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no randomness
+        comment: Fixed literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects, both used
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: New callout trace is a legitimate chart element, not fake UI or simulated
-          interactivity
+        comment: One loop over the series builds both traces; nothing written out
+          that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png / .html outputs via current write_image/write_html
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current write_image/write_html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of go.Scatterpolar including the markers+text polar-native
-          callout pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Polar-coordinate-native text callout avoids the paper-space annotation
-          math another library would need; not yet a feature that's impossible to
-          replicate elsewhere
+        comment: go.Scatterpolar with fill='toself', polar layout axis configuration
+          (rotation, direction, angle) — idiomatic plotly
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-trace hovertemplate for the HTML view; radialaxis.angle placement
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T12:38:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - annotations
-  patterns: []
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending

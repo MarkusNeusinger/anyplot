@@ -1,7 +1,7 @@
 """ anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -42,7 +42,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-TOTAL_LABEL_Y = 105  # height of the region-total annotations, just above the 100 % bars
 MIN_LABEL_AREA = 300  # a segment gets a value label from this area (share of width x share of height)
 
 # Columns: set these to your table's column names
@@ -81,9 +80,8 @@ rects["label"] = [
 ]
 rects["share_text"] = rects["share"].round(1)
 
-# One row per region: total-size annotation above each bar, and the centered tick position
-totals = rects.drop_duplicates(subset=REGION).copy()
-totals["label"] = [f"${v:g}M total" for v in totals["total"]]
+# One row per region: the centered tick position of each bar
+centers = rects.drop_duplicates(subset=REGION)
 
 plot = (
     ggplot(rects)
@@ -97,27 +95,18 @@ plot = (
         .line("Share of region: @share_text%"),
     )
     + geom_text(aes(x="x_center", y="y_center", label="label"), size=4.0, color="#FFFFFF", fontface="bold")
-    # Region-total annotation above each bar: surfaces the variable that sets bar width
-    + geom_text(
-        data=totals,
-        mapping=aes(x="x_center", label="label"),
-        y=TOTAL_LABEL_Y,
-        size=3.6,
-        color=INK_SOFT,
-        fontface="italic",
-    )
     + scale_fill_manual(values=IMPRINT_PALETTE, name=PRODUCT)
     + scale_x_continuous(
         name="Market Size Distribution",
-        breaks=totals["x_center"].tolist(),
-        labels=totals[REGION].tolist(),
+        breaks=centers["x_center"].tolist(),
+        labels=centers[REGION].tolist(),
         limits=[-2, 102],
     )
     + scale_y_continuous(
         name="Share within Region (%)",
         breaks=[0, 25, 50, 75, 100],
         labels=["0%", "25%", "50%", "75%", "100%"],
-        limits=[0, TOTAL_LABEL_Y + 5],
+        limits=[0, rects["ymax"].max()],
     )
     + labs(title="marimekko-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
