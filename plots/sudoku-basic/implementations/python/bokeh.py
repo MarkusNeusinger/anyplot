@@ -1,10 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-25
 """
 
-import io
 import os
 import sys
 import time
@@ -17,7 +16,6 @@ sys.path = [p for p in sys.path if Path(p).resolve() != Path(__file__).resolve()
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, LabelSet
 from bokeh.plotting import figure
-from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -28,7 +26,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 BRAND_GREEN = "#009E73"
 
-# Data - 9x9 Sudoku puzzle (0 = empty)
+# Data: 9x9 Sudoku puzzle (0 = empty); replace with your own square grid
 grid = [
     [0, 0, 0, 2, 6, 0, 7, 0, 1],
     [6, 8, 0, 0, 7, 0, 0, 9, 0],
@@ -41,69 +39,60 @@ grid = [
     [7, 0, 3, 0, 1, 8, 0, 0, 0],
 ]
 
-# Alternating 3x3 box fills — brand-green alpha tint for clear regional contrast
-# Higher alpha in dark mode compensates for the lower ambient contrast
+# Plot
+n = len(grid)
+box = round(n**0.5)
+
+# Alternating box fills: brand-green tint (stronger in dark mode) on every other box
 BOX_TINT_ALPHA = 0.10 if THEME == "light" else 0.20
 box_rects = {"x": [], "y": [], "fill_color": [], "fill_alpha": []}
-for box_row in range(3):
-    for box_col in range(3):
-        cx = box_col * 3 + 1.5
-        cy = (2 - box_row) * 3 + 1.5
-        if (box_row + box_col) % 2 == 0:
-            color = BRAND_GREEN
-            alpha = BOX_TINT_ALPHA
-        else:
-            color = PAGE_BG
-            alpha = 1.0
-        box_rects["x"].append(cx)
-        box_rects["y"].append(cy)
-        box_rects["fill_color"].append(color)
-        box_rects["fill_alpha"].append(alpha)
+for box_row in range(box):
+    for box_col in range(box):
+        box_rects["x"].append(box_col * box + box / 2)
+        box_rects["y"].append((box - 1 - box_row) * box + box / 2)
+        tinted = (box_row + box_col) % 2 == 0
+        box_rects["fill_color"].append(BRAND_GREEN if tinted else PAGE_BG)
+        box_rects["fill_alpha"].append(BOX_TINT_ALPHA if tinted else 1.0)
 box_source = ColumnDataSource(box_rects)
 
-# Number labels — given clue numbers in brand green to visually distinguish
-# pre-filled cells from empty solving space
-number_rows = {"x": [], "y": [], "text": [], "text_color": []}
-for row in range(9):
-    for col in range(9):
-        value = grid[row][col]
-        if value != 0:
+# Given numbers in brand green; empty cells (0) get no label
+number_rows = {"x": [], "y": [], "text": []}
+for row in range(n):
+    for col in range(n):
+        if grid[row][col] != 0:
             number_rows["x"].append(col + 0.5)
-            number_rows["y"].append(8 - row + 0.5)
-            number_rows["text"].append(str(value))
-            number_rows["text_color"].append(BRAND_GREEN)
+            number_rows["y"].append(n - 1 - row + 0.5)
+            number_rows["text"].append(str(grid[row][col]))
 numbers = ColumnDataSource(number_rows)
 
-# Thin lines for individual cells
+# Thin cell lines and thick box boundaries
 thin_rows = {"x0": [], "y0": [], "x1": [], "y1": []}
-for i in range(10):
+for i in range(n + 1):
     thin_rows["x0"].extend([0, i])
     thin_rows["y0"].extend([i, 0])
-    thin_rows["x1"].extend([9, i])
-    thin_rows["y1"].extend([i, 9])
+    thin_rows["x1"].extend([n, i])
+    thin_rows["y1"].extend([i, n])
 thin_lines = ColumnDataSource(thin_rows)
-
-# Thick lines for 3x3 box boundaries
 thick_rows = {"x0": [], "y0": [], "x1": [], "y1": []}
-for i in range(0, 10, 3):
+for i in range(0, n + 1, box):
     thick_rows["x0"].extend([0, i])
     thick_rows["y0"].extend([i, 0])
-    thick_rows["x1"].extend([9, i])
-    thick_rows["y1"].extend([i, 9])
+    thick_rows["x1"].extend([n, i])
+    thick_rows["y1"].extend([i, n])
 thick_lines = ColumnDataSource(thick_rows)
 
 # Title — correct format with language token; 42 chars < 67 baseline, no scaling
 title = "sudoku-basic · python · bokeh · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
+title_len = len(title)
+ratio = 67 / title_len if title_len > 67 else 1.0
 title_pt = f"{round(50 * ratio)}pt"
 
 # Plot — 2400×2400 square canvas (canonical 1:1 for symmetric grid)
 p = figure(
     width=2400,
     height=2400,
-    x_range=(-0.25, 9.25),
-    y_range=(-0.25, 9.25),
+    x_range=(-0.25, n + 0.25),
+    y_range=(-0.25, n + 0.25),
     title=title,
     tools="",
     toolbar_location=None,
@@ -119,8 +108,8 @@ p = figure(
 p.rect(
     x="x",
     y="y",
-    width=3,
-    height=3,
+    width=box,
+    height=box,
     fill_color="fill_color",
     fill_alpha="fill_alpha",
     line_color=None,
@@ -142,7 +131,7 @@ p.add_layout(
         text_font_style="bold",
         text_align="center",
         text_baseline="middle",
-        text_color="text_color",
+        text_color=BRAND_GREEN,
     )
 )
 
@@ -159,8 +148,7 @@ p.outline_line_color = None
 output_file(f"plot-{THEME}.html", title=title)
 save(p)
 
-# Screenshot with headless Chrome — add 200px height buffer to absorb ~139px
-# Chrome UI overhead; crop to exact canvas dims afterwards.
+# Screenshot with headless Chrome; the viewport is pinned to the canvas via CDP
 W, H = 2400, 2400
 opts = Options()
 for arg in (
@@ -168,16 +156,19 @@ for arg in (
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{H + 200}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
-    "--force-device-scale-factor=1",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, H + 200)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw = driver.get_screenshot_as_png()
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-img = Image.open(io.BytesIO(raw)).crop((0, 0, W, H))
-img.save(f"plot-{THEME}.png")
