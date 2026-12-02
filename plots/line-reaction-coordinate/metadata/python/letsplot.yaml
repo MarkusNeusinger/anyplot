@@ -12,99 +12,91 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Smooth cubic spline energy curve with realistic reactant/TS/product energy levels
-  - 'All required spec features present: double-headed Ea and ΔH arrows, dashed reference
-    lines, direct labels for all three chemical species'
-  - 'Semantically correct Imprint palette usage: brand green for main curve, matte
-    red (#AE3030) for activation energy barrier, blue (#4467A3) for enthalpy change'
-  - Theme-adaptive chrome throughout — background, text, grid, and elevated label
-    boxes all switch correctly between light and dark
-  - Intentional x-axis tick suppression appropriate for reaction coordinate (arbitrary
-    units) domain
-  - CubicSpline with zero-derivative boundary conditions produces realistic energy
-    landscape with natural plateaus at reactants and products
+  - Smooth barrier shape with clear reactant and product plateaus
+  - Ea and ΔH badges colored to match their arrows (Imprint red and blue)
+  - Theme-adaptive chrome and elevated label boxes in both renders
+  - Idiomatic lets-plot layering with geom_segment arrows and rounded geom_label boxes,
+    plus interactive HTML export
   weaknesses:
-  - geom_label annotation labels (size=4.5mm) may be slightly small at mobile viewport
-    widths (~400px); consider size=5.0-5.5 for improved mobile readability
-  - 'DE-01 could be elevated further: the area fill and colored badges are good choices,
-    but typography hierarchy and whitespace refinement could be pushed further toward
-    publication-ready style'
-  - 'DE-03: the Ea red badge creates a natural focal point, but an additional visual
-    element (e.g. slight curve thickness increase at the peak, or a subtle callout
-    arrow to the TS peak itself) could strengthen the storytelling hierarchy'
+  - 'DE-02 (both): the panel is enclosed by a box on all four sides although the plot
+    type needs no enclosed panel → left and bottom axis lines only. Likely cause:
+    panel_background=element_rect(fill=PAGE_BG) without size=0 draws lets-plot''s
+    default stroke.'
+  - 'SC-03 (both): the cubic spline overshoots its control points, the peak reaches
+    about 121.5 kJ/mol for a 120 kJ/mol transition state and the reactant plateau
+    dips to about 49 before the rise → peak at 120 and no dip below 50 (−1.5 kJ/mol
+    at the peak). Likely cause: CubicSpline through (0.25, 72), (0.45, 120), (0.60,
+    60).'
+  - 'SC-02 (both): the Ea and ΔH arrow tips stop about 2 kJ/mol short of the levels
+    they measure, leaving a visible gap to the dashed reactant line and the peak (C3:
+    ends on exactly those levels) → tips on the levels (−2 kJ/mol gap). Likely cause:
+    the ±2 offsets on the arrow endpoints.'
+  - 'Suggestion: slightly larger geom_label text would give the species labels more
+    presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct; no pure white
-      Chrome: Title "line-reaction-coordinate · python · letsplot · anyplot.ai" in dark ink, centered and fully visible. Y-axis label "Potential Energy (kJ/mol)" in dark ink, readable. X-axis label "Reaction Coordinate" in dark ink. Y-axis tick labels (0, 20, 40, 60, 80, 100, 120, 140) clearly visible in secondary ink (#4A4A44). X-axis tick labels intentionally suppressed (appropriate for reaction coordinate).
-      Data: Smooth energy curve in brand green (#009E73), width=2.5. Light green area fill (alpha=0.08) under curve. Double-headed red arrow (#AE3030) for Ea, double-headed blue arrow (#4467A3) for ΔH. Three geom_label annotations: "Reactants 50 kJ/mol" (lower-left), "Transition State 120 kJ/mol" (above peak), "Products 20 kJ/mol" (lower-right), all with elevated background (#FFFDF6). Red badge "Ea = 70 kJ/mol" and blue badge "ΔH = -30 kJ/mol" with light text. Dashed reference lines at y=50 and y=20 in muted ink.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title "line-reaction-coordinate · python · letsplot · anyplot.ai" in dark ink; y-axis title "Potential Energy (kJ/mol)" and x-axis title "Reaction Coordinate" in dark ink; y ticks 0–140 in soft ink; no x ticks; a dark box encloses the panel on all four sides; subtle horizontal grid. All readable.
+      Data: thick #009E73 energy curve with a faint green area fill, from 50 kJ/mol dipping slightly below 50 before rising to a peak at about 121.5, then down to a 20 kJ/mol plateau. Grey dashed lines at 50 and 20. Red #AE3030 double-headed Ea arrow with "Ea = 70 kJ/mol" badge and blue #4467A3 ΔH arrow with "ΔH = -30 kJ/mol" badge; arrow tips stop about 2 kJ/mol short of the levels. Rounded off-white boxes label Reactants 50, Transition State 120 and Products 20 kJ/mol.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct; not pure black.
-      Chrome: Title in light ink (#F0EFE8), fully visible. Y-axis label and X-axis label in light ink. Y-axis tick labels in secondary light ink (#B8B7B0), clearly readable. No dark-on-dark failures detected.
-      Data: Energy curve in identical brand green (#009E73) — data colors match light render exactly. Dark elevated backgrounds (#242420) for annotation label boxes. Red and blue arrow/badge colors unchanged from light render. Dashed reference lines visible against dark background.
-      Legibility verdict: PASS — all text clearly readable against near-black background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; panel box in grey on all four sides; subtle grid.
+      Data: curve, arrows and badges in the same #009E73, #AE3030 and #4467A3 as the light render; label boxes on the dark elevated fill with light text; dashed level lines light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Title=16pt, axis titles=12pt, tick
-          labels=10pt. Readable in both themes. Minor: geom_label annotations at size=4.5mm
-          may be slightly small at mobile widths.'
+        comment: All font sizes set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No overlapping elements. Labels well-positioned: Reactants (lower-left),
-          TS (above peak), Products (lower-right). Ea/DH badges clear of each other.'
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Energy curve (size=2.5) prominent. Area fill (alpha=0.08) adds depth
-          without dominating. Double-headed arrows visible and distinct in both themes.
+        comment: Thick curve, visible arrows and dashed lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Green curve, red Ea arrow, blue DH arrow
-          are distinguishable across deuteranopia/protanopia.
+        comment: Hues backed by position and labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). No clipping. Well-proportioned with
-          good whitespace. No AR-09 edge clipping detected.
+        comment: 3200x1800 canvas well used; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Potential Energy (kJ/mol)'' with units. X-axis: ''Reaction
-          Coordinate''. Title in correct format.'
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main curve #009E73 (Imprint position 1). Ea uses #AE3030 (Imprint
-          position 5, semantic: energy barrier). DH uses #4467A3 (Imprint position
-          3). Backgrounds #FAF8F1 / #1A1A17 correct. Chrome theme-adaptive.'
+        comment: Imprint green, red and blue identical in both renders; correct backgrounds
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,28 +104,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: intentional semantic color choices (red=barrier,
-          blue=enthalpy), area fill for visual depth, colored badge labels. Clearly
-          more than a configured default. Not yet publication-ready typography.'
+        comment: Arrow colors paired with matching filled badges, rounded elevated
+          label boxes and a faint area fill
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 0
         max: 6
-        passed: true
-        comment: Spine removal (panel_border=element_blank), L-frame axis lines, y-grid
-          only (no x-grid), generous whitespace, rounded-corner label boxes. Good
-          refinement above minimal defaults.
+        passed: false
+        comment: All four spines drawn as a panel box where the plot type needs none
+          (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Chart tells clear chemistry story: colored badges for Ea and DH
-          as focal points, dashed reference lines establish energy levels, green area
-          fill emphasizes the reaction pathway. Above default but short of FiveThirtyEight-level
-          visual hierarchy.'
+        comment: Red Ea badge as focal point; color ties each quantity to its arrow
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,30 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: line chart of energy vs reaction coordinate with smooth
-          cubic spline curve.'
+        comment: Reaction coordinate energy diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: labels for reactants/TS/products, Ea double-headed
-          arrow, DH double-headed arrow, horizontal dashed reference lines, smooth
-          curve with TS maximum.'
+        passed: false
+        comment: All Notes features present; arrow tips stop about 2 kJ/mol short
+          of the levels (C3) — defect line
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=reaction coordinate (0-1), Y=potential energy (kJ/mol). Reactant=50,
-          TS=120, Product=20 kJ/mol as specified.
+        passed: false
+        comment: 'Cubic spline overshoots: peak at about 121.5 for a 120 kJ/mol transition
+          state and a dip below the 50 kJ/mol reactant level (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-reaction-coordinate · python · letsplot · anyplot.ai''
-          — exact correct format. No legend (single curve, appropriate).'
+        comment: Title format correct; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,24 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: energy barrier (Ea=70 kJ/mol), enthalpy change
-          (DH=-30 kJ/mol), reactant and product plateaus, smooth transition curve.'
+        comment: Plateaus, barrier, Ea and ΔH shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Single-step exothermic reaction — scientifically valid and neutral
-          context. Reactants at 50, TS at 120, products at 20 kJ/mol are realistic
-          for an organic reaction.
+        comment: Single-step exothermic reaction
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Energy values (0-120 kJ/mol range) are physically realistic for a
-          typical exothermic reaction. Y-axis limits [0, 145] provide appropriate
-          headroom.
+        comment: Levels 50 / 120 / 20 kJ/mol as in the spec example; Ea 70 and ΔH
+          -30 consistent
     code_quality:
       score: 10
       max: 10
@@ -201,41 +181,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> data -> theme tokens -> geom DataFrames
-          -> plot composition -> save. No functions/classes.'
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: fixed control points for CubicSpline, no random
-          operations.'
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: LetsPlot, aes, arrow, element_blank, element_line,
-          element_rect, element_text, geom_area, geom_label, geom_line, geom_segment,
-          ggplot, ggsize, labs, scale_x_continuous, scale_y_continuous, theme, ggsave,
-          CubicSpline, os, numpy, pandas.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean DataFrame construction for each annotation layer. Elegant double-headed
-          arrow implementation via 2-row DataFrames. Title fontsize scaling logic
-          is clear and justified.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4, 3200x1800) and plot-{THEME}.html.
-          Correct ggsave API.
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -243,19 +215,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct ggplot grammar: ggplot() + geom_*() + scale_*() + theme().
-          Proper aes() mappings. Multiple geom layers composed idiomatically. element_blank/text/line/rect
-          for theme customization.'
+        comment: Layered geoms, geom_segment arrows, theme() elements, breaks=[] for
+          the schematic axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Uses letsplot-specific: arrow(length, type=''open'') for arrowhead
-          control, geom_label with label_r (corner radius), label_padding, label_size
-          (border width), fontface=''bold''. These are letsplot parameters not available
-          in standard ggplot2.'
+        comment: Rounded geom_label boxes (label_r, label_padding, label_size), interactive
+          HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16273
+    code: regression
+    note: '#16273 was kept because the review found it worse than the live version
+      here: The energy curve lost its smoothness: visible shoulders at about 72 kJ/mol
+      on the rise and 60 kJ/mol on the descent where the predecessor''s curve was
+      a smooth barrier (C1) (energy curve rise and desce. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - scipy
