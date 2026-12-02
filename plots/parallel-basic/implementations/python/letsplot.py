@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -94,7 +94,7 @@ axes = pd.DataFrame({POSITION: range(n_axes), NORMALIZED: 0.0, AXIS_END: 1.0})
 names = pd.DataFrame({LABEL_X: range(n_axes), LABEL_Y: -0.1, LABEL: DIMENSIONS})
 extremes = pd.DataFrame(
     {
-        LABEL_X: [i - 0.08 for i in range(n_axes) for _ in (0, 1)],
+        LABEL_X: [i - 0.12 for i in range(n_axes) for _ in (0, 1)],
         LABEL_Y: [0.0, 1.0] * n_axes,
         LABEL: [f"{v:.1f}" for i in range(n_axes) for v in (low.iloc[i], high.iloc[i])],
     }
