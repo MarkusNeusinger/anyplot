@@ -2,138 +2,129 @@ library: plotnine
 language: python
 specification_id: waterfall-basic
 created: 2025-12-14 11:35:16+00:00
-updated: '2026-08-04T11:28:28Z'
+updated: '2026-12-02T16:46:50Z'
 generated_by: claude-sonnet
-workflow_run: 30903777378
+workflow_run: 46926312837
 issue: 777
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Connector-line bridging bug from attempt 1 is correctly fixed: dashed lines now
-    bridge each bar''s true post-step running total (using "start" for negative bars,
-    "end" for positive/total bars), verified visually against all 5 transitions in
-    both renders'
-  - 'Idiomatic plotnine grammar-of-graphics composition: geom_rect for floating bars
-    (enables precise start/end control that geom_bar can''t offer), geom_segment for
-    connectors, geom_text for value labels, layered cleanly'
-  - 'First categorical series is #009E73 (increase/green), decrease uses the finance
-    semantic-exception red, totals use the theme-adaptive INK neutral -- a legitimate
-    reading of the spec''s "blue or gray" total-bar guidance'
-  - 'Clean theme-adaptive chrome: spines removed via panel_border=element_blank(),
-    only a subtle horizontal grid (alpha=0.15), axis lines kept as INK_SOFT anchors
-    -- polished and consistent between light and dark'
-  - 'Value labels are well-chosen: signed deltas (+450, -280) on change bars and plain
-    cumulative totals (1,000 / 900) on the start/end bars, offset outside each bar
-    so they never collide with fills or the dashed connectors'
-  - Data colors are pixel-identical between light and dark renders; only background/text/grid
-    chrome flips, exactly as required
-  - Realistic, neutral quarterly financial breakdown (Starting Balance -> Q1 Sales
-    -> Operating Costs -> R&D Investment -> Tax Payment -> Ending Balance) with sensible
-    $1K-scale values
+  - Running total and signed delta on every change bar ('+450 (1,450)'), plain values
+    on the totals, so the cumulative path can be read off every step
+  - Labels anchored on the side each change moves toward (va='bottom' above increases,
+    va='top' below decreases)
+  - Running totals computed with pandas cumsum, connectors taken directly from the
+    post-step running total
+  - 'Idiomatic plotnine layering: geom_rect floating bars, geom_segment dashed connectors,
+    geom_text labels, scale_fill_manual with the legend label mapping'
+  - 'Totals in the theme-adaptive neutral anchor, increases #009E73, decreases #AE3030
+    (finance semantic exception); data colors identical across themes'
+  - Data block with column constants and a pd.read_csv hint, so a reader can swap
+    in their own table
   weaknesses:
-  - Total bars (Starting Balance, Ending Balance) use pure INK (near-black in light
-    / near-white in dark) rather than a dedicated neutral tone from the palette --
-    readable and spec-compliant ("often blue or gray"), but a mid-gray or the palette's
-    blue (#4467A3, as the matplotlib sibling implementation uses) would feel less
-    like a stark on/off switch next to the green/red change bars
-  - Middle-bar labels show only the signed delta (+450, -280) rather than the post-step
-    running total -- a defensible reading of the spec's "running total labels" line
-    (and consistent with the matplotlib sibling implementation for this spec), but
-    an alternative implementation could show both the delta and the cumulative subtotal
-    for extra clarity
+  - 'Suggestion: a slightly lighter weight or soft ink for the bracketed running total
+    would separate it from the signed delta above it.'
+  - 'Suggestion: a little more left padding inside the legend frame would keep ''Change
+    Type'' off the border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white and not dark.
-      Chrome: Bold dark title "Quarterly Financial Summary · waterfall-basic · python · plotnine · anyplot.ai" spans ~76% of plot width, fully visible, not clipped. Y-axis title "Amount ($1K)" and rotated x-axis category labels ("Starting Balance", "Q1 Sales", "Operating Costs", "R&D Investment", "Tax Payment", "Ending Balance") render in dark ink, all fully readable against the light background. Horizontal grid lines are faint but visible. Legend box ("Change Type": Increase/Decrease/Total) sits centered above the plot with a thin border, text legible.
-      Data: Six floating bars form the waterfall: black "Starting Balance" (1,000) and black "Ending Balance" (900) totals bookend green "Q1 Sales" (+450) and three red decrease bars (-280, -120, -150). Dashed gray connector lines correctly bridge each bar's post-step running total to the next bar's start (verified against the underlying start/end math for all 5 transitions). Value labels sit just outside each bar, legible and non-overlapping. First categorical color is #009E73 as required.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'Quarterly Financial Summary · waterfall-basic · python · plotnine · anyplot.ai' at ~76% width, fully visible; legend 'Change Type' (Increase / Decrease / Total) in a thin-framed box above the plot; y-axis title 'Amount ($1K)', ticks 0-1500, six x labels rotated 45°. All dark text, readable. Subtle horizontal grid.
+      Data: near-black total bars Starting Balance (1,000) and Ending Balance (900) rise from zero; green #009E73 Q1 Sales floats 1,000->1,450; three red #AE3030 decreases float 1,450->1,170->1,050->900. Dashed gray connectors bridge each running total. Increase label '+450 (1,450)' sits above its bar; decrease labels '-280 (1,170)', '-120 (1,050)', '-150 (900)' sit below theirs; totals labelled '1,000' and '900'. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black and not light.
-      Chrome: Title, axis titles, tick labels, and legend text all render in light/cream ink, clearly legible against the dark background -- no dark-on-dark failures anywhere. Grid lines remain subtle but visible. Legend swatch background is a slightly elevated dark tone with a visible border.
-      Data: Bar fill colors are pixel-identical to the light render (green #009E73 increase, red decrease, near-white "Total" bars -- the ink token flips from near-black to near-white, which is expected chrome behavior, not a data-color change). Connector lines and value labels are equally legible on dark.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title, ticks, legend and bar labels all in light ink, clearly readable; no dark-on-dark text. Legend box on an elevated dark fill with a light frame. Grid subtle but visible.
+      Data: green and red bars identical to the light render; total bars flip to the near-white neutral anchor (theme-adaptive by design). Connectors visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; title fontsize
-          dynamically scaled to fit within canvas
+        comment: All text explicitly sized (title 10 pt scaled for the 79-char title,
+          axis title 10, ticks/labels 8, bar labels size 7) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, legend, bars, or connectors
+        comment: No text collisions; two-line bar labels sit clear of bars and dashed
+          connectors in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, connectors, and labels all clearly visible for this sparse
-          6-category dataset
+        comment: Six wide bars, visible dashed connectors and legend swatches matching
+          the bar fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red not sole signal -- position (above/below running total)
-          and label sign reinforce the distinction
+        comment: Green/red is reinforced by bar direction and the signed +/- labels,
+          so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); proportions balanced, nothing cut
-          off
+        comment: Canvas gate passed (3200x1800); chart fills the canvas, nothing clipped,
+          title at ~76% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ($1K); title follows the mandated format with descriptive
-          prefix
+        comment: Y-axis 'Amount ($1K)' with unit; x categories are reader text; mandated
+          title with descriptive prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds correct in both themes; data colors
-          identical between renders'
+        comment: 'Increase #009E73, decrease #AE3030 via the finance semantic exception,
+          totals in the theme-adaptive neutral anchor (INK); backgrounds #FAF8F1 /
+          #1A1A17; data colors identical across renders'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom fill scale, intentional total/change hierarchy, refined legend
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, only a subtle horizontal grid, generous whitespace
+        comment: Labels anchored on the side each change moves toward (va='bottom'
+          above increases, va='top' below decreases), so each running total sits at
+          the end the next connector leaves from
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed connectors clearly emphasize the cumulative flow between steps
+        passed: false
+        comment: Data displayed with the totals/changes hierarchy the spec prescribes;
+          no further focal choice
     spec_compliance:
       score: 15
       max: 15
@@ -143,26 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waterfall chart
+        comment: Correct basic waterfall; no subtotals, reference lines or extra encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color-coded changes, connecting lines, distinct total bars, and value
-          labels all present
+        comment: Distinct-colored totals, green/red changes, connectors, and a running
+          total label on every bar (delta plus running total on change bars) - all
+          Notes and C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, amount on y, all 6 steps shown
+        comment: Floating bars sit at their exact start/end values; y-axis includes
+          zero for the total bars; ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match change types
+        comment: Title format correct; legend 'Change Type' with Increase/Decrease/Total
     data_quality:
       score: 15
       max: 15
@@ -172,19 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows increases, decreases, and totals -- all waterfall aspects present
+        comment: 'Start total, one increase, three decreases, end total: every waterfall
+          aspect shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral quarterly financial breakdown
+        comment: Plausible, neutral quarterly balance breakdown
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $1K-scale values
+        comment: No Check values in Notes; verified running totals 1,450 / 1,170 /
+          1,050 / 900 against both the code (cumsum) and the render; end total 900
+          = 1000+450-280-120-150
     code_quality:
       score: 10
       max: 10
@@ -194,34 +190,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; loop complexity is warranted for cumulative waterfall
-          math
+        comment: Running total computed with pandas cumsum; no hand-rolled loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via plot.save()
+        comment: Saves plot-{THEME}.png via plot.save with current plotnine API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,27 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper grammar-of-graphics layering (geom_rect + geom_segment + geom_text)
-          with scale_fill_manual
+        comment: Grammar-of-graphics layering with per-layer data frames (geom_rect,
+          geom_segment, two geom_text layers with va) and scale_fill_manual carrying
+          the legend label mapping
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: geom_rect for floating bars is a plotnine-idiomatic choice over geom_bar
-          for precise start/end control
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T16:34:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - manual-ticks
   - layer-composition
-  patterns:
-  - data-generation
+  - manual-ticks
+  - annotations
+  patterns: []
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
   - grid-styling
-  - publication-ready
+  - alpha-blending
