@@ -233,7 +233,7 @@ p <- ggplot() +
     geom_text(
         data  = w2_counts,
         aes(x = x, y = y, label = label, hjust = hjust),
-        size  = 2.8,
+        size  = 3.0,
         color = INK_MUTED
     ) +
     # Wave headers
