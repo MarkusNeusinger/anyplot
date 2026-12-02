@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-basic: Basic Donut Chart
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-25
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -13,113 +13,88 @@ import sys
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 alt = importlib.import_module("altair")
 pd = importlib.import_module("pandas")
-from PIL import Image
 
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — positions 1-5 for 5 departments
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per segment in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-data = pd.DataFrame(
-    {"category": ["Engineering", "Marketing", "Operations", "Sales", "Support"], "value": [480, 210, 155, 125, 55]}
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+BUDGET = "Budget (thousand USD)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {DEPARTMENT: ["Engineering", "Marketing", "Operations", "Sales", "Support"], BUDGET: [480, 210, 155, 125, 55]}
 )
 
-total = int(data["value"].sum())
-data["percentage"] = (data["value"] / total * 100).round(1)
-data["label"] = data["percentage"].astype(str) + "%"
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+dept, budget = DEPARTMENT.translate(ESCAPE), BUDGET.translate(ESCAPE)
 
-# Hover selection: dims non-hovered segments to draw the eye (Vega-Lite interactive feature)
-highlight = alt.selection_point(on="mouseover", empty=False, fields=["category"])
+total = df[BUDGET].sum()
+df = df.assign(Share=df[BUDGET] / total * 100)
+df["Label"] = df["Share"].round(1).astype(str) + "%"
+categories = list(df[DEPARTMENT])
 
-# Main ring — all segments at standard radius
+theta = alt.Theta(field=budget, type="quantitative", stack=True)
+order = alt.Order(field=budget, sort="descending")
+
 arc = (
-    alt.Chart(data)
-    .mark_arc(innerRadius=100, outerRadius=200, stroke=PAGE_BG, strokeWidth=3)
+    alt.Chart(df)
+    .mark_arc(innerRadius=95, outerRadius=200, stroke=PAGE_BG, strokeWidth=3)
     .encode(
-        theta=alt.Theta(field="value", type="quantitative", stack=True),
+        theta=theta,
         color=alt.Color(
-            field="category",
+            field=dept,
             type="nominal",
-            scale=alt.Scale(domain=list(data["category"]), range=IMPRINT),
+            title=DEPARTMENT,
+            scale=alt.Scale(domain=categories, range=IMPRINT_PALETTE),
             legend=alt.Legend(
-                title="Department", titleFontSize=10, labelFontSize=10, orient="right", symbolSize=100, padding=8
+                orient="bottom", direction="horizontal", titleFontSize=12, labelFontSize=12, symbolSize=120, padding=8
             ),
         ),
-        opacity=alt.condition(highlight, alt.value(1.0), alt.value(0.75)),
-        order=alt.Order(field="value", sort="descending"),
+        order=order,
         tooltip=[
-            alt.Tooltip("category:N", title="Department"),
-            alt.Tooltip("value:Q", title="Budget ($K)"),
-            alt.Tooltip("percentage:Q", title="Share (%)", format=".1f"),
+            alt.Tooltip(dept, type="nominal", title=DEPARTMENT),
+            alt.Tooltip(budget, type="quantitative", title=BUDGET),
+            alt.Tooltip("Share:Q", title="Share (%)", format=".1f"),
         ],
-    )
-    .add_params(highlight)
-)
-
-# Focal emphasis: Engineering (dominant at 46.8%) gets a wider outer ring
-engineering_data = data[data["category"] == "Engineering"]
-arc_emphasis = (
-    alt.Chart(engineering_data)
-    .mark_arc(innerRadius=100, outerRadius=218, stroke=PAGE_BG, strokeWidth=3)
-    .encode(
-        theta=alt.Theta(field="value", type="quantitative", stack=True),
-        color=alt.Color(
-            field="category", type="nominal", scale=alt.Scale(domain=list(data["category"]), range=IMPRINT), legend=None
-        ),
-        order=alt.Order(field="value", sort="descending"),
     )
 )
 
 labels = (
-    alt.Chart(data)
-    .mark_text(radius=150, fontSize=14, fontWeight="bold", color="#FFFFFF")
-    .encode(
-        theta=alt.Theta(field="value", type="quantitative", stack=True),
-        order=alt.Order(field="value", sort="descending"),
-        text=alt.Text("label:N"),
-    )
+    alt.Chart(df)
+    .mark_text(radius=148, fontSize=14, fontWeight="bold", color="#FFFFFF")
+    .encode(theta=theta, order=order, text=alt.Text("Label:N"))
 )
 
 center = (
-    alt.Chart(pd.DataFrame({"line": ["Total budget", f"${total:,}K"], "y": [0.08, -0.08]}))
+    alt.Chart(pd.DataFrame({"line": ["Total budget", f"${total:,.0f}K"], "y": [0.08, -0.08]}))
     .mark_text(fontSize=20, fontWeight="bold", color=INK, align="center")
     .encode(y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[-1, 1])), text="line:N")
 )
 
-title_str = "donut-basic · python · altair · anyplot.ai"
-
-final_chart = (
-    alt.layer(arc, arc_emphasis, labels, center)
+chart = (
+    alt.layer(arc, labels, center)
     .properties(
-        width=480,
-        height=500,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(text=title_str, fontSize=16, anchor="middle", color=INK, offset=10),
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        title=alt.Title(
+            "donut-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK, offset=10
+        ),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, cornerRadius=6)
 )
 
-final_chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# Pad to exact 2400×2400 target (square — symmetric circular chart)
-TW, TH = 2400, 2400
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
-final_chart.save(f"plot-{THEME}.html")
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+chart.save(f"plot-{THEME}.html")

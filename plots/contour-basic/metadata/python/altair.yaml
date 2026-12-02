@@ -2,118 +2,107 @@ library: altair
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:00:33Z'
-updated: '2026-06-25T04:05:18Z'
+updated: '2026-12-02T08:25:07Z'
 generated_by: claude-sonnet
-workflow_run: 28144875326
+workflow_run: 46839099889
 issue: 855
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Correctly applies imprint_seq (#009E73 → #4467A3) for sequential elevation data
-    — single-polarity continuous cmap rule satisfied'
-  - 'Both themes fully adaptive: INK/INK_SOFT/ELEVATED_BG/PAGE_BG tokens wired through
-    title, axis, legend, and elevation labels — no dark-on-dark or light-on-light
-    failures'
-  - Layered Altair composition (mark_rect fill + minor mark_rule lines + major mark_rule
-    lines + mark_text labels) is idiomatic and showcases the library well
-  - Manual marching-squares contour line extraction is technically sound and a necessary
-    workaround for Altairʼs lack of a native contour mark
-  - Radial label-spread algorithm places major-level labels (every 200 m) at distinct
-    angular directions from the main peak, reducing clustering
-  - 'Spec fully satisfied: filled contour regions + isolines + colorbar + labeled
-    key levels, 80×80 grid within the 20-100 spec range'
-  - Perfect spec and data quality scores — topographic mountain terrain context is
-    plausible, neutral, and at realistic scale
+  - Uses the imprint_seq fields stops of each theme with interpolate='rgb', so the
+    light field runs mint to violet and the dark field olive to pale blue, as the
+    style guide lists
+  - Ink isolines over a page-colored halo and bold level labels with a page-colored
+    stroke stay readable on every part of the ramp in both themes
+  - Level labels sit on their own lines and are spread over both peaks and the valley
+    by a farthest-point placement clear of the plot edge
+  - Isoline levels are derived from the data range at a round step (100 m, every second
+    labeled), so the code adapts to other data
+  - Layered Altair chart (mark_rect cells, mark_rule segments, mark_text labels) with
+    shared explicit scales and formatted tooltips in the HTML
+  - autosize fit fills the 3200x1800 canvas with balanced margins
   weaknesses:
-  - 1000 m and 1200 m elevation labels render very close together near the peak center
-    in both renders — spread angle targets (216° vs 288°) are not far enough apart
-    at this proximity to avoid near-overlap; consider adding a minimum-distance filter
-    or choosing wider angular spread for the innermost labels
-  - mark_rect binning at step=0.125 creates visible rectangular cell structure in
-    the filled contour — the pixelation is apparent at full canvas resolution; a finer
-    step (0.0625) or alternative approach (e.g., binStep on a higher-resolution flatten)
-    would smooth the fill without significantly increasing data volume
-  - DE-01/DE-02 are above-default but not exceptional — no spine configuration (Altairʼs
-    view has an implicit frame), and the label placement algorithm, while clever,
-    serves correctness rather than pure aesthetic elevation
+  - 'Suggestion: faint seams between the 80x80 mark_rect cells show as a fine mesh
+    over the field in both renders; a stroke in each cell''s own color would hide
+    them.'
+  - 'Suggestion: .interactive() would add zoom and pan to the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, no pure white.
-      Chrome: Title "Mountain Terrain · contour-basic · python · altair · anyplot.ai" at fontSize=16 rendered in dark ink, clearly readable. Axis labels "Distance East (km)" and "Distance North (km)" in dark INK, both readable. Tick labels in INK_SOFT, clearly legible. Colorbar "Elevation (m)" legend in elevated-bg fill, readable.
-      Data: Filled contour uses imprint_seq (#009E73 teal-green at low elevation → #4467A3 blue at high elevation). Two mountain peaks clearly visible — large peak in upper-right quadrant (~7,7), smaller peak in lower-left (~2.5,3). White minor contour lines at 35% opacity and thicker major contour lines at 90% opacity visible throughout. Elevation labels (400 m, 600 m, 800 m, 1000 m, 1200 m) in dark INK, spread across the field.
-      Label issue: "1000 m" and "1200 m" labels are placed very close together near the center of the right peak — near-overlap visible.
-      Legibility verdict: PASS — all chrome elements readable. Minor concern: 1000/1200 m label proximity.
+      Background: warm off-white #FAF8F1 around the chart; the field fills the plot area.
+      Chrome: title 'Mountain Terrain · contour-basic · python · altair · anyplot.ai' in dark ink near the top; axis titles Distance East (km) / Distance North (km) in dark ink, tick labels in soft ink (0.0-10.0 by 0.5 on x, 0-10 on y); colorbar 'Elevation (m)' 400-1,200 in an elevated off-white frame at the top right. All readable.
+      Data: filled field on the light imprint_seq fields ramp (pale mint lowlands, brand green slopes, deep blue to dark violet at the main peak). Dark-ink isolines every 100 m over a thin off-white halo, every second level heavier. Two peaks (main near 7,7 with closed rings up to 1,200 m; second near 2.5,3 up to 800 m), a 400 m line looping through the valley, lines cut at the edges. Bold dark labels 400/600/800/1000/1200 m with off-white halos sit on their lines, spread over both peaks and the valley. Faint seams between the grid cells are visible as a fine mesh.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, no pure black.
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0) — light-colored, fully readable. No dark-on-dark failures detected. Colorbar legend in ELEVATED_BG (#242420) fill with light label text.
-      Data: Filled contour colors are IDENTICAL to light render — same teal-green to blue gradient for elevation. White contour lines visible against the colored fill. Elevation labels rendered in light INK (#F0EFE8), readable against the colored fill background.
-      Legibility verdict: PASS — both themes correctly themed, no dark-on-dark issues. Same label proximity issue as light render.
+      Background: warm near-black #1A1A17 around the chart.
+      Chrome: title, axis titles in light ink; tick labels in light soft ink; colorbar frame in #242420 with light labels. No dark-on-dark text.
+      Data: same geometry; the field takes the dark imprint_seq fields stops (dark olive lowlands, brand green slopes, pale blue at the main peak), as a continuous ramp should. Isolines and labels flip to light ink with near-black halos, clearly visible on olive, green and pale blue alike. Same faint cell mesh.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title=16, axis=12, ticks=10, labels=11).
-          All text readable in both themes. Elevation label contrast against colored
-          fill is adequate but could be tighter in mid-blue zones.
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
+          12/10, level labels 12 bold). Every text readable in both themes; level
+          labels carry a page-colored halo on any fill.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 1000 m and 1200 m labels render very close together near the main
-          peak center — near-overlap. Other labels well separated.
+        comment: No text collisions; level labels sit on their own lines with a halo
+          that keeps them clear of the line under them.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled contour, contour lines, colorbar, and labels all clearly visible.
-          White lines contrast well against the colored fill.
+        comment: Ink isolines over a page-colored halo stay visible on every part
+          of the ramp in both themes; key levels 2.0 px, minor levels 1.0 px at 0.55
+          opacity.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (#009E73→#4467A3) is CVD-safe. White contour lines have
-          strong contrast against fill.
+        comment: Ramp changes in lightness as well as hue; isolines are ink, not hue-coded,
+          so CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). Proportions well balanced. Colorbar
-          on right is appropriately sized. No edge clipping.
+        comment: 'autosize fit fills 3200x1800: title near the top edge, plot reaches
+          the sides, colorbar beside the field; balanced margins.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: Distance East (km), Distance North
-          (km), Elevation (m) colorbar title. Title uses optional descriptive prefix
-          correctly.'
+        comment: 'Distance East (km), Distance North (km), Elevation (m): descriptive
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73→#4467A3) used for single-polarity continuous
-          elevation data — correct. Backgrounds #FAF8F1 / #1A1A17 correct. Data colors
-          identical between both renders.'
+        comment: 'imprint_seq fields stops of each theme (light mint->green->deep
+          blue->violet, dark olive->green->pale blue) with interpolate=''rgb''; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -121,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom imprint_seq palette, major/minor contour line distinction
-          (width + opacity), radial label spread algorithm, realistic topographic
-          context. Above default but not exceptional.
+        comment: 'Beyond baseline: ink isolines over page-colored halos and bold haloed
+          level labels, chosen so lines and labels read on every part of both ramps.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Subtle grid at 10% opacity, clean legend with fill/stroke styling,
-          major/minor line differentiation. Altair view frame implicit (no explicit
-          spine removal). Above default.
+        comment: Line weights decided per level class (2.0 vs 1.0 px with matched
+          halos), view stroke removed, labels placed by a farthest-point spread clear
+          of the plot edge. Faint seams between the rect cells remain visible.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Mountain terrain story clear — two peaks, elevation gradient, labeled
-          isolines create readable topographic narrative. Above default.
+        comment: Key levels drawn heavier than minor levels give a visual hierarchy
+          the implementation chose; the two peaks and the valley read at once. No
+          further focal emphasis.
     spec_compliance:
       score: 15
       max: 15
@@ -148,29 +137,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour plot with filled regions (mark_rect) + isolines (mark_rule
-          from marching squares).
+        comment: Filled contour plus isolines plus colorbar plus key-level labels;
+          nothing the basic variant excludes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar present, both filled regions and contour lines, labeled
-          key levels (every 200 m), 80×80 grid within spec's 20-100 range.
+        comment: 'Notes: Imprint sequential ramp, colorbar, lines and fills, labeled
+          key levels, 80x80 grid. C1 even 100 m steps; C2 smooth, non-crossing lines
+          closing or running to the edge; C3 sequential fill by level with colorbar
+          named Elevation (m); C4 labels on their own lines, readable in both themes,
+          spread across both peaks; C6 single field only.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y coordinates mapped correctly, elevation shown via fill color
-          and contour lines. Mathematical function on regular grid as specified.
+        comment: x/y mapped correctly, axes span exactly the grid (half a cell either
+          side); colorbar ticks at round 400-1,200.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Mountain Terrain · contour-basic · python · altair · anyplot.ai'
-          uses correct format with descriptive prefix. Legend labels match.
+        comment: '''Mountain Terrain · contour-basic · python · altair · anyplot.ai'';
+          colorbar titled Elevation (m).'
     data_quality:
       score: 15
       max: 15
@@ -180,22 +172,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Filled contour + isolines (major and minor) + colorbar + elevation
-          labels — covers all aspects of a basic contour plot.
+        comment: Two peaks with closed rings, a valley between them, a regional slope,
+          lines running to the edge, dense and sparse spacing.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mountain terrain elevation (400-1250 m) is real-world plausible and
-          neutral. Two Gaussian peaks create a believable landscape.
+        comment: Topographic elevation of a 10 km x 10 km mountain area; neutral and
+          comprehensible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 80×80 grid within spec range. Elevation range 400-1250 m realistic
-          for a mountain region.
+        comment: 'No check values in the spec. Checked: the field formula peaks near
+          (7, 7) at about 1,230 m and the render shows the 1,200 m ring there with
+          the colorbar topping out just above 1,200; the 400 m line encloses the valley
+          floor (~360 m) as the formula predicts.'
     code_quality:
       score: 10
       max: 10
@@ -205,69 +199,72 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes. Marching squares algorithm
-          is inline and complex but structurally flat.
+        comment: 'Top to bottom: imports, tokens, constants, Data block, contour computation,
+          layers, save. No functions besides sort-key lambdas.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic mathematical data generation — no random seed
-          needed.
+        comment: Deterministic formula, no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: PIL (for padding), importlib, math, os, sys — all used. No unused
-          imports.
+        comment: importlib, math, os, sys, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complex marching squares is necessary for Altair's lack of native
-          contour. Label radial-spread algorithm is well-structured. No fake UI.
+        comment: Marching squares written out with a vectorized crossing pre-filter
+          (lines 84-117); no available package computes contour segments (contourpy
+          is not on the list), so no deduction.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair API
-          used.
+        comment: Saves plot-{THEME}.png (with the canvas block) and plot-{THEME}.html;
+          Altair 6 API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper use of layer composition, encoding types (Q/N), alt.Scale,
-          alt.Legend, alt.Title, configure_axis, configure_legend. Good idiomatic
-          Altair.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Layer composition (4 chart layers), tooltips with format strings,
-          .interactive() for zoom/pan, mark_rule for contour segments (creative use).
-          Above the 1/5 default.
+        comment: alt.layer of mark_rect (x/x2/y/y2) and mark_rule segments sharing
+          explicit scales; correct but the contour lines are computed outside the
+          library.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Formatted per-cell tooltips in the HTML and Vega's stroked mark_text
+          halo for the labels.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T08:20:32Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - colorbar
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
+  - long-to-wide
   - matrix-construction
   dataprep: []
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
