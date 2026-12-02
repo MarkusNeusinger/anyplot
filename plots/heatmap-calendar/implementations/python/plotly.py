@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-07-23
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -25,73 +25,76 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - GitHub-style activity over one year
+# Imprint palette (all eight positions) and the continuous fields ramp for filled cells
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_FIELDS = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
+
+# Constants
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+COMMITS = "Daily commits"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("commits.csv", parse_dates=["Date"])
 np.random.seed(42)
-start_date = pd.Timestamp("2024-01-01")
-end_date = pd.Timestamp("2024-12-31")
-dates = pd.date_range(start=start_date, end=end_date, freq="D")
-
-# Realistic activity with weekly patterns and occasional bursts
-base_activity = np.random.poisson(lam=3, size=len(dates))
-weekend_mask = dates.dayofweek >= 5
-base_activity[weekend_mask] = np.random.poisson(lam=1, size=weekend_mask.sum())
+dates = pd.date_range(start="2024-01-01", end="2024-12-31", freq="D")
+activity = np.random.poisson(lam=3, size=len(dates))
+weekend_mask = dates.day_of_week >= 5
+activity[weekend_mask] = np.random.poisson(lam=1, size=weekend_mask.sum())
 burst_days = np.random.choice(len(dates), size=20, replace=False)
-base_activity[burst_days] = np.random.randint(10, 20, size=20)
+activity[burst_days] = np.random.randint(10, 20, size=20)
 zero_days = np.random.choice(len(dates), size=50, replace=False)
-base_activity[zero_days] = 0
-
-df = pd.DataFrame({"date": dates, "value": base_activity})
-df["dayofweek"] = df["date"].dt.dayofweek
-df["month"] = df["date"].dt.month
-df["week_of_year"] = (df["date"] - start_date).dt.days // 7
-
-# Build heatmap matrix: 7 rows (days) × n_weeks columns
-n_weeks = df["week_of_year"].max() + 1
-heatmap_raw = np.full((7, n_weeks), np.nan)
-hover_custom = np.empty((7, n_weeks, 2), dtype=object)
-
-for _, row in df.iterrows():
-    w, d = row["week_of_year"], row["dayofweek"]
-    heatmap_raw[d, w] = row["value"]
-    hover_custom[d, w, 0] = row["date"].strftime("%b %d, %Y")
-    hover_custom[d, w, 1] = int(row["value"])
-
-# Sqrt-transform for color mapping only — spreads out the common 0-5 range
-# (a 2-stop linear scale compresses low counts into near-identical greens)
-# while raw counts stay intact for the hover tooltip and colorbar ticks.
-heatmap_color = np.sqrt(heatmap_raw)
-
-day_labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-month_starts = df.groupby("month")["week_of_year"].min()
-month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-# Imprint sequential colorscale (single-polarity: commit count intensity)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
-
-# Colorbar ticks in raw-commit units, positioned at their sqrt-transformed location
-raw_max = np.nanmax(heatmap_raw)
-tick_raw_vals = list(range(0, int(np.ceil(raw_max / 5)) * 5 + 1, 5))
-tick_positions = [np.sqrt(v) for v in tick_raw_vals]
-
-peak_row = df.loc[df["value"].idxmax()]
-peak_w, peak_d = int(peak_row["week_of_year"]), int(peak_row["dayofweek"])
+activity[zero_days] = 0
+df = pd.DataFrame({DATE: dates, COMMITS: activity})
 
 # Plot
-fig = go.Figure()
+first_day = df[DATE].min()
+week = (df[DATE] - first_day).dt.days // 7
+weekday = df[DATE].dt.day_of_week
+n_weeks = int(week.max()) + 1
 
+raw = np.full((7, n_weeks), np.nan)
+raw[weekday, week] = df[COMMITS]
+hover = np.full((7, n_weeks), "", dtype=object)
+hover[weekday, week] = df[DATE].dt.strftime("%b %d, %Y")
+
+# Sqrt-transform for color only: spreads out the common low counts while the
+# hover text and colorbar ticks keep the raw counts.
+color_values = np.sqrt(raw)
+peak_value = np.nanmax(raw)
+magnitude = 10 ** np.floor(np.log10(peak_value / 4))
+tick_step = np.ceil(peak_value / 4 / magnitude) * magnitude  # about four colorbar intervals
+tick_raw = list(np.arange(0, np.ceil(peak_value / tick_step) * tick_step + tick_step / 2, tick_step))
+
+month_first_week = week.groupby(df[DATE].dt.month).min()
+peak_row = df.loc[df[COMMITS].idxmax()]
+peak_w, peak_d = int(week[peak_row.name]), int(weekday[peak_row.name])
+
+WIDTH, HEIGHT = 800, 450
+MARGIN = {"l": 40, "r": 70, "t": 60, "b": 70}
+plot_h = HEIGHT - MARGIN["t"] - MARGIN["b"]
+
+fig = go.Figure()
 fig.add_trace(
     go.Heatmap(
-        z=heatmap_color,
+        z=color_values,
         x=list(range(n_weeks)),
-        y=day_labels,
-        customdata=hover_custom,
-        colorscale=imprint_seq,
-        showscale=True,
+        y=WEEKDAYS,
+        customdata=np.dstack([hover, raw]),
+        colorscale=SEQ_FIELDS,
+        zmin=0,
+        zmax=np.sqrt(tick_raw[-1]),
         colorbar={
-            "title": {"text": "Daily commits", "font": {"size": 12, "color": INK}},
+            "title": {"text": COMMITS, "font": {"size": 12, "color": INK}},
             "tickmode": "array",
-            "tickvals": tick_positions,
-            "ticktext": [str(v) for v in tick_raw_vals],
+            "tickvals": np.sqrt(tick_raw),
+            "ticktext": [f"{v:g}" for v in tick_raw],
             "tickfont": {"size": 10, "color": INK_SOFT},
             "thickness": 13,
             "len": 0.6,
@@ -100,25 +103,23 @@ fig.add_trace(
             "borderwidth": 1,
         },
         hoverongaps=False,
-        hovertemplate="%{customdata[0]}<br>Commits: %{customdata[1]}<extra></extra>",
+        hovertemplate="%{customdata[0]}<br>" + COMMITS + ": %{customdata[1]:.0f}<extra></extra>",
         xgap=2,
         ygap=2,
-        zmin=0,
     )
 )
 
-# Callout on the single busiest day — an authored focal point rather than
-# relying on the color scale alone to surface the burst.
+# Callout on the busiest day, with its box in the bottom margin so no cell is covered
 fig.add_annotation(
     x=peak_w,
-    y=day_labels[peak_d],
-    text=f"Peak: {int(peak_row['value'])} commits<br>{peak_row['date'].strftime('%b %d')}",
+    y=WEEKDAYS[peak_d],
+    text=f"Peak: {int(peak_row[COMMITS])} commits<br>{peak_row[DATE].strftime('%b %d')}",
     showarrow=True,
     arrowhead=2,
     arrowwidth=1,
     arrowcolor=INK_SOFT,
-    ax=-40 if peak_w > n_weeks / 2 else 40,
-    ay=40 if peak_d <= 1 else -40,
+    ax=0,
+    ay=(7 - peak_d - 0.5) / 7 * plot_h + 30,
     font={"size": 11, "color": INK},
     bgcolor=ELEVATED_BG,
     bordercolor=INK_SOFT,
@@ -136,8 +137,8 @@ fig.update_layout(
     },
     xaxis={
         "tickmode": "array",
-        "tickvals": list(month_starts.values),
-        "ticktext": month_labels,
+        "tickvals": month_first_week.to_numpy(),
+        "ticktext": MONTHS[: len(month_first_week)],
         "tickfont": {"size": 11, "color": INK_SOFT},
         "side": "top",
         "showgrid": False,
@@ -156,9 +157,9 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 40, "r": 70, "t": 60, "b": 30},
+    margin=MARGIN,
 )
 
-# Save — hard target: 3200 x 1800 (landscape)
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+# Save: 3200 x 1800 (landscape)
+fig.write_image(f"plot-{THEME}.png", width=WIDTH, height=HEIGHT, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

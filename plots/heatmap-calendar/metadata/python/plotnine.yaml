@@ -2,63 +2,56 @@ library: plotnine
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:14:14Z'
-updated: '2026-07-23T22:40:23Z'
+updated: '2026-12-02T11:20:16Z'
 generated_by: claude-sonnet
-workflow_run: 30049527828
+workflow_run: 46869202167
 issue: 1010
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Theme-adaptive chrome is threaded correctly end to end: PAGE_BG/ELEVATED_BG/INK/INK_SOFT
-    tokens drive plot background, panel background, legend background and all text
-    colors, and both renders pass the light/dark legibility check with no dark-on-dark
-    or light-on-light failures.'
-  - Zero-contribution days are mapped to NA with na_value=PAGE_BG and geom_tile(color=PAGE_BG),
-    so empty days blend seamlessly into the panel background in both themes (verified
-    by pixel sampling) — a clean GitHub-style calendar look instead of a jarring placeholder
-    color.
-  - 'Continuous color scale correctly uses the Imprint imprint_seq stops (#009E73
-    -> #4467A3) via scale_fill_gradient, identical between light and dark renders
-    — only chrome flips, exactly as required.'
-  - Deliberate seasonal + weekday data pattern (1.5x boost in Mar/Apr/Sep/Oct, 0.5x
-    dip in Jul/Aug, weekday-vs-weekend contrast, 15% random zero days) gives the heatmap
-    genuine visual hierarchy and a real story instead of flat noise.
-  - Title matches the mandated 'heatmap-calendar · python · plotnine · anyplot.ai'
-    format exactly, and canvas is exactly 3200x1800 (landscape target, gate passed).
-  - 'Idiomatic ggplot grammar: geom_tile + a second geom_text layer with inherit_aes=False
-    for month headers, categorical y-scale reversal to put Monday at the top — clean
-    layered composition rather than post-hoc matplotlib patching.'
+  - 'Continuous scale uses the imprint_seq fields stops of each theme through scale_fill_gradientn(values=...):
+    pale mint to dark violet on the light page, dark olive to pale blue on the dark
+    page, so high-activity days stand out in both renders'
+  - Theme tokens drive every chrome element; both renders pass the legibility check
+    with no dark-on-dark or light-on-light text
+  - 'Idiomatic grammar layering: geom_tile for the days and a second geom_text layer
+    with its own month table and inherit_aes=False for the headers, Monday on top
+    through an ordered categorical'
+  - Week columns computed from a Monday-aligned grid start, so every day sits at its
+    weekday and week and the month headers line up with each month's first week
+  - Data shows a spring/autumn peak, a summer dip and pale weekends that read at a
+    glance
   weaknesses:
-  - 'LM-02: distinctive plotnine/grammar-of-graphics features are used competently
-    (layer composition, NA handling, categorical reversal) but nothing library-uniquely
-    showcase-worthy beyond that (e.g. no coord_flip, facet, or stat layer) — a bit
-    more of plotnine''s distinctive toolkit would lift this further.'
-  - 'DE-03: the spring/fall vs. summer seasonal contrast is present but fairly subtle
-    at a glance — a slightly wider low/high value spread between quiet and busy months
-    would make the visual focal point read faster.'
-  - The spec's 'handle missing dates gracefully' is satisfied in spirit (zero-value
-    days render as neutral/empty cells) but the dataset itself has no literal date
-    gaps (continuous date_range for the full year) — a future iteration could drop
-    a handful of dates entirely to also demonstrate true missing-date handling, not
-    just zero-value handling.
+  - 'VQ-05 (both): an empty band of about 200 px (about 11 % of the 1800 px height)
+    sits between the title and the month headers while the tiles are stretched to
+    tall rectangles → shrink the band to about the header height (about −120 px).
+    Likely cause: scale_y_discrete(expand=(0, 0.6, 0, 1)) top expansion plus nudge_y=0.9.'
+  - 'SC-02 (both): zero-activity days (about 20 % of the year) are mapped to NA and
+    drawn in the page color, so they look exactly like days without data and the color
+    bar (1–15) gives no value for them; spec bullet C4 asks for missing days distinguishable
+    from low-value days → keep zero as a value on the ramp''s low end and reserve
+    na_value for dates absent from the data. Likely cause: df[''shown''] = df[VALUE].where(df[VALUE]
+    > 0) with na_value=PAGE_BG.'
+  - 'Suggestion: a slightly narrower plot height would bring the tiles closer to the
+    square cells readers know from contribution graphs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), sampled pixel value (250,248,241) — matches the required light page background exactly.
-      Chrome: Bold dark title "heatmap-calendar · python · plotnine · anyplot.ai" centered at top, clearly readable. Month labels (Jan-Dec) run along the top of the grid in soft ink-gray. Weekday labels (Mon-Sun, top to bottom) sit on the left in soft ink-gray. "Contributions" legend with 5/10/15 tick labels sits at the right. All chrome text is dark-on-light and legible.
-      Data: A calendar grid of tiles, one column per week, one row per weekday, spanning Jan-Dec 2024. Filled cells run from brand green (#009E73, low values) through teal to blue (#4467A3, high values) — a sequential imprint_seq gradient. Zero-value days are invisible (blended into the page background) rather than drawn as a jarring placeholder. Visible seasonal pattern: denser/bluer clusters in Mar/Apr and Sep/Oct, sparser and lighter in Jul/Aug, and lighter weekend rows (Sat/Sun) vs. weekdays.
-      Legibility verdict: PASS — no light-on-light text, no unreadable elements, no clipping at any edge.
+      Background: warm off-white #FAF8F1 across page, panel and grid gutters; the legend box is the slightly lighter elevated shade.
+      Chrome: bold dark title 'heatmap-calendar · python · plotnine · anyplot.ai' centered on top; month headers Jan–Dec in soft ink above the Mon row, left-aligned to each month's first week; weekday labels Mon–Sun on the left; 'Contributions' color bar at the right with ticks 5/10/15. All text dark on light and readable. An empty band of about 11 % of the height separates the title from the month headers.
+      Data: 53 week columns × 7 weekday rows of tall tiles with page-colored gutters, colored by the imprint_seq light fields ramp (pale mint #66E2B2 → green #009E73 → deep blue → dark violet #351E45 for the 15-contribution maximum in March). Zero days are empty page-colored cells. Weekends are pale, Mar/Apr and Sep/Oct darker, Jul/Aug paler.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), sampled pixel value (26,26,23) — matches the required dark page background exactly.
-      Chrome: Same title, month labels, weekday labels, and "Contributions" legend, now rendered in light ink-gray/white against the dark background — all clearly legible, no dark-on-dark failures detected anywhere (title, axis text, legend text and ticks all checked).
-      Data: Pixel sampling confirms the filled-tile colors are byte-identical to the light render (e.g. (0,158,115), (24,138,132), (53,115,153) appear in both images) — only the chrome (background/text) flips between themes, exactly as required. Zero-value days again blend fully into the dark panel background (sampled as the same (26,26,23) as the surrounding chrome) rather than reading as a false "hole."
-      Legibility verdict: PASS — no dark-on-dark text, all chrome and data clearly distinguishable from the background, no clipping at any edge.
+      Background: warm near-black #1A1A17; legend box on the elevated #242420 shade.
+      Chrome: same title, month headers, weekday labels and legend in light ink; no dark-on-dark text anywhere.
+      Data: same tile layout, now colored by the imprint_seq dark fields ramp (dark olive #404C02 → green → pale blue #CDD9FF), so the low end recedes and the peaks glow; the continuous ramp flips by design. Zero days are empty page-colored cells.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -66,77 +59,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text explicitly sized and readable in both themes; small
-          margin held back for tiny month/weekday label sizes (7-9pt) at mobile scale
+        comment: Title 12 pt bold, weekday labels 9 pt, month headers 8 pt, legend
+          8–9 pt; all readable in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, month labels, weekday labels, legend
-          or tiles
+        comment: No text collides with text or tiles; month headers sit clear above
+          the Mon row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tile grid sized appropriately for the data density; no overplotting
+        comment: 366 equal tiles with page-colored gutters, every filled cell visible
+          against the page in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green->blue sequential gradient, CVD-safe, no red-green
+        comment: Ramp varies in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas (gate passed), balanced proportions, nothing
-          cut off
+        comment: Empty band of about 11 % of the canvas height between the title and
+          the month headers (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday labels + month headers substitute for axis titles by design;
-          title descriptive
+        comment: Weekday and month labels carry the axes; legend titled 'Contributions'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct imprint_seq stops (#009E73 -> #4467A3), correct theme backgrounds
-          both renders'
+        comment: 'imprint_seq fields stops of the render''s theme (light: mint→green→blue→violet;
+          dark: olive→green→pale blue); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: GitHub-style card-separator technique (border color = page bg), NA
-          blending, cohesive polish
+        comment: 'The style-guide baseline: theme tokens, explicit sizes, bold title;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid, no spines/ticks, generous whitespace, minimal chrome
+        comment: Page-colored tile gutters (geom_tile color=PAGE_BG) and month headers
+          replacing the x axis, so the grid reads as a calendar without axis chrome
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Seasonal + weekday contrast creates a real narrative, though fairly
-          subtle at a glance
+        comment: Data chosen to show a spring/autumn peak, a July/August dip and pale
+          weekend rows, which read at a glance
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,27 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct calendar heatmap grid
+        comment: 'Calendar heatmap: weeks as columns, weekdays as rows'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Weekday labels, month labels, sequential colormap, neutral empty
-          cells, color legend all present
+        comment: 'Weekday labels, month headers, sequential ramp and color legend
+          present; C4 missed: zero-activity days are drawn as empty cells, the same
+          look a day without data would get (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Weeks on x, weekdays on y, full year of data shown
+        comment: Each day at its week column and weekday row; color bar ticks 5/10/15
+          over the 1–15 range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend label matches data
-          context
+        comment: Title matches the mandated format; legend title 'Contributions'
     data_quality:
       score: 15
       max: 15
@@ -174,20 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows density variation, weekday patterns, seasonal patterns, and
-          empty-day handling
+        comment: Full year, weekly rhythm, seasonal variation, dark outliers among
+          pale days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral GitHub-style daily contribution counts
+        comment: GitHub-style daily contributions, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poisson(5)-based counts (0-15ish) sensible for the domain
+        comment: 0–15 contributions per day, plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, straightforward top-to-bottom script
+        comment: Imports → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,46 +204,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every imported name is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ggsave, matches library canvas contract
+        comment: ggsave to plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Proper grammar-of-graphics layering, inherit_aes=False for the annotation
-          layer, scale_fill_gradient
+        comment: 'Grammar layering: geom_tile plus a second geom_text layer with its
+          own data and inherit_aes=False, an ordered categorical for the weekday axis,
+          na_value on the fill scale'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: NA handling + categorical reversal are competent but not deeply plotnine-unique
-          (no facet/coord_flip/stat layer)
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T11:16:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - publication-ready
+  - minimal-chrome
+  - custom-colormap
