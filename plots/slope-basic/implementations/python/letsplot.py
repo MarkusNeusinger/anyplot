@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -118,11 +118,11 @@ plot = (
     + geom_text(
         data=right, mapping=aes(x="x", y="value", label="label"), hjust=0, nudge_x=0.07, size=4.2, color=INK_SOFT
     )
-    + scale_color_manual(values=DIRECTION_COLORS)
-    + scale_linetype_manual(values=DIRECTION_LINES, guide="none")
-    + scale_x_continuous(breaks=[0, 1], labels=[VALUE_START, VALUE_END], limits=[-1.05, 2.05])
+    + scale_color_manual(name="Change", values=DIRECTION_COLORS)
+    + scale_linetype_manual(name="Change", values=DIRECTION_LINES)
+    + scale_x_continuous(breaks=[0, 1], labels=[VALUE_START, VALUE_END], limits=[-0.75, 1.75])
     + scale_y_continuous(limits=[lows - pad, highs + pad])
-    + labs(title="slope-basic · python · letsplot · anyplot.ai", x="", y="Sales ($K)", color="Change")
+    + labs(title="slope-basic · python · letsplot · anyplot.ai", x="", y="Sales ($K)")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
