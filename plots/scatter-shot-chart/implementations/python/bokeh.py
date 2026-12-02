@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-21
@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
@@ -33,90 +34,94 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic exception: made=good/pass→green, missed=bad/fail→red
-MADE_COLOR = "#009E73"  # Imprint position 1 (brand green, semantic: good/pass)
-MISSED_COLOR = "#AE3030"  # Imprint position 5 (matte red, semantic: bad/fail)
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Court surface — distinct from page background for both themes
+# Court surface and lines — neutral, theme-adaptive
 COURT_FLOOR = "#EDE8DC" if THEME == "light" else "#242420"
-COURT_LINE = INK_SOFT  # theme-adaptive court lines
+COURT_LINE = INK_SOFT
+HOOP_COLOR = "#BD8233"  # Imprint position 4 (ochre, the rim)
 
-# Data
+# Constants
+# Semantic exception of the style guide: made = good/pass → green, missed = bad/fail → red;
+# the marker shape (filled circle vs. open X) repeats the outcome for color-vision deficiency.
+MADE = "Made"  # the outcome label that counts as a made shot
+OUTCOME_STYLE = {
+    MADE: {"color": "#009E73", "marker": "circle", "filled": True},
+    "Missed": {"color": "#AE3030", "marker": "x", "filled": False},
+}
+# NBA half-court, in feet, measured from the basket center (0, 0)
+BASELINE_Y = -5.25  # baseline sits 5.25 ft behind the basket center
+HALF_WIDTH = 25.0  # court is 50 ft wide
+HALF_COURT_Y = BASELINE_Y + 47.0  # court is 47 ft deep
+BACKBOARD_Y = -4.0
+LANE_HALF_WIDTH = 8.0  # paint is 16 ft wide
+FT_LINE_Y = BASELINE_Y + 19.0  # free-throw line, 19 ft from the baseline
+FT_RADIUS = 6.0
+RESTRICTED_RADIUS = 4.0
+HOOP_RADIUS = 0.75
+THREE_TOP = 23.75  # three-point distance at the top of the arc
+THREE_CORNER = 22.0  # three-point distance in the corners
+# Where each zone's efficiency label sits on the court (feet from the basket)
+ZONE_ANCHORS = {
+    "Paint": [(-4.8, 8.3)],
+    "Mid-Range": [(15.5, 13.0)],
+    "Three-Point": [(0.0, 32.0)],
+    "Corner 3": [(-23.5, 12.5), (23.5, 12.5)],
+    "Free Throw": [(0.0, 18.0)],
+}
+
+# Columns: set these to your table's column names
+X_FT = "x (ft from basket)"  # role: x
+Y_FT = "y (ft from basket)"  # role: y
+RESULT = "Result"  # role: made
+SHOT_TYPE = "Shot type"  # role: shot_type
+ZONE = "Zone"  # role: extra
+DISTANCE = "Distance (ft)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
 np.random.seed(42)
 n_shots = 350
-
-x = np.zeros(n_shots)
-y = np.zeros(n_shots)
-made = np.zeros(n_shots, dtype=bool)
-shot_type = []
-zone_label = []
-
-for i in range(n_shots):
+rows = []
+for _ in range(n_shots):
     zone = np.random.choice(["paint", "midrange", "three", "corner3", "ft"], p=[0.25, 0.20, 0.30, 0.10, 0.15])
     if zone == "paint":
-        x[i] = np.random.uniform(-8, 8)
-        y[i] = np.random.uniform(0, 12)
-        made[i] = np.random.random() < 0.55
-        shot_type.append("2-pointer")
-        zone_label.append("Paint")
+        sx, sy = np.random.uniform(-8, 8), np.random.uniform(-3, 12)
+        hit = np.random.random() < 0.55
+        rows.append((sx, sy, hit, "2-pointer", "Paint"))
     elif zone == "midrange":
-        x[i] = np.random.uniform(-16, 16)
-        y[i] = np.random.uniform(5, 20)
-        dist = np.sqrt(x[i] ** 2 + y[i] ** 2)
-        while dist > 23.0 or dist < 5:
-            x[i] = np.random.uniform(-16, 16)
-            y[i] = np.random.uniform(5, 20)
-            dist = np.sqrt(x[i] ** 2 + y[i] ** 2)
-        made[i] = np.random.random() < 0.42
-        shot_type.append("2-pointer")
-        zone_label.append("Mid-Range")
+        sx, sy = np.random.uniform(-16, 16), np.random.uniform(5, 20)
+        while np.hypot(sx, sy) > 23.0 or np.hypot(sx, sy) < 5:
+            sx, sy = np.random.uniform(-16, 16), np.random.uniform(5, 20)
+        hit = np.random.random() < 0.42
+        rows.append((sx, sy, hit, "2-pointer", "Mid-Range"))
     elif zone == "three":
-        angle = np.random.uniform(0.25, np.pi - 0.25)
-        r = np.random.uniform(24, 28)
-        x[i] = r * np.cos(angle)
-        y[i] = r * np.sin(angle)
-        x[i] = np.clip(x[i], -24, 24)
-        y[i] = np.clip(y[i], 10, 33)
-        made[i] = np.random.random() < 0.36
-        shot_type.append("3-pointer")
-        zone_label.append("Three-Point")
+        angle, r = np.random.uniform(0.25, np.pi - 0.25), np.random.uniform(24, 28)
+        sx, sy = np.clip(r * np.cos(angle), -24, 24), np.clip(r * np.sin(angle), 10, 33)
+        hit = np.random.random() < 0.36
+        rows.append((sx, sy, hit, "3-pointer", "Three-Point"))
     elif zone == "corner3":
-        side = np.random.choice([-1, 1])
-        x[i] = side * np.random.uniform(21.5, 23)
-        y[i] = np.random.uniform(0, 10)
-        made[i] = np.random.random() < 0.39
-        shot_type.append("3-pointer")
-        zone_label.append("Corner 3")
+        sx = np.random.choice([-1, 1]) * np.random.uniform(22.3, 24)
+        sy = np.random.uniform(-4, 8.5)
+        hit = np.random.random() < 0.39
+        rows.append((sx, sy, hit, "3-pointer", "Corner 3"))
     else:
-        x[i] = np.random.uniform(-1.5, 1.5)
-        y[i] = np.random.uniform(13.5, 16.5)
-        made[i] = np.random.random() < 0.78
-        shot_type.append("free-throw")
-        zone_label.append("Free Throw")
+        sx, sy = np.random.uniform(-0.5, 0.5), np.random.uniform(13.2, 14.3)
+        hit = np.random.random() < 0.78
+        rows.append((sx, sy, hit, "free-throw", "Free Throw"))
+df = pd.DataFrame(rows, columns=[X_FT, Y_FT, RESULT, SHOT_TYPE, ZONE])
+df[RESULT] = np.where(df[RESULT], MADE, "Missed")
+df[DISTANCE] = np.hypot(df[X_FT], df[Y_FT]).round(1)
 
-shot_type = np.array(shot_type)
-zone_label = np.array(zone_label)
-
-# Zone efficiency stats for data storytelling
-zones = ["Paint", "Mid-Range", "Three-Point", "Corner 3", "Free Throw"]
-zone_stats = {}
-for z in zones:
-    mask = zone_label == z
-    z_made = int(np.sum(made[mask]))
-    z_total = int(np.sum(mask))
-    z_pct = z_made / z_total * 100 if z_total > 0 else 0
-    zone_stats[z] = (z_made, z_total, z_pct)
-
-# Canvas — 2400×2400 (square, canonical for symmetric shot chart).
-# y_range (-12, 42) = 54 units, matching x_range = 54 units so match_aspect=True
-# fills the square canvas uniformly. min_border_top trimmed to reduce chrome overhead.
+# Plot
 title = "scatter-shot-chart · python · bokeh · anyplot.ai"
+margin = 1.5  # feet of page around the court
 p = figure(
     width=2400,
     height=2400,
     title=title,
-    x_range=Range1d(-27, 27),
-    y_range=Range1d(-12, 42),
+    x_range=Range1d(-HALF_WIDTH - margin, HALF_WIDTH + margin),
+    y_range=Range1d(BASELINE_Y - margin, HALF_COURT_Y + margin),
     toolbar_location=None,
     match_aspect=True,
     min_border_bottom=50,
@@ -125,151 +130,131 @@ p = figure(
     min_border_right=60,
 )
 
-# Court floor — covers the full visible data range
-p.rect(x=0, y=15, width=60, height=60, fill_color=COURT_FLOOR, line_color=None)
+# Court floor, exactly the 50 × 47 ft half-court
+p.rect(
+    x=0,
+    y=(BASELINE_Y + HALF_COURT_Y) / 2,
+    width=2 * HALF_WIDTH,
+    height=HALF_COURT_Y - BASELINE_Y,
+    fill_color=COURT_FLOOR,
+    line_color=None,
+)
 
-# Baseline and sidelines (half-court)
-p.line([-25, 25], [0, 0], line_color=COURT_LINE, line_width=5)
-p.line([-25, -25], [0, 35], line_color=COURT_LINE, line_width=3)
-p.line([25, 25], [0, 35], line_color=COURT_LINE, line_width=3)
+# Boundary: baseline, sidelines, half-court line
+p.line(
+    [-HALF_WIDTH, -HALF_WIDTH, HALF_WIDTH, HALF_WIDTH, -HALF_WIDTH],
+    [BASELINE_Y, HALF_COURT_Y, HALF_COURT_Y, BASELINE_Y, BASELINE_Y],
+    line_color=COURT_LINE,
+    line_width=4,
+)
 
-# Paint / key area (16 ft wide, 19 ft deep from baseline)
-p.line([-8, -8, 8, 8], [0, 19, 19, 0], line_color=COURT_LINE, line_width=3)
+# Paint / key area
+p.line(
+    [-LANE_HALF_WIDTH, -LANE_HALF_WIDTH, LANE_HALF_WIDTH, LANE_HALF_WIDTH],
+    [BASELINE_Y, FT_LINE_Y, FT_LINE_Y, BASELINE_Y],
+    line_color=COURT_LINE,
+    line_width=3,
+)
 
 # Free-throw circle (solid top half, dashed bottom half)
 theta_top = np.linspace(0, np.pi, 100)
 theta_bot = np.linspace(np.pi, 2 * np.pi, 100)
-p.line(6 * np.cos(theta_top), 19 + 6 * np.sin(theta_top), line_color=COURT_LINE, line_width=3)
-p.line(6 * np.cos(theta_bot), 19 + 6 * np.sin(theta_bot), line_color=COURT_LINE, line_width=2, line_dash="dashed")
+p.line(FT_RADIUS * np.cos(theta_top), FT_LINE_Y + FT_RADIUS * np.sin(theta_top), line_color=COURT_LINE, line_width=3)
+p.line(
+    FT_RADIUS * np.cos(theta_bot),
+    FT_LINE_Y + FT_RADIUS * np.sin(theta_bot),
+    line_color=COURT_LINE,
+    line_width=2,
+    line_dash="dashed",
+)
 
-# Restricted area arc (4 ft radius from basket)
-theta_ra = np.linspace(0, np.pi, 100)
-p.line(4 * np.cos(theta_ra), 4 * np.sin(theta_ra), line_color=COURT_LINE, line_width=2)
+# Restricted area arc (4 ft radius from the basket) with its short lines to the baseline
+p.line(
+    RESTRICTED_RADIUS * np.cos(theta_top), RESTRICTED_RADIUS * np.sin(theta_top), line_color=COURT_LINE, line_width=3
+)
+for side in (-1, 1):
+    p.line([side * RESTRICTED_RADIUS] * 2, [BASELINE_Y + 1.25, 0], line_color=COURT_LINE, line_width=3)
 
-# Three-point arc (23.75 ft at top, 22 ft in corners)
-theta_3pt = np.linspace(np.arccos(22.0 / 23.75), np.pi - np.arccos(22.0 / 23.75), 200)
-p.line(23.75 * np.cos(theta_3pt), 23.75 * np.sin(theta_3pt), line_color=COURT_LINE, line_width=3)
+# Three-point arc (23.75 ft at the top, 22 ft in the corners) and its corner lines
+corner_angle = np.arccos(THREE_CORNER / THREE_TOP)
+theta_3pt = np.linspace(corner_angle, np.pi - corner_angle, 200)
+p.line(THREE_TOP * np.cos(theta_3pt), THREE_TOP * np.sin(theta_3pt), line_color=COURT_LINE, line_width=3)
+corner_y = THREE_TOP * np.sin(corner_angle)
+for side in (-1, 1):
+    p.line([side * THREE_CORNER] * 2, [BASELINE_Y, corner_y], line_color=COURT_LINE, line_width=3)
 
-# Corner three-point lines (22 ft from basket, straight to baseline)
-corner_y = 23.75 * np.sin(np.arccos(22.0 / 23.75))
-p.line([-22, -22], [0, corner_y], line_color=COURT_LINE, line_width=3)
-p.line([22, 22], [0, corner_y], line_color=COURT_LINE, line_width=3)
-
-# Basket (hoop at ~1.5 ft from backboard)
+# Backboard, rim and the short connector between them
 hoop_theta = np.linspace(0, 2 * np.pi, 50)
-p.line(0.75 * np.cos(hoop_theta), 0.75 * np.sin(hoop_theta) + 1.5, line_color="#C44E2B", line_width=5)
-p.line([-3, 3], [0, 0], line_color=INK_SOFT, line_width=6)
+p.line([-3, 3], [BACKBOARD_Y, BACKBOARD_Y], line_color=INK, line_width=7)
+p.line([0, 0], [BACKBOARD_Y, -HOOP_RADIUS], line_color=HOOP_COLOR, line_width=4)
+p.line(HOOP_RADIUS * np.cos(hoop_theta), HOOP_RADIUS * np.sin(hoop_theta), line_color=HOOP_COLOR, line_width=6)
 
-# Shot data sources
-made_mask = made
-missed_mask = ~made
-result_label = np.where(made, "Made", "Missed")
-distance = np.round(np.sqrt(x**2 + y**2), 1)
+# Shots: one renderer per outcome, same hover fields on both
+HOVER_FIELDS = [
+    (RESULT, f"@{{{RESULT}}}"),
+    (ZONE, f"@{{{ZONE}}}"),
+    (SHOT_TYPE, f"@{{{SHOT_TYPE}}}"),
+    (DISTANCE, f"@{{{DISTANCE}}}"),
+]
+renderers, legend_items = [], []
+for i, (outcome, shots) in enumerate(df.groupby(RESULT, sort=False)):
+    style = OUTCOME_STYLE.get(
+        outcome, {"color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], "marker": "circle", "filled": True}
+    )
+    r = p.scatter(
+        x=X_FT,
+        y=Y_FT,
+        source=ColumnDataSource(shots),
+        size=16,
+        marker=style["marker"],
+        fill_color=style["color"] if style["filled"] else None,
+        fill_alpha=0.60 if style["filled"] else 0,
+        line_color=PAGE_BG if style["filled"] else style["color"],
+        line_width=1.2 if style["filled"] else 3.5,
+    )
+    renderers.append(r)
+    legend_items.append(LegendItem(label=f"{outcome} ({len(shots)})", renderers=[r]))
+p.add_tools(HoverTool(renderers=renderers, tooltips=HOVER_FIELDS, point_policy="snap_to_data"))
 
-source_made = ColumnDataSource(
-    data={
-        "x": x[made_mask],
-        "y": y[made_mask],
-        "result": result_label[made_mask],
-        "zone": zone_label[made_mask],
-        "shot_type": shot_type[made_mask],
-        "distance": distance[made_mask],
-    }
-)
-source_missed = ColumnDataSource(
-    data={
-        "x": x[missed_mask],
-        "y": y[missed_mask],
-        "result": result_label[missed_mask],
-        "zone": zone_label[missed_mask],
-        "shot_type": shot_type[missed_mask],
-        "distance": distance[missed_mask],
-    }
-)
-
-r_made = p.scatter(
-    x="x",
-    y="y",
-    source=source_made,
-    size=16,
-    fill_color=MADE_COLOR,
-    fill_alpha=0.60,
-    line_color=PAGE_BG,
-    line_width=1.2,
-    marker="circle",
-)
-r_missed = p.scatter(
-    x="x",
-    y="y",
-    source=source_missed,
-    size=16,
-    fill_color=None,
-    fill_alpha=0,
-    line_color=MISSED_COLOR,
-    line_width=3.5,
-    marker="x",
-)
-
-# HoverTool — Bokeh's signature interactive feature
-hover = HoverTool(
-    renderers=[r_made, r_missed],
-    tooltips=[("Result", "@result"), ("Zone", "@zone"), ("Shot Type", "@shot_type"), ("Distance", "@distance ft")],
-    point_policy="snap_to_data",
-)
-p.add_tools(hover)
-
-# Legend (horizontal, above the plot area)
-n_made = int(np.sum(made))
-n_missed = int(np.sum(~made))
-legend = Legend(
-    items=[
-        LegendItem(label=f"Made ({n_made})", renderers=[r_made]),
-        LegendItem(label=f"Missed ({n_missed})", renderers=[r_missed]),
-    ],
-    location="top_center",
-    orientation="horizontal",
-)
+# Legend above the court
+legend = Legend(items=legend_items, location="top_center", orientation="horizontal", title=RESULT)
 p.add_layout(legend, "above")
-p.legend.label_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
+p.legend.title_text_font_size = "34pt"
+p.legend.title_text_color = INK
 p.legend.label_text_color = INK_SOFT
 p.legend.glyph_width = 40
 p.legend.glyph_height = 40
+p.legend.label_standoff = 16
 p.legend.spacing = 50
 p.legend.padding = 20
 p.legend.background_fill_alpha = 0.0
 p.legend.border_line_color = None
 
-# FG% summary — placed above the three-point arc in the open court floor area
-fg_pct = n_made / n_shots * 100
+# Overall FG% above the three-point label
+n_made = int((df[RESULT] == MADE).sum())
 p.add_layout(
     Label(
         x=0,
-        y=32,
-        text=f"FG: {fg_pct:.1f}%  ·  {n_shots} attempts",
-        text_font_size="24pt",
+        y=HALF_COURT_Y - 4.0,
+        text=f"FG: {n_made / len(df) * 100:.1f}%  ·  {len(df)} attempts",
+        text_font_size="30pt",
         text_color=INK_MUTED,
         text_align="center",
         text_font_style="bold",
     )
 )
 
-# Zone efficiency overlays with made/total counts
-zone_positions = {
-    "Paint": [(3, 6)],
-    "Mid-Range": [(15, 14)],
-    "Three-Point": [(0, 27)],
-    "Corner 3": [(-21, 4), (21, 4)],
-    "Free Throw": [(18, 16)],
-}
-for z, positions in zone_positions.items():
-    z_made, z_total, z_pct = zone_stats[z]
-    for zx, zy in positions:
+# Zone efficiency labels: FG% over made/total
+for zone, shots in df.groupby(ZONE, sort=False):
+    z_made = int((shots[RESULT] == MADE).sum())
+    for zx, zy in ZONE_ANCHORS.get(zone, [(shots[X_FT].mean(), shots[Y_FT].mean())]):
         p.add_layout(
             Label(
                 x=zx,
                 y=zy,
-                text=f"{z_pct:.0f}%",
-                text_font_size="22pt",
+                text=f"{z_made / len(shots) * 100:.0f}%",
+                text_font_size="26pt",
                 text_color=INK,
                 text_align="center",
                 text_font_style="bold",
@@ -281,8 +266,8 @@ for z, positions in zone_positions.items():
             Label(
                 x=zx,
                 y=zy - 2.0,
-                text=f"{z_made}/{z_total}",
-                text_font_size="18pt",
+                text=f"{z_made}/{len(shots)}",
+                text_font_size="22pt",
                 text_color=INK_SOFT,
                 text_align="center",
                 background_fill_color=ELEVATED_BG,
@@ -321,11 +306,16 @@ for arg in (
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-# CDP override forces exact W×H viewport regardless of browser chrome
+driver.set_window_size(W, H)
+driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# CDP override pins the exact W×H viewport regardless of browser chrome
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so no white edge shows through the canvas
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
