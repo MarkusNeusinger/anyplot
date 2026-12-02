@@ -2,140 +2,124 @@ library: altair
 language: python
 specification_id: qq-basic
 created: '2025-12-23T18:13:19Z'
-updated: '2026-07-24T07:09:03Z'
+updated: '2026-12-02T11:58:40Z'
 generated_by: claude-sonnet
-workflow_run: 30073582002
+workflow_run: 46875544522
 issue: 977
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Correct Q-Q plot statistics: plotting positions (i-0.5)/n, theoretical quantiles
-    scaled by the sample mean/std, matches standard convention.'
-  - 'Distinctive Altair interactivity: a functional pointer-hover selection (alt.selection_point)
-    that enlarges the nearest marker via alt.condition, alongside static tooltips
-    — genuine, not fake.'
-  - 'Thoughtful realistic dataset: bimodal bolt-torque QC mixture (well-calibrated
-    station + drifting station) that visibly departs from the y=x line, directly demonstrating
-    the skewness/heavy-tail scenario called out in the spec notes rather than a boring
-    perfect-normal sample.'
-  - Theme-adaptive chrome correctly threaded through INK/INK_SOFT/PAGE_BG tokens —
-    both renders pass legibility checks, and the Imprint palette (#009E73 markers)
-    and backgrounds (#FAF8F1/#1A1A17) are correct.
-  - 'Canvas discipline: correctly sized landscape inner view (620x320) padded to the
-    exact 3200x1800 target with no clipping.'
-  - Semi-transparent markers with a background-colored stroke give overlapping mid-quantile
-    points a subtle separation effect.
+  - 'Correct Q-Q computation: plotting positions (i-0.5)/n through norm.ppf, scaled
+    by the sample mean and ddof=1 std, so y = x is the right reference'
+  - Fitted 800x450 chart with autosize fit fills the 3200x1800 canvas exactly, as
+    the altair prompt prescribes
+  - 'Library-native interactivity: alt.selection_point on pointerover with nearest=True
+    enlarges the hovered marker, plus formatted tooltips in the HTML'
+  - 'Theme tokens threaded through every chrome element; both renders pass legibility
+    with identical #009E73 markers'
+  - Bimodal two-station torque mixture produces a clear step away from the line, exactly
+    the deviation a Q-Q plot exists to reveal
   weaknesses:
-  - 'Marker overlap in the densest mid-quantile clusters (~theoretical 42-52): points
-    visually merge into a solid blob despite opacity=0.65; slightly smaller markers
-    (size~35) or lower opacity would improve individual-point distinguishability at
-    n=100.'
-  - Tick label font (10pt) is small relative to the axis titles (12pt) and chart title
-    (16pt) — bumping to ~11pt would sharpen the size hierarchy and mobile legibility
-    without crowding.
-  - The 'y = x' reference-line label is quite subtle (fontSize=11, italic, INK_SOFT)
-    — a slightly bolder/larger label would strengthen the data-storytelling read for
-    a viewer scanning quickly.
-  - No unit annotation (e.g. 'N·m') on the axes despite the torque-based dataset —
-    would reinforce the realistic context without conflicting with the spec's mandated
-    axis-label text.
+  - 'Suggestion: the ''y = x'' label at 11 pt italic INK_SOFT is quiet; a slightly
+    larger size would read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold black title "Bolt Torque QC · qq-basic · python · altair · anyplot.ai" is clearly legible; bold dark axis titles "Theoretical Quantiles" (x) and "Sample Quantiles" (y) are clearly legible; grey tick labels on both axes are readable; subtle dashed grey gridlines are visible without dominating; a dark dashed diagonal reference line runs corner to corner with a small italic "y = x" label near its top end.
-      Data: Teal-green (#009E73) semi-transparent filled circles with a thin background-colored stroke trace an S-shaped path that hugs the reference line through the mid-range and steps away from it at both tails (bimodal QC mixture), which is exactly the "S-curve indicates skewness / heavy tails" behavior the spec calls out. First (and only) series correctly uses the Imprint palette position-1 color.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold near-black title 'Bolt Torque QC · qq-basic · python · altair · anyplot.ai' centred at the top; bold dark axis titles 'Theoretical Quantiles (N·m)' (x) and 'Sample Quantiles (N·m)' (y); grey tick labels 30-64 (x) and 30-65 (y); subtle dashed grid; dark-grey dashed y = x line from about (32,32) to (62.6,62.6) with an italic 'y = x' label above its upper end.
+      Data: 100 #009E73 semi-transparent dots with a thin page-colored outline; above the line in the lower tail, crossing near 43-44, below it up to 52, then a jump to a second cluster at 55-61 above the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: White/light bold title and axis titles are clearly legible; light-grey tick labels are readable; subtle dashed light-grey gridlines are visible; the reference line is now a light-grey dashed diagonal with the same small italic "y = x" label, legible against the dark background. No dark-on-dark text anywhere.
-      Data: Same teal-green (#009E73) markers in the identical positions/shape as the light render — only the chrome (background, gridlines, line color, text color) flipped, exactly as required.
+      Background: warm near-black #1A1A17.
+      Chrome: light title and axis titles, light-grey tick labels, faint dashed grid, light-grey dashed y = x line and its label; no dark-on-dark text.
+      Data: same #009E73 markers at identical positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; tick label font (10pt) slightly
-          small relative to the rest of the hierarchy.
+        comment: Title 16, axis titles 12, ticks 10 at scale_factor 4 as the altair
+          prompt sets them; every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data label collisions in either render.
+        comment: No text collisions; the 'y = x' label sits clear above the line's
+          upper end; mid-quantile marker overlap handled with opacity 0.65 and a page-colored
+          outline
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Semi-transparent markers with background stroke help, but dense mid-quantile
-          clusters still merge into a near-solid blob.
+        comment: 100 points at size 60 are prominent; the 2 px dashed reference line
+          is distinct from the points in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue data vs. dark/light reference line; no red-green reliance.
+        comment: One green series against a neutral ink line; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas exact target, no clipping, balanced proportions;
-          canvas gate passed.
+        comment: Fitted 800x450 chart fills the 3200x1800 canvas; title, axes and
+          labels balanced, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles match the spec's mandated 'Theoretical Quantiles' / 'Sample
-          Quantiles' text.
+        comment: '''Theoretical Quantiles (N·m)'' / ''Sample Quantiles (N·m)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Marker uses Imprint #009E73; backgrounds correct #FAF8F1/#1A1A17;
-          both renders theme-correct.'
+        comment: 'Markers #009E73 identical in both renders; backgrounds #FAF8F1 /
+          #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom Imprint palette, background-matched marker stroke for separation,
-          dashed reference line with inline label — clear intentional polish beyond
-          defaults.
+        passed: false
+        comment: Page-colored marker outline separating overlapping points and an
+          italic INK_SOFT direct 'y = x' label give a quiet typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal chrome, subtle dashed grid at low opacity, generous whitespace;
-          no spines beyond the axis domain lines.
+        passed: false
+        comment: View stroke removed, dashed low-opacity grid, and the reference line
+          labelled at its end instead of a legend box
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Bimodal dataset creates a clear deviation story against the y=x guide,
-          but the label/annotation is subtle and there's no explicit callout of the
-          two QC populations.
+        passed: false
+        comment: The two-station bimodal torque mixture makes the points break off
+          the y = x line in one clear step near 52 N·m, a single focal departure
     spec_compliance:
       score: 15
       max: 15
@@ -145,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Q-Q plot: sample quantiles vs. theoretical normal quantiles
-          with reference line.'
+        comment: Q-Q plot of one sample against a normal with the sample's mean and
+          std; no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-degree y=x reference line present and clearly visible, as required.
+        comment: One point per observation (C1); y = x reference line across the whole
+          pattern, distinct in both themes (C2); theoretical/sample quantile axis
+          labels with both tails inside (C3); basic variant (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = theoretical quantiles, Y = sample quantiles; full data range
-          shown on both axes.
+        comment: x = theoretical, y = sample quantiles at their computed values; both
+          tails inside the 30-64 / 30-65 axes; zero=False appropriate
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows '{Descriptive Title} · qq-basic · python · altair ·
-          anyplot.ai' format; no legend needed for single series.
+        comment: Title 'Bolt Torque QC · qq-basic · python · altair · anyplot.ai';
+          single series needs no legend; the reference line is directly labelled
     data_quality:
       score: 15
       max: 15
@@ -176,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal mixture produces a visible S-curve/step deviation demonstrating
-          skew and tail behavior, not just a trivial straight-line fit.
+        comment: Shows on-line stretch, tail departures and an S/step deviation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bolt torque QC across two assembly stations — plausible, neutral,
-          industrial context.
+        comment: 'Bolt torque QC from two assembly stations: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=100 falls within the spec's recommended 30-500 range; torque values
-          in N·m are sensible.
+        comment: n = 100 within 30-500; torques 37-61 N·m plausible; plotting positions
+          (i-0.5)/n through norm.ppf scaled by mean and ddof=1 std checked in code;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,58 +186,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script.
+        comment: Flat Imports -> tokens -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) fixes the mixture sample.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, altair, numpy, pandas, PIL.Image, scipy.stats.norm all used.
+        comment: os, sys, altair, numpy, pandas, PIL.Image, scipy.stats.norm all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; hover interactivity is real and functional.
+        comment: Quantiles via norm.ppf; ESCAPE and the canvas block are what the
+          altair prompt prescribes; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current Altair API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic layer composition (points + line + text) via the + operator,
-          configure_* chaining.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: alt.selection_point(pointerover, nearest) + alt.condition for hover-driven
-          marker enlargement is a genuine Altair-specific feature beyond generic usage.
+        passed: false
+        comment: alt.layer of three marks with typed encodings, formatted alt.Tooltip,
+          configure_* chaining and autosize fit as the library intends
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: alt.selection_point(on='pointerover', nearest=True) with alt.condition
+          enlarging the nearest marker in the HTML (Vega-Lite selection grammar)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T11:55:29Z'
 impl_tags:
   dependencies:
   - scipy
   - pillow
   techniques:
   - layer-composition
-  - annotations
   - hover-tooltips
+  - annotations
   - html-export
   patterns:
   - data-generation

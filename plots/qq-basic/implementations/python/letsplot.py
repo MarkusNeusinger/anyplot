@@ -1,7 +1,7 @@
 """ anyplot.ai
 qq-basic: Basic Q-Q Plot
-Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-07-24
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -17,7 +17,6 @@ from lets_plot import (
     element_text,
     geom_qq,
     geom_qq_line,
-    geom_text,
     ggplot,
     ggsize,
     labs,
@@ -38,23 +37,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1
 
+# Column names
+PRESSURE = "pressure_psi"  # role: sample
+
 # Data - pressure readings from a manufacturing QC calibration line, heavy-tailed
 # (Student's t, df=3) so both ends of the Q-Q plot bow away from the reference
 # line, the classic heavy-tail signature distinct from a simple skew
 np.random.seed(42)
-pressure_psi = stats.t.rvs(df=3, size=150) * 4 + 100
-readings = pd.DataFrame({"pressure_psi": pressure_psi})
-
-# Callout anchored to the sample's own quantile range so it always lands in
-# the empty upper-left corner, calling out the story the data was built to tell
-n = len(pressure_psi)
-callout = pd.DataFrame(
-    {
-        "x": [stats.norm.ppf(0.5 / n)],
-        "y": [readings["pressure_psi"].max()],
-        "label": ["Heavy tails: points bow away\nfrom the reference line at both ends"],
-    }
-)
+df = pd.DataFrame({PRESSURE: stats.t.rvs(df=3, size=150) * 4 + 100})
 
 # Plot - lets-plot's geom_qq/geom_qq_line compute theoretical quantiles and
 # the fitted reference line internally against the standard normal. The
@@ -73,12 +63,9 @@ anyplot_theme = theme(
 )
 
 plot = (
-    ggplot(readings, aes(sample="pressure_psi"))
+    ggplot(df, aes(sample=PRESSURE))
     + geom_qq_line(color=INK_SOFT, size=1.0, linetype="dashed", alpha=0.8)
     + geom_qq(color=BRAND, size=2.5, alpha=0.75)
-    + geom_text(
-        aes(x="x", y="y", label="label"), data=callout, color=INK_SOFT, size=3.2, hjust=0, vjust=1, lineheight=1.2
-    )
     + labs(
         x="Theoretical Quantiles",
         y="Sample Quantiles (Pressure, psi)",

@@ -1,7 +1,7 @@
 """ anyplot.ai
 qq-basic: Basic Q-Q Plot
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-07-24
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -20,45 +20,57 @@ from PIL import Image
 from scipy.stats import norm
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette, position 1
 
+# Imprint palette: position 1 for the single series
+BRAND = "#009E73"
+
+# Columns: set these to your table's column names
+TORQUE = "Torque (N·m)"  # role: sample
+THEORETICAL = "Theoretical Quantiles (N·m)"  # role: extra
+SAMPLE_Q = "Sample Quantiles (N·m)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("torque.csv")
 # Bolt torque QC readings (N·m) from two assembly-line stations: most bolts
 # come from a well-calibrated station, a smaller batch from a drifting
 # station running hot, producing a bimodal mixture that departs from
 # normality in an S-curve.
 np.random.seed(42)
-sample = np.concatenate([np.random.normal(45, 3, 80), np.random.normal(58, 2, 20)])
+df = pd.DataFrame({TORQUE: np.concatenate([np.random.normal(45, 3, 80), np.random.normal(58, 2, 20)])})
 
-n = len(sample)
-sorted_sample = np.sort(sample)
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+sorted_sample = np.sort(df[TORQUE].dropna().to_numpy())
+n = len(sorted_sample)
 p = (np.arange(1, n + 1) - 0.5) / n
-sample_mean, sample_std = np.mean(sample), np.std(sample, ddof=1)
-theoretical_scaled = norm.ppf(p) * sample_std + sample_mean
+theoretical_scaled = norm.ppf(p) * sorted_sample.std(ddof=1) + sorted_sample.mean()
+qq = pd.DataFrame({THEORETICAL: theoretical_scaled, SAMPLE_Q: sorted_sample})
 
-df = pd.DataFrame({"Theoretical Quantiles": theoretical_scaled, "Sample Quantiles": sorted_sample})
-
+# y = x line: theoretical quantiles carry the sample's mean and std
 line_min = min(theoretical_scaled.min(), sorted_sample.min())
 line_max = max(theoretical_scaled.max(), sorted_sample.max())
 line_df = pd.DataFrame({"x": [line_min, line_max], "y": [line_min, line_max]})
 label_df = pd.DataFrame({"x": [line_max], "y": [line_max], "label": ["y = x"]})
 
-# Distinctive Altair feature: a pointer-hover selection that enlarges the
-# nearest marker, giving overlapping mid-quantile points an interactive way
-# to be told apart (beyond the static tooltip already on the layer).
+# Pointer-hover selection that enlarges the nearest marker, so overlapping
+# mid-quantile points can be told apart interactively.
 hover = alt.selection_point(on="pointerover", nearest=True, empty=False)
 
 points = (
-    alt.Chart(df)
-    .mark_point(size=50, color=BRAND, filled=True, opacity=0.65, stroke=PAGE_BG, strokeWidth=0.5)
+    alt.Chart(qq)
+    .mark_point(size=60, color=BRAND, filled=True, opacity=0.65, stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
-        x=alt.X("Theoretical Quantiles:Q", title="Theoretical Quantiles", scale=alt.Scale(zero=False)),
-        y=alt.Y("Sample Quantiles:Q", title="Sample Quantiles", scale=alt.Scale(zero=False)),
-        tooltip=["Theoretical Quantiles:Q", "Sample Quantiles:Q"],
-        size=alt.condition(hover, alt.value(160), alt.value(50)),
+        x=alt.X(THEORETICAL.translate(ESCAPE), type="quantitative", title=THEORETICAL, scale=alt.Scale(zero=False)),
+        y=alt.Y(SAMPLE_Q.translate(ESCAPE), type="quantitative", title=SAMPLE_Q, scale=alt.Scale(zero=False)),
+        tooltip=[
+            alt.Tooltip(THEORETICAL.translate(ESCAPE), type="quantitative", title=THEORETICAL, format=".1f"),
+            alt.Tooltip(SAMPLE_Q.translate(ESCAPE), type="quantitative", title=SAMPLE_Q, format=".1f"),
+        ],
+        size=alt.condition(hover, alt.value(200), alt.value(60)),
     )
     .add_params(hover)
 )
@@ -72,12 +84,13 @@ line_label = (
 )
 
 chart = (
-    (reference_line + line_label + points)
+    alt.layer(reference_line, line_label, points)
     .properties(
         background=PAGE_BG,
-        width=620,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title("Bolt Torque QC · qq-basic · python · altair · anyplot.ai", fontSize=16),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
@@ -98,17 +111,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Canvas contract: pad (never crop) up to the exact 3200x1800 target — vl-convert's
-# title/axis-label padding lands short of the target more often than over it.
+# Canvas contract: a single fitted chart saves at exactly 3200x1800; pad (never crop) if not.
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
