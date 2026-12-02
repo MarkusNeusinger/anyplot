@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
@@ -129,8 +129,8 @@ for i, name in enumerate(compounds):
     ax.vlines(ec50_fit, Y_LIMITS[0], half_response, linestyles="dashed", colors=color, linewidth=1.2, alpha=0.6)
 
     # Top and bottom asymptotes
-    ax.axhline(y=popt[1], linestyle=":", color=color, alpha=0.3, linewidth=1.0)
-    ax.axhline(y=popt[0], linestyle=":", color=color, alpha=0.3, linewidth=0.8)
+    ax.axhline(y=popt[1], linestyle=(0, (6, 4)), color=color, alpha=0.4, linewidth=1.0)
+    ax.axhline(y=popt[0], linestyle=(0, (6, 4)), color=color, alpha=0.4, linewidth=1.0)
 
     # EC50 callout with theme-adaptive box
     ec50_label = f"EC₅₀ = {ec50_fit * 1e9:.0f} nM" if ec50_fit < 1e-6 else f"EC₅₀ = {ec50_fit * 1e6:.1f} µM"
@@ -188,6 +188,10 @@ for name in compounds:
     legend_handles.extend(handles[name])
 if "ci" in handles:
     legend_handles.append(handles["ci"])
+(asymptote_key,) = ax.plot(
+    [], [], linestyle=(0, (6, 4)), color=INK_MUTED, alpha=0.6, linewidth=1.0, label="Asymptotes (top, bottom)"
+)
+legend_handles.append(asymptote_key)
 leg = ax.legend(legend_handles, [h.get_label() for h in legend_handles], fontsize=8, loc="upper left", framealpha=0.9)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
