@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-05
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib import patheffects
 
 
@@ -18,73 +19,59 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (positions 1-3, canonical order)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per series in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Monthly sales (in thousands) for 3 product lines over 12 months
+# Constants
+Y_LABEL = "Sales ($ thousands)"
+LINESTYLES = ["-", "--", "-.", ":"]  # one style per series, cycled
+MARKERS = ["o", "s", "^", "D"]
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+PRODUCTS = ["Product A (Electronics)", "Product B (Appliances)", "Product C (Software)"]  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
-months = np.arange(1, 13)
 month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-# Product A: Steady growth with seasonal bump in Q4
+# Product A: steady growth with seasonal bump in Q4
 product_a = 50 + np.arange(12) * 3 + np.array([0, 0, 0, 0, 0, 5, 5, 0, 10, 15, 20, 25])
 product_a = product_a + np.random.randn(12) * 3
-
-# Product B: Strong start, mid-year dip, recovery
+# Product B: strong start, mid-year dip, recovery
 product_b = 80 + np.array([0, -5, -10, -15, -20, -25, -20, -15, -10, -5, 0, 5])
 product_b = product_b + np.random.randn(12) * 4
-
-# Product C: New product launch, exponential growth
+# Product C: new product launch, exponential growth
 product_c = 20 + np.exp(np.arange(12) * 0.15) * 10
 product_c = product_c + np.random.randn(12) * 2
+df = pd.DataFrame({MONTH: month_labels, PRODUCTS[0]: product_a, PRODUCTS[1]: product_b, PRODUCTS[2]: product_c})
 
-# Plot
+# Plot: reads only df and the constants above
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Soft halo (matplotlib patheffects) keeps lines legible where they cross the grid
 halo = [patheffects.withStroke(linewidth=4, foreground=PAGE_BG)]
 
-# Plot each series with distinct colors, line styles, and markers
-ax.plot(
-    months,
-    product_a,
-    color=IMPRINT[0],
-    linewidth=3,
-    marker="o",
-    markersize=9,
-    label="Product A (Electronics)",
-    linestyle="-",
-    path_effects=halo,
-)
-ax.plot(
-    months,
-    product_b,
-    color=IMPRINT[1],
-    linewidth=3,
-    marker="s",
-    markersize=9,
-    label="Product B (Appliances)",
-    linestyle="--",
-    path_effects=halo,
-)
-ax.plot(
-    months,
-    product_c,
-    color=IMPRINT[2],
-    linewidth=3,
-    marker="^",
-    markersize=9,
-    label="Product C (Software)",
-    linestyle="-.",
-    path_effects=halo,
-)
+# One line per series, each with its own color, line style and marker
+for i, product in enumerate(PRODUCTS):
+    ax.plot(
+        df[MONTH],
+        df[product],
+        color=IMPRINT_PALETTE[i],
+        linewidth=3,
+        marker=MARKERS[i % len(MARKERS)],
+        markersize=9,
+        label=product,
+        linestyle=LINESTYLES[i % len(LINESTYLES)],
+        path_effects=halo,
+    )
 
-# Highlight peak value with annotation
-max_a_idx = np.argmax(product_a)
+# Highlight the highest value with an annotation
+peak_row, peak_product = df[PRODUCTS].stack().idxmax()
+peak_value = df.loc[peak_row, peak_product]
 ax.annotate(
-    f"${product_a[max_a_idx]:.0f}K",
-    xy=(months[max_a_idx], product_a[max_a_idx]),
+    f"${peak_value:.0f}K",
+    xy=(df.loc[peak_row, MONTH], peak_value),
     xytext=(10, 15),
     textcoords="offset points",
     fontsize=9,
@@ -97,14 +84,10 @@ ax.annotate(
 title = "line-multi · python · matplotlib · anyplot.ai"
 n = len(title)
 title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
-ax.set_xlabel("Month", fontsize=10, color=INK)
-ax.set_ylabel("Sales ($ thousands)", fontsize=10, color=INK)
+ax.set_xlabel(MONTH, fontsize=10, color=INK)
+ax.set_ylabel(Y_LABEL, fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT, length=0)
-
-# Set x-axis ticks to show month labels
-ax.set_xticks(months)
-ax.set_xticklabels(month_labels)
 
 # Grid
 ax.yaxis.grid(True, alpha=0.12, linewidth=0.8, color=INK_SOFT)
@@ -117,11 +100,10 @@ for s in ("left", "bottom"):
 
 # Legend
 leg = ax.legend(fontsize=8, loc="upper left")
-if leg:
-    leg.get_frame().set_facecolor(ELEVATED_BG)
-    leg.get_frame().set_edgecolor(INK_SOFT)
-    leg.get_frame().set_linewidth(0.8)
-    plt.setp(leg.get_texts(), color=INK_SOFT)
+leg.get_frame().set_facecolor(ELEVATED_BG)
+leg.get_frame().set_edgecolor(INK_SOFT)
+leg.get_frame().set_linewidth(0.8)
+plt.setp(leg.get_texts(), color=INK_SOFT)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
