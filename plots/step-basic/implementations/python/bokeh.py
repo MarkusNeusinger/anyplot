@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 step-basic: Basic Step Plot
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 85/100 | Updated: 2026-07-25
@@ -8,8 +8,9 @@ import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Span
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -22,22 +23,29 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"
 
-# Data - monthly cumulative sales showing discrete jumps
-months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-cumulative_sales = [15, 28, 42, 55, 71, 89, 102, 118, 135, 156, 172, 195]
-target = 150  # milestone: full-year sales target crossed mid-Q4
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+SALES = "Cumulative sales (units)"  # role: y
+MONTH_NAME = "Month name"  # role: extra
 
-source = ColumnDataSource(data={"month": months, "month_name": month_names, "sales": cumulative_sales})
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        MONTH: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        SALES: [15, 28, 42, 55, 71, 89, 102, 118, 135, 156, 172, 195],
+        MONTH_NAME: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    }
+)
 
 # Plot
+source = ColumnDataSource(df)
 W, H = 3200, 1800
 p = figure(
     width=W,
     height=H,
     title="step-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Month",
-    y_axis_label="Cumulative Sales (units)",
+    x_axis_label=MONTH,
+    y_axis_label=SALES,
     tools="",
     toolbar_location=None,
     min_border_bottom=160,
@@ -46,35 +54,15 @@ p = figure(
     min_border_right=50,
 )
 
-# Above-target shading - a distinctive bokeh BoxAnnotation that highlights the
-# region where cumulative sales have cleared the full-year milestone.
-above_target = BoxAnnotation(bottom=target, fill_color=BRAND, fill_alpha=0.06)
-p.add_layout(above_target)
-
-# Reference line - annotates the milestone where cumulative sales crossed the
-# full-year target, giving the step pattern a storytelling focal point.
-target_line = Span(location=target, dimension="width", line_color=INK_SOFT, line_dash="dashed", line_width=2)
-p.add_layout(target_line)
-p.text(
-    x=[1],
-    y=[target],
-    text=["Target: 150 units"],
-    text_font_size="20pt",
-    text_color=INK_SOFT,
-    text_baseline="bottom",
-    text_align="left",
-    y_offset=-8,
-)
-
 # Step line (after/post mode - value holds until the next change occurs)
-p.step(x="month", y="sales", source=source, line_width=4, color=BRAND, mode="after")
+p.step(x=MONTH, y=SALES, source=source, line_width=4, color=BRAND, mode="after")
 
 # Markers at data points to highlight where changes occur
-marker_glyph = p.scatter(x="month", y="sales", source=source, size=14, color=BRAND, line_color=PAGE_BG, line_width=3)
+marker_glyph = p.scatter(x=MONTH, y=SALES, source=source, size=14, color=BRAND, line_color=PAGE_BG, line_width=3)
 
 # Hover - Bokeh's signature interactive feature, surfaces exact month/value pairs
 hover = HoverTool(
-    renderers=[marker_glyph], tooltips=[("Month", "@month_name"), ("Cumulative sales", "@sales units")], mode="mouse"
+    renderers=[marker_glyph], tooltips=[(MONTH, f"@{{{MONTH_NAME}}}"), (SALES, f"@{{{SALES}}}")], mode="mouse"
 )
 p.add_tools(hover)
 
@@ -126,6 +114,10 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 # Pin the viewport exactly via CDP - headless Chrome's --window-size sets the
 # OUTER window, which still reserves a phantom title-bar height even headless.
 driver.execute_cdp_cmd(
