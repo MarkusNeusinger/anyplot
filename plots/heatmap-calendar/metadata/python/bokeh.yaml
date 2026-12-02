@@ -12,131 +12,119 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 84
 review:
   strengths:
-  - 'Canvas utilization fixed: reducing min_border_top (300→250) and min_border_bottom
-    (60→50) grows the 7-row weekday grid to fill a well-balanced majority of the 3200×1800
-    canvas with no wasted whitespace band'
-  - 'New data-driven subtitle (''Peak day: Feb 9 (14 contributions) · Longest streak:
-    20 days'') paired with the peak-day outline turns the chart from a bare heatmap
-    into one with a clear, immediately legible insight'
-  - ColorBar title changed to 'Contributions (count)' — units now explicit
-  - hover_fill_alpha / hover_line_color on the rect glyph is a genuinely bokeh-specific
-    declarative inspection pattern (no CustomJS needed), building on the existing
-    Span month-dividers and second LinearAxis composition
-  - Correct imprint_seq continuous colormap (brand green → blue) via the canonical
-    256-stop _lerp_hex ramp, unchanged and still correct for this single-polarity
-    data
-  - 'Theme chrome fully threaded through in both renders — backgrounds are exactly
-    #FAF8F1/#1A1A17 (pixel-verified), all text and the ColorBar box use correct theme
-    tokens, no dark-on-dark or light-on-light failures'
-  - 'Realistic, varied synthetic data: weekday/weekend base-rate difference, streak
-    spikes, occasional zero days'
+  - Month labels placed with FixedTicker + major_label_overrides on a second LinearAxis
+    above the frame, with faint Span month dividers
+  - Peak day outlined and named in a computed subtitle with the longest streak
+  - Declarative bokeh hover glyph states and HoverTool tooltips in the HTML output
+  - Theme chrome threaded through every element; all text readable on both backgrounds
   weaknesses:
-  - 'Library Mastery is correct and now more distinctive but still not maximal: HoverTool
-    + ColorBar remain common patterns across interactive libraries; a fully unique
-    bokeh-only mechanic (e.g. CustomJS-driven linked highlighting, a second linked
-    plot) would be needed for a perfect LM-02'
-  - Design Excellence, while genuinely improved by the subtitle, still reads as a
-    well-executed calendar heatmap rather than a fully art-directed graphic — e.g.
-    the ColorBar could be positioned/sized with more intentional hierarchy relative
-    to the grid
+  - 'VQ-07 (both): cells use a custom two-stop ramp #009E73 → #4467A3 with the same
+    stops in both themes → the imprint_seq fields stops of each theme (light #66E2B2
+    → #009E73 → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF). Likely cause:
+    _lerp_hex between two hand-picked hexes on line 79.'
+  - 'SC-02 (both): the colormap runs green to blue at nearly the same lightness, not
+    light to dark as the spec asks (C3) → a ramp whose low end recedes into the page
+    and whose high end stands out. Likely cause: the two-stop ramp on line 79.'
+  - 'VQ-04 (both): low and high values differ mainly in hue at similar lightness,
+    so 0 and 14 are hard to tell apart → a ramp with a wide lightness range. Likely
+    cause: the two-stop ramp on line 79.'
+  - 'VQ-05 (both): empty bands of about 1.5 cell widths left of January and 2.5 right
+    of December inside the frame → fit the x range to the weeks (about ±0.7). Likely
+    cause: bokeh''s default DataRange1d padding.'
+  - 'Suggestion: the cells are about four times taller than wide; squarer cells would
+    read more like a calendar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-verified RGB(250,248,241) = #FAF8F1 exactly. Not pure white, not dark.
-      Chrome: Bold dark title "heatmap-calendar · python · bokeh · anyplot.ai" top-left in near-black ink; italic gray subtitle "Peak day: Feb 9 (14 contributions) · Longest streak: 20 days" directly below it; italic "Month" axis label with Jan-Dec tick labels along the top; italic "Day of Week" axis label with Mon-Sun tick labels down the left. A right-side ColorBar titled "Contributions (count)" with ticks 0-14 on an elevated off-white background box. All text is clearly, unambiguously readable against the light background — no light-on-light anywhere.
-      Data: A 7-row (weekday) x 53-week grid of colored rect cells spanning Jan-Dec, colored on the imprint_seq ramp from brand green (#009E73, low values) toward blue (#4467A3, high values). Faint vertical month-divider lines separate calendar months. One cell (a Friday in early February) is outlined in dark ink only, marking the year's peak-contribution day — a clear, explicit focal point that matches the subtitle's claim. The grid now fills a well-balanced majority of the canvas height with minimal unused whitespace above/below.
-      Legibility verdict: PASS — no light-on-light text, all chrome and data clearly legible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title "heatmap-calendar · python · bokeh · anyplot.ai", italic gray subtitle "Peak day: Feb 9 (14 contributions) · Longest streak: 20 days", italic "Month" axis title with Jan-Dec labels on top, "Day of Week" with Mon-Sun ticks on the left, color bar "Contributions (count)" 0-14 on the right. All text readable.
+      Data: 7 × 53 grid of rect cells colored on a two-stop ramp from brand green #009E73 (0) to blue #4467A3 (14); most cells read as a similar mid teal. Empty bands of about 1.5 cell widths left of January and 2.5 right of December inside the frame. Fri Feb 9 outlined in ink; faint month dividers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-verified RGB(26,26,23) = #1A1A17 exactly. Not pure black, not light.
-      Chrome: Same title, subtitle, "Month"/"Day of Week" axis labels, and Jan-Dec / Mon-Sun tick labels, now rendered in light ink (title near-white, subtitle/tick labels light gray) — all clearly visible against the dark background. The ColorBar sits on its dark-elevated (#242420) box with light tick/title text. No dark-on-dark text observed anywhere.
-      Data: Identical cell colors to the light render — same green-to-blue imprint_seq ramp values, confirming the continuous data color is theme-independent. Only chrome (background, text, outline, divider lines, cell-gap stroke, ColorBar box) flipped to dark tokens. The peak-day focal cell is now outlined in light ink instead of dark ink, correctly adapting to the theme.
-      Legibility verdict: PASS — no dark-on-dark failures; all text and data remain legible.
-
-    Note: pixel-level inspection found a single 1px-wide near-background stripe along the very top row and left column of the canvas in both renders (a Selenium/headless-Chrome screenshot edge artifact, not related to the bokeh figure itself). It is 1px out of 3200/1800 and imperceptible at normal viewing size — not a clipping or legibility issue, so no score impact, but flagged for awareness.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same text in light ink, color bar on the #242420 panel; no dark-on-dark text.
+      Data: the same green-to-blue ramp as the light render, identical cell colors; the peak outline turns light ink. Same empty bands at the left and right of the grid.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, subtitle 26pt, axis 42pt,
-          ticks/colorbar 34pt); readable in both themes, no clipping
+        comment: All sizes set explicitly; every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 365 cells at width/height=0.9 with clear PAGE_BG-colored gaps; all
-          cells distinctly visible
+        comment: Cells distinct with page-colored gaps
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Sequential imprint_seq ramp is CVD-safe; no red-green as sole signal
+        passed: false
+        comment: Green-to-blue ramp at near-equal lightness; low and high values hard
+          to separate (defect line)
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Fixed from the prior ~48% utilization: reduced min_border_top/bottom
-          now let the grid fill a balanced majority of the canvas, no cut-off content'
+        passed: false
+        comment: Empty bands inside the frame left of January and right of December
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Day of Week'' / ''Month'' descriptive; ColorBar now titled ''Contributions
-          (count)'' with explicit units'
+        comment: '''Day of Week'', ''Month'', ''Contributions (count)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 0
         max: 2
-        passed: true
-        comment: 'imprint_seq (green->blue) correctly used for single-polarity continuous
-          data; both renders theme-correct, backgrounds pixel-verified #FAF8F1/#1A1A17'
+        passed: false
+        comment: Custom two-stop ramp, not the imprint_seq fields stops; same stops
+          in both themes (defect line)
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful additions (peak-day focal outline, subtle month dividers,
-          data-driven subtitle, theme-adaptive ColorBar) clearly above library defaults
+        comment: Bold title over an italic INK_SOFT data subtitle, elevated color-bar
+          panel
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored cell gaps and faint month dividers; the padded x range
+          leaves loose margins
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Grid intentionally removed, cell gaps double as separators, four-sided
-          outline kept as the correct heatmap exception; solid refinement, not maximal
-          polish
-      - id: DE-03
-        name: Data Storytelling
-        score: 6
-        max: 6
-        passed: true
-        comment: New subtitle explicitly states the peak day/value and longest streak,
-          paired with the peak-cell outline — the viewer immediately sees the insight
-          without hunting for it
+        comment: Peak day outlined and named in a computed subtitle with the longest
+          streak
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,27 +132,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct calendar-heatmap layout: weeks as columns, weekdays as rows'
+        comment: Calendar grid with weeks as columns, weekdays as rows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Weekday labels, month labels along top, sequential colormap, color-scale
-          legend all present; no missing dates to handle since data is continuous
+        passed: false
+        comment: 'C3 missed: the colormap is not light to dark (defect line); weekday
+          labels, month labels and color bar present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: week -> x, weekday -> y, value -> color, all 365 days visible
+        comment: Week → x, weekday → y, value → color; all days shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{spec-id} · python · bokeh · anyplot.ai' exactly;
-          ColorBar legend correct
+        comment: Mandated title; color bar titled with unit
     data_quality:
       score: 15
       max: 15
@@ -174,21 +161,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows weekday/weekend base-rate differences, streak spikes, and occasional
-          zero days
+        comment: Weekend rhythm, spikes and zero days over a full year
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible GitHub-style contribution scenario
+        comment: Neutral GitHub-style contributions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 0-14ish with realistic Poisson-based daily counts and occasional
-          spikes
+        comment: Poisson counts 0-14; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -198,8 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script; the one _lerp_hex helper is the library-doc-recommended
-          palette-ramp utility
+        comment: Linear script; _lerp_hex is a short color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,41 +195,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used, including selenium for the PNG screenshot
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/functionality; hover_fill_alpha
-          is a real HoverTool-backed inspection glyph
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html via output_file+save+Selenium per bokeh's
-          required pattern
+        comment: plot-{THEME}.html and .png via Selenium
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, rect glyph, LinearColorMapper+ColorBar, FixedTicker,
-          add_layout — all recommended bokeh patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Adds a declarative hover_fill_alpha/hover_line_color inspection glyph
-          (bokeh-specific, no CustomJS) on top of the existing Span dividers and stacked
-          'above' Title/LinearAxis composition
+        comment: ColumnDataSource, rect with LinearColorMapper transform, ColorBar,
+          FixedTicker with label overrides on a LinearAxis above
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Declarative hover glyph states with HoverTool tooltips, Span dividers,
+          stacked 'above' Title subtitle
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16523
+    code: criterion_below
+    note: '#16523 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (line 39) is defined and never
+      used (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - selenium
