@@ -1,13 +1,14 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-07-25
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from scipy import stats
 
@@ -18,10 +19,19 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Monthly temperature distributions (Northern Hemisphere)
-np.random.seed(42)
+# Imprint palette (full list, canonical order); position 1 anchors the ridge ramp
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-months = [
+# Constants
+OVERLAP = 0.6  # share of each ridge's baseline spacing covered by the next ridge
+DENSITY_SCALE = 2.5
+
+MONTH = "Month"  # role: group
+TEMPERATURE = "Temperature (°C)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
+rng = np.random.default_rng(42)
+month_names = [
     "January",
     "February",
     "March",
@@ -35,54 +45,53 @@ months = [
     "November",
     "December",
 ]
-
-base_temps = [2, 4, 8, 14, 18, 22, 25, 24, 20, 14, 8, 4]
-data = {}
-for i, month in enumerate(months):
-    variation = 4 if i in [3, 4, 9, 10] else 3
-    data[month] = np.random.normal(base_temps[i], variation, 150)
+mean_temps = [2, 4, 8, 14, 18, 22, 25, 24, 20, 14, 8, 4]
+spreads = [4 if i in [3, 4, 9, 10] else 3 for i in range(len(month_names))]
+df = pd.DataFrame(
+    {
+        MONTH: np.repeat(month_names, 150),
+        TEMPERATURE: np.concatenate([rng.normal(m, s, 150) for m, s in zip(mean_temps, spreads, strict=True)]),
+    }
+)
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-x_range = np.linspace(-10, 40, 500)
-overlap = 0.6
-scale = 2.5
+groups = list(df.groupby(MONTH, sort=False))
+n_groups = len(groups)
+x_min, x_max = df[TEMPERATURE].min() - 2, df[TEMPERATURE].max() + 2
+x_range = np.linspace(x_min, x_max, 500)
 
-# Imprint sequential colormap (brand green -> blue) drives the 12 ordered
-# ridges; January (top ridge) anchors at the mandated first-series #009E73.
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
-colors = imprint_seq(np.linspace(0, 1, len(months)))
+# Ordered months run through one ramp (brand green -> blue), first month at the green end
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+colors = imprint_seq(np.linspace(0, 1, n_groups))
 
-for i, month in enumerate(reversed(months)):
-    y_offset = i * (1 - overlap)
-    values = data[month]
-
-    kde = stats.gaussian_kde(values)
-    density = kde(x_range) * scale
+# Draw the last month first so each earlier (higher) ridge sits in front of the one behind it
+for i, (_, rows) in enumerate(reversed(groups)):
+    y_offset = i * (1 - OVERLAP)
+    density = stats.gaussian_kde(rows[TEMPERATURE].dropna())(x_range) * DENSITY_SCALE
 
     ax.fill_between(
         x_range,
         y_offset,
         y_offset + density,
         alpha=0.8,
-        color=colors[len(months) - 1 - i],
+        color=colors[n_groups - 1 - i],
         edgecolor=PAGE_BG,
         linewidth=1.5,
     )
-    ax.plot(x_range, [y_offset] * len(x_range), color=INK_SOFT, linewidth=0.5, alpha=0.3)
+    ax.plot(x_range, np.full_like(x_range, y_offset), color=INK_SOFT, linewidth=0.5, alpha=0.3)
 
-# Y-ticks
-y_positions = [(len(months) - 1 - i) * (1 - overlap) for i in range(len(months))]
-ax.set_yticks(y_positions)
-ax.set_yticklabels(months, fontsize=8, color=INK_SOFT)
+# Group labels at each ridge baseline
+ax.set_yticks([(n_groups - 1 - i) * (1 - OVERLAP) for i in range(n_groups)])
+ax.set_yticklabels([month for month, _ in groups], fontsize=8, color=INK_SOFT)
 
 # Style
-ax.set_xlabel("Temperature (°C)", fontsize=10, color=INK)
-ax.set_title("ridgeline-basic · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+ax.set_xlabel(TEMPERATURE, fontsize=10, color=INK)
+ax.set_title("ridgeline-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
-ax.set_xlim(-10, 40)
+ax.set_xlim(x_min, x_max)
 
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)

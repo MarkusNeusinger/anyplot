@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:43:18Z'
-updated: '2026-12-02T13:15:40Z'
+updated: '2026-12-02T13:26:18Z'
 generated_by: claude-sonnet
-workflow_run: 46888039272
+workflow_run: 46889854787
 issue: 800
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,44 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Idiomatic stacked go.Barpolar with categorical compass theta, clockwise direction
-    and N at top via angularaxis rotation
+  - Stacked go.Barpolar with categorical compass theta, clockwise direction and N
+    at top via angularaxis rotation
+  - Ordered speed bins take discrete steps of the imprint_seq marks ramp with each
+    theme's own stops, so the low-to-high order reads in both renders
   - Theme tokens threaded through title, ticks, grid, legend box and backgrounds;
     both renders fully legible
-  - Radial axis title folded into the outermost tick ('Frequency 20%') so the radial
-    axis needs no separate rotated title
-  - Data block reads from a tidy DataFrame with column-name constants, so the plot
-    adapts to other tables
-  - Custom per-trace hovertemplate in the HTML output
+  - Radial axis title folded into the outermost tick ('Frequency 20%'); zero tick
+    dropped so the centre stays clear
+  - Data block reads a tidy DataFrame through column-name constants; per-trace hovertemplate
+    in the HTML
   weaknesses:
-  - 'VQ-07 (both): the four ordered wind-speed bins (0-10 → 30+ km/h) are drawn in
-    the categorical palette (#009E73, #C475FD, #4467A3, #BD8233), which presents them
-    as unrelated groups → discrete steps of the imprint_seq marks ramp in low→high
-    order, with the render theme''s stops. Likely cause: marker color IMPRINT_PALETTE[i].'
-  - 'VQ-02 (both): the rotated ''0%'' radial tick label sits on the tiny E/ESE wedges
-    at the center of the disc → keep the zero tick off the data (e.g. drop the 0 tick
-    from tickvals). Likely cause: radial_tickvals starting at 0 with radialaxis angle
-    56.25.'
-  - 'Suggestion: a slightly smaller step between the 15% tick and the folded ''Frequency
-    20%'' text would give the radial axis more air.'
+  - 'Suggestion: a little more distance between the folded ''Frequency 20%'' tick
+    text and the outer axis circle it crosses would let the radial axis breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white matching #FAF8F1, not pure white.
-      Chrome: title 'polar-basic · python · plotly · anyplot.ai' in dark ink centered at top; 16 compass labels (N clockwise, N at top) in INK_SOFT; radial ticks 0%-15% plus the folded 'Frequency 20%' along a NNE-oriented radial axis line; bordered legend 'Wind speed' at the bottom with four swatches. All text readable.
-      Data: stacked Barpolar wedges per compass direction; speed bins colored #009E73 (0-10), #C475FD (10-20), #4467A3 (20-30), #BD8233 (30+) with page-colored segment outlines; WSW/SW/W sectors dominate, E-side sectors nearly empty. The rotated '0%' tick label sits on the tiny E/ESE slivers at the center.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'polar-basic · python · plotly · anyplot.ai' in dark ink centred at top; 16 compass labels clockwise from N at top in INK_SOFT; radial ticks 5%, 10%, 15% and folded 'Frequency 20%' along a NNE radial axis line; bordered horizontal legend 'Wind speed' at the bottom. Subtle grey concentric gridlines. All text readable.
+      Data: stacked Barpolar wedges per compass direction; speed bins in sequential steps #009E73 (0-10), teal (10-20), deep blue #024582-ish (20-30), dark violet #351E45 (30+), page-coloured segment outlines. WSW/SW/W dominate; the E side is nearly empty. No label on the centre wedges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black matching #1A1A17, not pure black.
-      Chrome: title in light INK, compass labels, radial ticks and legend text in light INK_SOFT, all clearly readable; no dark-on-dark text. Grid subtle light lines, legend box on the elevated dark surface.
-      Data: identical categorical colors to the light render (green, lavender, blue, ochre), outlines flip to the dark page color. Brand green clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light INK, compass labels, radial ticks and legend text in light INK_SOFT, all readable; no dark-on-dark text. Grid subtle light lines; legend on the elevated dark surface.
+      Data: the ordered bins use the dark marks stops of imprint_seq (olive -> brand green -> pale cyan -> pale blue), as the style guide asks for ordered categories; outlines flip to the dark page colour; all four steps distinct from each other and from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,34 +50,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, ticks and legend 10 set explicitly; readable in both themes
+        comment: Title 16, ticks/legend 10 set explicitly; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The rotated '0%' tick label sits on the tiny E/ESE wedges at the
-          center (defect line)
+        comment: No text collides with data; radial ticks start at 5% so no label
+          sits on the centre wedges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges well sized, page-colored outlines separate stacked segments;
-          legend swatches visible in both themes
+        comment: Wedges well sized with page-colored 1 px segment outlines; legend
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated hues, no red-green-only signal
+        comment: Four well-separated steps, no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; polar disc fills the canvas with title and
-          legend, nothing clipped
+        comment: Square 2400x2400; polar disc, title and legend use the canvas, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,11 +87,12 @@ review:
         comment: Compass labels; radial axis labelled 'Frequency' with % units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Ordered speed bins drawn in the categorical palette as if unrelated
-          groups (defect line); backgrounds and chrome theme-correct
+        comment: Ordered speed bins in discrete steps of the imprint_seq marks ramp
+          with the theme's stops (green->deep blue->violet light, olive->green->pale
+          blue dark); backgrounds theme-correct
     design_excellence:
       score: 9
       max: 20
@@ -107,14 +102,15 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes'
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored 1 px segment outlines separating the stack, axis title
-          folded into the outermost tick so the radial axis carries no separate rotated
+        comment: Page-colored segment outlines separating the stack and the axis title
+          folded into the outermost tick so the radial axis needs no separate rotated
           title
       - id: DE-03
         name: Data Storytelling
@@ -132,23 +128,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar chart with wedges; the optional category is shown as stacked
-          groups
+        comment: Polar chart with wedges; the optional category shown as stacked groups,
+          no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible but light radial gridlines (C2), compass labels at regular
-          intervals with N at top (C3), radial scale from 0 spreading the data (C4),
-          no extra layers (C5)
+        comment: Light but visible radial gridlines (C2), 16 compass labels with N
+          at top clockwise (C3), radial scale from 0 spreading the data (C4), no reference
+          layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta=direction, r=frequency %, stacked per bin; axis from 0 to 20%
-          covering all stacks
+        comment: theta=direction, r=frequency %, stacked per bin; radial range [0,
+          data-derived max] covers all stacks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the directional distribution with a dominant sector and empty
-          stretches, all 16 directions
+        comment: Directional distribution with a dominant sector, stacked speed bins
+          and empty stretches over all 16 directions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Frequencies sum to 100% over 2000 observations, speeds in plausible
-          km/h bins; spec has no Check values
+        comment: Frequencies are counts/2000*100 summing to 100%, plausible km/h bins;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; column-name constants, no functions
+        comment: Flat Imports -> Data -> Plot -> Save with column constants, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, np.add.at for binning, no fake UI
+        comment: np.add.at for binning, appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,31 +218,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Barpolar traces with barmode='stack' and categorical theta via
-          categoryarray, built from a tidy DataFrame grouped by bin
+        comment: Stacked go.Barpolar traces from a tidy DataFrame grouped by bin,
+          categorical theta via categoryarray, plotly.colors.sample_colorscale for
+          the ramp steps
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom hovertemplate per trace and angularaxis rotation/direction
-          with categoryarray; interactive HTML legend
+        comment: Per-trace custom hovertemplate in the HTML output, categoryarray-ordered
+          compass angular axis with rotation/direction
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T13:12:28Z'
+  rendered_at: '2026-12-02T13:22:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - binning
   - normalization
   styling:
+  - custom-colormap
   - edge-highlighting
+  - grid-styling
