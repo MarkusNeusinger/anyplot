@@ -1,7 +1,7 @@
 """ anyplot.ai
 sankey-basic: Basic Sankey Diagram
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-25
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
@@ -14,6 +14,7 @@ _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -28,115 +29,100 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 FLOW_ALPHA = 0.45 if THEME == "light" else 0.65  # dark bg needs more opacity to keep ribbons visible
 
-# Imprint palette — first source always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
-NEUTRAL = INK  # theme-adaptive anchor for sector (target) nodes — structural, not categorical
+# Imprint palette — the first source always gets #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+NEUTRAL = INK  # theme-adaptive anchor for target nodes — structural, not categorical
 
-# Data - Energy flow from sources to sectors (TWh)
-flows = [
-    {"source": "Coal", "target": "Industrial", "value": 25},
-    {"source": "Coal", "target": "Residential", "value": 10},
-    {"source": "Gas", "target": "Residential", "value": 30},
-    {"source": "Gas", "target": "Commercial", "value": 20},
-    {"source": "Gas", "target": "Industrial", "value": 15},
-    {"source": "Nuclear", "target": "Industrial", "value": 18},
-    {"source": "Nuclear", "target": "Commercial", "value": 12},
-    {"source": "Hydro", "target": "Residential", "value": 8},
-    {"source": "Hydro", "target": "Commercial", "value": 7},
-    {"source": "Solar", "target": "Residential", "value": 5},
-    {"source": "Solar", "target": "Commercial", "value": 6},
-]
+# Constants
+NODE_WIDTH = 8  # layout units, 0-100 across the plot
+NODE_GAP = 3
+PADDING_Y = 5
+SWEEPS = 4  # barycenter passes over both columns
 
-# Extract unique sources and targets (preserve order)
-sources = []
-targets = []
-for f in flows:
-    if f["source"] not in sources:
-        sources.append(f["source"])
-    if f["target"] not in targets:
-        targets.append(f["target"])
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Sector"  # role: target
+VALUE = "Energy (TWh)"  # role: value
 
-# Source colors: Imprint palette in canonical order (encounter order, independent
-# of the crossing-minimized visual stacking order computed below)
-source_colors = {s: IMPRINT_PALETTE[i] for i, s in enumerate(sources)}
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+df = pd.DataFrame(
+    {
+        SOURCE: ["Coal", "Coal", "Gas", "Gas", "Gas", "Nuclear", "Nuclear", "Hydro", "Hydro", "Solar", "Solar"],
+        TARGET: [
+            "Industrial",
+            "Residential",
+            "Residential",
+            "Commercial",
+            "Industrial",
+            "Industrial",
+            "Commercial",
+            "Residential",
+            "Commercial",
+            "Residential",
+            "Commercial",
+        ],
+        VALUE: [25, 10, 30, 20, 15, 18, 12, 8, 7, 5, 6],
+    }
+)
 
-# Calculate totals for node sizing
-source_totals = {s: sum(f["value"] for f in flows if f["source"] == s) for s in sources}
-target_totals = {t: sum(f["value"] for f in flows if f["target"] == t) for t in targets}
+# Plot: reads only df and the constants above
+sources = list(df[SOURCE].unique())
+targets = list(df[TARGET].unique())
+
+# Source colors follow encounter order, independent of the stacking order below
+source_colors = {s: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, s in enumerate(sources)}
+
+source_totals = df.groupby(SOURCE, sort=False)[VALUE].sum()
+target_totals = df.groupby(TARGET, sort=False)[VALUE].sum()
 
 
-# Crossing-minimization: reorder the vertical stacking of source/target nodes via
-# a barycenter heuristic (each node's position converges toward the weighted-average
-# position of the nodes it connects to) so ribbons cross less and the flow reads
-# with a clearer focal point.
-def _barycenter_reorder(this_side, other_order, connections):
+# Crossing-minimization: each node's position converges toward the weighted-average
+# position of the nodes it connects to, so ribbons cross less.
+def barycenter_order(this_side, other_order, this_col, other_col):
     other_index = {name: i for i, name in enumerate(other_order)}
     scores = {}
     for name in this_side:
-        conns = connections[name]
-        total = sum(v for _, v in conns)
-        scores[name] = sum(other_index[o] * v for o, v in conns) / total if total else other_index.get(name, 0)
+        rows = df[df[this_col] == name]
+        scores[name] = (rows[other_col].map(other_index) * rows[VALUE]).sum() / rows[VALUE].sum()
     return sorted(this_side, key=lambda n: scores[n])
 
 
-source_to_targets = {s: [(f["target"], f["value"]) for f in flows if f["source"] == s] for s in sources}
-target_to_sources = {t: [(f["source"], f["value"]) for f in flows if f["target"] == t] for t in targets}
-
 ordered_sources = list(sources)
 ordered_targets = list(targets)
-for _ in range(4):
-    ordered_targets = _barycenter_reorder(ordered_targets, ordered_sources, target_to_sources)
-    ordered_sources = _barycenter_reorder(ordered_sources, ordered_targets, source_to_targets)
+for _ in range(SWEEPS):
+    ordered_targets = barycenter_order(ordered_targets, ordered_sources, TARGET, SOURCE)
+    ordered_sources = barycenter_order(ordered_sources, ordered_targets, SOURCE, TARGET)
 
-# Layout parameters (data-space percent units, independent of canvas pixels)
-left_x = 0
-right_x = 100
-node_width = 8
-node_gap = 3
-total_height = 100
-padding_y = 5
 
-# Calculate node positions for sources (left side)
-source_height_total = sum(source_totals.values())
-scale_src = (total_height - 2 * padding_y - (len(sources) - 1) * node_gap) / source_height_total
+def stack_nodes(order, totals, x):
+    """Stack nodes top to bottom with a gap; node height is proportional to its total."""
+    scale = (100 - 2 * PADDING_Y - (len(order) - 1) * NODE_GAP) / totals.sum()
+    nodes, y = {}, PADDING_Y
+    for name in order:
+        height = totals[name] * scale
+        nodes[name] = {"x": x, "y": y, "height": height, "value": totals[name]}
+        y += height + NODE_GAP
+    return nodes
 
-source_nodes = {}
-current_y = padding_y
-for s in ordered_sources:
-    height = source_totals[s] * scale_src
-    source_nodes[s] = {"x": left_x, "y": current_y, "height": height, "value": source_totals[s]}
-    current_y += height + node_gap
 
-# Calculate node positions for targets (right side)
-target_height_total = sum(target_totals.values())
-scale_tgt = (total_height - 2 * padding_y - (len(targets) - 1) * node_gap) / target_height_total
-
-target_nodes = {}
-current_y = padding_y
-for t in ordered_targets:
-    height = target_totals[t] * scale_tgt
-    target_nodes[t] = {"x": right_x - node_width, "y": current_y, "height": height, "value": target_totals[t]}
-    current_y += height + node_gap
+source_nodes = stack_nodes(ordered_sources, source_totals, 0)
+target_nodes = stack_nodes(ordered_targets, target_totals, 100 - NODE_WIDTH)
 
 # Track flow offsets for stacking flows at each node
 source_offsets = dict.fromkeys(sources, 0.0)
 target_offsets = dict.fromkeys(targets, 0.0)
 
-# Build flow ribbons as bezier patches, collected into a ColumnDataSource so
-# HoverTool can read per-flow source/target/value on mouseover.
-flow_xs, flow_ys, flow_source, flow_target, flow_value, flow_color = [], [], [], [], [], []
-for f in flows:
-    src = f["source"]
-    tgt = f["target"]
-    value = f["value"]
-
+# Build flow ribbons as bezier patches so the HoverTool can read each flow
+flow_xs, flow_ys = [], []
+t = np.linspace(0, 1, 60)
+for src, tgt, value in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True):
     src_node = source_nodes[src]
     tgt_node = target_nodes[tgt]
 
-    src_flow_height = (value / source_totals[src]) * src_node["height"]
-    tgt_flow_height = (value / target_totals[tgt]) * tgt_node["height"]
+    src_flow_height = value / source_totals[src] * src_node["height"]
+    tgt_flow_height = value / target_totals[tgt] * tgt_node["height"]
 
-    x0 = src_node["x"] + node_width
+    x0 = src_node["x"] + NODE_WIDTH
     y0_bottom = src_node["y"] + source_offsets[src]
     y0_top = y0_bottom + src_flow_height
 
@@ -147,60 +133,44 @@ for f in flows:
     source_offsets[src] += src_flow_height
     target_offsets[tgt] += tgt_flow_height
 
-    t = np.linspace(0, 1, 60)
     cx0 = x0 + (x1 - x0) * 0.4
     cx1 = x0 + (x1 - x0) * 0.6
-
     x_path = (1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * cx0 + 3 * (1 - t) * t**2 * cx1 + t**3 * x1
     y_bottom = (1 - t) * y0_bottom + t * y1_bottom
     y_top = (1 - t) * y0_top + t * y1_top
 
     flow_xs.append(list(x_path) + list(x_path[::-1]))
     flow_ys.append(list(y_top) + list(y_bottom[::-1]))
-    flow_source.append(src)
-    flow_target.append(tgt)
-    flow_value.append(value)
-    flow_color.append(source_colors[src])
 
 flow_cds = ColumnDataSource(
-    data={
-        "xs": flow_xs,
-        "ys": flow_ys,
-        "flow_source": flow_source,
-        "flow_target": flow_target,
-        "flow_value": flow_value,
-        "flow_color": flow_color,
+    {
+        "patch_x": flow_xs,
+        "patch_y": flow_ys,
+        "flow_source": df[SOURCE].tolist(),
+        "flow_target": df[TARGET].tolist(),
+        "flow_value": df[VALUE].tolist(),
+        "flow_color": [source_colors[s] for s in df[SOURCE]],
     }
 )
 
-# Nodes (sources + sectors) as a single ColumnDataSource for hover + rendering
-node_name = list(ordered_sources) + list(ordered_targets)
-node_role = ["Source"] * len(ordered_sources) + ["Sector"] * len(ordered_targets)
-node_left = [source_nodes[s]["x"] for s in ordered_sources] + [target_nodes[t]["x"] for t in ordered_targets]
-node_right = [source_nodes[s]["x"] + node_width for s in ordered_sources] + [
-    target_nodes[t]["x"] + node_width for t in ordered_targets
+# Nodes (sources + targets) as one ColumnDataSource for hover + rendering
+all_nodes = [(n, "Supply", source_nodes[n], source_colors[n]) for n in ordered_sources] + [
+    (n, "Demand", target_nodes[n], NEUTRAL) for n in ordered_targets
 ]
-node_bottom = [source_nodes[s]["y"] for s in ordered_sources] + [target_nodes[t]["y"] for t in ordered_targets]
-node_top = [source_nodes[s]["y"] + source_nodes[s]["height"] for s in ordered_sources] + [
-    target_nodes[t]["y"] + target_nodes[t]["height"] for t in ordered_targets
-]
-node_value = [source_nodes[s]["value"] for s in ordered_sources] + [target_nodes[t]["value"] for t in ordered_targets]
-node_color = [source_colors[s] for s in ordered_sources] + [NEUTRAL] * len(ordered_targets)
-
 nodes_cds = ColumnDataSource(
-    data={
-        "name": node_name,
-        "role": node_role,
-        "left": node_left,
-        "right": node_right,
-        "bottom": node_bottom,
-        "top": node_top,
-        "value": node_value,
-        "color": node_color,
+    {
+        "name": [n for n, _, _, _ in all_nodes],
+        "role": [r for _, r, _, _ in all_nodes],
+        "x_min": [d["x"] for _, _, d, _ in all_nodes],
+        "x_max": [d["x"] + NODE_WIDTH for _, _, d, _ in all_nodes],
+        "y_min": [d["y"] for _, _, d, _ in all_nodes],
+        "y_max": [d["y"] + d["height"] for _, _, d, _ in all_nodes],
+        "total": [d["value"] for _, _, d, _ in all_nodes],
+        "fill": [c for _, _, _, c in all_nodes],
     }
 )
 
-# Plot — canonical 3200x1800 landscape canvas
+# Style: canonical 3200x1800 landscape canvas
 p = figure(
     width=3200,
     height=1800,
@@ -218,68 +188,51 @@ p = figure(
 )
 
 flow_renderer = p.patches(
-    "xs",
-    "ys",
+    xs="patch_x",
+    ys="patch_y",
     source=flow_cds,
     fill_color="flow_color",
     fill_alpha=FLOW_ALPHA,
     line_color="flow_color",
     # More opaque, slightly thicker stroke than the fill so a ribbon's own edge
-    # stays traceable through alpha-blended crossings instead of dissolving into
-    # a blended hue.
+    # stays traceable through alpha-blended crossings.
     line_alpha=0.9,
     line_width=1.5,
 )
 
 node_renderer = p.quad(
-    left="left",
-    right="right",
-    bottom="bottom",
-    top="top",
+    left="x_min",
+    right="x_max",
+    bottom="y_min",
+    top="y_max",
     source=nodes_cds,
-    fill_color="color",
+    fill_color="fill",
     fill_alpha=0.92,
     line_color=PAGE_BG,
     line_width=2,
 )
 
 p.add_tools(
-    HoverTool(
-        renderers=[flow_renderer], tooltips=[("Flow", "@flow_source → @flow_target"), ("Volume", "@flow_value TWh")]
-    )
+    HoverTool(renderers=[flow_renderer], tooltips=[("Flow", "@flow_source → @flow_target"), (VALUE, "@flow_value")])
 )
-p.add_tools(HoverTool(renderers=[node_renderer], tooltips=[("Node", "@name (@role)"), ("Total", "@value TWh")]))
+p.add_tools(HoverTool(renderers=[node_renderer], tooltips=[("Node", "@name (@role)"), ("Total", "@total")]))
 
-# Node labels — source nodes left-aligned outward, target nodes right-aligned outward
-for s in ordered_sources:
-    node = source_nodes[s]
-    label = Label(
-        x=node["x"] - 1.5,
-        y=node["y"] + node["height"] / 2,
-        text=f"{s} ({node['value']} TWh)",
-        text_font_size="26pt",
-        text_align="right",
-        text_baseline="middle",
-        text_color=INK,
-        text_font="helvetica",
+# Node labels — source labels sit left of the bars, target labels right of them
+for name, _, node, _ in all_nodes:
+    on_left = node["x"] < target_nodes[ordered_targets[0]]["x"]
+    p.add_layout(
+        Label(
+            x=node["x"] - 1.5 if on_left else node["x"] + NODE_WIDTH + 1.5,
+            y=node["y"] + node["height"] / 2,
+            text=f"{name} ({node['value']} TWh)",
+            text_font_size="26pt",
+            text_align="right" if on_left else "left",
+            text_baseline="middle",
+            text_color=INK,
+            text_font="helvetica",
+        )
     )
-    p.add_layout(label)
 
-for t in ordered_targets:
-    node = target_nodes[t]
-    label = Label(
-        x=node["x"] + node_width + 1.5,
-        y=node["y"] + node["height"] / 2,
-        text=f"{t} ({node['value']} TWh)",
-        text_font_size="26pt",
-        text_align="left",
-        text_baseline="middle",
-        text_color=INK,
-        text_font="helvetica",
-    )
-    p.add_layout(label)
-
-# Style — theme-adaptive chrome
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.title.align = "center"
