@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: line-arrhenius
 created: '2026-03-21T22:08:23Z'
-updated: '2026-12-02T00:59:48Z'
+updated: '2026-12-02T01:07:00Z'
 generated_by: claude-sonnet
-workflow_run: 46782689805
+workflow_run: 46783757373
 issue: 4408
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - The annotation reads 'slope = −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol', tying the slope's
@@ -25,21 +25,16 @@ review:
     chrome readable in both renders'
   - Rich per-point fancy-mode tooltips (T, k, ln(k), 1000/T) in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the Eₐ anchor dot (r=14, #4467A3) is placed at the median 1000/T,
-    exactly on the 440 K measurement, and covers its upper half → anchor the annotation
-    at a 1000/T between two measurements (e.g. the midpoint of the 440 K and 400 K
-    positions) so no data marker is covered. Likely cause: mid_x = np.median(inv_T).'
-  - 'VQ-03 (both): the regression line renders at about 2-3 px on the 3200x1800 canvas
-    and reads as a hairline beside the 32 px markers → about 6-8 px (+4 px). Likely
-    cause: the fit series'' stroke width (stroke_style width 4 against the canvas
-    scale).'
   - 'Suggestion: place the slope annotation closer to the line segment it describes,
     for example just above the line near its anchor dot.'
+  - 'Suggestion: the HTML output is chart.render() without the injected slope text,
+    so the HTML view shows Eₐ only in the legend; the legend entry could carry the
+    slope = −Eₐ/R wording too.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
       Chrome: bold title 'line-arrhenius · python · pygal · anyplot.ai', axis titles '1000/T (K⁻¹)' and 'ln(k)', y ticks -3 to 13 in steps of 2, x ticks '1.67 (600 K)', '1.92 (520 K)', '2.27 (440 K)', '2.78 (360 K)', '3.33 (300 K)', bottom legend 'Linear Fit (R² = 0.999)', 'Experimental Data', 'Eₐ = 74.9 kJ/mol (Eₐ/R = 9012 K)'; dashed grey y-grid; all dark text readable
-      Data: thin #009E73 regression line falling left to right, nine #C475FD markers drawn over it, a #4467A3 anchor dot on the line covering the top half of the 440 K marker, bold annotation 'slope = −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol' above the line
+      Data: a clear ~8 px #009E73 regression line falling left to right, nine #C475FD markers drawn over it, a #4467A3 anchor dot on the line between the 480 K and 440 K markers touching neither, bold annotation 'slope = −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol' above the line
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,48 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, 44 px ticks, legend and the 48 px slope annotation
-          all readable in both themes
+        comment: Title, 44 px ticks, bold axis titles, legend and the 48 px slope
+          annotation all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The Eₐ anchor dot sits on the 440 K measurement and covers its upper
-          half (defect line)
+        comment: 'No collisions: the Eₐ anchor dot now sits between the 480 K and
+          440 K measurements'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Data markers prominent; the regression line renders as a thin ~2-3
-          px stroke on the 3200 px canvas (defect line)
+        comment: Markers prominent, regression line a clear ~8 px stroke, legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green line, lavender markers, blue anchor: distinct under CVD, no
-          red-green signal'
+        comment: 'Green line, lavender markers, blue anchor dot: distinct under CVD,
+          no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced axis titles, no overflow
+        comment: 3200x1800, the plot fills the canvas, balanced axis titles, nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 1000/T (K⁻¹) and ln(k); temperatures in K on the ticks
+        comment: 1000/T (K⁻¹) and ln(k); temperatures in K carried on the x ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17, grid tied
-          to INK_MUTED in both themes, data colors identical'
+        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          grid from INK_MUTED, data colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -133,15 +129,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Arrhenius plot: ln(k) against 1000/T with markers and fit line'
+        comment: 'Arrhenius plot: ln(k) against 1000/T with markers and a regression
+          line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Regression line with R² in legend, annotation 'slope = −Eₐ/R = −9012
-          K → Eₐ = 74.9 kJ/mol' near the line, temperatures in K on the x ticks at
-          their 1/T positions, markers drawn over the line (C1-C4 met)
+        comment: Regression line with R² in the legend, slope annotation 'slope =
+          −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol' near the line, temperatures in K on
+          the x ticks at their 1/T positions, markers drawn over the line (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -164,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nine temperatures 300-600 K, scatter off a straight fit, extracted
-          Ea
+        comment: Nine temperatures 300-600 K, scatter slightly off a straight fit,
+          extracted Ea
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,9 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; checked ln(k) range -2.3 to 12.5 against
-          A·exp(-Ea/RT) for 300-600 K and Ea 74.9 kJ/mol computed from the fit slope
-          (true 75)
+        comment: No Check values in the Notes; ln(k) range about -2.3 to 12.5 matches
+          A·exp(-Ea/RT) for 300-600 K, and the fitted 74.9 kJ/mol is consistent with
+          the true 75 kJ/mol
     code_quality:
       score: 10
       max: 10
@@ -207,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: linregress for the fit; the SVG text injection is a small extra pygal
-          has no annotation call for
+        comment: stats.linregress for the fit; the SVG text injection is a small extra
+          pygal has no annotation call for
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,24 +228,24 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Fancy-mode tooltips with per-point T, k, ln(k) in the HTML output
+        comment: Fancy-mode tooltips with per-point T, k, ln(k), 1000/T in the HTML
+          output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T00:56:14Z'
+  rendered_at: '2026-12-02T01:03:53Z'
 impl_tags:
   dependencies:
   - scipy
-  - cairosvg
   techniques:
   - annotations
   - manual-ticks
-  - html-export
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
-  - log-transform
   styling:
-  - custom-css
+  - grid-styling
