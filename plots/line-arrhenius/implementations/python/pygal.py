@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-24
@@ -6,15 +6,10 @@ Quality: 87/100 | Updated: 2026-06-24
 
 import os
 import re
-import sys
-
-
-# Script filename shadows the installed 'pygal' package when run as 'python pygal.py';
-# dropping the script directory from sys.path lets the real package resolve.
-sys.path.pop(0)
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy import stats
@@ -27,48 +22,50 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — canonical positions 1→8, first series always #009E73
-IMPRINT_PALETTE = (
-    "#009E73",  # brand green  — position 1
-    "#C475FD",  # lavender     — position 2
-    "#4467A3",  # blue         — position 3
-    "#BD8233",  # ochre        — position 4
-    "#AE3030",  # matte red    — position 5
-    "#2ABCCD",  # cyan         — position 6
-    "#954477",  # rose         — position 7
-    "#99B314",  # lime         — position 8
-)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — first-order decomposition reaction rate constants spanning 300–600 K
-temperature_K = np.array([300, 330, 360, 400, 440, 480, 520, 560, 600])
+# Constants
+GAS_CONSTANT = 8.314  # J/(mol·K)
+N_TEMPERATURE_LABELS = 5  # secondary x-axis labels showing the temperature in K
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature_K
+RATE_CONSTANT = "Rate constant k (s⁻¹)"  # role: rate_constant_k
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rates.csv")
 np.random.seed(42)
-activation_energy = 75000  # J/mol (75 kJ/mol)
-R = 8.314  # gas constant J/(mol·K)
+temperature_K = np.array([300, 330, 360, 400, 440, 480, 520, 560, 600])
+activation_energy = 75000  # J/mol (75 kJ/mol), first-order decomposition
 pre_exponential = 1.0e12  # s⁻¹
-rate_constant_k = pre_exponential * np.exp(-activation_energy / (R * temperature_K))
-rate_constant_k *= np.exp(np.random.normal(0, 0.25, len(temperature_K)))
+rate_k = pre_exponential * np.exp(-activation_energy / (GAS_CONSTANT * temperature_K))
+rate_k = rate_k * np.exp(np.random.normal(0, 0.25, len(temperature_K)))
+df = pd.DataFrame({TEMPERATURE: temperature_K, RATE_CONSTANT: rate_k})
 
-# Arrhenius transformed coordinates
-inv_T = 1000.0 / temperature_K  # 1000/T (×10⁻³ K⁻¹) for readable x-axis
-ln_k = np.log(rate_constant_k)
+# Plot: reads only df and the constants above
+table = df.dropna(subset=[TEMPERATURE, RATE_CONSTANT])  # a missing value draws nothing
+inv_T = 1000.0 / table[TEMPERATURE].to_numpy(dtype=float)  # 1000/T (×10⁻³ K⁻¹) for a readable x-axis
+ln_k = np.log(table[RATE_CONSTANT].to_numpy(dtype=float))
 
-# Linear regression: ln(k) = ln(A) − Ea/R × (1/T)
-slope, intercept, r_value, p_value, std_err = stats.linregress(inv_T, ln_k)
-r_squared = r_value**2
-Ea_extracted = -slope * R * 1000  # factor of 1000 accounts for the 1000/T scaling
+# Linear regression: ln(k) = ln(A) − Ea/R × (1000/T) scaled
+fit = stats.linregress(inv_T, ln_k)
+slope, intercept = fit.slope, fit.intercept
+r_squared = fit.rvalue**2
+ea_r = -slope * 1000  # Ea/R in K (the axis is 1000/T)
+ea_kj = ea_r * GAS_CONSTANT / 1000
 
-# Smooth regression line — 80 points, slightly extended beyond data
+# Regression line, slightly extended beyond the data
 x_pad = 0.04
-inv_T_fit = np.linspace(float(min(inv_T)) - x_pad, float(max(inv_T)) + x_pad, 80)
+inv_T_fit = np.linspace(inv_T.min() - x_pad, inv_T.max() + x_pad, 80)
 ln_k_fit = slope * inv_T_fit + intercept
 
-# Y-axis range tight to data
-y_floor = int(np.floor(float(min(ln_k))))
-y_ceil = int(np.ceil(float(max(ln_k))))
+# Y axis tight to the data, ticks every 2 units
+y_floor = int(np.floor(ln_k.min()))
+y_ceil = int(np.ceil(ln_k.max()))
 y_labels_list = list(range(y_floor, y_ceil + 1, 2))
 if y_labels_list[-1] < y_ceil:
     y_labels_list.append(y_ceil)
 
-# Title fontsize — scaled from 67-char baseline (44 chars here, so ratio=1.0)
+# Title fontsize — scaled from the 67-char baseline
 title = "line-arrhenius · python · pygal · anyplot.ai"
 n = len(title)
 ratio = 67 / n if n > 67 else 1.0
@@ -81,12 +78,14 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=48,
     stroke_width=2.5,
     opacity=0.92,
     opacity_hover=1.0,
@@ -120,10 +119,9 @@ chart = pygal.XY(
     margin_right=60,
     tooltip_fancy_mode=True,
     tooltip_border_radius=8,
-    x_value_formatter=lambda x: f"{x:.2f}",
     y_value_formatter=lambda y: f"{y:.1f}",
     range=(y_floor - 0.5, y_ceil + 0.5),
-    xrange=(float(min(inv_T) - 0.1), float(max(inv_T) + 0.1)),
+    xrange=(float(inv_T.min() - 0.1), float(inv_T.max() + 0.1)),
     y_labels=y_labels_list,
     y_labels_major_every=1,
     print_values=False,
@@ -139,13 +137,13 @@ chart = pygal.XY(
     ],
 )
 
-# X-axis labels: 1000/T value with corresponding temperature in parentheses
-x_label_temps = np.array([300, 360, 440, 520, 600])
-x_label_positions = sorted(1000.0 / x_label_temps)
-chart.x_labels = [float(x) for x in x_label_positions]
-chart.x_labels_major = [float(x) for x in x_label_positions]
+# X-axis labels: 1000/T value with the temperature in K, spread across the measured range
+label_rows = np.unique(np.linspace(0, len(table) - 1, N_TEMPERATURE_LABELS).round().astype(int))
+x_label_positions = sorted(float(x) for x in inv_T[label_rows])
+chart.x_labels = x_label_positions
+chart.x_labels_major = x_label_positions
 chart.x_label_rotation = 0
-chart.x_value_formatter = lambda x: f"{x:.2f} ({int(round(1000.0 / x))} K)"
+chart.x_value_formatter = lambda x: f"{x:.2f} ({round(1000.0 / x)} K)"
 
 # Regression fit line — smooth, no dots
 fit_points = [
@@ -159,41 +157,34 @@ chart.add(
     stroke_style={"width": 4, "linecap": "round", "linejoin": "round"},
 )
 
-# Experimental data points — ochre markers with rich tooltips
+# Experimental data points — markers with rich tooltips
 data_points = [
     {"value": (float(x), float(y)), "label": f"T = {int(t)} K\nk = {k:.3e} s⁻¹\nln(k) = {y:.2f}\n1000/T = {x:.3f}"}
-    for x, y, t, k in zip(inv_T, ln_k, temperature_K, rate_constant_k, strict=False)
+    for x, y, t, k in zip(inv_T, ln_k, table[TEMPERATURE], table[RATE_CONSTANT], strict=False)
 ]
 chart.add("Experimental Data", data_points, stroke=False, dots_size=16)
 
-# Activation energy — visible dot + label at regression line midpoint
+# Activation energy — a dot on the regression line with pygal's own value label
 mid_x = float(np.median(inv_T))
 mid_y = float(slope * mid_x + intercept)
-ea_r = -slope * 1000  # Ea/R in K (accounts for 1000/T axis scaling)
 chart.add(
-    f"Eₐ = {Ea_extracted / 1000:.1f} kJ/mol  (Eₐ/R = {ea_r:.0f} K)",
+    f"Eₐ = {ea_kj:.1f} kJ/mol  (Eₐ/R = {ea_r:.0f} K)",
     [{"value": (mid_x, mid_y), "label": f"Eₐ/R = {ea_r:.0f} K"}],
-    dots_size=8,
+    dots_size=14,
     stroke=False,
-    print_labels=True,
 )
 
-# Render SVG and inject Ea/R slope annotation as a text element on the chart
-svg_bytes = chart.render()
-svg_str = svg_bytes.decode("utf-8")
-
-# Locate the annotation dot (dots_size=8 → r="8") and place label next to it
-dot_match = re.search(r'<circle cx="([^"]+)" cy="([^"]+)" r="8"', svg_str)
-if dot_match:
-    cx, cy = float(dot_match.group(1)), float(dot_match.group(2))
-    annotation = (
-        f'<text x="{cx + 70:.0f}" y="{cy - 90:.0f}" '
-        f'font-family="sans-serif" font-size="44" '
-        f'fill="{INK}" font-weight="500">'
-        f"Eₐ/R = {ea_r:.0f} K</text>"
+# Save
+svg = chart.render().decode("utf-8")
+# Small extra: label the Eₐ dot (the only circle with r="14") with the slope annotation
+dot = re.search(r'<circle cx="([^"]+)" cy="([^"]+)" r="14"', svg)
+if dot:
+    cx, cy = float(dot.group(1)), float(dot.group(2))
+    label = (
+        f'<text x="{cx + 60:.0f}" y="{cy - 70:.0f}" font-family="sans-serif" font-size="48" '
+        f'font-weight="600" fill="{INK}">slope = −Eₐ/R = −{ea_r:.0f} K → Eₐ = {ea_kj:.1f} kJ/mol</text>'
     )
-    svg_str = svg_str.replace("</svg>", annotation + "\n</svg>")
-
-annotated_svg = svg_str.encode("utf-8")
-cairosvg.svg2png(bytestring=annotated_svg, write_to=f"plot-{THEME}.png")
-chart.render_to_file(f"plot-{THEME}.html")
+    svg = svg.replace("</svg>", label + "</svg>")
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
