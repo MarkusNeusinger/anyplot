@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -40,7 +40,9 @@ ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 coord = np.linspace(0, 1, 500)
 sigma = 0.13
 baseline = 50.0 + (20.0 - 50.0) * (3 * coord**2 - 2 * coord**3)
-bump = (120.0 - (50.0 + 20.0) / 2) * np.exp(-((coord - 0.45) ** 2) / (2 * sigma**2))
+peak_coord = 0.45
+baseline_at_peak = 50.0 + (20.0 - 50.0) * (3 * peak_coord**2 - 2 * peak_coord**3)
+bump = (120.0 - baseline_at_peak) * np.exp(-((coord - peak_coord) ** 2) / (2 * sigma**2))
 df = pd.DataFrame({REACTION_COORDINATE: coord, ENERGY: baseline + bump})
 
 # Plot: reads only df and the constants above
