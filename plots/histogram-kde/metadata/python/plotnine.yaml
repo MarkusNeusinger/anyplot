@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: histogram-kde
 created: '2025-12-24T21:30:10Z'
-updated: '2026-12-02T23:32:22Z'
+updated: '2026-12-02T23:38:29Z'
 generated_by: claude-sonnet
-workflow_run: 46994620374
+workflow_run: 46995698215
 issue: 1823
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,41 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - Y axis mapped to density through after_stat('density') on geom_histogram, so the
     bars and the geom_density curve share one scale and the curve runs at the level
-    of the bar tops
-  - 'Semi-transparent #009E73 bars (alpha 0.5) with a solid theme-ink KDE line (near-black
+    of the bar tops (C1)
+  - 'Semi-transparent #009E73 bars (alpha 0.5) under a solid theme-ink KDE line (near-black
     on light, off-white on dark): the curve reads as its own layer along its whole
-    length in both themes'
+    length in both themes (C2, C3)'
   - '35 bins and the default bandwidth agree: the curve follows the peak near +0.3
     %, the long left skew and the small bump near -5 % without chasing single bars,
-    and its tails end at the outermost bars'
+    and its tails end at the outermost bars (C4, C5)'
+  - The dashed mean line carries a direct 'Mean -0.10%' label at the top of the panel,
+    clear of the bars, so the reference line is explained and the mean sitting left
+    of the mode shows the left skew
   - A three-regime daily-return mixture (calm, volatile, low-volatility days) gives
     a plausible fat-tailed, left-skewed distribution in a sensible -9 % to +7 % range
-  - Theme tokens are threaded through every chrome element, with explicit font sizes;
-    both renders are fully legible
+  - Theme tokens threaded through every chrome element, including the annotation color;
+    explicit font sizes; both renders fully legible
   weaknesses:
-  - 'SC-04 (both): the dashed vertical line at about -0.2 % has no legend entry or
-    direct label, so a reader cannot tell that it marks the mean return → give it
-    a key or a direct label (for example a short ''Mean'' label), or remove the line.
-    Likely cause: geom_vline(xintercept=mean_return, ...) at line 58 without an accompanying
-    label.'
   - 'Suggestion: a subtitle naming the left skew and fat tails would give the chart
     a focal point of its own.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1; not pure white.
-      Chrome: title "histogram-kde · python · plotnine · anyplot.ai" in dark ink, centered and fully readable at about 47 % of the width; axis titles "Daily Return (%)" and "Density" in dark ink; tick labels in muted ink; subtle major and minor grid; left and bottom axis lines only.
-      Data: 35 contiguous semi-transparent #009E73 bars on a density y axis (0 to about 0.31), with a solid near-black KDE curve that runs at the level of the bar tops, peaks near +0.3 %, carries the long left tail with a small bump near -5 % and ends at the outermost bars. A dashed grey vertical line at about -0.2 % has no label.
+      Chrome: title "histogram-kde · python · plotnine · anyplot.ai" in dark ink, centered, about 47 % of the width, fully readable; axis titles "Daily Return (%)" and "Density" in dark ink; tick labels in muted ink; subtle major and minor grid; left and bottom axis lines only. A small muted-ink label "Mean -0.10%" sits at the top of the panel just right of the dashed mean line, clear of the tallest bars.
+      Data: 35 contiguous semi-transparent #009E73 bars on a density y axis (0 to about 0.31), with a solid near-black KDE curve at the level of the bar tops, peaking near +0.3 %, carrying the long left tail with a small bump near -5 % and ending at the outermost bars. Dashed grey vertical mean line at about -0.1 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17; not pure black.
-      Chrome: the same title, axis titles and ticks in light ink, all readable; faint light grid; no dark-on-dark text.
-      Data: the bars use the same #009E73 at alpha 0.5, which blends to a deeper green over the dark page; the KDE curve is off-white and clearly visible; the dashed mean line is light grey. Categorical color identical to the light render.
+      Chrome: the same title, axis titles, ticks and "Mean -0.10%" label in light ink, all readable; faint light grid; no dark-on-dark text.
+      Data: the bars use the same #009E73 at alpha 0.5 (deeper green over the dark page); the KDE curve is off-white and clearly visible; the dashed mean line is light grey. Categorical color identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (12/10/8/7 pt); every title, axis title and tick readable
-          in both themes
+        comment: Explicit sizes (12/10/8/7 pt); every title, axis title, tick and
+          label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -102,7 +100,7 @@ review:
         comment: 'Bars #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
           in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -121,13 +119,13 @@ review:
           nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; the dashed mean line is unlabeled and gives no readable
-          focal point
+        comment: The labeled mean line, left of the mode, is a focal point of its
+          own that points the reader at the left skew
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,11 +150,11 @@ review:
         comment: x = returns, y = density; all data shown; marks at their values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the dashed reference line has no key or direct
-          label (defect line)
+        passed: true
+        comment: Title format correct; the dashed mean line has a direct 'Mean -0.10%'
+          label
     data_quality:
       score: 15
       max: 15
@@ -179,9 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: component sds 1.5 % / 3 % / 0.8 % (lines 43-45), range
-          about -9 % to +7 % on the axis, density peak about 0.3 - plausible for equities;
-          no check values in the spec'
+        comment: 'Checked: component sds 1.5 % / 3 % / 0.8 %, range about -9 % to
+          +7 % on the axis, density peak about 0.3; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -227,7 +224,7 @@ review:
         max: 5
         passed: false
         comment: 'Layered geoms with after_stat(''density''): what the Notes require,
-          the default'
+          the default; annotate() with y=np.inf pins the label to the panel top'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,11 +234,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T23:29:22Z'
+  rendered_at: '2026-12-02T23:35:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   dataprep:
@@ -249,3 +247,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
+  - minimal-chrome

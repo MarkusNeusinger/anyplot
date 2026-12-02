@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -11,6 +11,7 @@ import pandas as pd
 from plotnine import (
     aes,
     after_stat,
+    annotate,
     element_blank,
     element_line,
     element_rect,
@@ -56,6 +57,9 @@ plot = (
     + geom_histogram(aes(y=after_stat("density")), bins=35, fill=BRAND, color=BRAND, alpha=0.5, size=0.2)
     + geom_density(color=INK, size=1.1)
     + geom_vline(xintercept=mean_return, color=INK_SOFT, linetype="dashed", size=0.6)
+    + annotate(
+        "text", x=mean_return, y=np.inf, label=f"  Mean {mean_return:.2f}%", ha="left", va="top", size=7, color=INK_SOFT
+    )
     + labs(x=RETURNS, y="Density", title="histogram-kde · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
