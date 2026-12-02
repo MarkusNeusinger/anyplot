@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -135,7 +135,7 @@ YP = alt.Y("y_proj:Q", axis=None)
 # Height (Z) mapped through the Imprint diverging ramp: the surface oscillates around 0
 mesh = (
     alt.Chart(mesh_df)
-    .mark_line(strokeWidth=1.1, opacity=0.75)
+    .mark_line(strokeWidth=1.1)
     .encode(
         x=XP,
         y=YP,
