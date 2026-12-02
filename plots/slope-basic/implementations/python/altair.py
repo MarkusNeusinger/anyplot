@@ -1,12 +1,13 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 87/100 | Created: 2026-07-25
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 83/100 | Created: 2026-12-02
 """
 
 import os
 
 import altair as alt
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -18,15 +19,24 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: position 1 = Increase, position 5 (deferred semantic-red anchor) = Decrease
-COLOR_INCREASE = "#009E73"
-COLOR_DECREASE = "#AE3030"
+# Imprint palette: position 1 = increase, position 5 (semantic red) = decrease
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Q1 vs Q4 product sales, deliberately spaced (min gap ~90 units within each
-# period) so entity labels never crowd, with a full rank shuffle for a rich story
-data = pd.DataFrame(
+# Constants
+INCREASE, DECREASE = "Increase", "Decrease"
+
+# Columns: set these to your table's column names
+PRODUCT = "Product"  # role: entity
+START = "Q1"  # role: value_start
+END = "Q4"  # role: value_end
+VALUE_LABEL = "Sales (units)"  # role: extra
+PERIOD = "Period"  # role: extra
+DIRECTION = "Direction"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
     {
-        "Product": [
+        PRODUCT: [
             "Webcam",
             "Speaker",
             "Charger",
@@ -38,131 +48,85 @@ data = pd.DataFrame(
             "Laptop",
             "Phone",
         ],
-        "Q1 Sales": [190, 310, 400, 490, 580, 680, 780, 890, 1010, 1150],
-        "Q4 Sales": [400, 190, 310, 580, 780, 490, 890, 680, 1150, 1010],
+        START: [190, 310, 400, 490, 580, 680, 780, 890, 1010, 1150],
+        END: [400, 190, 310, 580, 780, 490, 890, 680, 1150, 1010],
     }
 )
 
-df_long = pd.melt(data, id_vars=["Product"], value_vars=["Q1 Sales", "Q4 Sales"], var_name="Period", value_name="Sales")
-data["Direction"] = data.apply(lambda row: "Increase" if row["Q4 Sales"] > row["Q1 Sales"] else "Decrease", axis=1)
-df_long = df_long.merge(data[["Product", "Direction"]], on="Product")
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+df[DIRECTION] = np.where(df[END] >= df[START], INCREASE, DECREASE)
+long = df.melt(id_vars=[PRODUCT, DIRECTION], value_vars=[START, END], var_name=PERIOD, value_name=VALUE_LABEL)
 
-color_scale = alt.Scale(domain=["Increase", "Decrease"], range=[COLOR_INCREASE, COLOR_DECREASE])
+x = alt.X(
+    PERIOD.translate(ESCAPE), type="nominal", title=None, sort=None, axis=alt.Axis(labelAngle=0, labelFontSize=14)
+)
+y = alt.Y(
+    VALUE_LABEL.translate(ESCAPE),
+    type="quantitative",
+    title=VALUE_LABEL,
+    scale=alt.Scale(zero=False),
+    axis=alt.Axis(labelFontSize=12, titleFontSize=14),
+)
+direction_color = alt.Color(
+    DIRECTION.translate(ESCAPE),
+    type="nominal",
+    title=DIRECTION,
+    sort=None,
+    scale=alt.Scale(domain=[INCREASE, DECREASE], range=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[4]]),
+)
+detail = alt.Detail(PRODUCT.translate(ESCAPE), type="nominal")
 
-# Title (42 chars < 67 baseline — no fontsize reduction needed)
-title = "slope-basic · python · altair · anyplot.ai"
-title_fontsize = 16
+lines = alt.Chart(long).mark_line(strokeWidth=3.5, opacity=0.9).encode(x=x, y=y, color=direction_color, detail=detail)
+points = alt.Chart(long).mark_circle(size=220, opacity=1).encode(x=x, y=y, color=direction_color)
 
-# Matte-red "Decrease" measures ~2.7:1 against #1A1A17 (below the 3:1 AA floor for
-# meaningful status info); per the style guide's stroke recommendation, outline
-# Decrease elements with a 1px ink halo in dark mode only (fine on the light bg).
-decrease_stroke_width = alt.condition(
-    alt.datum.Direction == "Decrease", alt.value(1 if THEME == "dark" else 0), alt.value(0)
+
+name = alt.Text(PRODUCT.translate(ESCAPE), type="nominal")
+labels_start = (
+    alt.Chart(long[long[PERIOD] == START])
+    .mark_text(align="right", dx=-14, fontSize=13, color=INK)
+    .encode(x=x, y=y, text=name)
+)
+labels_end = (
+    alt.Chart(long[long[PERIOD] == END])
+    .mark_text(align="left", dx=14, fontSize=13, color=INK)
+    .encode(x=x, y=y, text=name)
 )
 
-# Plot
-lines = (
-    alt.Chart(df_long)
-    .mark_line(strokeWidth=3, opacity=0.8)
-    .encode(
-        x=alt.X("Period:N", axis=alt.Axis(labelFontSize=11, title=None, labelAngle=0)),
-        y=alt.Y(
-            "Sales:Q",
-            axis=alt.Axis(labelFontSize=10, titleFontSize=12, title="Sales (units)"),
-            scale=alt.Scale(zero=False),
-        ),
-        color=alt.Color(
-            "Direction:N", scale=color_scale, legend=alt.Legend(titleFontSize=12, labelFontSize=10, orient="top-right")
-        ),
-        detail="Product:N",
-    )
-)
-
-lines_decrease_halo = (
-    alt.Chart(df_long[df_long["Direction"] == "Decrease"])
-    .mark_line(strokeWidth=5, opacity=0.9, color=INK)
-    .encode(x="Period:N", y="Sales:Q", detail="Product:N")
-)
-
-points = (
-    alt.Chart(df_long)
-    .mark_circle(size=200, opacity=0.9)
-    .encode(
-        x="Period:N",
-        y="Sales:Q",
-        color=alt.Color("Direction:N", scale=color_scale, legend=None),
-        stroke=alt.value(INK),
-        strokeWidth=decrease_stroke_width,
-    )
-)
-
-labels_left = (
-    alt.Chart(df_long[df_long["Period"] == "Q1 Sales"])
-    .mark_text(align="right", dx=-12, fontSize=11)
-    .encode(
-        x="Period:N",
-        y="Sales:Q",
-        text="Product:N",
-        color=alt.Color("Direction:N", scale=color_scale, legend=None),
-        stroke=alt.value(INK),
-        strokeWidth=decrease_stroke_width,
-    )
-)
-
-labels_right = (
-    alt.Chart(df_long[df_long["Period"] == "Q4 Sales"])
-    .mark_text(align="left", dx=12, fontSize=11)
-    .encode(
-        x="Period:N",
-        y="Sales:Q",
-        text="Product:N",
-        color=alt.Color("Direction:N", scale=color_scale, legend=None),
-        stroke=alt.value(INK),
-        strokeWidth=decrease_stroke_width,
-    )
-)
-
-# Layer order: dark-mode Decrease halo sits beneath everything else; empty in light mode.
-layers = [lines_decrease_halo] if THEME == "dark" else []
-layers += [lines, points, labels_left, labels_right]
-
-# Style — L-shaped frame: no view stroke, axis domain lines (bottom + left) stay visible
 chart = (
-    alt.layer(*layers)
+    alt.layer(lines, points, labels_start, labels_end)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(title, fontSize=title_fontsize, color=INK, anchor="middle"),
+        title=alt.Title("slope-basic · python · altair · anyplot.ai", fontSize=18, color=INK, anchor="middle"),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        domainColor=INK_SOFT,
-        tickColor=INK_SOFT,
-        grid=True,
-        gridColor=INK,
-        gridOpacity=0.12,
+        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.12, labelColor=INK_SOFT, titleColor=INK
+    )
+    .configure_legend(
+        fillColor=ELEVATED_BG,
+        strokeColor=INK_SOFT,
         labelColor=INK_SOFT,
         titleColor=INK,
+        labelFontSize=12,
+        titleFontSize=13,
+        orient="top-right",
+        padding=8,
     )
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save PNG then pad to exact 3200×1800 target
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-
-# Save interactive HTML
 chart.save(f"plot-{THEME}.html")
