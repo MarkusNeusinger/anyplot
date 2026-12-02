@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:33:20Z'
-updated: '2026-12-02T11:01:58Z'
+updated: '2026-12-02T11:08:06Z'
 generated_by: claude-sonnet
-workflow_run: 46866215980
+workflow_run: 46867338723
 issue: 934
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,85 +12,82 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Native lollipop grammar: geom_segment stems from y=0 to the value with geom_point
     dots on top, all in brand green #009E73'
   - Stems (0.6) clearly thinner than the size-5 dots, so each category reads as a
     dot on a stick in both themes
-  - Categories ordered by value via pd.Categorical, giving an ascending ranking left
-    to right on an untruncated zero-based axis
+  - Categories ordered by value via pd.Categorical, giving an ascending ranking on
+    an untruncated zero-based axis
   - Theme tokens (PAGE_BG, INK, INK_SOFT) threaded through every chrome element; both
     renders readable
   - Axis titles come straight from the CATEGORY/VALUE column constants, so the file
     adapts to a renamed table
   weaknesses:
-  - 'VQ-01 (both): the per-mark value labels (''58k'' … ''245k'') render at 5 pt,
-    3 pt below the 8 pt tick-label reference, and read small beside the tick labels
-    → 8 pt (+3 pt). Likely cause: geom_text(size=5) — plotnine sizes geom_text in
-    points, not mm as the code comment claims.'
-  - 'Suggestion: anchor the y-axis line at the zero baseline (e.g. expand=(0, 0, 0.05,
-    0)) so the 0 gridline and the x-axis line coincide.'
+  - 'Suggestion: anchor the value axis at the zero baseline (scale_y_continuous expand=(0,
+    0, 0.05, 0)) so the 0 gridline and the x-axis line coincide instead of floating
+    ~5% above it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'lollipop-basic · python · plotnine · anyplot.ai' in dark ink centred at top; axis titles 'Product Category' and 'Sales (thousands $)' in dark ink; y ticks 0/100/200 and 45°-rotated category ticks in INK_SOFT; subtle horizontal gridlines; left and bottom axis lines only. All readable.
-      Data: 10 green (#009E73) lollipops, thin stems from 0, uniform circular dots, sorted ascending Automotive 58k → Electronics 245k; small grey value labels above each dot.
+      Chrome: title 'lollipop-basic · python · plotnine · anyplot.ai' in dark ink centred at top (~46% width); axis titles 'Product Category' and 'Sales (thousands $)' in dark ink; y ticks 0/100/200 and 45°-rotated category ticks in INK_SOFT; subtle horizontal gridlines; left and bottom axis lines only. All readable.
+      Data: 10 #009E73 lollipops, thin stems from 0 to circular dots, sorted ascending Automotive 58k -> Electronics 245k; grey value labels '58k'…'245k' above each dot at the same size as the tick labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in near-white, tick labels and value labels in light grey; gridlines subtle; no dark-on-dark text.
+      Chrome: title and axis titles in near-white, tick and value labels in light grey; gridlines subtle; no dark-on-dark text.
       Data: identical #009E73 stems and dots as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, readable in both themes;
-          the per-mark value labels are geom_text size=5 (plotnine sizes geom_text
-          in pt), 3 pt below the 8 pt tick reference and read small beside the tick
-          labels (defect line).
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, value labels 8 pt (geom_text
+          size=8, in pt); all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels sit clear above their markers.
+        comment: No text collisions; value labels sit clear above their markers, rotated
+          category ticks do not touch.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse points with prominent size-5 markers and 0.6 stems; value
-          labels fit their slots.
+        comment: 10 sparse points with prominent size-5 markers and 0.6 stems in both
+          themes; value labels fit their slots.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, strong contrast on both surfaces.
+        comment: Single green series with strong contrast on both surfaces; no color-only
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced axis titles, nothing cut
-          off.
+        comment: 3200x1800, plot fills the canvas, balanced axis titles, title ~46%
+          of width, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Product Category'' and ''Sales (thousands $)'' with unit, taken
-          from the column constants.'
+        comment: '''Product Category'' and ''Sales (thousands $)'' with unit, from
+          the column constants.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -130,8 +127,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop: geom_segment stems + geom_point dots, single color,
-          no added encodings.'
+        comment: 'Correct vertical lollipop: geom_segment stems + geom_point dots,
+          one color, no added encodings.'
       - id: SC-02
         name: Required Features
         score: 4
@@ -162,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 categories, sorted, wide value spread showing all aspects of the
-          type.
+        comment: 10 categories, sorted, wide value spread (58-245) showing all aspects
+          of the type.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 58k-245k per category is a sensible sales range; no Check values
-          in the spec.
+        comment: 58k-245k per category is a sensible sales range; the spec has no
+          Check values.
     code_quality:
       score: 10
       max: 10
@@ -210,7 +207,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png, current API.
+        comment: ggsave to plot-{THEME}.png at 8x4.5 in, 400 dpi; current API.
     library_mastery:
       score: 4
       max: 10
@@ -231,13 +228,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T10:58:44Z'
+  rendered_at: '2026-12-02T11:05:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - grid-styling
