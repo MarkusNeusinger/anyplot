@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -17,6 +17,7 @@ from plotnine import (
     coord_fixed,
     element_rect,
     element_text,
+    geom_rect,
     geom_segment,
     geom_text,
     geom_tile,
@@ -90,14 +91,7 @@ df_box = pd.DataFrame(
         for seg in ({X: i, XEND: i, Y: 0, YEND: size}, {X: 0, XEND: size, Y: i, YEND: i})
     ]
 )
-df_outer = pd.DataFrame(
-    [
-        {X: 0, XEND: size, Y: 0, YEND: 0},
-        {X: 0, XEND: size, Y: size, YEND: size},
-        {X: 0, XEND: 0, Y: 0, YEND: size},
-        {X: size, XEND: size, Y: 0, YEND: size},
-    ]
-)
+df_outer = pd.DataFrame([{"xmin": 0, "xmax": size, "ymin": 0, "ymax": size}])
 
 # Plot
 title = "sudoku-basic · python · plotnine · anyplot.ai"
@@ -109,7 +103,9 @@ plot = (
     + scale_fill_identity()
     + geom_segment(data=df_thin, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK_MUTED, size=0.4, alpha=0.35)
     + geom_segment(data=df_box, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK, size=1.5)
-    + geom_segment(data=df_outer, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK, size=2.5)
+    + geom_rect(
+        data=df_outer, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill="none", color=INK, size=2.5
+    )
     + geom_text(data=df_cells, mapping=aes(x=X, y=Y, label=LABEL), size=13, color=INK, fontweight="bold")
     + labs(title=title)
     + coord_fixed(ratio=1, xlim=(-0.05, size + 0.05), ylim=(-0.05, size + 0.05))
