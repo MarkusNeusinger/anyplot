@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-08-04
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -25,41 +25,25 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (categorical, canonical order)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - market capitalization by sector and company (billions USD)
-data = [
-    {"category": "Technology", "subcategory": "Apple", "value": 2800},
-    {"category": "Technology", "subcategory": "Microsoft", "value": 2400},
-    {"category": "Technology", "subcategory": "Google", "value": 1800},
-    {"category": "Technology", "subcategory": "NVIDIA", "value": 1200},
-    {"category": "Finance", "subcategory": "JPMorgan", "value": 500},
-    {"category": "Finance", "subcategory": "BofA", "value": 300},
-    {"category": "Finance", "subcategory": "Wells Fargo", "value": 200},
-    {"category": "Healthcare", "subcategory": "UnitedHealth", "value": 450},
-    {"category": "Healthcare", "subcategory": "J&J", "value": 380},
-    {"category": "Healthcare", "subcategory": "Pfizer", "value": 250},
-    {"category": "Energy", "subcategory": "Exxon", "value": 420},
-    {"category": "Energy", "subcategory": "Chevron", "value": 300},
-    {"category": "Consumer", "subcategory": "Amazon", "value": 1500},
-    {"category": "Consumer", "subcategory": "Walmart", "value": 400},
-    {"category": "Consumer", "subcategory": "Tesla", "value": 600},
-]
-df = pd.DataFrame(data)
-
-# Canvas dimensions - Altair inner view (see prompts/library/altair.md "Canvas")
-width = 620
-height = 320
+# Constants
+LAYOUT_W = 670  # layout box in view units, close to the aspect of the fitted view
+LAYOUT_H = 390
+GUTTER_OUTER = 3.2  # gap between category groups, in view units
+GUTTER_INNER = 1.1  # gap between subcategory cells within a group
+LABEL_AREA_SHARE = 0.018  # cells smaller than this share of the layout get no label
 
 
-# --- Squarified treemap layout (Bruls, Huizing & van Wijk, 2000) -----------
-# A strip layout (categories as plain vertical bands) produces elongated,
-# hard-to-scan slivers for small subcategories. Squarifying keeps every
-# rectangle's aspect ratio close to 1:1, which is both easier to read and
-# closer to how disk-usage / finance treemap tools lay hierarchy out.
+def _worst_ratio(row, side):
+    row_sum = sum(row)
+    row_max, row_min = max(row), min(row)
+    return max((side**2 * row_max) / row_sum**2, row_sum**2 / (side**2 * row_min))
+
+
 def squarify(sizes, x, y, w, h):
-    """Lay `sizes` (already normalized so sum(sizes) == w * h) into the
-    x, y, w, h rectangle. Returns rects in the same order as `sizes`."""
+    """Squarified layout (Bruls, Huizing & van Wijk, 2000): `sizes` sum to w * h,
+    rects come back in the same order, each close to a 1:1 aspect ratio."""
     sizes = list(sizes)
     rects = []
     while sizes:
@@ -91,39 +75,57 @@ def squarify(sizes, x, y, w, h):
     return rects
 
 
-def _worst_ratio(row, side):
-    row_sum = sum(row)
-    row_max, row_min = max(row), min(row)
-    return max((side**2 * row_max) / row_sum**2, row_sum**2 / (side**2 * row_min))
+# Columns: set these to your table's column names
+CATEGORY = "Sector"  # role: category
+SUBCATEGORY = "Company"  # role: subcategory
+VALUE = "Market cap (billion USD)"  # role: value
 
+# Data: replace this block with your own table, for example df = pd.read_csv("holdings.csv")
+df = pd.DataFrame(
+    [
+        ("Technology", "Apple", 2800),
+        ("Technology", "Microsoft", 2400),
+        ("Technology", "Google", 1800),
+        ("Technology", "NVIDIA", 1200),
+        ("Finance", "JPMorgan", 500),
+        ("Finance", "BofA", 300),
+        ("Finance", "Wells Fargo", 200),
+        ("Healthcare", "UnitedHealth", 450),
+        ("Healthcare", "J&J", 380),
+        ("Healthcare", "Pfizer", 250),
+        ("Energy", "Exxon", 420),
+        ("Energy", "Chevron", 300),
+        ("Consumer", "Amazon", 1500),
+        ("Consumer", "Walmart", 400),
+        ("Consumer", "Tesla", 600),
+    ],
+    columns=[CATEGORY, SUBCATEGORY, VALUE],
+)
 
-def normalize(values, area):
-    total = sum(values)
-    return [v / total * area for v in values]
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+width, height = 800, 450
 
-
-GUTTER_OUTER = 3.2  # gap between category groups, in view units
-GUTTER_INNER = 1.1  # gap between subcategory cells within a group
-
-category_totals = df.groupby("category")["value"].sum().sort_values(ascending=False)
+# Colors follow the sector totals: the largest sector takes Imprint position 1
+category_totals = df.groupby(CATEGORY)[VALUE].sum().sort_values(ascending=False)
 sorted_cats = list(category_totals.index)
-color_map = {cat: IMPRINT[i % len(IMPRINT)] for i, cat in enumerate(sorted_cats)}
+color_map = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(sorted_cats)}
 
-cat_sizes = normalize(list(category_totals.to_numpy()), width * height)
-cat_boxes_raw = squarify(cat_sizes, 0, 0, width, height)
+cat_sizes = (category_totals / category_totals.sum() * LAYOUT_W * LAYOUT_H).tolist()
+cat_boxes_raw = squarify(cat_sizes, 0, 0, LAYOUT_W, LAYOUT_H)
 
 category_boxes = []
 all_rects = []
 for cat, (cx, cy, cw, ch) in zip(sorted_cats, cat_boxes_raw, strict=True):
-    category_boxes.append({"category": cat, "x": cx, "y": cy, "x2": cx + cw, "y2": cy + ch})
+    category_boxes.append({"gx": cx, "gy": cy, "gx2": cx + cw, "gy2": cy + ch})
 
     # Inset the group so a visible gap separates it from its neighbors.
     ix, iy = cx + GUTTER_OUTER / 2, cy + GUTTER_OUTER / 2
     iw, ih = max(cw - GUTTER_OUTER, 1.0), max(ch - GUTTER_OUTER, 1.0)
 
-    cat_df = df[df["category"] == cat].sort_values("value", ascending=False)
-    cat_total = cat_df["value"].sum()
-    sub_sizes = normalize(list(cat_df["value"].to_numpy()), iw * ih)
+    cat_df = df[df[CATEGORY] == cat].sort_values(VALUE, ascending=False)
+    cat_total = cat_df[VALUE].sum()
+    sub_sizes = (cat_df[VALUE] / cat_total * iw * ih).tolist()
     sub_boxes = squarify(sub_sizes, ix, iy, iw, ih)
 
     for (_, row), (sx, sy, sw, sh) in zip(cat_df.iterrows(), sub_boxes, strict=True):
@@ -131,10 +133,11 @@ for cat, (cx, cy, cw, ch) in zip(sorted_cats, cat_boxes_raw, strict=True):
         dx, dy = max(sw - 2 * gx, 0.5), max(sh - 2 * gy, 0.5)
         all_rects.append(
             {
-                "category": cat,
-                "subcategory": row["subcategory"],
-                "value": row["value"],
-                "share_of_category": row["value"] / cat_total,
+                CATEGORY: cat,
+                SUBCATEGORY: row[SUBCATEGORY],
+                VALUE: row[VALUE],
+                "display_value": f"${row[VALUE]}B",
+                "share_of_category": row[VALUE] / cat_total,
                 "x": sx + gx,
                 "y": sy + gy,
                 "x2": sx + gx + dx,
@@ -147,9 +150,10 @@ for cat, (cx, cy, cw, ch) in zip(sorted_cats, cat_boxes_raw, strict=True):
 
 category_df = pd.DataFrame(category_boxes)
 rects_df = pd.DataFrame(all_rects)
-rects_df["display_value"] = rects_df["value"].apply(lambda v: f"${v}B")
+labels_df = rects_df[rects_df["area"] >= LAYOUT_W * LAYOUT_H * LABEL_AREA_SHARE]
 
-min_area_for_label = width * height * 0.018
+x_scale = alt.Scale(domain=[0, LAYOUT_W])
+y_scale = alt.Scale(domain=[0, LAYOUT_H])
 
 # Group outline - a heavier border around each category shows the nesting
 # depth (group -> item) independently of color.
@@ -157,30 +161,30 @@ group_outline = (
     alt.Chart(category_df)
     .mark_rect(filled=False, stroke=INK_SOFT, strokeWidth=2.2, strokeOpacity=0.55)
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, width]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, height]), axis=None),
-        x2="x2:Q",
-        y2="y2:Q",
+        x=alt.X("gx", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("gy", type="quantitative", scale=y_scale, axis=None),
+        x2="gx2",
+        y2="gy2",
     )
 )
 
-# Hover selection - a distinctly Altair/Vega-Lite feature (a declarative
-# param bound to encoding channels) rather than a plain static layer.
-hover = alt.selection_point(on="pointerover", fields=["subcategory"], empty=False)
+# Hover selection - a declarative param bound to encoding channels.
+hover = alt.selection_point(on="pointerover", fields=[SUBCATEGORY.translate(ESCAPE)], empty=False)
 
 cells = (
     alt.Chart(rects_df)
     .mark_rect()
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, width]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, height]), axis=None),
-        x2="x2:Q",
-        y2="y2:Q",
+        x=alt.X("x", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("y", type="quantitative", scale=y_scale, axis=None),
+        x2="x2",
+        y2="y2",
         color=alt.Color(
-            "category:N",
+            CATEGORY.translate(ESCAPE),
+            type="nominal",
+            title=CATEGORY,
             scale=alt.Scale(domain=list(color_map.keys()), range=list(color_map.values())),
             legend=alt.Legend(
-                title="Sector",
                 titleFontSize=11,
                 labelFontSize=9,
                 labelLimit=200,
@@ -196,39 +200,37 @@ cells = (
         stroke=alt.condition(hover, alt.value(INK), alt.value(PAGE_BG)),
         strokeWidth=alt.condition(hover, alt.value(3.0), alt.value(1.0)),
         tooltip=[
-            alt.Tooltip("category:N", title="Sector"),
-            alt.Tooltip("subcategory:N", title="Company"),
-            alt.Tooltip("display_value:N", title="Market Cap"),
+            alt.Tooltip(CATEGORY.translate(ESCAPE), type="nominal", title=CATEGORY),
+            alt.Tooltip(SUBCATEGORY.translate(ESCAPE), type="nominal", title=SUBCATEGORY),
+            alt.Tooltip("display_value", type="nominal", title=VALUE),
         ],
     )
     .add_params(hover)
 )
 
 # Shading overlay - the smaller a cell is relative to its own sector, the
-# more it is tinted toward the ink token. This reads as depth/weight within
-# the hierarchy (per spec: "nesting depth or color shading intensity")
-# without altering the underlying categorical hue used for the legend.
+# more it is tinted toward a fixed near-black (same in both themes) (depth within the hierarchy).
 shading = (
     alt.Chart(rects_df)
-    .mark_rect(fill=INK)
+    .mark_rect(fill="#1A1A17")
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, width]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, height]), axis=None),
-        x2="x2:Q",
-        y2="y2:Q",
-        opacity=alt.Opacity("share_of_category:Q", scale=alt.Scale(domain=[0, 1], range=[0.22, 0.0]), legend=None),
+        x=alt.X("x", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("y", type="quantitative", scale=y_scale, axis=None),
+        x2="x2",
+        y2="y2",
+        opacity=alt.Opacity(
+            "share_of_category", type="quantitative", scale=alt.Scale(domain=[0, 1], range=[0.22, 0.0]), legend=None
+        ),
     )
 )
 
-labels_df = rects_df[rects_df["area"] >= min_area_for_label]
-
 name_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=12, fontWeight="bold", color=INK, dy=-9)
+    .mark_text(fontSize=11, fontWeight="bold", color=INK, dy=-9)
     .encode(
-        x=alt.X("x_center:Q", scale=alt.Scale(domain=[0, width])),
-        y=alt.Y("y_center:Q", scale=alt.Scale(domain=[0, height])),
-        text="subcategory:N",
+        x=alt.X("x_center", type="quantitative", scale=x_scale),
+        y=alt.Y("y_center", type="quantitative", scale=y_scale),
+        text=alt.Text(SUBCATEGORY.translate(ESCAPE), type="nominal"),
     )
 )
 
@@ -236,9 +238,9 @@ value_labels = (
     alt.Chart(labels_df)
     .mark_text(fontSize=10, color=INK, dy=8)
     .encode(
-        x=alt.X("x_center:Q", scale=alt.Scale(domain=[0, width])),
-        y=alt.Y("y_center:Q", scale=alt.Scale(domain=[0, height])),
-        text="display_value:N",
+        x=alt.X("x_center", type="quantitative", scale=x_scale),
+        y=alt.Y("y_center", type="quantitative", scale=y_scale),
+        text=alt.Text("display_value", type="nominal"),
     )
 )
 
@@ -247,27 +249,23 @@ chart = (
     .properties(
         width=width,
         height=height,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(text="treemap-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
     .configure_title(color=INK)
 )
 
-# Save outputs - hard target 3200x1800 (see prompts/library/altair.md "Canvas")
+# Save: hard target 3200x1800 (see prompts/library/altair.md "Canvas")
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-chart.save(f"plot-{THEME}.html")
-
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
+chart.save(f"plot-{THEME}.html")
