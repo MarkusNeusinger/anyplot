@@ -2,141 +2,106 @@ library: pygal
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:58:23Z'
-updated: '2026-08-04T23:28:19Z'
+updated: '2026-12-02T23:02:39Z'
 generated_by: claude-sonnet
-workflow_run: 30958258841
+workflow_run: 46989759567
 issue: 1012
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/pygal/plot-dark.html
-quality_score: 77
+quality_score: 81
 review:
   strengths:
-  - 'First series and highest-frequency word (Kubernetes) correctly renders in brand
-    green #009E73'
-  - Font size scales cleanly with frequency, giving an immediately readable size hierarchy
-  - Secondary opacity-tier depth cue (~0.7 to 1.0 keyed to frequency) reinforces the
-    visual hierarchy beyond size alone
-  - Theme chrome (background, title ink) flips correctly between light and dark while
-    every word's data color stays pixel-identical across renders
-  - 'Honest, well-documented workaround for pygal''s lack of a native word-cloud primitive:
-    a minimal pygal.XY canvas carries the title/background via the idiomatic Style
-    API, and only the freeform word placement uses manual SVG injection, with comments
-    explaining why'
-  - Deterministic placement (fixed spiral increments, no RNG) makes the output fully
-    reproducible run-to-run
-  - Realistic, neutral DevOps-tooling survey term set with a plausible power-law-like
-    frequency distribution (195 down to 10)
-  - 'Correct output artifacts: plot-{theme}.png/.svg/.html, no bare plot.png'
+  - Font size maps linearly from frequency (50-187 px), so Kubernetes, Docker, Terraform
+    and Ansible are plainly the largest words and the tail stays readable at about
+    50 px bold
+  - Every word sits clear of its neighbours with a visible gap (48 px box padding,
+    0.7 width factor), and nothing touches the canvas edge or the title band
+  - Golden-angle spiral start offsets plus a final recentre spread the tail words
+    around the core instead of stacking them in one column
+  - 'Kubernetes, the first word, is drawn in brand green #009E73; the eight Imprint
+    hues cycle decoratively and are identical in both renders, while only the background
+    and title ink flip'
+  - 'Clean adaptable structure: WORD/FREQUENCY column constants and one DataFrame
+    Data block, deterministic placement with no RNG, the word text escaped before
+    it goes into the SVG'
+  - Title uses pygal's own Style API and title rendering, in the mandated wordcloud-basic
+    · python · pygal · anyplot.ai format
   weaknesses:
-  - 'CRITICAL — the reviewed plot-light/dark.png (and .html) still do not reflect
-    the current committed source, for the second consecutive review. Pixel-level inspection
-    of plot-light.png proves it: the current pygal.py defines an 8-color IMPRINT tuple
-    (adding lime #99B314) and assigns colors via `IMPRINT[i % len(IMPRINT)]`, so ArgoCD
-    (i=7), GitOps (i=15), and Nginx (i=23) should all render lime. Instead, un-blending
-    each word''s rendered color against its known per-word fill-opacity (computed
-    from its frequency) recovers #009E73 for ArgoCD, #C475FD for GitOps, and #4467A3
-    for Nginx — an exact match to the OLD 7-color cycle (i % 7) from before commit
-    3ef1dca1, not the current 8-color cycle. This means the render step is still not
-    picking up the latest commit before review; the repair/CI pipeline must force
-    a fresh render of the exact merged commit before the next scoring pass, or every
-    review in this cycle is scoring stale artifacts.'
-  - '''Docker'' and ''Ansible'' still touch with no visible gap — flagged in attempts
-    1 and 2 and unchanged here. Direct pixel scan across the junction (x≈1560-1650
-    at the vertical mid-line of the text) shows multiple rows with zero background
-    pixels between the last ''r'' stroke of Docker and the first ''A'' stroke of Ansible;
-    a background gap only reopens a few rows above/below. Both words stay legible,
-    but this is a real touching-with-zero-gap defect, not a false positive from crowded
-    margins. Since the width estimate `len(word) * size * 0.62` and the 40px bounding-box
-    padding have not resolved this across three attempts, add an explicit minimum
-    inter-word pixel margin measured from actual glyph edges (or increase the width
-    multiplier further, e.g. to ~0.68-0.70) specifically for this pair''s font size.'
-  - The narrow right-edge column of small words (Loki, Kibana, Vagrant, Packer, Nginx,
-    HAProxy, Zabbix, Nagios, PagerDuty) is unchanged from the previous review, still
-    leaving large empty voids in the bottom-center and bottom-right of the canvas.
-    The recentering shift added in the latest commit (shift_x/shift_y applied uniformly
-    to all words) can only translate the whole cloud's bounding box — it cannot redistribute
-    an internally lopsided spiral result, so this specific imbalance was never going
-    to be fixed by that change alone (and per the stale-render finding above, this
-    render may predate even that commit). Bias the spiral's ellipse ratio or start
-    angle more aggressively toward the emptiest quadrants for the tail third of words,
-    rather than relying solely on a global recenter.
-  - 'Only 7 of the 8 Imprint categorical colors actually appear in the rendered word
-    cloud — lime #99B314 is defined in the code''s IMPRINT tuple but never shows up
-    in the SVG/PNG, consistent with the stale-render finding above.'
+  - 'LM-01 (code): pygal draws none of the data: the only series is the placeholder
+    chart.add("", [(0, 0)]) on line 225, and every word is a <text> element written
+    into the finished SVG on lines 230-238 → pygal has no word-cloud type and no chart.add(...)
+    call that takes the words, so the library draws only the title and background.
+    Likely cause: pygal has no primitive for freely placed text of varying size.'
+  - 'Suggestion: a slightly tighter spiral could fill the small void at the right
+    edge between Consul and Prometheus.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "wordcloud-basic · pygal · anyplot.ai" in dark ink, centered at top, clearly legible against the light background. No axes, ticks, or legend — correctly omitted for a word cloud.
-      Data: 28 words of varying size. Largest word "Kubernetes" (~187px) renders in brand green #009E73, confirming the mandated first-series color. "Docker" (lavender), "Ansible" (ochre), "Terraform" (blue), "Helm" (red), "Jenkins" (cyan), "GitLab" (magenta) form a large, readable core cluster center-left/center. A run of smaller words (Loki, Kibana, Vagrant, Packer, Nginx, HAProxy, Zabbix, Nagios, PagerDuty) is packed into a narrow vertical column hugging the right edge, leaving large empty voids in the bottom-center and bottom-right of the canvas. "Docker" and "Ansible" touch directly with zero visible gap between the 'r' and 'A' glyphs (confirmed via pixel inspection). Opacity fades from ~0.7 (low-frequency tail) to ~1.0 (high-frequency core), adding a secondary depth cue. Pixel-level un-blending of ArgoCD/GitOps/Nginx's rendered colors against their known opacity recovers the OLD 7-color IMPRINT cycle (green/lavender/blue) rather than the lime #99B314 the current 8-color source should produce at those indices — i.e. only 7 of the 8 Imprint hues actually appear in this artifact.
-      Legibility verdict: PASS (all title and word text clearly readable against the light background; no light-on-light issues). However, the artifact appears to be a stale render that predates the current committed source (see weaknesses) — legibility of the rendered version is fine, but it may not represent the latest code.
+      Background: warm off-white, matching #FAF8F1; not pure white.
+      Chrome: centred title "wordcloud-basic · python · pygal · anyplot.ai" in dark ink, about 45% of the width, fully readable. No axes, grid or legend, as a word cloud should be.
+      Data: 28 bold sans-serif DevOps tool names. Kubernetes (largest, centre) in brand green #009E73; Docker (lavender), Terraform (blue), Ansible (ochre), Helm (red), Jenkins (cyan) and GitLab (plum) form the core; the mid-size words (ArgoCD lime, Prometheus, Grafana, Vault, Consul, CircleCI) and the small tail (HAProxy, Nginx, Zabbix, Nagios, PagerDuty, Kibana, Fluentd, Loki, Packer, Istio) spread around them on all sides. Every word has a visible gap to its neighbours, and none is cut at an edge. All 8 Imprint hues cycle decoratively.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title renders in light ink, clearly legible against the dark background. Same absence of axes/ticks/legend as the light render.
-      Data: Identical word set, sizes, positions, and colors as the light render — only the background and title ink flip, as required. Same right-edge column packing, same Docker/Ansible zero-gap touch, same 7-of-8-colors limitation.
-      Legibility verdict: PASS (no dark-on-dark failures — title and every word are clearly visible against the near-black surface; brand green and all other Imprint hues used read well on this background). Same stale-render caveat as the light render applies.
+      Background: warm near-black, matching #1A1A17; not pure black.
+      Chrome: title in light ink, clearly readable; no dark-on-dark text.
+      Data: the same layout, sizes and Imprint hues as the light render; only the background and title ink flip. The tail words at 0.85 opacity (Packer and Puppet in #954477, Nagios in #4467A3) are the dimmest but stay readable against the near-black page. Brand green Kubernetes reads strongly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full res; smallest tail words
-          are noticeably small and would be borderline at mobile scale
+        comment: Title at 66 px and words from 50 px to 187 px bold, all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: '''Docker'' and ''Ansible'' still touch with zero visible gap (pixel-confirmed)
-          — unresolved across three attempts; words remain individually legible so
-          this stops short of severe/unreadable overlap'
+        comment: No word covers or touches another; visible gaps throughout
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 28 words is a reasonable medium density; smallest tail words border
-          on hard-to-see given the sparse right-column layout
+        comment: 28 words at 50-187 px, the tail clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; color here is decorative, not a sole
-          encoding of meaning
+        comment: Color is decorative; size carries the data, so no hue is the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, nothing clipped, but visible empty voids
-          bottom-center/bottom-right from the crowded right-edge column — same imbalance
-          as the previous two reviews, unresolved in this artifact
+        comment: The cloud fills the 3200x1800 canvas around the centre, recentred,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches the mandated format; no axes needed for a word cloud
+        comment: N/A for axes; title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Kubernetes) is #009E73; both themes'' backgrounds
-          are theme-correct; every color actually used is a canonical Imprint hue
-          (only 7 of 8 appear, but none are non-compliant)'
+        comment: 'First word #009E73, Imprint cycle, theme-correct backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -144,26 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom palette + opacity depth cue show real polish, but the persistent
-          right-edge column and touching pair read as unresolved layout artifacts
+        comment: Bold sans words with a matched sans title, plus a frequency-keyed
+          opacity tier (0.85 to 1.0) that adds depth beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Clean, chrome-free canvas, but whitespace remains unevenly distributed
-          (large dead zones vs. a cramped right column) — no visible improvement across
-          three attempts in the reviewed artifacts
+        comment: Uniform inter-word padding and a recentre that balances the leftover
+          whitespace around the cloud
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Size + opacity clearly spotlight Kubernetes/Docker/Ansible/Terraform
-          as the dominant themes, but the sidebar-like tail column undercuts the organic
-          'cloud' read
+        comment: Large core words placed centrally with the tail orbiting them, a
+          clear focal hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -171,27 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements a word cloud (size-encoded word frequency)
+        comment: Basic word cloud, no added layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Size-by-frequency present; 'arranged to fill available space' only
-          partially met given the persistent right-column/void imbalance
+        comment: Size by frequency, layout-placed words with no axes, no touching
+          words, preprocessed terms, decorative color, basic variant only (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Font size correctly maps to frequency across the full word set
+        comment: Font size linear in frequency; positions come from the layout, as
+          a layout-positioned type allows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'wordcloud-basic · pygal · anyplot.ai'; no legend
-          needed since color is decorative
+        comment: Title matches the format; no legend needed for decorative color
     data_quality:
       score: 15
       max: 15
@@ -201,20 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 28 words spanning a wide frequency range exercises the full size/opacity
-          mapping
+        comment: Frequencies from 10 to 195 exercise the full size range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral DevOps-tooling survey term set
+        comment: Neutral DevOps tooling survey with real tool names in their usual
+          case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequencies (10-195) follow a believable power-law-like distribution
+        comment: Mention counts fall off plausibly, like a power law; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -224,59 +188,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script, no unneeded functions/classes
+        comment: Flat top-down script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data and placement (no RNG)
+        comment: Deterministic data and placement
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import (os, sys, ET, cairosvg, numpy, pygal, Style) is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual SVG injection is appropriately scoped and commented given
-          pygal's lack of a word-cloud primitive; no fake UI
+        comment: Placement loop is needed because pygal has no word-cloud layout;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png/.svg/.html correctly, no bare plot.png
+        comment: Saves plot-{THEME}.png, .svg and .html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Default score — Style API and chart config use pygal idiomatically
-          for chrome, though the core visualization bypasses pygal's own API
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Default score — little of the final visual result comes from pygal-specific
-          capabilities since word placement is hand-rolled SVG
-  verdict: REJECTED
+        comment: 'The file draws the data: words are SVG text injected beside a placeholder
+          series'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data; route gives 0
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T22:59:20Z'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
+  - annotations
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
+  - minimal-chrome
