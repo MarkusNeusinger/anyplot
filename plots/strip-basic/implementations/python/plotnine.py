@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 strip-basic: Basic Strip Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-08-05
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     element_line,
     element_rect,
     element_text,
@@ -19,6 +18,7 @@ from plotnine import (
     labs,
     position_jitter,
     scale_fill_manual,
+    scale_x_discrete,
     stat_summary,
     theme,
     theme_minimal,
@@ -28,49 +28,46 @@ from plotnine import (
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-NEUTRAL = INK  # Imprint semantic anchor for reference lines / baselines
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Patient response times (seconds) across different drug treatments
+# Columns: set these to your table's column names
+TREATMENT = "Treatment Group"  # role: category
+RESPONSE_TIME = "Response Time (seconds)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("responses.csv")
 np.random.seed(42)
-
 distributions = {
     "Placebo": {"mean": 45, "std": 12, "n": 40},
     "Drug A": {"mean": 32, "std": 8, "n": 45},
     "Drug B": {"mean": 28, "std": 10, "n": 42},
     "Drug C": {"mean": 25, "std": 6, "n": 38},
 }
-
-data = []
+rows = []
 for treatment, params in distributions.items():
-    times = np.random.normal(params["mean"], params["std"], params["n"])
-    times = np.clip(times, 5, 80)
-    data.extend([(treatment, time) for time in times])
-
-df = pd.DataFrame(data, columns=["treatment", "response_time"])
-df["treatment"] = pd.Categorical(df["treatment"], categories=list(distributions), ordered=True)
+    times = np.clip(np.random.normal(params["mean"], params["std"], params["n"]), 5, 80)
+    rows.extend((treatment, time) for time in times)
+df = pd.DataFrame(rows, columns=[TREATMENT, RESPONSE_TIME])
 
 # Plot
+groups = df[TREATMENT].unique().tolist()
 plot = (
-    ggplot(df, aes(x="treatment", y="response_time"))
+    ggplot(df, aes(x=TREATMENT, y=RESPONSE_TIME))
     + geom_point(
-        aes(fill="treatment"),
+        aes(fill=TREATMENT),
         position=position_jitter(width=0.25, height=0, random_state=42),
         color=PAGE_BG,
         stroke=0.3,
         size=2.5,
         alpha=0.65,
     )
-    + stat_summary(
-        fun_y=np.mean, fun_ymin=np.mean, fun_ymax=np.mean, geom="crossbar", width=0.4, color=NEUTRAL, size=0.4
-    )
-    + annotate("text", x="Drug C", y=8, label="Fastest response", color=INK, size=8, fontweight="bold", ha="center")
-    + scale_fill_manual(values=IMPRINT)
-    + labs(x="Treatment Group", y="Response Time (seconds)", title="strip-basic · plotnine · anyplot.ai")
+    + stat_summary(fun_y=np.mean, fun_ymin=np.mean, fun_ymax=np.mean, geom="crossbar", width=0.4, color=INK, size=0.4)
+    + scale_x_discrete(limits=groups)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
+    + labs(title="strip-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
