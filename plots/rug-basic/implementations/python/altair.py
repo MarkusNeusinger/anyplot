@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rug-basic: Basic Rug Plot
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-07-25
@@ -17,33 +17,52 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1
 
-# Data - bimodal distribution showing clustering patterns and gaps
+# Imprint palette: position 1 is the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+VALUE = "Response time (ms)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("latency.csv")
 np.random.seed(42)
-values = np.concatenate(
-    [
-        np.random.normal(25, 5, 60),  # Dense cluster around 25 ms
-        np.random.normal(55, 8, 40),  # Sparser cluster around 55 ms
-    ]
+df = pd.DataFrame(
+    {
+        VALUE: np.concatenate(
+            [
+                np.random.normal(25, 5, 60),  # dense cluster around 25 ms
+                np.random.normal(55, 8, 40),  # sparser cluster around 55 ms
+            ]
+        )
+    }
 )
 
-df = pd.DataFrame({"values": values, "y": [0] * len(values), "y2": [0.6] * len(values)})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+lo, hi = df[VALUE].min(), df[VALUE].max()
+pad = (hi - lo) * 0.08
 
-# Plot
 rug = (
     alt.Chart(df)
-    .mark_rule(strokeWidth=3, opacity=0.6, color=BRAND)
+    .mark_rule(strokeWidth=3, opacity=0.6, color=IMPRINT_PALETTE[0])
     .encode(
-        x=alt.X("values:Q", title="Response Time (ms)", scale=alt.Scale(domain=[5, 80])),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, 4]), axis=None),
-        y2="y2:Q",
+        x=alt.X(
+            VALUE.translate(ESCAPE), type="quantitative", title=VALUE, scale=alt.Scale(domain=[lo - pad, hi + pad])
+        ),
+        # Ticks run from the baseline up to 15% of the plot height
+        y=alt.Y(datum=0, type="quantitative", scale=alt.Scale(domain=[0, 4]), axis=None),
+        y2=alt.Y2(datum=0.6),
     )
 )
 
 chart = (
     rug.properties(
-        width=620, height=320, title=alt.Title("rug-basic · altair · anyplot.ai", fontSize=16), background=PAGE_BG
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title("rug-basic · python · altair · anyplot.ai", fontSize=16),
+        background=PAGE_BG,
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
@@ -62,18 +81,14 @@ chart = (
 # Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Canvas hard contract: pad the vl-convert output up to the exact target (never crop).
+# Canvas hard contract: scale an overshoot down, centre on the exact target (never crop).
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
