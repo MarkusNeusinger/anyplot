@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -169,9 +169,10 @@ for i, compound in enumerate(compounds):
     )
     p.add_layout(
         Label(
-            x=ec50 * 2.5,
+            x=ec50 / 1.5,
             y=half_response + 6,
             text=f"EC₅₀ = {ec50:.1e} M",
+            text_align="right",
             text_font_size="28pt",
             text_color=color,
             text_font_style="bold",
@@ -190,7 +191,7 @@ if fits:
                 dimension="width",
                 line_color=INK_MUTED,
                 line_width=2,
-                line_dash="dotted",
+                line_dash="dashed",
                 line_alpha=0.5,
             )
         )
@@ -199,7 +200,7 @@ if fits:
             x=fits[first_compound][2] / 10,
             y=top_a + 2,
             text=f"Top asymptote ({top_a:.0f}%)",
-            text_font_size="22pt",
+            text_font_size="28pt",
             text_color=INK_MUTED,
             text_font_style="italic",
         )
@@ -210,7 +211,7 @@ if fits:
             y=bottom_a - 7,
             text=f"Bottom asymptote ({bottom_a:.0f}%)",
             text_align="right",
-            text_font_size="22pt",
+            text_font_size="28pt",
             text_color=INK_MUTED,
             text_font_style="italic",
         )
