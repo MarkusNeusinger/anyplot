@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-25
@@ -6,17 +6,12 @@ Quality: 87/100 | Updated: 2026-06-25
 
 import os
 import re
-import sys
 
-
-# Script filename shadows the installed `pygal` package when run as `python pygal.py`;
-# dropping the script directory from sys.path lets the real package resolve.
-sys.path.pop(0)
-
-import cairosvg  # noqa: E402
-import numpy as np  # noqa: E402
-import pygal  # noqa: E402
-from pygal.style import Style  # noqa: E402
+import cairosvg
+import numpy as np
+import pandas as pd
+import pygal
+from pygal.style import Style
 
 
 # Theme tokens
@@ -25,409 +20,308 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-LINE_COLOR = "#FAF8F1" if THEME == "light" else "#F0EFE8"
-LINE_OPACITY = 0.70 if THEME == "light" else 0.85
 
-# Imprint sequential colormap: #009E73 (brand green) → #4467A3 (blue)
-# Single-polarity sequential for all-positive elevation data (no natural midpoint).
-SEQ_R0, SEQ_G0, SEQ_B0 = 0, 158, 115  # #009E73 — brand green (low elevation)
-SEQ_R1, SEQ_G1, SEQ_B1 = 68, 103, 163  # #4467A3 — blue (high elevation)
+# Imprint palette (categorical anchor; the field below uses the sequential ramp)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — topographic elevation map of a 10 km × 10 km mountain region
-np.random.seed(42)
-n_points = 80
-x = np.linspace(0, 10, n_points)
-y = np.linspace(0, 10, n_points)
-X, Y = np.meshgrid(x, y)
+# Imprint sequential ramp for fields (filled contours), low -> high
+if THEME == "light":
+    SEQ_FIELDS = [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+else:
+    SEQ_FIELDS = [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 
+# Constants
+TARGET_LEVELS = 18  # about this many evenly stepped isolines over the field's range
+# marching squares: corner bit mask (bottom-left 1, bottom-right 2, top-right 4, top-left 8) -> edge pairs
+CELL_SEGMENTS = {
+    1: [("l", "b")], 14: [("l", "b")],
+    2: [("b", "r")], 13: [("b", "r")],
+    3: [("l", "r")], 12: [("l", "r")],
+    4: [("r", "t")], 11: [("r", "t")],
+    5: [("l", "t"), ("b", "r")],
+    6: [("b", "t")], 9: [("b", "t")],
+    7: [("l", "t")], 8: [("l", "t")],
+    10: [("l", "b"), ("r", "t")],
+}  # fmt: skip
+CANVAS_W, CANVAS_H = 3200, 1800
+MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 260, 420, 160, 180
+FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
+
+
+def hex_rgb(h):
+    return np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], dtype=float)
+
+
+def ramp_rgb(stops, t):
+    pos = [p for p, _ in stops]
+    return np.array([np.interp(t, pos, [hex_rgb(c)[k] for _, c in stops]) for k in range(3)])
+
+
+def rgb_hex(rgb):
+    r, g, b = np.clip(np.round(rgb), 0, 255).astype(int)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def luminance(rgb):
+    lin = np.where(rgb / 255 <= 0.03928, rgb / 255 / 12.92, ((rgb / 255 + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+# Columns: set these to your table's column names
+EAST = "Distance East (km)"  # role: x
+NORTH = "Distance North (km)"  # role: y
+ELEVATION = "Elevation (m)"  # role: z
+
+# Data: replace this block with your own table, for example df = pd.read_csv("terrain.csv")
+grid_x, grid_y = np.meshgrid(np.linspace(0, 10, 80), np.linspace(0, 10, 80))
 elevation = (
-    850 * np.exp(-((X - 7) ** 2 + (Y - 7) ** 2) / 4.0)
-    + 550 * np.exp(-((X - 2.5) ** 2 + (Y - 3) ** 2) / 3.0)
-    - 180 * np.exp(-((X - 5) ** 2 + (Y - 5) ** 2) / 8.0)
-    + 12 * X
+    850 * np.exp(-((grid_x - 7) ** 2 + (grid_y - 7) ** 2) / 4.0)
+    + 550 * np.exp(-((grid_x - 2.5) ** 2 + (grid_y - 3) ** 2) / 3.0)
+    - 180 * np.exp(-((grid_x - 5) ** 2 + (grid_y - 5) ** 2) / 8.0)
+    + 12 * grid_x
     + 350
 )
+df = pd.DataFrame({EAST: grid_x.ravel(), NORTH: grid_y.ravel(), ELEVATION: elevation.ravel()})
 
-z_min, z_max = float(elevation.min()), float(elevation.max())
-primary_peak = (7.0, 7.0)
-secondary_peak = (2.5, 3.0)
-primary_elev = int(
-    round(
-        float(
-            850 * np.exp(0)
-            + 550 * np.exp(-((7 - 2.5) ** 2 + (7 - 3) ** 2) / 3.0)
-            - 180 * np.exp(-((7 - 5) ** 2 + (7 - 5) ** 2) / 8.0)
-            + 12 * 7
-            + 350
-        )
-    )
-)
-secondary_elev = int(
-    round(
-        float(
-            850 * np.exp(-((2.5 - 7) ** 2 + (3 - 7) ** 2) / 4.0)
-            + 550 * np.exp(0)
-            - 180 * np.exp(-((2.5 - 5) ** 2 + (3 - 5) ** 2) / 8.0)
-            + 12 * 2.5
-            + 350
-        )
-    )
-)
+# Plot: reads only df and the constants above
+field = df.dropna(subset=[EAST, NORTH]).pivot(index=NORTH, columns=EAST, values=ELEVATION)
+xs, ys, z = field.columns.to_numpy(), field.index.to_numpy(), field.to_numpy()
+z_min, z_max = float(np.nanmin(z)), float(np.nanmax(z))
+n_rows, n_cols = z.shape
 
-# Canvas: 3200×1800 (style guide canonical landscape size)
-CANVAS_W, CANVAS_H = 3200, 1800
-MARGIN_L, MARGIN_R = 260, 420
-MARGIN_T, MARGIN_B = 160, 180
+span = z_max - z_min
+step = 10 ** np.floor(np.log10(span / TARGET_LEVELS))
+step *= next(m for m in (1, 2, 5, 10) if span / (step * m) <= TARGET_LEVELS)
+major_step = step * 4  # every fourth isoline is a labelled major line
+levels = np.arange(np.ceil(z_min / step) * step, z_max, step)
+major_levels = {v for v in levels if np.isclose(v / major_step, round(v / major_step))}
+level_t = {lvl: (lvl - z_min) / span for lvl in levels}
 
-font = "DejaVu Sans, Helvetica, Arial, sans-serif"
+# Marching squares: segments per level in data coordinates, chained into polylines
+polylines = {}
+for lvl in levels:
+    segs = []
+    for i in range(n_rows - 1):
+        for j in range(n_cols - 1):
+            z00, z01, z10, z11 = z[i, j], z[i, j + 1], z[i + 1, j], z[i + 1, j + 1]
+            if np.isnan([z00, z01, z10, z11]).any():
+                continue
+            case = (z00 >= lvl) | ((z01 >= lvl) << 1) | ((z11 >= lvl) << 2) | ((z10 >= lvl) << 3)
+            x0, x1, y0, y1 = xs[j], xs[j + 1], ys[i], ys[i + 1]
+            edge = {
+                "l": (x0, y0 + (y1 - y0) * (lvl - z00) / (z10 - z00)) if z10 != z00 else (x0, (y0 + y1) / 2),
+                "r": (x1, y0 + (y1 - y0) * (lvl - z01) / (z11 - z01)) if z11 != z01 else (x1, (y0 + y1) / 2),
+                "t": (x0 + (x1 - x0) * (lvl - z10) / (z11 - z10), y1) if z11 != z10 else ((x0 + x1) / 2, y1),
+                "b": (x0 + (x1 - x0) * (lvl - z00) / (z01 - z00), y0) if z01 != z00 else ((x0 + x1) / 2, y0),
+            }
+            segs += [(edge[p], edge[q]) for p, q in CELL_SEGMENTS.get(int(case), [])]
 
-# Peak marker colors: INK (theme-adaptive neutral) treats peaks as structural
-# annotations rather than categorical data series, avoiding green-on-green invisibility
-# while using the correct semantic anchor for landmark overlays.
-custom_style = Style(
+    # chain segments that share an endpoint into polylines
+    ends = {}
+    for k, (a, b) in enumerate(segs):
+        for p in (a, b):
+            ends.setdefault((round(p[0], 6), round(p[1], 6)), []).append(k)
+    used = [False] * len(segs)
+    lines = []
+    for k in range(len(segs)):
+        if used[k]:
+            continue
+        used[k] = True
+        chain = [segs[k][0], segs[k][1]]
+        for forward in (True, False):
+            while True:
+                tip = chain[-1] if forward else chain[0]
+                nxt = next((m for m in ends[(round(tip[0], 6), round(tip[1], 6))] if not used[m]), None)
+                if nxt is None:
+                    break
+                used[nxt] = True
+                a, b = segs[nxt]
+                far = b if (round(a[0], 6), round(a[1], 6)) == (round(tip[0], 6), round(tip[1], 6)) else a
+                chain = chain + [far] if forward else [far] + chain
+        lines.append(chain)
+    polylines[lvl] = lines
+
+# Isoline colors: the level's own fill color, pushed toward ink or page by contrast, so lines
+# stay visible on both the pale and the dark end of the ramp
+line_colors = {}
+for lvl in levels:
+    fill = ramp_rgb(SEQ_FIELDS, level_t[lvl])
+    target = hex_rgb("#FAF8F1") if luminance(fill) < 0.3 else hex_rgb("#1A1A17")
+    major = lvl in major_levels
+    line_colors[lvl] = rgb_hex(fill + (target - fill) * (1.0 if major else 0.75))
+
+# pygal draws the isolines: one XY series per polyline, drawn in the level's color
+series = [(lvl, chain) for lvl in levels for chain in polylines[lvl]]
+style = Style(
     background=PAGE_BG,
     plot_background="transparent",
     foreground=INK_SOFT,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(INK, INK_MUTED),
-    font_family=font,
-    title_font_family=font,
-    label_font_family=font,
-    major_label_font_family=font,
-    tooltip_font_family=font,
+    colors=tuple(line_colors[lvl] for lvl, _ in series),
+    font_family=FONT,
+    title_font_family=FONT,
+    label_font_family=FONT,
+    major_label_font_family=FONT,
+    tooltip_font_family=FONT,
     tooltip_font_size=28,
     legend_font_size=32,
-    stroke_width=4,
-    opacity=".95",
-    opacity_hover=".65",
-    transition="200ms ease-in",
+    opacity="1",
+    opacity_hover="1",
 )
-
-# Pygal XY chart: peak markers with native hover tooltips retained in HTML export.
 chart = pygal.XY(
     width=CANVAS_W,
     height=CANVAS_H,
-    style=custom_style,
+    style=style,
     show_legend=False,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
+    show_dots=False,
     margin_left=MARGIN_L,
     margin_right=MARGIN_R,
     margin_top=MARGIN_T,
     margin_bottom=MARGIN_B,
-    xrange=(0, 10),
-    range=(0, 10),
-    dots_size=24,
-    stroke=False,
+    xrange=(float(xs.min()), float(xs.max())),
+    range=(float(ys.min()), float(ys.max())),
     truncate_label=-1,
 )
-
-chart.add("Primary Peak", [{"value": primary_peak, "label": f"Primary Peak · {primary_elev} m"}])
-chart.add("Secondary Peak", [{"value": secondary_peak, "label": f"Secondary Peak · {secondary_elev} m"}])
-
-# Render pygal to read back exact plot-box placement from peak dot pixel positions.
+for lvl, chain in series:
+    width = 4 if lvl in major_levels else 2
+    chart.add(f"{lvl:.0f} {ELEVATION.split('(')[-1].rstrip(')')}", chain, stroke_style={"width": width})
 base_svg = chart.render(is_unicode=True)
 
-dot_re = re.compile(r'<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*class="dot')
-peaks = [(float(cx), float(cy)) for cx, cy in dot_re.findall(base_svg)]
-(p1x, p1y), (p2x, p2y) = peaks[0], peaks[1]
-x_scale = (p1x - p2x) / (primary_peak[0] - secondary_peak[0])
-x_off = p1x - primary_peak[0] * x_scale
-y_scale = (p1y - p2y) / (primary_peak[1] - secondary_peak[1])
-y_off = p1y - primary_peak[1] * y_scale
+# Read pygal's own data -> pixel mapping back from the first drawn path
+first = re.search(r'<path d="M([^"]+)" class="line', base_svg).group(1).replace("L", " ").split()
+pts_px = np.array(first, dtype=float).reshape(-1, 2)
+pts_data = np.array(series[0][1], dtype=float)
+ax_, bx_ = np.polyfit(pts_data[:, 0], pts_px[:, 0], 1)
+ay_, by_ = np.polyfit(pts_data[:, 1], pts_px[:, 1], 1)
 
-plot_x = MARGIN_L + x_off
-plot_y = MARGIN_T + y_off + 10 * y_scale
-plot_width = 10 * x_scale
-plot_height = -10 * y_scale
 
-cell_w = plot_width / (n_points - 1)
-cell_h = plot_height / (n_points - 1)
+def to_px(x, y):
+    return ax_ * x + bx_ + MARGIN_L, ay_ * y + by_ + MARGIN_T
 
-svg_parts = []
 
-# Filled contour — Imprint sequential colormap (#009E73 → #4467A3)
-cell_mean = (elevation[:-1, :-1] + elevation[:-1, 1:] + elevation[1:, :-1] + elevation[1:, 1:]) / 4
+left_px, bottom_px = to_px(xs.min(), ys.min())
+right_px, top_px = to_px(xs.max(), ys.max())
+plot_w, plot_h = right_px - left_px, bottom_px - top_px
+
+# Filled contour: one rect per grid cell, colored by the ramp at the cell mean
+below = []
+cell_mean = (z[:-1, :-1] + z[:-1, 1:] + z[1:, :-1] + z[1:, 1:]) / 4
 cell_t = np.clip((cell_mean - z_min) / (z_max - z_min), 0.0, 1.0)
-cell_r = np.clip(np.round(SEQ_R0 + (SEQ_R1 - SEQ_R0) * cell_t), 0, 255).astype(int)
-cell_g = np.clip(np.round(SEQ_G0 + (SEQ_G1 - SEQ_G0) * cell_t), 0, 255).astype(int)
-cell_b = np.clip(np.round(SEQ_B0 + (SEQ_B1 - SEQ_B0) * cell_t), 0, 255).astype(int)
-
-for i in range(n_points - 1):
-    for j in range(n_points - 1):
-        cx = plot_x + j * cell_w
-        cy = plot_y + plot_height - (i + 1) * cell_h
-        color = f"#{cell_r[i, j]:02x}{cell_g[i, j]:02x}{cell_b[i, j]:02x}"
-        svg_parts.append(
-            f'<rect x="{cx:.2f}" y="{cy:.2f}" width="{cell_w + 0.6:.2f}" '
-            f'height="{cell_h + 0.6:.2f}" fill="{color}" stroke="none"/>'
+for i in range(n_rows - 1):
+    for j in range(n_cols - 1):
+        if np.isnan(cell_t[i, j]):
+            continue
+        x_a, y_a = to_px(xs[j], ys[i + 1])
+        x_b, y_b = to_px(xs[j + 1], ys[i])
+        below.append(
+            f'<rect x="{x_a:.2f}" y="{y_a:.2f}" width="{x_b - x_a + 0.6:.2f}" height="{y_b - y_a + 0.6:.2f}" '
+            f'fill="{rgb_hex(ramp_rgb(SEQ_FIELDS, cell_t[i, j]))}" stroke="none"/>'
         )
 
-# Marching-squares contour extraction
-minor_levels = list(range(400, 1251, 50))
-major_levels = list(range(400, 1251, 200))
-major_set = set(major_levels)
-all_levels = sorted(set(minor_levels + major_levels))
+above = []
 
-major_segments_by_level = {}
-
-for lvl in all_levels:
-    is_major = lvl in major_set
-    segments = []
-    for i in range(n_points - 1):
-        for j in range(n_points - 1):
-            z00 = elevation[i, j]
-            z01 = elevation[i, j + 1]
-            z10 = elevation[i + 1, j]
-            z11 = elevation[i + 1, j + 1]
-
-            case = 0
-            if z00 >= lvl:
-                case |= 1
-            if z01 >= lvl:
-                case |= 2
-            if z11 >= lvl:
-                case |= 4
-            if z10 >= lvl:
-                case |= 8
-            if case == 0 or case == 15:
+# Level labels on the major isolines, each placed as far as possible from the others
+top_i, top_j = np.unravel_index(np.nanargmax(z), z.shape)
+peak_px = to_px(xs[top_j], ys[top_i])
+# ghost ring around the summit keeps its crowded isolines free of labels
+placed = [(peak_px[0] + 150 * np.cos(a), peak_px[1] + 150 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)]
+for lvl in [v for v in levels if v in major_levels]:
+    best, best_score = None, -1.0
+    for chain in polylines[lvl]:
+        for k in range(len(chain) - 1):
+            mx, my = to_px((chain[k][0] + chain[k + 1][0]) / 2, (chain[k][1] + chain[k + 1][1]) / 2)
+            if not (left_px + 70 < mx < right_px - 70 and top_px + 40 < my < bottom_px - 40):
                 continue
-
-            x0 = plot_x + j * cell_w
-            y_bot = plot_y + plot_height - i * cell_h
-            y_top = plot_y + plot_height - (i + 1) * cell_h
-
-            fl = 0.5 if abs(z10 - z00) < 1e-10 else (lvl - z00) / (z10 - z00)
-            fr = 0.5 if abs(z11 - z01) < 1e-10 else (lvl - z01) / (z11 - z01)
-            ft = 0.5 if abs(z11 - z10) < 1e-10 else (lvl - z10) / (z11 - z10)
-            fb = 0.5 if abs(z01 - z00) < 1e-10 else (lvl - z00) / (z01 - z00)
-
-            left = (x0, y_bot - cell_h * fl)
-            right = (x0 + cell_w, y_bot - cell_h * fr)
-            top = (x0 + cell_w * ft, y_top)
-            bottom = (x0 + cell_w * fb, y_bot)
-
-            if case == 1 or case == 14:
-                segments.append((left, bottom))
-            elif case == 2 or case == 13:
-                segments.append((bottom, right))
-            elif case == 3 or case == 12:
-                segments.append((left, right))
-            elif case == 4 or case == 11:
-                segments.append((right, top))
-            elif case == 5:
-                segments.append((left, top))
-                segments.append((bottom, right))
-            elif case == 6 or case == 9:
-                segments.append((bottom, top))
-            elif case == 7 or case == 8:
-                segments.append((left, top))
-            elif case == 10:
-                segments.append((left, bottom))
-                segments.append((right, top))
-
-    stroke_w = 3 if is_major else 1.5
-    stroke_op = LINE_OPACITY if is_major else 0.35
-    for (x1, y1), (x2, y2) in segments:
-        svg_parts.append(
-            f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
-            f'stroke="{LINE_COLOR}" stroke-width="{stroke_w}" stroke-opacity="{stroke_op}"/>'
-        )
-
-    if is_major:
-        major_segments_by_level[lvl] = segments
-
-# Contour level labels — maximize distance from placed anchors.
-# A buffer ring of ghost points around the primary peak fans labels away from the
-# high-elevation crowding zone, reducing overlap near the 1200 m contour.
-label_font_px = 38
-placed_positions = [
-    (p1x, p1y),
-    (p2x, p2y),
-    (p1x - 110, p1y),
-    (p1x + 110, p1y),
-    (p1x, p1y - 110),
-    (p1x, p1y + 110),
-    (p1x - 80, p1y - 80),
-    (p1x + 80, p1y - 80),
-    (p1x - 80, p1y + 80),
-    (p1x + 80, p1y + 80),
-    (p1x - 140, p1y - 40),
-    (p1x + 140, p1y - 40),
-    (p1x - 40, p1y - 140),
-    (p1x + 40, p1y - 140),
-]
-for lvl, segs in major_segments_by_level.items():
-    if not segs:
+            score = min((mx - px) ** 2 + (my - py) ** 2 for px, py in placed)
+            if score > best_score:
+                best, best_score = (mx, my), score
+    if best is None:
         continue
-    best_cx, best_cy, best_score = 0.0, 0.0, -1.0
-    for (x1, y1), (x2, y2) in segs:
-        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-        nearest_sq = min((mx - px) ** 2 + (my - py) ** 2 for px, py in placed_positions)
-        if nearest_sq > best_score:
-            best_score = nearest_sq
-            best_cx, best_cy = mx, my
-    cx, cy = best_cx, best_cy
-    placed_positions.append((cx, cy))
-    text = f"{lvl} m"
-    svg_parts.append(
-        f'<text x="{cx:.2f}" y="{cy + 11:.2f}" text-anchor="middle" '
-        f'fill="none" stroke="{PAGE_BG}" stroke-width="7" stroke-linejoin="round" '
-        f'style="font-size:{label_font_px}px;font-family:{font};font-weight:600">{text}</text>'
-    )
-    svg_parts.append(
-        f'<text x="{cx:.2f}" y="{cy + 11:.2f}" text-anchor="middle" '
-        f'fill="{INK}" '
-        f'style="font-size:{label_font_px}px;font-family:{font};font-weight:600">{text}</text>'
+    placed.append(best)
+    label = f"{lvl:.0f} m"
+    above.append(
+        f'<rect x="{best[0] - 11 * len(label) - 10:.2f}" y="{best[1] - 28:.2f}" width="{22 * len(label) + 20}" '
+        f'height="50" rx="10" fill="{PAGE_BG}" fill-opacity="0.88"/>'
+        f'<text x="{best[0]:.2f}" y="{best[1] + 11:.2f}" text-anchor="middle" fill="{INK}" '
+        f'style="font-size:38px;font-family:{FONT};font-weight:600">{label}</text>'
     )
 
-# L-shaped frame (left + bottom only)
-svg_parts.append(
-    f'<line x1="{plot_x:.2f}" y1="{plot_y:.2f}" x2="{plot_x:.2f}" '
-    f'y2="{plot_y + plot_height:.2f}" stroke="{INK_SOFT}" stroke-width="2"/>'
-)
-svg_parts.append(
-    f'<line x1="{plot_x:.2f}" y1="{plot_y + plot_height:.2f}" '
-    f'x2="{plot_x + plot_width:.2f}" y2="{plot_y + plot_height:.2f}" '
-    f'stroke="{INK_SOFT}" stroke-width="2"/>'
+# L-shaped frame
+above.append(
+    f'<path d="M{left_px:.2f} {top_px:.2f} L{left_px:.2f} {bottom_px:.2f} L{right_px:.2f} {bottom_px:.2f}" '
+    f'fill="none" stroke="{INK_SOFT}" stroke-width="2"/>'
 )
 
-# X-axis ticks + labels
-n_x_ticks = 6
-for i in range(n_x_ticks):
-    frac = i / (n_x_ticks - 1)
-    tick_x = plot_x + frac * plot_width
-    tick_y = plot_y + plot_height
-    val = frac * 10
-    svg_parts.append(
-        f'<line x1="{tick_x:.2f}" y1="{tick_y:.2f}" x2="{tick_x:.2f}" '
-        f'y2="{tick_y + 10:.2f}" stroke="{INK_SOFT}" stroke-width="1.5"/>'
+# Axis ticks and titles
+for frac in np.linspace(0, 1, 6):
+    tx, ty = left_px + frac * plot_w, bottom_px - frac * plot_h
+    x_val, y_val = xs.min() + frac * (xs.max() - xs.min()), ys.min() + frac * (ys.max() - ys.min())
+    above.append(
+        f'<line x1="{tx:.2f}" y1="{bottom_px:.2f}" x2="{tx:.2f}" y2="{bottom_px + 10:.2f}" '
+        f'stroke="{INK_SOFT}" stroke-width="1.5"/>'
+        f'<text x="{tx:.2f}" y="{bottom_px + 44:.2f}" text-anchor="middle" fill="{INK_SOFT}" '
+        f'style="font-size:38px;font-family:{FONT}">{x_val:.0f}</text>'
+        f'<line x1="{left_px - 10:.2f}" y1="{ty:.2f}" x2="{left_px:.2f}" y2="{ty:.2f}" '
+        f'stroke="{INK_SOFT}" stroke-width="1.5"/>'
+        f'<text x="{left_px - 18:.2f}" y="{ty + 13:.2f}" text-anchor="end" fill="{INK_SOFT}" '
+        f'style="font-size:38px;font-family:{FONT}">{y_val:.0f}</text>'
     )
-    svg_parts.append(
-        f'<text x="{tick_x:.2f}" y="{tick_y + 44:.2f}" text-anchor="middle" '
-        f'fill="{INK_SOFT}" style="font-size:38px;font-family:{font}">{val:.0f}</text>'
-    )
-
-svg_parts.append(
-    f'<text x="{plot_x + plot_width / 2:.2f}" y="{plot_y + plot_height + 110:.2f}" '
-    f'text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-weight:500;font-family:{font}">Distance East (km)</text>'
-)
-
-# Y-axis ticks + labels
-n_y_ticks = 6
-for i in range(n_y_ticks):
-    frac = i / (n_y_ticks - 1)
-    tick_y = plot_y + plot_height - frac * plot_height
-    tick_x = plot_x
-    val = frac * 10
-    svg_parts.append(
-        f'<line x1="{tick_x - 10:.2f}" y1="{tick_y:.2f}" x2="{tick_x:.2f}" '
-        f'y2="{tick_y:.2f}" stroke="{INK_SOFT}" stroke-width="1.5"/>'
-    )
-    svg_parts.append(
-        f'<text x="{tick_x - 18:.2f}" y="{tick_y + 13:.2f}" text-anchor="end" '
-        f'fill="{INK_SOFT}" style="font-size:38px;font-family:{font}">{val:.0f}</text>'
-    )
-
-y_title_x = plot_x - 130
-y_title_y = plot_y + plot_height / 2
-svg_parts.append(
+y_title_x, y_title_y = left_px - 130, top_px + plot_h / 2
+above.append(
+    f'<text x="{left_px + plot_w / 2:.2f}" y="{bottom_px + 110:.2f}" text-anchor="middle" fill="{INK}" '
+    f'style="font-size:44px;font-weight:500;font-family:{FONT}">{EAST}</text>'
     f'<text x="{y_title_x:.2f}" y="{y_title_y:.2f}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-weight:500;font-family:{font}" '
-    f'transform="rotate(-90, {y_title_x:.2f}, {y_title_y:.2f})">Distance North (km)</text>'
+    f'style="font-size:44px;font-weight:500;font-family:{FONT}" '
+    f'transform="rotate(-90, {y_title_x:.2f}, {y_title_y:.2f})">{NORTH}</text>'
 )
 
-# Colorbar — right of plot, Imprint sequential colormap (green=low, blue=high)
-cb_width = 48
-cb_height = int(plot_height * 0.80)
-cb_x = plot_x + plot_width + 80
-cb_y = plot_y + (plot_height - cb_height) / 2
-
-n_cb_segments = 120
-cb_t = np.clip(1.0 - np.arange(n_cb_segments) / (n_cb_segments - 1), 0.0, 1.0)
-cb_r = np.clip(np.round(SEQ_R0 + (SEQ_R1 - SEQ_R0) * cb_t), 0, 255).astype(int)
-cb_g = np.clip(np.round(SEQ_G0 + (SEQ_G1 - SEQ_G0) * cb_t), 0, 255).astype(int)
-cb_b = np.clip(np.round(SEQ_B0 + (SEQ_B1 - SEQ_B0) * cb_t), 0, 255).astype(int)
-seg_h = cb_height / n_cb_segments
-for i in range(n_cb_segments):
-    color = f"#{cb_r[i]:02x}{cb_g[i]:02x}{cb_b[i]:02x}"
-    seg_y = cb_y + i * seg_h
-    svg_parts.append(
-        f'<rect x="{cb_x:.2f}" y="{seg_y:.2f}" width="{cb_width}" '
-        f'height="{seg_h + 0.6:.2f}" fill="{color}" stroke="none"/>'
+# Colorbar: the same ramp, high values on top
+cb_w, cb_h = 48, plot_h * 0.80
+cb_x, cb_y = right_px + 80, top_px + (plot_h - cb_h) / 2
+n_cb = 120
+for i in range(n_cb):
+    color = rgb_hex(ramp_rgb(SEQ_FIELDS, 1.0 - i / (n_cb - 1)))
+    above.append(
+        f'<rect x="{cb_x:.2f}" y="{cb_y + i * cb_h / n_cb:.2f}" width="{cb_w}" '
+        f'height="{cb_h / n_cb + 0.6:.2f}" fill="{color}" stroke="none"/>'
     )
-
-svg_parts.append(
-    f'<rect x="{cb_x:.2f}" y="{cb_y:.2f}" width="{cb_width}" height="{cb_height}" '
+above.append(
+    f'<rect x="{cb_x:.2f}" y="{cb_y:.2f}" width="{cb_w}" height="{cb_h:.2f}" '
     f'fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>'
 )
-
-n_cb_labels = 6
-for i in range(n_cb_labels):
-    frac = i / (n_cb_labels - 1)
-    val = z_max - (z_max - z_min) * frac
-    label_y = cb_y + frac * cb_height + 13
-    svg_parts.append(
-        f'<text x="{cb_x + cb_width + 16:.2f}" y="{label_y:.2f}" fill="{INK_SOFT}" '
-        f'style="font-size:38px;font-family:{font}">{int(round(val))}</text>'
+for frac in np.linspace(0, 1, 6):
+    above.append(
+        f'<text x="{cb_x + cb_w + 16:.2f}" y="{cb_y + frac * cb_h + 13:.2f}" fill="{INK_SOFT}" '
+        f'style="font-size:38px;font-family:{FONT}">{z_max - (z_max - z_min) * frac:.0f}</text>'
     )
-
-cb_title_x = cb_x + cb_width + 160
-cb_title_y = cb_y + cb_height / 2
-svg_parts.append(
+cb_title_x, cb_title_y = cb_x + cb_w + 160, cb_y + cb_h / 2
+above.append(
     f'<text x="{cb_title_x:.2f}" y="{cb_title_y:.2f}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:40px;font-weight:500;font-family:{font}" '
-    f'transform="rotate(90, {cb_title_x:.2f}, {cb_title_y:.2f})">Elevation (m)</text>'
+    f'style="font-size:40px;font-weight:500;font-family:{FONT}" '
+    f'transform="rotate(90, {cb_title_x:.2f}, {cb_title_y:.2f})">{ELEVATION}</text>'
 )
-
-# Peak marker halos — PAGE_BG ring makes INK dots visible against colored contour surface.
-# Rendered after fill/lines (on top in SVG order) but before pygal dots (which render last).
-for px, py in [(p1x, p1y), (p2x, p2y)]:
-    svg_parts.append(
-        f'<circle cx="{px:.2f}" cy="{py:.2f}" r="42" fill="{PAGE_BG}" stroke="{INK_SOFT}" stroke-width="2.5"/>'
-    )
 
 # Title
-title_text = "contour-basic · python · pygal · anyplot.ai"
-bg_rect = f'<rect x="0" y="0" width="{CANVAS_W}" height="{CANVAS_H}" fill="{PAGE_BG}" stroke="none"/>'
-title_svg_elem = (
+above.append(
     f'<text x="{CANVAS_W / 2:.2f}" y="105" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:66px;font-weight:600;font-family:{font}">'
-    f"{title_text}</text>"
+    f'style="font-size:66px;font-weight:600;font-family:{FONT}">contour-basic · python · pygal · anyplot.ai</text>'
 )
 
-custom_svg = "\n".join([bg_rect, title_svg_elem] + svg_parts)
-plot_group_idx = base_svg.find('class="plot"')
-if plot_group_idx != -1:
-    insert_idx = base_svg.rfind("<g", 0, plot_group_idx)
-    output_svg = base_svg[:insert_idx] + custom_svg + "\n" + base_svg[insert_idx:]
-else:
-    output_svg = base_svg.replace("</svg>", f"{custom_svg}\n</svg>")
+# Assemble: fills under pygal's isolines, labels and chrome on top
+plot_idx = base_svg.rfind("<g", 0, base_svg.find('class="plot"'))
+output_svg = base_svg[:plot_idx] + "\n".join(below) + "\n" + base_svg[plot_idx:]
+output_svg = output_svg.replace("</svg>", "\n".join(above) + "\n</svg>")
 
+# Save
 cairosvg.svg2png(bytestring=output_svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-html_content = f"""<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>contour-basic · python · pygal · anyplot.ai</title>
-    <style>
-        body {{ margin: 0; background: {PAGE_BG}; display: flex;
-                justify-content: center; align-items: center; min-height: 100vh; }}
-        .chart {{ max-width: 100%; height: auto; }}
-    </style>
-</head>
-<body>
-    <figure class="chart">
-        {output_svg}
-    </figure>
-</body>
-</html>
-"""
-
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
+    f.write(
+        f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>contour-basic · python · pygal · anyplot.ai</title>"
+        f"<style>body{{margin:0;background:{PAGE_BG};display:flex;justify-content:center;align-items:center;"
+        f"min-height:100vh}}svg{{max-width:100%;height:auto}}</style></head><body>{output_svg}</body></html>"
+    )
