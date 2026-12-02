@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:10:35Z'
-updated: '2026-12-02T07:39:49Z'
+updated: '2026-12-02T07:46:38Z'
 generated_by: claude-sonnet
-workflow_run: 46833557615
+workflow_run: 46834676099
 issue: 5251
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - 'All spec features present: y = x reference line drawn lighter than the points,
@@ -25,17 +25,6 @@ review:
   - Complete theme adaptation of every chrome element, including the color bar outline
     and the annotation box
   weaknesses:
-  - 'VQ-03 (both): 499 points drawn at s=55 with alpha 0.5, above the 20-50 guideline
-    for 300+ points; the dense center around (-1, -1) clumps into a dark blob where
-    single points are hard to tell apart → s about 35 (-20). Likely cause: ax.scatter
-    s=55.'
-  - 'VQ-05 (both): an empty band of about 17 % of the canvas width sits right of the
-    color bar label → widen the drawing until the color bar label sits near the right
-    edge (right about 0.95, +0.09). Likely cause: fig.subplots_adjust(right=0.86).'
-  - 'VQ-06, DQ-02 (both): the axes read ''Value y(t)'' and ''Value y(t + 1)'' and
-    the series has no domain or unit → name a quantity with its unit (for example
-    daily temperature anomaly in °C). Likely cause: VALUE = "Value" and an unnamed
-    synthetic AR(1) series.'
   - 'Suggestion: scipy.signal.lfilter([1], [1, -phi], noise) generates the AR(1) series
     without the loop.'
   - 'Suggestion: the color bar inherits the points'' alpha 0.5 and looks washed out;
@@ -43,8 +32,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct (not pure white)
-      Chrome: title 'scatter-lag · python · matplotlib · anyplot.ai' in dark ink at 12 pt, centred; axis titles 'Value y(t)' and 'Value y(t + 1)' at 10 pt; ticks -4..6 in INK_SOFT at 8 pt; color bar 'Time index' (0-400) on the right; r annotation 'r = 0.834 · Strong positive autocorrelation' in a soft box in the upper left, clear of points; all readable
-      Data: 499 points at s=55, alpha 0.5, colored by imprint_seq light marks stops (#009E73 early → #024582 → #351E45 late); dashed grey y = x line runs along the diagonal, lighter than the points; dense center around (-1, -1) clumps dark
+      Chrome: title 'scatter-lag · python · matplotlib · anyplot.ai' in dark ink at 12 pt, centred; axis titles 'Daily temperature anomaly (°C), y(t)' and '…, y(t + 1)' at 10 pt; ticks -4..6 in INK_SOFT at 8 pt; color bar 'Time index' (0-400) at the right edge; r annotation 'r = 0.834 · Strong positive autocorrelation' in a soft box in the upper left, clear of points; all readable
+      Data: 499 points at s=35, alpha 0.5, colored by the imprint_seq light marks stops (#009E73 early → #024582 → #351E45 late); dashed grey y = x line along the diagonal, lighter than the points; the dense center stays readable as single points; the drawing fills the canvas width
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,7 +43,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,11 +62,11 @@ review:
           corner
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: s=55 for 499 points sits above the 20-50 guideline; the dense center
-          around (-1, -1) clumps into a dark blob (defect line)
+        passed: true
+        comment: 499 points at s=35, alpha 0.5 with page-colored edges; the dense
+          center around (-1, -1) stays readable (C3)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,18 +75,17 @@ review:
         comment: Sequential ramp varies in lightness, no red-green dependency
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: An empty band of about 17 % of the width right of the color bar label
-          (defect line)
+        passed: true
+        comment: The drawing and color bar span the canvas; no empty band
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Value y(t)'' / ''Value y(t + 1)'' state the lag but name no quantity
-          or unit (defect line)'
+        passed: true
+        comment: '''Daily temperature anomaly (°C), y(t)'' and ''…, y(t + 1)'': quantity,
+          unit and lag order'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -148,7 +136,7 @@ review:
         passed: true
         comment: y = x reference line lighter than points (C2), configurable lag via
           the Lag order column, time-index coloring with labelled color bar (C4),
-          r annotation clear of points (C4), lag order in the y-axis title (C1)
+          r annotation clear of points (C4), lag order in the axis titles (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,10 +150,9 @@ review:
         max: 3
         passed: true
         comment: Title 'scatter-lag · python · matplotlib · anyplot.ai'; color bar
-          labelled 'Time index'; reference line is the y = x line every lag plot reads
-          against (N/A key)
+          labelled 'Time index'; the y = x line needs no key (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +161,22 @@ review:
         max: 6
         passed: true
         comment: Strong autocorrelation band along the diagonal with a few outliers;
-          temporal coloring shows drift
+          temporal coloring shows the drift
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Synthetic AR(1) is a spec example, but the series is labelled only
-          'Value' with no domain (defect line)
+        passed: true
+        comment: 'Daily temperature anomaly in °C as an AR(1) series: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: r = 0.834 shown, close to phi = 0.85 at lag 1 as expected;
-          values within about ±5 for unit-noise AR(1) with variance 1/(1-0.85²) ≈
-          3.6'
+        comment: 'Checked: r = 0.834 shown, close to phi = 0.85 at lag 1 and computed
+          by np.corrcoef; values within about ±5 for unit-noise AR(1) with variance
+          1/(1-0.85²) ≈ 3.6'
     code_quality:
       score: 10
       max: 10
@@ -217,24 +204,24 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; the four-line AR(1) loop is a suggestion at most
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plt.savefig(f'plot-{THEME}.png', dpi=400), no bbox_inches
+        comment: plt.savefig(f'plot-{THEME}.png', dpi=400), current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes API throughout, fig.colorbar(ax=ax) stealing axes space, transAxes-anchored
-          text, set_axisbelow
+        comment: Axes API throughout, fig.colorbar(ax=ax) taking space from the axes,
+          transAxes-anchored text, set_axisbelow; the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,7 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T07:36:16Z'
+  rendered_at: '2026-12-02T07:43:36Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,10 +239,9 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling
