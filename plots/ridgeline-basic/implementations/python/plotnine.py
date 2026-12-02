@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -18,7 +18,7 @@ from plotnine import (
     geom_ribbon,
     ggplot,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_y_continuous,
     theme,
     theme_minimal,
@@ -34,6 +34,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks, as (position, hex) stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 RIDGE_SCALE = 2.5  # height of the tallest ridge, in units of the baseline spacing (gives the overlap)
@@ -102,15 +109,15 @@ for i, group in enumerate(groups):
 ridges = pd.concat(rows, ignore_index=True)
 ridges[MONTH] = pd.Categorical(ridges[MONTH], categories=groups, ordered=True)
 
-# Month order is a continuous temporal axis, so the ridges use a sequential gradient
-# anchored at Imprint position 1 (brand green) rather than a categorical palette.
+# Month order is a continuous temporal axis, so the ridges step through the Imprint
+# sequential marks ramp rather than a categorical palette.
 # Only the top density curve is stroked (a ribbon outline would also stroke the
 # baseline across neighboring ridges).
 plot = (
     ggplot(ridges, aes(x=GRID_X, ymin=BASE, ymax=TOP, fill=SHADE, group=MONTH))
     + geom_ribbon(alpha=0.85, color=None)
     + geom_line(aes(y=TOP), color=INK_SOFT, size=0.5)
-    + scale_fill_gradient(low=IMPRINT_PALETTE[0], high=IMPRINT_PALETTE[2])
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS])
     + scale_y_continuous(
         breaks=list(range(len(groups))), labels=groups, limits=(-0.5, len(groups) - 1 + RIDGE_SCALE + 0.3)
     )
