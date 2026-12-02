@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -63,7 +63,6 @@ custom_style = Style(
         IMPRINT_PALETTE[0],
         IMPRINT_PALETTE[4],
         INK_MUTED,
-        IMPRINT_PALETTE[4],
         IMPRINT_PALETTE[1],
     ],  # series order: primary axis first, then secondary
     title_font_size=66,
@@ -72,8 +71,8 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=44,
     value_label_font_size=44,
-    value_colors=(INK,) * 5,
-    value_label_colors=(INK,) * 5,
+    value_colors=(INK,) * 4,
+    value_label_colors=(INK,) * 4,
     stroke_width=8,
     font_family="'Helvetica Neue', 'Helvetica', 'Arial', sans-serif",
 )
@@ -99,7 +98,7 @@ chart = pygal.XY(
     margin=30,
     margin_top=100,
     margin_left=180,
-    margin_right=200,
+    margin_right=270,
     margin_bottom=160,
     tooltip_fancy_mode=True,
     x_value_formatter=lambda x: f"{x:.0f}",
@@ -119,7 +118,9 @@ chart.add(
 )
 chart.add(
     f"Equivalence ({eq_vol:.0f} mL, pH {eq_ph:.0f})",
-    [(eq_vol, PH_SCALE[0]), (eq_vol, PH_SCALE[1])],
+    [(eq_vol, PH_SCALE[0]), {"value": (eq_vol, PH_SCALE[1] / 2 - 2.5), "label": ann_label}, (eq_vol, PH_SCALE[1])],
+    show_dots=True,
+    dots_size=2,
     stroke_style={"width": 4, "dasharray": "28,18"},
 )
 chart.add(
@@ -127,13 +128,26 @@ chart.add(
     [(float(df[VOLUME].min()), NEUTRAL_PH), (float(df[VOLUME].max()), NEUTRAL_PH)],
     stroke_style={"width": 3, "dasharray": "6,10"},
 )
-chart.add(
-    f"Annotation: {ann_label}",
-    [{"value": (eq_vol + 0.1 * vol_span, eq_ph + 2.5), "label": ann_label}],
-    show_dots=True,
-    dots_size=24,
-    stroke=False,
-)
+
+
+# Title for the secondary axis: pygal has no setter for it, so a rotated text sits beside the right tick labels
+def add_secondary_title(tree):
+    text = tree.makeelement(
+        "text",
+        {
+            "transform": f"translate({chart.width - 75},{chart.height * 0.45}) rotate(90)",
+            "text-anchor": "middle",
+            "fill": INK,
+            "font-size": "44",
+            "font-family": custom_style.font_family,
+        },
+    )
+    text.text = "dpH/dV (normalised)"
+    tree.append(text)
+    return tree
+
+
+chart.add_xml_filter(add_secondary_title)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
