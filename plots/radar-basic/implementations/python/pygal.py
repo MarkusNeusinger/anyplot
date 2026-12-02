@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-basic: Basic Radar Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -39,21 +39,16 @@ EMPLOYEES = [
 # collaborative leader, and creative visionary, to highlight trade-offs.
 df = pd.DataFrame(
     {
-        COMPETENCY: ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"],
-        EMPLOYEES[0]: [85, 92, 78, 88, 72, 80],
-        EMPLOYEES[1]: [80, 68, 92, 82, 88, 74],
-        EMPLOYEES[2]: [72, 76, 70, 74, 85, 95],
+        COMPETENCY: ["Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity", "Communication"],
+        EMPLOYEES[0]: [92, 78, 88, 72, 80, 85],
+        EMPLOYEES[1]: [68, 92, 82, 88, 74, 80],
+        EMPLOYEES[2]: [76, 70, 74, 85, 95, 72],
     }
 )
 
 # Plot: reads only df and the constants above
 table = df.set_index(COMPETENCY)[EMPLOYEES]
 title = "radar-basic · python · pygal · anyplot.ai"
-
-# Highest overall average becomes the visual "hero" series: bolder stroke and
-# larger dots build a focal point so the viewer immediately spots the top
-# all-round performer, while the other two stay legible but recede slightly.
-hero_label = table.mean().idxmax()
 
 # Style — native-pixel font sizes targeting ~67 source-px title height at the
 # canonical 2400x2400 square canvas (see default-style-guide.md "Proportional
@@ -99,23 +94,14 @@ chart = pygal.Radar(
     y_labels_major_every=2,
     range=(0, 100),
     margin=30,
+    margin_top=60,
     spacing=16,
+    legend_box_size=44,
 )
 
 chart.x_labels = table.index.tolist()
 for label in table.columns:
-    is_hero = label == hero_label
-    # Hero series reads as a bold, solid focal line; supporting series recede
-    # behind a thinner dashed stroke and smaller dots — a wider gap than a flat
-    # stroke-width bump alone so the top performer reads at a glance.
-    chart.add(
-        label,
-        table[label].tolist(),
-        dots_size=11 if is_hero else 5,
-        stroke_style={"width": 7.5, "linecap": "round", "linejoin": "round"}
-        if is_hero
-        else {"width": 3, "linecap": "round", "linejoin": "round", "dasharray": "14,6"},
-    )
+    chart.add(label, table[label].tolist())
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
