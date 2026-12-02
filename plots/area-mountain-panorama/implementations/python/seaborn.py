@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -41,8 +41,8 @@ sns.set_theme(
 
 # Constants
 ANCHOR_PEAK = "Matterhorn"  # the summit the panorama is anchored on (spec: focal point)
-LABEL_LEVELS = 3  # staggered label rows
-ANGLE_GAP = 20  # peaks closer than this (degrees) must not share a label row
+LABEL_LEVELS = 8  # staggered label rows available
+CHAR_HALF_WIDTH = 0.85  # half the width of one label character, in degrees of bearing
 
 ANGLE = "Compass bearing"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
@@ -109,11 +109,33 @@ peaks = df[df[SUMMIT].fillna(False).astype(bool)].reset_index(drop=True)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
+# Label rows: a peak takes the lowest row where its label clears every placed label and no leader
+# (its own or a neighbour's) runs through a label text, using the label's width in degrees
+peak_angles = peaks[ANGLE].to_numpy()
+half_widths = peaks[PEAK].str.len().to_numpy() * CHAR_HALF_WIDTH + 1.0
+label_levels = np.zeros(len(peaks), dtype=int)
+for i in range(1, len(peaks)):
+    for lvl in range(LABEL_LEVELS):
+        clear = True
+        for j in range(i):
+            dx = abs(peak_angles[j] - peak_angles[i])
+            if label_levels[j] == lvl:
+                clear = clear and dx >= half_widths[i] + half_widths[j]
+            elif label_levels[j] < lvl:
+                clear = clear and dx >= half_widths[j]  # leader i passes through label j
+            else:
+                clear = clear and dx >= half_widths[i]  # leader j passes through label i
+        if clear:
+            label_levels[i] = lvl
+            break
+    else:
+        label_levels[i] = i % LABEL_LEVELS
+
 x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
 y_floor = np.floor(df[ELEVATION].min() / 500) * 500
 label_base_y = df[ELEVATION].max() + 250
 label_stagger = 260
-y_top = label_base_y + (LABEL_LEVELS - 1) * label_stagger + 350
+y_top = label_base_y + label_levels.max(initial=0) * label_stagger + 350
 
 # Dusk sky gradient above the ridgeline; the silhouette (zorder=2) covers everything below it.
 sky_colors = (
@@ -137,17 +159,6 @@ ax.imshow(
 # Filled mountain silhouette + crisp ridgeline edge via sns.lineplot
 ax.fill_between(df[ANGLE], df[ELEVATION], y_floor, color=BRAND, alpha=1.0, linewidth=0, zorder=2)
 sns.lineplot(data=df, x=ANGLE, y=ELEVATION, color=BRAND, linewidth=1.2, ax=ax, legend=False, zorder=2)
-
-# Label rows: a peak takes the lowest row not used by a neighbour within ANGLE_GAP degrees
-peak_angles = peaks[ANGLE].to_numpy()
-label_levels = np.zeros(len(peaks), dtype=int)
-for i in range(1, len(peaks)):
-    for lvl in range(LABEL_LEVELS):
-        if not any(abs(peak_angles[j] - peak_angles[i]) < ANGLE_GAP and label_levels[j] == lvl for j in range(i)):
-            label_levels[i] = lvl
-            break
-    else:
-        label_levels[i] = i % LABEL_LEVELS
 
 # Peak labels (name on top, elevation below) with semi-transparent leader lines
 for i, row in peaks.iterrows():
