@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:56:42Z'
-updated: '2026-07-25T00:09:43Z'
+updated: '2026-12-02T13:22:38Z'
 generated_by: claude-sonnet
-workflow_run: 30134015746
+workflow_run: 46889637734
 issue: 800
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,111 +15,95 @@ preview_html_dark: null
 quality_score: 83
 review:
   strengths:
-  - Correctly builds a polar chart from Cartesian primitives (geom_path/geom_segment/geom_point/geom_text)
-    since plotnine has no coord_polar — a legitimate, well-documented workaround rather
-    than a matplotlib fallback
-  - Radial grid scale is now data-driven (grid_max derived from activity.max() with
-    15% headroom) so the shape fills most of the polar area instead of being compressed
-    near the center
-  - 'Title includes the mandated language segment and matches the exact required format:
-    ''Hourly Activity Levels · polar-basic · python · plotnine · anyplot.ai'''
-  - Radial axis now carries a descriptive 'Activity Level' title, positioned off-axis
-    (114°) to avoid the 06:00/18:00 valleys and clear of the enlarged peak marker
-  - Theme-adaptive chrome is threaded through correctly — all text and gridlines are
-    legible in both light and dark renders with no dark-on-dark or light-on-light
-    failures, and the brand-green data color is identical across themes
-  - Peak-hour marker is enlarged for a clear visual focal point, and hour labels sit
-    at standard 3-hour intervals around the circle
-  - Reproducible (np.random.seed(42)), clean imports, no fake interactivity, saves
-    plot-{THEME}.png as required
+  - 'Time-of-day convention applied: 00:00 at the top and hours running clockwise,
+    with 3-hour angular labels in HH:00 form (C3)'
+  - Radial scale is data-driven (grid_max from the radius maximum with 15% headroom)
+    with labelled rings at 25/50/75/100, so the trough near 20 stays clear of the
+    center (C4)
+  - 'Single Imprint #009E73 series with markers outlined in the page color, so each
+    point separates from the closed connecting path in both themes'
+  - Dashed low-alpha rings vs solid hairline spokes keep the grid readable but lighter
+    than the data in both themes (C2)
+  - 'Basic variant kept clean: no highlighted points, reference rings or annotations
+    (C5)'
+  - Built from layered plotnine geoms (geom_path, geom_segment, geom_point, geom_text
+    with per-layer data) since plotnine 0.15 has no coord_polar; theme tokens threaded
+    through every text and grid layer
+  - Column constants and a Data block that ends in one tidy df; seeded and deterministic
   weaknesses:
-  - The activity formula (20 + 40*sin((hour-6)*pi/12)^2) has a period of 12 hours,
-    producing two nearly-equal peaks at 00:00 and 12:00 with troughs at 06:00 and
-    18:00 — an unusual real-world pattern for 'hourly activity levels' (most human/traffic/energy
-    activity profiles have one daytime peak and one nighttime trough, not two equal
-    peaks). Consider a single-period sin (period 24h) for a more realistic diurnal
-    curve.
-  - Several consecutive hourly points in the low-activity trough regions (e.g. around
-    hours 4-5 and 16-17) sit close enough together that the connecting geom_path segment
-    between them all but disappears under the marker circles, leaving a barely-visible
-    sliver of green — increase spacing or slightly reduce marker size relative to
-    line length in dense regions.
-  - Hour=0 is placed at the bottom of the chart (270°) rather than the top; the spec's
-    Notes suggest starting time-based data at the top (90°) — not a hard rule, but
-    worth aligning with the convention since nothing else in the design depends on
-    the current orientation.
-  - '''Activity Level'' radial axis label states the metric but not its scale/units
-    — a brief unit hint (e.g. ''0-100 scale'') would remove any ambiguity about what
-    the number represents.'
+  - 'VQ-05 (both): the angular hour labels at 11 pt dominate the 8 pt radial value
+    labels and nearly match the 12 pt title, so the two scales read unbalanced, and
+    the 1.45× axis limit leaves wide empty bands above 00:00 and below 12:00 → hour
+    labels about 9 pt (−2 pt) and an axis limit near 1.3× grid_max. Likely cause:
+    geom_text size=11 for label_df and axis_limit = grid_max * 1.45.'
+  - 'Suggestion: the radius value labels could carry a light page-colored backing
+    so the ''100'' label does not sit on the dashed outer ring.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Hourly Activity Levels · polar-basic · python · plotnine · anyplot.ai" renders in dark ink at the top, fully visible with ~1% margin above (no clipping). Hour labels (00:00, 03:00, 06:00, ... 21:00) are medium-gray and legible around the circle at 3-hour intervals. Radial value labels (20/40/60/80) and the bold "Activity Level" axis title are lighter gray, positioned along the 12:00-15:00 diagonal, clear of data and other labels. Dashed circular gridlines and straight radial spokes are subtle gray at low alpha.
-      Data: A single brand-green (#009E73) closed polygon connects 24 hourly points via geom_path, with matching green-filled/off-white-stroked point markers; the peak hour (~12:00) is emphasized with a visibly larger marker. The shape now reaches close to the outermost grid ring, using the radial scale well (no more inner-only compression from earlier attempts).
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Hourly Activity Levels · polar-basic · python · plotnine · anyplot.ai" in dark ink at the top, fully visible. Hour labels 00:00 (top), 03:00 … 21:00 clockwise at 3-hour intervals in INK_SOFT gray. Radial value labels 25/50/75/100 and the bold "Activity level (index)" title in muted gray along the lower-left sector between the 12:00 and 15:00 spokes. Four dashed concentric rings and eight solid hairline spokes, low alpha, visible but lighter than the data.
+      Data: 24 brand-green #009E73 points with page-colored outlines joined by a closed green path; trough of about 20 around 03:00–04:00 near the center, broad peak around 15:00–17:00 near 85–90. No highlighted point.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, hour labels, and "Activity Level" radial title, now rendered in light ink / light gray tones, fully legible. Gridlines and spokes remain subtle. Layout, margins, and label positions are pixel-identical to the light render except for the chrome color flip.
-      Data: The brand-green polygon, point markers, and enlarged peak marker are visually identical in hue, size, and position to the light render — confirming only chrome (background/text/grid) changed between themes, not the data colors.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures (title, hour labels, and radial labels all use light ink tokens, not the dark ink token).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, hour labels and radial labels in light grays, all clearly readable; no dark-on-dark text. Rings and spokes subtle gray, still visible.
+      Data: same #009E73 points and path in identical positions as the light render; only chrome flipped. Marker outlines now take the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; hour labels
-          are notably larger than radial labels, which is a deliberate but slightly
-          uneven hierarchy
+        comment: All text explicitly sized and readable in both themes; radial labels
+          at the 8 pt reference
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text overlap; a few adjacent low-activity markers sit close enough
-          that the connecting line segment nearly disappears under the marker circles
+        comment: No text collides with text or data marks
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers appropriately sized for 24 sparse points, peak marker enlarged;
-          a couple of near-touching markers reduce line visibility locally
+        comment: 24 sparse points drawn prominently with page-colored outlines; crowding
+          near the center is permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green has strong contrast on both backgrounds; single series,
-          no CVD concern
+        comment: Single green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Data-driven radial scale now fills most of the drawn grid; square
-          canvas well-proportioned, nothing clipped (verified via pixel bounding-box
-          check)
+        comment: Angular labels at 11 pt outweigh the 8 pt radial labels, and the
+          1.45x axis limit leaves wide empty bands (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Activity Level' radial axis title now present and well-placed
+        comment: Radial title 'Activity level (index)' names the measure and its unit;
+          hour labels are self-describing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds are theme-correct #FAF8F1/#1A1A17,
-          data color identical across themes'
+        comment: '#009E73 first series, #FAF8F1 / #1A1A17 backgrounds, identical data
+          color in both themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -127,23 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom Cartesian-built polar frame with thoughtful label placement
-          shows above-default polish, though it is a workaround rather than a purpose-built
-          design system
+        comment: Page-colored marker halos separating points from the path, and a
+          deliberate gray hierarchy (INK_SOFT hours, INK_MUTED scale) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: No spines/ticks/default axis chrome, subtle low-alpha grid and spokes,
-          generous margins
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Enlarged peak marker gives one clear focal point; no further hierarchy
-          (e.g. color/annotation of the peak value) beyond that
+        comment: Dashed rings vs solid spokes differentiate the two grid families;
+          radial scale parked in a quiet sector between spokes
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
+          the basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -153,56 +136,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar chart via a legitimate Cartesian-geom construction
-          (plotnine has no coord_polar)
+        comment: Polar line-and-point chart, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: theta/radius mapped, radial gridlines visible but not overwhelming,
-          angular labels at standard 3-hour intervals, radial scale fitted to data
-          range
+        comment: 'C1-C5 met: each point at its own angle/radius, visible rings, 3-hour
+          labels starting at the top, data-spread radial scale, one color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta (hour) and radius (activity) correctly mapped to angle and
-          distance from center
+        comment: Hour mapped clockwise from the top, radius from the center at zero;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format with descriptive prefix and
-          language segment; no legend needed for single series
+        comment: Title matches the mandated format with descriptive prefix; legend
+          N/A for a single series
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Demonstrates cyclical theta/radius mapping, gridlines, spokes, and
-          emphasis; optional category grouping not shown but not required
+        comment: Full 24-hour cycle with one clear peak and trough, closed loop
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: sin^2 with a 12h period produces two near-equal peaks (00:00 and
-          12:00) — an atypical shape for real hourly activity data, which usually
-          has a single daytime peak
+        comment: Hourly activity levels, the spec's own example; plausible single
+          diurnal peak in the afternoon and night trough
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Activity values (5-100, clipped) and grid scaled sensibly to the
-          data range
+        comment: Index values about 20-90 on a 0-100 scale; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -212,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,50 +203,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (math, os, sys, numpy, pandas, and the plotnine
-          symbols actually referenced)
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is justified by the coord_polar
-          workaround and documented with comments
+        comment: Vectorised polar-to-Cartesian conversion; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save(), current API
+        comment: plot.save to plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Layered geom composition (geom_path/geom_segment/geom_point/geom_text)
-          is the idiomatic grammar-of-graphics way to build what coord_polar would
-          otherwise provide
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Manually constructing a full polar coordinate system from Cartesian
-          geoms is a genuinely distinctive technique, though it is a workaround rather
-          than a library-native feature
+        comment: Layered grammar with per-layer data and aes mappings; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T13:18:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - grid-styling
+  - publication-ready

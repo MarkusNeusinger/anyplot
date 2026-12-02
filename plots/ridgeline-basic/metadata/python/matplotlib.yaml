@@ -2,57 +2,49 @@ library: matplotlib
 language: python
 specification_id: ridgeline-basic
 created: '2025-12-23T19:42:50Z'
-updated: '2026-07-25T03:51:53Z'
+updated: '2026-12-02T13:24:26Z'
 generated_by: claude-sonnet
-workflow_run: 30142759497
+workflow_run: 46890026914
 issue: 923
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Elegant use of a custom LinearSegmentedColormap built directly from the mandated
-    imprint_seq definition (#009E73 -> #4467A3) to encode the 12 ordered months --
-    January anchors exactly at the required first-series brand green, and the gradient
-    reinforces the calendar sequence as a storytelling device'
-  - 'Idiomatic manual joyplot construction: gaussian_kde + fill_between with correct
-    z-order (bottom-drawn-first, so nearer ridges properly occlude the ones behind
-    them), subtle baseline shelf lines, and PAGE_BG-colored edge strokes for a crisp
-    cutout look'
-  - Clean theme-adaptive chrome -- spines removed, subtle x-axis-only grid, INK/INK_SOFT
-    tokens consistently applied; both renders pass the legibility and background checks
-    with identical data colors across themes
-  - Realistic, neutral dataset (Northern Hemisphere monthly temperatures) with per-month
-    variance that plausibly widens in transitional months (Apr/May/Oct/Nov)
-  - Canvas is the exact 3200x1800 landscape target, correct save call (no bbox_inches='tight'),
-    fully reproducible via fixed seed
+  - 'Ridgeline built the matplotlib way: scipy gaussian_kde per month and ax.fill_between
+    drawn last month first, so each higher ridge correctly occludes the one behind
+    it'
+  - Page-colored edge strokes keep every ridge outline traceable against the ridge
+    behind it in both themes
+  - X axis fitted to the data with ticks every 5 °C, and month labels sit exactly
+    on each ridge baseline
+  - Theme tokens applied consistently; both renders pass the legibility check
+  - Tidy long-format DataFrame with named columns makes the data block swappable for
+    real data
   weaknesses:
-  - Adjacent months land on closely related colormap shades (e.g. June/July, August/September)
-    that are hard to tell apart by color alone -- fully mitigated by the y-axis month
-    labels, but a slightly wider hue spread would make the gradient carry more signal
-    on its own
-  - No annotation or visual emphasis calls out the seasonal extremes (coldest/warmest
-    month) -- a subtle highlight on the January or July ridge would sharpen the data-storytelling
-    focal point
-  - 'Library-mastery ceiling: the kde+fill_between recipe is competent and correctly
-    ordered, but matplotlib offers no ridgeline-specific API, so there isn''t a truly
-    library-distinctive feature beyond the manual construction itself'
+  - 'VQ-07 (both): the twelve month ridges are colored from the legacy two-stop imprint_seq
+    (#009E73 -> #4467A3, identical in both themes), a ramp the style guide no longer
+    lists → steps of the theme''s SEQ_MARKS ramp (light #009E73 -> #024582 -> #351E45;
+    dark #6F7E20 -> #009E73 -> #CDD9FF). Likely cause: LinearSegmentedColormap.from_list("imprint_seq",
+    [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]).'
+  - 'Suggestion: a slightly larger spacing between the month labels and the ridge
+    start would let the left tails breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "ridgeline-basic · matplotlib · anyplot.ai" in dark ink, centered near top, clearly readable (~61% of plot width). Y-axis shows the 12 month names as labels aligned to each ridge baseline, in soft dark-gray ink. X-axis shows "Temperature (°C)" with ticks at -10, 0, 10, 20, 30, 40, all in dark/soft-dark ink. Subtle vertical gridlines at each major x tick, alpha ~0.15.
-      Data: 12 overlapping (~60%) KDE density ridges stacked vertically, colored in a smooth green-to-blue gradient (January green #009E73 at top, fading through teal to blue #4467A3 at December, bottom). Each ridge has a thin PAGE_BG-colored edge stroke creating a crisp cutout separation from the ridge behind it. First series (January) is exactly the mandated brand green.
-      Legibility verdict: PASS -- all text (title, month labels, x tick labels, axis label) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'ridgeline-basic · python · matplotlib · anyplot.ai' in dark ink (~55% width); month labels January..December top to bottom at each ridge baseline in soft dark grey; x axis 'Temperature (°C)' with ticks -5..30 every 5; subtle vertical grid, left/top/right spines removed.
+      Data: 12 KDE ridges at 60% overlap, green (#009E73, January) to slate blue (December), page-colored edge strokes, faint baseline shelves. Seasonal shift to the right through July then back.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black, not light.
-      Chrome: Same title, same layout, now rendered in light/cream ink, clearly legible against the dark backdrop. Month labels and x-axis tick labels in soft light-gray, fully readable. Gridlines remain subtle but visible.
-      Data: Same green-to-blue gradient ridges as the light render -- confirmed the data colors are identical between themes; only chrome (background, text, gridlines) flips.
-      Legibility verdict: PASS -- no dark-on-dark failures detected; all title/label/tick text is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, month labels and ticks in light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: same ridge colors as light (the two-stop ramp does not flip per theme); brand green January clearly visible; outlines traceable via the dark page-colored edges.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -60,78 +52,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (8/10/12pt), INK/INK_SOFT tokens, all readable
-          in both themes; title ~61% width, within guideline
+        comment: Explicit sizes (title 12, axis label 10, ticks 8 pt) from INK/INK_SOFT
+          tokens; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; intentional ridge overlap is by design, not a
-          defect
+        comment: No text collisions; ridge overlap is the intended stacking
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: KDE fill areas at alpha=0.8 clearly visible; appropriate technique
-          for 150-point-per-group density estimation
+        comment: Twelve alpha-0.8 KDE fills clearly visible on both pages; page-colored
+          edge keeps each outline traceable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast; color is redundantly backed by y-axis month labels
-          so it is never the sole signal
+        comment: Months identified by y labels, color never the sole signal; adequate
+          contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 landscape canvas, no cutoff, canvas gate passed
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas, nothing cut
+          off, title ~55% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis labeled 'Temperature (°C)' with units; y-axis uses categorical
-          month labels per spec
+        comment: '''Temperature (°C)'' with unit; month names on the y axis'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq gradient (#009E73 -> #4467A3) exactly as documented;
-          January anchors at mandated brand green; correct theme backgrounds in both
-          renders'
+        passed: false
+        comment: 'Backgrounds and chrome theme-correct, January on #009E73, but the
+          ridges use the legacy two-stop imprint_seq (#009E73 -> #4467A3, same in
+          both themes) instead of the marks stops of the render''s theme (defect line)'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Deliberate colormap-as-calendar-sequence device and cutout edge strokes
-          show real design intent beyond defaults
+        passed: false
+        comment: Page-colored ridge edge strokes give a cut-paper separation decided
+          for this chart, one step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle x-only grid, generous whitespace, PAGE_BG
-          edge highlighting for crisp ridge separation
+        passed: false
+        comment: Faint baseline shelf per ridge and an x-only grid at 5 °C steps chosen
+          for reading temperatures off the ridges
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Seasonal rise-and-fall shape plus color gradient reads clearly, but
-          no explicit emphasis on the seasonal extremes
+        passed: false
+        comment: Seasonal rise and fall reads from the data and the calendar gradient;
+          no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ridgeline/joyplot construction
+        comment: Correct ridgeline; no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 60% overlap (within 50-70% spec range), categorical y-axis, color
-          differentiation, chronological ordering
+        comment: '60% overlap, group labels on the y axis at each baseline, gradient
+          color, chronological order: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=temperature, Y=stacked group density, correctly mapped
+        comment: Temperature on x fitted to the data (min-2 to max+2), ticks every
+          5 °C; ridges at even baselines
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated 'ridgeline-basic · matplotlib · anyplot.ai'
-          format exactly; no legend needed since y-axis labels identify groups
+        comment: Title 'ridgeline-basic · python · matplotlib · anyplot.ai' correct;
+          legend N/A (y labels identify groups)
     data_quality:
       score: 15
       max: 15
@@ -171,20 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlap, ordering, baselines, gradient, sizing all present
+        comment: Unimodal, wide and narrow, shifting distributions show every aspect
+          of the ridgeline
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral Northern Hemisphere monthly temperature data
+        comment: Neutral, plausible monthly temperature readings with real month names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -10 to 40 degC range and per-month variance are sensible for the
-          domain
+        comment: Temperatures about -5 to 33 °C with wider transition-month spreads
+          are sensible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,62 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, plt, np, LinearSegmentedColormap, stats) used
+        comment: All imports used (os, plt, np, pd, LinearSegmentedColormap, stats)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: KDE via scipy.stats.gaussian_kde; appropriate complexity, no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via savefig without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Axes-based API throughout (ax.fill_between, ax.plot, ax.set_yticks)
+        passed: false
+        comment: Correct Axes API (fill_between, set_yticks) with a pandas groupby;
+          the default 3, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Manual joyplot recipe (gaussian_kde + fill_between + correct z-order
-          + edge stroke) competently reconstructs a chart matplotlib has no built-in
-          geom for
+        passed: false
+        comment: Nothing distinctive beyond what any library's area call does; default
+          1
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T13:21:10Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - kde
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap
   - edge-highlighting
