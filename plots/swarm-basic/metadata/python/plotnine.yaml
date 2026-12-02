@@ -2,58 +2,53 @@ library: plotnine
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:55:33Z'
-updated: '2026-07-26T07:25:33Z'
+updated: '2026-12-02T16:10:30Z'
 generated_by: claude-sonnet
-workflow_run: 30192131037
+workflow_run: 46921761055
 issue: 974
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Overlap fully resolved: the rewritten deterministic slot-based beeswarm packing
-    (ascending-value sweep with min-gap-gated alternating offsets) eliminates the
-    near-concentric point stacking that was flagged in attempt 1, even in the densest
-    Medium Dose (n=55) and High Dose (n=40) columns'
-  - Median diamond markers connected by a dashed trend line remain a strong, clear
-    focal point that makes the dose-response relationship immediately visible
-  - 'Full theme-adaptive chrome preserved: median markers, trend line, grid, and text
-    all correctly re-derive from INK/INK_SOFT/PAGE_BG tokens, so both renders are
-    legible with no dark-on-dark or light-on-light failures'
-  - 'Correct Imprint categorical palette in canonical order with Placebo mapped to
-    #009E73, identical data colors across both renders'
-  - Realistic clinical-trial biomarker scenario with decreasing variance at higher
-    doses and a genuine low outlier in Low Dose — biologically plausible and appropriately
-    scaled
+  - 'Compact, density-following beeswarm: each point takes the smallest sideways offset
+    that clears its neighbors, so every swarm is widest where values are densest (e.g.
+    the Medium Dose row near 60 ng/mL) and tapers to single points at the tails'
+  - Clear space between all four swarms, even at their widest, so no point can be
+    misread as belonging to a neighboring group
+  - 'Idiomatic plotnine layering: one geom_point for the swarm and one for the per-group
+    median diamond, colors via scale_color_manual with limits taken from the data
+    order, categorical labels restored with scale_x_continuous(breaks, labels)'
+  - 'Imprint palette in canonical order with Placebo on #009E73; median markers re-derive
+    from the INK token so they flip black/off-white and stay visible in both themes'
+  - Realistic clinical-trial scenario (biomarker in ng/mL across Placebo to High Dose)
+    with rising medians, shrinking spread and genuine outliers (Placebo ~22, Medium
+    Dose ~91)
   weaknesses:
-  - 'The new packing algorithm swaps the overlap problem for a different visual artifact:
-    points in the denser groups (especially Medium Dose and High Dose) form a rigid,
-    radially-symmetric ''starburst''/concentric-ring pattern instead of an organic
-    beeswarm silhouette. It reads as a mechanical, quantized grid rather than a natural
-    density-following spread, which slightly undercuts the polish of an otherwise
-    clean, restrained design — consider adding a small random jitter within each slot,
-    or a finer/variable spacing step, to break the perfect radial symmetry while keeping
-    points non-overlapping'
-  - beeswarm_offsets() is still a helper function, which is a necessary but acknowledged
-    deviation from the strict KISS Imports->Data->Plot->Save structure (unavoidable
-    since plotnine has no native swarm geom)
-  - The swarm-packing logic itself remains generic pandas/numpy rather than a plotnine-distinctive
-    technique — LM-02 stays low
+  - 'VQ-02 (both): the opaque median diamond (size 4, alpha 1) is drawn on top of
+    the densest part of each swarm and hides one to three points beneath it (visible
+    in Placebo near 47 and Low Dose near 53 ng/mL) → a median marker that leaves the
+    points under it readable, e.g. a hollow diamond (fill none, INK outline) or alpha
+    about 0.7 at size about 3. Likely cause: geom_point(medians, size=4, shape="D",
+    color=INK) with default full opacity.'
+  - 'Suggestion: the swarms are narrow relative to the category spacing; slightly
+    larger points (size about 2.6, with the diameter constant raised to match) would
+    give each swarm more presence while keeping the gaps between groups.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Title "swarm-basic · plotnine · anyplot.ai" centered at top in dark ink, comfortably within canvas bounds. X-axis "Treatment Group" with four category ticks (Placebo, Low Dose, Medium Dose, High Dose); Y-axis "Biomarker Level (ng/mL)" with numeric ticks (20-80). Faint horizontal/vertical grid lines. All title/axis/tick text clearly readable against the light background.
-      Data: Four beeswarm columns colored green/purple/blue/amber (Imprint canonical order, Placebo = #009E73), each with individual points, a black diamond median marker, and a dashed dark-grey line tracing the medians left-to-right to show the dose-response trend. Zoomed inspection of the Medium Dose and High Dose columns (the densest groups) confirms no point-on-point overlap remains — points are cleanly separated, arranged in a radially symmetric ring/starburst pattern around each group's center.
+      Chrome: Title "swarm-basic · python · plotnine · anyplot.ai" centered at the top in dark ink, about 45% of the width. X-axis "Treatment Group" with category ticks Placebo, Low Dose, Medium Dose, High Dose; y-axis "Biomarker Level (ng/mL)" with ticks 20, 40, 60, 80. Faint major and minor grid, no spines or ticks. All text clearly readable.
+      Data: Four compact beeswarms in green #009E73 (Placebo), purple #C475FD (Low Dose), blue #4467A3 (Medium Dose) and ochre #BD8233 (High Dose), each point at alpha 0.8; swarms widen where values cluster (e.g. Medium Dose near 60) and taper at the tails; wide empty gaps separate the swarms. A solid near-black diamond marks each group's median (about 47, 53, 66, 75 ng/mL) and covers a few points beneath it. Outliers visible at ~22 (Placebo) and ~91 (Medium Dose).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Same layout and text content, rendered in light ink/light grey — fully legible, no dark-on-dark issues found anywhere (title, axis titles, tick labels all readable).
-      Data: Colors (green/purple/blue/amber) identical to the light render — only chrome flipped. Median diamond markers flip from black to off-white/cream and the trend line becomes light grey, both still clearly visible against the dark panel. Zoomed inspection of the Medium Dose column confirms the same clean, overlap-free point separation as the light render.
+      Chrome: Same layout; title and axis titles in light ink, tick labels in soft light grey, grid subtle but visible. No dark-on-dark text anywhere.
+      Data: Point colors identical to the light render (green, purple, blue, ochre); only chrome flips. The median diamonds flip to off-white and stand out clearly on the dark panel.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,72 +60,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via element_text(); readable in both
-          themes; title well within bounds
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8); readable
+          in both themes, title well inside the width
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text overlap
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Overlap between points fully resolved (fixed from attempt 1), but
-          the deterministic slot packing produces a quantized ring pattern rather
-          than optimally organic density-following spread
+        comment: No text collisions; the opaque median diamonds hide one to three
+          points of each swarm (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: '190 points at size 2.2, alpha 0.8: clearly visible, suited to the
+          density'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, no red-green as sole signal
+        comment: Good contrast; color is redundant with the labelled x-axis position,
+          so no hue-only reading
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, balanced margins, nothing cut off
+        comment: Plot fills the landscape canvas with balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (ng/mL)
+        comment: Treatment Group / Biomarker Level (ng/mL), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct Imprint canonical order, Placebo = #009E73, theme-correct
-          chrome in both renders'
+        comment: 'Imprint canonical order, Placebo #009E73, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Custom palette and intentional median/trend hierarchy above defaults,
-          but the mechanical starburst point pattern reads as an algorithmic artifact
-          rather than elegant/organic
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, spines/ticks removed, generous whitespace
+        passed: false
+        comment: 'No spines, subtle grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed median-trend line creates a clear focal point showing the
-          dose-response relationship
+        passed: false
+        comment: Median markers are the ones the Notes allow; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -140,114 +136,121 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct swarm/beeswarm plot
+        comment: Basic beeswarm, color by category and a median marker only, as the
+          Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Overlap-avoidance requirement from spec now satisfied after the packing
-          rewrite
+        comment: 'C1 density-following offsets, C2 one point size, C3 clear space
+          between swarms, C4 no extra layers: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, axes show all data
+        comment: Values on y; sideways offsets are swarm layout (exempt); y-axis fitted
+          to the data with ticks every 20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no separate legend needed since color is redundant
-          with labeled x-axis categories
+        comment: Title in the mandated format; legend N/A since color repeats the
+          labelled x-axis
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Varying spread/mean per group plus a genuine low outlier in Low Dose
+        comment: Different centers, spreads and group sizes (40-55), dense cores and
+          isolated outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible clinical-trial biomarker scenario
+        comment: Neutral clinical-trial biomarker scenario across dose groups
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible biomarker values and decreasing variance with dose
+        comment: 'Checked: medians read off the axis (~47, 53, 66, 75) match the generator
+          means 45/55/68/75; values clipped to 20-100 ng/mL; no check values in the
+          spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper function beeswarm_offsets() needed since plotnine lacks a
-          native swarm geom, deviates from strict Imports->Data->Plot->Save
+        comment: Top to bottom; beeswarm_offsets is a pure layout helper above its
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: plotnine has no swarm position; the hand-rolled packing is the necessary
+          layout, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current API
+        comment: plot.save(f"plot-{THEME}.png", dpi=400, 8x4.5 in), current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic ggplot/plotnine layering (geom_point + geom_line + geom_point),
-          scale_color_manual, theme()
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: Correct grammar-of-graphics layering and scales; nothing beyond the
+          expected patterns
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: Layered grammar-of-graphics composition is plotnine-flavored, but
-          the swarm-packing logic itself remains generic pandas/numpy
+        comment: Generic usage; the swarm layout is numpy, not a plotnine feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T16:04:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
   - grid-styling
-  - minimal-chrome

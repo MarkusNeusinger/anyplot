@@ -2,56 +2,54 @@ library: letsplot
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:59:15Z'
-updated: '2026-07-26T07:26:30Z'
+updated: '2026-12-02T16:13:28Z'
 generated_by: claude-sonnet
-workflow_run: 30192305995
+workflow_run: 46922032105
 issue: 974
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 79
 review:
   strengths:
-  - 'Panel border fixed per prior review: panel_border=element_blank() removes the
-    four-sided box, leaving a clean L-shaped axis frame in both themes'
-  - Y-axis label now reads 'Performance Score (0-100)' with explicit unit/scale, resolving
-    the prior VQ-06 deduction
-  - Added a geom_violin backdrop (alpha=0.15) behind the sina swarm, directly addressing
-    the prior review's suggestion — the layered violin+sina+crossbar composition now
-    shows density shape, individual observations, and group mean simultaneously
-  - 'Correct Imprint palette in canonical order (#009E73 Engineering, #C475FD Marketing,
-    #4467A3 Sales, #BD8233 Support), identical data hues across light/dark renders'
-  - Theme-adaptive chrome correctly threaded through PAGE_BG/INK/INK_SOFT tokens,
-    including the crossbar mean marker flipping from black (light) to cream (dark)
-    — both renders pass the theme-readability check
-  - 'Full distribution-shape coverage: bimodal Sales, tight Support with outliers,
-    wide Marketing, moderate Engineering — clearly visible through the new violin
-    outlines'
-  - geom_sina + geom_violin + geom_crossbar is idiomatic, expert-level lets-plot grammar-of-graphics
-    composition
-  - Clean, reproducible KISS code (np.random.seed(42) + geom_sina(seed=42)), correct
-    mandated title format, correct plot-{theme}.png/.html output
+  - 'Imprint palette in canonical order (#009E73 Engineering, #C475FD Marketing, #4467A3
+    Sales, #BD8233 Support) with data hues identical across both renders'
+  - Theme tokens threaded through all chrome, including the mean crossbar flipping
+    from INK black to off-white, so both renders pass the readability check
+  - 'Data shows four distinct shapes: moderate Engineering, wide Marketing, bimodal
+    Sales and tight Support with outliers at 45, 48 and 95'
+  - Native geom_sina with scale='width' and a fixed seed gives a reproducible density-shaped
+    point layout, and the HTML export keeps lets-plot's hover tooltips
+  - 'Clean adaptable structure: column constants, a Data block ending in df, the plot
+    reading only df and the constants'
   weaknesses:
-  - Design still stops short of a fully distinctive touch — no accent on outlier points
-    (e.g. Support's 45/48/95 or Sales' bimodal tails) and no annotation calling out
-    the Sales bimodal split, both suggested in the prior review round
-  - Sina point density in Sales/Support clusters creates moderate marker touching
-    in the densest bands — a slightly lower alpha or marker size could open a touch
-    more breathing room without losing prominence
+  - 'SC-02 (both): C1 missed — geom_sina places each point at a random offset inside
+    the group''s density envelope, so points are pushed further than needed (Support''s
+    tight 70-72 band spreads almost the full slot width) while others still sit on
+    each other (Marketing near 67, Engineering near 94 and 88) → offset each point
+    only as far as needed to sit beside its neighbors (a swarm layout of the sideways
+    offsets computed from the values, drawn with geom_point). Likely cause: geom_sina(scale=''width'')
+    used as the swarm layout.'
+  - 'VQ-07, DE-02 (both): the y-grid is solid INK_SOFT (#4A4A44 light, #B8B7B0 dark)
+    and reads as a grey rule through the swarms, stronger than the style guide''s
+    subtle grid → INK at 15 % (rgba(26,26,23,0.15) light, rgba(240,239,232,0.15) dark).
+    Likely cause: panel_grid_major_y=element_line(color=INK_SOFT, size=0.3).'
+  - 'Suggestion: drawing the bottom axis line too (panel_background with size=0 instead
+    of color=PAGE_BG) would make the frame consistent with the visible left axis line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Bold dark title top-left "swarm-basic · python · letsplot · anyplot.ai"; dark axis titles ("Department", "Performance Score (0-100)") and medium-gray tick labels all clearly legible. Only left+bottom axis lines are drawn (panel_border removed per prior review fix) — no boxed frame. Subtle horizontal y-only gridlines.
-      Data: Four violin+sina clusters (Engineering green, Marketing lavender, Sales blue, Support ochre) in canonical Imprint order, first series #009E73. Each violin shows the density silhouette behind the jittered points; a black horizontal crossbar marks each group's mean.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold near-black title "swarm-basic · python · letsplot · anyplot.ai" top-left, axis titles "Department" and "Performance Score (0-100)" in INK, tick labels in INK_SOFT; all readable. Horizontal y-grid every 5 points in solid grey, clearly visible and somewhat strong; a thin left axis line, no bottom axis line.
+      Data: four sina swarms (Engineering #009E73, Marketing #C475FD, Sales #4467A3, Support #BD8233) at alpha 0.7, each with a black mean crossbar (about 80, 75.5, 76, 70). Points scatter randomly inside each density envelope; Sales shows its bimodal split, Support its 45/48/95 outliers. Y axis 43-100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Title and axis titles flip to off-white, tick labels to light gray — all clearly legible, no dark-on-dark failures. Violin outlines remain visible against the dark background. The crossbar mean markers correctly flip from black to off-white/cream.
-      Data: Data colors (green/lavender/blue/ochre) are pixel-identical to the light render — confirms only chrome flipped, not data hues. Brand green #009E73 (Engineering) reads clearly on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles off-white, tick labels light grey, grid lines light grey; no dark-on-dark text.
+      Data: same four categorical hues as the light render, identical positions; the mean crossbars flip to off-white and stay visible. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,79 +58,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title=16, axis_title=12, axis_text=10), readable
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10); all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; point-touching within swarms is inherent to the
-          sina technique, not a defect
+        comment: No text collisions; the few touching points are handled by alpha
+          0.7
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points sized appropriately for 38-52 obs/group; alpha=0.7 avoids
-          overplotting
+        comment: Size-4 markers suit 38-52 points per group; alpha 0.7
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-safe and well distinguished
+        comment: Categories are also separated by x position; Imprint hues CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced proportions, nothing cut off
+        comment: Landscape 3200x1800, the swarms fill the panel, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: ''Performance Score (0-100)'' now includes explicit unit/scale'
+        comment: '''Performance Score (0-100)'' and ''Department'' are descriptive
+          with the scale'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Canonical Imprint order, first series #009E73, identical data colors
-          across themes, theme-correct backgrounds'
+        passed: false
+        comment: 'Imprint palette in canonical order, #009E73 first, data hues identical
+          across themes, backgrounds #FAF8F1/#1A1A17; the y-grid uses solid INK_SOFT
+          instead of the 15 % grid token (defect line)'
     design_excellence:
-      score: 15
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Layered violin+sina+crossbar composition is a genuine step up from
-          a bare swarm, but still lacks a truly distinctive touch (outlier accent,
-          annotation)
+        comment: 'Style-guide baseline: bold title, theme tokens, Imprint palette;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 1
         max: 6
-        passed: true
-        comment: 'Fixed: full panel border removed (panel_border=element_blank()),
-          now a clean L-shaped frame; subtle y-only grid, generous whitespace'
+        passed: false
+        comment: The y-grid in solid INK_SOFT reads stronger than the style guide's
+          subtle grid (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Violin backdrop plus mean crossbar now conveys shape, spread, and
-          central tendency together; still no explicit callout of the Sales bimodal
-          split
+        passed: false
+        comment: Mean crossbars are what the Notes allow; no hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,28 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_sina is the correct swarm/beeswarm-equivalent for lets-plot's
-          grammar-of-graphics API
+        comment: Category swarms with an allowed per-category mean marker; no excluded
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Consistent point sizes, mean marker per category, clear group spacing,
-          color distinguishes categories
+        passed: false
+        comment: 'C1 missed: geom_sina scatters points randomly inside the density
+          envelope instead of offsetting each only as far as needed, so some points
+          still sit on each other (defect line); C2, C3, C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all data visible
+        comment: Category on x, value on y, y axis fitted to the data (43-100); sideways
+          offsets are exempt layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend intentionally omitted since color is
-          redundant with the x-axis category
+        comment: Mandated title format; no legend needed because the x axis names
+          each colored category
     data_quality:
       score: 15
       max: 15
@@ -171,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal Sales, tight Support with outliers, wide Marketing, moderate
-          Engineering — full distribution-shape coverage
+        comment: Moderate, wide, bimodal (Sales) and tight-with-outliers (Support)
+          distributions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee performance scores by department, matching the spec's own
-          application example
+        comment: Employee performance scores by department, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores clipped to a plausible 0-100 range with realistic per-department
-          spread
+        comment: Scores clipped to 0-100 with plausible spreads; means computed from
+          df (checked line 61); no check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Imports, column constants, Data, Plot, Save at the top level; no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) + geom_sina(seed=42)
+        comment: np.random.seed(42) and geom_sina(seed=42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,33 +219,37 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert grammar-of-graphics composition: ggplot + geom_violin + geom_sina
-          + geom_crossbar + scale_manual + theme'
-      - id: LM-02
-        name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: geom_sina + geom_violin layering is lets-plot/ggplot-family-distinctive;
-          one more unique touch would earn full marks
+        comment: 'Grammar-of-graphics composition: ggplot + geom_sina + geom_crossbar
+          + manual scales + theme; the default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: geom_sina with scale='width' and a seed is a lets-plot-native density-aware
+          point layout, plus default HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T16:07:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - groupby-aggregation
   dataprep: []
   styling:
