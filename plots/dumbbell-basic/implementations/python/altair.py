@@ -1,7 +1,7 @@
 """anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: altair 6.2.2 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-30
+Quality: pending | Updated: 2026-06-30
 """
 
 import os
