@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -64,11 +64,11 @@ THREE_TOP = 23.75  # three-point distance at the top of the arc
 THREE_CORNER = 22.0  # three-point distance in the corners
 # Where each zone's efficiency label sits on the court (feet from the basket)
 ZONE_ANCHORS = {
-    "Paint": [(-4.8, 8.3)],
-    "Mid-Range": [(15.5, 13.0)],
+    "Paint": [(-13.0, -1.0)],
+    "Mid-Range": [(16.0, 3.0)],
     "Three-Point": [(0.0, 32.0)],
-    "Corner 3": [(-23.5, 12.5), (23.5, 12.5)],
-    "Free Throw": [(0.0, 18.0)],
+    "Corner 3": [(-22.0, 23.0), (22.0, 23.0)],
+    "Free Throw": [(0.0, 21.0)],
 }
 
 # Columns: set these to your table's column names
@@ -247,13 +247,18 @@ p.add_layout(
 
 # Zone efficiency labels: FG% over made/total
 for zone, shots in df.groupby(ZONE, sort=False):
-    z_made = int((shots[RESULT] == MADE).sum())
-    for zx, zy in ZONE_ANCHORS.get(zone, [(shots[X_FT].mean(), shots[Y_FT].mean())]):
+    anchors = ZONE_ANCHORS.get(zone, [(shots[X_FT].mean(), shots[Y_FT].mean())])
+    for zx, zy in anchors:
+        # A zone with one anchor per side reports each side's own shots
+        side_shots = shots if len(anchors) == 1 else shots[np.sign(shots[X_FT]) == np.sign(zx)]
+        if side_shots.empty:
+            continue
+        z_made = int((side_shots[RESULT] == MADE).sum())
         p.add_layout(
             Label(
                 x=zx,
                 y=zy,
-                text=f"{z_made / len(shots) * 100:.0f}%",
+                text=f"{z_made / len(side_shots) * 100:.0f}%",
                 text_font_size="26pt",
                 text_color=INK,
                 text_align="center",
@@ -266,7 +271,7 @@ for zone, shots in df.groupby(ZONE, sort=False):
             Label(
                 x=zx,
                 y=zy - 2.0,
-                text=f"{z_made}/{len(shots)}",
+                text=f"{z_made}/{len(side_shots)}",
                 text_font_size="22pt",
                 text_color=INK_SOFT,
                 text_align="center",
