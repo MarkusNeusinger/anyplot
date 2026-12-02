@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-02
@@ -56,21 +56,18 @@ def fmt(x):
     return f"{x:g}"
 
 
-# Zone boundaries, their widths along the dial, and the zone the value falls in
+# Zone boundaries and the zone the value falls in
 edges = [min_value, *thresholds, max_value]
-zone_widths = [hi - lo for lo, hi in zip(edges[:-1], edges[1:], strict=True)]
-n_zones = len(zone_widths)
+n_zones = len(edges) - 1
 zone_colors = [
     ZONE_COLORS[i] if i < len(ZONE_COLORS) else IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_zones)
 ]
 zone_names = [ZONE_NAMES[i] if i < len(ZONE_NAMES) else f"Zone {i + 1}" for i in range(n_zones)]
 zone_idx = sum(value >= t for t in thresholds)
-zone_label = zone_names[zone_idx]
-zone_color = zone_colors[zone_idx]
 
-# Descriptive title; scale the font down only when it exceeds the 67-char reference length
+# Square canvas: pygal.Gauge draws a 300-degree dial and needs a square plot area to stay circular
 _title = "Quarterly Sales Performance · gauge-basic · python · pygal · anyplot.ai"
-_title_fs = max(44, round(66 * 67 / max(len(_title), 67)))
+_title_fs = max(36, min(60, round(1950 / (0.62 * len(_title)))))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -78,83 +75,78 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(zone_colors),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(INK,),  # the needle
     title_font_size=_title_fs,
-    label_font_size=44,
-    major_label_font_size=44,
+    label_font_size=56,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
+    opacity="1",
+    opacity_hover="1",
 )
 
-chart = pygal.Pie(
-    width=3200,
-    height=1800,
+# The value goes in through chart.add: pygal draws the needle on its polar scale
+chart = pygal.Gauge(
+    width=2400,
+    height=2400,
     title=_title,
     style=custom_style,
-    half_pie=True,
-    inner_radius=0.60,
-    show_legend=True,
-    legend_at_bottom=True,
-    print_values=False,
+    show_legend=False,
     margin=60,
-    # Rich tooltip labels for the interactive HTML export (LM-02)
-    value_formatter=lambda x: f"Span: {fmt(x)} pts of {fmt(max_value - min_value)}",
+    value_formatter=lambda x: f"{fmt(x)} of {fmt(max_value)}",
 )
+chart.range = (min_value, max_value)
+chart.y_labels = [{"value": e, "label": fmt(e)} for e in edges]
+chart.add("Sales", value)
 
-for name, lo, hi, width in zip(zone_names, edges[:-1], edges[1:], zone_widths, strict=True):
-    chart.add(f"{name}  ({fmt(lo)}–{fmt(hi)})", width)
-
-# Render to SVG, then inject needle + prominent value label (fixes SC-01, SC-02)
 svg_str = chart.render().decode("utf-8")
 
-# Extract the half-pie center (CX, CY) and outer radius from the SVG path data.
-# pygal pie slices start from the center: d="M cx cy L ..."
-# The arc command carries the radius: A rx ry ...
-_path_match = re.search(r'd="M\s+([\d.]+)\s+([\d.]+)\s+L[\s\d.,\-]+A\s+([\d.]+)\s+\3', svg_str)
-if _path_match:
-    CX = float(_path_match.group(1))
-    CY = float(_path_match.group(2))
-    R_OUTER = float(_path_match.group(3))
-else:
-    # Fallback geometry for 3200×1800, margin=60, legend_at_bottom
-    CX, CY, R_OUTER = 1600.0, 1440.0, 1100.0
+# Dial geometry as pygal laid it out: centre circle of the polar axis, tick spoke reaching 0.95 of the radius
+CX, CY = map(float, re.search(r'<circle cx="([\d.]+)" cy="([\d.]+)"', svg_str).groups())
+_tip_x, _tip_y = map(float, re.search(r'L ?([\d.]+) ([\d.]+) Z" class="guide line major', svg_str).groups())
+R = math.hypot(_tip_x - CX, _tip_y - CY) / 0.95
 
-R_INNER = R_OUTER * 0.60  # matches inner_radius=0.60
 
-# Needle: value 0 → left (180°), value 100 → right (0°)
-angle_rad = math.radians(180.0 - ((value - min_value) / (max_value - min_value)) * 180.0)
-tip_x = CX + R_OUTER * 0.87 * math.cos(angle_rad)
-tip_y = CY - R_OUTER * 0.87 * math.sin(angle_rad)
+def dial_point(radius, v):
+    """Pixel position at a radius for a scale value: 300-degree sweep from lower right, counterclockwise (pygal's own direction)."""
+    angle = math.radians(300 + 300 * (v - min_value) / (max_value - min_value))
+    return CX + radius * math.cos(angle), CY - radius * math.sin(angle)
 
-# Prominent value label centered in the inner donut area
-val_y = CY - R_INNER * 0.52
-lbl_y = val_y + 0.24 * R_INNER
-# Keep the readout on the side of the dial opposite the needle so the needle never crosses it
-txt_x = CX + (-1 if value - min_value >= (max_value - min_value) / 2 else 1) * R_INNER * 0.45
 
-overlay = (
-    f'<g id="value-overlay">'
-    f'<line x1="{CX:.1f}" y1="{CY:.1f}" x2="{tip_x:.1f}" y2="{tip_y:.1f}"'
-    f' stroke="{INK}" stroke-width="22" stroke-linecap="round"/>'
-    f'<circle cx="{CX:.1f}" cy="{CY:.1f}" r="{R_OUTER * 0.038:.1f}" fill="{INK}"/>'
-    f'<text x="{txt_x:.1f}" y="{val_y:.1f}" text-anchor="middle"'
-    f' dominant-baseline="middle" font-size="{R_INNER * 0.40:.0f}"'
-    f' font-weight="bold" fill="{zone_color}" font-family="sans-serif">{fmt(value)}</text>'
-    f'<text x="{txt_x:.1f}" y="{lbl_y:.1f}" text-anchor="middle"'
-    f' dominant-baseline="middle" font-size="{R_INNER * 0.15:.0f}"'
-    f' fill="{INK_SOFT}" font-family="sans-serif">{zone_label}</text>'
-    f"</g>"
+# Colored zone band behind the needle, one sector per zone
+BAND_OUTER, BAND_INNER = 0.83 * R, 0.68 * R
+zone_paths = ""
+for color, lo, hi in zip(zone_colors, edges[:-1], edges[1:], strict=True):
+    large = int(300 * (hi - lo) / (max_value - min_value) > 180)
+    ox0, oy0 = dial_point(BAND_OUTER, lo)
+    ox1, oy1 = dial_point(BAND_OUTER, hi)
+    ix1, iy1 = dial_point(BAND_INNER, hi)
+    ix0, iy0 = dial_point(BAND_INNER, lo)
+    zone_paths += (
+        f'<path d="M {ox0:.1f} {oy0:.1f} A {BAND_OUTER:.1f} {BAND_OUTER:.1f} 0 {large} 0 {ox1:.1f} {oy1:.1f} '
+        f'L {ix1:.1f} {iy1:.1f} A {BAND_INNER:.1f} {BAND_INNER:.1f} 0 {large} 1 {ix0:.1f} {iy0:.1f} Z" '
+        f'fill="{color}" stroke="{PAGE_BG}" stroke-width="6"/>'
+    )
+
+# Prominent value and verdict below the pivot, in the color of the zone the value falls in
+readout = (
+    f'<text x="{CX:.1f}" y="{CY + 0.52 * R:.1f}" text-anchor="middle" font-size="{0.34 * R:.0f}"'
+    f' font-weight="bold" fill="{zone_colors[zone_idx]}" font-family="sans-serif">{fmt(value)}</text>'
+    f'<text x="{CX:.1f}" y="{CY + 0.70 * R:.1f}" text-anchor="middle" font-size="{0.12 * R:.0f}"'
+    f' fill="{INK_SOFT}" font-family="sans-serif">{zone_names[zone_idx]}</text>'
 )
 
-close_idx = svg_str.rfind("</svg>")
-modified_svg = svg_str[:close_idx] + overlay + svg_str[close_idx:]
+svg_str = svg_str.replace('<g class="axis x gauge">', zone_paths + '<g class="axis x gauge">', 1)
+svg_str = svg_str.replace('<g class="axis y gauge">', readout + '<g class="axis y gauge">', 1)
 
 import cairosvg  # noqa: E402
 
 
-cairosvg.svg2png(bytestring=modified_svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
+cairosvg.svg2png(bytestring=svg_str.encode("utf-8"), write_to=f"plot-{THEME}.png")
 
-# HTML: modified SVG preserves both JS interactivity and the value overlay
+# HTML: the SVG keeps pygal's JS tooltips
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(modified_svg)
+    f.write(svg_str)
