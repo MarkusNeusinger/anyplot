@@ -2,144 +2,130 @@ library: letsplot
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:13:04Z'
-updated: '2026-07-24T11:11:58Z'
+updated: '2026-12-02T12:18:22Z'
 generated_by: claude-sonnet
-workflow_run: 30087482515
+workflow_run: 46878402040
 issue: 820
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Elegant grammar-of-graphics workaround for parallel coordinates (lets-plot has
-    no native geom for it) — manually constructed axis frame from geom_segment + geom_line
-    + geom_text, cleanly composed
-  - 'Clear data storytelling: Setosa drawn heavier, more opaque, and on top as the
-    visual focal point, revealing that Setosa cleanly separates from Versicolor/Virginica
-    on the petal dimensions'
-  - Correct Imprint palette in canonical order with brand green first, and fully theme-correct
-    chrome in both light and dark renders — no dark-on-dark or light-on-light failures
-  - Min/max tick reference labels placed at each normalized axis restore interpretability
-    of the 0-1 scale back to real units (cm)
-  - Deterministic, realistic Iris dataset (30 obs, 3 species, 4 dimensions) with properly
-    unit-labeled axes
+  - 'Library draws the data: geom_line on a melted long-format table with group=observation
+    and color=Species, the ggplot grammar''s native route'
+  - 'Clean minimal chrome: no grid or panel box, the four drawn axis bars carry the
+    structure, with min/max labels restoring the original units'
+  - Imprint palette in canonical order with brand green first and fully theme-correct
+    chrome in both renders
+  - Vectorized min-max normalization and DataFrame.melt keep the code short (133 lines)
+    and adaptable to any table via the DIMENSIONS/SPECIES constants
+  - Real Iris measurements show Setosa separating on the petal axes and Versicolor/Virginica
+    overlapping on the sepal axes
   weaknesses:
-  - Phantom vertical gridline still renders between the real axis bars despite this
-    attempt adding panel_grid_major_x=element_blank() to the theme — pixel inspection
-    confirms a thin gray vertical line exactly midway between 'Sepal Length' and 'Sepal
-    Width' (and at similar ~320px intervals across the full panel width, in both light
-    and dark renders), so the requested fix from the prior review did not take effect.
-    Try explicitly blanking panel_grid_major=element_blank() for both axes and then
-    re-adding only panel_grid_major_y, or pass explicit breaks=[0,1,2,3] to scale_x_continuous
-    so no intermediate break position remains for a grid line to attach to.
-  - Dead space between the last axis ('Petal Width') and the legend box is still present
-    (~14% of canvas width) even though scale_x_continuous limits were tightened to
-    (-0.4, len(dimensions)-0.6) exactly as previously suggested — the real cause appears
-    to be the legend's reserved margin/width rather than the scale range. Reduce the
-    legend's left margin or bring it closer to the last axis.
-  - Title still fills only ~37.5% of canvas width despite raising plot_title size
-    from 14 to 17 — for this shorter (~46-char) title, a slightly larger fontsize
-    (~20-22pt) would give it more visual prominence as the first-seen element without
-    overflowing.
-  - 'Library Mastery remains generic: the manual geom_segment/geom_line/geom_text
-    axis construction is unchanged from the previous attempt and is equally replicable
-    in plotnine/ggplot2 — no lets-plot-specific distinctive feature (e.g. richer HTML
-    tooltip interactivity) has been added to differentiate it.'
+  - 'VQ-02 (both): the ''2.5'' and ''0.1'' min/max labels of the Petal width axis
+    sit where the lines ending at that axis pass, so lines cross the digits → keep
+    every min/max label clear of the line ends, e.g. place the extremes labels a little
+    further left (x offset about -0.12 instead of -0.08) or just above/below the axis
+    ends. Likely cause: extremes LABEL_X = i - 0.08 with hjust=1 at the exact y of
+    the axis end.'
+  - 'Suggestion: the dimension names (geom_text size 8, about 23 pt) read larger than
+    the 16 pt title; a slightly smaller size would restore the title as the top of
+    the hierarchy.'
+  - 'Suggestion: richer lets-plot HTML tooltips (layer_tooltips with the original
+    values) would add value in the interactive view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "parallel-basic · python · letsplot · anyplot.ai" in dark ink top-left, clearly readable (spans ~37.5% of canvas width). Four bold dark-grey vertical axis bars labeled "Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)" at the bottom, with min/max value labels (4.4/7.6, 2.3/3.9, 1.3/6.6, 0.1/2.5) at the top and bottom of each axis. A faint extra vertical gridline is visible between the real axis bars (e.g. midway between "Sepal Length" and "Sepal Width") — a phantom-column artifact despite panel_grid_major_x being blanked in the theme. "Species" legend at the right with three swatches, separated from the last axis by a visible dead-space band. All chrome text reads dark-on-light and is fully legible.
-      Data: 30 lines connect the four axes, one per iris observation. Setosa lines are brand green (#009E73), thicker and more opaque, drawn on top; Versicolor lines are lavender-purple, thinner/more transparent; Virginica lines are steel blue, also thinner/more transparent. First series is confirmed #009E73.
-      Legibility verdict: PASS — no light-on-light text anywhere.
+      Background: warm off-white #FAF8F1, no panel box, no grid.
+      Chrome: title 'parallel-basic · python · letsplot · anyplot.ai' top-left in dark ink; four dark-grey vertical axis bars named 'Sepal length (cm)', 'Sepal width (cm)', 'Petal length (cm)', 'Petal width (cm)' below them; min/max values (7.6/4.4, 3.9/2.3, 6.6/1.3, 2.5/0.1) left of each bar in INK_SOFT; 'Species' legend centred below on an elevated box. All text readable; the '2.5' and '0.1' labels are crossed by lines ending at the Petal width axis.
+      Data: 30 polylines at alpha 0.55 — Setosa #009E73, Versicolor lavender #C475FD, Virginica blue #4467A3; Setosa bundles at the bottom of both petal axes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, tick values, and legend now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary) against the dark background — all clearly legible, no dark-on-dark failures. Legend box background switches to the elevated dark tone. The same phantom vertical gridline and legend dead-space artifacts present in the light render reproduce identically here (structural, not color-related).
-      Data: Colors are identical to the light render — Setosa green #009E73, Versicolor lavender, Virginica blue — confirming the data palette does not shift between themes; only chrome flips.
-      Legibility verdict: PASS — no dark-on-dark text anywhere.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout with light ink title and dimension names, light-grey axis bars and min/max labels, legend on #242420; no dark-on-dark text.
+      Data: identical categorical colors to the light render; the translucent lines read dimmer on the dark page but remain clearly distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes, but title still only
-          fills ~37.5% of canvas width — raising plot_title from 14 to 17 did not
-          meaningfully change the proportion
+        comment: Title 16 pt, legend 10/11 pt, dimension names and min/max labels
+          set explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: The '2.5' and '0.1' min/max labels of the Petal width axis are crossed
+          by the lines that end at that axis (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data in either render
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Line size/alpha adapted to focal vs. non-focal species; non-focal
-          lines are visible but blend together in the mid-value bands
+        comment: 30 lines at size 0.9 and alpha 0.55 are clearly visible in both themes;
+          legend line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues (green/purple/blue), CVD-safe per Imprint
+        comment: Green, lavender and blue Imprint hues are CVD-separable; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: A phantom vertical gridline still appears between real axis bars
-          (panel_grid_major_x blank did not take effect in the render), and dead space
-          between the last axis and the legend persists despite tightened scale_x_continuous
-          limits
+        comment: 'Landscape canvas well used: four evenly spaced axes span the width,
+          legend below; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension labels include units (cm)
+        comment: Each axis named with its unit, e.g. 'Sepal length (cm)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (#009E73 first), correct theme-adaptive backgrounds
-          and chrome in both renders
+        comment: 'Imprint in canonical order, #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          theme-correct chrome in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above-default: focal-species emphasis technique, minimal axis chrome,
-          deliberate palette use'
+        passed: false
+        comment: 'Style-guide baseline: clean typography, nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/ticks removed and whitespace is mostly generous, but the unresolved
-          phantom gridline and legend dead-space band undercut the polish
+        passed: false
+        comment: No grid and no panel box for a chart whose own axis bars carry the
+          structure; min/max labels tucked left of each bar, legend below to free
+          the width
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear focal point: Setosa drawn heavier/opaque and on top, immediately
-          showing its separation on petal dimensions'
+        passed: false
+        comment: Data displayed with no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -149,27 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel coordinates plot
+        comment: Plain parallel coordinates polylines with category color; no excluded
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, category color coding, and alpha for overlap all present
-          per spec notes
+        comment: Normalization, alpha, category color and legend present; C1-C4 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each axis correctly maps a dimension; min/max tick labels restore
-          real-world scale
+        comment: Each line crosses every axis at its min-max-normalized value with
+          straight segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match species names in the data
+        comment: Title format correct; legend 'Species' with Setosa/Versicolor/Virginica
     data_quality:
       score: 15
       max: 15
@@ -179,20 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clear cluster separation (Setosa) and overlap (Versicolor/Virginica)
-          — the key parallel-coordinates use case
+        comment: Shows Setosa separating on petal dimensions and Versicolor/Virginica
+          overlapping on sepals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic, neutral Iris dataset
+        comment: Real Iris measurements, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values match real iris measurement ranges
+        comment: Min/max labels 4.4-7.6, 2.3-3.9, 1.3-6.6, 0.1-2.5 match the data;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -202,26 +190,25 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Reads top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used lets_plot symbols and pandas imported
+        comment: Every imported symbol is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity given lets-plot has no native parallel-coordinates
-          geom; no fake functionality
+        comment: Vectorized min-max scaling and DataFrame.melt; no hand-rolled loops
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,34 +216,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct layered ggplot grammar, scale_size_identity/scale_alpha_identity
-          used appropriately for literal aesthetics
+        passed: false
+        comment: Tidy long format via melt with the group aesthetic driving geom_line,
+          an ordered Categorical fixing the scale_color_manual order
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Still the same general grammar-of-graphics construction as the previous
-          attempt — not distinctive to lets-plot specifically
+        comment: Default HTML tooltips only; nothing distinctive to lets-plot beyond
+          the mandated setup
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T12:14:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - annotations
   - layer-composition
+  - annotations
+  - html-export
   patterns:
   - wide-to-long
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
