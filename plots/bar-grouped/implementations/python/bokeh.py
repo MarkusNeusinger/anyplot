@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -84,18 +84,21 @@ bars = p.vbar(
 )
 
 # Value labels on top of every bar
-for factor, value in zip(x, values, strict=True):
-    is_peak = factor == peak_factor
-    p.text(
-        x=[factor],
-        y=[value + 8],
-        text=[f"${value:g}K"],
-        text_align="center",
-        text_baseline="bottom",
-        text_font_size="28pt" if is_peak else "24pt",
-        text_font_style="bold" if is_peak else "normal",
-        text_color=INK,
-    )
+source.data["label_y"] = [value + 8 for value in values]
+source.data["label"] = [f"${value:g}K" for value in values]
+source.data["label_size"] = ["28pt" if i == peak_i else "24pt" for i in range(len(x))]
+source.data["label_style"] = ["bold" if i == peak_i else "normal" for i in range(len(x))]
+p.text(
+    x="x",
+    y="label_y",
+    text="label",
+    source=source,
+    text_align="center",
+    text_baseline="bottom",
+    text_font_size="label_size",
+    text_font_style="label_style",
+    text_color=INK,
+)
 
 # Callout marking the peak quarter as the focal point of the chart
 p.text(
