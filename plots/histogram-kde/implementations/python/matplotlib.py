@@ -1,8 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
 """
+
 import os
 
 import matplotlib.pyplot as plt
@@ -82,7 +83,7 @@ ax.text(
     (returns.min() - 0.5 + var_5) / 2,
     y_top * 0.94,
     f"tail risk\n({VAR_QUANTILE}% VaR)",
-    fontsize=7,
+    fontsize=9,
     color=RISK,
     ha="center",
     va="top",
