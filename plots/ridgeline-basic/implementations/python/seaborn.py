@@ -53,9 +53,14 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Imprint sequential gradient (brand green -> blue): single-polarity, tracks rising task complexity
+# Imprint sequential ramp (marks stops): single-polarity, tracks rising task complexity
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 groups = list(df[TASK].unique())
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 palette = [imprint_seq(t) for t in np.linspace(0, 1, len(groups))]
 
 # Configure seaborn: transparent axes so figure background shows through
@@ -88,16 +93,6 @@ def label(x, color, label):
     ax = plt.gca()
     ax.text(
         -0.02, 0.38, label, fontsize=12, fontweight="bold", color=color, ha="right", va="center", transform=ax.transAxes
-    )
-    ax.text(
-        -0.02,
-        0.06,
-        f"μ ≈ {x.mean():.0f} ms",
-        fontsize=10,
-        color=INK_SOFT,
-        ha="right",
-        va="center",
-        transform=ax.transAxes,
     )
 
 
