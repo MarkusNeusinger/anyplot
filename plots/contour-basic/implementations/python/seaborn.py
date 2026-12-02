@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
 from scipy.stats import gaussian_kde
 
 
@@ -35,6 +35,7 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 # Columns: set these to your table's column names
 WIND = "Wind Speed (m/s)"  # role: x
 PRESSURE = "Barometric Pressure (hPa)"  # role: y
+DENSITY = "Reading Density"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 # Weather-station readings across two synoptic regimes (a cold front and a warm front)
@@ -65,32 +66,25 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Filled KDE contours: seaborn's kdeplot with its integrated colorbar
-sns.kdeplot(
-    data=df,
-    x=WIND,
-    y=PRESSURE,
-    fill=True,
-    cmap=imprint_seq,
-    thresh=0.02,
-    levels=12,
-    clip=((0, None), (None, None)),
-    cbar=True,
-    cbar_kws={"shrink": 0.85, "pad": 0.02, "label": "Reading Density"},
-    ax=ax,
-)
-
-# Isoline overlay from a KDE grid: returns the ContourSet that ax.clabel needs
+# Density field on a regular grid: one KDE estimate shared by the fills and the isolines
 valid = df[[WIND, PRESSURE]].dropna()
 x_vals = valid[WIND].to_numpy()
 y_vals = valid[PRESSURE].to_numpy()
 kde = gaussian_kde(np.vstack([x_vals, y_vals]))
-x_grid = np.linspace(max(x_vals.min() - 1, 0), x_vals.max() + 1, 80)
-y_grid = np.linspace(y_vals.min() - 2, y_vals.max() + 2, 80)
+x_grid = np.linspace(0, x_vals.max(), 120)
+y_grid = np.linspace(y_vals.min(), y_vals.max(), 120)
 XX, YY = np.meshgrid(x_grid, y_grid)
 ZZ = kde(np.vstack([XX.ravel(), YY.ravel()])).reshape(XX.shape)
-cs = ax.contour(XX, YY, ZZ, levels=10, colors=INK, alpha=0.4, linewidths=0.7)
-ax.clabel(cs, levels=cs.levels[2::3], inline=True, fontsize=8, fmt="%.3f", colors=INK)
+
+# Evenly stepped, round density levels shared by fills, colorbar ticks and isolines
+step = float(f"{ZZ.max() / 9:.0e}")  # about nine bands, rounded to one significant digit
+levels = np.arange(step, ZZ.max() + step, step)
+filled = ax.contourf(XX, YY, ZZ, levels=levels, cmap=imprint_seq, extend="neither")
+cs = ax.contour(XX, YY, ZZ, levels=levels, colors=[to_rgba(INK, 0.4)], linewidths=0.7)
+ax.clabel(cs, levels=levels[1::3], inline=True, fontsize=8, fmt="%.3f", colors=INK)
+cbar = fig.colorbar(filled, ax=ax, shrink=0.85, pad=0.02, label=DENSITY, ticks=levels[::2])
+ax.set_xlim(x_grid[0], x_grid[-1])
+ax.set_ylim(y_grid[0], y_grid[-1])
 
 # Grid
 ax.yaxis.grid(True, color=INK, alpha=0.12, linewidth=0.6, linestyle="--")
@@ -103,7 +97,7 @@ ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 sns.despine(ax=ax)
 
 # Colorbar chrome (theme-adaptive)
-cbar_ax = fig.axes[-1]
+cbar_ax = cbar.ax
 cbar_ax.tick_params(labelsize=8, colors=INK_SOFT, length=0)
 cbar_ax.yaxis.label.set_color(INK)
 cbar_ax.yaxis.label.set_fontsize(9)
