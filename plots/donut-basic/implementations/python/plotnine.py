@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-basic: Basic Donut Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import math
@@ -23,6 +23,7 @@ from plotnine import (  # noqa: E402
     element_rect,
     element_text,
     geom_polygon,
+    geom_segment,
     geom_text,
     ggplot,
     labs,
@@ -46,13 +47,15 @@ LABEL_ON_WEDGE = "#F0EFE8"
 # Constants
 INNER_R = 0.55
 OUTER_R = 1.00
-LABEL_R = 1.44  # category labels outside the ring
+LABEL_R = 1.08  # category labels outside the ring
 PCT_R = 0.775  # percentage labels inside the ring
 SMALL_THRESHOLD = 0.08  # segments under 8%: combine pct into category label
 GAP = 0.008  # angular gap between wedges (radians)
+SMALL_EXTRA = 0.2  # narrow segments push their label farther out, behind a leader line
+LEADER_GAP = 0.06  # leader line stops short of its label
 N_ARC = 80  # points per arc
-X_LIM = 1.85
-Y_LIM = 1.6
+X_LIM = 1.72
+Y_LIM = 1.5
 TITLE_PREFIX = "Budget by Department"
 
 # Columns: set these to your table's column names
@@ -81,16 +84,28 @@ for i, category in enumerate(df[CATEGORY]):
 wedge_df = pd.concat(wedge_rows, ignore_index=True)
 
 is_small = share < SMALL_THRESHOLD
+label_r = LABEL_R + SMALL_EXTRA * is_small
+label_ha = np.where(np.cos(mid) > 0.3, "left", np.where(np.cos(mid) < -0.3, "right", "center"))
 label_df = pd.DataFrame(
     {
-        "x": LABEL_R * np.cos(mid),
-        "y": LABEL_R * np.sin(mid),
+        "x": label_r * np.cos(mid),
+        "y": label_r * np.sin(mid),
+        "ha": label_ha,
         "label": [f"{c} {p * 100:.1f}%" if s else c for c, p, s in zip(df[CATEGORY], share, is_small, strict=True)],
     }
 )
 pct_df = pd.DataFrame(
     {"x": PCT_R * np.cos(mid), "y": PCT_R * np.sin(mid), "label": [f"{p * 100:.1f}%" for p in share]}
 )[~is_small]
+
+leader_df = pd.DataFrame(
+    {
+        "x": OUTER_R * np.cos(mid),
+        "y": OUTER_R * np.sin(mid),
+        "xend": (label_r - LEADER_GAP) * np.cos(mid),
+        "yend": (label_r - LEADER_GAP) * np.sin(mid),
+    }
+)[is_small]
 
 # Title with scaled fontsize for the mandated ~67-char title
 TITLE = f"{TITLE_PREFIX} · donut-basic · python · plotnine · anyplot.ai"
@@ -99,10 +114,11 @@ title_size = max(8, round(12 * min(1.0, 67 / len(TITLE))))
 plot = (
     ggplot()
     + geom_polygon(aes(x="x", y="y", group=CATEGORY, fill="color"), data=wedge_df, color=PAGE_BG, size=1.0)
+    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=leader_df, color=INK_SOFT, size=0.6)
     # Percentage labels inside ring — bold, on-wedge colour
     + geom_text(aes(x="x", y="y", label="label"), data=pct_df, size=13, fontweight="bold", color=LABEL_ON_WEDGE)
     # Category labels outside ring — regular weight, ink colour
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=14, color=INK)
+    + geom_text(aes(x="x", y="y", label="label", ha="ha"), data=label_df, size=13, color=INK)
     # Center metric — prominent value
     + annotate("text", x=0, y=0.12, label=f"${total:,.0f}K", size=21, fontweight="bold", color=INK, ha="center")
     # Center sub-label — softer, smaller
