@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-24
@@ -20,26 +20,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential cmap for temporal index (single-polarity continuous)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette: first categorical position, used for nothing else here
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — AR(1) with extreme positive autocorrelation (phi=0.9, n=1500)
-np.random.seed(42)
-n = 1500
-phi = 0.9
-noise = np.random.normal(0, 1, n)
-values = np.zeros(n)
-values[0] = noise[0]
-for t in range(1, n):
-    values[t] = phi * values[t - 1] + noise[t]
-
-lag = 1
-y_t = values[:-lag]
-y_t_lag = values[lag:]
-time_index = np.arange(len(y_t))
-
-df = pd.DataFrame({"y(t)": y_t, "y(t+1)": y_t_lag, "Time Index": time_index})
-r = np.corrcoef(y_t, y_t_lag)[0, 1]
+# Imprint sequential ramp (marks stops) for the time index: colored points on the page
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Theme-adaptive chrome
 sns.set_theme(
@@ -59,50 +49,70 @@ sns.set_theme(
     },
 )
 
+# Columns: set these to your table's column names
+VALUE = "Value"  # role: value
+LAG = "Lag order"  # role: lag
+
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv")
+# AR(1) series with strong positive autocorrelation (phi=0.9, n=1500), in chronological order
+np.random.seed(42)
+n = 1500
+phi = 0.9
+noise = np.random.normal(0, 1, n)
+values = np.zeros(n)
+values[0] = noise[0]
+for t in range(1, n):
+    values[t] = phi * values[t - 1] + noise[t]
+df = pd.DataFrame({VALUE: values, LAG: 1})
+
+# Plot: reads only df and the constants above
+lag = int(df[LAG].iloc[0])
+TIME = "Time index"
+X_LAG = "y(t)"
+Y_LAG = f"y(t+{lag})"
+series = df[VALUE].to_numpy()
+lagged = pd.DataFrame({X_LAG: series[:-lag], Y_LAG: series[lag:], TIME: np.arange(len(series) - lag)})
+r = lagged[X_LAG].corr(lagged[Y_LAG])
+
+# Same range on both axes: they show the same variable
+span = np.nanmax(series) - np.nanmin(series)
+lo, hi = np.nanmin(series) - 0.04 * span, np.nanmax(series) + 0.04 * span
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Density contours via sns.kdeplot — visual depth separating dense cluster from sparse outer points
-sns.kdeplot(data=df, x="y(t)", y="y(t+1)", levels=4, color=INK_SOFT, linewidths=0.8, alpha=0.45, ax=ax, zorder=1)
+# Density contours via sns.kdeplot: separate the dense cluster from the sparse outer points
+sns.kdeplot(data=lagged, x=X_LAG, y=Y_LAG, levels=4, color=INK_SOFT, linewidths=0.8, alpha=0.45, ax=ax, zorder=1)
 
-# Diagonal reference line (y = x) using theme-adaptive neutral
-data_min = min(y_t.min(), y_t_lag.min())
-data_max = max(y_t.max(), y_t_lag.max())
-margin = (data_max - data_min) * 0.04
-ax.plot(
-    [data_min - margin, data_max + margin],
-    [data_min - margin, data_max + margin],
-    color=INK_SOFT,
-    linewidth=1.5,
-    linestyle="--",
-    alpha=0.65,
-    zorder=2,
-)
+# Diagonal reference line (y = x)
+ax.plot([lo, hi], [lo, hi], color=INK_SOFT, linewidth=1.5, linestyle="--", alpha=0.65, zorder=2)
 
-# Temporal scatter via sns.scatterplot with continuous hue — seaborn-idiomatic coloring
-norm = plt.Normalize(df["Time Index"].min(), df["Time Index"].max())
+# Temporal scatter via sns.scatterplot with continuous hue
+norm = plt.Normalize(lagged[TIME].min(), lagged[TIME].max())
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
 
 sns.scatterplot(
-    data=df,
-    x="y(t)",
-    y="y(t+1)",
-    hue="Time Index",
+    data=lagged,
+    x=X_LAG,
+    y=Y_LAG,
+    hue=TIME,
     palette=imprint_seq,
     hue_norm=norm,
-    s=8,
-    alpha=0.35,
+    s=22,
+    alpha=0.45,
     edgecolor="none",
     legend=False,
     ax=ax,
     zorder=3,
 )
+ax.set_xlim(lo, hi)
+ax.set_ylim(lo, hi)
 
 # Colorbar for temporal structure
 cbar = plt.colorbar(sm, ax=ax, pad=0.02, aspect=28)
-cbar.set_label("Time Index", fontsize=9, color=INK_SOFT)
+cbar.set_label(TIME, fontsize=9, color=INK_SOFT)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.5)
@@ -121,8 +131,8 @@ ax.annotate(
 )
 
 ax.set_title("scatter-lag · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=12)
-ax.set_xlabel("y(t)", fontsize=10, color=INK)
-ax.set_ylabel("y(t+1)", fontsize=10, color=INK)
+ax.set_xlabel(X_LAG, fontsize=10, color=INK)
+ax.set_ylabel(Y_LAG, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 sns.despine(ax=ax)
