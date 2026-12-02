@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:14:23Z'
-updated: '2026-12-02T12:49:25Z'
+updated: '2026-12-02T12:58:17Z'
 generated_by: claude-sonnet
-workflow_run: 46883717138
+workflow_run: 46885212422
 issue: 744
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Ink-colour halo path beneath each series line and ink-stroked shape-21 markers
@@ -25,28 +25,26 @@ review:
     and closed polygons with straight edges at the exact values
   - Data in a tidy wide table melted to long format with column constants, readable
     top to bottom
+  - Legend below and a one-panel gggrid in the page colour let the radar fill the
+    square canvas, as the library prompt directs
   weaknesses:
-  - 'VQ-05 (both): the radar spans only about two thirds of the 2400x2400 canvas,
-    leaving empty bands of about 300 px above and below while the legend takes width
-    at the right → let the panel fill the square canvas (legend below, about +20 %
-    diameter). Likely cause: legend_position=''right'' with scale limits of ±1.5*ring_max.'
   - 'Suggestion: lets-plot tooltip customization (layer_tooltips with the skill and
     score) would enrich the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Employee Skills Comparison · radar-basic · python · letsplot · anyplot.ai' in dark ink at top (~80% width); six category labels (Creativity top, Leadership, Communication, Technical bottom, Problem Solving, Teamwork) in dark ink at the spoke ends; ring values 20-100 in soft ink along the Technical/Communication bisector; 'Employee' legend at right in an elevated cream box. All readable.
-      Data: five grey concentric rings and six spokes at alpha 0.3; Alice polygon #009E73 and Bob #C475FD, alpha 0.25 fills blending blue-grey where they overlap, 2 px lines over a dark ink halo, large shape-21 markers with dark ink stroke. First series is #009E73.
+      Background: warm off-white #FAF8F1, not pure white, painted across the whole 2400x2400 canvas.
+      Chrome: title 'Employee Skills Comparison · radar-basic · python · letsplot · anyplot.ai' in dark ink at top-left (~80% width); six category labels (Creativity top, Leadership, Communication, Technical bottom, Problem Solving, Teamwork) in dark ink at the spoke ends; ring values 20-100 in soft ink along the Technical/Communication bisector; horizontal 'Employee' legend (Alice, Bob) centred below in an elevated cream box. All readable.
+      Data: five grey concentric rings and six spokes at alpha 0.3; Alice polygon #009E73 and Bob #C475FD, alpha 0.25 fills blending blue-grey where they overlap, 2 px lines over a dark ink halo, large shape-21 markers with dark ink stroke. First series is #009E73. Outer ring spans about two thirds of the canvas width, labels reach about 90%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, labels, ring values and legend in light ink (#F0EFE8 / #B8B7B0); legend box #242420. No dark-on-dark text.
-      Data: identical #009E73 / #C475FD series colours; only the halo and marker strokes flip to light ink; rings and spokes visible but subtle.
+      Chrome: same title, labels, ring values and bottom legend in light ink (#F0EFE8 / #B8B7B0); legend box #242420. No dark-on-dark text.
+      Data: identical #009E73 / #C475FD series colours; only the halo and marker strokes flip to light ink; rings and spokes subtle but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,15 +52,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, category labels (~12 pt), grid value labels and legend readable
-          in both themes
+        comment: Title (~13 pt), category labels (~12 pt), ring values (~10 pt) and
+          legend all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Grid value labels sit on the Technical/Communication bisector, clear
-          of both polygons; no text collisions
+        comment: Ring value labels sit on the data-free Technical/Communication bisector;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,25 +76,25 @@ review:
         comment: Green vs lavender is CVD-safe; ink outlines add contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Radar spans only about two thirds of the square canvas: empty bands
-          above and below with the legend beside it (defect line)'
+        passed: true
+        comment: 'Legend below and limits at ±1.32×ring_max in a square one-panel
+          gggrid: the radar with its labels fills the 2400x2400 canvas'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Category labels at spoke ends, value rings labelled 20-100; descriptive
+        comment: Category labels at spoke ends, rings labelled 20-100; descriptive
           title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Alice #009E73 first, Bob #C475FD second; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+        comment: 'Alice #009E73 first, Bob #C475FD second, identical across themes;
+          #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -114,7 +112,7 @@ review:
         max: 6
         passed: false
         comment: Ring value labels placed on the data-free bisector between spokes;
-          faint spokes and rings at alpha 0.3
+          rings and spokes kept faint at alpha 0.3
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,14 +136,14 @@ review:
         max: 4
         passed: true
         comment: Alpha 0.25 fills, rings at 20/40/60/80/100 with values, outer-edge
-          labels, legend, closed polygons; C1-C5 all met
+          labels, legend, closed polygons; all 'A good version shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values on evenly spaced spokes from a common zero
-          centre
+        comment: Vertices at their values on six evenly spaced spokes from a common
+          zero centre; straight edges via geom_path
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 axes, 2 series that cross on several axes, showing strengths and
-          weaknesses
+        comment: 6 axes, 2 series that cross on several axes, showing complementary
+          strengths and weaknesses
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +173,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 60-90 on a 0-100 scale; no Check values in the spec
+        comment: Scores 60-90 on a 0-100 scale; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -221,17 +219,18 @@ review:
         max: 5
         passed: false
         comment: Grammar-of-graphics layering with geom_polygon/geom_path/geom_point
-          and manual scales; default
+          on a tidy melted frame and manual scales; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates (HTML export)
+        comment: Nothing beyond what the library prompt mandates (HTML export, one-panel
+          gggrid)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T12:46:17Z'
+  rendered_at: '2026-12-02T12:55:04Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,3 +244,4 @@ impl_tags:
   - alpha-blending
   - edge-highlighting
   - minimal-chrome
+  - grid-styling
