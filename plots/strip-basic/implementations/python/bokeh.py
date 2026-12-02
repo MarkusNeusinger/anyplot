@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-08-05
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -9,8 +9,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, Label
+from bokeh.models import ColumnDataSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,48 +24,48 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Survey response scores by department
-np.random.seed(42)
+# Constants
+JITTER_SEED = 7  # layout only: the sideways offsets are random but reproducible
+JITTER_WIDTH = 0.25  # half-width of the sideways spread, in category units (spec: 0.1-0.3)
 
-categories = ["Engineering", "Marketing", "Sales", "HR"]
-n_per_category = [45, 38, 52, 30]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+SCORE = "Survey Score (1–10)"  # role: value
 
-data = {
-    "Engineering": np.clip(np.random.normal(7.2, 1.5, n_per_category[0]), 1, 10),
-    "Marketing": np.clip(np.random.normal(6.8, 1.8, n_per_category[1]), 1, 10),
-    "Sales": np.clip(np.random.normal(7.5, 1.2, n_per_category[2]), 1, 10),
-    "HR": np.clip(np.random.normal(8.0, 1.0, n_per_category[3]), 1, 10),
-}
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+rng = np.random.default_rng(42)
+departments = ["Engineering", "Marketing", "Sales", "HR"]
+counts = [45, 38, 52, 30]
+means = [7.2, 6.8, 7.5, 8.0]
+spreads = [1.5, 1.8, 1.2, 1.0]
+df = pd.DataFrame(
+    {
+        DEPARTMENT: np.repeat(departments, counts),
+        SCORE: np.concatenate(
+            [np.clip(rng.normal(m, s, n), 1, 10) for m, s, n in zip(means, spreads, counts, strict=True)]
+        ),
+    }
+)
 
-# Build arrays for plotting with jitter
-x_values = []
-y_values = []
-colors = []
-color_map = dict(zip(categories, IMPRINT_PALETTE, strict=True))
+# Plot: reads only df and the constants above
+groups = list(df[DEPARTMENT].unique())
+position = {g: i for i, g in enumerate(groups)}
+jitter = np.random.default_rng(JITTER_SEED)
+df["x"] = df[DEPARTMENT].map(position) + jitter.uniform(-JITTER_WIDTH, JITTER_WIDTH, len(df))
+df["color"] = df[DEPARTMENT].map(lambda g: IMPRINT_PALETTE[position[g] % len(IMPRINT_PALETTE)])
+low, high = df[SCORE].min(), df[SCORE].max()
+pad = (high - low) * 0.08
 
-jitter_width = 0.25
-
-for i, cat in enumerate(categories):
-    values = data[cat]
-    n = len(values)
-    jittered_x = i + np.random.uniform(-jitter_width, jitter_width, n)
-    x_values.extend(jittered_x)
-    y_values.extend(values)
-    colors.extend([color_map[cat]] * n)
-
-source = ColumnDataSource(data={"x": x_values, "y": y_values, "color": colors})
-
-# Plot — 3200x1800 canonical canvas; toolbar disabled (static catalog render)
 p = figure(
     width=3200,
     height=1800,
-    title="strip-basic · bokeh · anyplot.ai",
-    x_axis_label="Department",
-    y_axis_label="Survey Score (1–10)",
-    x_range=(-0.5, len(categories) - 0.5),
-    y_range=(0, 11),
+    title="strip-basic · python · bokeh · anyplot.ai",
+    x_axis_label=DEPARTMENT,
+    y_axis_label=SCORE,
+    x_range=(-0.5, len(groups) - 0.5),
+    y_range=(low - pad, high + pad),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -72,35 +73,19 @@ p = figure(
     min_border_right=50,
 )
 
-# Data storytelling emphasis — HR has the highest mean and tightest spread
-hr_index = categories.index("HR")
-hr_mean = float(np.mean(data["HR"]))
-p.add_layout(
-    BoxAnnotation(
-        left=hr_index - 0.45, right=hr_index + 0.45, fill_color=color_map["HR"], fill_alpha=0.08, line_color=None
-    )
-)
-p.add_layout(
-    Label(
-        x=hr_index,
-        y=hr_mean + 1.6,
-        text="Highest morale,\ntightest spread",
-        text_align="center",
-        text_font_size="24pt",
-        text_color=INK_SOFT,
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.85,
-        border_line_color=INK_SOFT,
-    )
+p.scatter(
+    x="x", y=SCORE, source=ColumnDataSource(df), size=20, color="color", alpha=0.6, line_color=PAGE_BG, line_width=1.5
 )
 
-p.scatter(x="x", y="y", source=source, size=20, color="color", alpha=0.6, line_color=PAGE_BG, line_width=1.5)
-
-# Mean reference lines — one legend entry shared across all categories
-for i, cat in enumerate(categories):
-    mean_val = float(np.mean(data[cat]))
-    legend_kw = {"legend_label": "Group Mean"} if i == 0 else {}
-    p.line(x=[i - 0.35, i + 0.35], y=[mean_val, mean_val], line_color=INK_SOFT, line_width=4, **legend_kw)
+# Mean reference lines (one legend entry shared across all groups)
+means = df.groupby(DEPARTMENT, sort=False)[SCORE].mean()
+p.multi_line(
+    xs=[[i - 0.35, i + 0.35] for i in range(len(groups))],
+    ys=[[m, m] for m in means.reindex(groups)],
+    line_color=INK_SOFT,
+    line_width=4,
+    legend_label="Group Mean",
+)
 
 # Text sizes for 3200x1800 px (bokeh 'pt' strings rendered through headless Chrome)
 p.title.text_font_size = "50pt"
@@ -110,13 +95,13 @@ p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
 
 # Categorical tick labels on x-axis
-p.xaxis.ticker = list(range(len(categories)))
-p.xaxis.major_label_overrides = dict(enumerate(categories))
+p.xaxis.ticker = list(range(len(groups)))
+p.xaxis.major_label_overrides = {i: str(g) for i, g in enumerate(groups)}
 
 # Theme-adaptive chrome
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 p.title.text_color = INK
 p.xaxis.axis_label_text_color = INK
@@ -140,6 +125,11 @@ if p.legend:
     p.legend.label_text_color = INK_SOFT
     p.legend.label_text_font_size = "34pt"
     p.legend.location = "top_right"
+    p.legend.glyph_height = 40
+    p.legend.glyph_width = 40
+    p.legend.label_standoff = 16
+    p.legend.spacing = 12
+    p.legend.padding = 20
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
@@ -164,6 +154,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
