@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-basic: Basic Scatter Plot
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-25
@@ -20,14 +20,19 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 
-# Data — marketing spend vs. quarterly sales revenue (r~0.75)
+# Columns: set these to your table's column names
+MARKETING_SPEND = "Marketing Spend ($ thousands)"  # role: x
+QUARTERLY_REVENUE = "Quarterly Revenue ($ thousands)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+# Marketing spend vs. quarterly sales revenue (moderate correlation, r~0.7)
 np.random.seed(42)
 n = 220
 marketing_spend = np.random.gamma(shape=2.2, scale=9.0, size=n) + 3
-sales_revenue = 4.1 * marketing_spend + np.random.normal(0, 18, n) + 15
+sales_revenue = 4.1 * marketing_spend + np.random.normal(0, 50, n) + 70
 sales_revenue = np.clip(sales_revenue, 5, None)
 
-df = pd.DataFrame({"Marketing Spend ($ thousands)": marketing_spend, "Quarterly Revenue ($ thousands)": sales_revenue})
+df = pd.DataFrame({MARKETING_SPEND: marketing_spend, QUARTERLY_REVENUE: sales_revenue})
 
 # Plot
 sns.set_theme(
@@ -53,31 +58,19 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# regplot adds regression line + 95% CI band — seaborn's distinctive statistical layer
-sns.regplot(
-    data=df,
-    x="Marketing Spend ($ thousands)",
-    y="Quarterly Revenue ($ thousands)",
-    ax=ax,
-    color=BRAND,
-    scatter_kws={"s": 72, "alpha": 0.55, "edgecolors": PAGE_BG},
-    line_kws={"linewidth": 2.0},
-    ci=95,
+sns.scatterplot(
+    data=df, x=MARKETING_SPEND, y=QUARTERLY_REVENUE, ax=ax, color=BRAND, s=72, alpha=0.55, edgecolor=PAGE_BG
 )
-
-# Pearson r annotation surfaces the correlation insight
-r = np.corrcoef(marketing_spend, sales_revenue)[0, 1]
-ax.annotate(f"r = {r:.2f}", xy=(0.97, 0.06), xycoords="axes fraction", ha="right", fontsize=8, color=INK_SOFT)
 
 # Style
 ax.set_title("scatter-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=14)
-ax.set_xlabel("Marketing Spend ($ thousands)", fontsize=10, color=INK, labelpad=10)
-ax.set_ylabel("Quarterly Revenue ($ thousands)", fontsize=10, color=INK, labelpad=10)
+ax.set_xlabel(MARKETING_SPEND, fontsize=10, color=INK, labelpad=10)
+ax.set_ylabel(QUARTERLY_REVENUE, fontsize=10, color=INK, labelpad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 ax.margins(x=0.04, y=0.06)
 sns.despine(ax=ax)
 
-fig.subplots_adjust(left=0.11, right=0.97, top=0.93, bottom=0.13)
+fig.subplots_adjust(left=0.11, right=0.97, top=0.90, bottom=0.13)
 
 # Save — no bbox_inches='tight' (would trim the 3200×1800 canvas)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
