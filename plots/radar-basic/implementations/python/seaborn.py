@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-basic: Basic Radar Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -57,10 +57,18 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-table = df.set_index(ATTRIBUTE)[SERIES]
-n_vars = len(table.index)
+PRODUCT, SCORE, ANGLE = "Product", "Score", "Angle"
+categories = df[ATTRIBUTE].tolist()
+n_vars = len(categories)
 angles = np.linspace(0, 2 * np.pi, n_vars, endpoint=False)
-closed_angles = np.append(angles, angles[0])  # join the last point back to the first
+long = df.melt(id_vars=ATTRIBUTE, value_vars=SERIES, var_name=PRODUCT, value_name=SCORE)
+long[ANGLE] = np.tile(angles, len(SERIES))
+# Join the last point back to the first within each product
+closed = pd.concat(
+    [pd.concat([g, g.head(1).assign(Angle=2 * np.pi)]) for _, g in long.groupby(PRODUCT, sort=False)], ignore_index=True
+)
+products = SERIES
+colors = IMPRINT_PALETTE[: len(products)]
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(projection="polar")
@@ -68,14 +76,30 @@ ax.set_facecolor(PAGE_BG)
 ax.set_theta_offset(np.pi / 2)
 ax.set_theta_direction(-1)
 
-for i, product in enumerate(table.columns):
-    values = table[product].to_numpy()
-    closed = np.append(values, values[0])
-    ax.fill(closed_angles, closed, alpha=0.25, color=IMPRINT_PALETTE[i])
-    ax.plot(closed_angles, closed, color=IMPRINT_PALETTE[i], linewidth=3, label=product)
-    ax.scatter(angles, values, color=IMPRINT_PALETTE[i], s=90, zorder=5)
+sns.lineplot(
+    data=closed,
+    x=ANGLE,
+    y=SCORE,
+    hue=PRODUCT,
+    hue_order=products,
+    palette=colors,
+    sort=False,
+    estimator=None,
+    linewidth=3,
+    marker="o",
+    markersize=10,
+    markeredgecolor=PAGE_BG,
+    markeredgewidth=0.8,
+    ax=ax,
+)
+for color, product in zip(colors, products, strict=True):
+    group = closed[closed[PRODUCT] == product]
+    ax.fill(group[ANGLE], group[SCORE], alpha=0.25, color=color, linewidth=0)
 
-ax.set_xticks(angles, table.index, fontsize=13, color=INK, fontweight="medium")
+ax.set_xlabel("")  # the spokes carry their own labels
+ax.set_ylabel("")  # the ring values are labeled on the rings
+ax.set_axisbelow(False)  # radial value labels are drawn above the polygon edges
+ax.set_xticks(angles, categories, fontsize=13, color=INK, fontweight="medium")
 ax.tick_params(axis="x", pad=14)
 ax.set_ylim(0, SCALE_MAX)
 ring_values = np.arange(GRID_STEP, SCALE_MAX + 1, GRID_STEP)
@@ -88,9 +112,9 @@ ax.grid(True, alpha=0.25 if THEME == "light" else 0.30, linestyle="-", linewidth
 ax.spines["polar"].set_color(INK_SOFT)
 ax.spines["polar"].set_alpha(0.4)
 
-legend = ax.legend(
-    title="Product",
-    loc="upper right",
+sns.move_legend(
+    ax,
+    "upper right",
     bbox_to_anchor=(1.22, 1.24),
     fontsize=11,
     title_fontsize=11,
@@ -98,6 +122,7 @@ legend = ax.legend(
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
 )
+legend = ax.get_legend()
 for text in legend.get_texts():
     text.set_color(INK)
 legend.get_title().set_color(INK)
