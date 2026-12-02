@@ -2,116 +2,104 @@ library: plotnine
 language: python
 specification_id: gauge-basic
 created: 2025-12-14 19:46:12+00:00
-updated: '2026-06-30T21:56:06Z'
+updated: '2026-12-02T10:04:41Z'
 generated_by: claude-sonnet
-workflow_run: 28476904347
+workflow_run: 46856537609
 issue: 857
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Correct semi-circular gauge with needle, three color zones, tick marks, and prominent
-    value display — all spec requirements met
-  - 'Semantic Imprint palette use: brand red (#AE3030) for Low, amber (#DDCC77) for
-    Mid, brand green (#009E73) for High — intuitive traffic-light convention'
-  - 'Both themes handled correctly: warm off-white (#FAF8F1) light background and
-    near-black (#1A1A17) dark background with adaptive chrome throughout'
-  - 'Clear data storytelling: needle + large green ''72'' + green High zone immediately
-    communicate the KPI is in good territory'
-  - Idiomatic plotnine grammar with scale_color_identity() for hex-from-data text
-    coloring and layer composition for the custom gauge geometry
-  - Fully deterministic code, all font sizes explicitly set, clean imports, KISS structure
+  - 'Complete semi-circular gauge: 0-100 dial with even major and minor ticks, both
+    ends labelled, needle exactly at 72, zones changing exactly at 30 and 70'
+  - 'Traffic-light semantics within the style guide: Imprint red #AE3030 for Low,
+    the amber anchor #DDCC77 for Mid, brand green #009E73 for High, with zone-label
+    ink chosen per fill for contrast'
+  - Value '72' large, bold and centred below the pivot in the good-zone green, agreeing
+    with the needle
+  - 'Balanced vertical layout: the title has a normal top margin and the dial fills
+    the band between title and value label'
+  - Theme tokens threaded through ticks, needle, pivot cap and all text; both renders
+    fully readable
+  - Idiomatic plotnine layering with scale_color_identity() mapping per-row label
+    colours from the data
   weaknesses:
-  - 'DE-01 (5/8): Design is clean and correct but not yet publication-ready — the
-    traffic-light aesthetic is expected for a gauge; consider a subtle radial shadow/glow
-    on the needle cap or a thin zone-border highlight to elevate polish above ''well-configured
-    default'''
-  - 'DE-02 (4/6): Visual refinement is good (theme_void, subtle tick lengths) but
-    could be pushed further — zone arc edges could have a faint page-background hairline
-    separator instead of solid PAGE_BG color=, and the center cap could use a slightly
-    elevated fill (#FFFDF6 light / #242420 dark) for material depth'
-  - 'DE-03 (4/6): Storytelling is solid (needle+number+zone reinforce the same message)
-    but could be strengthened with a thin baseline arc behind the gauge showing the
-    full 0–100 range for context, making the zone proportions more immediately legible'
-  - 'LM-02 (2/5): scale_color_identity and layer composition are good plotnine uses,
-    but the gauge is built entirely from manual geometry — no plotnine-idiomatic coordinate
-    transform or stat is leveraged; a coord_polar approach or using annotate-style
-    features would raise distinctiveness'
+  - 'Suggestion: the empty interior of the dial could hold the value number, letting
+    the gauge grow further on the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "gauge-basic · python · plotnine · anyplot.ai" in dark near-black text at top, occupying ~70% canvas width — readable. Tick labels (0, 25, 50, 75, 100) in INK_SOFT (#4A4A44) around outer arc edge — readable. "Current Sales" in muted INK_MUTED (#6B6A63) below value — readable.
-      Data: Three zone arcs — Low (matte red #AE3030) from 0–30, Mid (amber #DDCC77) from 30–70, High (brand green #009E73) from 70–100. Zone labels "Low", "Mid", "High" in bold contrasting text within arcs. Needle in near-black pointing to ~72 (correctly in High zone). Center pivot cap (dark outer, light inner). Large bold "72" in brand green (#009E73) prominently centered below gauge.
-      Legibility verdict: PASS — all text elements clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "gauge-basic · python · plotnine · anyplot.ai" centred in dark INK with a comfortable top margin; major tick labels 0/25/50/75/100 in bold dark grey outside the arc with dark major ticks and lighter minor ticks; "Current Sales" in muted grey under the value. All readable.
+      Data: semi-circular dial in three zones — red #AE3030 "Low" (0-30, white label), amber #DDCC77 "Mid" (30-70, dark label), brand green #009E73 "High" (70-100, white label) separated by thin page-coloured hairlines; near-black round-ended needle pointing at 72 from a two-layer pivot cap; large bold "72" in #009E73 centred below. The dial fills the band from below the title to the value label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light/near-white text — readable. Tick labels in light gray (INK_SOFT #B8B7B0) — readable. "Current Sales" in muted light gray — readable. No dark-on-dark failures observed.
-      Data: Zone colors identical to light render — Low (#AE3030), Mid (#DDCC77), High (#009E73) unchanged. Needle now renders as white/light-colored against dark background — clearly visible. Center cap (light outer, dark inner). "72" remains in brand green (#009E73) — clearly readable against dark background.
-      Legibility verdict: PASS — all text elements clearly readable against near-black background; data colors consistent with light render; chrome correctly adapted.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink; tick labels light grey; major ticks light; "Current Sales" muted light grey. No dark-on-dark text.
+      Data: zone colours identical to the light render (#AE3030, #DDCC77, #009E73) with zone-label ink unchanged; zone separators flip to the dark page colour; needle and pivot cap flip to light ink and stand out clearly; "72" stays brand green and reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title 12pt, value 28mm, zone labels
-          8mm, ticks 9mm — readable and well-proportioned in both themes. Minor: tick
-          label sizing slightly large relative to gauge scale but not a deduction.'
+        comment: All sizes set explicitly (title 12 pt, tick labels 9 bold, zone labels
+          8 bold, value 28, context 10); everything reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlap; zone labels centered in arcs, tick labels
-          outside arc, value and context label well-separated below.
+        comment: 'No collisions: zone labels centred in their arcs, tick labels outside
+          the ticks, value and context label apart below the pivot.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gauge arcs, needle, tick marks, center cap all clearly visible. Needle
-          adapts correctly to theme (dark light, white dark).
+        comment: Zone arcs, two-tier ticks, needle and pivot cap all clearly visible;
+          needle and cap flip INK with the theme.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Traffic-light zones use distinct Imprint colors with redundant text
-          labels; CVD-safe with label encoding.
+        comment: Red/green zones backed by Low/Mid/High text labels and the numeric
+          value; colour is never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Gauge fills canvas well with balanced margins. coord_fixed + xlim/ylim
-          provide appropriate whitespace. 3200x1800 canvas confirmed.
+        comment: Canvas 3200x1800; title has a normal top margin and the dial fills
+          the band between title and value label; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Gauge chart — no traditional axes needed. Value label 'Current Sales'
-          provides context. Title format correct.
+        comment: N/A for axes on a gauge; the value carries its context label 'Current
+          Sales'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette used semantically: #AE3030 red for Low, #DDCC77
-          amber for Mid, #009E73 green for High. Value in brand green. Backgrounds
-          #FAF8F1/#1A1A17. Chrome fully theme-adaptive.'
+        comment: 'Semantic traffic-light exception: Imprint red #AE3030, amber anchor
+          #DDCC77, brand green #009E73; backgrounds #FAF8F1/#1A1A17; data colours
+          identical across themes.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,26 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clean semantic color usage, clear hierarchy, professional execution
-          — above 'well-configured default' (4) but not yet at FiveThirtyEight-level
-          polish (6+). Traffic-light gauge aesthetic is expected; design is competent
-          but not exceptional.
+        comment: 'Beyond baseline: zone-label ink chosen per fill, value coloured
+          in the good-zone green, a clear three-level type hierarchy (value, zone
+          labels, ticks).'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: theme_void with subtle minor/major tick distinction and clean whitespace.
-          Good refinement with some room for elevated material depth on zone separators
-          and center cap.
+        comment: 'Beyond baseline: page-coloured hairlines between zones, a major/minor
+          tick hierarchy in two weights, a round-ended needle with a two-layer pivot
+          cap.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Needle + large green value + green zone create coherent 'good result'
-          narrative. Clear focal point. Could be strengthened with a full-range context
-          arc behind the zones.
+        comment: The value number in its zone colour gives a focal point that reads
+          the verdict at once; no further hierarchy.
     spec_compliance:
       score: 15
       max: 15
@@ -148,28 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular gauge (speedometer) with needle indicator.
+        comment: Semi-circular needle gauge with zones; no unasked additions.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: value display, min/max range, thresholds
-          at 30/70, three color zones, needle, prominent value label.'
+        comment: C1 dial 0-100 with even ticks and labelled ends, C2 needle at 72,
+          C3 zones at 30/70 red-amber-green, C4 value centred below, C5 single dial.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: value=72 correctly mapped to 72% of 0–100 arc; needle correctly lands
-          in High zone (70–100).
+        comment: 72 maps to 72 % of the arc (inside the High zone); zone edges exactly
+          at 30 and 70.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gauge-basic · python · plotnine · anyplot.ai' correct. No
-          legend needed; fill guide=None appropriate.
+        comment: Title 'gauge-basic · python · plotnine · anyplot.ai' correct; zones
+          carry direct labels, no legend needed.
     data_quality:
       score: 15
       max: 15
@@ -179,20 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all gauge features: zones, needle, ticks, value, context label,
-          center cap.'
+        comment: Range, thresholds, three zones, needle and value all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Current Sales = 72/100 — real-world business KPI scenario, not abstract.
+        comment: Current sales on a 0-100 scale, the spec's own KPI example; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100 scale with value at 72 in the High zone — sensible proportions.
+        comment: Checked value 72 in the 70-100 zone and thresholds 30/70 on 0-100,
+          read off the dial and in the data.
     code_quality:
       score: 10
       max: 10
@@ -202,61 +188,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save, no functions or classes.
+        comment: Imports -> constants -> Data block -> plot -> save top to bottom;
+          no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — no random data.
+        comment: Fully deterministic, no random data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names are used.
+        comment: Every imported name is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for gauge geometry; no over-engineering, no
-          fake UI.
+        comment: Arc geometry via numpy trig in short loops; no fake UI, nothing a
+          named call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dimensions.
+        comment: Saves plot-{THEME}.png at 8x4.5 in, 400 dpi; current plotnine API.
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Correctly uses ggplot grammar with multiple geom layers, scale_color_identity,
-          coord_fixed, labs, theme. Minor: gauge built from low-level geometry rather
-          than any plotnine coordinate system.'
+        comment: Grammar-of-graphics layering with per-layer data, scale_fill_manual,
+          coord_fixed, theme_void; the dial is hand-computed geometry rather than
+          a library stat or coordinate system.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: scale_color_identity for hex-from-data coloring is distinctive. Layer
-          composition is idiomatic. But no plotnine-specific coordinate transform
-          or stat is leveraged for the gauge geometry.
+        passed: false
+        comment: scale_color_identity() maps per-row hex ink from the data, a grammar-specific
+          idiom; nothing more distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T10:01:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   - manual-ticks
   patterns:
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
