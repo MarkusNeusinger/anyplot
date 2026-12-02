@@ -170,10 +170,21 @@ plot = (
     )
     # Summit markers — hover tooltips are lets-plot's interactive HTML differentiator
     + geom_point(
-        data=summits,
+        data=other_df,
         mapping=aes(x=BEARING, y=ELEVATION),
         color=BRAND,
         size=2.5,
+        tooltips=layer_tooltips().line(f"@{{{PEAK}}}").line(f"@{ELEV_TEXT}"),
+    )
+    # Anchor summit — a larger marker with a page-colored halo makes it the focal point
+    + geom_point(
+        data=anchor_df,
+        mapping=aes(x=BEARING, y=ELEVATION),
+        color=BRAND,
+        fill=PAGE_BG,
+        shape=21,
+        size=5.5,
+        stroke=1.6,
         tooltips=layer_tooltips().line(f"@{{{PEAK}}}").line(f"@{ELEV_TEXT}"),
     )
     # Peak names
