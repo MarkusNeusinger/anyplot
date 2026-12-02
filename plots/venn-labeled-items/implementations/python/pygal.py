@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 84/100 | Updated: 2026-06-25
@@ -9,7 +9,8 @@ import math
 import os
 import re
 import sys
-from collections import defaultdict
+
+import pandas as pd
 
 
 # Drop the script directory from sys.path so the `pygal` package resolves, not this file
@@ -26,61 +27,23 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1–3
-COLOR_A = "#009E73"  # brand green
-COLOR_B = "#C475FD"  # lavender
-COLOR_C = "#4467A3"  # blue
+# Imprint palette: all eight positions, circles take the first three
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Symmetric three-circle Venn: equilateral triangle of centers (apex up)
+# Constants: the standard symmetric three-circle Venn, equilateral triangle of centers (apex up)
 RADIUS = 1.0
+VIEW = 2.0  # half-width of the square data window
 OFFSET = RADIUS / math.sqrt(3)
 ax, ay = -OFFSET * math.sin(math.radians(60)), -OFFSET * math.cos(math.radians(60))
 bx, by = OFFSET * math.sin(math.radians(60)), -OFFSET * math.cos(math.radians(60))
 cx, cy = 0.0, OFFSET
-
-circles = [
-    {
-        "name": "TREND REPORT",
-        "color": COLOR_A,
-        "center": (ax, ay),
-        "label_xy": (ax - 0.90, ay - 1.05),
-        "anchor": "start",
-    },
-    {
-        "name": "WARDROBE STAPLE",
-        "color": COLOR_B,
-        "center": (bx, by),
-        "label_xy": (bx + 0.90, by - 1.05),
-        "anchor": "end",
-    },
-    {"name": "GUILTY CLOSET", "color": COLOR_C, "center": (cx, cy), "label_xy": (cx, cy + 1.12), "anchor": "middle"},
-]
-
-# Fashion micro-trends distributed across the seven interior zones
-items_raw = [
-    ("Shackets", "A"),
-    ("Digital Fashion", "A"),
-    ("Micro Bags", "A"),
-    ("White Sneakers", "B"),
-    ("Trench Coats", "B"),
-    ("Good Denim", "B"),
-    ("Fast Fashion", "C"),
-    ("Matching Sets", "C"),
-    ("Oversized Blazers", "AB"),
-    ("Straight-Leg Jeans", "AB"),
-    ("Cottagecore", "AC"),
-    ("Tie-Dye", "AC"),
-    ("Minimalist Sneakers", "BC"),
-    ("Linen Separates", "BC"),
-    ("Quiet Luxury", "ABC"),
-    ("Ballet Flats", "ABC"),
-]
-
-# ABC zone items that receive bold emphasis (most editorially interesting intersection)
-ABC_ITEMS = {"Quiet Luxury", "Ballet Flats"}
+CIRCLE_ZONES = ["A", "B", "C"]
+CIRCLE_CENTERS = [(ax, ay), (bx, by), (cx, cy)]
+# Category label position and text anchor, on each circle's outer side
+CIRCLE_LABELS = [(ax - 0.90, ay - 1.05, "start"), (bx + 0.90, by - 1.05, "end"), (cx, cy + 1.12, "middle")]
 
 # Centroids of each Venn region in chart-data units
-zone_centers = {
+ZONE_CENTERS = {
     "A": (ax - 0.52, ay + 0.05),
     "B": (bx + 0.52, by + 0.05),
     "C": (cx, cy + 0.48),
@@ -89,17 +52,65 @@ zone_centers = {
     "BC": (0.43, 0.18),
     "ABC": (0.0, -0.05),
 }
-
+EMPHASIZED_ZONE = "ABC"  # the triple intersection gets bold labels
 LINE_HEIGHT = 0.13
-zone_to_items = defaultdict(list)
-for label, zone in items_raw:
-    zone_to_items[zone].append(label)
+
+# Columns: set these to your table's column names
+CIRCLES = "Circle"  # role: circles
+NAME = "Category"  # role: name
+ITEMS = "Kind"  # role: items
+LABEL = "Item"  # role: label
+ZONE = "Zone"  # role: zone
+
+# Data: replace this block with your own table, one row per category or item
+# (Kind is "circle" for the three category rows in zones A, B, C, otherwise "item")
+rows = [
+    ("circle", "TREND REPORT", "A"),
+    ("circle", "WARDROBE STAPLE", "B"),
+    ("circle", "GUILTY CLOSET", "C"),
+    ("item", "Shackets", "A"),
+    ("item", "Digital Fashion", "A"),
+    ("item", "Micro Bags", "A"),
+    ("item", "White Sneakers", "B"),
+    ("item", "Trench Coats", "B"),
+    ("item", "Good Denim", "B"),
+    ("item", "Fast Fashion", "C"),
+    ("item", "Matching Sets", "C"),
+    ("item", "Oversized Blazers", "AB"),
+    ("item", "Straight-Leg Jeans", "AB"),
+    ("item", "Cottagecore", "AC"),
+    ("item", "Tie-Dye", "AC"),
+    ("item", "Minimalist Sneakers", "BC"),
+    ("item", "Linen Separates", "BC"),
+    ("item", "Quiet Luxury", "ABC"),
+    ("item", "Ballet Flats", "ABC"),
+]
+df = pd.DataFrame(rows, columns=[ITEMS, LABEL, ZONE])
+df[NAME] = df[LABEL].where(df[ITEMS] == "circle")
+df[CIRCLES] = df[ZONE].where(df[ITEMS] == "circle")
+
+# Plot
+is_circle = df[NAME].notna()
+circle_names = df.loc[is_circle, NAME].tolist()
+item_rows = df[~is_circle]
+EMPHASIZED = set(item_rows.loc[item_rows[ZONE] == EMPHASIZED_ZONE, LABEL])
+
+circles = [
+    {
+        "name": name,
+        "color": IMPRINT_PALETTE[i],
+        "center": CIRCLE_CENTERS[i],
+        "label_xy": CIRCLE_LABELS[i][:2],
+        "anchor": CIRCLE_LABELS[i][2],
+    }
+    for i, name in enumerate(circle_names[: len(CIRCLE_CENTERS)])
+]
 
 item_points = []
-for zone, labels in zone_to_items.items():
-    zx, zy = zone_centers[zone]
-    n = len(labels)
-    start_y = zy + (n - 1) * LINE_HEIGHT / 2
+for zone, group in item_rows.groupby(ZONE, sort=False):
+    zx, zy = ZONE_CENTERS.get(zone, (0.0, 0.0))
+    labels = group[LABEL].tolist()
+    start_y = zy + (len(labels) - 1) * LINE_HEIGHT / 2
     for i, label in enumerate(labels):
         item_points.append({"value": (zx, start_y - i * LINE_HEIGHT), "label": label})
 
@@ -115,7 +126,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(COLOR_A, COLOR_B, COLOR_C, INK, INK, INK, INK),
+    colors=(*(c["color"] for c in circles), INK, INK, INK, INK),
     opacity="1",
     opacity_hover="1",
     stroke_width=5,
@@ -149,8 +160,8 @@ chart = pygal.XY(
     show_y_guides=False,
     show_minor_x_labels=False,
     show_minor_y_labels=False,
-    xrange=(-2.0, 2.0),
-    range=(-2.0, 2.0),
+    xrange=(-VIEW, VIEW),
+    range=(-VIEW, VIEW),
     margin=20,
     spacing=0,
     show_dots=True,
@@ -227,7 +238,7 @@ def emphasize_abc(svg_text, item_label):
     )
 
 
-for item in ABC_ITEMS:
+for item in EMPHASIZED:
     svg = emphasize_abc(svg, item)
 
 # Editorial subtitle injected at a fixed canvas position, theme-aware
