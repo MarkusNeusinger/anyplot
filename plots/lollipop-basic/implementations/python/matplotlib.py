@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 lollipop-basic: Basic Lollipop Chart
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: pending | Updated: 2026-07-01
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
