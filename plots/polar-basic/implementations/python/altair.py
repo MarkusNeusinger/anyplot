@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 polar-basic: Basic Polar Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
