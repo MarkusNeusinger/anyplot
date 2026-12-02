@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -69,6 +69,8 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 key_speed = np.ceil(df[SPEED].max() * 10) / 10  # reference arrow, rounded up to 0.1 m/s
 
+grid_step = np.diff(np.sort(df[X_KM].unique())).min()  # longest arrow spans 0.9 grid spacings
+
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -79,7 +81,9 @@ quiver = ax.quiver(
     df[V_MS],
     df[SPEED],
     cmap=imprint_seq,
-    scale=df[SPEED].max() * 11.67,
+    angles="xy",
+    scale_units="xy",
+    scale=df[SPEED].max() / (0.9 * grid_step),
     width=0.007,
     headwidth=4,
     headlength=5,
