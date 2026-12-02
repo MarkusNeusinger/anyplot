@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stem-basic: Basic Stem Plot
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-07-25
@@ -17,47 +17,43 @@ LetsPlot.setup_html()
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — first series is always #009E73
+# Imprint palette - first series is always #009E73
 BRAND = "#009E73"
 
-# Data - discrete samples of a damped oscillation (impulse response)
+# Columns: set these to your table's column names
+SAMPLE = "Sample Index"  # role: x
+AMPLITUDE = "Amplitude (a.u.)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("signal.csv")
+# Discrete samples of a damped oscillation (impulse response)
 np.random.seed(42)
 n = 30
-x = np.arange(n)
-envelope = np.exp(-x / 10)
-y = envelope * np.cos(x * 0.8) + np.random.randn(n) * 0.05
-# Fade the stems once the envelope decays past ~0.1 to sharpen the visual hierarchy
-alpha = np.where(envelope >= 0.1, 1.0, 0.4)
+index = np.arange(n)
+signal = np.exp(-index / 10) * np.cos(index * 0.8) + np.random.randn(n) * 0.05
+df = pd.DataFrame({SAMPLE: index, AMPLITUDE: signal})
 
-df = pd.DataFrame({"x": x, "y": y, "y_base": 0.0, "alpha": alpha})
-envelope_df = pd.DataFrame({"x": x, "upper": envelope, "lower": -envelope})
-
+# Plot
 plot = (
-    ggplot(df)
-    + geom_line(aes(x="x", y="upper"), data=envelope_df, color=MUTED, size=1.0, linetype="dashed", alpha=0.7)
-    + geom_line(aes(x="x", y="lower"), data=envelope_df, color=MUTED, size=1.0, linetype="dashed", alpha=0.7)
+    ggplot(df, aes(x=SAMPLE))
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
-    + geom_segment(aes(x="x", y="y_base", xend="x", yend="y", alpha="alpha"), color=BRAND, size=1.2)
+    + geom_segment(aes(xend=SAMPLE, yend=AMPLITUDE), y=0, color=BRAND, size=1.2)
     + geom_point(
-        aes(x="x", y="y", alpha="alpha"),
+        aes(y=AMPLITUDE),
         color=BRAND,
         fill=BRAND,
         size=3.5,
         stroke=1.2,
         shape=21,
-        tooltips=layer_tooltips().title("Sample @x").line("Amplitude|@y"),
+        tooltips=layer_tooltips().title(f"{SAMPLE} @{{{SAMPLE}}}").line(f"{AMPLITUDE}|@{{{AMPLITUDE}}}"),
     )
-    + scale_alpha_identity()
-    + labs(x="Sample Index", y="Amplitude (a.u.)", title="stem-basic · python · letsplot · anyplot.ai")
+    + labs(title="stem-basic · python · letsplot · anyplot.ai")
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_border=element_blank(),
         panel_grid_major=element_line(color=RULE, size=0.3),
         panel_grid_minor=element_blank(),
@@ -71,8 +67,6 @@ plot = (
     + ggsize(800, 450)
 )
 
-# Save PNG (scale 4x for 3200 x 1800 px)
+# Save PNG (scale 4x for 3200 x 1800 px) and the interactive HTML
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
-
-# Save HTML
 ggsave(plot, f"plot-{THEME}.html", path=".")
