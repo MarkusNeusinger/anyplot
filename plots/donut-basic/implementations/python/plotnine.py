@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 donut-basic: Basic Donut Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import math
