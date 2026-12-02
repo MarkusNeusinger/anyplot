@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-24
@@ -19,8 +19,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — first 4 positions for the 4 communities
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per community in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="white",
@@ -34,89 +34,47 @@ sns.set_theme(
     },
 )
 
-# Seed for reproducibility
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: extra
+PERSON = "Person"  # role: nodes
+COMMUNITY = "Community"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv"),
+# and a nodes table with one row per person and its community
 np.random.seed(42)
+people = {
+    "Team A": ["Alice", "Bob", "Carol", "David", "Eve"],
+    "Team B": ["Frank", "Grace", "Henry", "Ivy", "Jack"],
+    "Team C": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
+    "Team D": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
+}
+nodes = pd.DataFrame(
+    [(person, team) for team, members in people.items() for person in members], columns=[PERSON, COMMUNITY]
+)
+# Friendship connections as index pairs into the node table: within the teams, then across them.
+# The direct Team A <-> Team D bridges close the A-B-C-D chain into a loop, which pulls the
+# force-directed layout into a rounder shape instead of stretching it diagonally.
+pairs = [
+    (0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4),
+    (5, 6), (5, 7), (6, 8), (7, 8), (7, 9), (8, 9),
+    (10, 11), (10, 12), (11, 13), (12, 13), (12, 14), (13, 14),
+    (15, 16), (15, 17), (16, 18), (17, 18), (17, 19), (18, 19),
+    (0, 5), (4, 10), (9, 15), (14, 19), (2, 6), (8, 11), (13, 16),
+    (3, 17), (4, 15),
+]  # fmt: skip
+df = pd.DataFrame({SOURCE: [nodes[PERSON][i] for i, _ in pairs], TARGET: [nodes[PERSON][j] for _, j in pairs]})
 
-# Data: a small social network with 20 people in 4 communities
-nodes = [
-    {"id": 0, "label": "Alice", "group": "Team A"},
-    {"id": 1, "label": "Bob", "group": "Team A"},
-    {"id": 2, "label": "Carol", "group": "Team A"},
-    {"id": 3, "label": "David", "group": "Team A"},
-    {"id": 4, "label": "Eve", "group": "Team A"},
-    {"id": 5, "label": "Frank", "group": "Team B"},
-    {"id": 6, "label": "Grace", "group": "Team B"},
-    {"id": 7, "label": "Henry", "group": "Team B"},
-    {"id": 8, "label": "Ivy", "group": "Team B"},
-    {"id": 9, "label": "Jack", "group": "Team B"},
-    {"id": 10, "label": "Kate", "group": "Team C"},
-    {"id": 11, "label": "Leo", "group": "Team C"},
-    {"id": 12, "label": "Mia", "group": "Team C"},
-    {"id": 13, "label": "Noah", "group": "Team C"},
-    {"id": 14, "label": "Olivia", "group": "Team C"},
-    {"id": 15, "label": "Paul", "group": "Team D"},
-    {"id": 16, "label": "Quinn", "group": "Team D"},
-    {"id": 17, "label": "Ryan", "group": "Team D"},
-    {"id": 18, "label": "Sara", "group": "Team D"},
-    {"id": 19, "label": "Tom", "group": "Team D"},
-]
-
-# Edges: friendship connections (within and between groups)
-edges = [
-    # Team A internal connections
-    (0, 1),
-    (0, 2),
-    (1, 2),
-    (1, 3),
-    (2, 4),
-    (3, 4),
-    # Team B internal connections
-    (5, 6),
-    (5, 7),
-    (6, 8),
-    (7, 8),
-    (7, 9),
-    (8, 9),
-    # Team C internal connections
-    (10, 11),
-    (10, 12),
-    (11, 13),
-    (12, 13),
-    (12, 14),
-    (13, 14),
-    # Team D internal connections
-    (15, 16),
-    (15, 17),
-    (16, 18),
-    (17, 18),
-    (17, 19),
-    (18, 19),
-    # Cross-group bridges between communities
-    (0, 5),
-    (4, 10),
-    (9, 15),
-    (14, 19),
-    (2, 6),
-    (8, 11),
-    (13, 16),
-    # Direct Team A <-> Team D bridges close the A-B-C-D chain into a loop,
-    # which pulls the force-directed layout into a rounder shape instead of
-    # stretching diagonally and leaving the opposite canvas corners empty
-    (3, 17),
-    (4, 15),
-]
-
-# Node degree (connection count)
-n = len(nodes)
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
+# Plot: reads only df, nodes and the constants above
+names = nodes[PERSON].tolist()
+n = len(names)
+index = {name: i for i, name in enumerate(names)}
+edge_src = df[SOURCE].map(index).to_numpy()
+edge_tgt = df[TARGET].map(index).to_numpy()
+degree = np.bincount(np.concatenate([edge_src, edge_tgt]), minlength=n)
 
 # Force-directed (Fruchterman-Reingold) spring layout, vectorized with numpy
 k = 0.4  # optimal inter-node distance
-edge_src = np.array([e[0] for e in edges])
-edge_tgt = np.array([e[1] for e in edges])
 positions = np.random.rand(n, 2) * 2 - 1
 
 iterations = 600
@@ -144,22 +102,15 @@ bbox_min, bbox_max = positions.min(axis=0), positions.max(axis=0)
 positions -= (bbox_min + bbox_max) / 2
 positions /= (bbox_max - bbox_min).max() / 1.7
 
-df_nodes = pd.DataFrame(
-    {
-        "x": positions[:, 0],
-        "y": positions[:, 1],
-        "label": [node["label"] for node in nodes],
-        "group": [node["group"] for node in nodes],
-        "degree": [degrees[node["id"]] for node in nodes],
-    }
-)
+df_nodes = nodes.assign(x=positions[:, 0], y=positions[:, 1], degree=degree)
+communities = df_nodes[COMMUNITY].unique().tolist()
 
 # Square canvas: a force-directed layout has no preferred horizontal axis
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 ax.set_aspect("equal", adjustable="box")
 
 # Draw edges beneath the nodes
-for src, tgt in edges:
+for src, tgt in zip(edge_src, edge_tgt, strict=True):
     ax.plot(
         [positions[src, 0], positions[tgt, 0]],
         [positions[src, 1], positions[tgt, 1]],
@@ -174,11 +125,11 @@ sns.scatterplot(
     data=df_nodes,
     x="x",
     y="y",
-    hue="group",
-    hue_order=["Team A", "Team B", "Team C", "Team D"],
+    hue=COMMUNITY,
+    hue_order=communities,
     size="degree",
     sizes=(190, 400),
-    palette=IMPRINT_PALETTE,
+    palette=IMPRINT_PALETTE[: len(communities)],
     edgecolor=PAGE_BG,
     linewidth=2,
     alpha=0.95,
@@ -192,7 +143,7 @@ text_artists = [
     ax.text(
         row["x"],
         row["y"] - 0.09,
-        row["label"],
+        row[PERSON],
         fontsize=10,
         fontweight="bold",
         ha="center",
@@ -215,7 +166,7 @@ ax.axis("off")
 
 # Keep only the community legend entries — drop the automatic size legend
 handles, labels = ax.get_legend_handles_labels()
-community_names = set(df_nodes["group"])
+community_names = set(communities)
 community_handles = [h for h, lbl in zip(handles, labels, strict=False) if lbl in community_names]
 community_labels = [lbl for lbl in labels if lbl in community_names]
 legend = ax.legend(
@@ -224,7 +175,7 @@ legend = ax.legend(
     loc="upper left",
     fontsize=8,
     framealpha=0.95,
-    title="Community",
+    title=COMMUNITY,
     title_fontsize=10,
 )
 legend.get_frame().set_facecolor(ELEVATED_BG)
