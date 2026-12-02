@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:31:23Z'
-updated: '2026-12-02T00:04:51Z'
+updated: '2026-12-02T00:12:26Z'
 generated_by: claude-sonnet
-workflow_run: 46774483078
+workflow_run: 46775875600
 issue: 4416
 language_version: 3.14.10
 library_version: 6.3.0
@@ -16,37 +16,40 @@ quality_score: 88
 review:
   strengths:
   - 'Accurate NBA half-court geometry from named constants: 23.75 ft arc meeting 22
-    ft corner lines, 16 ft paint, FT line and circle, restricted arc, rim and backboard'
-  - Equal 52-ft domains on both axes inside a square canvas keep the court and all
-    arcs undistorted
-  - Colour and shape on the same field give one merged Made/Missed legend with circle
-    vs cross redundancy
-  - All court lines drawn from a single mark_line via detail and order encodings
-  - Legend and zone labels placed in empty floor, so no text touches shots or court
-    lines
-  - Tooltips with shot type, result and coordinates plus zoom/pan in the HTML output
+    ft straight corner lines at y = 8.95 ft, 16 ft paint, free-throw line 15 ft from
+    the backboard with its circle, 4 ft restricted arc, rim and backboard, sidelines
+    at ±25 ft and the half-court line 47 ft from the baseline'
+  - Equal 52 ft domains on both axes (nice=False) inside a square 600×600 view keep
+    the court, the rim and every arc circular
+  - Colour and shape on the same field merge into one 'Shot result' legend, so Made
+    (green circle) and Missed (red cross) are told apart by shape as well as hue in
+    both themes
+  - All 15 court polylines come from a single mark_line via the detail and order encodings,
+    layered with shared scales through alt.layer
+  - Markers at opacity 0.8 with a thin page-coloured outline keep the rim pile-up
+    readable and the red misses vivid on the dark page
+  - Tooltips with shot type, result and coordinates plus zoom and pan through .interactive()
+    in the HTML output
   weaknesses:
-  - 'VQ-03 (dark): missed-shot crosses in #AE3030 at opacity 0.6 blend toward the
-    #1A1A17 page and read as dull maroon, noticeably weaker than in the light render
-    → raise their contrast on dark (opacity about 0.8, +0.2). Likely cause: mark_point
-    opacity=0.6 shared by both themes.'
-  - 'Suggestion: encode shot type by marker size or a second legend so the 2-/3-pointer
-    and free-throw split is visible in the PNG, not only in the tooltip.'
+  - 'Suggestion: encode shot type by marker size or a second legend so the 2-pointer,
+    3-pointer and free-throw split is visible in the PNG, not only in the tooltip.'
+  - 'Suggestion: tighten the empty band between the subtitle and the half-court line
+    so the court sits a little higher on the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold dark title "scatter-shot-chart · python · altair · anyplot.ai", grey subtitle "NBA Player Shot Chart — 300 Attempts (FG 49%)"; half-court drawn in dark grey INK_SOFT lines filling almost the full width (sidelines, baseline, half-court line, center half-circle, 3PT arc with corner lines, paint, FT circle, restricted arc, rim, backboard). Legend "Shot result" in an elevated box in the empty upper-right court. Zone labels "3PT: 25%", "Mid-Range: 49%", "Paint: 61%" in muted bold grey in empty floor. No axes.
-      Data: 300 shots; made = green #009E73 circles, missed = red #AE3030 crosses, opacity 0.6. Dense cluster at the rim, free throws stacked at the FT line, threes along the arc and corners.
+      Background: warm off-white #FAF8F1 across the whole 2400×2400 canvas.
+      Chrome: bold dark title "scatter-shot-chart · python · altair · anyplot.ai" with the grey subtitle "NBA Player Shot Chart — 300 Attempts (FG 49%)"; the half-court in dark grey INK_SOFT lines fills almost the full width (sidelines, baseline, half-court line with center half-circle, three-point arc with straight corner lines, paint, free-throw line and circle, restricted arc, rim, backboard). Legend "Shot result" in an elevated box in the empty upper-right floor. Muted bold zone labels "3PT: 25%", "Mid-Range: 49%", "Paint: 61%" sit in empty floor. No axes. All text readable.
+      Data: 300 shots; made = green #009E73 filled circles, missed = red #AE3030 crosses, opacity 0.8 with a thin page-coloured outline. Dense cluster around the rim, free throws stacked at the free-throw line, threes along the arc and in both corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and subtitle flip to light ink, court lines light grey, legend box dark elevated fill with light text, zone labels light muted grey — all readable, no dark-on-dark.
-      Data: same green and red marker colours as the light render; at opacity 0.6 the red crosses read as a dull maroon against the dark page, still distinguishable from the green circles.
+      Chrome: title and subtitle flip to light ink, court lines light grey, legend box on the dark elevated fill with light title and labels, zone labels in light muted grey; no dark-on-dark text anywhere.
+      Data: same green #009E73 and red #AE3030 marker colours as the light render; at opacity 0.8 the red crosses stay a clear red against the dark page and the green circles stay bright, so both outcomes are easy to tell apart. The legend glyphs carry a thin dark outline from the page-coloured stroke and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,23 +57,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 12, zone labels 13 bold, legend 14/12 all set
-          explicitly; every text element readable in both themes
+        comment: Title 16, subtitle 12, zone labels 13 bold, legend 14/12 set explicitly;
+          every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Zone labels sit in empty floor (below the basket, under the arc top,
-          above the arc); legend inside the empty upper court clear of all lines and
-          shots. Marker pile-up at the rim is permitted by the spec
+        comment: Zone labels and legend sit in empty floor clear of shots and court
+          lines; the rim pile-up is permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'size=55 suits 300 shots, but in the dark render the missed crosses
-          at opacity 0.6 read as dull maroon on #1A1A17 (defect line)'
+        comment: size=55 at opacity 0.8 suits 300 shots; red crosses and green circles
+          stay vivid in both themes; legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,9 +99,9 @@ review:
         max: 2
         passed: true
         comment: 'Made #009E73, Missed #AE3030 (semantic exception), backgrounds #FAF8F1
-          / #1A1A17, chrome theme-correct'
+          / #1A1A17, chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,22 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with the FG% in the subtitle, muted bold
-          zone labels as a quiet third tier
+        comment: Title/subtitle hierarchy carrying attempts and FG% in the subtitle,
+          muted bold zone labels as a quiet third tier
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Legend placed in the empty upper court, zone labels placed in empty
-          floor so no text touches data or court lines
+        comment: Legend placed in the empty upper court and zone labels in empty floor,
+          so no text touches shots or court lines
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Zone FG% labels (Paint 61%, Mid-Range 49%, 3PT 25%) give a reading
-          order from efficient to inefficient zones
+        comment: Zone FG% labels (Paint 61%, Mid-Range 49%, 3PT 25%) computed from
+          the shots give a reading order from efficient to inefficient zones
     spec_compliance:
       score: 15
       max: 15
@@ -138,15 +140,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3PT arc with corner lines, FT line and circle, paint, restricted
-          arc, basket, backboard, 1:1 aspect, green/red outcomes, neutral court lines,
-          legend (C1-C5)
+        comment: Arc with corner lines, FT line, paint, restricted arc, basket and
+          backboard, 1:1 aspect, green/red outcomes, neutral court lines, legend (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shots plotted at their coordinates on shared equal 52-ft domains;
+        comment: Shots plotted at their coordinates on shared equal 52 ft domains;
           no displacement
       - id: SC-04
         name: Title & Legend
@@ -177,9 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked geometry in code and render: sidelines +/-25, half-court
-          at 47 ft from baseline, arc 23.75 / corner 22, paint 16 wide, FT line 19
-          ft from baseline, restricted 4 ft, rim r=0.75. Make rates plausible'
+        comment: 'Checked geometry in code and render: sidelines ±25, half-court 47
+          ft from baseline, arc 23.75 / corner 22, paint 16 wide, FT line 15 ft from
+          backboard, restricted 4 ft, rim r=0.75; make rates plausible'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +216,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, Altair 6 API with fit autosize
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,7 +228,7 @@ review:
           into one legend, explicit encoding types with escaped fields
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: detail + order encodings draw all 15 court polylines from one mark_line;
@@ -235,7 +236,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T00:00:28Z'
+  rendered_at: '2026-12-02T00:08:54Z'
 impl_tags:
   dependencies:
   - pillow
@@ -250,4 +251,3 @@ impl_tags:
   styling:
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting
