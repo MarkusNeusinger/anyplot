@@ -110,17 +110,19 @@ plotting = [
     "wordcloud>=1.9.0",
     "matplotlib-venn>=1.1.0",
     "squarify>=0.4.0",
+    # QR encoder for qrcode-basic: a QR code can't be drawn without one
+    "qrcode>=8.0",
 ]
 # Per-library dependencies for CI (minimal installs)
-lib-matplotlib = ["matplotlib>=3.11.1", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-seaborn = ["seaborn>=0.13.0", "matplotlib>=3.11.1", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-plotly = ["plotly>=6.9.0", "kaleido>=1.3.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-bokeh = ["bokeh>=3.9.2", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "selenium>=4.47.0", "webdriver-manager>=4.1.2"]
-lib-altair = ["altair>=6.2.2", "vl-convert-python>=1.7.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-plotnine = ["plotnine>=0.15.7", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-pygal = ["pygal>=3.1.3", "cairosvg>=2.7.0", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
-lib-highcharts = ["highcharts-core>=1.11.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "selenium>=4.47.0", "webdriver-manager>=4.1.2"]
-lib-letsplot = ["lets-plot>=4.11.0", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6"]
+lib-matplotlib = ["matplotlib>=3.11.1", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-seaborn = ["seaborn>=0.13.0", "matplotlib>=3.11.1", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-plotly = ["plotly>=6.9.0", "kaleido>=1.3.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-bokeh = ["bokeh>=3.9.2", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0", "selenium>=4.47.0", "webdriver-manager>=4.1.2"]
+lib-altair = ["altair>=6.2.2", "vl-convert-python>=1.7.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-plotnine = ["plotnine>=0.15.7", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-pygal = ["pygal>=3.1.3", "cairosvg>=2.7.0", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
+lib-highcharts = ["highcharts-core>=1.11.0", "numpy>=2.5.2", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0", "selenium>=4.47.0", "webdriver-manager>=4.1.2"]
+lib-letsplot = ["lets-plot>=4.11.0", "pandas>=3.1.0", "scipy>=1.18.0", "scikit-learn>=1.9.0", "statsmodels>=0.14.6", "qrcode>=8.0"]
 # Agent network (agents/, docs/concepts/agent-network.md). ADK is pinned EXACTLY:
 # it ships weekly and its feature flags drift between releases, so an upgrade is
 # a deliberate PR that re-checks them (tests/unit/agents/test_adk_pin.py fails
