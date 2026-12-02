@@ -2,127 +2,123 @@ library: bokeh
 language: python
 specification_id: stem-basic
 created: '2025-12-23T20:45:11Z'
-updated: '2026-07-25T17:41:15Z'
+updated: '2026-12-02T15:11:04Z'
 generated_by: claude-sonnet
-workflow_run: 30167693162
+workflow_run: 46910031103
 issue: 972
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - 'Title now correctly includes the {language} segment: "stem-basic · python · bokeh
-    · anyplot.ai" — fixes the previous attempt''s SC-04 weakness'
-  - HoverTool added on the marker renderer (Sample index / Amplitude tooltip) — fixes
-    the previous attempt's "no bokeh-distinctive interactivity" weakness; well-configured
-    and doesn't hurt the static PNG
-  - Canvas is exactly 3200x1800 and both light and dark renders are fully readable
-    with no dark-on-dark/light-on-light issues
-  - Peak-amplitude sample is highlighted with an amber marker + label, giving the
-    plot a clear focal point on top of a plain stem plot
-  - 'Correct Imprint palette usage — first series #009E73, amber reserved for the
-    highlight (not a second categorical series), theme-adaptive chrome (backgrounds,
-    ink, grid alpha) all correctly threaded through both themes'
-  - 'Realistic, neutral example: a damped-oscillation discrete signal is a textbook,
-    plausible use case for a stem plot in signal processing'
+  - 'Clean single-series stem plot: thin #009E73 stems from y=0 to 25 px circular
+    markers, exactly the spec''s basic variant'
+  - One ColumnDataSource(df) drives both segment() (scalar y0 = BASELINE, column y1)
+    and scatter() — idiomatic bokeh glyph composition
+  - HoverTool bound to the marker renderer with a {0.00} formatter adds value inspection
+    in the HTML output
+  - Theme tokens threaded through every chrome element, and the document background
+    is set to PAGE_BG so both screenshots are seamless
+  - Y-range computed from data and baseline with 15% padding, so the plot fills the
+    canvas without clipping
   weaknesses:
-  - Design stays fairly conventional beyond the single peak highlight — no secondary
-    annotation calling out the negative-undershoot cluster (samples 8-10) or other
-    structural feature of the signal, so overall visual sophistication and data storytelling
-    remain solid-but-standard rather than distinctive (DE-01, DE-03)
+  - 'Suggestion: a slightly lighter stem alpha or a thinner baseline could let the
+    markers carry more visual weight than the stems.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "stem-basic · python · bokeh · anyplot.ai" top-left, fully visible with generous top margin (the {language} segment missing in the previous attempt is now present). Italic axis labels "Sample Index" (x) and "Amplitude" (y) in dark ink, clearly legible. Tick labels in a softer grey, legible against the light background. Faint gridlines visible but unobtrusive. Thin dark horizontal baseline at y=0.
-      Data: Green (#009E73) stems with matching green circle markers at 30 sample points (x=0..29) tracing a damped oscillation. The peak-amplitude sample (x=3) is highlighted with a larger amber marker with a dark outline, labeled "Peak amplitude" in soft grey text.
-      Legibility verdict: PASS — no light-on-light text, no clipped elements, title/labels/ticks all readable.
+      Background: warm off-white #FAF8F1 across the whole canvas, no pure white.
+      Chrome: bold near-black title 'stem-basic · python · bokeh · anyplot.ai' top-left; italic axis titles 'Sample index' and 'Amplitude' in dark ink; grey tick labels 0-30 and -1 to 1.5; faint grid; left and bottom axis lines only; grey baseline at y=0. All readable.
+      Data: 30 green #009E73 stems from y=0 with matching circular markers tracing a damped oscillation (peak about 1.63 at x=3, trough about -0.75 at x=10); one size, one width, single color.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title renders in light/white bold text, fully legible against the dark background. Axis labels flip to light ink, tick labels flip to a lighter grey — both clearly readable. Gridlines remain faint but visible. Baseline line is now a light grey, still visible against the dark background.
-      Data: Stems, markers, and the amber peak highlight are pixel-identical in color and position to the light render — only the chrome (background, text, grid, baseline) flipped, confirming correct theme-adaptive implementation.
-      Legibility verdict: PASS — no dark-on-dark text anywhere; title, axis labels, tick labels, and the "Peak amplitude" annotation are all clearly readable against the near-black background.
+      Background: warm near-black #1A1A17 edge to edge, no frame line.
+      Chrome: title and axis titles in light ink, tick labels in light grey, grid faint but visible, baseline light grey. No dark-on-dark text.
+      Data: stems and markers in the identical #009E73, same positions as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; the 24pt annotation
-          label is intentionally smaller/secondary and still clearly legible
+        comment: Title 50pt, axis titles 42pt, ticks 34pt (the library prompt's sizes);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, or the peak annotation
+        comment: No text collides with text or data; stems and markers never overlap
+          each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 sparse points with size=25 markers and line_width=4 stems — appropriately
-          prominent for the density
+        comment: '30 sparse points: 25 px markers and 4 px stems are prominent in
+          both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green data + amber highlight give good contrast in both themes; no
-          red-green as sole signal
+        comment: Single green series with high contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, no overflow/clipping, balanced axis label
-          sizes, generous margins from min_border_* reservations
+        comment: Plot area fills the 3200x1800 canvas; y-range padded 15% around data
+          and baseline; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels ('Sample Index', 'Amplitude')
+        comment: '''Sample index'' and ''Amplitude'' — descriptive; amplitude is unitless
+          for a normalized signal'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, amber used correctly as a non-categorical
-          highlight, both renders use the correct #FAF8F1/#1A1A17 backgrounds'
+        comment: 'All stems and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Amber peak highlight and clean chrome show intentional polish, but
-          the rest of the plot stays fairly standard
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: outline_line_color removed, grid alpha kept subtle (0.10), generous
-          whitespace via min_border reservations
+        passed: false
+        comment: No outline, left/bottom axes only, grid alpha 0.10 — the baseline,
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Peak-amplitude highlight creates one clear focal point, but the negative-undershoot
-          cluster (samples 8-10) is not called out
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
+          a -basic spec)
     spec_compliance:
       score: 15
       max: 15
@@ -132,53 +128,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct stem plot: segments from baseline plus markers at the data
-          points'
+        comment: Correct stem plot, single series, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin stems, clearly visible circular markers, baseline at y=0, consistent
-          sizing throughout
+        comment: Thin stems from y=0, circular markers, one size and width throughout;
+          C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=sample index, y=amplitude; all 30 points shown across the full
-          axis range
+        comment: x = sample index, y = amplitude; every marker at its data value;
+          axes fitted with zero included
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly reads 'stem-basic · python · bokeh · anyplot.ai';
-          no legend needed (single series)
+        comment: Title 'stem-basic · python · bokeh · anyplot.ai' correct; no legend
+          needed (single series) — N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Damped oscillation covers positive/negative stems, varying amplitude,
-          and a clear peak
+        comment: Positive and negative stems, a large range of lengths and near-zero
+          values — all aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Discrete signal samples (damped oscillation) is a plausible, neutral
-          signal-processing example
+        comment: 'Damped-oscillation discrete signal: plausible, neutral signal-processing
+          example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Amplitude values (~-0.8 to 1.6) are sensible for a normalized signal
+        comment: Amplitudes about -0.75 to 1.63 for exp(-0.1t)·2·sin(0.5t) plus small
+          noise; matches the computation (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -188,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports -> constants -> Data -> Plot -> Save, no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,21 +197,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, sys, time, Path, numpy, bokeh, selenium) are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity; nothing hand-rolled that a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -222,28 +219,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, figure(), segment()/scatter() combo matches the
-          library guide's recommended patterns closely
+        comment: ColumnDataSource(df) shared by segment() (scalar y0 = BASELINE, column
+          y1) and scatter() — one source drives both glyphs
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool now added on the marker renderer (Sample/Amplitude tooltip),
-          addressing the previous attempt's weakness — genuine showcase of bokeh's
-          HTML-output interactivity
+        passed: false
+        comment: HoverTool bound to the marker renderer with column-name fields and
+          a {0.00} formatter for the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T15:07:41Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - annotations
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
-  - columndatasource
   - data-generation
+  - columndatasource
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
