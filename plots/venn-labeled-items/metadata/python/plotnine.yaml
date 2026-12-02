@@ -2,155 +2,133 @@ library: plotnine
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:30:42Z'
-updated: '2026-06-25T12:09:49Z'
+updated: '2026-12-02T09:22:27Z'
 generated_by: claude-sonnet
-workflow_run: 28166407185
+workflow_run: 46849016821
 issue: 5364
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Correct three-circle symmetric Venn layout with semi-transparent Imprint palette
-    fills (alpha=0.22)
-  - 'Excellent editorial aesthetic: italic bold serif title ''Food Trend Taxonomy''
-    matches the WIRED Chartgeist spec brief'
-  - Color-matched category labels (geom_text) use scale_color_identity() tied directly
-    to circle colors — elegant and redundant encoding
-  - geom_label with label_size=0 and label_padding=0.12 produces clean floating-box
-    item labels with no visible border
-  - All 7 interior Venn zones populated with culturally plausible food-trend items;
-    triple-intersection items (Sourdough, Matcha) are genuinely appropriate
-  - 'Comprehensive theme-adaptive chrome: PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED
-    all flip correctly between light and dark'
-  - 'Perfectly flat KISS structure: no functions or classes; data flows top-to-bottom'
-  - 'Idiomatic plotnine: uses geom_polygon for circles (no geom_circle in plotnine),
-    coord_fixed() for equal aspect, scale_fill_identity() / scale_color_identity()'
+  - Symmetric three-circle layout from an equilateral triangle of centers, equal radii,
+    alpha-0.22 Imprint fills so all seven zones read through each other in both themes
+  - 'Item positions computed from the membership table: each zone''s anchor is the
+    mean of its circle centers pushed away from the other circles, and items stack
+    on an even ROW_GAP rhythm'
+  - Category names in their circle's Imprint color, placed outside on each circle's
+    outer side (above the upper pair, below the lower circle)
+  - Theme tokens (PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED) carried through
+    every layer; no dark-on-dark text
+  - 'Idiomatic plotnine grammar: geom_polygon grouped by circle, identity scales for
+    palette hexes, coord_fixed for true circles, geom_label with label_size=0 for
+    borderless label boxes'
   weaknesses:
-  - 'Dark render shows label-box overlap: ''Butterfly Pea Tea'' is partially obscured
-    by the adjacent ''Cronuts'' label box (shows as ''Butterfly Pea''), and ''Lentil
-    Soup'' is partially obscured by the ''Greek Yogurt'' label box (shows as ''til
-    Soup''). In the light render the same-color elevated backgrounds mask the overlap
-    visually, but in dark mode the dark elevated boxes make the collision obvious.
-    Fix: reduce geom_label size from 11 to ~9, and/or adjust item coordinates for
-    zone A∩C items (Cronuts to ~-1.05,-0.65 and Dirty Soda to ~-1.05,-1.10) and zone
-    B-only items (Lentil Soup to ~2.35,-0.35) to increase spacing.'
-  - 'LM-01 (Idiomatic Usage): geom_polygon for circles requires manually computing
-    240 theta points per circle, adding ~720 rows of geometry data. A slightly more
-    idiomatic approach would use annotate(''path'') or a custom stat, but geom_polygon
-    is a reasonable workaround given plotnine lacks geom_circle.'
-  - 'DE-03 (Data Storytelling): no visual emphasis distinguishes the triple-intersection
-    zone (Sourdough, Matcha) as the most interesting region. Adding a subtle annotation
-    arrow or slightly larger labels in the ABC zone would guide the viewer to the
-    insight.'
+  - 'SC-02 (both): the ''Avocado Toast'' box (zone AB) is wider than its lens at that
+    height, so ''Av'' sits in the A-only region and ''st'' in the B-only region; the
+    ''Greek Yogurt'' box (zone BC) runs about 25 px past circle C''s right outline
+    into B-only → every item box fully inside its zone. Likely cause: zone_anchor
+    places the AB anchor 0.85*0.45*RADIUS toward the narrow top of the lens and the
+    BC anchor near the lens rim; move pairwise anchors toward the lens''s widest part
+    (closer to the mean of the two centers) or reduce ROW_GAP stacking width there.'
+  - 'Suggestion: family=''serif'' falls back to a sans face in both renders; naming
+    an installed serif (e.g. ''DejaVu Serif'') would deliver the magazine look the
+    Notes describe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, clearly not pure white.
-      Chrome: Bold italic serif title "Food Trend Taxonomy" in near-black INK (#1A1A17) reads cleanly at the top. Subtitle "venn-labeled-items · python · plotnine · anyplot.ai" in muted INK_MUTED below the title is readable. No axis labels or tick marks (correct for a Venn diagram). Category labels "Peak Instagram" (green), "Actually Nutritious" (lavender), "Surprisingly Addictive" (blue) are bold serif, large, and clearly visible.
-      Data: Three overlapping circles filled with Imprint palette colors #009E73 (green, Peak Instagram), #C475FD (lavender, Actually Nutritious), #4467A3 (blue, Surprisingly Addictive) at alpha=0.22, giving visible overlap blending. 17 food items rendered as geom_label boxes with #FFFDF6 elevated background and no visible border. Items span all 7 zones: Cloud Bread/Charcoal Ice Cream/Butterfly Pea Tea in A, Sardines/Kimchi/Lentil Soup in B, Takis/Boba Tea/Funyuns in C, Avocado Toast/Overnight Oats in AB, Cronuts/Dirty Soda in AC, Greek Yogurt/Edamame in BC, Sourdough/Matcha in ABC. All label text is dark on light-elevated background — readable.
-      Legibility verdict: PASS — all text readable in light render; label overlaps not visually apparent due to same-color elevated boxes.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold italic title 'Food Trend Taxonomy' in near-black; muted grey id line 'venn-labeled-items · python · plotnine · anyplot.ai'; category names 'Peak Instagram' (green #009E73) and 'Actually Nutritious' (lilac #C475FD) above the upper circles, 'Surprisingly Addictive' (blue #4467A3) below the bottom circle. All readable.
+      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes, stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). 'Avocado Toast' runs past the narrow top of the A∩B lens and 'Greek Yogurt' slightly past circle C's right outline.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface.
-      Chrome: Title "Food Trend Taxonomy" in near-white (#F0EFE8) is fully readable. Subtitle in muted light tone is readable. Category labels retain the same Imprint palette hues — confirming data colors are identical to light render.
-      Data: Circle fills are identical Imprint palette colors (#009E73, #C475FD, #4467A3) — unchanged from light render. Item label boxes use dark elevated background #242420, which creates visible overlap collisions: "Butterfly Pea Tea" appears as "Butterfly Pea" (the "Tea" portion covered by the "Cronuts" label box), and "Lentil Soup" appears as "til Soup" (the "Len" portion covered by the "Greek Yogurt" label box). These are the only two collisions; remaining items are readable.
-      Legibility verdict: PARTIAL FAIL — two item labels partially obscured by adjacent label-box overlap in dark mode. No dark-on-dark failure for title or category labels; those are clearly light text on dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title near-white, id line light grey, outlines light grey; category names in the same Imprint hues as light. No dark-on-dark text.
+      Data: circle colors identical to light (darker blend only from the page beneath the alpha); #242420 label boxes with light text at the same positions as light; zones distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (item labels size=11, category labels size=18,
-          title size=26, subtitle size=14). Well-proportioned in light render. Dark
-          render has two overlap-induced partial obscurings (Butterfly Pea Tea, Lentil
-          Soup) that reduce to 7.
+        comment: Explicit sizes (title 26, category names 18, subtitle 14, items 9
+          pt); every text readable in both themes, item labels on ELEVATED_BG boxes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: 'Dark render: ''Butterfly Pea Tea'' shows as ''Butterfly Pea'' and
-          ''Lentil Soup'' shows as ''til Soup'' due to dark elevated label boxes overlapping
-          adjacent items. Light render looks clean because same-color backgrounds
-          mask the collision.'
+        passed: true
+        comment: No text collides with other text; the 17 item boxes stand clear of
+          each other in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles visible with alpha=0.22 semi-transparent fills. Label boxes
-          clearly legible. Category labels prominent at size=18 bold.
+        comment: Circle outlines in INK_SOFT and alpha-0.22 fills visible on both
+          pages; item boxes clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette colors are CVD-safe. Semi-transparent circle fills
-          provide visual distinction. No red-green sole signal.
+        comment: Green / lilac / blue are CVD-distinct; zones also separated by outlines
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas appropriate for symmetric Venn. Canvas gate
-          passed. Diagram fills canvas well. No edge clipping. Category labels and
-          items all within canvas bounds.
+        comment: 2400x2400 square used well; diagram, category names and title fill
+          the canvas without clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for Venn diagram — no traditional axes. Full credit. Category
-          names serve as semantic labels.
+        comment: 'N/A: no axes on a Venn diagram; category names are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First circle #009E73 (brand green). Second #C475FD (lavender, Imprint
-          pos 2). Third #4467A3 (blue, Imprint pos 3). Light bg #FAF8F1, dark bg #1A1A17.
-          Theme-adaptive chrome correct in both renders.'
+        comment: 'Circles #009E73, #C475FD, #4467A3 (Imprint 1-3) identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong editorial design: italic bold serif title, color-matched
-          bold category labels, clean geom_label boxes with no visible border. Clearly
-          above library defaults. Witty ''Food Trend Taxonomy'' framing fits the WIRED
-          Chartgeist spec brief.'
+        comment: 'Beyond baseline: bold italic display title over a muted id line,
+          category names colored to match their circles, borderless elevated label
+          boxes'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: 'No grid, no axes, no spines — correct for this chart type. Generous
-          whitespace. Semi-transparent circles with well-chosen alpha. Minor gap:
-          no explicit panel margin tuning.'
+        passed: false
+        comment: 'Beyond baseline: labels stacked on one vertical rhythm per zone
+          and centered on computed zone anchors, giving an orderly, even spacing'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Category names are witty and editorial. Item placements are culturally
-          accurate (Sourdough/Matcha in triple intersection is the insight). Color
-          hierarchy guides navigation. Missing: explicit visual emphasis on the triple-intersection
-          zone to direct viewer attention.'
+        passed: false
+        comment: Data displayed; no focal hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,31 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-circle symmetric Venn diagram with labeled items in zones.
-          Correct chart type.
+        comment: Symmetric three-circle Venn with labeled items
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'Three circles with semi-transparent fills, labeled items in all
-          7 zones (10-25 range: 17 items), category names outside circles, gridless
-          background, editorial title.'
+        comment: 'Semi-transparent fills, names outside circles, gridless page present;
+          C3 partly missed: ''Avocado Toast'' and ''Greek Yogurt'' boxes run past
+          their zone boundaries (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Items correctly placed in their assigned Venn zones based on geometric
-          calculations.
+        comment: Each item's zone computed from the membership table; anchors inside
+          the right zones; no displacement pass
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Food Trend Taxonomy'' (descriptive prefix) + ''venn-labeled-items
-          · python · plotnine · anyplot.ai'' (spec identifier). Full required format
-          present. No legend needed.'
+        comment: Mandated 'venn-labeled-items · python · plotnine · anyplot.ai' under
+          a descriptive title; no legend needed (names on circles)
     data_quality:
       score: 15
       max: 15
@@ -192,23 +168,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 interior Venn zones populated (A, B, C, AB, AC, BC, ABC). 2-3
-          items per zone. Demonstrates full Venn structure.
+        comment: All seven interior zones populated (17 items, 2-3 per zone)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Food trend taxonomy is relatable and neutral. Items are real contemporary
-          food trends. Categories are witty but grounded. No controversial content.
+        comment: Food trends with witty, plausible category assignments; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Item placements culturally accurate: Sourdough/Matcha in triple
-          intersection, Sardines/Kimchi in Actually Nutritious, Takis/Boba Tea in
-          Surprisingly Addictive are all defensible and accurate.'
+        comment: 17 items within the spec's 10-25; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -218,37 +190,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → theme tokens → geometry → data → plot
-          → save. No functions or classes.'
+        comment: Imports, tokens, data, plot, save top to bottom; zone_anchor is a
+          short layout helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is deterministic (hardcoded coordinates). No random generation;
-          no seed needed.
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 12 plotnine imports are used. numpy and pandas used. No unused
-          imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized. Consolidated category labels into single DataFrame
-          (noted in comment). No over-engineering.
+        comment: Zone membership derived from a long table with groupby; no hand-rolled
+          algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Current plotnine 0.15.7 API used.
+        comment: plot.save('plot-{THEME}.png', dpi=400, 6x6 in); current plotnine
+          0.15 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -256,28 +227,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses ggplot() grammar with layered geoms, scale_fill_identity() /
-          scale_color_identity() for direct hex mapping, coord_fixed() for equal aspect
-          ratio. geom_polygon for circles is the correct plotnine idiom (no geom_circle).
-          Slightly verbose circle geometry construction.
+        comment: 'Layered grammar: geom_polygon grouped by circle, scale_fill_identity
+          / scale_color_identity for palette hexes, coord_fixed for true circles,
+          theme element_blank for a void canvas'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses geom_label with label_size=0 (no border) and label_padding for
-          custom floating boxes — a plotnine/ggplot2-specific API. scale_fill_identity()
-          and coord_fixed() are distinctive ggplot idioms. Not a feature uniquely
-          impossible in other libraries, but idiomatically plotnine.
+        passed: false
+        comment: geom_label with label_size=0 and label_padding for borderless label
+          boxes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T09:18:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
