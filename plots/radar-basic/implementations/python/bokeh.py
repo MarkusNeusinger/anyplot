@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-24
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem
 from bokeh.plotting import figure
@@ -25,27 +26,36 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint categorical palette (canonical order) - theme-independent
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - employee performance review across core competencies (0-100 scale)
-categories = ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"]
-employees = {
-    "Employee A": [85, 90, 75, 88, 70, 82],
-    "Employee B": [70, 75, 90, 72, 85, 78],
-    "Employee C": [92, 65, 80, 68, 60, 95],
-}
+# Constants
+RINGS = [20, 40, 60, 80, 100]  # value-scale gridlines of the 0-100 scale
+R_MAX = max(RINGS)  # outer gridline radius
+LABEL_R = R_MAX * 1.08  # category label radius (just outside the outer gridline)
+AXIS_LIM = R_MAX * 1.9  # equal x/y domain so gridline circles render as true circles
 
+# Columns: set these to your table's column names
+COMPETENCY = "Competency"  # role: category
+SCORES = ["Employee A", "Employee B", "Employee C"]  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
+    {
+        COMPETENCY: ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"],
+        SCORES[0]: [85, 90, 75, 88, 70, 82],
+        SCORES[1]: [70, 75, 90, 72, 85, 78],
+        SCORES[2]: [92, 65, 80, 68, 60, 95],
+    }
+)
+
+# Plot: reads only df and the constants above
+categories = df[COMPETENCY].tolist()
 n_categories = len(categories)
 angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False).tolist()
-angles_closed = angles + [angles[0]]
-
-R_MAX = 100  # outer gridline radius
-LABEL_R = 108  # category label radius (just outside the outer gridline)
-AXIS_LIM = 190  # equal x/y domain so gridline circles render as true circles
 
 W = H = 2400
 p = figure(
     width=W,
     height=H,
-    title="radar-basic · bokeh · anyplot.ai",
+    title="radar-basic · python · bokeh · anyplot.ai",
     x_range=(-AXIS_LIM, AXIS_LIM),
     y_range=(-AXIS_LIM, AXIS_LIM),
     tools="",
@@ -58,11 +68,9 @@ p = figure(
 
 # Concentric gridlines at 20/40/60/80/100 with radius labels along the top spoke
 theta = np.linspace(0, 2 * np.pi, 100)
-for r in [20, 40, 60, 80, 100]:
+for r in RINGS:
     p.line(r * np.cos(theta), r * np.sin(theta), line_color=INK, line_alpha=0.15, line_width=2)
-scale_source = ColumnDataSource(
-    data={"x": [3] * 5, "y": [20, 40, 60, 80, 100], "text": [str(r) for r in [20, 40, 60, 80, 100]]}
-)
+scale_source = ColumnDataSource(data={"x": [R_MAX * 0.03] * len(RINGS), "y": RINGS, "text": [str(r) for r in RINGS]})
 scale_labels = LabelSet(
     x="x",
     y="y",
@@ -104,29 +112,23 @@ for angle, cat in zip(angles, categories, strict=True):
 # Filled polygons for each employee
 legend_items = []
 hover_renderers = []
-for i, (name, values) in enumerate(employees.items()):
+for i, name in enumerate(SCORES):
+    values = df[name].tolist()
+    angles_closed = angles + [angles[0]]
     values_closed = values + [values[0]]
     x = [v * np.cos(a) for v, a in zip(values_closed, angles_closed, strict=True)]
     y = [v * np.sin(a) for v, a in zip(values_closed, angles_closed, strict=True)]
     color = IMPRINT_PALETTE[i]
     source = ColumnDataSource(
-        data={
-            "x": x,
-            "y": y,
-            "employee": [name] * len(x),
-            "category": [*categories, categories[0]],
-            "value": values_closed,
-        }
+        data={"x": x, "y": y, "series": [name] * len(x), "axis": [*categories, categories[0]], "score": values_closed}
     )
     patch = p.patch("x", "y", source=source, fill_color=color, fill_alpha=0.2, line_color=color, line_width=5)
     scatter = p.scatter("x", "y", source=source, size=32, color=color, line_color=PAGE_BG, line_width=2)
-    legend_items.append(LegendItem(label=name, renderers=[patch, scatter]))
+    legend_items.append(LegendItem(label=str(name), renderers=[patch, scatter]))
     hover_renderers.append(scatter)
 
 # Hover tooltips - the interactive HTML surfaces exact scores per vertex
-hover = HoverTool(
-    renderers=hover_renderers, tooltips=[("Employee", "@employee"), ("Category", "@category"), ("Score", "@value")]
-)
+hover = HoverTool(renderers=hover_renderers, tooltips=[("Series", "@series"), ("Axis", "@axis"), ("Score", "@score")])
 p.add_tools(hover)
 
 legend = Legend(items=legend_items, location="top_right")
@@ -175,6 +177,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # exactly via CDP so the screenshot matches W x H precisely.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
