@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -100,7 +100,7 @@ fig.add_trace(
         x=[None],
         y=[None],
         mode="markers",
-        marker={"size": 10, "color": COLOR_POSITIVE},
+        marker={"size": 10, "symbol": "square", "color": COLOR_POSITIVE},
         name="Increases",
         showlegend=True,
         legendgroup="colors",
@@ -113,7 +113,7 @@ fig.add_trace(
         x=[None],
         y=[None],
         mode="markers",
-        marker={"size": 10, "color": COLOR_NEGATIVE},
+        marker={"size": 10, "symbol": "square", "color": COLOR_NEGATIVE},
         name="Decreases",
         showlegend=True,
         legendgroup="colors",
@@ -126,7 +126,7 @@ fig.add_trace(
         x=[None],
         y=[None],
         mode="markers",
-        marker={"size": 10, "color": COLOR_TOTAL},
+        marker={"size": 10, "symbol": "square", "color": COLOR_TOTAL},
         name="Totals",
         showlegend=True,
         legendgroup="colors",
