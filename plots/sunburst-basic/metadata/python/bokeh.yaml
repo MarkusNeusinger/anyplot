@@ -2,170 +2,139 @@ library: bokeh
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:55:32Z'
-updated: '2026-07-26T04:23:04Z'
+updated: '2026-12-02T15:48:01Z'
 generated_by: claude-sonnet
-workflow_run: 30187253856
+workflow_run: 46917129244
 issue: 821
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Correct hierarchical construction: angular spans are computed proportionally
-    at every ring (level_1 -> level_2 -> level_3) so inner segments visually encompass
-    their children''s angular span exactly, matching the spec''s core requirement'
-  - Department color families (base/mid/light, generated via _lerp_hex toward white)
-    keep each branch's hue consistent across all three rings while giving Team/Project
-    rings a lighter tint of their parent's Imprint hue -- a clean, purposeful use
-    of the palette rather than 8 unrelated flat hues
-  - Per-ring HoverTool via ColumnDataSource (department/team/project name + budget)
-    gives real interactive depth in the HTML output without faking anything in the
-    static PNG
-  - Threshold-based labeling (level_2 shown above 6% of total, level_3 above 4%) avoids
-    clutter on small segments while a legend with department totals ($410K/$150K/$170K/$95K)
-    supplies the missing context for the omitted small-segment labels
-  - 'First categorical series is #009E73 and the remaining 3 departments follow the
-    canonical Imprint order (#C475FD, #4467A3, #BD8233); data colors are verified
-    identical between plot-light.png and plot-dark.png -- only chrome (background,
-    ring-level labels, legend text) flips theme'
-  - Text color per segment is computed via YIQ luminance (_text_on) rather than hardcoded,
-    so every ring/legend label stays readable against its own fill color regardless
-    of theme
-  - Realistic, neutral org-budget scenario (Engineering/Marketing/Sales/Operations
-    -> teams -> projects) with plausible relative magnitudes (Engineering $410K >
-    Sales $170K > Marketing $150K > Operations $95K)
+  - 'Correct three-ring hierarchy: each ring''s angles come from cumulative value
+    shares, so every inner segment spans exactly its children (C1, C2)'
+  - Department colour families tint each Imprint base toward white for the Team and
+    Project rings, keeping branch hue consistent while neighbouring rings stay distinguishable
+    (C3)
+  - Segment label colour is picked from each fill's luminance and stays fixed across
+    themes, so every label reads on its wedge in both renders (C4)
+  - One vectorized annular_wedge per ring from a ColumnDataSource, each with its own
+    HoverTool giving name and budget, which covers the deliberately unlabeled thin
+    segments in the HTML
+  - Chrome is fully theme-adaptive and the page is painted PAGE_BG before the screenshot,
+    so the dark render has no stray canvas edge
   weaknesses:
-  - 'Title is ''sunburst-basic · bokeh · anyplot.ai'' but the mandated format is ''{spec-id}
-    · {language} · {library} · anyplot.ai'' -- the ''python'' language segment is
-    missing. Fix: title="sunburst-basic · python · bokeh · anyplot.ai" (still short
-    enough at ~45 chars to need no fontsize adjustment).'
-  - The bare annular-wedge circle occupies only ~32% of the square canvas area (radius
-    0.92 within a 2.9-unit x/y range) -- comfortably above the 'severe' floor but
-    short of the 50-80% target; growing the outer radius slightly (or tightening x_range/y_range
-    margins) would use the 2400x2400 canvas more fully.
-  - 'DE-03 (data storytelling) is good but not exceptional: the chart shows the hierarchy
-    and totals clearly but has no explicit callout/emphasis pointing at the single
-    biggest insight (e.g. highlighting that Engineering''s Backend team alone is ~49%
-    of the whole Engineering budget).'
+  - 'VQ-01 (both): outer-ring labels at 21pt, legend department names at 22pt, legend
+    totals at 19pt and ring captions at 20pt are 12-15pt below bokeh''s 34pt tick/legend
+    reference and read small beside the 50pt title and 30pt centre labels → about
+    28pt for outer labels where the wedge allows and 30-34pt for the legend text (+7
+    to +15pt). Likely cause: the ring ''font'' values and the legend Label text_font_size
+    values.'
+  - 'Suggestion: tighten the legend row (swatches, name and total sit about 150-200
+    px apart) and place the Department/Team/Project captions nearer the rings they
+    name.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Bold dark title "sunburst-basic · bokeh · anyplot.ai" centered at top; three small gray ring-level
-        labels ("Department", "Team", "Project") sit in the empty space below the circle; legend below shows
-        4 department color-triplet swatches with bold dark department names and lighter gray dollar totals
-        ($410K/$150K/$170K/$95K). All chrome text is dark-on-light and clearly readable.
-      Data: Three concentric rings. Innermost ring: 4 department wedges (Engineering=brand green #009E73,
-        Marketing=lavender #C475FD, Sales=blue #4467A3, Operations=ochre #BD8233) with bold abbreviated
-        labels ("Eng.", "Mktg", "Sales", "Ops") in black or white text depending on the wedge's luminance.
-        Middle ring: team wedges in a mid-tint of their parent department color, labeled with full team names
-        ("Backend", "Frontend", "DevOps", "Digital", "Content", "Enterprise", "SMB", "Support", "HR") where the
-        segment is large enough. Outer ring: project wedges in a light tint of the department color, labeled
-        with project names ("API Platform", "Database", "Web App", "Mobile", "Infrastructure", "Social Media",
-        "SEO", "Video", "EMEA", "APAC", "Direct Sales", "Tier 1") for segments above the 4% threshold; smaller
-        segments ("Blog", "Tier 2", "Recruiting") are correctly left unlabeled to avoid clutter. Thin white
-        strokes separate every wedge, giving crisp ring boundaries.
-      Legibility verdict: PASS -- every visible label reads cleanly against its background at full resolution.
+      Background: warm off-white #FAF8F1 edge to edge, not pure white.
+      Chrome: bold dark title 'sunburst-basic · python · bokeh · anyplot.ai' centred at top, all letters intact; grey ring captions Department/Team/Project below the right half of the circle; legend row of four shade triplets with bold department names and dollar totals ($410K/$150K/$170K/$95K). All chrome text dark on light and readable.
+      Data: three touching rings (radius 1.0) with white separators tapering 3/2/1 px. Inner ring: Engineering #009E73 (first series), Marketing #C475FD, Sales #4467A3, Operations #BD8233 with bold labels Eng./Mktg/Sales/Ops in white or near-black by fill luminance. Middle ring: team wedges in a 35% tint (Backend, Frontend, DevOps, Digital, Content, Enterprise, Support labelled; SMB, HR not). Outer ring: project wedges in a 68% tint, labelled above 4% of the total; Blog, Tier 2, Recruiting unlabeled. Outer labels (21pt) and legend text (19-22pt) read small beside the 50pt title.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Title, ring-level labels, and legend department names/totals all flip to light text (near-white
-        for primary text, light gray for secondary), fully readable against the dark background. No dark-on-dark
-        failures observed anywhere.
-      Data: All ring wedge fill colors are pixel-identical to the light render -- same brand green, lavender,
-        blue, ochre bases and their mid/light tints. Only the chrome (background, title, ring labels, legend
-        text) changed; the data layer itself did not shift, exactly as required. Per-segment label text color
-        is also identical to the light render since it's computed from each wedge's own fill luminance (fixed,
-        not theme-adaptive), which is correct because the data layer doesn't change between themes.
-      Legibility verdict: PASS -- all chrome text is light-on-dark and legible; no dark-on-dark or light-on-light
-        issues in either theme.
+      Background: warm near-black #1A1A17 edge to edge, no stray frame or edge line.
+      Chrome: title, ring captions, legend names and totals flip to light tokens (#F0EFE8 / #B8B7B0 / #A8A79F); all readable, no dark-on-dark text.
+      Data: wedge fills and legend swatches identical to the light render; segment label colours stay fixed (they follow the fills, not the theme) and read on every wedge.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 50pt down to 19pt for legend
-          totals); readable in both themes; title fits without clipping.
+        passed: false
+        comment: All sizes explicitly set and readable in both themes, but the outer-ring
+          labels (21pt), legend names (22pt), legend totals (19pt) and ring captions
+          (20pt) sit well below bokeh's 34pt tick/legend reference and read small
+          beside the 50pt title and 30pt centre labels (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between ring labels, ring-level captions, or legend text;
-          threshold-based labeling avoids crowding small segments.
+        comment: No text collides with other text; every segment label sits inside
+          its own wedge, DevOps included.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges are large and clearly bounded by white strokes; labels sized
-          appropriately per ring depth.
+        comment: Wedges large and bounded by white separators; legend swatches match
+          the three shades of each branch in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White stroke separators plus 4 distinct hue families give CVD-safe
-          distinguishability beyond hue alone.
+        comment: Four distinct hue families plus white separators and per-fill black/white
+          label text; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend directly below the circle, nothing cut off;
-          bare-circle area is on the smaller side (~32%) but overall composition (circle
-          + labels + legend) uses the canvas well.
+        comment: Square 2400x2400 canvas; rings plus legend fill the frame, nothing
+          cut off, title within width.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring-level captions (Department/Team/Project) plus legend dollar
-          totals supply descriptive, unit-bearing context in place of traditional
-          axes.
+        comment: No axes by design (N/A); ring captions Department/Team/Project and
+          dollar totals give readable context.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; remaining departments follow canonical Imprint
-          order; data colors identical across light/dark; backgrounds are theme-correct
-          #FAF8F1/#1A1A17.'
+        comment: 'First branch #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          Imprint order; data colours identical in both renders; backgrounds #FAF8F1/#1A1A17
+          edge to edge.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom per-department tinted color families and intentional radial
-          hierarchy clearly above defaults, though not quite publication-level flourish.
+        passed: false
+        comment: 'Beyond baseline: per-branch tint families (base/35%/68% toward white)
+          and a type hierarchy that steps down by ring (30pt bold, 26pt, 21pt).'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No unnecessary axes/grid, clean white wedge separators, generous
-          margins; some unpolished whitespace below the legend row.
+        passed: false
+        comment: Separator weight tapers by ring (3/2/1 px) and label text colour
+          follows each fill's luminance; the legend row still spreads swatch, name
+          and total over large vertical gaps.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Color grouping, angular magnitude, and legend totals guide the reader,
-          but no explicit callout emphasizes a single top insight.
+        passed: false
+        comment: Legend carries each department's total next to its shade triplet,
+          so the reader gets the top-level split at a glance; no further hierarchy
+          chosen.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -173,29 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3-ring sunburst with proportional angular spans at every
-          level.
+        comment: Three-ring sunburst, angles proportional to value; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent branch colors, labeled major segments with hover for smaller
-          ones, clear ring separation, inner segments encompass children's span.
+        comment: 'C1 rings innermost-first and separated, C2 children inside parent
+          spans, C3 branch hues with shade steps, C4 major segments labelled within
+          their wedges, C5 no axes/grid/callouts: all met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: level_1/level_2/level_3/value correctly mapped to nested wedge angles.
+        comment: Angles computed from cumulative value shares, clockwise from 12 o'clock;
+          every leaf shown.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title is missing the required 'python' language segment ('sunburst-basic
-          · bokeh · anyplot.ai' instead of 'sunburst-basic · python · bokeh · anyplot.ai');
-          legend labels are correct.
+        passed: true
+        comment: Title is 'sunburst-basic · python · bokeh · anyplot.ai'; the legend
+          names every department in full with its shade triplet.
     data_quality:
       score: 15
       max: 15
@@ -205,91 +174,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 leaf nodes across exactly 3 hierarchy levels with meaningful size
-          variation (25-120).
+        comment: 15 leaves over 3 levels, uneven branch sizes (one to three children)
+          and values 25-120.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible org-budget breakdown scenario.
+        comment: 'Neutral org budget: Engineering/Marketing/Sales/Operations with
+          real team and project names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Relative department/team/project budgets are plausible and internally
-          consistent.
+        comment: No Check values in the Notes; checked that the legend totals fall
+          out of the sums ($410K/$150K/$170K/$95K) and that the angles match the value
+          shares.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear top-level flow; two small pure helper functions (_lerp_hex,
-          _text_on) are used for color math.
+        comment: Top-to-bottom script; two short pure colour helpers above their first
+          use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used.
+        comment: Every import used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch radial hierarchy; no fake
-          UI.
+        comment: Segments computed with groupby/cumsum in one loop over a ring table;
+          no duplicated work.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png/.html via the documented Selenium screenshot
-          pattern; current bokeh API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource + annular_wedge + HoverTool + add_layout(Label)
-          is bokeh's recommended high-level pattern set.
+        passed: false
+        comment: One vectorized annular_wedge per ring driven by ColumnDataSource
+          columns, with a HoverTool bound to that renderer via renderers=.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-ring HoverTool wired to a ColumnDataSource is a genuine bokeh-specific
-          interactive mechanism, though the underlying wedge geometry itself is a
-          fairly generic technique replicable in other libraries.
+        passed: false
+        comment: Per-ring HoverTool tooltips (name + budget) give the unlabeled thin
+          segments a readout in the HTML output.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T15:44:12Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
-  - annotations
+  - manual-legend
   patterns:
   - columndatasource
-  - groupby-aggregation
   - iteration-over-groups
-  - data-generation
-  dataprep: []
+  dataprep:
+  - hierarchical-data
+  - groupby-aggregation
   styling:
+  - custom-colormap
   - minimal-chrome
-  - edge-highlighting
