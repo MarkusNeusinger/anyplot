@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: donut-basic
 created: '2025-12-23T00:48:06Z'
-updated: '2026-12-02T08:25:23Z'
+updated: '2026-12-02T08:32:14Z'
 generated_by: claude-sonnet
-workflow_run: 46840146924
+workflow_run: 46841333454
 issue: 733
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,91 +12,88 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Imprint positions 1-5 in canonical order with Engineering on #009E73, identical
     across both renders'
   - Percentage labels placed with mark_text radius sharing the arc's stacked theta
     and order encodings, so every label sits centered in its segment
+  - Label ink chosen per fill by WCAG contrast (dark on green, purple and amber, white
+    on blue and red), so every percentage label reads in both themes
   - Center total 'Total budget / $1,025K' in the INK token reads clearly in both themes
-  - 'Square canvas filled via autosize fit: title near the top, legend directly below
-    the ring'
   - Native Vega-Lite tooltips with department, budget and formatted share in the HTML
     output
   weaknesses:
-  - 'VQ-01 (both): the white 20.5% label on the light purple #C475FD Marketing segment
-    has about 2.9:1 contrast and reads weaker than the other labels → dark ink (INK
-    #1A1A17, about 6:1) on the light fills, white on the dark ones. Likely cause:
-    mark_text color fixed to #FFFFFF for every segment.'
-  - 'Suggestion: center the legend under the ring (legend orient=''bottom'' with direction
-    horizontal plus legendX/align) so it balances the centered ring and title.'
+  - 'Suggestion: center the legend under the ring (legend orient=''none'' with legendX,
+    or a top-level legend align) so it balances the centered ring and title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 throughout, ring hole the same color.
-      Chrome: title 'donut-basic · python · altair · anyplot.ai' centered at the top in dark INK; legend 'Department' in a rounded ELEVATED_BG box at the bottom left with INK_SOFT labels; center text 'Total budget' / '$1,025K' in bold dark ink. All readable.
-      Data: five segments in descending order clockwise from 12 o'clock: Engineering #009E73 46.8%, Marketing #C475FD 20.5%, Operations #4467A3 15.1%, Sales #BD8233 12.2%, Support #AE3030 5.4%, separated by page-colored gaps. White bold percentage labels in each segment; 20.5% on the light purple reads with lower contrast.
+      Background: warm off-white #FAF8F1 throughout; the ring's hole shows the same page color.
+      Chrome: title 'donut-basic · python · altair · anyplot.ai' centered at the top in dark INK; legend 'Department' in a rounded #FFFDF6 box at the bottom left with INK_SOFT labels; center text 'Total budget' / '$1,025K' in bold dark ink. All readable.
+      Data: five segments in descending order clockwise from 12 o'clock: Engineering #009E73 46.8%, Marketing #C475FD 20.5%, Operations #4467A3 15.1%, Sales #BD8233 12.2%, Support #AE3030 5.4%, separated by page-colored gaps. Bold percentage labels: dark on green, purple and amber, white on blue and red; all read clearly.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, ring hole the same.
+      Background: warm near-black #1A1A17, the hole the same.
       Chrome: title and center text in light INK #F0EFE8; legend box #242420 with light-grey labels and a light outline. No dark-on-dark text.
-      Data: segment colors identical to the light render; separators now dark page color. White labels read on all fills.
+      Data: segment colors identical to the light render; separators now in the dark page color. Label inks identical to light (they follow the constant fills) and readable on every segment.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
         comment: 'All sizes set (title 16, labels 14 bold, center 20 bold, legend
-          12) and readable in both themes; the white 20.5% label on the light purple
-          #C475FD fill reads with low contrast (defect line).'
+          12) and readable in both themes; the percentage-label ink follows each fill:
+          dark #1A1A17 on green, purple and amber (5.1-6.1:1), white on blue and red
+          (5.7-6.4:1).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: every percentage label sits inside its segment, center
-          text clear of the ring, legend below the ring.'
+        comment: 'No collisions: every percentage label sits inside its segment, the
+          center text is clear of the ring, the legend sits below the ring.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five thick segments with page-colored separators, legend swatches
-          visible and matching in both themes.
+        comment: Five thick segments separated by page-colored gaps; legend swatches
+          visible and matching the segments in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, segments also carry labels and legend; no red-green
-          sole signal.
+        comment: Imprint positions 1-5 are distinguishable, and every segment also
+          carries its label and a legend entry; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas filled by the ring; title near the top, legend near
-          the ring, nothing cut off.
+        comment: Square 2400x2400 canvas filled by the ring; title near the top, legend
+          below the ring, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; legend title 'Department' and center 'Total budget
-          / $1,025K' are descriptive.
+        comment: N/A for axes (a donut has none); legend title 'Department' and center
+          'Total budget / $1,025K' are descriptive.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order, Engineering #009E73 first,
+        comment: 'Imprint positions 1-5 in canonical order with Engineering on #009E73,
           identical in both renders; #FAF8F1 / #1A1A17 backgrounds and theme-correct
           chrome.'
     design_excellence:
@@ -122,8 +119,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in descending order with the total in the center as
-          the Notes ask; no hierarchy chosen beyond them.
+        comment: Descending order with the total in the center, as the Notes ask;
+          no hierarchy chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -133,20 +130,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single-ring donut, no exploded or highlighted segment.
+        comment: Single-ring donut, no exploded or highlighted segment, no unasked
+          layer.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Center metric, percentage labels on every segment, consistent descending
+        comment: 'Center metric, a percentage label on every segment, consistent descending
           order, thick ring: all Notes and C1-C5 met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category to color, budget to stacked theta; shares sum to 100%.
+        comment: Department to color, budget to stacked theta; the shares close the
+          full ring.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ring, hollow center with total, proportional segments, labels, a
-          dominant segment and a small one.
+        comment: Ring, hollow center with the total, proportional segments with labels,
+          one dominant and one small segment.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 480/210/155/125/55 K USD sum to 1,025K; checked labels 46.8/20.5/15.1/12.2/5.4%
-          against the values.
+        comment: 'Checked: 480/210/155/125/55 K USD sum to the center''s $1,025K;
+          labels 46.8/20.5/15.1/12.2/5.4% match value/total.'
     code_quality:
       score: 10
       max: 10
@@ -187,13 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports, Data, Plot, Save; no functions or classes.
+        comment: Flat Imports, Data, Plot, Save; label_ink is a short helper above
+          its first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Shared theta and order encodings reused across layers; no hand-rolled
-          computation.
+        comment: Shared theta and order encodings reused across layers; the WCAG luminance
+          helper has no available one-call equivalent.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,20 +223,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised one: mark_arc with stacked alt.Theta, alt.Order, and mark_text
-          with radius sharing the same theta encoding to place labels polarly; layered
-          composition with autosize fit.'
+        comment: 'Raised one: mark_arc with stacked alt.Theta and alt.Order, and mark_text
+          with radius sharing the same theta to place labels polarly, label color
+          through a scale=None identity encoding; layered composition with autosize
+          fit.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Raised one: native Vega-Lite tooltips with formatted Share (%) in
-          the HTML output.'
+        passed: true
+        comment: 'Raised one: native Vega-Lite tooltips with department, budget and
+          formatted Share (%) in the HTML output.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T08:21:37Z'
+  rendered_at: '2026-12-02T08:29:23Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,5 +248,4 @@ impl_tags:
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - edge-highlighting
