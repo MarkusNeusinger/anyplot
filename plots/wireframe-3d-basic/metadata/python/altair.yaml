@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-05-06T05:28:02Z'
-updated: '2026-12-02T22:48:58Z'
+updated: '2026-12-02T22:55:36Z'
 generated_by: claude-sonnet
-workflow_run: 46987633655
+workflow_run: 46988894499
 issue: 1015
 language_version: 3.14.10
 library_version: 6.3.0
@@ -15,35 +15,32 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe
 quality_score: 82
 review:
   strengths:
-  - Height coloring through the Imprint diverging marks ramp (DIV_MARKS_RANGE, domainMid=0)
-    keeps every mesh line visible in both themes, with a 'Height (Z)' color bar
+  - Height coloring through the Imprint diverging marks ramp (DIV_MARKS_RANGE, domainMid=0),
+    drawn opaque, keeps every mesh line visible in both themes and matches the 'Height
+    (Z)' color bar
   - Isometric projection at elevation 30 / azimuth 45 as the spec asks; all three
     axes drawn, ticked and labeled outside the mesh footprint
   - Vectorised edge construction in both grid directions; layered alt.Chart composition
     reads only df and the constants
   weaknesses:
-  - 'VQ-07 (both): the ramp-colored mesh lines are drawn at opacity 0.75, which mixes
-    their color with the page so the plot no longer shows the color bar''s colors
-    → draw them opaque (opacity 1) as the style guide''s Opacity rule asks. Likely
-    cause: mark_line(opacity=0.75).'
   - 'Suggestion: mark_rule is Altair''s native segment mark for x/y/x2/y2 edges and
     would make the segment intent explicit.'
   - 'Suggestion: a tooltip on the mesh (x, y, z) would add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'wireframe-3d-basic · python · altair · anyplot.ai' in dark ink, centered at the top; bold X, Y, Z axis names and grey tick labels (-5/0/5 on X and Y, -1/0/1 on the Z ladder below the mesh); 'Height (Z)' color bar in an elevated box at the right. All readable.
-      Data: 30x30 wireframe from the isometric view, colored red (troughs) - mid grey (0) - blue (peaks); central blue peak, red trough ring, rising corners; every line visible against the page.
+      Chrome: title 'wireframe-3d-basic · python · altair · anyplot.ai' in dark ink at the top; bold X, Y, Z axis names and grey tick labels (-5/0/5 on X and Y, 1/0/-1 on the Z ladder below the mesh); 'Height (Z)' color bar in an elevated box at the right. All readable.
+      Data: 30x30 wireframe in an isometric view, opaque lines colored red (troughs) - grey (0) - blue (peaks): grey center dip, blue ring of peaks, red trough ring, rising corners; the line colors match the color bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis names, ticks and legend text flip to light ink; no dark-on-dark text.
-      Data: same mesh, red/blue poles identical, the midpoint uses the dark grey stop #686762; lines near z=0 stay visible against the dark page.
+      Chrome: title, axis names, ticks and legend text in light ink; no dark-on-dark text.
+      Data: same mesh, red and blue poles identical to light; the midpoint uses the dark grey marks stop #686762; lines near z=0 stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,15 +55,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; X/Y tick ladders, Z ladder and legend all clear
-          of the mesh
+        comment: No text collisions; X/Y tick ladders, Z ladder and color bar all
+          clear of the mesh
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30x30 mesh at strokeWidth 1.1 reads as open cells; lines near z=0
-          stay visible thanks to the grey marks midpoint
+        comment: 30x30 mesh at strokeWidth 1.1 reads as open cells; near-zero lines
+          stay visible through the theme-adaptive grey midpoint
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,23 +75,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas well; nothing clipped
+        comment: Drawing fills the 3200x1800 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y, Z axis names plus 'Height (Z)' color title; unitless math function,
-          so no units needed
+        comment: X, Y, Z axis names plus 'Height (Z)' color title; unitless math function
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: DIV_MARKS_RANGE (grey midpoint) correct and backgrounds correct,
-          but the ramp-colored lines are drawn at opacity 0.75 (defect line)
+        passed: true
+        comment: DIV_MARKS_RANGE with theme grey midpoint, opaque ramp-colored lines,
+          correct backgrounds in both themes
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -106,12 +102,10 @@ review:
           beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Reference axes offset outside the mesh footprint with the Z ladder
-          at its own corner, keeping all ticks clear of the mesh: chosen placement
-          beyond the baseline'
+        comment: Axes kept clear of the mesh as C3 asks; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,21 +129,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Both grid directions, elev 30/az 45 projection, all three axes labeled
-          and ticked, height color with color bar (C1-C4, C6 all met)
+        comment: Both grid directions, elev 30/az 45 projection, three labeled and
+          ticked axes, height color with color bar (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every vertex at its z value; full x/y domain shown; ticks -5/0/5
-          and -1/0/1 readable
+        comment: Every vertex at its z value; full x/y domain; ticks -5/0/5 and -1/0/1
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend 'Height (Z)' matches the encoding
+        comment: Title format correct; 'Height (Z)' color bar matches the encoding
     data_quality:
       score: 15
       max: 15
@@ -159,7 +153,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full ripple: central peak, troughs ring, rising corners visible'
+        comment: 'Full ripple: center dip, ring of peaks, ring of troughs, rising
+          corners'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,7 +166,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: x,y in [-5,5], z in [-1,1] as the function gives
+        comment: x,y in [-5,5], z in [-1,1] read off the ticks, computed by the function
     code_quality:
       score: 10
       max: 10
@@ -216,8 +211,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: alt.layer composition of encoded charts, alt.Scale with domainMid;
-          library default level
+        comment: alt.layer of encoded charts, alt.Scale with domainMid; library default
+          level
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -227,7 +222,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T22:45:33Z'
+  rendered_at: '2026-12-02T22:52:18Z'
 impl_tags:
   dependencies:
   - pillow
@@ -235,12 +230,9 @@ impl_tags:
   - 3d-projection
   - colorbar
   - layer-composition
-  - html-export
   patterns:
   - data-generation
-  - long-to-wide
+  - matrix-construction
   dataprep: []
   styling:
-  - minimal-chrome
-  - custom-colormap
-  - alpha-blending
+  - publication-ready

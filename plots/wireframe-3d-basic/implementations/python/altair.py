@@ -135,7 +135,7 @@ YP = alt.Y("y_proj:Q", axis=None)
 # Height (Z) mapped through the Imprint diverging ramp: the surface oscillates around 0
 mesh = (
     alt.Chart(mesh_df)
-    .mark_line(strokeWidth=1.1, opacity=0.75)
+    .mark_line(strokeWidth=1.1)
     .encode(
         x=XP,
         y=YP,

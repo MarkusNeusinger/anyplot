@@ -1,12 +1,13 @@
 """ anyplot.ai
 wordcloud-basic: Basic Word Cloud
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-08-04
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 77/100 | Updated: 2026-12-02
 """
 
 import os
 
 import matplotlib.pyplot as plt
+import pandas as pd
 from wordcloud import WordCloud
 
 
@@ -16,9 +17,14 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
 # Imprint palette — 8 hues, canonical order (see prompts/default-style-guide.md)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Tech industry survey responses about most valued skills
+# Columns: set these to your table's column names
+WORD = "Skill"  # role: word
+FREQUENCY = "Mentions"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("terms.csv")
+# Tech industry survey responses about most valued skills
 word_frequencies = {
     "Python": 150,
     "JavaScript": 120,
@@ -70,11 +76,14 @@ word_frequencies = {
     "Networking": 11,
 }
 
+df = pd.DataFrame({WORD: list(word_frequencies), FREQUENCY: list(word_frequencies.values())})
+
+# Plot: reads only df and the constants above
 # Assign Imprint hues by frequency rank (not by word hash) so color carries
 # meaning: the most-valued skill is always brand green, the runner-up
 # lavender, and so on — a deliberate hierarchy instead of an arbitrary bucket.
-ranked_words = sorted(word_frequencies, key=word_frequencies.get, reverse=True)
-rank_color = {word: IMPRINT[i % len(IMPRINT)] for i, word in enumerate(ranked_words)}
+ranked_words = df.sort_values(FREQUENCY, ascending=False, kind="stable")[WORD].tolist()
+rank_color = {word: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, word in enumerate(ranked_words)}
 
 
 def color_func(word, font_size, position, orientation, random_state=None, **kwargs):
@@ -92,10 +101,10 @@ wc = WordCloud(
     prefer_horizontal=0.6,
     relative_scaling=0.5,
     margin=4,
-).generate_from_frequencies(word_frequencies)
+).generate_from_frequencies(df.set_index(WORD)[FREQUENCY].to_dict())
 wc.recolor(color_func=color_func)
 
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
+# Canvas and sizing: see default-style-guide.md "Visual Sizing Defaults"
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.imshow(wc, interpolation="bilinear")
