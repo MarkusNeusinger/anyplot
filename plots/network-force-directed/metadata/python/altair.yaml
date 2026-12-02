@@ -2,107 +2,109 @@ library: altair
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:29Z'
-updated: '2026-07-01T01:44:26Z'
+updated: '2026-12-02T10:53:11Z'
 generated_by: claude-sonnet
-workflow_run: 28486750307
+workflow_run: 46864342122
 issue: 990
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Custom Fruchterman-Reingold force-directed layout implemented entirely from scratch
-    with 200 iterations for stable equilibrium
-  - Bridge-node amber stroke (#DDCC77) provides immediate semantic differentiation
-    of cross-community connectors using the correct semantic anchor
-  - Hub-only labeling (4 most-connected nodes) avoids clutter while guiding viewer
-    attention; per-label dx/dy offsets mitigate overlap
-  - Full Imprint palette compliance with brand green as Engineering (first community),
-    correct ordered positions for Marketing and Sales
-  - 'Both themes fully adapted: title, hub labels, legend, and edge color all use
-    theme-adaptive tokens; data colors are identical between renders'
-  - Canvas padding block correctly produces exact 3200x1800 PNG without cropping
+  - Fills the 3200x1800 canvas via autosize fit; the network spans the full drawing
+    area in both themes
+  - 'Layered Altair chart: edges drawn as line marks via detail/order channels, nodes
+    as circles sized by degree with a quantitative legend'
+  - Hub labels placed outward from each team's centroid, so they land outside the
+    dense clusters
+  - Size-legend glyphs filled with INK_SOFT and readable on both legend panels
+  - 'Full theme adaptation: title, labels, legend panels and edge color switch per
+    theme while Imprint data colors stay identical'
+  - HTML output carries tooltips with team and connection count
   weaknesses:
-  - Hub labels Hub 0, Hub 10, and Hub 14 cluster tightly in the Engineering community
-    (right side); Hub 10 and Hub 14 are nearly overlapping — spread dx/dy offsets
-    further (e.g. Hub 14 at dx=+25, Hub 10 at dx=-5, Hub 0 at dx=0, dy=-28) or reduce
-    to the 2 highest-degree hubs in the Engineering cluster to eliminate crowding
-  - Hub label font size (11px x scale_factor 4 = 44 source-px) is adequate at full
-    resolution but may be borderline at 400px mobile thumbnail; consider increasing
-    to 12-13px in altair terms
+  - 'SC-04 (both): the amber ring on cross-team bridge nodes is a visual distinction
+    with no key or caption → explain it in a legend or caption. Likely cause: stroke=alt.condition("datum.is_bridge",
+    ...) with no legend on the stroke channel.'
+  - 'DQ-02 (both): hubs are labelled by raw ids ''Hub 0'', ''Hub 10'', ''Hub 14'',
+    ''Hub 45'', which read as generic in a team network → person names or roles as
+    node ids. Likely cause: integer node ids in edge_list and the ''Hub '' + id label.'
+  - 'Suggestion: a thin page-colored halo behind the hub labels would keep edges from
+    running through ''Hub 45''.'
+  - 'Suggestion: ''Hub 45'' sits about equally between its hub and the node below
+    it; a shorter offset would tie it to its hub.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "network-force-directed · python · altair · anyplot.ai" in dark #1A1A17 ink, readable; hub labels (Hub 45, Hub 0, Hub 10, Hub 14) in bold dark ink, readable; legend text in dark INK_SOFT; no axis labels (appropriate for network)
-      Data: Engineering nodes in brand green #009E73, Marketing in lavender #C475FD, Sales in blue #4467A3; nodes sized by degree (range 60-400 area); bridge nodes have amber #DDCC77 stroke ring; edges in gray at 0.45 opacity
-      Legibility verdict: PASS — all text readable against light background
+      Background: warm off-white #FAF8F1 across the whole canvas
+      Chrome: title 'network-force-directed · python · altair · anyplot.ai' top-left in dark ink; Team and Connections legends in elevated rounded panels top-right; bold dark 'Hub 45/0/10/14' labels; no axes or grid
+      Data: three communities - Sales (#4467A3) top-left, Marketing (#C475FD) bottom-left, Engineering (#009E73) right; nodes sized by degree, bridge nodes ringed in amber #DDCC77; grey edges at 0.45 opacity; network fills the full canvas
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in light #F0EFE8 ink, clearly readable; hub labels flip to light ink, readable; legend background elevated to #242420; edge color adapts to lighter gray for dark surface visibility
-      Data: Community colors identical to light render — Engineering #009E73, Marketing #C475FD, Sales #4467A3 unchanged; amber bridge strokes identical; node size encoding unchanged
-      Legibility verdict: PASS — no dark-on-dark failures; all text clearly readable against dark background; brand green #009E73 remains visible
+      Background: warm near-black #1A1A17
+      Chrome: title and hub labels in light ink; legend panels #242420 with light text; size-legend glyphs light grey and clearly visible; no dark-on-dark text
+      Data: community colors and amber rings identical to the light render; edges lighter grey for the dark surface; brand green visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; hub labels Hub 0/10/14 tight in
-          Engineering cluster, borderline at mobile scales
+        comment: Title 16 px, hub labels 13 px bold, legend 11 px; all readable in
+          both themes at full size
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Hub 10 and Hub 14 labels nearly overlapping in right cluster despite
-          custom dx/dy offsets
+        comment: No text collides with text or nodes; hub labels sit just outside
+          their nodes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All nodes, edges, bridge amber strokes, and hub labels clearly visible;
-          edge opacity 0.45 well-tuned
+        comment: Nodes 60-400 area with page-colored outline, edges 1.3 px at 0.45
+          opacity; size-legend glyphs filled INK_SOFT and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; amber bridge highlight distinct from all
-          community colors under CVD simulation
+        comment: Imprint hues plus amber ring are CVD-distinct; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; network fills ~90% of space; legend well-placed;
-          good proportions
+        comment: autosize fit fills the 3200x1800 canvas; network spans the full width
+          and height, legends tucked top-right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format; axes hidden for network plot; legend titles
-          Team/Connections descriptive
+        comment: Mandated title; axes correctly absent for a network; legend titles
+          Team / Connections
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering=#009E73 first ✓; Marketing=#C475FD position 2 ✓; Sales=#4467A3
-          position 3 ✓; backgrounds #FAF8F1/#1A1A17 ✓; data colors identical between
-          renders ✓'
+        comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3 in canonical
+          order; amber anchor #DDCC77 for rings; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical across renders'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,24 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom FR physics simulation, bridge amber stroke, hub-only labeling,
-          node size by degree — above default (4) but not exceptional
+        comment: 'Beyond baseline: bold hub labels at a size step above the legend
+          text, elevated rounded legend panels with INK_SOFT frame, deliberate page-colored
+          node outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No axes appropriate for network; edges at 0.45 opacity subtle; legend
-          with rounded corners; zero padding maximizes network space
+        comment: Hub labels pushed outward from each team centroid so they land outside
+          the cluster; legend panels aligned at the right edge
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Community structure organically revealed; bridge amber strokes guide
-          to cross-community connectors; hub labels create focal hierarchy
+        comment: 'Chosen focal layers: four degree hubs labelled and amber rings on
+          cross-team bridge nodes, which draw the eye to the inter-community connectors'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,30 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Force-directed graph with FR physics simulation correctly implemented
+        comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes with IDs, community labels, edges, node size by degree, hub
-          labels, intra- and inter-community edge structure
+        comment: FR layout with 200 iterations, node size by degree with legend, hub-only
+          labels, thin light edges; every 'A good version shows' bullet holds
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 50 nodes in 3 communities (18/17/15); dense intra-community + sparse
-          bridge edges; positions from FR equilibrium
+        comment: Positions come from the seeded layout (layout-positioned type), no
+          axes; connected nodes cluster
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Correct title format; Team (color) and Connections (size) legends
-          present and accurate
+        passed: false
+        comment: Title correct, Team and Connections legends match; the amber ring
+          on bridge nodes has no key (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Community structure, degree variation, hub identification, bridge
-          connectivity, intra- vs inter-community density all demonstrated
+        comment: Communities, hubs, peripheral leaves and inter-community bridges
+          all present
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Organizational network Engineering/Marketing/Sales is real-world
-          plausible, neutral, and appropriate
+        passed: false
+        comment: Plausible team network, but hubs are labelled by raw ids 'Hub 0',
+          'Hub 45' (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes mid-range within spec 20-200 guideline; edge density realistic
-          for professional network
+        comment: 50 nodes, degrees 1-11, within spec's 20-200 range; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,34 +194,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear top-to-bottom script
+        comment: Top-to-bottom Imports, tokens, Data, Plot, Save; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic layout
+        comment: np.random.seed(42) for data and layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All six imports (os, sys, altair, numpy, pandas, PIL) are used
+        comment: os, sys, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom FR implementation appropriately complex for this plot type;
-          no fake UI; clear variable naming
+        comment: FR loop is needed (no layout call in the available packages); otherwise
+          vectorised pandas/numpy
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with PAD-to-3200x1800 block and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with Altair 6 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,31 +230,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: alt.layer() for multi-mark composition; alt.condition() for conditional
-          stroke; detail+order encodings for edge drawing; proper Q/N/O type annotations
+        comment: Layered chart with detail/order channels to draw edges as line segments,
+          condition-driven stroke, escaped fields with explicit types
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-node layering for hub labels with individual dx/dy; alt.condition()
-          for bridge-node stroke; alt.Scale(domain=..., range=...) for explicit community
-          color binding
+        passed: false
+        comment: alt.condition on a datum expression for the bridge ring and HTML
+          tooltips; beyond that nothing distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T10:49:47Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
+  - matrix-construction
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
