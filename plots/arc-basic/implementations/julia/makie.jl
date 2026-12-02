@@ -1,7 +1,7 @@
 # anyplot.ai
 # arc-basic: Basic Arc Diagram
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 87/100 | Created: 2026-05-30
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-02
 
 using CairoMakie
 using Colors
@@ -46,7 +46,7 @@ ax = Axis(
     fig[1, 1];
     backgroundcolor    = PAGE_BG,
     title              = "arc-basic · julia · makie · anyplot.ai",
-    titlesize          = 20,
+    titlesize          = 24,
     titlecolor         = INK,
     topspinevisible    = false,
     rightspinevisible  = false,
@@ -71,8 +71,8 @@ for (src, tgt, weight, is_cross) in edges
     arc_x = cx .+ r .* cos.(t)
     arc_y = h .* sin.(t)
 
-    alpha = 0.3 + 0.5 * (weight / max_weight)
-    lw    = 1.0 + 2.5 * (weight / max_weight)
+    alpha = 0.5 + 0.4 * (weight / max_weight)
+    lw    = 1.5 + 2.5 * (weight / max_weight)
     col   = is_cross ? ACCENT : BRAND
 
     lines!(ax, arc_x, arc_y; color = (col, alpha), linewidth = lw)
@@ -91,20 +91,20 @@ scatter!(ax, node_x, zeros(n_nodes);
 
 # Node labels
 for (i, name) in enumerate(node_names)
-    text!(ax, node_x[i], -0.12;
+    text!(ax, node_x[i], -0.1;
           text     = name,
-          fontsize = Float32(13),
+          fontsize = Float32(16),
           color    = INK_SOFT,
           align    = (:center, :top))
 end
 
-ylims!(ax, -0.65, 3.8)
+ylims!(ax, -0.5, 3.8)
 xlims!(ax, -0.8, 12.0)
 
 # Makie Legend with LineElement + MarkerElement — Makie-idiomatic typed legend entries
 leg_elements = [
-    [LineElement(color = (BRAND, 0.8), linewidth = 3.5)],
-    [LineElement(color = (ACCENT, 0.8), linewidth = 2.0)],
+    [LineElement(color = (BRAND, 0.9), linewidth = 4.0)],
+    [LineElement(color = (ACCENT, 0.7), linewidth = 2.0)],
     [MarkerElement(color = BRAND, marker = :circle, markersize = 14,
                    strokewidth = 1.5, strokecolor = PAGE_BG)],
 ]
@@ -115,14 +115,14 @@ Legend(
     leg_elements,
     leg_labels;
     title           = "Connection type",
-    titlesize       = 13,
-    labelsize       = 12,
+    titlesize       = 16,
+    labelsize       = 15,
     titlecolor      = INK,
     labelcolor      = INK_SOFT,
     framevisible    = false,
     backgroundcolor = PAGE_BG,
     tellheight      = false,
-    patchsize       = (24, 10),
+    patchsize       = (30, 12),
     padding         = (8, 8, 8, 8),
     rowgap          = 6,
 )
