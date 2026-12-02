@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-24
@@ -21,79 +21,81 @@ from PIL import Image
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 
-# Theme-adaptive chrome — Imprint palette
+# Theme-adaptive chrome
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette (positions 1–8, theme-independent)
+# Imprint palette (positions 1-8, theme-independent)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+CLR_CURVE = IMPRINT_PALETTE[0]  # pH curve (first series)
+CLR_DERIV = IMPRINT_PALETTE[1]  # dpH/dV derivative (second series)
+CLR_EQUIV = IMPRINT_PALETTE[4]  # equivalence point (semantic red)
 
-# Series colors — Imprint categorical order
-CLR_CURVE = IMPRINT_PALETTE[0]  # #009E73 brand green — pH titration curve (first series)
-CLR_DERIV = IMPRINT_PALETTE[1]  # #C475FD lavender — dpH/dV derivative (second series)
-CLR_EQUIV = IMPRINT_PALETTE[4]  # #AE3030 matte red — equivalence point annotation (semantic)
+# Constants
+PH_MIN, PH_MAX = 0, 14  # the full pH scale, as the spec asks
+NEUTRAL_PH = 7  # reference line: neutral water
+DERIV_DISPLAY_MAX = 25.0  # cap the derivative axis so the trend outside the spike stays visible
 
-# Strong acid/strong base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
-C_acid = 0.1
-V_acid = 25.0
-C_base = 0.1
-V_equiv = C_acid * V_acid / C_base  # 25.0 mL
+# Columns: set these to your table's column names
+VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
+PH = "pH"  # role: ph
 
+# Data: replace this block with your own table, for example df = pd.read_csv("titration.csv")
+# Strong acid / strong base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
+c_acid, v_acid, c_base = 0.1, 25.0, 0.1
+v_equiv = c_acid * v_acid / c_base
 volume = np.unique(
     np.concatenate(
         [
-            np.linspace(0.1, V_equiv - 0.5, 60),
-            np.linspace(V_equiv - 0.5, V_equiv - 0.01, 30),
-            np.linspace(V_equiv + 0.01, V_equiv + 0.5, 30),
-            np.linspace(V_equiv + 0.5, 50.0, 50),
+            np.linspace(0.1, v_equiv - 0.5, 60),
+            np.linspace(v_equiv - 0.5, v_equiv - 0.01, 30),
+            np.linspace(v_equiv + 0.01, v_equiv + 0.5, 30),
+            np.linspace(v_equiv + 0.5, 50.0, 50),
         ]
     )
 )
-
-ph = np.zeros_like(volume)
-for i, v in enumerate(volume):
-    total_vol = V_acid + v
-    moles_acid = C_acid * V_acid - C_base * v
-    if moles_acid > 1e-10:
-        ph[i] = -np.log10(moles_acid / total_vol)
-    elif moles_acid < -1e-10:
-        moles_base_excess = -moles_acid
-        ph[i] = 14.0 + np.log10(moles_base_excess / total_vol)
-    else:
-        ph[i] = 7.0
-
-# Insert the exact equivalence point
-equiv_idx = np.searchsorted(volume, V_equiv)
-volume = np.insert(volume, equiv_idx, V_equiv)
-ph = np.insert(ph, equiv_idx, 7.0)
-
-# Derivative (dpH/dV) using central differences
-dph_dv = np.gradient(ph, volume)
-dph_dv = np.nan_to_num(dph_dv, nan=0.0, posinf=0.0, neginf=0.0)
-
-df = pd.DataFrame({"volume_ml": volume, "ph": ph, "dph_dv": dph_dv})
-
-# Annotation data
-equiv_pt = pd.DataFrame({"volume_ml": [V_equiv], "ph": [7.0]})
-equiv_line = pd.DataFrame({"volume_ml": [V_equiv, V_equiv], "ph": [0, 14]})
-equiv_label = pd.DataFrame(
-    {"volume_ml": [V_equiv + 0.8], "ph": [3.5], "label": [f"Equivalence Point\n{V_equiv:.0f} mL, pH 7.0"]}
+volume = np.insert(volume, np.searchsorted(volume, v_equiv), v_equiv)
+excess_acid = c_acid * v_acid - c_base * volume  # mol of H+ left (negative: OH- in excess)
+total_volume = v_acid + volume
+excess = np.maximum(np.abs(excess_acid), 1e-10)  # floor keeps log10 finite at the equivalence point
+ph = np.where(
+    excess_acid > 1e-10,
+    -np.log10(excess / total_volume),
+    np.where(excess_acid < -1e-10, 14.0 + np.log10(excess / total_volume), 7.0),
 )
-ref_line_df = pd.DataFrame({"volume_ml": [0, 50], "ph": [7, 7]})
+df = pd.DataFrame({VOLUME: volume, PH: ph})
 
-# Scale definitions
-x_scale = alt.Scale(domain=[0, 50])
-y_scale = alt.Scale(domain=[0, 14])
-# Cap the derivative axis so regional gradients remain visible
-# (the equivalence-point spike exceeds 100 pH/mL; clipping reveals the pre/post-EP trend)
-DERIV_DISPLAY_MAX = 25.0
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+F_VOL, F_PH = VOLUME.translate(ESCAPE), PH.translate(ESCAPE)
+DERIV = "dpH/dV (pH/mL)"
+F_DERIV = DERIV.translate(ESCAPE)
+
+df[DERIV] = np.nan_to_num(np.gradient(df[PH].to_numpy(), df[VOLUME].to_numpy()), nan=0.0, posinf=0.0, neginf=0.0)
+
+# The equivalence point is where the curve is steepest
+eq = df.loc[df[DERIV].idxmax()]
+eq_volume, eq_ph = float(eq[VOLUME]), float(eq[PH])
+
+x_scale = alt.Scale(domain=[0, float(df[VOLUME].max())], nice=False)
+y_scale = alt.Scale(domain=[PH_MIN, PH_MAX])
 deriv_scale = alt.Scale(domain=[0, DERIV_DISPLAY_MAX])
 
-# Shared base axis styling using theme-adaptive tokens
-axis_props_base = {
+equiv_line = pd.DataFrame({VOLUME: [eq_volume, eq_volume], PH: [PH_MIN, PH_MAX]})
+equiv_point = pd.DataFrame({VOLUME: [eq_volume], PH: [eq_ph]})
+ref_line_df = pd.DataFrame({VOLUME: [0.0, df[VOLUME].max()], PH: [NEUTRAL_PH, NEUTRAL_PH]})
+equiv_label = pd.DataFrame(
+    {
+        VOLUME: [eq_volume],
+        PH: [PH_MIN + 0.25 * (PH_MAX - PH_MIN)],
+        "label": [f"Equivalence point\n{eq_volume:.0f} mL, pH {eq_ph:.1f}"],
+    }
+)
+
+axis_base = {
     "labelFontSize": 10,
     "titleFontSize": 12,
     "titleFontWeight": "bold",
@@ -105,132 +107,99 @@ axis_props_base = {
     "tickSize": 5,
     "labelPadding": 5,
 }
-# Y-axis: include subtle horizontal grid; X-axis: no grid (reduces visual noise)
-y_axis_props = {**axis_props_base, "gridOpacity": 0.15, "gridWidth": 0.5, "gridColor": INK}
-x_axis_props = {**axis_props_base, "gridOpacity": 0}
+x_axis = alt.Axis(tickCount=10, gridOpacity=0, **axis_base)
+y_axis = alt.Axis(titlePadding=10, gridOpacity=0.15, gridWidth=0.5, gridColor=INK, **axis_base)
+x_enc = alt.X(F_VOL, type="quantitative", scale=x_scale, title=VOLUME, axis=x_axis)
+y_enc = alt.Y(F_PH, type="quantitative", scale=y_scale, title=PH, axis=y_axis)
+plain_x, plain_y = x_enc, y_enc
 
-# pH 7 horizontal reference line
+# One shared color scale gives the legend its two entries: the pH curve and the derivative
+legend = alt.Legend(
+    title=None,
+    orient="top-left",
+    labelFontSize=10,
+    symbolSize=150,
+    symbolStrokeWidth=2.5,
+    padding=8,
+    cornerRadius=4,
+    fillColor=ELEVATED_BG,
+    strokeColor=INK_SOFT,
+    labelColor=INK_SOFT,
+)
+series_scale = alt.Scale(domain=[PH, DERIV], range=[CLR_CURVE, CLR_DERIV])
+
 ref_line = (
     alt.Chart(ref_line_df)
     .mark_line(strokeWidth=1, strokeDash=[4, 4], color=INK_MUTED, opacity=0.6)
-    .encode(x=alt.X("volume_ml:Q", scale=x_scale), y=alt.Y("ph:Q", scale=y_scale))
+    .encode(x=plain_x, y=plain_y)
 )
-
-# Equivalence point: vertical dashed line
+titration_line = (
+    alt.Chart(df)
+    .transform_calculate(series=f"'{PH}'")
+    .mark_line(strokeWidth=3, interpolate="monotone")
+    .encode(
+        x=x_enc,
+        y=y_enc,
+        color=alt.Color("series:N", scale=series_scale, legend=legend),
+        tooltip=[
+            alt.Tooltip(F_VOL, type="quantitative", title="Volume (mL)", format=".1f"),
+            alt.Tooltip(F_PH, type="quantitative", title=PH, format=".2f"),
+        ],
+    )
+)
 equiv_vline = (
     alt.Chart(equiv_line)
     .mark_line(strokeWidth=1.5, strokeDash=[8, 5], color=CLR_EQUIV, opacity=0.7)
-    .encode(x=alt.X("volume_ml:Q", scale=x_scale), y=alt.Y("ph:Q", scale=y_scale))
+    .encode(x=plain_x, y=plain_y)
 )
-
-# Equivalence point: diamond marker at pH 7
 equiv_marker = (
-    alt.Chart(equiv_pt)
-    .mark_point(size=200, shape="diamond", filled=True, color=CLR_EQUIV, stroke="white", strokeWidth=2.0)
-    .encode(x=alt.X("volume_ml:Q", scale=x_scale), y=alt.Y("ph:Q", scale=y_scale))
+    alt.Chart(equiv_point)
+    .mark_point(size=200, shape="diamond", filled=True, color=CLR_EQUIV, stroke=PAGE_BG, strokeWidth=2.0)
+    .encode(x=plain_x, y=plain_y)
 )
-
-# Equivalence point: text annotation
 equiv_annotation = (
     alt.Chart(equiv_label)
-    .mark_text(fontSize=11, fontWeight="bold", color=CLR_EQUIV, align="left", dx=8, lineBreak="\n")
-    .encode(x=alt.X("volume_ml:Q", scale=x_scale), y=alt.Y("ph:Q", scale=y_scale), text="label:N")
+    .mark_text(fontSize=11, fontWeight="bold", color=CLR_EQUIV, align="left", dx=10, lineBreak="\n")
+    .encode(x=plain_x, y=plain_y, text=alt.Text("label:N"))
 )
 
-# Primary titration curve (pH, left y-axis)
-titration_line = (
-    alt.Chart(df)
-    .mark_line(strokeWidth=3, interpolate="monotone")
-    .encode(
-        x=alt.X(
-            "volume_ml:Q", scale=x_scale, title="Volume of NaOH added (mL)", axis=alt.Axis(tickCount=10, **x_axis_props)
-        ),
-        y=alt.Y("ph:Q", scale=y_scale, title="pH", axis=alt.Axis(titlePadding=10, **y_axis_props)),
-        color=alt.value(CLR_CURVE),
-        tooltip=[
-            alt.Tooltip("volume_ml:Q", title="Volume (mL)", format=".1f"),
-            alt.Tooltip("ph:Q", title="pH", format=".2f"),
-        ],
-    )
-)
-
-# mark_line legend: line swatches rendered at ph=-100 (outside [0,14] domain, clipped out)
-legend_df = pd.DataFrame(
-    {
-        "volume_ml": [0, 50, 0, 50],
-        "ph": [-100.0, -100.0, -100.0, -100.0],
-        "label": ["pH (titration curve)", "pH (titration curve)", "dpH/dV (derivative)", "dpH/dV (derivative)"],
-    }
-)
-
-legend_chart = (
-    alt.Chart(legend_df)
-    .mark_line(clip=True)
-    .encode(
-        x=alt.X("volume_ml:Q", scale=x_scale),
-        y=alt.Y("ph:Q", scale=y_scale),
-        color=alt.Color(
-            "label:N",
-            scale=alt.Scale(domain=["pH (titration curve)", "dpH/dV (derivative)"], range=[CLR_CURVE, CLR_DERIV]),
-            legend=alt.Legend(
-                title=None,
-                orient="top-right",
-                labelFontSize=10,
-                symbolSize=150,
-                symbolStrokeWidth=2.5,
-                padding=8,
-                cornerRadius=4,
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                labelColor=INK_SOFT,
-            ),
-        ),
-    )
-)
-
-# Primary layer (left pH axis)
-primary_layer = ref_line + titration_line + equiv_vline + equiv_marker + equiv_annotation + legend_chart
-
-# Derivative curve (dpH/dV, right y-axis) — clipped at DERIV_DISPLAY_MAX to surface regional gradients
 deriv_line = (
     alt.Chart(df)
+    .transform_calculate(series=f"'{DERIV}'")
     .mark_line(strokeWidth=2, strokeDash=[5, 3], interpolate="monotone", opacity=0.85, clip=True)
     .encode(
-        x=alt.X("volume_ml:Q", scale=x_scale),
+        x=plain_x,
         y=alt.Y(
-            "dph_dv:Q",
-            title="dpH/dV (pH/mL, clipped at 25)",
+            F_DERIV,
+            type="quantitative",
             scale=deriv_scale,
+            title=f"{DERIV}, clipped at {DERIV_DISPLAY_MAX:g}",
             axis=alt.Axis(
+                **{**axis_base, "titleColor": CLR_DERIV, "labelColor": CLR_DERIV, "tickColor": CLR_DERIV},
+                orient="right",
                 domain=False,
-                titleColor=CLR_DERIV,
-                labelColor=CLR_DERIV,
-                titleFontSize=12,
-                titleFontWeight="bold",
-                labelFontSize=10,
                 gridOpacity=0,
-                tickColor=CLR_DERIV,
-                tickSize=5,
-                labelPadding=5,
                 titlePadding=10,
             ),
         ),
-        color=alt.value(CLR_DERIV),
+        color=alt.Color("series:N", scale=series_scale, legend=legend),
         tooltip=[
-            alt.Tooltip("volume_ml:Q", title="Volume (mL)", format=".1f"),
-            alt.Tooltip("dph_dv:Q", title="dpH/dV", format=".2f"),
+            alt.Tooltip(F_VOL, type="quantitative", title="Volume (mL)", format=".1f"),
+            alt.Tooltip(F_DERIV, type="quantitative", title=DERIV, format=".2f"),
         ],
     )
 )
 
-# Dual y-axis chart via resolve_scale
 TITLE = "titration-curve · python · altair · anyplot.ai"
 chart = (
-    alt.layer(primary_layer, deriv_line)
+    alt.layer(alt.layer(ref_line, titration_line, equiv_vline, equiv_marker, equiv_annotation), deriv_line)
     .resolve_scale(y="independent")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
         title=alt.Title(
             TITLE,
             fontSize=16,
@@ -244,25 +213,20 @@ chart = (
             offset=8,
         ),
     )
-    .configure_view(strokeWidth=0, strokeOpacity=0, fill=PAGE_BG)
-    .configure(background=PAGE_BG, padding={"left": 15, "right": 15, "top": 8, "bottom": 8})
+    .configure_view(strokeWidth=0, fill=PAGE_BG)
     .interactive()
 )
 
-# Save PNG — pad canvas to exactly 3200×1800 (landscape target)
-TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
+# Safety net for a size off the target: scale down as a whole (never crop), centre on PAGE_BG
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
