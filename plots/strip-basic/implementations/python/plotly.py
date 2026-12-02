@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-08-05
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 
 # Theme tokens
@@ -20,65 +19,36 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette — first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Commute time per trip, sampled across commonly used transport modes
+# Columns: set these to your table's column names
+MODE = "Transportation Mode"  # role: category
+COMMUTE = "Commute Time (minutes)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("commutes.csv")
 np.random.seed(42)
-
 modes = ["Car", "Bus", "Bike", "Train"]
 n_per_mode = [55, 60, 45, 50]
 mean_minutes = [28, 42, 35, 31]
 std_minutes = [7, 9, 11, 5]
-
-commute = pd.concat(
+df = pd.concat(
     [
-        pd.DataFrame({"mode": mode, "commute_time": np.clip(np.random.normal(mean, std, n), 3, None)})
+        pd.DataFrame({MODE: mode, COMMUTE: np.clip(np.random.normal(mean, std, n), 3, None)})
         for mode, n, mean, std in zip(modes, n_per_mode, mean_minutes, std_minutes, strict=True)
     ],
     ignore_index=True,
 )
 
-# Quartile box summary (transparent fill, no whisker caps) layered behind the strip
-# points — a plotly-specific composite of an Express strip trace with a Graph
-# Objects box trace, giving each column distribution context the raw points alone
-# don't convey.
-fig = go.Figure()
-for mode in modes:
-    values = commute.loc[commute["mode"] == mode, "commute_time"]
-    fig.add_trace(
-        go.Box(
-            x=[mode] * len(values),
-            y=values,
-            name=mode,
-            boxpoints=False,
-            fillcolor="rgba(0,0,0,0)",
-            line={"color": INK_SOFT, "width": 1.5},
-            whiskerwidth=0.4,
-            width=0.5,
-            showlegend=False,
-            hoverinfo="skip",
-        )
-    )
-
-strip = px.strip(
-    commute,
-    x="mode",
-    y="commute_time",
-    color="mode",
-    category_orders={"mode": modes},
-    color_discrete_sequence=IMPRINT_PALETTE,
-)
-strip.update_traces(
-    jitter=0.35,
+# Plot
+fig = px.strip(df, x=MODE, y=COMMUTE, color=MODE, color_discrete_sequence=IMPRINT_PALETTE)
+fig.update_traces(
+    jitter=0.3,
     marker={"size": 8, "opacity": 0.55, "line": {"width": 0.5, "color": PAGE_BG}},
-    hovertemplate="<b>%{x}</b><br>Commute time: %{y:.1f} min<extra></extra>",
+    hovertemplate="<b>%{x}</b><br>" + COMMUTE + ": %{y:.1f}<extra></extra>",
 )
-for trace in strip.data:
-    fig.add_trace(trace)
 
-# Mean reference lines
-for i, mode in enumerate(modes):
-    mean_val = commute.loc[commute["mode"] == mode, "commute_time"].mean()
+# Per-category mean reference lines
+for i, mean_val in enumerate(df.groupby(MODE, sort=False)[COMMUTE].mean()):
     fig.add_shape(
         type="line", x0=i - 0.3, x1=i + 0.3, y0=mean_val, y1=mean_val, line={"color": INK, "width": 2, "dash": "dot"}
     )
@@ -91,25 +61,20 @@ fig.update_layout(
     showlegend=False,
     title={
         "text": "strip-basic · python · plotly · anyplot.ai",
-        "subtitle": {
-            "text": "Individual commute times with per-mode quartile range and mean",
-            "font": {"size": 11, "color": INK_SOFT},
-        },
+        "subtitle": {"text": "Individual commute times with per-mode mean", "font": {"size": 11, "color": INK_SOFT}},
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Transportation Mode", "font": {"size": 12, "color": INK}},
+        "title": {"font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "categoryorder": "array",
-        "categoryarray": modes,
         "showgrid": False,
         "linecolor": INK_SOFT,
         "zeroline": False,
     },
     yaxis={
-        "title": {"text": "Commute Time (minutes)", "font": {"size": 12, "color": INK}},
+        "title": {"font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
