@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-07-24
@@ -19,6 +19,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -37,10 +38,19 @@ sns.set_theme(
     },
 )
 
-# Data - mixture distribution with right-skewed tail to demonstrate Q-Q deviation
+# Columns: set this to your table's column name
+SAMPLE = "Sample value"  # role: sample
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+# Mixture distribution with a right-skewed tail to demonstrate Q-Q deviation
 rng = np.random.default_rng(42)
-sample = np.concatenate([rng.normal(loc=50, scale=10, size=180), rng.normal(loc=75, scale=5, size=20)])
-n = len(sample)
+df = pd.DataFrame(
+    {SAMPLE: np.concatenate([rng.normal(loc=50, scale=10, size=180), rng.normal(loc=75, scale=5, size=20)])}
+)
+
+# Plot: reads only df and the constants above
+n = len(df)
+sample = df[SAMPLE].to_numpy(dtype=float)
 
 # Theoretical quantiles via Abramowitz & Stegun 26.2.17 rational approximation
 p = (np.arange(1, n + 1) - 0.5) / n
@@ -48,25 +58,20 @@ t = np.where(p < 0.5, np.sqrt(-2 * np.log(p)), np.sqrt(-2 * np.log(1 - p)))
 num = 2.515517 + 0.802853 * t + 0.010328 * t**2
 den = 1 + 1.432788 * t + 0.189269 * t**2 + 0.001308 * t**3
 theoretical_q = np.where(p < 0.5, -(t - num / den), t - num / den)
-sample_q = np.sort((sample - sample.mean()) / sample.std(ddof=1))
+sample_q = np.sort((sample - np.nanmean(sample)) / np.nanstd(sample, ddof=1))
 
-# Simulation envelope: draw many perfectly-normal replicates of size n and let
-# seaborn's lineplot bootstrap a 95% percentile interval around their order
-# statistics. This gives the reference guide real statistical depth (the
-# natural sampling variability a truly normal sample would show) instead of a
-# bare y=x line, and leverages seaborn's own error-bar estimation.
+# Simulation envelope: many perfectly-normal replicates of size n; seaborn's
+# lineplot summarizes their order statistics as a mean line with a 95% percentile interval
 n_replicates = 300
-replicates = np.sort(rng.standard_normal(size=(n_replicates, n)), axis=1)
-envelope_df = pd.DataFrame({"theoretical": np.tile(theoretical_q, n_replicates), "simulated": replicates.ravel()})
+sim_rng = np.random.default_rng(0)
+replicates = np.sort(sim_rng.standard_normal(size=(n_replicates, n)), axis=1)
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 sns.lineplot(
-    data=envelope_df,
-    x="theoretical",
-    y="simulated",
+    x=np.tile(theoretical_q, n_replicates),
+    y=replicates.ravel(),
     ax=ax,
     estimator="mean",
     errorbar=("pi", 95),
