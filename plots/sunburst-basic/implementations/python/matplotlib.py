@@ -120,7 +120,7 @@ wedges1, _ = ax.pie(
 # Segment labels at ring midpoints; the tinted ring fills are theme-constant and
 # pale, so the label ink is constant dark in both themes
 for wedges, names, ring, fontsize, color, min_angle, weight, tangential in (
-    (wedges1, level1_names, 0.5, 11, "white", 0, "bold", True),
+    (wedges1, level1_names, 0.5, 11, None, 0, "bold", True),
     (wedges2, level2_names, 1.5, 9, LABEL_INK, 15, "normal", False),
     (wedges3, level3_names, 2.5, 8, LABEL_INK, 12, "normal", False),
 ):
@@ -131,6 +131,12 @@ for wedges, names, ring, fontsize, color, min_angle, weight, tangential in (
             r_mid = inner_radius + ring * ring_width
             # The innermost ring is narrower than its labels, so those run along the arc, kept upright
             rotation = deg % 180 - 90 if tangential else 0
+            # Inner ring: pick the ink with the higher contrast on this branch's fill
+            label_color = color
+            if label_color is None:
+                lin = np.array(wedge.get_facecolor()[:3]) ** 2.2
+                luminance = lin @ [0.2126, 0.7152, 0.0722]
+                label_color = LABEL_INK if luminance > 0.18 else "white"
             ax.text(
                 r_mid * np.cos(ang),
                 r_mid * np.sin(ang),
@@ -141,7 +147,7 @@ for wedges, names, ring, fontsize, color, min_angle, weight, tangential in (
                 rotation_mode="anchor",
                 fontsize=fontsize,
                 fontweight=weight,
-                color=color,
+                color=label_color,
             )
 
 ax.set_aspect("equal")

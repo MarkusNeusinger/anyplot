@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:54:49Z'
-updated: '2026-12-02T15:42:11Z'
+updated: '2026-12-02T15:49:58Z'
 generated_by: claude-sonnet
-workflow_run: 46916167105
+workflow_run: 46918090286
 issue: 821
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - go.Sunburst with branchvalues='total' and parent values computed from df by groupby,
@@ -20,46 +20,44 @@ review:
   - 'Branch-consistent color: each department takes a canonical Imprint hue and its
     teams lighter/base/darker shades of it, with 2 px page-colored separators in both
     themes'
-  - Theme-correct chrome in both renders, the root disc on the elevated surface token
+  - Theme-correct chrome in both renders, with the root disc on the elevated surface
+    token
   - insidetextorientation='radial' and a %{percentParent} hovertemplate use Plotly's
     sunburst-native labelling and interactivity
-  - Square canvas filled well by the rings, with the mandated title fully visible
+  - Per-segment text color judged on the fill as shown (leaf opacity blended with
+    the page), so every label reads against its segment in both themes
   weaknesses:
-  - 'VQ-01, SC-02 (light): the off-white #F0EFE8 labels on the lightened outer fills
-    (Backend, HR, Digital, Frontend) read at roughly 2:1 contrast, so C4''s ''readable
-    against its fill'' fails there → dark #1A1A17 text on these fills (contrast of
-    at least 4.5:1). Likely cause: on_segment_text_color judges the unblended marker
-    color with a 0.45 luminance threshold while the +0.3 white blend and leaf opacity
-    0.88 make the shown fill lighter; a threshold near 0.18, where both text tokens
-    tie, picks dark text for them.'
+  - 'CQ-04 (code): `total = df[VALUE].sum()` is computed and never read, dead code
+    beside the groupby sums → delete the line. Likely cause: a leftover from an earlier
+    percentage-label approach.'
   - 'Suggestion: px.sunburst(df, path=[LEVEL_1, LEVEL_2, LEVEL_3], values=VALUE) builds
     the rings straight from the tidy table instead of the hand-built labels/parents
     lists.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title "sunburst-basic · python · plotly · anyplot.ai" in dark ink, centered at the top and fully visible. No axes or grid. The root "Company" sits on an elevated near-white disc with dark text.
-      Data: three concentric rings. Departments: Engineering #009E73 (largest, top right), Sales #C475FD, Marketing #4467A3, Operations #BD8233. Ten teams in the outer ring as lighter/base/darker shades of their department hue, separated by 2 px page-colored lines. Labels are radial. Enterprise has dark text, the other labels are off-white.
-      Legibility verdict: PASS with a weakness: the off-white labels on the lightened outer fills (Backend, HR, Digital, Frontend) have low contrast. They can be read, but with effort.
+      Chrome: title 'sunburst-basic · python · plotly · anyplot.ai' in dark ink, centered and fully visible. No axes or grid. Root 'Company' on the elevated near-white disc with dark text.
+      Data: three concentric rings. Departments Engineering #009E73 (largest), Sales #C475FD, Marketing #4467A3, Operations #BD8233; ten teams in the outer ring as lighter/base/darker shades of their department hue, separated by 2 px page-colored lines. Radial labels: dark #1A1A17 text on every light and mid fill (Engineering, Backend, Frontend, DevOps, Sales, Enterprise, SMB, Operations, HR, Finance, Digital, Brand), off-white on the dark blues (Marketing, Events).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17.
-      Chrome: title in off-white, fully readable. No dark-on-dark text. The root disc is the #242420 elevated surface with an off-white "Company" label.
-      Data: the department colors are identical to the light render. The leaves read slightly darker because their 0.88 opacity blends with the dark page. Separators are dark lines. All off-white segment labels read well. Enterprise keeps dark text on light lavender and stays readable.
+      Chrome: title in off-white, fully readable; no dark-on-dark text. Root disc on the #242420 elevated surface with an off-white 'Company' label.
+      Data: department colors identical to the light render; the leaves read darker because their 0.88 opacity blends with the dark page. Separators are dark lines. Text tokens follow the shown fill: off-white on DevOps, SMB, Finance, Marketing, Brand, Events; dark on Engineering, Frontend, Backend, Sales, Enterprise, Operations, HR, Digital. All readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title and the 13 px segment labels are sized well in both themes,
-          but in the light render the off-white labels on the lightened outer fills
-          (Backend, HR, Digital, Frontend) read at roughly 2:1 contrast (defect line)
+        passed: true
+        comment: Title 16 px and 13 px segment labels; each label's text token is
+          chosen against the fill as shown (leaf opacity blended with the page), so
+          every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,37 +69,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 15 segments clearly visible, 2 px page-colored separators in
-          both themes
+        comment: All 15 segments clearly visible with 2 px page-colored separators
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, every segment carries a direct
-          label, no red-green reliance
+        comment: Four well-separated Imprint hues, every segment directly labelled,
+          no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the sunburst fills it with balanced margins;
+        comment: Square 2400x2400 canvas filled by the rings with balanced margins;
           title fully inside
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (radial layout); segment labels are reader text, hover
-          shows 'Budget ($M)'
+        comment: N/A for axes (radial layout); segment labels are reader text and
+          the hover names 'Budget ($M)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering (first) is #009E73, departments follow canonical Imprint
-          order, teams are shades of their department hue; backgrounds #FAF8F1 / #1A1A17;
-          data colors identical across themes'
+        comment: 'Engineering (first branch) is #009E73, departments in canonical
+          Imprint order, teams are shades of their department hue; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -110,24 +108,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'The style-guide baseline: Imprint hues, theme tokens, explicit font
           sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Leaf opacity 0.88 quietly gives the inner rings more weight than
-          the outer ring, and the elevated-surface root disc reads as a neutral hub
+        passed: false
+        comment: Leaf opacity 0.88 gives the inner rings quiet extra weight, and the
+          root disc on the elevated surface token reads as a neutral hub
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,25 +137,26 @@ review:
           elements
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1, C2, C3, C5 met; C4 (labels readable against their fill in both
-          themes) broken for several outer labels in the light render (defect line)
+        passed: true
+        comment: 'C1-C5 met: three separated rings, children inside parents, branch
+          hues with shades, labels readable on their fills in both themes, no extra
+          layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: branchvalues='total' with parent values computed by groupby sums,
-          so each parent arc spans exactly its children
+          so every parent arc spans exactly its children
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'sunburst-basic · python · plotly · anyplot.ai'; direct segment
-          labels replace a legend
+          labels replace a legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -167,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three levels, 10 leaves, branches of 2-3 children and clearly different
+        comment: Three levels, 10 leaves, branches of 2-3 children with clearly different
           angles
       - id: DQ-02
         name: Realistic Context
@@ -181,10 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Team budgets of $2-10M, departments $9-18M, total $50M; checked that
-          parent values are the computed sums of their children
+        comment: Team budgets $2-10M, departments $9-18M, total $50M; checked that
+          parent values are the computed sums of their children (no Check values in
+          the Notes)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short helpers (blend, on_segment_text_color) above
-          their first use
+        comment: Top to bottom; short color helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,10 +207,10 @@ review:
         comment: os, pandas, plotly.graph_objects, all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI
+        passed: false
+        comment: '`total = df[VALUE].sum()` is computed and never used (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,20 +225,20 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: go.Sunburst with labels/parents/values and branchvalues='total';
           the hierarchy is rebuilt by hand rather than px.sunburst(path=...)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: insidetextorientation='radial', leaf opacity and a %{percentParent}
           hovertemplate are sunburst-specific Plotly features
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T15:37:39Z'
+  rendered_at: '2026-12-02T15:47:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,6 +249,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
