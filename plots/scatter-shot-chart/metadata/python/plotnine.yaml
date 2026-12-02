@@ -2,119 +2,117 @@ library: plotnine
 language: python
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:10:28Z'
-updated: '2026-06-21T08:36:28Z'
+updated: '2026-12-02T00:12:26Z'
 generated_by: claude-sonnet
-workflow_run: 27897828979
+workflow_run: 46775856550
 issue: 4416
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 81
 review:
   strengths:
-  - Accurate NBA half-court geometry with all required elements (three-point arc at
-    23.75 ft, free-throw circle, paint/key, restricted area arc, basket rim, backboard,
-    center circle)
-  - Semantic Imprint palette assignment — Made=#009E73 (brand green for success) and
-    Missed=#AE3030 (matte red for error/loss) is textbook semantic use of the palette
-    anchors
-  - 'Redundant encoding (color + shape: circle vs. X) ensures CVD accessibility beyond
-    color alone'
-  - Per-zone FG% callouts via geom_label() add genuine analytical value to the shot
-    chart
-  - Subtle amber paint tint (#DDCC77 at 12% alpha) provides zone context without competing
-    with data
-  - 'Theme-adaptive chrome correct in both renders: title and labels light on dark,
-    dark on light; no dark-on-dark failures'
-  - Square canvas (2400×2400) with coord_fixed(ratio=1) preserves 1:1 court proportions
-    exactly
-  - 'Clean flat structure: no functions or classes, seed=42 ensures reproducibility,
-    all imports used'
+  - 'Accurate NBA half-court geometry: 23.75 ft arc meeting 22 ft corner straights,
+    FT line 15 ft from the backboard, 16 ft paint, 4 ft restricted arc, rim and backboard
+    all in true proportion'
+  - 'Made in #009E73 and missed in #AE3030 with a circle/x shape redundancy, so outcomes
+    separate without hue'
+  - coord_fixed(ratio=1) on the square 2400x2400 canvas keeps every arc circular
+  - Court drawn as one geom_path layer grouped by segment, and FG% labels computed
+    from the shot data via groupby
+  - Theme tokens threaded through title, labels, legend and court lines; both renders
+    read cleanly
   weaknesses:
-  - FG% zone annotations are small (geom_label size=3.0mm ≈ 8.5pt) — at thumbnail
-    sizes these percentage labels become hard to read; increase to size=4.0–4.5 for
-    better legibility
-  - Shot markers at size=2.0 with alpha=0.70 are appropriately sized for ~360 shots
-    but could be slightly larger (size=2.5) in the lower-density zones like corners
-    where only ~25 shots appear
-  - Design storytelling lacks a focal point — no hot-zone emphasis or highlighted
-    insight guides the viewer's eye; consider using slightly larger markers or slightly
-    higher alpha for the player's most frequent shooting zones to create visual hierarchy
-  - DE-01 is at the 'well-configured default' level — the design is functional and
-    correct but doesn't achieve the polished aesthetic of a publication-ready basketball
-    shot chart
+  - 'VQ-01 (both): the nine FG% zone labels render at about 3 pt, well below the 8
+    pt tick-label reference, and read small beside the 13 pt title and 8 pt legend
+    → about 8 pt (+5 pt). Likely cause: geom_label(size=3.0) is in points here, not
+    mm.'
+  - 'VQ-05, SC-02 (both): the full 6 ft center circle drawn above the half-court line,
+    plus the empty band between baseline and legend, shrink the court to about three
+    quarters of the canvas width (C2: court fills the plot with minimal padding) →
+    draw only the lower half of the circle and end ylim at the half-court line, so
+    the court grows by about 15 %. Likely cause: hc_circle spans 0..2π and coord_fixed
+    ylim reaches HALFCOURT_Y + 3.75.'
+  - 'CQ-04 (code): line 161 comment says the center circle is ''partially visible
+    at top'' while lines 162–163 draw and show the full circle → make the comment
+    match the code (or draw the half circle it describes). Likely cause: a comment
+    left from an earlier clipping intent.'
+  - 'Suggestion: a short caption or legend note such as ''labels: zone FG%'' would
+    tell a first-time reader what the percentages mean.'
+  - 'Suggestion: give the legend keys the legend''s ELEVATED_BG fill so the frame
+    reads as one box instead of alternating page and elevated patches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-shot-chart · python · plotnine · anyplot.ai" renders in dark ink (#1A1A17) at the top, spanning ~70% of the canvas width. No axis labels or ticks (intentionally hidden per spec). Legend at bottom shows "Made ● Missed ×" in muted dark text on an elevated box.
-      Data: Green circles (#009E73) mark made shots; red X marks (#AE3030) mark missed shots. Court lines are drawn in muted gray. Paint area has a very subtle amber tint (#DDCC77 at 12% alpha). Per-zone FG% labels appear as small boxed annotations (36%–62% range across zones).
-      Legibility verdict: PASS — all text readable against light background; annotation labels are small but visible at full resolution.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'scatter-shot-chart · python · plotnine · anyplot.ai' in dark ink at the top (~73% of width); no axes (permitted); legend 'Made / Missed' at the bottom in dark-gray text on an elevated box; nine boxed FG% labels (31%–80%) in dark ink, readable but very small (~3 pt)
+      Data: ~360 shots, made as #009E73 circles and missed as #AE3030 x marks at alpha 0.7 over a gray (#6B6A63) half-court outline with a faint amber paint tint; full center circle above the half-court line
+      Legibility verdict: PASS (FG% labels small but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title renders in near-white text (#F0EFE8) — clearly visible. Court lines appear in lighter gray/white against the dark surface. Legend box uses elevated dark fill (#242420) with light-colored text. FG% annotation boxes use dark elevated fill with light text — readable, no dark-on-dark failures detected.
-      Data: Green circles (#009E73) and red X marks (#AE3030) are identical to light render — Imprint palette data colors correctly unchanged between themes. Paint tint is barely visible (amber at 12% alpha over near-black) but present.
-      Legibility verdict: PASS — all chrome correctly flipped; no dark-on-dark text failures; all labels readable against dark background.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title in near-white, court lines light gray, legend text light on the #242420 box, FG% labels light text on dark boxes; no dark-on-dark text
+      Data: made/missed colors identical to the light render; paint tint a faint olive
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 6
         max: 8
-        passed: true
-        comment: Title size=13pt and legend size=8pt explicitly set; annotation size=3.0mm
-          (≈8.5pt) readable at full res but small at thumbnail sizes
+        passed: false
+        comment: Title 13 pt and legend 8 pt set explicitly and readable in both themes;
+          the nine FG% zone labels render at about 3 pt, well below the 8 pt tick-label
+          reference, and read small at full size (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Some marker overlap in paint cluster area, but alpha=0.70 manages
-          it; no text overlaps
+        comment: No text collides with text or hides data; dense paint and free-throw
+          overlap is permitted by the spec and handled with alpha 0.7
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: size=2.0 alpha=0.70 appropriate for ~360 shots spread across large
-          court; could be slightly larger for sparse corner zones
+        comment: 'About 360 shots at size 2.0, alpha 0.7: right for the density; legend
+          glyphs match the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Redundant encoding (color + shape: circle vs X) ensures CVD safety
-          beyond green/red alone'
+        comment: Made/missed carry color AND shape (circle vs x), so green-red is
+          never the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square canvas 2400x2400, coord_fixed(ratio=1), court fills plot area
-          correctly, no overflow
+        passed: false
+        comment: Square canvas matches the 1:1 court, but the full 6 ft center circle
+          drawn above the half-court line plus the gap above the legend shrink the
+          court to about three quarters of the width (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format; axis labels intentionally empty per spec
-          (court geometry provides spatial reference)
+        comment: 'N/A: axes omitted as the spec permits; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Made=#009E73 (brand green), Missed=#AE3030 (semantic red anchor
-          for error/loss); paint tint uses amber anchor; backgrounds #FAF8F1/#1A1A17;
-          all chrome theme-adaptive'
+        comment: 'Made #009E73, missed #AE3030 (semantic red anchor), neutral court
+          lines from INK_MUTED, backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -122,25 +120,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: semantic palette assignment, redundant encoding,
-          per-zone FG% callouts, paint tint. Functional and intentional but not publication-ready
-          polish level'
+        comment: 'Beyond baseline: redundant shape encoding, a faint amber paint tint
+          and elevated-fill label boxes give the court a considered look; held back
+          by the tiny labels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All grids, axes, spines removed; legend styled with appropriate tokens;
-          paint tint subtle; alpha on markers. Genuine refinement above default.
+        comment: All chrome stripped so the court is the only frame, court lines a
+          muted token at a chosen weight; the legend shows patchwork key/label fills
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: FG% annotations and color encoding tell a story but no focal point
-          or highlighted insight; small annotation text reduces narrative impact
+        comment: Per-zone FG% callouts computed from the data give a reading path
+          (paint vs three-point efficiency), but at 3 pt they barely carry it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,29 +146,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basketball shot chart with all required court elements
+        comment: Shot chart over an NBA half-court diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Three-point arc, free-throw line/circle, paint/key, restricted area,
-          basket rim, backboard, corner straights all present; shot markers color-coded
-          by outcome
+        passed: false
+        comment: Arc (23.75/22 ft), FT line at 15 ft from backboard, 16 ft paint,
+          restricted arc, rim and backboard all present; C2 'court filling the plot
+          area with minimal padding' missed because the full center circle extends
+          6 ft past the half-court line (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly map to court coordinates; made maps to color and shape;
-          data filtered to court bounds
+        comment: Shots at their raw court coordinates, no jitter or displacement;
+          limits fitted to the court
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-shot-chart · python · plotnine · anyplot.ai' correct;
-          legend shows Made/Missed with correct color+shape encoding
+        comment: Title in the mandated format; legend Made/Missed matches color and
+          shape
     data_quality:
       score: 15
       max: 15
@@ -180,25 +179,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows made/missed distinction, multiple court zones (paint, elbow,
-          corners, wings, top), shot types in data, FG% variation across zones
+        comment: Paint, mid-range elbows, corners, wings, top-of-key threes and stacked
+          free throws; made and missed everywhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NBA player shot chart; realistic FG% by zone (62% paint, 34-42% three-pointers);
-          modern NBA shot distribution (paint and three-heavy); neutral sports context
+        comment: One NBA player's season shot distribution, neutral sports context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NBA standard dimensions (50ft wide, three-point arc 23.75ft, paint
-          16ft wide); 365 shots within spec 200-500 range; zone FG% values factually
-          correct for NBA context
+        comment: 'Checked: baseline -5.25 ft, half-court 41.75 ft (=47-5.25), arc
+          23.75 ft, corner 22 ft, FT line 13.75 ft from rim (15 ft from backboard
+          at -1.25), paint 16 ft, restricted 4 ft, rim radius 0.75 ft; zone FG% 30-62%,
+          FT 80% plausible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -206,36 +205,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: tokens → geometry → data → plot → save; no functions
-          or classes'
+        comment: 'Top to bottom: imports, tokens, constants, data, geometry, plot,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random calls
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys path manipulation necessary for module shadowing
-          prevention
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, Pythonic; zone specs as list of tuples is well-structured;
-          no fake UI elements
+        passed: false
+        comment: The center-circle comment says 'partially visible at top' while the
+          full circle is drawn and shown (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=6, height=6, units='in'
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 6x6 in) -> 2400x2400
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -243,28 +241,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper ggplot() layer composition, coord_fixed() for aspect ratio,
-          group aesthetic in geom_path() for multi-segment court lines, scale_color_manual
-          + scale_shape_manual pairing
+        comment: Layered ggplot() with per-layer data frames, group aesthetic on geom_path
+          for all court segments, color and shape scales merged into one legend, coord_fixed(ratio=1)
+          with limits
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: true
-        comment: geom_label() with native fill attribute (plotnine-native background
-          box without matplotlib patches hack); coord_fixed() is plotnine idiomatic
-          but available in most ggplot-family libraries
+        comment: Grammar-of-graphics layers any ggplot-family library offers; nothing
+          plotnine-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T00:08:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome

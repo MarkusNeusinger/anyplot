@@ -155,7 +155,7 @@ court = (
 
 shots = (
     alt.Chart(shots_df)
-    .mark_point(filled=True, size=55, opacity=0.6, strokeWidth=0.5, stroke=PAGE_BG)
+    .mark_point(filled=True, size=55, opacity=0.8, strokeWidth=0.5, stroke=PAGE_BG)
     .encode(
         x=alt.X(SHOT_X.translate(ESCAPE), type="quantitative", scale=x_scale, axis=None),
         y=alt.Y(SHOT_Y.translate(ESCAPE), type="quantitative", scale=y_scale, axis=None),
