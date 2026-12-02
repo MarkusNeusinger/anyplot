@@ -2,55 +2,51 @@ library: seaborn
 language: python
 specification_id: curve-dose-response
 created: '2026-03-18T22:31:15Z'
-updated: '2026-06-24T15:36:09Z'
+updated: '2026-12-02T01:41:18Z'
 generated_by: claude-sonnet
-workflow_run: 28108638436
+workflow_run: 46788258518
 issue: 4556
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Correct Imprint palette: Imatinib=#009E73 (brand green) as first series, Erlotinib=#C475FD
-    (lavender); both data colors identical across light/dark renders'
-  - 'All spec required features present: 4PL fit, EC50 crosshair reference lines,
-    SEM error bars, asymptote dashed lines, 95% CI bootstrap band, 2 compounds with
-    legend'
-  - 'Theme-adaptive chrome correctly wired: INK/INK_SOFT tokens applied to all text/tick/label
-    elements; both light (#FAF8F1) and dark (#1A1A17) backgrounds correct'
-  - 'Idiomatic seaborn usage: long-format DataFrames fed to sns.lineplot/scatterplot
-    with hue+style encoding, sns.set_theme rc params, sns.despine'
-  - 'Professional pharmacological context: Imatinib and Erlotinib are real kinase
-    inhibitors; EC50 values (299 nM vs 6.8 μM) are plausible and create a clear potency-comparison
-    story'
-  - 'Code is clean KISS: Imports → Data → Fit → Plot → Save; seed set; all imports
-    used; scipy curve_fit used correctly'
+  - 'Idiomatic seaborn: the fitted curves and the measured points are long-format
+    DataFrames passed to sns.lineplot and sns.scatterplot with hue and style on Compound,
+    so color and marker shape (circle vs square) come from one mapping'
+  - 'All required elements present: log x axis, 4PL fits from scipy curve_fit, SEM
+    error bars, dashed EC50 crosshairs that meet each curve at its half-maximal response,
+    dashed top/bottom asymptotes kept subordinate at alpha 0.35, and a parametric-bootstrap
+    95% CI band around Imatinib'
+  - plt.tight_layout() before savefig lets the axes fill the 3200x1800 canvas with
+    balanced margins in both themes
+  - 'Theme tokens threaded through sns.set_theme rc and the legend frame: every text
+    is readable on #FAF8F1 and #1A1A17, and Imprint green #009E73 / lavender #C475FD
+    are identical across renders'
+  - Color-matched EC50 value labels (299 nM vs 6.8 uM) make the ~23x potency gap the
+    focal comparison
+  - 'Realistic, neutral pharmacology data: two real kinase inhibitors, 8 concentrations
+    from 1e-9 to 1e-4 M, differing EC50, Hill slope and top plateau'
   weaknesses:
-  - 'DE-01/DE-02: Design is strong but not publication-exceptional — the CI band is
-    very subtle (alpha=0.15, nearly invisible) and the asymptote lines at alpha=0.35
-    are faint; boosting CI band alpha to 0.25 and adding a subtle label to the asymptote
-    lines would raise visual sophistication'
-  - 'LM-02: seaborn-distinctive features limited to set_theme rc + hue/style encoding;
-    the core curve fitting and CI bootstrap are matplotlib/scipy work that any static
-    library would do the same way'
-  - 'Minor: lambda with noqa: E731 for logistic4pl is acceptable but a def would be
-    more idiomatic Python for a reused function'
+  - 'Suggestion: merge each compound''s fit line and data marker into one legend entry
+    (a line with the marker) to halve the legend from five to three rows.'
+  - 'Suggestion: the EC50 value labels at 7.5 pt could match the 8 pt tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface
-      Chrome: Title "curve-dose-response · python · seaborn · anyplot.ai" dark ink, clearly readable, spans ~75% width. X-axis label "Concentration (M)" and Y-axis label "Response (%)" both readable with units. Tick labels (10^-9 through 10^-4, 0–100) in secondary ink (INK_SOFT), well-proportioned.
-      Data: Imatinib curve in #009E73 (brand green) with circular markers and 95% CI band (very subtle green fill). Erlotinib in #C475FD (lavender) with square markers. EC50 crosshair dashed lines color-coded per compound. Asymptote dashed lines for both top and bottom plateaus. Error bars on all data points. Legend in upper-left with 5 entries.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title "curve-dose-response · python · seaborn · anyplot.ai" in dark ink at ~54% of the width; axis titles "Concentration (M)" and "Response (%)" and the tick labels (10^-9 ... 10^-4 on a log axis, 0-100 on y) in dark ink/INK_SOFT; subtle y-only grid; top and right spines removed. The axes fill the canvas with balanced margins. Legend upper-left on an elevated off-white frame with five entries (two fit lines, two data markers, 95% CI patch).
+      Data: Imatinib in #009E73 (circles, fitted sigmoid, translucent green CI band), Erlotinib in #C475FD (squares, fitted sigmoid). SEM error bars on all 16 points. Color-matched dashed EC50 crosshairs meet each curve at ~51% and ~46%, with labels "EC50 = 299 nM" and "EC50 = 6.8 uM". Faint dashed/dotted asymptote lines at ~5/97 (Imatinib) and ~10/82 (Erlotinib).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface
-      Chrome: Title and all axis labels render in light text (#F0EFE8 / #B8B7B0 range), clearly visible against dark background. Tick labels bright enough to read. Grid lines subtle (visible but not competing with data). Legend box uses elevated dark (#242420) with light text.
-      Data: Imatinib #009E73 and Erlotinib #C475FD are identical to light render — only chrome flipped. EC50 annotations and reference lines retain same colors. CI band and asymptote lines consistent.
-      Legibility verdict: PASS — no dark-on-dark text failures; all chrome correctly themed for dark surface.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0); grid subtle; legend on #242420 with light text. No dark-on-dark text.
+      Data: Imatinib #009E73 and Erlotinib #C475FD identical to the light render; marker edges switch to the dark page color; CI band, EC50 crosshairs and asymptote lines remain visible but subordinate.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,79 +57,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis=10, ticks=8, legend=8,
-          annotations=7.5). Both renders fully readable. No overflow or clipping.
+        comment: Title 12, axis 10, ticks/legend 8 pt set explicitly; every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data overlap. EC50 annotations offset from crosshairs. Legend
-          clear of sigmoid curves.
+        comment: No text collisions; EC50 labels clear of curves; overlapping low-dose
+          markers stay distinguishable by shape and outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 points/compound; s=120 markers clearly visible. Fitted curves at
-          linewidth=2.5. Error bars with capsize=4 clearly readable.
+        comment: 8 points per compound at s=120 with page-colored edges; 2.5 px curves;
+          capped error bars visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green/lavender pair is CVD-safe with good hue+lightness separation.
-          Redundant encoding: different marker shapes (circle vs square).'
+        comment: Green/lavender differ in hue and lightness; marker shape is a redundant
+          cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Plot fills canvas well. Balanced margins. Legend
-          inside plot area. Nothing cut off or overflowing.
+        comment: Axes fill the canvas via plt.tight_layout(); balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Concentration (M)'', Y: ''Response (%)'' — both descriptive
-          with units.'
+        comment: Concentration (M), Response (%) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Imatinib). Second series #C475FD (Erlotinib).
-          Imprint positions 1-2 in canonical order. Backgrounds #FAF8F1/#1A1A17. All
-          chrome theme-adaptive.'
+        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1/#1A1A17; chrome
+          theme-adaptive'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design — clearly above defaults. Intentional hierarchy: CI
-          band on primary compound, color-coded EC50 text annotations, redundant shape
-          encoding. Not FiveThirtyEight-level but publication-adjacent.'
+        comment: Color-matched EC50 value labels and redundant marker shapes set a
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Spines despined, y-axis grid only at alpha=0.15, marker edges set
-          to PAGE_BG for clean look, well-proportioned whitespace. Minor: CI band
-          is very faint (alpha=0.15) — slightly more opacity would improve visibility.'
+        comment: Page-colored marker edges and reference lines layered beneath curves
+          at reduced alpha
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: EC50 crosshair annotations create clear focal points and tell the
-          potency-comparison story (Imatinib ~23x more potent). CI band on Imatinib
-          signals it as primary compound. Good visual hierarchy.
+        comment: EC50 value labels make the potency gap the focal comparison
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sigmoidal dose-response curve with log x-axis and 4PL fit.
+        comment: Sigmoidal 4PL dose-response on log x
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: log x-axis, 4PL sigmoid, EC50 crosshairs, SEM
-          error bars, top/bottom asymptote lines, 2 compounds, legend, 95% CI band.'
+        comment: Log x, 4PL fit, EC50 crosshairs, SEM bars, asymptotes, 2 compounds,
+          legend, 95% CI band; all C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=concentration (M) on log scale 1e-9 to 1e-4. Y=response (%) 0-100.
-          All data visible.
+        comment: Points at their values; y range fitted to data and bands; log ticks
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''curve-dose-response · python · seaborn · anyplot.ai''.
-          Legend has all 5 entries including 95% CI Imatinib patch.'
+        comment: Mandated title; legend labels every encoding
     data_quality:
       score: 15
       max: 15
@@ -174,23 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: different EC50s, different Hill slopes (1.2 vs
-          0.9), different top asymptotes (~95% vs ~80%), error bars, CI band, potency
-          comparison.'
+        comment: Curves differ in EC50, Hill slope and plateaus
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Imatinib and Erlotinib are real FDA-approved kinase inhibitors. Pharmacological
-          context is accurate and neutral.
+        comment: Imatinib vs Erlotinib kinase-inhibitor assay, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Concentration 1e-9 to 1e-4 M standard for in vitro pharmacology.
-          EC50 values (299 nM, 6.8 uM) plausible. Response 0-100% correct for % inhibition.
+        comment: '1e-9..1e-4 M, 0-100%; checked EC50 crosshair at half-maximal: ~51%
+          for Imatinib (5..97), ~46% for Erlotinib (10..82); no Check values in Notes'
     code_quality:
       score: 10
       max: 10
@@ -200,62 +186,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports → Data → Fit → Plot → Save flow. No classes or top-level
-          functions.
+        comment: Top to bottom; one short logistic4pl helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at top of data section.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 8 imports used: os, matplotlib.pyplot, numpy, pandas, seaborn,
-          Line2D, Patch, scipy.optimize.curve_fit.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clean and Pythonic. Bootstrap CI calculation concise. Minor: lambda+noqa
-          for logistic4pl acceptable for a mathematical formula used throughout.'
+        comment: curve_fit and a parametric bootstrap; ax.errorbar where seaborn has
+          no yerr
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400. No bbox_inches=tight. Current
-          API.
+        comment: plot-{THEME}.png, dpi 400, no bbox_inches
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert seaborn idioms: sns.set_theme rc params for full theme control,
-          sns.lineplot/scatterplot with hue+style on long-format DataFrames, sns.despine,
-          legend=False then manual legend handles.'
+        comment: Long-format DataFrames into sns.lineplot/scatterplot with hue+style,
+          palette/markers dicts, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses seaborn's hue+style compound encoding (circle vs square markers
-          automatic via style=) and set_theme integration. Core dose-response curve
-          fitting is scipy/matplotlib work not seaborn-distinctive.
+        comment: seaborn style= semantic maps compound to marker shape alongside hue
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T01:37:55Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -265,3 +249,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
