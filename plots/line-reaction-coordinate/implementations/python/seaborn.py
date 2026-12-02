@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -88,7 +88,7 @@ sns.scatterplot(data=key_states, x=REACTION_COORD, y=ENERGY, color=BRAND, s=80, 
 ax.fill_between(df[REACTION_COORD], df[ENERGY], alpha=0.08, color=BRAND, zorder=2)
 
 # Horizontal dashed reference lines at reactant and product energy levels
-ax.hlines(reactant_energy, xmin=at(-0.02), xmax=at(0.18), color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
+ax.hlines(reactant_energy, xmin=at(-0.02), xmax=at(0.84), color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
 ax.hlines(product_energy, xmin=at(0.82), xmax=at(1.02), color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.6)
 
 # Species labels — direct annotation on chart
