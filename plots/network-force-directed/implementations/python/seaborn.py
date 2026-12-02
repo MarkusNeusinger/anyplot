@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -48,9 +48,9 @@ WEIGHT = "Edge weight"  # role: weight
 SOURCE_DEPT = "Source department"  # role: extra
 TARGET_DEPT = "Target department"  # role: extra
 
-# Columns of the node table derived below the Data block (also the axis and legend titles)
-LAYOUT_X = "Force-directed X"  # role: extra
-LAYOUT_Y = "Force-directed Y"  # role: extra
+# Columns of the node table derived below the Data block (also the legend title)
+LAYOUT_X = "Layout x"  # role: extra
+LAYOUT_Y = "Layout y"  # role: extra
 DEPARTMENT = "Department"  # role: extra
 DEGREE = "Degree"  # role: extra
 NODE_TYPE = "Node type"  # role: extra
@@ -64,27 +64,32 @@ communities = []
 for comm_idx, size in enumerate(community_sizes):
     communities.extend([comm_idx] * size)
 
+people = [
+    "Ana", "Ben", "Chloe", "Dev", "Elif", "Finn", "Grace", "Hugo", "Iris", "Jon", "Kira", "Liam", "Mia", "Noah", "Omar",
+    "Pia", "Quinn", "Ravi", "Sara", "Tom", "Uma", "Vik", "Wen", "Xena", "Yara", "Zoe", "Alba", "Bram", "Cleo", "Dara",
+    "Eli", "Faye", "Gus", "Hana", "Ivan", "Jade", "Kai",
+]  # fmt: skip
 rows = []
 for i in range(len(communities)):
     for j in range(i + 1, len(communities)):
         if communities[i] == communities[j]:
             if np.random.random() < 0.35:
-                rows.append((i, j, np.random.uniform(0.5, 1.0)))
+                rows.append((people[i], people[j], np.random.uniform(0.5, 1.0)))
         else:
             if np.random.random() < 0.05:
-                rows.append((i, j, np.random.uniform(0.3, 0.7)))
+                rows.append((people[i], people[j], np.random.uniform(0.3, 0.7)))
 df = pd.DataFrame(
     {
         SOURCE: [r[0] for r in rows],
         TARGET: [r[1] for r in rows],
         WEIGHT: [r[2] for r in rows],
-        SOURCE_DEPT: [community_names[communities[r[0]]] for r in rows],
-        TARGET_DEPT: [community_names[communities[r[1]]] for r in rows],
+        SOURCE_DEPT: [community_names[communities[people.index(r[0])]] for r in rows],
+        TARGET_DEPT: [community_names[communities[people.index(r[1])]] for r in rows],
     }
 )
 
 # Plot: node table from the edge list
-node_ids = sorted(set(df[SOURCE]) | set(df[TARGET]))
+node_ids = list(dict.fromkeys(node for pair in zip(df[SOURCE], df[TARGET], strict=True) for node in pair))
 index_of = {node: i for i, node in enumerate(node_ids)}
 n = len(node_ids)
 dept_of = {**dict(zip(df[SOURCE], df[SOURCE_DEPT], strict=True)), **dict(zip(df[TARGET], df[TARGET_DEPT], strict=True))}
@@ -187,7 +192,7 @@ sns.scatterplot(
 top_hubs = sorted(range(n), key=lambda i: degrees[i], reverse=True)[:4]
 for node in top_hubs:
     ax.annotate(
-        f"Node {node_ids[node]}",
+        node_ids[node],
         (pos[node, 0], pos[node, 1]),
         fontsize=8,
         ha="center",
@@ -227,22 +232,15 @@ ax.legend(
     labelcolor=INK,
 )
 
-# Network summary inside the axes (bottom centre)
+# Network summary below the plot (bottom centre)
 avg_degree = sum(degrees) / n
-stats_text = f"Nodes: {n}  ·  Edges: {len(edges)}  ·  Avg degree: {avg_degree:.1f}  ·  Bridges: {len(bridge_nodes)}"
-ax.text(0.5, 0.02, stats_text, transform=ax.transAxes, fontsize=8, ha="center", va="bottom", color=INK_MUTED)
+stats_text = f"Marker size = degree  ·  Nodes: {n}  ·  Edges: {len(edges)}  ·  Avg degree: {avg_degree:.1f}  ·  Bridges: {len(bridge_nodes)}"
+fig.text(0.5, 0.025, stats_text, fontsize=8, ha="center", va="bottom", color=INK_MUTED)
 
 # Style
 title = "network-force-directed · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
-ax.set_xlabel(LAYOUT_X, fontsize=10, color=INK)
-ax.set_ylabel(LAYOUT_Y, fontsize=10, color=INK)
-ax.set_xticks([])
-ax.set_yticks([])
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.spines["left"].set_color(INK_SOFT)
-ax.spines["bottom"].set_color(INK_SOFT)
+ax.axis("off")
 
-plt.subplots_adjust(left=0.07, right=0.97, top=0.91, bottom=0.10)
+plt.subplots_adjust(left=0.07, right=0.97, top=0.91, bottom=0.08)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
