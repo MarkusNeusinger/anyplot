@@ -12,107 +12,97 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stre
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Correct Imprint palette with semantic color roles (amber=yield warning, red=fracture
-    failure, ochre=UTS, green=main curve)
-  - 'All four required spec annotations present: E=210 GPa, yield point with 0.2%
-    offset line, UTS value, fracture label'
-  - 'Perfect spec compliance: elastic/strain-hardening/necking region labels, key
-    point markers, Young’s modulus slope line'
-  - 'Plotly distinctive features used: updatemenus zoom buttons (Full Curve / Elastic
-    Detail) work in HTML output; hovertemplate with custom hover text'
-  - Clean KISS code structure with deterministic seed and idiomatic graph-objects
-    API
+  - Semantic Imprint roles with distinct, ink-outlined marker symbols keep yield,
+    UTS and fracture apart without relying on hue
+  - 'All spec features present: region labels, yield/UTS/fracture markers with callouts,
+    E = 210 GPa annotation and the dashed 0.2% offset line'
+  - Plotly updatemenus relayout buttons (Full Curve / Elastic Detail) and per-point
+    hovertemplates in the HTML
   weaknesses:
-  - 'VQ-01 minor: ‘Elastic’ region label at (0.007, 95) is positioned very close to
-    the left y-axis boundary, making it slightly cramped — shift right to x=0.015
-    or increase y to 120 for breathing room'
-  - 'DE-01 improvement: semantic color intent is clear but overall aesthetic polish
-    could be elevated — consider removing the legend box border, thinning the annotation
-    arrow strokes, and giving the region labels a slightly larger font'
-  - 'DE-02 improvement: spines (left+bottom via mirror=False) and subtle Y-grid are
-    good, but the top margin feels large relative to content — consider reducing t
-    from 100 to 80 to tighten layout'
-  - 'LM-02 improvement: the updatemenus zoom buttons add real interactive value in
-    HTML but are not visually present in the static PNG — consider whether that interactive
-    feature should be called out in a legend annotation or subtitle for PNG viewers'
+  - 'VQ-02 (both): the ''Elastic'' region label at strain 0.007, 95 MPa is crossed
+    by the green curve and the dashed offset line through its first letters → place
+    it clear of both lines beside the elastic segment. Likely cause: the hard-coded
+    annotation x=0.007.'
+  - 'VQ-02 (both): the ''Yield Point (0.2% offset)'' callout box, filled with the
+    page color, sits on the curve near strain 0.02-0.035 and cuts a visible gap into
+    it → place the callout in empty space away from the curve. Likely cause: annotation
+    ax=70, ay=-50 with bgcolor=PAGE_BG.'
+  - 'VQ-01 (light): the ''Yield Point (0.2% offset)'' callout text is amber #DDCC77
+    on #FAF8F1, about 1.5:1, and reads faint → INK or INK_SOFT text (at least 4.5:1)
+    while the marker and arrow keep amber. Likely cause: the annotation font color=AMBER.'
+  - 'VQ-05 (both): a 100 px top margin for a one-line title leaves an empty band of
+    about 110 px between the title and the plot → about 60 px (-40 px). Likely cause:
+    margin t=100.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Mild Steel Tensile Test · line-stress-strain · python · plotly · anyplot.ai" in dark ink at top-left, well-proportioned (~60% width). X-axis label "Engineering Strain" and Y-axis label "Engineering Stress (MPa)" both in dark INK at size 12. Tick labels (0, 0.05, 0.1 … on x; 0, 100, 200, 300, 400 on y) in INK_SOFT at size 10 — all fully readable. Subtle horizontal gridlines at 15% opacity on Y-axis only. Left and bottom spines visible; top/right spines absent (mirror=False).
-      Data: Main stress-strain curve in #009E73 (brand green, width 3.5) — dominant and clear. Blue dashed 0.2% offset line in #4467A3. Amber diamond (#DDCC77) at yield point (~strain=0.003, stress=250 MPa). Ochre star (#BD8233) at UTS (strain=0.22, stress=400 MPa). Matte-red X (#AE3030) at fracture (strain=0.35, stress~310 MPa). Annotations with colored arrows: "E = 210 GPa" in green, "Yield Point (0.2% offset)" in amber, "UTS = 400 MPa" in ochre, "Fracture" in red. Region labels "Elastic", "Strain Hardening", "Necking" in INK_MUTED. Legend box (ELEVATED_BG #FFFDF6, bordered) shows all 5 series correctly.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Mild Steel Tensile Test · line-stress-strain · python · plotly · anyplot.ai' top-left in dark ink, axis titles and ticks dark and readable, Y-only subtle grid; an empty band between title and plot.
+      Data: brand green curve with blue dashed 0.2% offset line, amber diamond yield at ~250 MPa, ochre star at UTS 400 MPa (0.22), red x at fracture (0.35, ~310 MPa); callouts E = 210 GPa, Yield Point (0.2% offset) in amber, UTS = 400 MPa, Fracture; region labels Elastic / Strain Hardening / Necking; legend box in the middle of the empty lower plot area. The 'Elastic' label is crossed by the curve and offset line; the yield callout's page-colored box cuts a gap in the curve near strain 0.025.
+      Legibility verdict: PASS with one faint element — the amber yield callout text on the light page.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light INK (#F0EFE8), clearly readable. Axis labels and tick labels in light INK_SOFT (#B8B7B0) — all readable. Gridlines in rgba(240,239,232,0.15) — subtle and appropriate. Legend box in ELEVATED_BG (#242420) with INK_SOFT border — slightly elevated from background, legible.
-      Data: Imprint data colors are IDENTICAL to light render: main curve #009E73, offset line #4467A3, yield diamond #DDCC77, UTS star #BD8233, fracture X #AE3030. Annotation text colors (green/amber/ochre/red) match light render exactly. Region labels in INK_MUTED (#A8A79F) — visible but appropriately recessed. Annotation backgrounds blend into dark background (#1A1A17 = plot bg = annotation bgcolor in dark mode).
-      Legibility verdict: PASS — no dark-on-dark failures observed. All text, labels, and annotations readable against the near-black background. Brand green #009E73 clearly visible on both surfaces.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend text in light ink, readable; legend box on #242420.
+      Data: colors identical to the light render; marker outlines flip to light ink. Same 'Elastic' overlap and curve gap under the yield callout box.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title scaled by length, axes 12px,
-          ticks 10px, annotations 11-12px). Both themes readable. Minor: ''Elastic''
-          region label at x=0.007 is slightly cramped near left axis.'
+        passed: false
+        comment: Sizes explicitly set; dark render fully readable; the amber 'Yield
+          Point (0.2% offset)' label reads faint on the light page (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: No text overlap observed. E=210 GPa and Yield Point annotations are
-          well-separated. Region labels placed in clear data-free zones. Legend in
-          lower-center area avoids data.
+        passed: false
+        comment: The 'Elastic' label is crossed by the green curve and the dashed
+          offset line, and the yield callout's page-colored box cuts a gap into the
+          curve near strain 0.025 (defect lines).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main line width 3.5px — prominent and clear. Markers size=14 with
-          bordered edges — clearly distinguishable. Both light and dark renders show
-          all elements well.
+        comment: 3.5 px main curve, 2 px dashed offset line, 14 px outlined markers;
+          legend glyphs match in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Different marker symbols (diamond, star, X) provide redundant encoding
-          beyond color. Green/red distinction aided by line-vs-marker distinction.
-          CVD-safe Imprint palette used.
+        comment: Critical points told apart by symbol as well as hue.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 landscape canvas. Plot fills canvas well from left edge
-          to right (0 to 0.35 strain shown). Margins l=80, r=40, t=100, b=60 — appropriate.
-          No content cut off.
+        passed: false
+        comment: Plot fills the width; but a 100 px top margin leaves an empty band
+          between the one-line title and the plot (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Engineering Strain'' (correct — strain is dimensionless), ''Engineering
-          Stress (MPa)'' with units. Descriptive and accurate.'
+        comment: '''Engineering Strain'' and ''Engineering Stress (MPa)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Imprint positions used: blue
-          #4467A3 for offset line, ochre #BD8233 for UTS, red #AE3030 for fracture.
-          Amber #DDCC77 as semantic anchor for yield warning. Background #FAF8F1 (light)
-          / #1A1A17 (dark). Data colors identical between renders.'
+        comment: Brand green first, Imprint blue/ochre/red plus amber anchor in semantic
+          roles, identical across themes; page and chrome colors correct in both renders.
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,26 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: semantic color hierarchy (amber=warning/yield, red=failure,
-          ochre=peak, green=main), distinct marker symbols with ink borders, muted
-          region labels. Not yet exceptional/publication-level.'
+        comment: 'Beyond baseline: semantic color roles per critical point, distinct
+          ink-outlined marker symbols, three-tier text hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-only subtle gridlines (15% opacity), no X-grid, L-shaped spines
-          (mirror=False), theme-adaptive annotation backgrounds, bordered elevated
-          legend. Good refinement above library defaults.
+        passed: false
+        comment: Style-guide baseline (Y-only subtle grid, left/bottom axis lines);
+          label placement collides with the data, so nothing beyond baseline.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: green main curve draws attention, semantic
-          colors guide to critical points, region labels educate the viewer, 0.2%
-          offset line shows measurement methodology. Annotations tell the engineering
-          story effectively.'
+        comment: Heavy green curve as focal element against thin dashed reference
+          line and recessed region labels.
     spec_compliance:
       score: 15
       max: 15
@@ -149,33 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct engineering stress-strain curve as a line plot (go.Scatter
-          mode=lines). All curve regions present.
+        comment: Engineering stress-strain line curve.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: region labels (Elastic/Strain Hardening/Necking),
-          critical point markers (yield, UTS, fracture), Young''s modulus annotation,
-          0.2% offset line. Optional multi-material overlay not implemented (acceptable
-          per spec).'
+        comment: 'All Notes present: region labels, yield/UTS/fracture marked and
+          labeled, E = 210 GPa, dashed 0.2% offset line.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Engineering Strain (0 to 0.35), Y=Engineering Stress MPa (0 to
-          460). All data visible, full curve shown.
+        comment: Strain on x, stress on y, all data visible, round ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Mild Steel Tensile Test · line-stress-strain · python ·
-          plotly · anyplot.ai'' — correct format with optional descriptive prefix.
-          Legend: Mild Steel, 0.2% Offset Line, Yield Point, Ultimate Tensile Strength,
-          Fracture Point — all correct.'
+        comment: Title format correct with descriptive prefix; legend names every
+          encoding.
     data_quality:
       score: 15
       max: 15
@@ -185,24 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all features: elastic region, yield plateau, strain hardening,
-          necking. All four critical points annotated. 0.2% offset methodology illustrated.'
+        comment: Elastic, yield, strain hardening, necking and fracture all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mild steel tensile test — real engineering scenario, neutral, science-based.
-          Properties realistic (E=210 GPa, YS=250 MPa, UTS=400 MPa, fracture strain=0.35).
+        comment: Mild steel tensile test, real neutral scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E=210 GPa (correct for steel), YS=250 MPa (low but plausible mild
-          steel), UTS=400 MPa (accurate range for mild steel), fracture strain=0.35
-          (realistic ductile). Curve shape (yield plateau for mild steel) is technically
-          accurate.
+        comment: 'Checked: E = 210 GPa, UTS 400 MPa at 0.22, fracture at 0.35 / about
+          310 MPa, yield marker at about 0.0032 / 250 MPa near the offset crossing;
+          plausible for mild steel.'
     code_quality:
       score: 10
       max: 10
@@ -212,35 +189,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → data → plot → save. No functions or
-          classes.'
+        comment: Flat top-to-bottom structure, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Deterministic synthetic data.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects — all used.
+        comment: os, numpy, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. updatemenus are real plotly interactive
-          features (not fake UI). Semantic variable names (BRAND, BLUE, OCHRE, RED,
-          AMBER).
+        comment: Appropriate complexity; updatemenus are real plotly controls.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (write_image) and plot-{THEME}.html (write_html).
-          Current plotly API used.
+        comment: plot-{THEME}.png and plot-{THEME}.html.
     library_mastery:
       score: 7
       max: 10
@@ -250,18 +223,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic graph-objects approach: go.Figure(), add_trace(), add_annotation(),
-          update_layout(). Uses updatemenus and hovertemplate — beyond basic usage.'
+        comment: 'Idiomatic graph_objects: named traces feeding the legend, data-anchored
+          add_annotation arrows, per-trace hovertemplate.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: updatemenus buttons (Full Curve / Elastic Detail zoom presets) —
-          distinctively plotly interactive feature working in HTML. hovertemplate
-          with per-trace custom hover text. Dual PNG+HTML output leverages plotly's
-          unique strength.
+        comment: Plotly updatemenus relayout buttons (Full Curve / Elastic Detail)
+          in the HTML and custom hovertemplates per critical point.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16253
+    code: regression
+    note: '#16253 was kept because the review found it worse than the live version
+      here: The updatemenu buttons now render in the PNG; the active ''Full Curve''
+      button has a near-white fill with a light-grey label, light-on-light and off-theme
+      (top-left above the plot, dark render (bluish-w. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
