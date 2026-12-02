@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-07-23
@@ -27,135 +27,127 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - create one year of daily activity data (GitHub-style contribution graph)
+# Imprint sequential ramp for colored cells that fill the plot, as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+DATE = "Date"  # role: date
+VALUE = "Contributions"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv", parse_dates=["Date"])
 np.random.seed(42)
-
-# Generate dates for one year, dropping a short break to exercise the
-# spec's "handle missing dates gracefully" requirement (those days simply
-# have no row, so mark_rect leaves the cell blank/neutral).
-start_date = pd.Timestamp("2024-01-01")
-end_date = pd.Timestamp("2024-12-31")
-missing_dates = pd.date_range("2024-07-04", "2024-07-08", freq="D")
-dates = pd.date_range(start=start_date, end=end_date, freq="D").difference(missing_dates)
-
-# Generate realistic activity values (commits/contributions)
-# More activity on weekdays, less on weekends, with some variation
-values = []
-for date in dates:
-    weekday = date.weekday()
-    # Base activity: higher on weekdays
-    if weekday < 5:  # Weekday
+all_days = pd.date_range("2024-01-01", "2024-12-31", freq="D")
+# A short break (Jul 4-8) has no rows, so those cells stay neutral
+days = all_days.difference(pd.date_range("2024-07-04", "2024-07-08", freq="D"))
+# GitHub-style activity: busier on weekdays, quieter on weekends
+counts = []
+for day in days:
+    if day.weekday() < 5:
         base = np.random.choice([0, 2, 5, 8, 12], p=[0.2, 0.25, 0.3, 0.15, 0.1])
-    else:  # Weekend
+    else:
         base = np.random.choice([0, 1, 3, 5], p=[0.5, 0.25, 0.15, 0.1])
-    # Add some noise
-    value = max(0, base + np.random.randint(-1, 2))
-    values.append(value)
+    counts.append(max(0, base + np.random.randint(-1, 2)))
+df = pd.DataFrame({DATE: days, VALUE: counts})
 
-# Create DataFrame
-df = pd.DataFrame({"date": dates, "value": values})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+WEEK, WEEKDAY, MONTH = "Week", "Weekday", "Month"
 
-# Extract calendar components
-df["weekday"] = df["date"].dt.weekday  # 0=Monday, 6=Sunday
-df["month"] = df["date"].dt.month
-df["month_name"] = df["date"].dt.strftime("%b")
+# Calendar position of every day: week column counted from the first day, weekday row
+first_day = df[DATE].min()
+cal = df.copy()
+cal[WEEK] = (df[DATE] - first_day).dt.days // 7
+cal[WEEKDAY] = df[DATE].dt.day_of_week.map(lambda i: WEEKDAY_NAMES[i])
+# One month label per month, at the week column where the month's first day sits
+month_labels = pd.DataFrame(
+    {
+        MONTH: df.groupby(df[DATE].dt.month)[DATE].min().dt.strftime("%b").to_numpy(),
+        WEEK: cal.groupby(df[DATE].dt.month)[WEEK].min().to_numpy(),
+        WEEKDAY: WEEKDAY_NAMES[0],
+    }
+)
+# The busiest day of the year is the focal point
+peak_day = cal.loc[[cal[VALUE].idxmax()]]
+peak_text = f"{peak_day[DATE].dt.strftime('%b %-d').iloc[0]} ({peak_day[VALUE].iloc[0]} contributions)"
 
-# Create week number that's continuous across the year
-df["week_of_year"] = (df["date"] - start_date).dt.days // 7
+lo, hi = cal[VALUE].min(), cal[VALUE].max()
+x_week = alt.X(WEEK.translate(ESCAPE), type="ordinal")
+y_weekday = alt.Y(WEEKDAY.translate(ESCAPE), type="ordinal", sort=WEEKDAY_NAMES)
 
-# Map weekday numbers to names (for y-axis)
-weekday_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-df["weekday_name"] = df["weekday"].map(lambda x: weekday_names[x])
-
-# Create month labels for x-axis (first week of each month)
-month_labels = df.groupby("month").agg({"week_of_year": "min", "month_name": "first"}).reset_index()
-# Assign to top row (Monday) for positioning
-month_labels["weekday_name"] = "Mon"
-
-# Call out the single busiest day of the year (design storytelling: focal point)
-peak_day = df.loc[[df["value"].idxmax()]]
-peak_date_str = peak_day["date"].dt.strftime("%b %-d").iloc[0]
-peak_value = int(peak_day["value"].iloc[0])
-
-# Plot - calendar heatmap. Sequential imprint_seq (brand green -> blue) for
-# the single-polarity contribution counts.
 heatmap = (
-    alt.Chart(df)
+    alt.Chart(cal)
     .mark_rect()
     .encode(
-        x=alt.X("week_of_year:O", title="", axis=alt.Axis(labels=False, ticks=False, domain=False)),
-        y=alt.Y(
-            "weekday_name:O",
-            title="Weekday",
-            sort=weekday_names,
-            axis=alt.Axis(labelFontSize=12, titleFontSize=11, domain=False, ticks=False),
-        ),
+        x=x_week.axis(labels=False, ticks=False, domain=False).title(None),
+        y=y_weekday.title(WEEKDAY).axis(labelFontSize=11, titleFontSize=12, domain=False, ticks=False),
         color=alt.Color(
-            "value:Q",
-            scale=alt.Scale(range=["#009E73", "#4467A3"], domain=[0, 15]),
-            legend=alt.Legend(title="Contributions", titleFontSize=10, labelFontSize=10, values=[0, 5, 10, 15]),
+            VALUE.translate(ESCAPE),
+            type="quantitative",
+            title=VALUE,
+            scale=alt.Scale(
+                domain=[lo + p * (hi - lo) for p, _ in SEQ_FIELDS], range=[c for _, c in SEQ_FIELDS], interpolate="rgb"
+            ),
+            legend=alt.Legend(titleFontSize=11, labelFontSize=10),
         ),
         tooltip=[
-            alt.Tooltip("date:T", title="Date", format="%Y-%m-%d"),
-            alt.Tooltip("value:Q", title="Contributions"),
-            alt.Tooltip("weekday_name:N", title="Day"),
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE, format="%Y-%m-%d"),
+            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE),
+            alt.Tooltip(WEEKDAY.translate(ESCAPE), type="nominal", title=WEEKDAY),
         ],
     )
 )
 
-# Month labels as a text layer at the top
+# Month names sit just above the top (Monday) row, at the week each month begins
 month_text = (
     alt.Chart(month_labels)
-    .mark_text(fontSize=12, align="left", baseline="bottom", dy=-8, fontWeight="bold", color=INK)
-    .encode(x=alt.X("week_of_year:O"), y=alt.Y("weekday_name:O", sort=weekday_names), text="month_name:N")
+    .mark_text(fontSize=11, align="left", baseline="bottom", dy=-4, fontWeight="bold", color=INK)
+    .encode(
+        x=x_week.bandPosition(0), y=y_weekday.bandPosition(0), text=alt.Text(MONTH.translate(ESCAPE), type="nominal")
+    )
 )
 
-# Highlight ring around the year's busiest day - draws the eye to a focal point
-peak_highlight = (
-    alt.Chart(peak_day)
-    .mark_rect(filled=False, stroke=INK, strokeWidth=2)
-    .encode(x=alt.X("week_of_year:O"), y=alt.Y("weekday_name:O", sort=weekday_names))
-)
+# Ring around the busiest day
+peak_highlight = alt.Chart(peak_day).mark_rect(filled=False, stroke=INK, strokeWidth=2).encode(x=x_week, y=y_weekday)
 
-# Combine heatmap, month labels, and peak-day highlight
-# Title fontsize scaled from the 16px default: round(16 * 67/74) = 14
 title_text = "Daily Contributions 2024 · heatmap-calendar · python · altair · anyplot.ai"
 chart = (
     alt.layer(heatmap, month_text, peak_highlight)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             title_text,
-            fontSize=14,
+            fontSize=16,
             anchor="start",
-            offset=20,
-            subtitle=f"Outlined cell marks the busiest day: {peak_date_str} ({peak_value} contributions)",
-            subtitleFontSize=11,
+            offset=24,
+            subtitle=f"Outlined cell marks the busiest day: {peak_text}",
+            subtitleFontSize=12,
             subtitleColor=INK_SOFT,
         ),
     )
     .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
     .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, grid=False, labelColor=INK_SOFT, titleColor=INK)
     .configure_title(color=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8)
 )
 
-# Save PNG, then pad (never crop) up to the exact canonical canvas
+# Save: PNG at exactly 3200 x 1800, then the interactive HTML
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
