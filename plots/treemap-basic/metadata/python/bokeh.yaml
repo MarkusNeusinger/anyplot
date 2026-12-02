@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:50:29Z'
-updated: '2026-12-02T16:39:09Z'
+updated: '2026-12-02T17:06:38Z'
 generated_by: claude-sonnet
-workflow_run: 46924600143
+workflow_run: 46927776618
 issue: 766
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,61 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 'Two-level squarify layout: categories tile the canvas by total, subcategories
-    tile their own block, so every department reads as one contiguous block with compact
-    tiles'
+  - 'Two-level squarify layout: departments tile the canvas by total and projects
+    tile their own block, so each department reads as one compact block'
+  - Label ink chosen per tile by contrast (dark on green, lavender, ochre; light on
+    red and blue), readable on every fill in both themes
   - 'Hierarchy boundaries visible in both themes: thin page-colored borders between
-    projects, a 10px page-colored gap between departments'
-  - Native bokeh legend built from legend_label on one rect glyph per category, titled
-    'Department', swatches matching the fills
-  - HoverTool with department, project, formatted budget and share of total for the
-    HTML view
-  - Theme tokens threaded through title, labels, legend and borders; both renders
-    readable
+    projects, a 10 px page-colored gap between departments'
+  - 'Label detail tiered by tile size: name and value on large tiles, name only on
+    mid-size tiles, none on slivers'
+  - Native bokeh legend from legend_label on one rect glyph per category, plus HoverTool
+    with department, project, formatted budget and share of total in the HTML
   weaknesses:
-  - 'VQ-01 (both): the rectangle labels, the plot''s main content, are set at 26pt,
-    below the 34pt tick/legend reference, and read small beside the 34pt legend →
-    32-34pt (+6 to +8pt) on the large tiles. Likely cause: LabelSet text_font_size="26pt".'
-  - 'VQ-01 (light): label ink follows the theme, not the fill, so near-black text
-    on the Finance red #AE3030 and Marketing blue #4467A3 tiles reads with low contrast
-    (about 3:1) → light text on the dark fills, dark text on the light fills (lavender,
-    ochre). Likely cause: LabelSet text_color=INK for every tile.'
-  - 'VQ-07 (both): fill_alpha=0.92 lets the page show through the tiles, so the categorical
-    fills differ between themes (lavender paler on cream, darker on near-black) →
-    opaque fills so Imprint colors are identical in both renders. Likely cause: p.rect(...,
-    fill_alpha=0.92).'
-  - 'Suggestion: a slightly heavier weight for the department-level value (e.g. a
-    block total) could anchor each category without adding a layer.'
+  - 'Suggestion: a department total in each block''s legend entry or hover could anchor
+    the category level without adding a layer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold centered title "treemap-basic · python · bokeh · anyplot.ai" in dark ink, ~67% of width; no axes or grid; legend on an elevated cream card at right with italic title "Department" and 40px swatches for Engineering, Sales, Marketing, HR, Finance. All readable.
-      Data: 12 tiles in a two-level squarified layout: Sales (lavender #C475FD: Enterprise, SMB) top-left, Engineering (brand green #009E73: Backend, Frontend, DevOps) bottom-left, Finance (red #AE3030), HR (ochre #BD8233) and Marketing (blue #4467A3: Brand, Events, Digital) stacked on the right. Thin cream borders inside each department, wider cream gaps between departments. Each tile carries "Project / $xxK" in near-black 26pt; readable, though lower contrast on the red and blue tiles.
+      Chrome: bold centered title "treemap-basic · python · bokeh · anyplot.ai" in dark ink, ~67% of width; no axes or grid; legend on an elevated cream card at right with italic title "Department" and 40 px swatches for Engineering, Sales, Marketing, HR, Finance. All readable.
+      Data: 12 opaque tiles in a two-level squarified layout: Sales (lavender #C475FD: Enterprise, SMB) top-left, Engineering (brand green #009E73: Backend, Frontend, DevOps) bottom-left, Finance (red #AE3030), HR (ochre #BD8233) and Marketing (blue #4467A3: Brand, Events, Digital) stacked on the right. Thin cream borders inside each department, wider cream gaps between departments. Each tile carries "Project / $xxK" at 32pt, dark ink on green/lavender/ochre and light ink on red/blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink, legend card #242420 with light title and soft-light entries; all readable, no dark-on-dark.
-      Data: identical layout and Imprint hues (green first); fills look slightly darker because of fill_alpha 0.92 over the dark page. Borders and category gaps in near-black, clearly visible. Labels in light ink, readable on every fill.
+      Data: identical layout and identical opaque Imprint fills (green first); borders and department gaps in near-black, clearly visible. Tile labels use the same per-fill ink as the light render, readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title 50pt and legend 34pt set explicitly and readable in both themes;
-          the rectangle labels, the plot's main content, sit at 26pt below the 34pt
-          tick/legend reference, and their color follows the theme instead of the
-          fill, so dark ink on the Finance red and Marketing blue (light) reads with
-          low contrast (defect lines)
+        passed: true
+        comment: Title 50pt, legend 34pt, tile labels 32pt; label ink chosen per fill
+          by contrast (dark on green/lavender/ochre, light on red/blue), readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,59 +65,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 tiles clearly visible; legend swatches at 40 px match the tile
-          fills in both themes
+        comment: 12 tiles clearly visible; 40 px legend swatches match the tile fills
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues, CVD-safe; labels and grouping add redundancy
+        comment: Five distinct Imprint hues; labels and block grouping add redundancy
+          beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Treemap fills the canvas, legend docked right, nothing clipped, 3200x1800
-          both renders
+          in both renders
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (treemap); legend titled with the readable column name
-          'Department'
+        comment: N/A for axes (treemap); legend titled 'Department', tile values carry
+          the $K unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint in canonical order with Engineering #009E73 first and Finance
-          taking slot 5 as fifth series; backgrounds correct; but fill_alpha=0.92
-          lets the page bleed through so the categorical fills differ between themes
-          (defect line)'
+        passed: true
+        comment: 'Imprint in canonical order, Engineering #009E73 first; opaque fills
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint, elevated legend card;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Two border weights are what the Notes ask for; no further refinement
+        passed: false
+        comment: Label detail tiered by tile size (name + value on large tiles, name
+          only on mid tiles, none on slivers), chosen beyond the Notes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed largest-first; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -148,16 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct category colors, labels on larger tiles, thin borders within
-          and a 10px page-colored gap between category blocks, each category one contiguous
-          block (C1-C5 met)
+        comment: Distinct category colors, labels on the larger tiles, thin borders
+          inside and a 10 px page-colored gap between category blocks, each category
+          one contiguous block (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Areas proportional: Engineering+Sales (810/1320 = 61%) occupy ~61%
-          of the width'
+        comment: 'Areas proportional: Engineering+Sales (810/1320 = 61%) take ~61%
+          of the plot width; layout-positioned, no displacement'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,14 +160,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Category + subcategory hierarchy, wide value range, dominant and
-          small tiles
+        comment: Category + subcategory hierarchy, 12 items, wide value range with
+          dominant and small tiles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Department/project budget, neutral and plausible
+        comment: Department/project budget breakdown, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -198,14 +184,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; worst_ratio/squarify are pure layout helpers above
-          their use
+        comment: Reads top to bottom; worst_ratio/squarify and the contrast helpers
+          are short pure helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,14 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact 25-line squarify (no installed package computes it); no dead
-          code
+        comment: Compact squarify (no installed package computes it); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via current bokeh API
     library_mastery:
       score: 6
       max: 10
@@ -233,20 +218,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: One ColumnDataSource-backed rect glyph per category with legend_label
-          building the native legend, LabelSet driven by the same column data
+          building the native legend; LabelSet reads text and per-tile text_color
+          from the same column data
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool with formatted value and share tooltips, hover_line_color
+        passed: false
+        comment: HoverTool with formatted value and share-of-total tooltips plus hover_line_color
           highlight in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T16:25:35Z'
+  rendered_at: '2026-12-02T16:44:50Z'
 impl_tags:
   dependencies:
   - selenium
@@ -255,11 +241,13 @@ impl_tags:
   - html-export
   - annotations
   patterns:
-  - columndatasource
-  - groupby-aggregation
+  - data-generation
   - iteration-over-groups
+  - columndatasource
+  - explicit-figure
   dataprep:
-  - normalization
+  - groupby-aggregation
   styling:
+  - publication-ready
   - minimal-chrome
   - edge-highlighting
