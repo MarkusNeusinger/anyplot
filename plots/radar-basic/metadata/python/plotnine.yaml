@@ -12,49 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - Title now correctly reads 'radar-basic · python · plotnine · anyplot.ai' with
-    the required language segment, fixing the prior attempt's weakness.
-  - Legend now has clear breathing room — 'Employee' title sits comfortably below
-    the box's top border in both renders, resolving the previous 'tight against padding'
-    issue (legend_margin=8 addition).
-  - 'Correct engineering choice: builds the radar via manual polar-to-cartesian projection
-    instead of plotnine''s coord_polar, which avoids the arc-bending distortion coord_polar
-    would introduce to straight polygon edges — shows real understanding of the library''s
-    limitations.'
-  - 'All spec-mandated features present: filled polygons with alpha=0.25, concentric
-    gridlines at 20/40/60/80/100, spokes per axis, category labels at the outer edge,
-    closed polygons, and a legend distinguishing the two series.'
-  - 'Palette compliance is clean: first series #009E73, second #C475FD, identical
-    hues/alpha/markers between light and dark renders; theme-adaptive chrome (background,
-    grid, spokes, text, legend) correctly threaded through the THEME env var.'
-  - Deterministic, minimal, KISS-structured code with no fake interactivity and only
-    the imports it actually uses.
+  - Straight polygon edges via a Cartesian polar projection with coord_fixed, avoiding
+    coord_polar's curved edges; vertices sit exactly on their spokes
+  - Theme tokens threaded through every chrome element; categorical colors identical
+    in both renders
+  - Dashed rings against solid spokes keep the grid lighter than the data in both
+    themes
+  - Clean layering of geom_path, geom_polygon, geom_point and geom_text
   weaknesses:
-  - Noticeable unused whitespace above the title and below the hexagon relative to
-    the square canvas persists — the axis-limit tightening (150→138) only marginally
-    improved this; consider increasing figure_size fill or repositioning the title/legend
-    to use more of the vertical canvas.
-  - Data storytelling relies solely on the two overlapping filled polygons for comparison
-    — no additional emphasis (e.g. highlighting the leading employee per axis, or
-    a brief subtitle) to sharpen the takeaway.
-  - Concentric gridlines are unlabeled — viewers can see rings at 20/40/60/80/100
-    but cannot read the actual scale value of any ring without a radial axis label;
-    consider adding faint numeric labels along one spoke.
+  - 'SC-02 (both): the concentric rings at 20/40/60/80/100 carry no value labels,
+    so no ring''s value can be read, which the spec''s ''gridlines ... with their
+    values labeled'' property requires → label each ring value once along a gap between
+    spokes. Likely cause: no geom_text layer for the ring values.'
+  - 'VQ-05 (both): an empty band of about 180 px between the title and the ''Creativity''
+    label and about 300 px below ''Technical'' leave the radar smaller than the square
+    canvas allows → enlarge the radar so its labels reach toward the title and the
+    bottom edge (axis limit about −15 %). Likely cause: scale limits (-138, 138) with
+    coord_fixed.'
+  - 'Suggestion: drop the legend''s box frame (legend_background color=''none''),
+    as the style guide''s decoration checklist and the plotnine prompt suggest.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme surface. Not pure white, not dark.
-      Chrome: Bold dark title "radar-basic · python · plotnine · anyplot.ai" at the top in dark ink (language segment now present, fixing the prior attempt). Six category labels (Creativity, Leadership, Communication, Technical, Problem Solving, Teamwork) sit just outside the hexagonal grid in dark ink, all clearly legible. Dashed concentric gridlines and straight spokes in a soft warm-gray are subtle but visible. A bordered legend box on the right reads "Employee" with swatches for "Alice" (green line+dot) and "Bob" (purple line+dot); legend text is dark and readable, and the "Employee" title now has comfortable padding from the box's top border (legend_margin fix confirmed).
-      Data: Two overlapping filled hexagonal polygons — green (#009E73, Alice) and light purple (#C475FD, Bob) — each with alpha ~0.25 fill, solid outline, and circular markers at each of the 6 vertices. Both series are clearly distinguishable from each other and from the background.
-      Legibility verdict: PASS — all text (title, category labels, legend) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: bold dark title 'radar-basic · python · plotnine · anyplot.ai' at the top; six dark category labels (Creativity top, Leadership, Communication, Technical bottom, Problem Solving, Teamwork) outside the outer ring; dashed light-grey rings at 20/40/60/80/100 without value labels; solid grey spokes; framed legend 'Employee' on the right. All readable.
+      Data: two closed hexagonal polygons with alpha 0.25 fill, solid outlines and vertex markers — Alice #009E73, Bob #C475FD; the overlap reads blue-grey and both outlines stay visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme surface. Not pure black, not light.
-      Chrome: Same corrected title, now in light off-white ink, clearly visible against the dark background. Category labels are in light ink, all legible. Gridlines/spokes rendered in a muted warm-gray, visible but subtle against the dark surface. Legend box uses the dark elevated surface with light text for "Employee", "Alice", "Bob", with the same comfortable top-border padding confirmed as in the light render.
-      Data: The same two series — green #009E73 (Alice) and purple #C475FD (Bob) — with identical hues, alpha, and marker style to the light render; only the chrome (background, grid, text, legend surface) has flipped for the dark theme, confirming Imprint palette data-color identity across themes.
-      Legibility verdict: PASS — all text is light-on-dark and clearly readable; no dark-on-dark failures observed. Brand green remains vivid and distinguishable on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title and category labels in light ink, rings and spokes in muted grey, legend on the #242420 elevated fill with a light frame. No dark-on-dark text.
+      Data: identical #009E73 and #C475FD outlines, markers and alpha fills as in the light render; only chrome flipped. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -65,75 +56,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; legend title now has comfortable
-          padding (legend_margin fix)
+        comment: Title, category labels and legend all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No data/text collisions; legend title no longer tight against border
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and lines are prominent and appropriately sized for the sparse
-          6-point series
+        comment: Six vertices per series drawn as prominent 2.5 markers with 0.75
+          outlines; legend keys show fill, line and point matching the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing is CVD-safe, not a red-green pairing
+        comment: Green/purple pair is CVD-safe; fills at alpha 0.25 keep both polygons
+          readable
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed; axis-limit tightening helped slightly but noticeable
-          unused whitespace above/below the hexagon remains
+        comment: Square canvas correct, but an empty band between the title and the
+          top label and a deep empty band below Technical leave the radar smaller
+          than the canvas allows (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Category labels serve as axis labels, clear and descriptive; title
-          format now fully correct
+        comment: Category labels name every spoke; title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, identical across themes; backgrounds
-          correct'
+        comment: 'Alice #009E73, Bob #C475FD, identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom radial grid, hidden default axis chrome, theme-adaptive styling
-          throughout
+        comment: 'Beyond baseline: dashed rings against solid spokes in a soft grid
+          color, light-ink category labels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/ticks removed, custom subtle grid; whitespace still slightly
-          excessive top/bottom
+        passed: false
+        comment: 'Default: spine/grid baseline met; empty bands above and below and
+          a framed legend'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Overlapping filled polygons show comparison but no additional emphasis
-          technique
+        passed: false
+        comment: 'Default: the two polygons carry the comparison, no focal point chosen'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,49 +132,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar/spider chart
+        comment: Correct radar chart; no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Filled alpha polygons, gridlines at 20/40/60/80/100, outer-edge labels,
-          distinct colors + legend, closed polygons
+        comment: Rings at 20-100 are drawn but carry no value labels, which the C3
+          bullet requires (defect line); other Notes features present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Polar-to-cartesian mapping correct, all data represented
+        comment: Vertices sit on their spokes at their values; centre is zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format now exactly matches '{spec-id} · {language} · {library}
-          · anyplot.ai'; legend labels match series
+        comment: Title matches the mandated format; legend 'Employee' with Alice/Bob
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 6 axes, 2-series comparison within spec's recommended range
+        comment: Six axes, two series that cross on several axes — shows the strengths/weaknesses
+          comparison
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral employee competency scores
+        comment: Neutral, plausible employee competency review
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 scale sensible for performance review scores
+        comment: Scores 60-90 on a 0-100 scale, sensible for a performance review
     code_quality:
       score: 10
       max: 10
@@ -193,13 +184,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, straightforward script
+        comment: Reads top to bottom with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,32 +202,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for manual radar construction, no fake UI
+        comment: Row-by-row dict building is verbose but appropriate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png correctly
+        comment: Saves plot-{THEME}.png via plot.save at 2400x2400
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Sound grammar-of-graphics layering (geom_path/geom_polygon/geom_point/geom_text),
-          correctly avoids coord_polar pitfalls
+        comment: Sound geom layering; manual scales without limits rely on alphabetical
+          order happening to match
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Manual polar math is a workaround rather than a distinctive plotnine-native
-          feature
+        comment: 'Default: nothing distinctive to plotnine beyond the mandated layers'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 16582
+    code: criterion_below
+    note: '#16582 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-01 7 < 8: Title 12 pt, category labels and legend readable
+      in both themes; ring value labels at 6 pt sit below the 8 pt tick reference
+      and read small (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
