@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-basic: Basic Scatter Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -32,7 +32,7 @@ SCORE = "Exam Score (%)"  # role: y
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 study_hours = np.random.uniform(1, 12, 180)
-exam_scores = np.clip(38 + study_hours * 4.5 + np.random.normal(0, 12, 180), 35, 100)
+exam_scores = np.minimum(45 + study_hours * 4.0 + np.random.normal(0, 9, 180), 100)
 df = pd.DataFrame({HOURS: study_hours, SCORE: exam_scores})
 
 # Plot

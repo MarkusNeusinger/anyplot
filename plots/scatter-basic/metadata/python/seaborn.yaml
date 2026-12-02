@@ -2,50 +2,49 @@ library: seaborn
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:36:12Z'
+updated: '2026-12-02T07:50:44Z'
 generated_by: claude-sonnet
-workflow_run: 28140265428
+workflow_run: 46835142323
 issue: 611
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Perfect theme-adaptive chrome across both light and dark renders — all text, background,
-    grid, and legend correctly themed
-  - sns.regplot with 95% CI band is an excellent seaborn-distinctive statistical feature
-    that adds real insight to a basic scatter
-  - Pearson r annotation explicitly surfaces the correlation story at bottom-right
-  - Axis labels include units on both axes — descriptive and clear
-  - Marker size (s=72) and alpha (0.55) correctly calibrated for 220-point density
-  - 'Clean KISS code structure: seed set, no functions/classes, explicit subplots_adjust
-    margins'
-  - Canvas gate passed at exactly 3200×1800 px — no bbox_inches drift
+  - 'Pure basic scatter: one sns.scatterplot layer with x and y only, single #009E73
+    color, no fit line, band or statistic annotation — exactly the variant the spec
+    asks for'
+  - 'Data reproduces the spec''s moderate correlation: noise sd 50 against a signal
+    sd of about 55 gives r of about 0.74, a cloud that scatters like real marketing
+    data with a few visible outliers'
+  - 'Point size s=72 with alpha=0.55 and a page-colored edge suits 220 points: dense
+    regions read darker while single points stay distinct'
+  - Theme tokens threaded through sns.set_theme rc and the explicit label/tick calls
+    — both renders fully theme-correct
+  - Column-name constants with role comments keep the Data block swappable for a user's
+    own table
+  - Explicit subplots_adjust leaves comfortable room above the title and below the
+    x label on the 3200x1800 canvas
   weaknesses:
-  - Data correlation r=0.94 is notably higher than the spec suggests (~0.7, moderate)
-    — data generation noise is too small relative to signal, making the scatter too
-    tight to demonstrate typical scatter patterns
-  - CI band is barely visible in the dark render — the shaded region blends into the
-    near-black background, reducing its visual utility
-  - 'Design Excellence has room to grow: the aesthetic is professional but still seaborn-ish
-    in feel — stronger visual emphasis or data annotation could elevate to publication
-    quality'
+  - 'Suggestion: the np.clip floor at 5 stacks four low-spend points on one row at
+    y=5; a positive-valued noise model (for example a lognormal multiplier) would
+    keep the low end looking organic.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "scatter-basic · python · seaborn · anyplot.ai" in dark ink at ~65% plot width — clear and readable. X-axis label "Marketing Spend ($ thousands)" and Y-axis label "Quarterly Revenue ($ thousands)" both in dark INK at 10pt — balanced and descriptive. Tick labels in INK_SOFT at 8pt — clearly visible. Top and right spines removed; subtle grid at 10% opacity.
-      Data: 220 scatter points in #009E73 (brand green) with alpha=0.55 and PAGE_BG edge color. Regression line in bright #009E73 with a very light green CI band shaded around it. Pearson r=0.94 annotation in INK_SOFT at bottom-right.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm off-white background. No dark-on-dark issues.
+      Background: warm off-white matching #FAF8F1, not pure white.
+      Chrome: title "scatter-basic · python · seaborn · anyplot.ai" centered in dark ink with clear headroom above it (~55% of width); y label "Quarterly Revenue ($ thousands)" and x label "Marketing Spend ($ thousands)" in dark INK at equal size; tick labels 0–350 and 10–70 in INK_SOFT; left and bottom spines only, tick marks removed, subtle gridlines at low alpha.
+      Data: 220 #009E73 circles at alpha 0.55 with page-colored edges, rising from lower-left to upper-right with visible spread (r about 0.7); denser lower-left area reads darker; outliers at (72, 365) and (67, 250); a few points sit on the 5k floor. No line, band or annotation.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light (#F0EFE8 / #B8B7B0) — clearly visible against the dark background. Grid remains subtle. Regression line stands out clearly in #009E73. CI band shading is very faint in the dark render (almost invisible against near-black), slightly reducing its visual contribution.
-      Data: Scatter points remain in identical #009E73 — exactly matching the light render color. r=0.94 annotation visible in muted light text.
-      Legibility verdict: PASS — no dark-on-dark failures. All chrome correctly flips to light values. The only minor concern is the CI band shading (nearly invisible on the dark surface) but this does not cause a legibility failure for any text or data element.
+      Background: warm near-black matching #1A1A17, not pure black.
+      Chrome: title, axis labels in light #F0EFE8, ticks in #B8B7B0 — all clearly readable; no dark-on-dark text; gridlines subtle but visible; spines light gray.
+      Data: same #009E73 points with identical positions and alpha as the light render (darker-looking only because of the background blend); overlaps read brighter green.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,78 +55,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, labels=10, ticks=8). Both
-          renders fully readable. Title spans ~65% of width — correct for this title
-          length.
+        comment: Title 12, labels 10, ticks 8 set explicitly; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data overlaps observed in either render.
+        comment: No text collisions; point overlap in the dense cloud is permitted
+          by the spec and handled with alpha
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=72 and alpha=0.55 for 220 points — correctly within the 50-100
-          / 0.5-0.7 guideline for 100-300 point density.
+        comment: s=72, alpha 0.55, page-colored edge suit 220 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73. No red-green encoding. CVD-safe.'
+        comment: Single green series, good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). subplots_adjust margins are explicit
-          and correct. No content cut off in either render.
+        comment: 3200x1800, plot fills the canvas with balanced margins; title has
+          headroom
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axes have descriptive labels with units: ''Marketing Spend
-          ($ thousands)'' and ''Quarterly Revenue ($ thousands)''.'
+        comment: Both axes descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (and only) series uses #009E73. Background #FAF8F1 (light)
-          / #1A1A17 (dark). All chrome tokens correctly applied. Data color identical
-          across themes.'
+        comment: '#009E73 single series; #FAF8F1 / #1A1A17 backgrounds; chrome flips
+          correctly'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above library defaults: theme-adaptive chrome, regplot statistical
-          layer, edgecolors set to PAGE_BG for marker separation. Professional but
-          not FiveThirtyEight-level.'
+        comment: 'Style-guide baseline: Imprint color, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed with sns.despine, grid alpha=0.10, tick marks removed
-          (length=0), explicit subplots_adjust, marker edge color set to background.
-          Good refinement but not every detail polished.
+        passed: false
+        comment: Spines removed, subtle grid, edge outline per style guide; nothing
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Regression line + CI band creates visual focal point. r=0.94 annotation
-          explicitly surfaces the correlation insight. Business context (marketing
-          spend → revenue) is compelling.
+        passed: false
+        comment: Data displayed plainly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,56 +129,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter plot. sns.regplot adds regression layer beyond spec
-          requirements — an additive enhancement.
+        comment: Plain scatter, x and y only, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Scatter points, transparency (alpha), axis labels, grid, appropriate
-          point size — all spec requirements met.
+        comment: Alpha ~0.55, axis labels, title, grid, balanced point size; C1, C3,
+          C4, C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Marketing Spend, Y=Revenue. All 220 points visible. Axes span full
-          data range.
+        comment: Marks at their values, axes cover all data with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title matches exact format: ''scatter-basic · python · seaborn ·
-          anyplot.ai''. No legend (correct for single series).'
+        comment: Exact mandated title; no legend needed for a single series (N/A)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows scatter relationship, spread, and correlation. However, r=0.94
-          means the 'scatter' is very tight — less noise demonstration than the spec's
-          r~0.7 intent.
+        comment: Direction, spread, density and outliers all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing spend vs. quarterly revenue is a textbook business analysis
-          scenario — neutral, plausible, and relatable.
+        comment: Marketing spend vs quarterly revenue, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Data values are plausible ($3-70k spend, $5-310k revenue). However,
-          actual r=0.94 exceeds the spec's 'moderate correlation (r~0.7)' intent —
-          noise std of 18 is too small relative to the signal range.
+        comment: Spend 3-72k, revenue 5-365k; noise sd 50 vs signal sd ~55 gives r~0.74,
+          matching the spec's r~0.7
     code_quality:
       score: 10
       max: 10
@@ -196,60 +181,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save. No functions or classes.
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, matplotlib.pyplot, numpy, pandas, seaborn) are
-          actively used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity. No over-engineering.
+        comment: Minimal and direct
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Current seaborn
-          API.
+        comment: plot-{THEME}.png, current seaborn API
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: sns.regplot (high-level API), sns.set_theme, sns.despine — all idiomatic
-          seaborn patterns with proper axes-level usage (ax=ax).
+        comment: 'sns.scatterplot with data=df and column names, sns.set_theme rc,
+          sns.despine: the expected idioms, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: sns.regplot with automatic 95% CI band computation and rendering
-          is genuinely seaborn-distinctive — would require significant manual work
-          in matplotlib. Strong but not the most unique possible seaborn pattern.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T07:47:19Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
