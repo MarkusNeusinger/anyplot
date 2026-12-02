@@ -12,53 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-dark.html
-quality_score: 94
+quality_score: 78
 review:
   strengths:
-  - Canvas utilization is now excellent — the anisotropic stretch (positions[:,0]*12+2,
-    positions[:,1]*8.4+0.3) fills the 16:9 canvas top-to-bottom, closing the empty
-    vertical band flagged in attempt 1
-  - Intra-community edges (solid, width 2.5) vs. cross-community bridge edges (dashed,
-    width 1.6) are now visually distinguished, directly addressing the attempt-1 storytelling
-    feedback and making the community/bridge structure legible at a glance
-  - Community names are now realistic and evocative (Close Friends, Coworkers, Neighbors,
-    College Friends) instead of the generic placeholders from attempt 1
-  - 'Correct Imprint palette order (first series #009E73, then #C475FD/#4467A3/#BD8233),
-    identical across both themes'
-  - 'Theme-adaptive chrome fully correct in both renders: value_colors explicitly
-    forced to the theme ink token, avoiding pygal''s default per-series brightness
-    heuristic that would otherwise cause dark-on-dark label text'
-  - Manual force-directed spring layout (repulsion + attraction + cooling) is a strong
-    technical workaround for pygal's lack of a native network/graph chart type
-  - Node radius encodes node degree, satisfying the spec's optional size-encodes-connections
-    feature
-  - Reproducible (np.random.seed(42)), clean KISS structure, no unused imports
+  - 'Theme-adaptive text: value_colors forced to the ink token, so node names read
+    in both themes'
+  - Per-point value dicts with a node radius override give degree-scaled nodes natively
+    in pygal
+  - 'Imprint palette in canonical order with #009E73 first, identical across both
+    renders'
   weaknesses:
-  - In the densest bottom-right cluster (Paul/Quinn/Ryan/Sara/Tom), several edges
-    cross close to node labels — minor readability risk, not a hard overlap failure
-  - Edge colors (#888888/#BBBBBB) are fixed hexes rather than theme-adaptive tokens
-    (e.g. INK_MUTED) — they happen to read fine in both renders here, but should derive
-    from the theme for consistency
-  - Design excellence is strong but still short of publication-grade — could push
-    further with subtle alpha on bridge edges or edge-length-based curvature to reduce
-    crossing clutter in the bottom-right cluster
+  - 'SC-03 (both): four connections that are not in the edge list are drawn — solid
+    Eve–Frank, Jack–Kate and Olivia–Paul and dashed Carol–Tom — so unconnected people
+    read as friends; 0 phantom edges expected, 4 observed (−4). Likely cause: pygal.XY
+    joins the points across the None separators because allow_interruptions is not
+    set; set allow_interruptions=True on the chart (or add one series per edge).'
+  - 'SC-04 (both): the solid vs. dashed edge style a reader must tell apart has no
+    key or caption → drop the style split (see SC-01) or name it. Likely cause: both
+    edge series added with title None.'
+  - 'SC-02 (both): node size encodes degree, but no legend or caption names it, as
+    the spec''s C5 bullet requires for a used encoding → name it (e.g. a subtitle-free
+    caption line in the legend or the series title). Likely cause: radius set per
+    point with no accompanying label.'
+  - 'SC-01 (both): edges carry a derived channel the basic spec does not offer — intra-community
+    links solid and cross-community bridges dashed and thinner (C5: no highlighted
+    edges) → draw all edges in one style. Likely cause: the intra_points/bridge_points
+    split into two styled series.'
+  - 'Suggestion: derive the edge grays from the theme''s muted ink token instead of
+    fixed hexes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "network-basic · python · pygal · anyplot.ai" in dark ink at top, comfortably sized (~55-60% width, no clipping). Node labels (Alice, Bob, Carol, ... Tom) in dark ink, all legible. Legend at bottom with 4 swatches ("Close Friends", "Coworkers", "Neighbors", "College Friends") in dark ink, clearly readable.
-      Data: 20 nodes colored by 4 communities — #009E73 (green, Close Friends), #C475FD (lavender, Coworkers), #4467A3 (blue, Neighbors), #BD8233 (ochre, College Friends). Node radius scales visibly with degree (e.g. Carol, Noah, Ivy render larger — higher-degree hubs). Intra-community edges are solid gray lines; cross-community bridge edges are dashed and thinner, visually distinguishing local ties from bridging connections. Graph now fills most of the vertical canvas extent (previous empty band beneath the node cluster is closed).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "network-basic · python · pygal · anyplot.ai" in dark ink at the top (~55% width); node names (Alice … Tom) in dark ink beside each node; bottom legend Close Friends / Coworkers / Neighbors / College Friends readable. No axes or grid.
+      Data: 20 nodes in four communities, #009E73 (Close Friends), #C475FD (Coworkers), #4467A3 (Neighbors), #BD8233 (College Friends), radius scaled by degree (Carol, Ivy, Noah largest). Edges gray: solid #888888 inside communities, thinner dashed #BBBBBB for bridges. Four drawn lines are not in the edge list: solid Eve–Frank, Jack–Kate, Olivia–Paul and dashed Carol–Tom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in light off-white ink, fully readable. Node labels are all light-colored — no dark-on-dark failures anywhere (explicit value_colors override works correctly). Legend text is light and readable against the dark background.
-      Data: All 4 community colors are pixel-identical to the light render (#009E73/#C475FD/#4467A3/#BD8233) — only background and text chrome flipped, as required. Solid vs. dashed edge distinction remains visible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, node names and legend text in light ink #F0EFE8; no dark-on-dark text anywhere.
+      Data: community colors identical to the light render; edges in #888888/#BBBBBB, solid/dashed distinction visible; the same four phantom connections appear.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check; no dark-on-dark or light-on-light failures found. No edge clipping (AR-09) observed on either render.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,96 +62,106 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 66, label 56, major_label 44,
-          legend 44); readable in both themes, title fits without clipping
+        comment: Title 66, labels 40, legend 44 explicitly set; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clean overall; a few edges pass close to labels in the dense bottom-right
-          cluster
+        comment: Node labels sit clear of other labels and nodes; edge crossings are
+          permitted by the spec (C2)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node sizes well adapted to degree; solid vs. dashed edges clearly
-          distinguishable
+        comment: Nodes prominent and scaled by degree; edges visible in both themes,
+          bridges lighter (#BBBBBB) but still visible on the light page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint colors distinguishable, CVD-safe
+        comment: Four Imprint colors, CVD-safe, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Anisotropic layout stretch now fills the canvas well; the attempt-1
-          empty band is closed
+        comment: Layout stretched to fill the 16:9 canvas; legend row at the bottom,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title descriptive; axes intentionally hidden as appropriate for a
-          network diagram
+        comment: 'N/A: axes intentionally hidden for a layout-positioned network;
+          title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, theme-correct backgrounds
-          and chrome in both renders'
+        comment: 'First community #009E73, then #C475FD/#4467A3/#BD8233 in canonical
+          order; backgrounds #FAF8F1/#1A1A17; identical data colors in both themes'
     design_excellence:
-      score: 17
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        comment: Custom spring layout, theme-adaptive palette, and evocative community
-          naming — clearly above library defaults
+        passed: false
+        comment: 'Style-guide baseline: monospace theme typography, Imprint palette,
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        comment: Better canvas utilization, dashed/solid edge distinction adds polish;
-          some visual clutter remains in the densest cluster
+        passed: false
+        comment: Spine/grid rules met (no axes, no grid); nothing further refined
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        comment: Degree-scaled node size + spatial clustering + solid/dashed edge
-          encoding now clearly tells the community/bridge story
+        passed: false
+        comment: Data displayed; the bridge styling is an unasked derived encoding
+          and earns no credit
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        comment: Correct network/node-link diagram
+        passed: false
+        comment: Node-link diagram, but edges carry an unasked derived style channel
+          (intra-community solid vs. cross-community dashed) (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        comment: Force-directed layout, degree-encoded size, legible labels, sparse
-          edges — all spec notes satisfied
+        passed: false
+        comment: Spring layout, labels, sparse edges present; node size encodes degree
+          but is named in no legend or caption, as C5 requires (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        comment: Node/edge positions correctly mapped
+        passed: false
+        comment: Four connections that are not in the edge list are drawn (Eve–Frank,
+          Jack–Kate, Olivia–Paul, Carol–Tom) because the None separators do not break
+          the line (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        comment: Title format correct; legend labels match community names
+        passed: false
+        comment: Title format correct; community legend matches; the solid/dashed
+          line style has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -164,20 +170,23 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Shows intra- and cross-community edges, degree variation, 4 distinct
-          communities
+        passed: true
+        comment: Communities, hubs of differing degree, bridges between groups all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Realistic social-network scenario with named individuals and evocative
-          group labels
+        passed: true
+        comment: Friendship network of 20 named people in four plausible communities;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: 20 nodes / 31 edges is sensible for a clear static social-network
-          visualization
+        passed: true
+        comment: 20 nodes / 31 edges, inside the spec's 10–50 range; no Check values
+          in Notes
     code_quality:
       score: 10
       max: 10
@@ -186,44 +195,58 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Imports -> data -> layout -> plot -> save, no functions/classes
+        passed: true
+        comment: Imports → data → layout loop → plot → save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        passed: true
         comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: Only numpy, pygal, os, sys used
+        passed: true
+        comment: Only os, sys, numpy, pygal; all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity for a manual layout algorithm, no fake functionality
+        passed: true
+        comment: 'Hand-written spring layout is justified: networkx is not available
+          and pygal has no graph type'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Saves plot-{THEME}.png/.svg/.html correctly
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        comment: Builds atop pygal.XY idiomatically since pygal lacks a native graph
-          chart type
+        passed: false
+        comment: pygal.XY with Style object and hidden axes; default level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        comment: Per-point node radius sizing, None-separated multi-segment edge series,
-          and per-series stroke_style dasharray for solid/dashed edge encoding
+        passed: false
+        comment: 'Per-point value dicts with a node radius override ({''node'': {''r'':
+          ...}}) and print_labels for in-chart names'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 16535
+    code: no_visible_improvement
+    note: '#16535 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

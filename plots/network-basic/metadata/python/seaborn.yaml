@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:36:16Z'
-updated: '2026-12-02T11:31:40Z'
+updated: '2026-12-02T11:38:48Z'
 generated_by: claude-sonnet
-workflow_run: 46871041300
+workflow_run: 46872311826
 issue: 989
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,55 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - sns.scatterplot maps community to hue and degree to size from one tidy node frame,
-    with the Imprint palette in canonical order
-  - Square 2400x2400 canvas suits a layout with no preferred axis; theme tokens threaded
-    through title, labels, legend frame and edges, so both renders read cleanly
-  - Edges sit beneath the nodes at low alpha and the page-colored node rings cut the
-    edge ends cleanly, keeping the 33 connections easy to follow
-  - Reproducible seeded force-directed layout written flat, top to bottom, with column
-    constants and a replaceable Data block
+  - sns.scatterplot maps community to hue and degree to size from one tidy node frame
+    (hue_order, size='degree', sizes=(190, 400)), with the Imprint palette in canonical
+    order
+  - Every node label is placed clear of other labels, node discs and edge segments
+    by a cost search over eight positions around each node; labels move, nodes stay
+    at their layout positions
+  - Network fills the square 2400x2400 canvas, with the Community legend in the empty
+    lower-left corner and a one-line caption naming the size encoding
+  - Theme tokens threaded through title, labels, legend frame, caption and edges;
+    page-colored node rings cut the edge ends cleanly in both renders
+  - Reproducible seeded Fruchterman-Reingold layout written flat, top to bottom, with
+    column constants and a replaceable Data block
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ''Noah'' label sits on the top of Mia''s node and is
-    crossed by the Kate-Mia and Noah-Mia edges; the ''Eve'' label is crossed by the
-    Eve-Kate edge and ''Sara'' by the Ryan-Tom edge, so 3 of 20 labels are not clear
-    of nodes and edges as C4 asks → every label clear of nodes and edges. Likely cause:
-    each label sits at a fixed y-0.09 below its node and the de-collision pass (lines
-    190-206) only tests label boxes against each other, not against node discs or
-    edge segments.'
-  - 'VQ-05 (both): an empty band about 1700 x 400 px sits right of the Community legend
-    above the network, reserved by the extra +0.35 y headroom, while the network fills
-    only the lower three quarters of the canvas → let the network use that band and
-    put the legend in an empty corner such as the lower left. Likely cause: ax.set_ylim(...,
-    max + margin + 0.35) together with loc=''upper left''.'
-  - 'SC-04 (both): node size encodes degree, but the size legend is filtered out and
-    no caption names it, so the reader cannot tell what the larger nodes mean (C5:
-    each encoding used is named in a legend or caption) → keep a compact size key
-    for degree or a one-line caption ''Node size = number of connections''. Likely
-    cause: lines 168-171 keep only community entries.'
-  - 'DQ-02 (both): the communities are labelled ''Team A''-''Team D'', which read
-    as abstract placeholders → named teams such as Design, Engineering, Marketing,
-    Sales. Likely cause: the keys of the people dict.'
-  - 'Suggestion: a slightly smaller ring or marker range would give the dense Noah/Mia/Kate
-    pocket more air.'
+  - 'Suggestion: a compact size key with two or three reference circles could replace
+    the text caption for degree.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'network-basic · python · seaborn · anyplot.ai' in dark ink, centred; 'Community' legend top-left with an off-white frame and dark border listing Team A-D; bold dark node labels under each of the 20 nodes. No axes or grid.
-      Data: nodes in #009E73 (Team A), #C475FD (B), #4467A3 (C), #BD8233 (D), sized by degree (Carol, Eve, Ivy, Ryan, Paul, Noah larger); light grey edges at low alpha; the network forms a rounded loop over the lower three quarters of the canvas. 'Noah' label touches Mia's node and is crossed by two edges; 'Eve' and 'Sara' are crossed by edges. Empty band right of the legend.
+      Chrome: title 'network-basic · python · seaborn · anyplot.ai' in dark ink at the top; 'Community' legend in the lower-left corner on an elevated off-white frame with a dark border (Design, Engineering, Marketing, Sales); centred grey caption 'Node size = number of connections' at the bottom; bold dark node labels placed beside, above or below each of the 20 nodes. No axes or grid. All text readable.
+      Data: Design #009E73, Engineering #C475FD, Marketing #4467A3, Sales #BD8233; nodes sized by degree (Carol, Eve, Ivy, Paul, Ryan, Noah largest) with page-colored rings; 33 grey edges at low alpha beneath the nodes; the network is a rounded loop filling most of the canvas. No label touches a node, an edge or another label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text and node labels in near-white ink, all readable; legend frame flips to #242420 with a light border; no dark-on-dark text.
-      Data: node colors identical to the light render; node rings now dark (page color); edges lighter grey. Same label/edge collisions as in light.
+      Chrome: title, node labels and legend text in near-white ink; legend frame #242420 with a light border; caption in soft light grey. No dark-on-dark text.
+      Data: node colors identical to the light render; node rings flip to the dark page color; edges lighter grey at low alpha. Same layout and label placement as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,37 +52,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, node labels 10 pt bold, legend 8/10 pt, all explicitly
-          set; every text readable in both themes
+        comment: Title 12 pt, node labels 10 pt bold, legend 8/10 pt, caption 9 pt,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: No text overlaps text, but the 'Noah' label sits on Mia's node and
-          the 'Eve', 'Sara' and 'Noah' labels are crossed by edges (defect line)
+        passed: true
+        comment: No label touches another label, a node or an edge in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes at s=190-400, alpha 0.95 with page-colored rings; edges
-          at alpha 0.35 visible but lighter; legend glyphs match the nodes in both
-          themes
+        comment: 20 nodes at s=190-400 with page-colored rings; edges at alpha 0.35
+          visible but lighter; legend glyphs match the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, no red-green pairing; node rings
-          keep contrast on both surfaces
+        comment: Four well-separated Imprint hues, no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas fits a round layout, but an empty band sits right of
-          the legend above the network (defect line)
+        passed: true
+        comment: Network fills the square canvas; legend in the empty lower-left corner;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,35 +91,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Team A #009E73, then #C475FD, #4467A3, #BD8233 in canonical Imprint
-          order; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Design #009E73 first, then #C475FD, #4467A3, #BD8233; backgrounds
+          #FAF8F1 / #1A1A17; chrome flips'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline with bold node labels; nothing decided beyond
           it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Edges drawn beneath the nodes and page-colored node rings that cut
-          the edge ends cleanly, plus a label de-collision pass
+        passed: false
+        comment: Edges beneath nodes with page-colored rings that cut edge ends, and
+          labels placed per node to clear nodes, edges and other labels
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Degree sizing is what the Notes allow; no hierarchy chosen beyond
           it
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,30 +128,31 @@ review:
         max: 5
         passed: true
         comment: Node-link diagram with force-directed layout; size by degree and
-          color by group are both allowed by the spec
+          color by group are allowed by the spec
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Force-directed layout, sparse edges and labels present, but the C4
-          property (labels clear of nodes and edges) is broken (defect line)
+        passed: true
+        comment: Force-directed layout, no axes (C1); thin light sparse edges (C3);
+          labels clear of nodes, edges and labels (C4); encodings named in legend
+          and caption (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node and edge drawn; the nudge pass
-          moves labels only, never nodes
+        comment: Layout-positioned type; every node and edge drawn; the placement
+          pass moves labels only
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct and community legend correct, but the degree size encoding
-          has no key (defect line)
+        passed: true
+        comment: Correct title; Community legend for color and caption for the degree
+          size encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clusters, cross-group bridges, hubs and peripheral nodes
+        comment: Clusters, cross-group bridges, hubs and peripheral nodes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible friendship network, but the groups are labelled Team A-D
-          (defect line)
+        passed: true
+        comment: Friendship network across Design, Engineering, Marketing and Sales
+          teams; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: '20 nodes / 33 edges inside the 10-50 range; degree computed from
-          the edge list (checked: Carol, Ivy, Noah, Ryan, Paul, Eve largest)'
+          the edge list (checked: Carol, Eve, Ivy, Paul, Ryan, Noah largest)'
     code_quality:
       score: 10
       max: 10
@@ -214,20 +196,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, numpy, pandas, seaborn - all used
+        comment: os, matplotlib, numpy, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written Fruchterman-Reingold loop is justified: networkx is
-          not available and SciPy has no graph layout'
+        comment: Fruchterman-Reingold and label placement written out because no installed
+          package provides a graph layout or label placement
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400
     library_mastery:
       score: 5
       max: 10
@@ -236,30 +218,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: sns.scatterplot from a tidy frame with hue/hue_order/size and sns.set_theme
           rc tokens; correct but standard
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Seaborn's semantic size mapping (size='degree', sizes=(190, 400))
           combined with hue in one call
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-02T11:27:41Z'
+  rendered_at: '2026-12-02T11:35:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - matrix-construction
   - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
+  - publication-ready
