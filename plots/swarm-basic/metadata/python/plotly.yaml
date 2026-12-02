@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:55:15Z'
-updated: '2026-12-02T16:04:48Z'
+updated: '2026-12-02T16:17:00Z'
 generated_by: claude-sonnet
-workflow_run: 46920891661
+workflow_run: 46922368878
 issue: 974
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,47 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'True beeswarm layout: a greedy pixel-space packing places every observation at
     its score and pushes it sideways only as far as needed, so each swarm is widest
     at its densest values (Room D near 80, Room C''s two clusters)'
-  - 'Variant kept to the basic swarm: no box, violin or callout, only the subtle per-category
-    mean the Notes allow, in neutral ink against the Imprint-colored swarms'
+  - 'Variant kept to the basic swarm: only the subtle per-category mean the Notes
+    allow, drawn semi-transparent in neutral ink so the points beneath stay visible,
+    and keyed by one ''Group mean'' legend entry via legendgroup'
   - 'Clean theme threading: PAGE_BG/INK/INK_SOFT/GRID tokens make both renders fully
     legible; data colors identical across themes'
-  - Axis ranges and scales derived from df (y padded 10 % from min/max), data held
-    in one tidy df with column constants
+  - Axis ranges and scales derived from df, data held in one tidy df with column constants
   - 'Native plotly interactivity: per-trace hovertemplate shows each exact score and
     the group mean in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the opaque mean bars (line-ew, size 30, width 3.5, full INK) are
-    drawn on top of the swarm and partly hide the points at the mean in Room A (~77)
-    and Room D (~79) → a thinner or semi-transparent bar (about width 2, opacity 0.6)
-    so the points beneath stay visible. Likely cause: mean trace marker line width
-    3.5 at full opacity, added after the points.'
-  - 'SC-04 (both): the black/white mean bars carry no key or label in the PNG, so
-    a reader cannot tell whether they mark the mean or the median → name the marker,
-    e.g. a single legend entry ''Class mean'' or an axis-title note. Likely cause:
-    showlegend=False with the mean only named in the hovertemplate.'
   - 'Suggestion: Room A–D could carry real-sounding classroom names (e.g. ''Grade
     9 · Room 104'') for a more concrete scenario.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title "swarm-basic · python · plotly · anyplot.ai" in dark ink; axis titles "Classroom" and "Test Score (points)" dark; tick labels in soft dark gray; y-only gridlines faint; L-shaped axis lines. All readable.
-      Data: four beeswarms (Room A #009E73, Room B #C475FD, Room C #4467A3, Room D #BD8233), size-9 points with a page-colored outline, packed without overlap; Room C clearly bimodal (~60 and ~80), Room B has a low tail to ~37, Room D widest row near 80. A near-black horizontal mean bar per room sits on top of the points. Clear gaps between swarms.
+      Chrome: centered title "swarm-basic · python · plotly · anyplot.ai" in dark ink; axis titles "Classroom" and "Test Score (points)"; soft dark gray tick labels; faint y-only gridlines; a single frameless "Group mean" legend entry top-right between title and plot. All readable.
+      Data: four beeswarms (Room A #009E73 first, Room B #C475FD, Room C #4467A3, Room D #BD8233), size-9 points with page-colored outline, packed without overlap; Room C bimodal (~60/~80), Room B low tail to ~37, Room D widest row near 80. Thin semi-transparent dark-gray mean bar per room; points beneath stay visible. Clear gaps between swarms.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles in light ink, tick labels light gray, gridlines faint light; no dark-on-dark text.
-      Data: point colors identical to the light render; mean bars flip to light ink (#F0EFE8) and stay visible. Same layout.
+      Chrome: title and axis titles light ink, tick and legend labels light gray, faint light gridlines; no dark-on-dark text.
+      Data: point colors identical to the light render; mean bars and legend glyph flip to semi-transparent light ink and stay visible. Same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,23 +51,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10 (the library prompt's sizes);
-          all text readable in both themes, INK/INK_SOFT tokens flip correctly
+        comment: Title 16, axis titles 12, ticks and legend 10 (the library prompt's
+          sizes); all text readable in both themes via INK/INK_SOFT tokens
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions; the opaque 3.5-px mean bars are drawn on top
-          of the swarm and partly hide points at the mean in Room A and Room D (defect
-          line)
+        comment: No text collisions; the mean bars are now 2 px at opacity 0.65 so
+          the points at each mean stay visible beneath them; legend sits clear of
+          the title and the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 180 points at size 9 with a page-colored outline, each point distinct;
-          no legend to check
+        comment: 180 points at size 9 with a page-colored outline, each distinct;
+          the 'Group mean' legend glyph is visible and matches the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, no gate file; plot area spans the full width, y range
-          fitted to the data, nothing clipped
+        comment: 3200x1800, no gate file; plot area spans the width, y range fitted
+          to the data, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,25 +103,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Drops the legend that would only repeat the category axis and sets
-          the means in neutral ink against the colored swarms, a clear two-level hierarchy
+        passed: false
+        comment: Means set in neutral, semi-transparent ink against the colored swarms,
+          a clear two-level hierarchy; the category legend that would repeat the axis
+          is dropped
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: x grid switched off for the categorical axis, y range padded 10 %
-          from the data so the swarms fill the plot; otherwise baseline
+        passed: false
+        comment: x grid switched off for the categorical axis, y padded 10 % from
+          the data, a single compact frameless legend entry tucked top-right
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with the mean marker the Notes allow; no focal point
           chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,31 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True beeswarm (greedy pixel-space packing), swarms only plus the
-          allowed mean marker; no box, callout or extra layer
+        comment: True beeswarm (greedy pixel-space packing), swarms plus the allowed
+          mean marker only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 swarms widest at dense values (Room D row near 80), C2 one point
-          size, C3 clear gaps between neighboring swarms, C4 swarms only; color by
-          category, subtle mean marker
+          size, C3 clear gaps between swarms, C4 swarms only with color by category
+          and a subtle mean marker
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Points at their scores; sideways offsets are swarm layout (exempt);
-          y range derived from data min/max
+          y range from data min/max
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; categories labelled on the axis; the mean bars have
-          no key or label in the PNG, so a reader cannot tell mean from median (defect
-          line)
+        passed: true
+        comment: Title correct; categories labelled on the axis; the mean bars are
+          keyed by a single 'Group mean' legend entry
     data_quality:
       score: 15
       max: 15
@@ -172,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a bimodal group (Room C), a long low tail (Room B), a tight
-          group (Room D) and a high cluster (Room A)
+        comment: Bimodal group (Room C), long low tail (Room B), tight dense group
+          (Room D), high cluster (Room A)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores about 37-95 on a 0-100 test, 180 observations within the 20-300
-          range; the spec has no Check values
+        comment: Scores about 37-95 on a 0-100 test, 180 observations inside 20-300;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down Imports -> Data -> Plot -> Save; swarm_offsets is a pure
-          layout helper above its first use
+        comment: Imports -> Data -> Plot -> Save; swarm_offsets is a pure layout helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Plotly has no beeswarm trace and no installed package computes the
-          packing; no dead code
+        comment: Plotly has no beeswarm trace, so the packing helper is needed; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,20 +222,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: go.Figure with one go.Scatter per df.groupby group, layout via update_layout;
           default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Plotly's 'line-ew' marker symbol for the mean bar and per-trace hovertemplate
-          with exact scores in the HTML
+        passed: false
+        comment: '''line-ew'' marker symbol for the mean bar, legendgroup so one legend
+          entry stands for all four means, per-trace hovertemplate with exact scores
+          in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T16:00:28Z'
+  rendered_at: '2026-12-02T16:09:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,4 +250,4 @@ impl_tags:
   dataprep: []
   styling:
   - edge-highlighting
-  - grid-styling
+  - alpha-blending
