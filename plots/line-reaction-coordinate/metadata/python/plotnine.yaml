@@ -2,146 +2,144 @@ library: plotnine
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:48:24Z'
-updated: '2026-06-24T08:02:30Z'
+updated: '2026-12-02T00:34:37Z'
 generated_by: claude-sonnet
-workflow_run: 28083078895
+workflow_run: 46779212918
 issue: 4409
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 79
 review:
   strengths:
-  - 'Perfect spec compliance — all required features present: smooth energy curve,
-    direct state labels (Reactants/Transition State/Products), double-headed Ea and
-    ΔH arrows, and dashed reference lines at reactant and product energy levels'
-  - 'Excellent theme adaptation — both renders are theme-correct: warm off-white (#FAF8F1)
-    background in light, warm near-black (#1A1A17) in dark; data colors (green curve,
-    red/blue arrows) are identical across themes; chrome (text, grid, axis lines)
-    correctly adapts'
-  - Thoughtful semantic color choices — matte red (#AE3030) for activation energy
-    barrier (cost/warning semantic) and blue (#4467A3) for enthalpy change, creating
-    an immediate visual hierarchy that guides the chemistry narrative
-  - Realistic and factually correct chemistry data — Ea=70 kJ/mol and ΔH=-30 kJ/mol
-    are physically plausible for a single-step exothermic reaction; 300-point CubicSpline
-    curve produces smooth, publication-appropriate rendering
-  - Clean, deterministic code with perfect KISS structure — no functions/classes,
-    fully deterministic data (hardcoded control points + CubicSpline), all imports
-    used, correct plot-{THEME}.png output
+  - 'All spec elements present: smooth spline curve with a clear single maximum, direct
+    state labels with energies, labeled double-headed Ea and ΔH arrows, dashed reactant
+    and product level lines that reach the ΔH arrow'
+  - 'Semantic color split: red Ea for the kinetic barrier, blue ΔH for the thermodynamic
+    change, green #009E73 pathway'
+  - 'Theme-correct in both renders: #FAF8F1 / #1A1A17 surfaces, chrome from INK tokens,
+    data colors identical across themes'
+  - Levels, Ea and ΔH are computed from the curve data (idxmax, first/last row), so
+    the labels follow the data
+  - 'Idiomatic plotnine layering: separate data frames for key points and level lines
+    with inherit_aes=False'
   weaknesses:
-  - 'LM-02 low: implementation uses plotnine''s grammar of graphics for layer composition
-    but the annotation approach (annotate(''segment'') + annotate(''text'')) is functionally
-    identical to ggplot2 — no plotnine-distinctive features are showcased'
-  - State label annotations (size=3.5 in mm ≈ 10pt) are on the small side for key
-    labeling at mobile widths — 'Reactants 50 kJ/mol', 'Transition State 120 kJ/mol',
-    and 'Products 20 kJ/mol' could be nudged to size=4.0 for slightly better readability
-    when scaled to 400px
-  - Key-point markers (size=3) are modest given only 3 sparse data anchor points —
-    increasing to size=4 or 5 would make the reactant, transition state, and product
-    dots more prominent without crowding
+  - 'VQ-01 (both): the state labels (''Reactants'', ''Transition State'', ''Products'')
+    and the Ea/ΔH labels render at about 3.5 pt, far below the style guide''s 8 pt
+    tick reference, and read tiny beside the 8 pt ticks → about 8–9 pt, at least the
+    tick size (+5 pt). Likely cause: annotate(''text'', size=3.5) is rendered in points
+    in this plotnine release, not mm.'
+  - 'SC-02 (both): the Ea arrow runs from about 53 to 117 kJ/mol and the ΔH arrow
+    from about 22 to 48 kJ/mol, so neither touches the levels it measures (C3: ends
+    on exactly those levels) → arrow tips on 50/120 and 50/20 (±0 offset). Likely
+    cause: the +3/−3 and +2/−2 offsets on y and yend of the arrow segments.'
+  - 'CQ-04 (code): each double-headed arrow is drawn as two opposing annotate(''segment'')
+    calls (four calls, lines 123–171) → one annotate(''segment'', ..., arrow=arrow(ends=''both'',
+    type=''closed'')) per arrow. Likely cause: arrow() used without its ends argument.'
+  - 'Suggestion: the key-point markers (size 3) could be slightly larger so the three
+    states read as anchors.'
+  - 'Suggestion: a plotnine-specific idiom (for example geom_segment from a small
+    arrows data frame with arrow(ends=''both'')) would show the grammar more than
+    repeated annotate calls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct; no pure white.
-      Chrome: Title "line-reaction-coordinate · python · plotnine · anyplot.ai" in bold dark ink (~80% canvas width, expected for this title length). Y-axis label "Potential Energy (kJ/mol)" and X-axis label "Reaction Coordinate" in INK_SOFT dark gray, balanced sizing. Tick labels (0, 50, 100 on Y; 0, 0.5, 1.0 on X) in INK_SOFT dark gray. Subtle horizontal Y-axis grid lines (alpha ≈ 0.15). All text is clearly readable against the warm off-white background.
-      Data: Main energy curve in brand green (#009E73, first series — correct). Three key-point markers in the same green at reactants (x=0, y=50), transition state (x=0.5, y=120), and products (x=1.0, y=20). Double-headed Ea arrow in matte red (#AE3030) spanning from y≈53 to y≈117, labeled "Eₐ = 70 kJ/mol" in the same red. Double-headed ΔH arrow in blue (#4467A3) spanning from y≈22 to y≈48, labeled "ΔH = −30 kJ/mol" in the same blue. Dashed gray reference lines at y=50 (reactant level) and y=20 (product level). State labels "Reactants 50 kJ/mol", "Transition State 120 kJ/mol", "Products 20 kJ/mol" in dark INK.
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no edge clipping.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-reaction-coordinate · python · plotnine · anyplot.ai' (~65 % width), axis titles 'Potential Energy (kJ/mol)' and 'Reaction Coordinate' and ticks (0, 50, 100; 0, 0.5, 1) in dark gray, faint horizontal grid, left and bottom axis lines. All readable; the bold state and Ea/ΔH labels are tiny (~3.5 pt) but dark on light.
+      Data: thick #009E73 spline from 50 kJ/mol (x=0) over a 120 kJ/mol peak (x=0.5) to 20 kJ/mol (x=1), with green dots at the three states; red #AE3030 double-headed Ea arrow at x≈0.08 (about 53–117) labeled 'Eₐ = 70 kJ/mol'; blue #4467A3 ΔH arrow at x≈0.82 (about 22–48) labeled 'ΔH = −30 kJ/mol'; gray dashed lines at 50 and 20 ending at x≈0.84.
+      Legibility verdict: PASS (annotation text small, see VQ-01)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct; no pure black.
-      Chrome: Title in light F0EFE8-ish color, clearly visible on dark background. Axis labels and tick labels in INK_SOFT light gray (#B8B7B0 in dark mode). Grid lines faintly visible (alpha 0.15 on light-over-dark). No dark-on-dark issues detected.
-      Data: Main energy curve remains brand green (#009E73) — identical to light render. Key-point markers same green. Ea arrow remains matte red (#AE3030), readable on dark background. ΔH arrow remains blue (#4467A3), readable on dark background. State label annotations ("Reactants", "Transition State", "Products") in light INK color (#F0EFE8 in dark mode) — all visible against the dark surface. Dashed reference lines in muted gray, visible.
-      Legibility verdict: PASS — all text readable in light color on dark surface, no dark-on-dark failures, data colors identical to light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in near-white, axis titles and ticks in light gray, faint grid; state labels in light ink. No dark-on-dark text.
+      Data: curve, dots, red Ea and blue ΔH arrows and their labels in the same colors as the light render; dashed level lines in light gray, visible.
+      Legibility verdict: PASS (annotation text small, see VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12pt, axes=10pt, ticks=8pt,
-          annotations=3.5mm). Proportions good. Minor: state label annotations at
-          size=3.5 are on the small side for mobile widths.'
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt as the style guide asks;
+          but the state labels and the Ea/ΔH labels render at about 3.5 pt, well below
+          the 8 pt tick reference, and read tiny beside the ticks in both renders
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. State labels, Ea/ΔH annotations, and
-          curve are well-spaced.
+        comment: No text collides with text, arrows or the curve in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Main energy curve (size=1.5) is clearly visible. Key-point markers
-          (size=3) are modest for only 3 anchor points — could be larger.
+        comment: Curve at size 1.5, three key-point markers and both arrows clearly
+          visible in both themes; single series, no legend
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Red and blue arrows are perceptually
-          distinct from green curve and from each other.
+        comment: Green curve, red Ea and blue ΔH are distinct under CVD and carry
+          text labels, so no color is the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, good canvas utilization, balanced margins, nothing
-          cut off.
+        comment: 3200x1800, the drawing fills the panel, nothing cut off, title about
+          65 % of the width, axis titles balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Potential Energy (kJ/mol)'' with units. X-axis: ''Reaction
-          Coordinate'' (arbitrary units standard for this plot type). Title in correct
-          format.'
+        comment: '''Potential Energy (kJ/mol)'' with units, ''Reaction Coordinate''
+          (schematic axis, permitted without units)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main curve: #009E73 (brand green, correct first series). Ea uses
-          #AE3030 (semantic matte red — appropriate for energy barrier). ΔH uses #4467A3
-          (Imprint blue). Backgrounds: #FAF8F1 light / #1A1A17 dark. Both renders
-          theme-correct.'
+        comment: 'Curve #009E73; Ea #AE3030 and ΔH #4467A3 from Imprint; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes, chrome flips'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Semantic color hierarchy (red=barrier cost, blue=thermodynamics,
-          green=pathway) is thoughtful and above library defaults. Clean minimal scientific
-          aesthetic. Not yet FiveThirtyEight-level polish.
+        comment: The style-guide baseline with bold state labels; the tiny annotation
+          text weakens the hierarchy, so nothing beyond the default
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: subtle horizontal-only grid (alpha=0.15), tick
-          marks removed, generous whitespace. Top/right spines removed via theme_minimal.
-          Clearly above defaults.'
+        comment: 'Beyond the grid rule: the dashed level lines are trimmed to end
+          at the ΔH arrow instead of spanning the panel, and the x axis keeps only
+          0, 0.5, 1 labels for a schematic coordinate'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Semantic color hierarchy guides the viewer: green=pathway, red=barrier
-          cost, blue=thermodynamic gain. Direct state labeling with energy values
-          creates immediate narrative for the exothermic reaction story.'
+        comment: 'A semantic color split chosen by the implementation: red for the
+          barrier (Ea), blue for the thermodynamic change (ΔH), green for the pathway,
+          which separates kinetics from thermodynamics at a glance'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,32 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reaction coordinate energy diagram — line chart with smooth
-          curve showing reactants, transition state, and products.
+        comment: 'Reaction coordinate energy diagram: one smooth curve from reactants
+          over the transition state to products'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All required features: state labels on plot, Ea double-headed arrow,
-          ΔH double-headed arrow, smooth cubic spline curve with peak at transition
-          state, dashed reference lines at reactant and product energy levels, clean
-          minimal style.'
+        comment: 'Labels, both double-headed arrows, dashed level lines and a smooth
+          curve are present; C3 is missed in part: the arrow ends stop 3 kJ/mol (Ea)
+          and 2 kJ/mol (ΔH) short of the levels they measure (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=reaction coordinate (0-1), Y=potential energy (kJ/mol). Reactants
-          at 50, TS at 120, products at 20. All data visible with correct axis range
-          (0-145).
+        comment: Reactants at 50, peak at 120, products at 20 on a to-scale energy
+          axis from 0; the spline's sub-1 kJ/mol ripple at the plateaus is within
+          the permitted free curve shape
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-reaction-coordinate · python · plotnine · anyplot.ai''
-          — exact format. No legend (single-series, correct omission).'
+        comment: Title 'line-reaction-coordinate · python · plotnine · anyplot.ai'
+          exact; single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -184,24 +181,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: smooth energy curve, activation barrier, enthalpy
-          change, all three states labeled with energy values, Ea and ΔH quantified.'
+        comment: Reactant plateau, a single clear barrier, exothermic product well,
+          Ea and ΔH quantified
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Single-step exothermic reaction in chemistry — neutral, realistic,
-          educational context.
+        comment: Single-step exothermic reaction, neutral chemistry teaching context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ea=70 kJ/mol and ΔH=-30 kJ/mol are physically plausible values. Energy
-          range 0-145 kJ/mol is appropriate for this type of reaction.
+        comment: 'Checked against the spec''s example: reactants 50, TS 120, products
+          20 kJ/mol read off the axis; Ea 70 and ΔH −30 kJ/mol match. No Check values
+          line in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -209,64 +206,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → data → plot → save. No functions or
-          classes.'
+        comment: Imports → data → plot → save top to bottom; the short at() position
+          helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded control points, CubicSpline is deterministic.
+        comment: Deterministic control points and CubicSpline
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used. scipy.interpolate.CubicSpline, all plotnine
-          elements imported are referenced in the code.
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Clean and appropriately complex. Double-arrow implementation via
-          two opposite-pointing segments is the correct plotnine approach. No over-engineering.
+        comment: Each double-headed arrow is two opposing annotate('segment') calls
+          (four calls, about 40 lines) where one segment with arrow(ends='both') draws
+          it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Uses current plotnine API.
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current plotnine API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Good use of ggplot grammar of graphics: aes(), geom_line(), geom_point(),
-          annotate(), scale_*(), theme(). inherit_aes=False for secondary geoms is
-          idiomatic.'
+        comment: 'Grammar-of-graphics layers: geom_line/geom_point/geom_segment with
+          their own data and inherit_aes=False, annotate, scales and theme; nothing
+          beyond the default'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses plotnine's arrow() object and annotate('segment') for the energy
-          arrows — somewhat distinctive. However the overall approach mirrors ggplot2's
-          API with no features unique to the Python plotnine ecosystem.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T00:31:12Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
-  - grid-styling
+  - publication-ready
