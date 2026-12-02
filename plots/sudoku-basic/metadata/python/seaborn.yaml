@@ -2,48 +2,50 @@ library: seaborn
 language: python
 specification_id: sudoku-basic
 created: '2025-12-23T12:22:59Z'
-updated: '2026-06-25T07:52:27Z'
+updated: '2026-12-02T08:41:09Z'
 generated_by: claude-sonnet
-workflow_run: 28154211880
+workflow_run: 46842664574
 issue: 1311
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Classic Sudoku puzzle with warm-toned monochrome palette that adapts correctly
-    to both themes
-  - Excellent thick/thin line hierarchy (3px vs 0.6px) clearly delineating 3×3 boxes
-    from individual cells
-  - Clever 3-level cell encoding (empty-even-box / empty-odd-box / clue) using a ListedColormap
-    for subtle structural shading
-  - 'Perfect spec compliance: bold centered numbers, blank empty cells, all grid features
-    present'
-  - Clean and Pythonic code — deterministic data, all imports used, idiomatic sns.heatmap
-    with annot_kws
+  - sns.heatmap with linewidths/linecolor draws the 81 equal cells and thin cell lines
+    natively; square=True keeps cells square
+  - annot with a string array and fmt='' leaves every empty cell blank — no zero or
+    placeholder
+  - 'Clear thick/thin hierarchy: 3-pt INK box borders vs 0.6-pt INK_SOFT cell lines,
+    distinguishable in both themes'
+  - Faint alternating 3×3 box tint (the one tint the spec permits) adapts to both
+    themes
+  - Valid classic puzzle; theme tokens thread through title, digits and lines so both
+    renders read cleanly
   weaknesses:
-  - 'Alternating box shading (BOX_SHADE vs PAGE_BG) is very subtle — nearly imperceptible
-    in the dark render where #242422 vs #1A1A17 barely differ; slightly more contrast
-    would reinforce the 3×3 grouping in dark mode'
-  - Thick boundary lines (axhline/axvline) rely on matplotlib overlays outside seaborn
-    API — a more seaborn-native approach would use linewidths per row/column grouping
-    in the heatmap parameters if possible
+  - 'SC-01 (both): the given-number cells carry their own fill (CLUE_BG #DDD8CB light
+    / #2E2D29 dark), a highlight of the givens that the basic variant excludes (C5:
+    besides the givens, lines and a faint alternating box tint, no highlighted cells)
+    → draw the given cells in the same fill as their box (two tones only: page and
+    faint box tint). Likely cause: cell_data = np.where(clue_mask == 1, 1.0, box_parity)
+    with a third CLUE_BG stop in the ListedColormap.'
+  - 'Suggestion: the dark-theme box tint (#242422 on #1A1A17) is fainter than the
+    light one; a step closer in contrast would balance the two themes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "sudoku-basic · python · seaborn · anyplot.ai" in medium-weight dark ink, clearly readable above the grid. No axis labels or tick labels (appropriate for this plot type).
-      Data: 9×9 grid with thick black lines (3px) at 3×3 box boundaries and thin lines (0.6px) for individual cells. Alternating 3×3 boxes show subtle warm-toned shading differences (PAGE_BG vs BOX_SHADE). Clue cells use a slightly darker warm fill (CLUE_BG). Numbers (1–9) are bold, dark ink, fontsize=16 — large and prominent.
-      Legibility verdict: PASS — all numbers clearly readable, title readable, no text/element clipping.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'sudoku-basic · python · seaborn · anyplot.ai' in dark ink centered above the grid; no axes or ticks (expected).
+      Data: 9×9 grid, thick near-black 3×3 borders, thin dark-grey cell lines; alternating boxes (top-middle, middle-left, middle-right, bottom-middle) in a faint beige tint; the 30 given cells filled a darker beige (#DDD8CB); bold dark digits centered; empty cells blank. Monochrome, no Imprint categorical colors needed.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface, not pure black.
-      Chrome: Title visible in light cream (#F0EFE8), readable against dark background. Thick boundary lines render in light color, thin cell lines visible against dark cell backgrounds.
-      Data: Same puzzle data as light render. Numbers appear in light cream (#F0EFE8) against very dark cell backgrounds — strong contrast. The alternating box shading (BOX_SHADE=#242422 vs PAGE_BG=#1A1A17) is very subtle in dark mode, nearly imperceptible, though the thick/thin line hierarchy still carries the 3×3 structure clearly. Data colors are effectively monochrome in both themes (no Imprint categorical colors used — appropriate for a structural grid plot).
-      Legibility verdict: PASS — all numbers readable, title readable, no dark-on-dark failures. Thick boundary lines clearly visible in light tone.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light cream, clearly readable; no dark-on-dark text.
+      Data: same layout; thick borders in cream, thin lines light grey; alternating box tint #242422 faint but visible; given cells a raised grey (#2E2D29); cream bold digits. Same structure as light, only tones flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,107 +56,106 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12pt, annot fontsize=16 bold).
-          Readable at full size in both themes. Numbers large and prominent. No overflow.
+        comment: 'Title 12 pt and digits 16 pt bold, set explicitly; all text readable
+          in both themes (dark ink on #FAF8F1, cream on #1A1A17).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text. Numbers centered in cells with adequate spacing.
+        comment: Digits centered in their cells, clear of the thin and thick lines;
+          no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Numbers are bold fontsize=16, clearly visible. Grid lines have distinct
-          thick/thin hierarchy (3px vs 0.6px).
+        comment: Thin cell lines (0.6, INK_SOFT) and thick box borders (3, INK) both
+          clearly visible in both themes; digits prominent.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome design with high luminance contrast. CVD-safe by design
-          — no color reliance.
+        comment: Monochrome, luminance-only contrast; CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square format correct for symmetric 9×9 grid. Grid fills ~80% of
-          canvas. Balanced margins. Nothing cut off.
+        comment: Square 2400×2400 canvas; grid fills most of it with balanced margins;
+          nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. No axis labels needed for structural sudoku
-          grid.
+        comment: 'N/A for axes (spec: no data axes); mandated title present.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Monochrome structural plot — warm-toned backgrounds (#FAF8F1/#1A1A17)
-          correct. Chrome fully theme-adaptive. No categorical palette needed; ListedColormap
-          uses warm-toned neutrals appropriate for monochrome structural display.
+        comment: 'Monochrome warm neutrals as the spec asks; backgrounds #FAF8F1 /
+          #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: warm-toned monochrome palette, three-level cell encoding
-          (empty-even/empty-odd/clue), thick/thin line hierarchy — clearly above generic
-          defaults.'
+        passed: false
+        comment: Faint warm tonal tint of alternating 3×3 boxes (BOX_SHADE), the one
+          tint the spec permits, chosen as a quiet second grouping cue in both themes;
+          the given-cell fill earns nothing.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Custom linewidths (3px thick, 0.6px thin), tick labels hidden, good
-          title padding, theme-adaptive colors throughout.
+        passed: false
+        comment: 'Line hierarchy refined beyond the weight the Notes require: thin
+          lines in the softer INK_SOFT, box borders in full INK, so the two weights
+          also differ in tone.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Thick/thin line hierarchy clearly communicates 3×3 box structure.
-          Alternating shading reinforces grouping. Clue cells visually distinct from
-          empty cells.
+        passed: false
+        comment: 'Default: the only emphasis chosen (given-cell fill) is an excluded
+          addition and earns no credit.'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct 9×9 Sudoku grid visualization.
+        passed: false
+        comment: Correct 9×9 Sudoku grid, but the given cells are highlighted with
+          their own fill, which the basic variant excludes (C5) — defect line.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick lines for 3×3 boxes, thin lines for individual cells, centered
-          bold numbers, blank empty cells — all present.
+        comment: Thick 3×3 borders, thin cell lines, centered digits, blank empties
+          (C1–C4) all present; the C5 gap is carried by SC-01.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Classic Sudoku puzzle correctly mapped to 9×9 grid.
+        comment: Every given sits in its row/column; grid shows all 81 cells.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''sudoku-basic · python · seaborn · anyplot.ai'' — correct
-          format. No legend needed.'
+        comment: Title 'sudoku-basic · python · seaborn · anyplot.ai'; no legend needed
+          (N/A).
     data_quality:
       score: 15
       max: 15
@@ -164,21 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: filled cells, empty cells, 3×3 box grouping,
-          individual cell boundaries.'
+        comment: Givens and empty cells, box structure and cell structure all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic Sudoku puzzle (Wikipedia example). Educational, neutral context.
+        comment: The classic published puzzle; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Valid Sudoku puzzle with values 1–9, zeros for empty cells correctly
-          handled.
+        comment: 30 givens 1–9; checked no digit repeats in any row, column or box
+          (valid puzzle state, C4); zeros rendered blank.
     code_quality:
       score: 10
       max: 10
@@ -188,61 +188,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: imports → data → theme → canvas → plot →
-          grid lines → formatting → save.'
+        comment: Linear imports → tokens → data → plot → save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded puzzle data. No random numbers.
+        comment: Deterministic literal puzzle.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, plt, np, sns, ListedColormap.'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clever 3-level box_parity encoding. Clean Pythonic code. No over-engineering.
+        comment: Compact; annotation strings and box parity computed vectorially;
+          no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400, no bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight'.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic sns.heatmap() with annot, fmt, cmap, cbar=False, square=True,
-          annot_kws — correct axes-level API usage.
+        passed: false
+        comment: 'sns.heatmap does the cell grid natively: linewidths/linecolor draw
+          the thin cell lines, square=True, cbar=False, ticks off via xticklabels/yticklabels=False.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Clever use of heatmap annotation for cell number display. However,
-          thick boundary lines require matplotlib axhline/axvline outside seaborn
-          API.
+        passed: false
+        comment: heatmap annot with a string array and fmt='' leaves empty cells blank
+          natively — a seaborn idiom; thick borders are matplotlib overlays.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T08:37:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   patterns:
   - matrix-construction
-  - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
