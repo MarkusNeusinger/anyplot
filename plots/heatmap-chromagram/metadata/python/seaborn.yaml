@@ -2,123 +2,125 @@ library: seaborn
 language: python
 specification_id: heatmap-chromagram
 created: '2026-03-17T22:25:11Z'
-updated: '2026-06-24T13:26:37Z'
+updated: '2026-12-02T01:24:12Z'
 generated_by: claude-sonnet
-workflow_run: 28100582657
+workflow_run: 46785797537
 issue: 4564
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Correct imprint_seq colormap applied — green→blue gradient is brand-consistent
-    and correctly maps low-to-high energy
-  - All 12 pitch classes labeled and clearly visible on y-axis
-  - Chord transition annotations (dashed lines + chord name labels) effectively tell
-    the harmonic story
-  - Square 2400×2400 canvas correctly chosen for heatmap
-  - 'Colorbar fully styled: facecolor, tick colors, label color, and outline all theme-adaptive'
-  - Realistic C–G–Am–F chord progression with passing tones adds data credibility
-  - tick_params length=0 removes tick marks cleanly
-  - rasterized=True for crisp heatmap rendering
+  - 'imprint_seq with the fields stops of each theme: the light render runs mint to
+    violet, the dark render olive to pale blue, so high energy stands out on both
+    pages'
+  - All 12 pitch classes labelled from C to B, taken by sns.heatmap from the pivoted
+    DataFrame's index
+  - Whole-second time ticks interpolated to the frame centres, so 0-8 s read off accurately
+  - Color bar labelled Energy (normalized) with round 0.2 ticks and theme-styled outline
+    and tick labels
+  - Correct chord tones for a C-G-Am-F progression with passing tones and leakage,
+    so the chords read as horizontal bands
   weaknesses:
-  - Chord annotation labels (C, G, Am, C, F) use fontsize=7.5 — very small at this
-    canvas size; consider 9pt for mobile readability
-  - Design Excellence is functional but not exceptional — colorbar styling and spine
-    removal are good but the overall aesthetic remains close to default seaborn heatmap
-    look
-  - 'LM-02: seaborn-specific features used are primarily sns.heatmap() and cbar_kws
-    — could demonstrate more of seaborns distinctive capabilities'
+  - 'Suggestion: np.convolve(..., mode="same") pads with zeros, so the first and last
+    two or three frames fade (a lighter strip at 0 s on C/E/G and at 8 s on F/A/C);
+    mode="nearest" in scipy.ndimage.convolve1d, or no smoothing, keeps the edge frames
+    at full energy.'
+  - 'Suggestion: the two per-frame loops that add chord tones and passing tones could
+    be written as boolean masks over time_seconds.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "heatmap-chromagram · python · seaborn · anyplot.ai" in dark ink, clearly readable. Y-axis label "Pitch Class" and x-axis label "Time (seconds)" in dark ink — readable. Tick labels (C, C#, D...B on y-axis; 0–8 on x-axis) in INK_SOFT (#4A4A44) — readable. Colorbar label "Energy" in dark ink — readable. Small chord names (C, G, Am, C, F) visible above the heatmap area between title and plot top edge.
-      Data: imprint_seq colormap (green #009E73 at low energy → blue #4467A3 at high energy). Chord patterns clearly visible: C major active at 0–2s (C/E/G rows blue), G major at 2–4s (G/B/D rows blue), Am at 4–6s (A/C/E rows blue), C at 6–7s, F at 7–8s. Dashed vertical lines mark chord transitions.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "heatmap-chromagram · python · seaborn · anyplot.ai" in dark ink at the top; chord names C, G, Am, C, F in soft ink centred above each run; y-axis "Pitch Class" with C, C#, ... B; x-axis "Time (seconds)" with ticks 0-8; color bar "Energy (normalized)" with ticks 0.0-1.0. Everything readable.
+      Data: 12 x 160 heatmap on the light fields ramp of imprint_seq (pale mint at low energy, through brand green #009E73, to deep blue and dark violet at high). Chord bands: C/E/G 0-2 s, G/B/D 2-4 s, A/C/E 4-6 s, C/E/G 6-7 s, F/A/C 7-8 s; faint passing tones on C#, F#, A# at the transitions; dashed soft-ink lines at 2, 4, 6 and 7 s.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light text (#F0EFE8) clearly readable against dark background. Axis labels "Pitch Class" and "Time (seconds)" in light ink — readable. Tick labels in INK_SOFT (#B8B7B0) — readable against dark background, no dark-on-dark issues. Colorbar label and tick values readable. Chord name annotations visible.
-      Data: Colors identical to light render — same green→blue gradient, same chord pattern locations. Data colors unchanged between themes, only chrome flips. No theme bleed into data colors.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and color bar label in light ink; tick labels and chord names in light soft ink; no dark-on-dark text.
+      Data: the same cells on the dark fields ramp (dark olive at low energy, through #009E73, to pale blue at high), so the chord bands glow against dark rows; the continuous ramp correctly flips to the dark stops; dashed lines light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All major text readable in both themes; chord annotation labels at
-          fontsize=7.5 are small but visible
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8, chord
+          labels 9); every text is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements
+        comment: 'No collisions: the chord labels sit in their own band between the
+          title and the heatmap'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells clearly differentiated; chord regions distinguishable
+        comment: 160 frame columns tile the axis; the bands and the color bar are
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is CVD-safe; no red-green sole signal
+        comment: The fields ramp changes in lightness and hue, so low and high energy
+          separate without relying on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 correct; canvas gate passed; good proportions
+        comment: Square 2400x2400 canvas; the heatmap fills it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All axes labeled with units; colorbar labeled Energy
+        comment: Time (seconds), Pitch Class, Energy (normalized)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used correctly for single-polarity continuous data;
-          backgrounds #FAF8F1 / #1A1A17 correct'
+        comment: 'imprint_seq with the fields stops of each theme (light mint to violet,
+          dark olive to pale blue); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Brand-consistent colormap, chord annotations show intentional design;
-          above default
+        comment: 'The complete style-guide baseline: Imprint fields ramp, theme tokens,
+          explicit sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Spines removed, colorbar fully styled, subtle dashed transition lines;
-          above default
+        comment: 'Beyond the baseline: tick marks removed, the time ticks placed on
+          frame centres, and the color bar shrunk and narrowed to match the field'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Chord names and transition lines create clear musical narrative;
-          meaningful raise from default
+        comment: Subtle dashed boundaries at each chord change make the progression
+          easy to segment
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct heatmap visualization
+        comment: 'Chromagram heatmap: pitch classes x time frames'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 12 pitch classes; colorbar; time axis; fine resolution; chord
-          patterns
+        comment: C1 12 rows C to B, time in seconds; C2 160 frame columns with sharp
+          chord changes; C3 sequential ramp and color bar labelled Energy (normalized);
+          C4 chord bands visible
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, Y=pitch class, color=energy
+        comment: x = time, y = pitch class, color = energy; whole-second ticks interpolated
+          to frame centres; color bar ticks at 0.2 steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; colorbar labeled Energy
+        comment: Title in the mandated format; the color bar labels the energy scale
     data_quality:
       score: 15
       max: 15
@@ -157,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All chromagram aspects shown; passing tones add realism; convolution
-          smoothing
+        comment: Four chords as bands, passing tones near the transitions and leakage
+          in the other rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: C-G-Am-F is a real common chord progression; normalized energy values
-          realistic
+        comment: A C-G-Am-F pop progression over 8 s
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8s / 160 frames; energy 0-1; all 12 pitch classes
+        comment: 'Checked the chord tones in the code and the render: C = C/E/G, G
+          = G/B/D, Am = A/C/E, F = F/A/C; energy normalized to 0-1; the comment at
+          line 67 matches the timing'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: 'Flat script: Imports, then tokens, Data, Plot and Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,21 +198,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable; no fake UI
+        comment: Appropriate complexity; pivot_table and a groupby derive the chord
+          runs from the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; no bbox_inches=tight
+        comment: Saves plot-{THEME}.png at dpi=400 with no bbox_inches; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -215,28 +221,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.heatmap() with cbar_kws, sns.set_theme() for global styling,
-          axes-level API
+        comment: Tidy df pivoted with pivot_table and passed to sns.heatmap, which
+          takes its row labels from the DataFrame index; sns.set_theme rc for the
+          theme
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses seaborn heatmap with rasterized=True, linewidths=0, full cbar_kws
-          customization; above default
+        comment: sns.heatmap's integrated color bar through cbar_kws (shrink, aspect,
+          pad, label) and its DataFrame-driven tick labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T01:20:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
+  - long-to-wide
+  - groupby-aggregation
   - matrix-construction
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
   - custom-colormap
-  - alpha-blending

@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:11:31Z'
-updated: '2026-12-02T01:08:47Z'
+updated: '2026-12-02T01:17:12Z'
 generated_by: claude-sonnet
-workflow_run: 46783933788
+workflow_run: 46784977020
 issue: 4407
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,53 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 88
 review:
   strengths:
-  - Analytically correct strong acid/strong base data computed from the stated concentrations,
-    densely sampled around the jump; start pH 1, equivalence at 25 mL / pH 7, end
-    pH 12.5
-  - 'Idiomatic plotnine layering: long-format data with color mapped in aes, scale_color_manual
-    with limits keeping pH first, guide_legend(override_aes) for visible legend swatches'
+  - 'Analytically correct strong acid/strong base data computed from the stated concentrations
+    and densely sampled around the jump: pH 1 at start, 25 mL / pH 7 at equivalence,
+    about 12.5 at 50 mL'
+  - facet_grid(scales='free_y') gives the derivative its own labeled dpH/dV scale
+    (0-60 pH/mL) while geom_blank pins the pH panel to the full 0-14 scale
+  - The dashed equivalence line is drawn in full ink above the curves and runs through
+    both panels, linking the steepest part of the pH curve to the derivative peak
   - 'Fully theme-adaptive chrome and annotations: no dark-on-dark text, identical
     data colors in both renders'
-  - Readable annotations at 9 pt giving equivalence volume/pH and the actual derivative
-    peak value
+  - Equivalence point (25 mL, pH 7) and peak readout (60.0 pH/mL at 25 mL) both computed
+    from the data, not typed in
   weaknesses:
-  - 'VQ-03, SC-02 (both): the dashed equivalence line runs from pH 0 to 7 exactly
-    under the near-vertical pH curve and the derivative spike, so only a ~1 mm stub
-    is visible near the baseline (C2) → a dashed line visible along its length through
-    the steep part, e.g. spanning the full pH axis drawn above the curve layers or
-    with contrasting ink. Likely cause: geom_segment from y_start=0 to yend=eq_ph
-    drawn before geom_line, at 0.6 width in INK_MUTED.'
-  - 'SC-02, SC-03 (both): the derivative is rescaled onto the pH axis (peak forced
-    to 12) and drawn at the same 1.5 width as the pH curve, so it has no axis or label
-    of its own and is not subordinate (C3), and its values cannot be read off any
-    tick → a thinner/lighter derivative trace with its own labeled scale (e.g. a separate
-    facet panel with dpH/dV ticks, since plotnine has no secondary axis). Likely cause:
-    DERIV_TOP scaling and geom_line(size=1.5) for both series.'
-  - 'SC-04 (both): the green band around the equivalence point (±1.2 pH, 22–28 mL)
-    has no legend key or label, so a reader cannot tell what region it marks (C4 asks
-    for a region labeled for what it is) → label it (e.g. ''Steep transition region'')
-    or drop the band. Likely cause: geom_ribbon with a constant fill outside any mapped
-    scale.'
-  - 'Suggestion: draw the equivalence-point annotation with a short leader to the
-    diamond so the label reads as attached to the marker.'
+  - 'Suggestion: place the ''Steep transition region'' label closer to the shaded
+    band (it floats about 6 pH units above the band''s left half), so it reads as
+    attached to the region.'
+  - 'Suggestion: give the derivative panel less height than the pH panel (facet space
+    or a height ratio) to make it read as the subordinate trace.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'titration-curve · python · plotnine · anyplot.ai'; axis titles 'Volume of NaOH added (mL)' and 'pH / dpH/dV (scaled)' in dark ink; ticks 0–50 (step 10) and 0–14 (step 2) in INK_SOFT; subtle y-only grid; borderless elevated legend box upper left listing pH then dpH/dV (scaled). All readable.
-      Data: pH curve in #009E73 from pH 1.0 to a near-vertical jump at 25 mL and plateau ~12.5; lavender #C475FD derivative flat at 0 with one spike to 12 at 25 mL; translucent green unlabeled band 22–28 mL around the curve; red diamond at (25, 7); italic dark annotation 'Equivalence Point (25 mL, pH 7)'; bold lavender 'Peak dpH/dV = 60.0 at 25 mL' upper right. The dashed equivalence line is hidden behind the curve and spike except for a tiny stub at the baseline.
+      Chrome: bold dark title 'titration-curve · python · plotnine · anyplot.ai'; x title 'Volume of NaOH added (mL)', shared y title 'pH | dpH/dV (pH per mL)', right-side strips 'pH' and 'dpH/dV (pH per mL)' in soft ink; ticks 0-50 (x), 0-14 step 2 (top), 0-60 step 10 (bottom); subtle y-only grid. All readable.
+      Data: top panel: #009E73 pH curve from 1.0, near-vertical at 25 mL, plateau about 12.5; translucent green band 22-28 mL labeled 'Steep transition region' in muted ink; red #AE3030 diamond at (25, 7) with italic 'Equivalence Point (25 mL, pH 7)'. Bottom panel: thinner #C475FD derivative, flat with one spike to 60 at 25 mL, light lavender area fill, bold 'Peak dpH/dV = 60.0 pH/mL at 25 mL'. A dark dashed line at 25 mL runs over both panels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and annotations in light ink, ticks in light grey; legend box #242420; grid subtle but visible. No dark-on-dark text.
-      Data: same #009E73 pH curve, #C475FD derivative and #AE3030 diamond as the light render; the band reads as dark teal. Same layout.
+      Chrome: title, axis titles, annotations in light ink; ticks and strips in light grey; grid subtle but visible. No dark-on-dark text; the dashed line flips to light ink.
+      Data: same #009E73 curve, #C475FD derivative and #AE3030 diamond as the light render; band reads as dark teal. Same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,75 +54,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations 9 pt; all
-          readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and strip labels 8 pt, annotations
+          9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; annotations sit in open space
+        comment: No text collisions; the equivalence and peak annotations sit in open
+          space right of the dashed line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The dashed equivalence line (geom_segment from pH 0 to 7 at 25 mL)
-          is hidden behind the near-vertical pH curve and the derivative spike; only
-          a ~1 mm stub shows near the baseline (defect line)
+        passed: true
+        comment: pH curve 1.5 wide, derivative 1.0 wide, dashed equivalence line in
+          full ink drawn above the curves through both panels; the diamond is clearly
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe; red diamond is redundant with the
-          annotation, not the sole signal
+        comment: Green/lavender pair is CVD-safe; the red diamond is redundant with
+          the text annotation, not a sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); plot fills the canvas, nothing clipped
+        comment: 3200x1800 canvas (gate passed); two stacked panels fill the canvas,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume of NaOH added (mL) and pH / dpH/dV (scaled); title in the
-          mandated format
+        comment: '''Volume of NaOH added (mL)'' on x; shared y title ''pH | dpH/dV
+          (pH per mL)'' plus per-panel strips ''pH'' and ''dpH/dV (pH per mL)'' with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'pH #009E73 (position 1), derivative #C475FD (position 2); #AE3030
-          only on the single equivalence marker; backgrounds #FAF8F1/#1A1A17'
+        comment: 'pH #009E73 (position 1), derivative #C475FD (position 2), #AE3030
+          only on the single equivalence marker; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, y-only grid;
-          nothing decided beyond it'
+        comment: 'Typographic hierarchy chosen for the annotations: italic equivalence
+          label, bold peak readout, muted INK_SOFT region label, strips in soft ink'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met; nothing refined beyond the baseline
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Chooses its own focal point: the red diamond at the equivalence
-          point plus a derivative-peak callout in the derivative''s color'
+        comment: One dashed line aligns the two panels at the equivalence volume;
+          y-only grid, tight panel spacing chosen for the stacked layout
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: 'Focal point beyond the Notes: red diamond at the equivalence point
+          tied by the full-height dashed line to the derivative peak and its numeric
+          readout'
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,32 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sigmoidal titration curve
+        comment: Correct sigmoidal titration curve with a derivative panel
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Missed C2: the dashed equivalence line is not visible through the
-          steep part of the curve; missed C3: the derivative is on the pH axis (no
-          secondary axis with its own label) and drawn at the same 1.5 width as the
-          pH curve, peaking at 12, so it is not subordinate (defect lines)'
+        passed: true
+        comment: 'C1-C5 met: S-curve, dashed line through the steep part with volume/pH
+          annotation, derivative on its own labeled scale (facet panel, plotnine has
+          no secondary axis), thinner and peaking at 25 mL, labeled non-buffer region,
+          pH 0-14'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The derivative is rescaled onto the pH axis; the shared y ticks read
-          pH but not dpH/dV, so derivative values cannot be read off any axis (defect
-          line)
+        passed: true
+        comment: pH panel spans 0-14 via geom_blank; derivative values readable off
+          their own 0-60 ticks; marks at their data values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format exact; legend lists both lines, but the green band around
-          the equivalence point has no key or label (C4 asks for a labeled region)
-          (defect line)
+        passed: true
+        comment: Title format exact; each panel labeled by its strip; the shaded region
+          carries a direct text label; single-series panels need no legend
     data_quality:
       score: 15
       max: 15
@@ -177,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: S-curve, equivalence point, derivative overlay, dense sampling around
-          the jump
+        comment: Shows the S-curve, the jump, the equivalence point and the derivative
+          spike
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: start pH 1.00 (0.1 M HCl), equivalence at 25 mL and pH
-          7, pH 12.52 at 50 mL ([OH-]=0.0025/0.075 M); all fall out of the computation'
+        comment: 'Checked: pH 1.00 at 0 mL, equivalence at 25 mL and pH 7, about 12.5
+          at 50 mL, peak dpH/dV 60 pH/mL; all computed from the stated concentrations
+          (no Check values: in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; one short panel_frame helper above its first use costs
+          nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +212,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; np.gradient for the derivative
+        comment: np.gradient for the derivative; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,7 +220,7 @@ review:
         passed: true
         comment: plot.save(f'plot-{THEME}.png'), current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,31 +228,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Long-format data with color mapped in aes, scale_color_manual with
-          limits keeping data order, guide_legend(override_aes), layered geoms each
-          with their own data
+        comment: facet_grid(scales='free_y') as the grammar's answer to a second y
+          scale, geom_blank to pin the pH panel to 0-14, per-layer data with a categorical
+          panel column
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Standard geom layering (geom_ribbon, geom_area, geom_segment); nothing
-          distinctive to plotnine
+        comment: 'Free-scale faceting with geom_blank scale anchoring and a breaks
+          callable on scale_y_continuous: grammar-of-graphics features beyond the
+          mandated baseline'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T01:05:17Z'
+  rendered_at: '2026-12-02T01:13:41Z'
 impl_tags:
   dependencies: []
   techniques:
+  - faceting
   - annotations
   - layer-composition
-  - manual-legend
   patterns:
   - data-generation
-  - long-format-transform
-  dataprep:
-  - derivative
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling

@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:13:06Z'
-updated: '2026-06-24T12:07:02Z'
+updated: '2026-12-02T01:18:44Z'
 generated_by: claude-sonnet
-workflow_run: 28095063835
+workflow_run: 46785183119
 issue: 4407
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/pygal/plot-dark.png
@@ -15,123 +15,120 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration
 quality_score: 84
 review:
   strengths:
-  - 'Perfect Imprint palette application: green main curve, lavender derivative, semantic
-    red for equivalence threshold, muted for reference — intentional semantic color
-    roles throughout'
-  - Correct dual-axis setup using pygal's secondary=True API, including secondary_range
-    configuration
-  - 'Theme adaptation is complete in both renders: warm off-white / near-black backgrounds
-    with correct ink tokens'
-  - All font sizes explicitly set following style guide defaults for pygal (title
-    66, labels 56, ticks 44)
-  - Factually correct titration chemistry — HCl+NaOH at 0.1M, equivalence at pH 7,
-    500 data points for smooth curve
-  - Simultaneous PNG + interactive HTML export leverages pygal's core strength
+  - Derivative normalised and drawn on a pygal secondary axis whose 0-1.4 range holds
+    the full spike, peaking exactly at the dashed equivalence line
+  - 'Charge-balance pH with water autoionisation gives a physically exact curve: pH
+    1.0 start, pH 7 at 25 mL, pH 12.5 at 50 mL'
+  - Theme tokens threaded through Style, including guide_stroke_color, so the grid
+    stays visible on the dark page
+  - Native pygal annotation through a value dict with 'label' and print_labels
   weaknesses:
-  - 'secondary_range=(0.0, 0.7) clips the normalized derivative peak (peak=1.0 exceeds
-    range; top of spike is cut off within chart area). Fix: use secondary_range=(0.0,
-    1.1) to display the full spike with 10% headroom.'
-  - 'Annotation dot is very small (dots_size=10 with value_font_size=36 produces barely-visible
-    label at (27.5, 9.0)). The spec requires a clear text annotation at the equivalence
-    point. Fix: increase dots_size to 20-30 and consider placing the annotation at
-    a less crowded position (e.g., (30, 5) below the equivalence line).'
-  - 'At x=25 mL, derivative spike and equivalence vertical line visually overlap at
-    the steepest region of the pH curve, making them harder to distinguish at reduced
-    scale. Fix: widen the equivalence dasharray gaps or use a slightly different x
-    offset for the annotation.'
+  - 'SC-02 (both): the right axis (0-1.4) carries tick values but no axis title, so
+    the derivative''s axis has no label of its own as C3 asks; it is named only inside
+    the legend entry → give the secondary axis its own title such as ''dpH/dV (normalised)''.
+    Likely cause: pygal XY has no secondary-axis title set; no y_title equivalent
+    for the secondary series.'
+  - 'SC-03 (both): the annotation series draws a 24 px red dot at (30 mL, pH 9.5),
+    off the titration curve where no measurement exists, and adds a second red legend
+    entry ''Annotation: 25 mL, pH 7'' that repeats the Equivalence entry → anchor
+    the label at the equivalence point itself (25 mL, pH 7) or draw no marker for
+    it. Likely cause: the annotation value (eq_vol + 0.1 * vol_span, eq_ph + 2.5)
+    with dots_size=24.'
+  - 'Suggestion: tick labels on the right axis mix ''1'' and ''0.9'' formats; a one-decimal
+    formatter would read more evenly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: title "titration-curve · python · pygal · anyplot.ai" in dark ink, readable. X-axis label "Volume of NaOH added (mL)" and Y-axis label "pH" in dark ink, readable. Tick labels 0-14 (left) and 0-0.7 (right) in muted ink, readable. Legend at bottom with 5 entries in 2-column layout.
-      Data: Green (#009E73) S-shaped pH curve prominent. Thin vertical dashed line at x=25 mL (equivalence). Narrow derivative spike (dpH/dV) converges at x=25 mL. Horizontal dotted gray reference line at pH=7. Small dot annotation at (27.5, 9.0).
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'titration-curve · python · pygal · anyplot.ai' in dark ink; x title 'Volume of NaOH added (mL)', y title 'pH'; left ticks 0-14, right ticks 0-1.4, x ticks 0-50; dashed INK_MUTED y grid; legend in three columns below. All readable.
+      Data: #009E73 S-curve from pH 1 rising to ~3.3, vertical jump at 25 mL, flattening at ~12.5; lavender derivative spike peaking at 1.0 at 25 mL on the right axis; red dashed vertical line at 25 mL; grey dotted pH 7 line; red dot at (30, 9.5) labelled '25 mL, pH 7'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: title in light/cream text, readable. Axis labels and tick labels in light ink, all readable. Legend at bottom with light-colored text. No dark-on-dark failures observed.
-      Data: Green (#009E73) pH curve identical to light render. Equivalence dashed line, derivative spike, pH=7 reference, and annotation dot all visible. Data colors unchanged from light render — only chrome flipped.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid in muted grey visible; no dark-on-dark text.
+      Data: same series hexes as light (green, lavender, red, grey); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set per style guide. Readable in both
-          themes. Minor: annotation dot text very small.'
+        comment: Title 66, ticks/legend/labels 44 set explicitly; every text readable
+          in both themes, both tick axes one size.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No significant overlap. Minor visual crowding at x=25 mL where derivative,
-          equivalence line, and pH curve converge.
+        comment: No text collisions; the derivative spike crossing the equivalence
+          line at 25 mL is the expected coincidence of the two markers.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Main curve very prominent. Derivative spike peak clipped by secondary_range=(0.0,
-          0.7). Annotation dot small.
+        comment: pH curve at 8 px, derivative 5 px, dashed equivalence and dotted
+          pH 7 line all clearly visible; legend swatches match their series in both
+          themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with distinct hue families. Adequate contrast in
-          both themes.
+        comment: Green curve, lavender derivative, red dashed marker and grey dotted
+          reference differ in hue, lightness and dash pattern; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good 3200x1800 proportions, balanced margins, legend at bottom. 5-series
-          legend in 2-column slightly crowded.
+        comment: Plot fills the landscape canvas, legend below in three columns, nothing
+          outside the plot frame.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume of NaOH added (mL) and pH with correct units. Title format
-          correct.
+        comment: '''Volume of NaOH added (mL)'' and ''pH'' with units; mandated title.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Imprint palette order. Backgrounds #FAF8F1
-          / #1A1A17. Theme-adaptive chrome in both renders.'
+        comment: 'First series #009E73, lavender and red from Imprint, INK_MUTED reference;
+          #FAF8F1 / #1A1A17 backgrounds, grid from INK_MUTED in both themes.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Intentional semantic color roles, line-weight hierarchy. Above generic
-          default.
+        passed: false
+        comment: Style-guide baseline with a consistent font stack; nothing beyond
+          it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Custom stroke widths, dasharray patterns, generous margins, font_family
-          set, y-axis-only grid.
+        passed: false
+        comment: Two distinct dash patterns (long dash for the equivalence, fine dots
+          for pH 7), round line caps, x guides off for this chart.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: thick green S-curve, derivative precisely
-          locates equivalence, pH=7 reference provides context.'
+        passed: false
+        comment: The pH 7 neutral reference crosses the dashed equivalence line at
+          the jump, so the eye lands where neutrality and equivalence coincide.
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,51 +136,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct XY line chart with secondary y-axis overlay.
+        comment: XY line chart of pH against titrant volume with a secondary-axis
+          derivative overlay.
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Equivalence line+annotation present. Derivative overlay present.
-          Buffer region N/A for strong acid/base. secondary_range clips derivative
-          peak.
+        passed: false
+        comment: 'Equivalence dashed line + text annotation, derivative overlay, 0-14
+          axis, no buffer fill (correct for strong/strong). Missed: C3''s own label
+          on the secondary axis (defect line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=volume 0-50mL, Y=pH 0-14, all data visible.
+        passed: false
+        comment: Curve and derivative at their computed values, axes fitted; the annotation
+          series draws a large red dot at (30 mL, pH 9.5), a point no measurement
+          has (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: titration-curve · python · pygal · anyplot.ai. Legend labels
-          descriptive and accurate.'
+        comment: Mandated title; legend entries are readable text for each series.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: S-curve, equivalence point, derivative overlay, pH=7 reference. Buffer
-          region N/A for strong system.
+        comment: Full S-curve with flat acid region, near-vertical jump and flat base
+          region, derivative spike, equivalence marker.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 25mL 0.1M HCl + 0.1M NaOH — classic neutral chemistry scenario.
+        comment: 25 mL 0.1 M HCl titrated with 0.1 M NaOH, a classic neutral lab scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Equivalence at pH 7, pH 0-14 range, 500 data points. Factually correct.
+        comment: 'Checked: initial pH 1.0 (0.1 M HCl), equivalence at 25 mL and pH
+          7 found as the derivative maximum, final pH about 12.5 at 50 mL (computed
+          12.52); all fall out of the charge-balance computation.'
     code_quality:
       score: 10
       max: 10
@@ -193,58 +194,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow, no functions or classes.
+        comment: Imports -> constants -> data -> plot -> save, top to bottom, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic calculation-based data.
+        comment: Deterministic computation.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: os, numpy, pandas, pygal, Style all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. sys.path fix is a necessary addition.
+        comment: Vectorised charge-balance pH and np.gradient derivative; no dead
+          code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
+          API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: pygal.XY with secondary=True, secondary_range, per-series stroke_style,
-          value_formatter, legend_at_bottom — solid idiomatic pygal.
+        passed: false
+        comment: pygal.XY with secondary=True and secondary_range, per-series stroke_style
+          dasharray, a value dict with 'label' and print_labels for the annotation.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Dual-axis secondary series, SVG-native dasharray stroke patterns,
-          simultaneous PNG+HTML export.
+        passed: false
+        comment: Secondary y axis and tooltip_fancy_mode in the interactive HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T01:14:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - html-export
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - normalization
-  styling: []
+  styling:
+  - publication-ready
