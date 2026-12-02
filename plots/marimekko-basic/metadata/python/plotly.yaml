@@ -2,51 +2,51 @@ library: plotly
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:14:03Z'
-updated: '2026-07-24T14:56:27Z'
+updated: '2026-12-02T12:33:12Z'
 generated_by: claude-sonnet
-workflow_run: 30100741974
+workflow_run: 46881029928
 issue: 1002
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/plotly/plot-dark.html
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - Per-segment WCAG-contrast-aware label ink (computed via relative luminance, not
-    hardcoded) guarantees every value label is legible against its own fill color
-    in both themes
-  - Explicit callout annotation names the actual insight (largest market + product
-    mix leader) instead of leaving the viewer to find it - genuine data storytelling
-  - Correct L-shaped spine treatment (bottom+left only) and y-axis-only subtle grid,
-    matching the style guide's grid/spine guidance exactly
-  - 'Full Imprint palette compliance: brand green #009E73 as the first series, canonical
-    order for the rest, correct theme-adaptive backgrounds/chrome identical data colors
-    across both renders'
-  - Bar widths and segment heights are mathematically correct proportional representations
-    of the underlying data (verified against source values)
+  - 'Correct Marimekko construction with go.Bar width/base: bar widths are each region''s
+    share of the grand total (Asia Pacific 45%, Europe 16.5%), segment heights each
+    product''s share within its region, so every area is its revenue'
+  - Data held once in a tidy DataFrame and reshaped with pivot_table; column constants
+    make the block replaceable, and shares and bases fall out of the table instead
+    of nested loops
+  - Per-segment label ink chosen from WCAG relative luminance (white on the blue Consumer
+    segments, dark on green and lavender), readable on every fill in both themes;
+    labels centered in their segments via insidetextanchor='middle'
+  - 'Legend order (Consumer, SMB, Enterprise) matches the top-to-bottom stack order;
+    Imprint palette in canonical order with #009E73 first, identical across themes'
+  - customdata + hovertemplate give a per-segment tooltip with region, product, value
+    and share in the HTML output
   weaknesses:
-  - Two small helper functions (_linearize, relative_luminance) deviate from the strict
-    KISS 'no functions' ideal, though justified for computing accessible label contrast
-  - The hovertemplate/customdata tooltip technique is solid but not unique to plotly
-    among interactive libraries, limiting Library Mastery distinctiveness
-  - The callout annotation text sits at 10px, the smallest text element on the chart
-    - still legible but could be nudged up slightly given it carries the chart's key
-    insight
+  - 'Suggestion: the ''# Constants'' comment above relative_luminance labels no constants;
+    put the helper under its own comment so the column constants read as the constants
+    block.'
+  - 'Suggestion: the gap between the x tick labels and the ''Region (width = market
+    size)'' axis title could be tightened (smaller bottom margin or title standoff)
+    to give the bars a little more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "Market Share by Region · marimekko-basic · python · plotly · anyplot.ai" in dark ink, clearly readable. X-axis title "Region (width = market size)" and y-axis title "Product Mix (share within region)" both dark ink, legible. Tick labels (region names, percentage ticks) in softer dark-gray ink, legible. Legend "Product Line" with Consumer/SMB/Enterprise entries in an elevated cream box with border, legible. Callout box above the plot area states the key insight in dark text on a cream box.
-      Data: Four variable-width columns (North America, Europe, Asia Pacific, Latin America) stacked with three segments each (Enterprise green #009E73 at bottom, SMB lavender in middle, Consumer blue at top). Column width is visibly proportional to each region's total (Asia Pacific widest, Europe narrowest). Value labels ($M) are printed inside every segment, with per-segment ink color chosen for contrast: white text on the blue segments, dark text on the green and lavender segments (verified by pixel sampling - both choices pass WCAG contrast against their respective fills).
-      Legibility verdict: PASS - all text confirmed readable against the light background, no light-on-light text found.
+      Background: warm off-white, matching #FAF8F1; legend box on the elevated cream surface with a soft ink border.
+      Chrome: title "Market Share by Region · marimekko-basic · python · plotly · anyplot.ai" in dark ink, centered, about 63% of the width; axis titles "Product Mix (share within region)" and "Region (width = market size)" in dark ink; percentage ticks 0%–100% and the region names centered under each bar in soft dark grey. All readable.
+      Data: four variable-width columns (North America, Europe narrow, Asia Pacific widest, Latin America narrowest) spanning the full x range, each 100% tall, split into Enterprise (#009E73, bottom), SMB (#C475FD, middle), Consumer (#4467A3, top) with thin cream dividers. Every segment carries a centered $M value label: dark ink on green and lavender, white on blue. Legend "Product Line" top right, entries in stack order.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Title, axis titles, and callout text render in light ink (near-white), tick labels in a softer light-gray ink - all clearly legible against the dark background. Legend box uses the darker "elevated" surface color with a light border, text legible. No dark-on-dark text found anywhere.
-      Data: Identical column layout and identical segment colors (#009E73 green, lavender, blue) to the light render - confirms the data palette is theme-independent as required. Only the chrome (background, text ink, grid, box fills) flipped between themes.
-      Legibility verdict: PASS - all text confirmed readable against the dark background; the per-segment contrast-aware ink logic (dark ink on green/lavender, white ink on blue) holds correctly in the dark render as well since it is computed from the fixed data-color luminance, independent of theme.
+      Background: warm near-black, matching #1A1A17; legend box on the darker elevated surface with a light border.
+      Chrome: title and axis titles in light ink, tick labels and legend entries in light grey; no dark-on-dark text anywhere.
+      Data: identical layout and identical segment colors (#009E73, #C475FD, #4467A3) to the light render; segment dividers switch to the dark elevated tone. Value label inks unchanged (dark on green/lavender, white on blue) and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -57,80 +57,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; per-segment label ink dynamically
-          computed for WCAG contrast against each fill color; verified by pixel sampling.
-          Title fits the expected 70-85% width for the mandated long title. Readable
-          in both themes.
+        comment: All sizes explicit (title 16, axis titles 12, ticks/legend 10, value
+          labels 11 px at scale 4); readable in both themes, label ink follows each
+          fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, callout box, legend, axis text, or segment
-          labels in either render.
+        comment: No text collisions; value labels sit inside their segments
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 segments and their value labels clearly visible; sizing appropriate
-          for a 4x3 marimekko grid.
+        comment: 12 segments and their labels clearly visible; thin dividers separate
+          segments
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette plus a genuinely accessibility-driven per-segment
-          ink choice (luminance-based, not relying on hue alone).
+        comment: Green, lavender and blue differ in luminance as well as hue; label
+          contrast computed per fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend and callout occupy the reserved margin space
-          rather than floating isolated; nothing cut off; canvas dimension gate passed.
+        comment: Bars fill the plot area, legend adjacent at top right, margins balanced;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis titles are descriptive and explain the encoding: ''Region (width
-          = market size)'', ''Product Mix (share within region)''.'
+        comment: Descriptive axis titles explaining both encodings; % ticks and $M
+          labels carry the units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for the rest, correct
-          theme-adaptive backgrounds/chrome in both renders, identical data colors
-          across themes.'
+        comment: '#009E73 first, then #C475FD and #4467A3 in canonical Imprint order;
+          correct backgrounds and chrome in both themes'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Strong design clearly above library defaults - the contrast-aware
-          label ink and cream/near-black elevated surfaces show real design intent,
-          though short of FiveThirtyEight-level polish.
+        comment: 'Beyond baseline: luminance-driven label ink per segment and elevated
+          legend surface; otherwise standard typography'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines (bottom+left only), y-axis-only subtle grid, clean
-          white segment-divider edges, generous margins.
+        comment: 'Beyond baseline: labels centered vertically in each segment, thin
+          page-tone dividers between segments and bars, legend in stack order'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
         passed: true
-        comment: 'Callout annotation states the insight directly (''Asia Pacific:
-          largest market... Consumer leads at 40% share'') - viewer sees the story
-          immediately without having to derive it.'
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Marimekko/mosaic construction via variable-width stacked
-          bars.
+        comment: Marimekko via variable-width stacked bars; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Widths proportional to column totals, heights proportional to within-column
-          share, value labels on every segment, legend, centered category ticks -
-          all present.
+        comment: C1 widths proportional to totals, C2 full-height shares, C3 one color
+          per product with legend, C4 names centered under bars, C5 value labels only;
+          all Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = region (width-encoded), Y = product share (height-encoded); all
-          data visible.
+        comment: Width = region total, height = share; x range [0,1] exactly spans
+          the bars, y 0–100%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai' format; legend labels match product names.
+        comment: Descriptive prefix + mandated title format; legend 'Product Line'
+          with correct entries
     data_quality:
       score: 15
       max: 15
@@ -173,88 +166,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 regions x 3 products shown with varied totals and mixes - no
-          two columns look the same.
+        comment: Very different column widths (narrow Latin America) and different
+          mixes per region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario (regional market share by product
-          line).
+        comment: Regional revenue by product line — neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values ($30M-$180M) and regional/product proportions are realistic
-          and internally consistent.
+        comment: 'Checked: Asia Pacific width 450/1000 = 45%, Consumer boundary at
+          60% in Asia Pacific (180/450 = 40%), NA Enterprise 120/270 = 44% read off
+          the axis; values computed from the table'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear imports -> data -> plot -> save, but defines two small
-          helper functions (_linearize, relative_luminance) for contrast computation.
+        comment: Imports → tokens → data → plot → style → save; one short helper above
+          its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os (stdlib) and plotly.graph_objects, both used.
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the accessibility-driven ink computation;
-          no fake UI or over-engineering.
+        comment: pivot_table and vectorized shares/bases; nothing written out that
+          a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at the canonical 800x450 scale=4 landscape
-          size plus plot-{THEME}.html; current API.
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: go.Bar with width/base is plotly's own recommended technique for
-          Marimekko charts (no native trace type exists) - expert-level usage.
+        comment: go.Bar with per-bar width and base arrays, tickvals/ticktext at bar
+          centers — plotly's own Marimekko pattern
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: customdata + hovertemplate for rich per-segment tooltips is a solid
-          plotly-specific technique, though not wholly unique among interactive libraries.
+        comment: customdata + hovertemplate per-segment tooltips and insidetextanchor
+          label placement
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T12:29:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - matrix-construction
   - iteration-over-groups
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
-  - edge-highlighting
   - publication-ready
+  - edge-highlighting
