@@ -2,65 +2,65 @@ library: letsplot
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:48Z'
-updated: '2026-07-25T14:42:56Z'
+updated: '2026-12-02T14:44:10Z'
 generated_by: claude-sonnet
-workflow_run: 30161569583
+workflow_run: 46904510156
 issue: 980
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - Demonstrates BOTH span directions from the spec in one plot — two vertical spans
-    (Recession Period, Stimulus Response) plus a horizontal threshold span (Target
-    Range) layered over a continuous line series
-  - Alpha=0.22 fill keeps the underlying economic-index line fully legible through
-    every overlapping span region, matching the spec's 0.2-0.3 guidance
-  - Semantic color choice for the recession span (Imprint amber anchor for 'warning/caution')
-    is a well-reasoned use of the style guide's semantic-exception rule
-  - Per-layer interactive tooltips (layer_tooltips().title().line()) give each span
-    and the line series distinct hover detail in the HTML export — a genuine lets-plot/ggplot-family
-    strength, not decorative
-  - 'Theme-adaptive chrome is threaded correctly end-to-end: PAGE_BG/INK/INK_SOFT
-    tokens applied to plot/panel background, grid, axis text, title, and legend box,
-    verified consistent in both renders'
-  - Clean grammar-of-graphics composition (geom_rect + geom_line + geom_text layered,
-    scale_fill_manual/scale_color_manual tied to a shared span_colors dict) keeps
-    the code compact and idiomatic
-  - Realistic, neutral economic-cycle dataset (growth → recession dip → stimulus-driven
-    recovery) gives the span regions a coherent narrative purpose rather than being
-    arbitrary highlight boxes
+  - 'Shows both span directions the spec names: two vertical spans (Recession Period,
+    Stimulus Response) and one full-width horizontal span (Target Range), all at alpha
+    0.22, so the green index line and the gridlines stay visible through every fill
+    in both themes'
+  - 'Spans are data-driven: one df with start/end/direction rows is turned into xmin/xmax/ymin/ymax
+    via np.where and drawn by a single geom_rect with fill and edge color mapped to
+    the region, keyed in a legend from scale_fill_manual'
+  - 'Non-semantic spans follow the canonical Imprint order (lavender #C475FD, blue
+    #4467A3), while the recession keeps the amber caution anchor, which matches the
+    style guide''s semantic exception'
+  - Per-layer layer_tooltips() give each span its name and period and the line its
+    index value in the HTML export, which is native lets-plot interactivity
+  - 'Theme tokens reach every chrome element: page and panel background, title, axis
+    titles, ticks, axis lines, grid and legend box all flip correctly between #FAF8F1
+    and #1A1A17, and the in-span labels are readable on their fills in both themes'
+  - 'Span labels sit clear of the data: the vertical-span labels are above the series
+    peak, and the ''Target Range'' label is in a gap of the line'
   weaknesses:
-  - 'Span category colors don''t follow canonical Imprint order and the semantic justification
-    is uneven: amber for ''Recession Period'' matches the style guide''s warning/caution
-    anchor well, but ''Stimulus Response'' -> blue (#4467A3, position 3) and ''Target
-    Range'' -> teal (#2ABCCD, position 6) skip positions 2/4/5 without a strong widely-shared
-    real-world color cue backing those specific picks — prefer canonical order (position
-    2 lavender, then 3 blue) for the two non-semantic spans, keeping amber only for
-    the genuinely warning-coded recession span.'
-  - 'Y-axis title ''Economic Index'' is descriptive but omits any unit/scale qualifier
-    (e.g. ''Economic Index (pts)'') even though the tooltip data (range_desc: ''95
-    - 105 index pts'') shows the unit was already defined — surface it on the axis
-    title too.'
+  - 'SC-02 (both): the vertical spans stop at about 65.6 and 126.8 while the panel
+    runs from about 62.5 to 130, and the horizontal span stops at the first and last
+    month while the x-axis extends past them, so no span covers the whole plot area
+    in its other direction (spec bullet C1) → make the spans reach the panel edges
+    (fix the axis limits to the span extents, or use -inf/inf bounds with expand=[0,0]).
+    Likely cause: ymin/ymax set to data min − 8 / max + 8 and xmin/xmax to the series
+    extent, with the default scale expansion added beyond them.'
+  - 'SC-02 (both): the ''Target Range'' label sits at y = 106.5, above the band''s
+    105 upper edge, outside its region (spec bullet C4: labels inside the span''s
+    region) → place it inside the 95–105 band (e.g. y ≈ 103). Likely cause: TY = df[END]
+    + 1.5 for horizontal spans.'
+  - 'Suggestion: a lighter grid (INK at low alpha) would let the span fills carry
+    more of the visual weight in the light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec — not pure white.
-      Chrome: Bold dark title "span-basic · python · letsplot · anyplot.ai" top-left, clearly legible. "Year" / "Economic Index" axis titles in dark ink, tick labels in softer gray-ink, both readable. Subtle horizontal-only gridlines. Legend "Highlighted Region" box (off-white elevated fill, soft border) sits to the right of the plot with three swatches: Recession Period (amber), Stimulus Response (blue), Target Range (teal).
-      Data: Green (#009E73) line traces a 2006-2011 economic index — declining through a recession, recovering after a stimulus period, then climbing further. Two vertical bands (amber for 2008-2009 recession, blue for the following stimulus period) span the full plot height with in-box text labels ("Recession 2008-2009", "Stimulus Response"). A wide horizontal teal band spans the full x-range marking the 95-105 "Target Range," labeled near its top-right edge. All fills are semi-transparent so the green line stays visible underneath.
-      Legibility verdict: PASS — no text is light-on-light; all chrome and annotation text reads clearly against the cream background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "span-basic · python · letsplot · anyplot.ai" top-left; axis titles "Year" and "Economic Index (pts)" in dark ink; ticks 2006–2011 and 65–125 in soft ink; only left and bottom axis lines, no panel box; thin horizontal gridlines; legend "Highlighted Region" at right on an elevated off-white box with amber, lavender and blue swatches. All text readable.
+      Data: #009E73 line over 72 months: falls from about 106 to 74, then recovers to about 119. Amber vertical span Jan 2008 – Jun 2009 labelled "Recession 2008-2009", lavender span Jul 2009 – Jun 2010 labelled "Stimulus Response", blue horizontal band 95–105 labelled "Target Range" just above its top edge. Fills at alpha 0.22 with solid edges in the span color; the line and the gridlines stay visible through them; the overlaps blend. The vertical spans stop short of the panel top and bottom, and the horizontal span short of the left and right panel edges.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec — not pure black.
-      Chrome: Title, axis titles switch to light ink (#F0EFE8); tick labels and legend text switch to the softer light-gray token (#B8B7B0); legend box uses the dark elevated fill (#242420). Gridlines remain subtle. Layout is otherwise identical to the light render.
-      Data: Same green (#009E73) line, same amber/blue/teal span fills and border colors as the light render — data-layer colors are pixel-identical across themes, only chrome inverted, exactly per the theme-adaptive-chrome rule.
-      Legibility verdict: PASS — span label text ("Recession 2008-2009", "Stimulus Response", "Target Range") and all axis/tick/legend text render in light ink against the dark background; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and labels in light ink, ticks and legend text in light gray, legend box in the dark elevated fill; gridlines light and thin. No dark-on-dark text.
+      Data: the same green line and the same amber, lavender and blue span colors as the light render; only the chrome flips. In-span labels are light ink on the darkened fills and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,79 +68,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via theme(); title, axis, tick and
-          legend text readable in both themes with no overflow or clipping
+        comment: Font sizes set via theme (title 16, axis 12, ticks 10, legend 10);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Span labels sit in clear space above/inside their boxes; 'Target
-          Range' label does not collide with the rising line tail
+        comment: Span labels clear of the line and of each other; the 'Target Range'
+          label sits in a gap of the series
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 1.8 and alpha=0.22 span fills are well matched to ~72-point
-          medium-density series; span borders keep zones distinct without hiding the
-          line
+        comment: Line size 1.8 suits 72 points; legend swatches match the span fills
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between line, span fills, and background in both themes;
-          no red-green-only signaling
+        comment: Amber, lavender and blue are distinct under CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a healthy majority of the canvas with legend positioned
-          close by, balanced margins
+        comment: Plot fills the 3200x1800 canvas with the legend close by; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Year'' and ''Economic Index'' are descriptive but ''Economic Index''
-          omits the unit already defined in the tooltip data (index pts)'
+        passed: true
+        comment: '''Year'' and ''Economic Index (pts)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Line = #009E73 correct; background/chrome theme-correct in both
-          renders; but span colors skip canonical positions (jump to 3 and 6) with
-          only the amber pick backed by a strong semantic cue'
+        passed: true
+        comment: 'Line #009E73; non-semantic spans take Imprint positions 2 and 3
+          in order; recession takes the amber caution anchor; backgrounds correct'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Deliberate semantic color reasoning, edge-highlighted span borders,
-          and layered annotations go clearly above default styling
+        passed: false
+        comment: 'Style-guide baseline: tokens, palette, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Grid reduced to subtle y-only lines, panel border removed, legend
-          box styled distinctly from the plot background
+        passed: false
+        comment: Spine and grid rules met (left and bottom axis lines, y-only grid);
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Recession dip -> stimulus recovery -> threshold zone reads as a clear,
-          guided narrative rather than a raw data dump
+        passed: false
+        comment: Spans and labels as the spec's Notes allow; no hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -148,28 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct span/highlighted-region plot over a line series
+        comment: Span plot over a line series with edge lines and in-span labels,
+          as the basic variant allows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Vertical AND horizontal spans present, alpha in spec range, plus
-          optional edge lines and text labels
+        passed: false
+        comment: Alpha 0.22, vertical and horizontal spans present; C1 missed (spans
+          stop short of the panel edges) and C4 partly missed ('Target Range' label
+          outside its band), see defect lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = date_num with year tick labels, Y = index; spans correctly bounded
-          on their respective axes
+        comment: Line at its data values; spans at their start/end values; year ticks
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match span category
-          names
+        comment: Mandated title; legend 'Highlighted Region' with reader-facing entries
     data_quality:
       score: 15
       max: 15
@@ -179,21 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both span directions and multiple regions shown, exercising the full
-          spec surface
+        comment: Both directions, three regions, blended overlaps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral macroeconomic scenario (recession, stimulus, recovery)
+        comment: Neutral, plausible economic cycle with recession, stimulus and target
+          range
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index trajectory and span boundaries are internally consistent and
-          realistic in magnitude
+        comment: Index values 74–119 and span bounds consistent; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -203,7 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> theme -> plot -> save, no functions/classes
+        comment: Imports, constants, data, derivation, theme, plot, save top to bottom;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,46 +213,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every imported name is used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for multi-span + tooltip composition, no fake
-          UI
+        comment: np.where derivation of span bounds; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png (scale=4) and plot-{THEME}.html, current
-          lets-plot API
+        comment: ggsave plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic grammar-of-graphics layering, scale_*_manual tied to a
-          shared color dict, theme_minimal + theme overrides
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Per-layer layer_tooltips() with custom title/line content is a distinctive
-          lets-plot interactivity feature, used purposefully (not decoratively)
+        passed: false
+        comment: One data-driven geom_rect with fill and color mapped to the region
+          and scale_*_manual with limits, layered with geom_line and geom_text
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with per-layer title and line content
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T14:40:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - hover-tooltips
   - layer-composition
+  - hover-tooltips
+  - html-export
   - manual-ticks
   patterns:
   - data-generation
@@ -262,4 +261,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
