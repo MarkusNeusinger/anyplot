@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -86,7 +86,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=48,
-    stroke_width=2.5,
+    stroke_width=8,
     opacity=0.92,
     opacity_hover=1.0,
     title_font_family="sans-serif",
@@ -154,7 +154,7 @@ chart.add(
     f"Linear Fit (R² = {r_squared:.3f})",
     fit_points,
     show_dots=False,
-    stroke_style={"width": 4, "linecap": "round", "linejoin": "round"},
+    stroke_style={"linecap": "round", "linejoin": "round"},
 )
 
 # Experimental data points — markers with rich tooltips
@@ -165,7 +165,10 @@ data_points = [
 chart.add("Experimental Data", data_points, stroke=False, dots_size=16)
 
 # Activation energy — a dot on the regression line with pygal's own value label
-mid_x = float(np.median(inv_T))
+sorted_inv_T = np.sort(inv_T)
+mid_x = float(
+    (sorted_inv_T[len(sorted_inv_T) // 2 - 1] + sorted_inv_T[len(sorted_inv_T) // 2]) / 2
+)  # between two measurements
 mid_y = float(slope * mid_x + intercept)
 chart.add(
     f"Eₐ = {ea_kj:.1f} kJ/mol  (Eₐ/R = {ea_r:.0f} K)",
