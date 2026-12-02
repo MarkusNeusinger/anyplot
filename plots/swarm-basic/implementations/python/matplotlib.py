@@ -1,6 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 swarm-basic: Basic Swarm Plot
-Library: matplotlib | Python
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
