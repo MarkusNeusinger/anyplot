@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-07-24
@@ -13,52 +13,54 @@ import os
 from statistics import NormalDist
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
-AMBER = "#DDCC77"  # Imprint semantic anchor — warning / caution, flags the slow-response tail
+# Imprint palette: all eight positions, first series is the brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - API response times (ms): a fast, tightly-clustered core plus an
-# occasional slow request, producing the right-skewed tail that QQ plots
-# are commonly used to surface before assuming normality in latency analysis.
+# Columns: set these to your table's column names
+SAMPLE = "Sample Quantiles (ms)"  # role: sample
+
+# Data: replace this block with your own table, for example df = pd.read_csv("latency.csv")
+# API response times (ms): a fast, tightly-clustered core plus an occasional
+# slow request, producing the right-skewed tail that QQ plots surface.
 np.random.seed(42)
 baseline = np.random.normal(150, 18, 80)
 slow_tail = 150 + np.random.exponential(35, 20)
-sample = np.sort(np.concatenate([baseline, slow_tail]))
+df = pd.DataFrame({SAMPLE: np.concatenate([baseline, slow_tail])})
+
+# Plot: reads only df and the constants above
+sample = np.sort(df[SAMPLE].dropna().to_numpy())
 n = len(sample)
 
-# Calculate theoretical quantiles using standard library
-_nd = NormalDist()
+# Theoretical quantiles of the standard normal at the plotting positions
+nd = NormalDist()
 probabilities = (np.arange(1, n + 1) - 0.5) / n
-theoretical_quantiles = np.array([_nd.inv_cdf(float(p)) for p in probabilities])
+theoretical_quantiles = np.array([nd.inv_cdf(float(p)) for p in probabilities])
 
-# Theoretical quantiles are unitless z-scores while the sample is in ms, so
-# the fitted reference line uses the sample's own mean/std (y = mean + std*x)
-# rather than y=x — the standard QQ convention when axes are in different units
-# (matches scipy.stats.probplot / statsmodels qqplot). The legend label spells
-# this out explicitly so it doesn't read as a spec deviation.
+# Theoretical quantiles are unitless z-scores while the sample is in ms, so the
+# fitted reference line uses the sample's own mean/std (y = mean + std * x),
+# the standard QQ convention (scipy.stats.probplot, statsmodels qqplot).
 theo_margin = (theoretical_quantiles.max() - theoretical_quantiles.min()) * 0.1
 line_x_min = theoretical_quantiles.min() - theo_margin
 line_x_max = theoretical_quantiles.max() + theo_margin
-
 sample_mean = sample.mean()
 sample_std = sample.std()
 
-# Flag the slow-response tail (>2 std above the mean) so the deviation this
-# QQ plot exists to reveal is visually called out, not just implied by shape.
-# Split into two series (rather than per-point color overrides) so the
-# outliers get their own legend swatch — self-explanatory in the static PNG.
-outlier_threshold = sample_mean + 2 * sample_std
-paired = list(zip(theoretical_quantiles, sample, strict=True))
-normal_points = [(tq, s) for tq, s in paired if s <= outlier_threshold]
-outlier_points = [(tq, s) for tq, s in paired if s > outlier_threshold]
+points = list(zip(theoretical_quantiles.tolist(), sample.tolist(), strict=True))
+reference_line = [
+    (line_x_min, sample_mean + sample_std * line_x_min),
+    (line_x_max, sample_mean + sample_std * line_x_max),
+]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -66,10 +68,12 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    # series 1 = brand green, series 2 = amber outlier anchor, series 3 (reference line) = neutral ink
-    colors=(BRAND, AMBER, INK),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    # series 1 = brand green points, series 2 (reference line) = theme ink
+    colors=(IMPRINT_PALETTE[0], INK),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -82,7 +86,7 @@ chart = pygal.XY(
     style=custom_style,
     title="qq-basic · python · pygal · anyplot.ai",
     x_title="Theoretical Quantiles",
-    y_title="Sample Quantiles (ms)",
+    y_title=SAMPLE,
     show_legend=True,
     legend_at_bottom=True,
     dots_size=13,
@@ -91,13 +95,7 @@ chart = pygal.XY(
     show_y_guides=True,
 )
 
-chart.add("API Response Time", normal_points)
-chart.add("Outlier (>2σ)", outlier_points)
-
-reference_line = [
-    (line_x_min, sample_mean + sample_std * line_x_min),
-    (line_x_max, sample_mean + sample_std * line_x_max),
-]
+chart.add("Sample", points)
 chart.add("Reference (Normal Fit)", reference_line, stroke=True, show_dots=False, dots_size=0)
 
 chart.render_to_png(f"plot-{THEME}.png")
