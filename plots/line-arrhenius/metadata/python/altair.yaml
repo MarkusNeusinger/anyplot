@@ -2,53 +2,51 @@ library: altair
 language: python
 specification_id: line-arrhenius
 created: '2026-03-21T22:07:37Z'
-updated: '2026-06-24T09:53:12Z'
+updated: '2026-12-02T00:51:29Z'
 generated_by: claude-sonnet
-workflow_run: 28089008782
+workflow_run: 46781443188
 issue: 4408
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: all five required Arrhenius features present and working
-    (regression line, R² annotation, Ea/R slope annotation, secondary temperature
-    reference, visible markers)'
-  - Excellent use of Altair native transform_regression — declarative, idiomatic,
-    avoids manual numpy-only regression for the chart layer
-  - Full theme-adaptive chrome in both renders — all INK/INK_SOFT/INK_MUTED tokens
-    correctly applied, no dark-on-dark failures
-  - Scientific context elevated via dashed ln(k)=0 reference line and secondary temperature
-    axis simulation
-  - 'Perfect data quality: realistic Arrhenius parameters (Ea=75 kJ/mol, A=1.5e12
-    s⁻¹), appropriate Gaussian scatter, neutral scientific domain'
-  - 'Clean code structure: proper seed, clean imports, correct PAD-only canvas handling
-    to exact 3200×1800'
+  - Native transform_regression draws the fit line declaratively from the same data
+    the points use, with R² and Eₐ computed once and shown in the annotation
+  - 'Clear annotation hierarchy: bold brand-green Eₐ/R² headline over an italic INK_SOFT
+    slope = −Eₐ/R line, placed in the empty upper-left above the line'
+  - 'Library-native interactivity: nearest-point pointerover selection enlarging the
+    hovered marker plus formatted tooltips for T, 1/T and ln(k) in the HTML output'
+  - Chart fills the 3200×1800 canvas via autosize fit; all chrome threaded through
+    theme tokens, readable in both renders
+  - Secondary temperature labels sit at their exact 1/T positions and run opposite
+    to the axis, as the spec expects
   weaknesses:
-  - 'Bottom axis area slightly crowded: three text layers stack below x-axis (primary
-    tick labels, secondary temperature K labels, x-axis title) — consider adding bottom
-    padding or increasing y-scale lower bound for breathing room'
-  - 'DE-01 at 5/8: design is clean but conventional — a subtle callout box (fill=ELEVATED_BG,
-    stroke=INK_SOFT) around the Ea/R² annotation or a semi-transparent area fill under
-    the regression line would push toward 6+'
-  - Secondary temperature axis uses raw text marks in data space rather than a proper
-    Altair axis with labelExpr — less idiomatic and harder to maintain
+  - 'VQ-02 (both): the 1/T axis carries 19 tick labels (0.0016 … 0.0034, every 0.0001)
+    that nearly abut each other with only a few px between neighbours → about 9–10
+    ticks (every 0.0002), roughly −9 labels. Likely cause: no tickCount/values on
+    the x axis in configure_axis or x_enc.'
+  - 'Suggestion: the dashed ln(k)=0 reference rule is not asked for by the spec; dropping
+    it would leave the plot cleaner.'
+  - 'Suggestion: a real secondary x axis (layer with orient=''top'', resolve_scale(x=''independent'')
+    and a labelExpr converting 1/T to K) would replace the text marks sitting in data
+    space.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "line-arrhenius · python · altair · anyplot.ai" in bold dark (#1A1A17) text, centered, ~60-65% plot width. Subtitle in INK_SOFT secondary color. Y-axis "ln(k)" and X-axis "1/T (K⁻¹)" labels in INK at fontSize=12. Tick labels in INK_SOFT at fontSize=10. All readable.
-      Data: 12 filled circle markers in #009E73 (brand green) with white stroke. Regression line in #009E73 at 2.5px. Ea annotation in bold green: "Eₐ = 74.5 kJ/mol · R² = 0.9995". Slope annotation in italic INK_SOFT. Dashed reference line at ln(k)=0 in INK_MUTED at opacity=0.35. Secondary temperature labels (550K-300K) in INK_MUTED.
-      Legibility verdict: PASS — all text readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1 filling the full 3200×1800 canvas.
+      Chrome: bold title "line-arrhenius · python · altair · anyplot.ai" centred (~40% width) with INK_SOFT subtitle; y title "ln(k)", x title "1/T (K⁻¹)" in dark INK; tick labels INK_SOFT; subtle y-only grid; no spines. 19 x tick labels are tightly packed but readable. All text readable.
+      Data: 12 filled #009E73 markers with white outline over a 3 px #009E73 regression line falling left-to-right from ln(k)≈13 to −2. Bold green "Eₐ = 74.5 kJ/mol · R² = 0.9995" and italic "slope = −Eₐ/R = −8963 K" at upper left; muted dashed ln(k)=0 rule; temperature labels 550/500/450/400/350/300 K in INK_MUTED below the data at their 1/T positions with italic "Temperature (K)" caption. No collisions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light (#F0EFE8) text, clearly visible. Subtitle in #B8B7B0. Y-axis and X-axis labels in INK (#F0EFE8). Tick labels in INK_SOFT (#B8B7B0). Temperature reference labels in INK_MUTED (#A8A79F) — readable on dark surface. No dark-on-dark failures.
-      Data: Same #009E73 markers and regression line as light render — data colors identical. Ea annotation in green, visible. Slope annotation in #B8B7B0, visible. Dashed reference line at ln(k)=0 subtle but visible.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light INK, ticks and subtitle in light INK_SOFT; temperature labels in light muted grey; grid subtle. No dark-on-dark text.
+      Data: identical #009E73 markers and line (marker outline lighter on dark), green Eₐ annotation clearly visible. Same layout as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -56,80 +54,75 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, subtitle=12, axis=12, ticks=10,
-          annotations=11-12). Readable in both themes. Minor bottom crowding from
-          stacked secondary temperature labels.
+        comment: All sizes set (title 16, axis titles 14, ticks 12, annotations 13–15);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text overlaps; data points spread cleanly; annotations in upper-left
-          above data cloud.
+        passed: false
+        comment: 19 crowded x tick labels nearly abut (defect line); no other collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse points at size=200 are prominent; regression line at 2.5px
-          well-weighted.
+        comment: 12 sparse markers at size 260 with outline, 3 px line; clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green with white marker stroke; CVD-safe Imprint
-          palette.
+        comment: Single green series, high contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Centred in 3200x1800 with balanced padding. No
-          content cut off.
+        comment: Autosize fit fills the 3200×1800 canvas; nothing cut off; title ~40%
+          width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ln(k), X: 1/T (K⁻¹) — descriptive with mathematical notation
-          and units.'
+        comment: ln(k) and 1/T (K⁻¹) with units; Temperature (K) caption
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; background #FAF8F1/#1A1A17; all chrome theme-adaptive;
-          data colors identical across themes.'
+        comment: '#009E73 first series; #FAF8F1 / #1A1A17 backgrounds; theme-correct
+          chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Intentional annotation hierarchy (bold green Ea vs italic INK_SOFT
-          slope), scientific reference line, secondary temperature axis. Above configured
-          default but not FiveThirtyEight-level.
+        passed: false
+        comment: 'Deliberate type hierarchy: bold green Eₐ/R² headline over italic
+          muted slope line, muted italic temperature caption'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed (domain=False), Y-axis-only grid at opacity=0.15,
-          white marker strokes. Good refinement above minimal defaults.
+        passed: false
+        comment: Marker outlines separate points from the line; annotation block placed
+          in the empty upper-left clear of data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Ea/R² annotation communicates scientific takeaway; dashed reference
-          at ln(k)=0 provides chemical context; secondary temperature axis aids interpretation.
+        passed: false
+        comment: Eₐ headline in brand green makes the activation energy the focal
+          takeaway
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: ln(k) vs 1/T with data markers and regression
-          line.'
+        comment: 'Correct Arrhenius plot: ln(k) vs 1/T with regression line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Regression line, R² annotation, Ea/R slope annotation, secondary
-          temperature reference, visible markers on top of line — all present.
+        comment: Regression line, R², −Eₐ/R slope annotation with Eₐ, temperature
+          labels at 1/T positions, markers on top of the line — all present (C1–C4
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=1/T (K⁻¹), Y=ln(k) correctly assigned; all 12 points visible.
+        comment: Marks at their values; x and y fitted to data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-arrhenius · python · altair · anyplot.ai'' — correct
-          format. No legend for single series (N/A).'
+        comment: Title in mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -170,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 points spanning 300-600 K; realistic scatter; activation energy
-          extraction demonstrated; reference line adds scientific feature.
+        comment: 12 points over 300–600 K, slight scatter, decreasing line, negative
+          ln(k) region shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First-order decomposition reaction — canonical physical-chemistry
-          scenario. Neutral scientific context.
+        comment: First-order decomposition, Ea 75 kJ/mol, A 1.5e12 s⁻¹ — plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A=1.5e12 s⁻¹ and Ea=75 kJ/mol are physically correct for gas-phase
-          first-order reactions. R²=0.9995 consistent with σ=0.15 noise.
+        comment: Ea = 74.5 kJ/mol recovered from 75 kJ/mol truth; R² 0.9995 consistent
+          with σ=0.15; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -195,67 +187,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → constants → data → regression → DataFrames → chart
-          layers → save. No functions/classes.'
+        comment: Top-to-bottom constants → data → plot → save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Altair is interactive so selection_point and tooltips
-          are native features, not fake functionality.
+        comment: Compact; shared encodings reused across layers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; PIL padding to exact
-          3200×1800; current Altair 6.x API.
+        comment: Saves plot-{THEME}.png and .html; Altair 6 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses transform_regression, alt.selection_point with nearest=True,
-          alt.condition for hover sizing, alt.layer(), alt.Title with subtitle. Clearly
-          above default baseline.
+        passed: false
+        comment: transform_regression, shared x/y encodings across alt.layer, alt.Title
+          with subtitle — idiomatic declarative layering
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: transform_regression is distinctively Vega-Lite/Altair. selection_point
-          + alt.condition hover interaction is distinctly interactive/Altair. Not
-          easily replicated in static libraries.
+        passed: false
+        comment: selection_point(nearest, pointerover) with alt.condition size and
+          tooltips — Vega-Lite interaction grammar
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T00:48:04Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - hover-tooltips
-  - html-export
+  - regression-line
   - annotations
   - layer-composition
+  - hover-tooltips
+  - secondary-axis-labels
+  - reference-line
   patterns:
   - data-generation
+  - column-constants
   dataprep:
-  - regression
+  - log-transform
+  - linear-regression
   styling:
-  - edge-highlighting
-  - alpha-blending
+  - publication-ready
+  - theme-adaptive

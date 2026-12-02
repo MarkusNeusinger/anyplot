@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-24
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -17,7 +17,9 @@ del _here
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 import seaborn as sns
+from matplotlib.collections import PolyCollection
 from scipy import stats
 
 
@@ -32,25 +34,31 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first series always #009E73 (brand green)
 BRAND = "#009E73"
 
-# Data — enzyme-catalyzed hydrolysis (alkaline phosphatase) across physiological temperatures
-# Domain: enzyme kinetics, Ea ~58 kJ/mol (lower than thermal decomposition, typical for enzymes)
-temperature_K = np.array([278, 283, 288, 293, 298, 303, 308, 313, 320, 330])
-R = 8.314  # gas constant (J/mol·K)
-Ea_true = 58000  # activation energy (J/mol)
-A = 1.2e9  # pre-exponential factor (s⁻¹)
+# Constants
+R_GAS = 8.314  # gas constant (J/mol·K)
+OUTLIER_Z = 1.8  # a residual beyond this many residual standard deviations is called out
 
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature_K
+RATE = "Rate constant k (s⁻¹)"  # role: rate_constant_k
+
+# Data: replace this block with your own table, for example df = pd.read_csv("kinetics.csv")
+# Enzyme-catalyzed hydrolysis (alkaline phosphatase), Ea ~58 kJ/mol, with one elevated point at 313 K
 np.random.seed(7)
-noise = np.random.normal(0, 0.28, len(temperature_K))
-rate_constant_k = A * np.exp(-Ea_true / (R * temperature_K)) * np.exp(noise)
-rate_constant_k[7] *= 2.0  # one elevated outlier at 313 K — demonstrates regression robustness
+temperature_K = np.array([278, 283, 288, 293, 298, 303, 308, 313, 320, 330])
+rate_k = 1.2e9 * np.exp(-58000 / (R_GAS * temperature_K)) * np.exp(np.random.normal(0, 0.28, len(temperature_K)))
+rate_k[7] *= 2.0
+df = pd.DataFrame({TEMPERATURE: temperature_K, RATE: rate_k})
 
-inv_T = 1.0 / temperature_K
-ln_k = np.log(rate_constant_k)
+# Plot: reads only df and the constants above
+inv_T = 1.0 / df[TEMPERATURE].to_numpy()
+ln_k = np.log(df[RATE].to_numpy())
 
 # Linear regression for annotation
 slope, intercept, r_value, p_value, std_err = stats.linregress(inv_T, ln_k)
 r_squared = r_value**2
-Ea_extracted = -slope * R
+Ea_extracted = -slope * R_GAS
+residuals = ln_k - (intercept + slope * inv_T)
 
 # Seaborn theme setup with full theme-adaptive chrome
 sns.set_theme(
@@ -90,41 +98,47 @@ sns.regplot(
 # Fix CI band visibility in dark theme — regplot draws the band as a PolyCollection
 # with low default alpha; raise it in dark mode so it reads against #1A1A17
 for coll in ax.collections:
-    coll.set_facecolor(BRAND)
-    coll.set_alpha(0.38 if THEME == "dark" else 0.18)
+    if isinstance(coll, PolyCollection):
+        coll.set_facecolor(BRAND)
+        coll.set_alpha(0.38 if THEME == "dark" else 0.18)
 
-# Outlier annotation — raised to 8pt (above mobile-readable minimum)
-ax.annotate(
-    "outlier",
-    xy=(inv_T[7], ln_k[7]),
-    xytext=(6, 10),
-    textcoords="offset points",
-    fontsize=8,
-    color=INK_MUTED,
-    arrowprops={"arrowstyle": "-", "color": INK_MUTED, "lw": 0.8},
-)
+# Outlier annotation: the largest residual, drawn only when it stands out from the rest
+worst = int(np.argmax(np.abs(residuals)))
+if abs(residuals[worst]) > OUTLIER_Z * residuals.std(ddof=1):
+    ax.annotate(
+        "outlier",
+        xy=(inv_T[worst], ln_k[worst]),
+        xytext=(6, 10),
+        textcoords="offset points",
+        fontsize=8,
+        color=INK_MUTED,
+        arrowprops={"arrowstyle": "-", "color": INK_MUTED, "lw": 0.8},
+    )
 
 # Annotation box with extracted kinetic parameters
-annotation_text = f"$R^2$ = {r_squared:.4f}\nSlope = {slope:.0f} K\n$E_a$ = {Ea_extracted / 1000:.1f} kJ/mol"
-ax.text(
-    0.03,
-    0.38,
+annotation_text = f"$R^2$ = {r_squared:.4f}\nSlope = $-E_a/R$ = {slope:.0f} K\n$E_a$ = {Ea_extracted / 1000:.1f} kJ/mol"
+inv_T_mid = inv_T.mean()
+ax.annotate(
     annotation_text,
-    transform=ax.transAxes,
+    xy=(inv_T_mid, intercept + slope * inv_T_mid),
+    xytext=(0.52, 0.88),
+    textcoords="axes fraction",
     fontsize=8,
     verticalalignment="top",
     horizontalalignment="left",
     color=INK,
     bbox={"boxstyle": "round,pad=0.6", "facecolor": ELEVATED_BG, "edgecolor": BRAND, "alpha": 0.95, "linewidth": 1.5},
+    arrowprops={"arrowstyle": "-", "color": BRAND, "lw": 1.5},
 )
 
 # Secondary x-axis — temperature in Kelvin for chemical context
 ax_top = ax.twiny()
 ax_top.set_xlim(ax.get_xlim())
-temp_ticks_K = np.array([278, 293, 303, 313, 330])
+temps_sorted = np.sort(df[TEMPERATURE].to_numpy())
+temp_ticks_K = temps_sorted[np.unique(np.linspace(0, len(temps_sorted) - 1, 5).round().astype(int))]
 ax_top.set_xticks(1.0 / temp_ticks_K)
-ax_top.set_xticklabels([f"{t} K" for t in temp_ticks_K], fontsize=8)
-ax_top.set_xlabel("Temperature (K)", fontsize=9, labelpad=8, color=INK)
+ax_top.set_xticklabels([f"{t:g} K" for t in temp_ticks_K], fontsize=8)
+ax_top.set_xlabel(TEMPERATURE, fontsize=9, labelpad=8, color=INK)
 # Tick-less secondary axis: labels only, no tick marks — cleaner composition
 ax_top.tick_params(axis="x", labelsize=8, colors=INK_SOFT, length=0)
 ax_top.spines["top"].set_color(INK_SOFT)

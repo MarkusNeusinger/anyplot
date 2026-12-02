@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -93,7 +93,7 @@ p.add_layout(Span(location=reactant_energy, dimension="width", line_color=INK_SO
 p.add_layout(Span(location=product_energy, dimension="width", line_color=INK_SOFT, line_width=2, line_dash="dashed"))
 
 # State labels
-state_kwargs = {"text_font_size": "28pt", "text_color": INK, "text_font_style": "bold"}
+state_kwargs = {"text_font_size": "34pt", "text_color": INK, "text_font_style": "bold"}
 p.add_layout(Label(x=x_min, y=reactant_energy, text="Reactants", x_offset=-10, y_offset=14, **state_kwargs))
 p.add_layout(
     Label(x=x_min + 0.88 * x_span, y=product_energy, text="Products", x_offset=-10, y_offset=14, **state_kwargs)
@@ -109,20 +109,28 @@ arrows = [
     (dh_x, product_energy, reactant_energy, DH_COLOR, f"ΔH = {enthalpy_change:.0f} kJ/mol".replace("-", "−")),
 ]
 for x_arrow, y_low, y_high, color, text in arrows:
-    for y_from, y_to in ((y_low, y_high), (y_high, y_low)):
-        head = NormalHead(size=head_size, fill_color=color, line_color=color)
-        p.add_layout(
-            Arrow(end=head, x_start=x_arrow, y_start=y_from, x_end=x_arrow, y_end=y_to, line_color=color, line_width=3)
+    p.add_layout(
+        Arrow(
+            start=NormalHead(size=head_size, fill_color=color, line_color=color),
+            end=NormalHead(size=head_size, fill_color=color, line_color=color),
+            x_start=x_arrow,
+            y_start=y_low,
+            x_end=x_arrow,
+            y_end=y_high,
+            line_color=color,
+            line_width=3,
         )
+    )
     p.add_layout(
         Label(
             x=x_arrow,
             y=(y_low + y_high) / 2,
             text=text,
-            text_font_size="24pt",
+            text_font_size="34pt",
             text_color=color,
             text_font_style="bold",
-            x_offset=14,
+            text_align="left" if y_high == reactant_energy else "right",
+            x_offset=14 if y_high == reactant_energy else -14,
             y_offset=-10,
         )
     )
