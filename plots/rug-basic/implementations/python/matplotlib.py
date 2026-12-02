@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -46,8 +46,8 @@ ax.set_facecolor(PAGE_BG)
 ax.eventplot(
     values,
     orientation="horizontal",
-    lineoffsets=0.1,
-    linelengths=0.16,
+    lineoffsets=0.03,
+    linelengths=0.048,
     linewidths=2.0,
     colors=IMPRINT_PALETTE[0],
     alpha=0.5,
