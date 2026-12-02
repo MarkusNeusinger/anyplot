@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -49,7 +49,7 @@ df = pd.DataFrame(
             "Beauty",
             "Toys",
         ],
-        Q1: [75, 82, 103, 40, 68, 47, 89, 61, 96, 54],
+        Q1: [75, 82, 103, 26, 68, 40, 89, 61, 96, 54],
         Q4: [90, 58, 114, 74, 66, 82, 98, 42, 106, 50],
     }
 )
@@ -77,7 +77,7 @@ custom_style = Style(
     # value_font_size drives pygal's dot-to-label offset (x/y = dot + value_font_size),
     # not just the (unused, print_values=False) value text itself — raised well past
     # the default 16 so category labels clear the y-axis line at the Q1 column.
-    value_font_size=40,
+    value_font_size=32,
     stroke_width=6,
 )
 

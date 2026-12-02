@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:46:08Z'
-updated: '2026-12-02T15:35:18Z'
+updated: '2026-12-02T15:42:45Z'
 generated_by: claude-sonnet
-workflow_run: 46915192977
+workflow_run: 46916668944
 issue: 981
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,30 +12,18 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 82
 review:
   strengths:
-  - Direct endpoint labels with values on both ends (start values on the left) make
-    the numeric y axis unnecessary, in the slopegraph convention.
+  - Direct endpoint labels with entity and value at both ends replace the numeric
+    y axis, in the slopegraph convention.
   - 'Direction colors use the semantic Imprint anchors (#009E73 increase, #AE3030
-    decrease), keyed by a legend and redundant with the slope itself.'
+    decrease), keyed by a ''Change'' legend and redundant with the slope itself.'
   - Real, neutral data with increases, decreases and rank crossings (UK 30 -> 1, India
     74 -> 76) shows everything a slopegraph is for.
-  - Theme-correct chrome in both renders with identical data colors.
+  - Theme-correct chrome in both renders with identical data colors; per-layer data
+    for the two label layers is idiomatic grammar-of-graphics.
   weaknesses:
-  - 'VQ-01 (both): the endpoint labels, the chart''s main content, are set at about
-    3.2 pt, far below the 8 pt tick reference, and read small beside the 10 pt axis
-    title → about 7-8 pt (+4 to +5 pt). Likely cause: geom_text(size=3.2) in both
-    label layers (plotnine''s geom_text size is in points).'
-  - 'SC-02 (both): the right-hand ends show only the value (''84'', ''1''), so the
-    entity cannot be identified at the 2024 end, against the Notes and the ''entity
-    label at both ends'' property → label the right ends ''value  Entity'' as the
-    left ends are. Likely cause: df_labels_right label built from the end value alone.'
-  - 'VQ-05 (both): x limits 0.55-2.3 leave an empty band about 15 % of the width between
-    the y-axis title and the tiny left labels and another right of the end values,
-    so the slope area is narrower than the canvas allows → tighten the x range to
-    what the (larger) labels need. Likely cause: scale_x_continuous(limits=(0.55,
-    2.3)) tuned to small labels.'
   - 'Suggestion: with the y tick labels blanked, the three unlabelled grid lines carry
     no value; either drop the grid or label the y axis.'
   - 'Suggestion: build df_long with df.melt(id_vars=ENTITY) instead of concatenating
@@ -45,57 +33,55 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'National Coal Power Share · slope-basic · python · plotnine · anyplot.ai' in dark ink at about 67 % of the width, unclipped; rotated y title 'Coal Share of Electricity Generation (%)' in dark ink; x ticks 2014 / 2024 in dark grey; no y tick labels, three faint horizontal grid lines; legend 'Change' (Decrease, Increase) in an elevated cream box at the right. Endpoint labels ('South Africa (92)' ... 'Vietnam (19)' on the left, bare values 84 ... 1 on the right) are dark but very small.
+      Chrome: title 'National Coal Power Share · slope-basic · python · plotnine · anyplot.ai' in dark ink at about 67 % of the width, unclipped; rotated y title 'Coal Share of Electricity Generation (%)'; x ticks 2014 / 2024 in dark grey; no y tick labels, three faint horizontal grid lines; legend 'Change' (Decrease, Increase) in an elevated cream box at the right. Endpoint labels 'Entity (value)' at both ends (e.g. 'South Africa (92)' / 'South Africa (84)', 'United Kingdom (30)' / 'United Kingdom (1)') in dark ink at 8 pt.
       Data: ten straight lines with round end points; increases (India, Turkey, Vietnam) in #009E73, decreases in #AE3030; several crossings.
-      Legibility verdict: PASS (all text readable; endpoint labels small)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, y title, ticks, legend text and endpoint labels all in light ink; legend box in #242420; no dark-on-dark text anywhere; grid lines faint but visible.
+      Chrome: title, y title, ticks, legend text and all endpoint labels in light ink; legend box #242420; no dark-on-dark text; grid lines faint but visible.
       Data: the same #009E73 / #AE3030 as the light render; only the chrome flips.
-      Legibility verdict: PASS (all text readable; endpoint labels small)
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis title, ticks and legend explicitly sized and readable
-          in both themes, but the endpoint labels (the chart's main content) are geom_text
-          size=3.2 pt, far below the 8 pt tick reference, and read small beside the
-          10 pt axis title (defect line)
+        passed: true
+        comment: Title 11 pt, axis title 10 pt, ticks and endpoint labels 8 pt, legend
+          8/9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Closest label pairs (China/Australia, United Kingdom/Turkey) stay
-          on separate rows; no text collisions in either render
+          on separate rows; no collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '10 lines with size=1.4 lines and size=3.2 points: prominent for
-          this sparse data; legend glyphs match the marks in both themes'
+        comment: '10 lines (size 1.4) with 3.2 pt end points: prominent for sparse
+          data; legend glyphs match the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red direction is redundant with the slope direction itself,
-          and the two hues differ clearly in lightness
+        comment: Green/red direction is redundant with the slope itself and the two
+          hues differ in lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: x limits 0.55-2.3 leave an empty band between the y-axis title and
-          the tiny left labels and another right of the end values (defect line)
+        passed: true
+        comment: x limits 0.4-2.6 sized to the name+value labels on both sides; drawing
+          uses the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,7 +95,7 @@ review:
         max: 2
         passed: true
         comment: 'Increase #009E73, Decrease #AE3030 (semantic gain/loss anchors);
-          #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct in both renders'
+          #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -119,14 +105,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (Imprint colors, theme tokens, explicit
-          sizes), nothing decided beyond it
+        comment: Style-guide baseline (Imprint colors, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines and ticks removed, subtle y grid; nothing beyond the baseline
+        comment: Ticks, x grid and y tick text removed, subtle y grid; nothing beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,7 +122,7 @@ review:
         comment: Direction colors are what the Notes allow; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,26 +134,25 @@ review:
           or callouts
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Left ends carry entity + value, but the right ends carry only the
-          value, so C2 (entity label at both ends) is missed (defect line); time-point
-          names and direction colors present
+        passed: true
+        comment: Entity + value labels at both ends (C2), time-point names on x (C3),
+          direction colors with legend (C4), no extra layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = time point, y = share; both ends at their values on one shared
-          scale; values read off via direct labels
+          scale; values read off the direct labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'National Coal Power Share · slope-basic · python · plotnine
-          · anyplot.ai'; legend 'Change' with Decrease/Increase keys the colors
+          · anyplot.ai'; legend 'Change' (Decrease/Increase) keys the colors
     data_quality:
       score: 15
       max: 15
@@ -189,9 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in the spec; checked: shares lie in 0-100 %, UK
-          30->1, US 39->15, Germany 44->23, China 66->59 are consistent with the known
-          trends'
+        comment: No Check values in the spec; checked shares lie in 0-100 %, UK 30->1,
+          US 39->15, Germany 44->23 match known trends; Vietnam's figures not verified
     code_quality:
       score: 10
       max: 10
@@ -226,8 +211,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in) with the current
-          API
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in), current API
     library_mastery:
       score: 4
       max: 10
@@ -237,27 +221,25 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct grammar composition (group aesthetic, layered geoms, per-layer
-          data), nothing beyond the usual patterns
+        comment: Grammar composition (group aesthetic, layered geoms, per-layer data
+          for labels), nothing beyond usual patterns
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage; nothing distinctive to plotnine
+        comment: Nothing distinctive to plotnine beyond what the prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T15:31:58Z'
+  rendered_at: '2026-12-02T15:39:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
   patterns:
   - wide-to-long
   dataprep: []
   styling:
-  - grid-styling
-  - alpha-blending
+  - minimal-chrome
