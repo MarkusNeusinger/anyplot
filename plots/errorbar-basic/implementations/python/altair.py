@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import importlib
