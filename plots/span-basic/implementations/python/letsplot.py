@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -26,6 +26,7 @@ from lets_plot import (
     scale_color_manual,
     scale_fill_manual,
     scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -98,10 +99,10 @@ df[XMIN] = np.where(vertical, df[START], x_start)
 df[XMAX] = np.where(vertical, df[END], x_end)
 df[YMIN] = np.where(vertical, y_min, df[START])
 df[YMAX] = np.where(vertical, y_max, df[END])
-# Labels: vertical spans centred above the series, horizontal ones in the right third, above the band
-df[TX] = np.where(vertical, (df[START] + df[END]) / 2, x_end - 16)
-df[TY] = np.where(vertical, series[INDEX].max() + 4, df[END] + 1.5)
-df[HJUST] = np.where(vertical, 0.5, 0.0)
+# Labels: vertical spans centred above the series, horizontal ones inside the band where the line is below it
+df[TX] = np.where(vertical, (df[START] + df[END]) / 2, x_start + 0.45 * (x_end - x_start))
+df[TY] = np.where(vertical, series[INDEX].max() + 4, (df[START] + df[END]) / 2)
+df[HJUST] = 0.5
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -142,7 +143,8 @@ plot = (
     + labs(x="Year", y=INDEX, title="span-basic · python · letsplot · anyplot.ai")
     + scale_fill_manual(values=SPAN_COLORS, limits=list(df[REGION]), name=REGION)
     + scale_color_manual(values=SPAN_COLORS, limits=list(df[REGION]), guide="none")
-    + scale_x_continuous(breaks=year_breaks, labels=year_labels)
+    + scale_x_continuous(breaks=year_breaks, labels=year_labels, limits=[x_start, x_end], expand=[0, 0])
+    + scale_y_continuous(limits=[y_min, y_max], expand=[0, 0])
     + theme_minimal()
     + anyplot_theme
     + ggsize(800, 450)
