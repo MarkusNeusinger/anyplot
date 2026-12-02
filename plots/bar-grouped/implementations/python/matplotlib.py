@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-08-05
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -19,41 +20,52 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (position 1 is always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order (position 1 is always #009E73)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: quarterly sales by product line (thousands USD)
-categories = ["Q1", "Q2", "Q3", "Q4"]
-groups = ["Electronics", "Clothing", "Home & Garden"]
+# Constants
+NEAR_TIE = 0.05  # a gap below this share of the tallest bar counts as a near-tie
 
-sales_data = {
-    "Electronics": [245, 312, 287, 425],
-    "Clothing": [178, 195, 285, 310],
-    "Home & Garden": [125, 210, 195, 165],
-}
+# Columns: set these to your table's column names
+QUARTER = "Quarter"  # role: category
+PRODUCT_LINE = "Product line"  # role: group
+SALES = "Sales (Thousands USD)"  # role: value
 
-# Setup for grouped bars
-x = np.arange(len(categories))
-n_groups = len(groups)
-bar_width = 0.25
-offsets = np.linspace(-(n_groups - 1) / 2, (n_groups - 1) / 2, n_groups) * bar_width
-max_value = max(max(v) for v in sales_data.values())
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        QUARTER: ["Q1", "Q2", "Q3", "Q4"] * 3,
+        PRODUCT_LINE: ["Electronics"] * 4 + ["Clothing"] * 4 + ["Home & Garden"] * 4,
+        SALES: [245, 312, 287, 425, 178, 195, 285, 310, 125, 210, 195, 165],
+    }
+)
 
 # Plot
+table = df.pivot_table(index=QUARTER, columns=PRODUCT_LINE, values=SALES, sort=False)
+x = np.arange(len(table.index))
+n_groups = len(table.columns)
+bar_width = 0.75 / n_groups
+offsets = (np.arange(n_groups) - (n_groups - 1) / 2) * bar_width
+max_value = np.nanmax(table.to_numpy(dtype=float, na_value=np.nan))
+top_per_category = table.max(axis=1)
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Track the top group per category for visual emphasis
-max_values_per_category = {cat: max(sales_data[group][i] for group in groups) for i, cat in enumerate(categories)}
-
 bars = []
-for i, (group, color) in enumerate(zip(groups, IMPRINT, strict=True)):
+for i, group in enumerate(table.columns):
     bar = ax.bar(
-        x + offsets[i], sales_data[group], bar_width, label=group, color=color, edgecolor=INK_SOFT, linewidth=1.0
+        x + offsets[i],
+        table[group],
+        bar_width,
+        label=group,
+        color=IMPRINT_PALETTE[i],
+        edgecolor=INK_SOFT,
+        linewidth=1.0,
     )
     bars.append(bar)
 
-    # Drop shadow for depth, via matplotlib's native path-effect (idiomatic vs. manual patches)
+    # Drop shadow for depth, via matplotlib's native path-effect
     for rect in bar:
         rect.set_path_effects([patheffects.withSimplePatchShadow(offset=(4, -4), shadow_rgbFace="#000000", alpha=0.30)])
 
@@ -61,7 +73,7 @@ for i, (group, color) in enumerate(zip(groups, IMPRINT, strict=True)):
 for bar_group in bars:
     for j, bar in enumerate(bar_group):
         height = bar.get_height()
-        is_max = height == max_values_per_category[categories[j]]
+        is_max = height == top_per_category.iloc[j]
 
         ax.scatter(
             bar.get_x() + bar.get_width() / 2,
@@ -86,36 +98,39 @@ for bar_group in bars:
             zorder=4,
         )
 
-# Explicit callout for the data story: Electronics vs. Clothing near-tie in Q3
-q3_idx = categories.index("Q3")
-top_group, second_group = sorted(groups, key=lambda g: sales_data[g][q3_idx], reverse=True)[:2]
-top_i, second_i = groups.index(top_group), groups.index(second_group)
-top_val, second_val = sales_data[top_group][q3_idx], sales_data[second_group][q3_idx]
-x1, x2 = x[q3_idx] + offsets[top_i], x[q3_idx] + offsets[second_i]
-top_y, second_y = top_val + max_value * 0.08, second_val + max_value * 0.08
-bracket_y = max(top_y, second_y) + max_value * 0.04
-ax.plot([x1, x1, x2, x2], [top_y, bracket_y, bracket_y, second_y], color=INK_MUTED, linewidth=1.0, zorder=5)
-ax.text(
-    (x1 + x2) / 2,
-    bracket_y + max_value * 0.015,
-    "Near-tie in Q3",
-    ha="center",
-    va="bottom",
-    fontsize=8,
-    color=INK_SOFT,
-    style="italic",
-    zorder=5,
-)
+# Callout: the category whose two leading groups are closest, drawn only when the gap is a near-tie
+if n_groups > 1:
+    values = np.nan_to_num(table.to_numpy(dtype=float, na_value=np.nan), nan=-np.inf)
+    ranked = np.sort(values, axis=1)
+    gaps = ranked[:, -1] - ranked[:, -2]
+    tie = int(np.argmin(gaps))
+    if gaps[tie] <= NEAR_TIE * max_value:
+        top_i, second_i = np.argsort(values[tie])[::-1][:2]
+        x1, x2 = x[tie] + offsets[top_i], x[tie] + offsets[second_i]
+        top_y = values[tie, top_i] + max_value * 0.08
+        second_y = values[tie, second_i] + max_value * 0.08
+        bracket_y = max(top_y, second_y) + max_value * 0.04
+        ax.plot([x1, x1, x2, x2], [top_y, bracket_y, bracket_y, second_y], color=INK_MUTED, linewidth=1.0, zorder=5)
+        ax.text(
+            (x1 + x2) / 2,
+            bracket_y + max_value * 0.015,
+            f"Near-tie in {table.index[tie]}",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            color=INK_SOFT,
+            style="italic",
+            zorder=5,
+        )
 
 # Style
 title = "bar-grouped · python · matplotlib · anyplot.ai"
 title_fontsize = round(13 * 67 / len(title)) if len(title) > 67 else 13
 ax.set_title(title, fontsize=title_fontsize, fontweight="bold", color=INK)
-ax.set_xlabel("Quarter", fontsize=10, color=INK)
-ax.set_ylabel("Sales (Thousands USD)", fontsize=10, color=INK)
+ax.set_xlabel(QUARTER, fontsize=10, color=INK)
+ax.set_ylabel(SALES, fontsize=10, color=INK)
 
-ax.set_xticks(x)
-ax.set_xticklabels(categories, fontsize=8, color=INK_SOFT)
+ax.set_xticks(x, table.index, fontsize=8, color=INK_SOFT)
 ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
 
 # Legend, theme-adaptive
