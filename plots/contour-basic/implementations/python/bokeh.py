@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-25
@@ -7,6 +7,7 @@ Quality: 93/100 | Updated: 2026-06-25
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -14,8 +15,9 @@ from pathlib import Path
 sys.path = [p for p in sys.path if p not in ("", os.getcwd())]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import HoverTool, Label, LinearColorMapper
+from bokeh.models import HoverTool, Label, LinearColorMapper, NumeralTickFormatter
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -27,55 +29,68 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential palette: brand green (#009E73) → blue (#4467A3) — 256 stops
-_r0, _g0, _b0 = 0x00, 0x9E, 0x73
-_r1, _g1, _b1 = 0x44, 0x67, 0xA3
-ANYPLOT_SEQ256 = [
-    "#{:02X}{:02X}{:02X}".format(
-        round(_r0 + (_r1 - _r0) * t / 255), round(_g0 + (_g1 - _g0) * t / 255), round(_b0 + (_b1 - _b0) * t / 255)
-    )
-    for t in range(256)
-]
-
-# Data — simulated topographic elevation map of a 10km x 10km mountain region
-x = np.linspace(0, 10, 90)
-y = np.linspace(0, 10, 90)
-X, Y = np.meshgrid(x, y)
-
-elevation = (
-    850 * np.exp(-((X - 7) ** 2 + (Y - 7) ** 2) / 4.0)
-    + 550 * np.exp(-((X - 2.5) ** 2 + (Y - 3) ** 2) / 3.0)
-    - 180 * np.exp(-((X - 5) ** 2 + (Y - 5) ** 2) / 8.0)
-    + 12 * X
-    + 350
+# Imprint sequential ramp for filled fields, as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-levels = np.linspace(elevation.min(), elevation.max(), 14)
 
-# Locate the two peaks for annotations
-_ne_iy, _ne_ix = np.unravel_index(elevation.argmax(), elevation.shape)
-x_ne, y_ne = float(x[_ne_ix]), float(y[_ne_iy])
-ne_peak_elev = int(round(float(elevation[_ne_iy, _ne_ix])))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
-_sw_elev = np.where((X < 5) & (Y < 6), elevation, 0)
-_sw_iy, _sw_ix = np.unravel_index(_sw_elev.argmax(), _sw_elev.shape)
-x_sw, y_sw = float(x[_sw_ix]), float(y[_sw_iy])
-sw_peak_elev = int(round(float(elevation[_sw_iy, _sw_ix])))
 
-# Title — 62 chars, below 67-char baseline
-title = "Mountain Terrain · contour-basic · python · bokeh · anyplot.ai"
+# LinearColorMapper-style palette: the stops sampled at 256 even steps
+ANYPLOT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
-# Plot — canonical 3200×1800 landscape canvas
+N_LEVELS = 14  # number of evenly stepped isolines
+LABELED_LEVELS = (1, 4, 7, 10)  # every 3rd isoline carries a value label
+
+# Columns: set these to your table's column names
+EAST = "Distance East (km)"  # role: x
+NORTH = "Distance North (km)"  # role: y
+ELEVATION = "Elevation (m)"  # role: z
+
+# Data: replace this block with your own table, for example df = pd.read_csv("terrain.csv")
+_gx, _gy = np.meshgrid(np.linspace(0, 10, 90), np.linspace(0, 10, 90))
+df = pd.DataFrame(
+    {
+        EAST: _gx.ravel(),
+        NORTH: _gy.ravel(),
+        ELEVATION: (
+            850 * np.exp(-((_gx - 7) ** 2 + (_gy - 7) ** 2) / 4.0)
+            + 550 * np.exp(-((_gx - 2.5) ** 2 + (_gy - 3) ** 2) / 3.0)
+            - 180 * np.exp(-((_gx - 5) ** 2 + (_gy - 5) ** 2) / 8.0)
+            + 12 * _gx
+            + 350
+        ).ravel(),
+    }
+)
+
+# Plot: reads only df and the constants above
+grid = df.pivot_table(index=NORTH, columns=EAST, values=ELEVATION)
+x = grid.columns.to_numpy()
+y = grid.index.to_numpy()
+X, Y = np.meshgrid(x, y)
+elevation = grid.to_numpy()
+levels = np.linspace(np.nanmin(elevation), np.nanmax(elevation), N_LEVELS)
+
 W, H = 3200, 1800
 p = figure(
     width=W,
     height=H,
-    title=title,
-    x_axis_label="Distance East (km)",
-    y_axis_label="Distance North (km)",
+    title="Mountain Terrain · contour-basic · python · bokeh · anyplot.ai",
+    x_axis_label=EAST,
+    y_axis_label=NORTH,
     toolbar_location=None,
-    x_range=(0, 10),
-    y_range=(0, 10),
+    x_range=(x.min(), x.max()),
+    y_range=(y.min(), y.max()),
     match_aspect=True,
     min_border_bottom=160,
     min_border_left=180,
@@ -88,7 +103,7 @@ contour = p.contour(
 )
 
 colorbar = contour.construct_color_bar(
-    title="Elevation (m)",
+    title=ELEVATION,
     title_text_font_size="26pt",
     title_text_color=INK,
     title_text_font_style="normal",
@@ -100,33 +115,31 @@ colorbar = contour.construct_color_bar(
     width=60,
     padding=20,
 )
+colorbar.formatter = NumeralTickFormatter(format="0")
 p.add_layout(colorbar, "right")
 
 # Invisible image renderer — enables HoverTool elevation readout in the HTML artifact
-_mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=elevation.min(), high=elevation.max())
-_img_r = p.image(image=[elevation], x=0, y=0, dw=10, dh=10, color_mapper=_mapper, alpha=0)
-p.add_tools(
-    HoverTool(
-        renderers=[_img_r], tooltips=[("Position", "($x{0.1f} km E, $y{0.1f} km N)"), ("Elevation", "@image{0} m")]
-    )
+_mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=np.nanmin(elevation), high=np.nanmax(elevation))
+_img_r = p.image(
+    image=[elevation], x=x.min(), y=y.min(), dw=x.max() - x.min(), dh=y.max() - y.min(), color_mapper=_mapper, alpha=0
 )
+p.add_tools(HoverTool(renderers=[_img_r], tooltips=[("Position", "($x{0.1f}, $y{0.1f})"), (ELEVATION, "@image{0}")]))
 
-# Contour level labels — every 3rd level labels key isolines (spec: "label when practical")
-for _i in (1, 4, 7, 10):
-    _level_val = levels[_i]
-    _diff = np.abs(elevation - _level_val)
-    # Exclude borders and the right-side colorbar zone (x > ~8)
-    _diff[:4, :] = np.inf
-    _diff[-4:, :] = np.inf
-    _diff[:, :4] = np.inf
-    _diff[:, -18:] = np.inf
+# Contour level labels on key isolines, placed away from the borders and the colorbar side
+for _i in LABELED_LEVELS:
+    _diff = np.abs(elevation - levels[_i])
+    _ny, _nx = _diff.shape
+    _diff[: _ny // 22, :] = np.inf
+    _diff[-(_ny // 22) :, :] = np.inf
+    _diff[:, : _nx // 22] = np.inf
+    _diff[:, -(_nx // 5) :] = np.inf
     _iy, _ix = np.unravel_index(_diff.argmin(), _diff.shape)
     if np.isfinite(_diff[_iy, _ix]):
         p.add_layout(
             Label(
                 x=float(x[_ix]),
                 y=float(y[_iy]),
-                text=f"{int(round(_level_val))}",
+                text=f"{int(round(levels[_i]))}",
                 text_font_size="22pt",
                 text_color=INK,
                 text_align="center",
@@ -137,25 +150,6 @@ for _i in (1, 4, 7, 10):
                 border_line_alpha=0.4,
             )
         )
-
-# Summit annotations — storytelling focal points for the two elevation peaks
-for _x_pk, _y_pk, _elev_pk in ((x_ne, y_ne, ne_peak_elev), (x_sw, y_sw, sw_peak_elev)):
-    p.add_layout(
-        Label(
-            x=_x_pk,
-            y=_y_pk,
-            text=f"▲ {_elev_pk} m",
-            text_font_size="26pt",
-            text_color=INK,
-            text_align="center",
-            text_baseline="bottom",
-            x_offset=0,
-            y_offset=40,
-            background_fill_color=PAGE_BG,
-            background_fill_alpha=0.8,
-            border_line_color=None,
-        )
-    )
 
 # Typography — sized for 3200×1800 canvas
 p.title.text_font_size = "50pt"
@@ -215,6 +209,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
