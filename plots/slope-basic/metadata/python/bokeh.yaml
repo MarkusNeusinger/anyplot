@@ -2,134 +2,136 @@ library: bokeh
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:45:11Z'
-updated: '2026-07-25T23:44:21Z'
+updated: '2026-12-02T15:28:04Z'
 generated_by: claude-sonnet
-workflow_run: 30179339860
+workflow_run: 46913322714
 issue: 981
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - Endpoint labels placed outside the line span (x=-0.05 / x=1.05) so text never
-    crosses the diagonal slope lines, and a custom label-spreading pass keeps dense
-    clusters (e.g. Q4 65/67/71) legible in both themes.
-  - 'Direction encoding is redundant, not color-only: line slope, endpoint position,
-    and the printed start/end values all confirm increase vs. decrease alongside the
-    green/red color.'
-  - WCAG-tuned label text colors (deeper green on light, lighter red on dark) are
-    distinct from the true Imprint line/marker colors, preserving palette identity
-    while keeping small text readable on both backgrounds.
-  - HoverTool wired to a ColumnDataSource gives per-point product/period/value tooltips
-    in the HTML output, a real interactive value-add beyond the static PNG.
-  - Legend relocated outside the plot frame (right sidebar) so it doesn't compete
-    with data for vertical space.
+  - Endpoint labels placed outside the line span (x=-0.05 / x=1.05) and spread along
+    their axis so dense clusters (Q4 65/67/71) stay legible while every line end stays
+    at its value
+  - 'Theme-tuned label text colors (deeper green on light, lighter red on dark) keep
+    small text readable while lines and markers keep the true Imprint #009E73/#AE3030'
+  - HoverTool on a ColumnDataSource-backed endpoint scatter gives product/period/sales
+    tooltips in the HTML output
+  - Page painted in PAGE_BG before the screenshot, so the dark render has no stray
+    light edge line
+  - Column constants and a single Data block make the file adaptable to a user's own
+    table
   weaknesses:
-  - 'No visual emphasis on the most dramatic mover (Water Bottle: 40 -> 67, the largest
-    relative increase) — every line gets identical width/alpha, so the chart lacks
-    a single clear focal point beyond the increase/decrease split.'
-  - Mandated title without a descriptive prefix renders at roughly 40-45% of plot
-    width, well under the usual 50-70% guideline — acceptable per style-guide but
-    worth a short descriptive prefix (e.g. 'Product Sales Momentum · ') to fill the
-    title role more fully next time.
-  - Line width and alpha are uniform across all 10 entities; scaling width or alpha
-    slightly with |change magnitude| would reinforce the storytelling on top of the
-    color split.
+  - 'VQ-01 (both): endpoint labels at 18pt (~24 px), legend text at 26pt and the Q1/Q4
+    time-point labels at 28pt sit well below the 34pt tick/legend reference and read
+    small beside the 34pt ticks → endpoint labels about 26-28pt (+8 to +10pt), legend
+    and Q1/Q4 labels 34pt (+6 to +8pt). Likely cause: Label text_font_size=''18pt'',
+    legend label_text_font_size=''26pt'', time-point Label ''28pt''.'
+  - 'VQ-05 (both): x_range=(-0.5, 1.5) leaves the slopes and labels in the middle
+    of the canvas with wide empty bands left of the Q1 labels and right of the Q4
+    labels → tighten x_range to about (-0.3, 1.3) so the lines and labels span more
+    of the width. Likely cause: x_range=(-0.5, 1.5).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "slope-basic · python · bokeh · anyplot.ai" centered at top; italic dark "Sales (thousands)" y-axis label; dark "Q1"/"Q4" column labels drawn inside the plot near the bottom; grey y-axis tick labels; subtle horizontal gridlines. All chrome text is clearly legible against the light background.
-      Data: 10 slope lines connecting Q1 to Q4 values, colored green (#009E73, brand green, "Increase") or matte red (#AE3030, "Decrease") per direction. Each line has filled circular markers at both endpoints and a text label ("Product: value" on the left, "value: Product" on the right) in a WCAG-tuned variant of the line color. A "Direction" legend with Increase/Decrease swatches sits in a card outside the plot frame on the right. First categorical color is the mandated brand green.
-      Legibility verdict: PASS — no light-on-light text anywhere; labels are well spread (custom anti-collision pass) with no overlaps between text, markers, or lines.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'slope-basic · python · bokeh · anyplot.ai' centered on top; italic dark 'Sales (thousands)' y-axis label; grey 30-100 tick labels; very subtle horizontal grid; Q1 and Q4 time-point labels in dark ink below the two endpoint columns; 'Direction' legend card (Increase/Decrease) at the right edge. All readable; endpoint labels and legend text read small relative to the ticks.
+      Data: 10 straight lines Q1->Q4, green #009E73 for 5 increases and matte red #AE3030 for 5 decreases, round endpoint markers; labels 'Product: value' left and 'value: Product' right in deeper green / red text, spread along the axis with no collisions. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title/axis-label/tick layout as the light render, now in light ink (#F0EFE8 title/axis label, lighter grey tick labels) — clearly visible against the dark background. Q1/Q4 column labels also flip to light ink.
-      Data: Line and marker colors are identical to the light render (#009E73 green / #AE3030 red) — only the chrome flipped, as required. Endpoint label text uses the dark-theme variants (brand green stays as-is; red brightens to #E86A6A for contrast) and remains legible against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark text; tick labels, title, and endpoint labels all read clearly against #1A1A17.
+      Background: warm near-black #1A1A17, no stray light edge line (page painted in PAGE_BG).
+      Chrome: title and axis label in light ink, light grey ticks, Q1/Q4 in light ink, legend card on #242420 with light text. No dark-on-dark text.
+      Data: line and marker colors identical to light (#009E73 / #AE3030); label text uses #009E73 and a lighter red #E86A6A, both readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; endpoint labels
-          use WCAG-tuned colors distinct from data lines.
+        comment: Endpoint labels at 18pt, legend at 26pt and Q1/Q4 labels at 28pt
+          sit below the 34pt tick/legend reference and read small next to 34pt ticks
+          (defect line); title, axis label and ticks at reference sizes, all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Custom label-spreading pass keeps dense clusters (Q4 65/67/71 region)
-          fully separated; no text/line/marker collisions.
+        comment: Label-spacing pass keeps every endpoint label clear of its neighbours,
+          lines and markers; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=18 markers and line_width=4 are prominent and appropriate for
-          10 sparse entities.
+        comment: size=18 markers and line_width=4 are prominent for 10 entities; legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green direction coding is redundant with slope direction and
-          printed values, not a sole signal.
+        comment: Green/red direction is redundant with slope direction and printed
+          values, not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); generous min_border reservations,
-          no clipping, balanced whitespace.
+        comment: Data and labels occupy only the middle of a wide x_range=(-0.5, 1.5);
+          broad empty bands left of the Q1 labels and right of the Q4 labels (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled with units ('Sales (thousands)'); Q1/Q4 time points
-          labeled; title matches mandated format.
+        comment: Y axis 'Sales (thousands)' with unit; time points labelled Q1/Q4;
+          title in mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; decrease uses Imprint position 5 (#AE3030)
-          per semantic-exception rule; backgrounds correct in both themes.'
+        comment: '#009E73 increase / #AE3030 decrease per semantic exception; backgrounds
+          #FAF8F1 / #1A1A17; page painted in PAGE_BG so no stray light edge in dark'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom label positioning, WCAG-tuned text colors, relocated legend
-          card — clear design intent beyond defaults.
+        comment: 'Beyond baseline: theme-tuned label text variants of the direction
+          colors (deeper green on light, lighter red on dark) so labels clear contrast
+          while lines keep true Imprint hues; label text colored by direction ties
+          labels to lines'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Outline removed, grid alpha 0.10, generous margins, clean legend
-          card.
+        comment: 'Beyond baseline: labels placed outside the line span on both sides
+          so text never crosses slopes, x grid removed and y grid at alpha 0.10 chosen
+          for this chart, legend moved to a sidebar card'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Increase/decrease split is a clear grouping device, but no single
-          line is emphasized as the standout mover (e.g. Water Bottle's +67% swing).
+        passed: false
+        comment: Direction colors are what the Notes allow; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct slopegraph structure.
+        comment: Correct slopegraph, no unasked layers (hover only)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Endpoint labels, direction color coding, labeled time-point axes,
-          10 entities within spec range.
+        comment: Labels at both ends with values (C2), Q1/Q4 time-point labels (C3),
+          direction colors with legend (C4), no extra layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Q1/Q4 time points, Y = sales value; y_range covers all data with
-          padding.
+        comment: Line ends sit at their values on one shared scale; only labels shift
+          along the axis, as C2 permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels ('Increase'/'Decrease')
-          match the data's direction encoding.
+        comment: Title 'slope-basic · python · bokeh · anyplot.ai' correct; legend
+          'Direction' with Increase/Decrease matches line colors
     data_quality:
       score: 15
       max: 15
@@ -170,20 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers endpoints, direction, labels, and hover detail for the full
-          slope-chart feature set.
+        comment: 10 entities with increases, decreases, crossings, a near-flat and
+          a steep line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral consumer-product sales scenario.
+        comment: Neutral consumer-product sales Q1 vs Q4, plausible names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40-95 (thousands) is a sensible range for product sales.
+        comment: 40-95 thousand sales sensible; no Check values in the spec; directions
+          in render match the data (e.g. Water Bottle 40->67 green, Smart Thermostat
+          72->65 red)
     code_quality:
       score: 10
       max: 10
@@ -193,65 +197,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes, linear imports -> data -> plot
-          -> save.
+        comment: Flat Imports -> constants -> Data block -> Plot -> Save; lambda sort
+          key costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import (os, time, pathlib, bokeh submodules, selenium) is used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Label-spreading loop is proportionate to the problem it solves; no
-          fake interactivity.
+        comment: Label-spreading loop proportionate; no fake UI; no available bokeh
+          call replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via the documented Selenium
-          screenshot pattern.
+          pattern, current Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource for hover-enabled scatter, add_layout for annotations,
-          legend relocation — solid idiomatic bokeh.
+        comment: 'ColumnDataSource for the hover scatter, legend_label auto-merging,
+          add_layout for legend and Labels: solid but per-entity p.line/Label loops
+          instead of multi_line/LabelSet from a source; default'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool tooltips and Label-based custom annotations are genuinely
-          bokeh-distinctive, not generic plotting.
+        passed: false
+        comment: HoverTool on the endpoint scatter with formatted product/period/sales
+          tooltips in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T15:24:21Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - columndatasource
   - iteration-over-groups
-  - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
+  - alpha-blending
