@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:12:36Z'
-updated: '2026-12-02T07:42:33Z'
+updated: '2026-12-02T07:50:11Z'
 generated_by: claude-sonnet
-workflow_run: 46833881690
+workflow_run: 46835041816
 issue: 5251
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,43 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
+  - Time quartiles coloured as ordered steps of the imprint_seq marks ramp with each
+    theme's own stops, keyed in the legend by hour range (C4)
   - Both axes share the padded data range, so the y = x reference runs exactly along
-    the plot diagonal (C2)
-  - Lag order and r stated in the title and axis titles; lag is derived from the data
+    the plot diagonal, drawn lighter than the points (C2)
+  - Lag order and r stated in the title and axis titles; lag is read from the data
     table and configurable
-  - Theme-correct chrome in both renders, including the grid from INK_MUTED via guide_stroke_color
   - Per-point hour labels feed pygal's native tooltips in the interactive HTML
   weaknesses:
-  - 'VQ-05 (both): the ±1σ envelope lines run outside the plot area — the upper one
-    up to the canvas top edge beside the title, the lower one below the x axis into
-    the tick-label band → keep both inside the axes box. Likely cause: upper_env/lower_env
-    endpoints at ref_start±sigma and ref_end±sigma lie outside range/xrange; clip
-    the endpoints to the [ref_start, ref_end] square.'
-  - 'VQ-07, SC-02 (both): the time index is coloured as four quartiles in the unordered
-    categorical palette (green, lavender, blue, ochre), hiding their order → ordered
-    steps of the imprint_seq marks ramp in time order (C4: sequential colouring keyed
-    as time). Likely cause: IMPRINT_PALETTE positions 1–4 assigned to the quartile
-    series.'
-  - 'Suggestion: drop the redundant dot-size step per quartile (7→10) so size does
-    not compete with colour as a time cue.'
+  - 'Suggestion: drop the dot-size step per quartile (7→10 px) so size does not repeat
+    the time cue the colour already carries.'
+  - 'Suggestion: light render''s last two steps (deep blue, dark violet) sit close
+    together; fewer or wider-spaced steps would separate them more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
       Chrome: title 'Lag Plot (k=1, r=0.75) · scatter-lag · python · pygal · anyplot.ai' in dark ink, axis titles 'y(t) — Temperature (°C)' / 'y(t+1) — Temperature (°C)', ticks 17.0–24.0 and a single-row bottom legend (Hours 1–100, 101–199, 200–299, 300–399, y = x (±1σ)) all readable; muted dotted grid
-      Data: ~400 unconnected points in four time quartiles — #009E73 first, then #C475FD, #4467A3, #BD8233 — a positive diagonal band; dashed grey y = x line and two dotted ±1σ lines, which run past the plot area to the top edge and below the x axis
+      Data: 399 unconnected points in a positive diagonal band, coloured by time quartile in ordered steps of the imprint_seq marks ramp — brand green #009E73, teal, deep blue, dark violet; dot size rises 7→10 px with time; dashed grey y = x diagonal and two dotted ±1σ lines, all ending inside the axes box
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid lines muted grey and visible; no dark-on-dark text
-      Data: categorical colours identical to the light render; reference lines in the light grey tokens
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid muted grey and visible; no dark-on-dark text
+      Data: the same quartiles in the dark marks-ramp steps — olive, brand green, light teal, pale blue (the ramp's own dark stops, as ordered steps should); reference lines in light grey tokens; all steps visible on the page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,50 +49,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, axis titles and 44 px ticks and legend readable in both
-          themes
+        comment: Title 66 px, axis titles, 44 px ticks and legend explicitly sized
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the dense centre stays readable with opacity
-          0.45
+        comment: No text collisions; the dense centre of 399 points stays readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers 7–10 px suit 400 points; legend swatches visible in both
-          themes
+        comment: Markers 7–10 px suit 399 points; legend swatches visible in both
+          themes, the olive low step included on the dark page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues green/lavender/blue/ochre are CVD-distinct; no red-green
-          signal
+        comment: Hues differ in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas well used, single-row legend fits; the ±1σ envelope lines
-          run outside the plot area (defect line)
+        passed: true
+        comment: Plot fills the 3200×1800 canvas; single-row bottom legend; all reference
+          lines stay inside the axes box
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles name y(t) and y(t+1) with the variable and °C, stating
-          the lag
+        comment: y(t) and y(t+1) axis titles with the variable and °C, stating the
+          lag
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct, grid from INK_MUTED; but ordered
-          time quartiles use the unordered categorical palette (defect line)
+        passed: true
+        comment: Time quartiles are ordered steps of the imprint_seq marks ramp with
+          each theme's stops (green→teal→deep blue→violet light; olive→green→teal→pale
+          blue dark); chrome theme-correct
     design_excellence:
       score: 9
       max: 20
@@ -109,23 +101,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint colours, explicit sizes;
-          nothing beyond'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: true
-        comment: 'Baseline: muted dotted grid; pygal''s full axis frame; nothing beyond'
+        comment: Muted dotted grid, pygal's axis frame; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one: the ±1σ envelope around y = x frames the expected spread,
-          and r in the title quantifies the band'
+        comment: 'Raised one: a ±1σ envelope around y = x frames the expected spread
+          of the band'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,28 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag scatter: y(t) vs y(t+k) on pygal.XY'
+        comment: Lag scatter y(t) vs y(t+k) on pygal.XY, points unconnected
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: y = x line, configurable lag, r annotation present; the time-index
-          colouring breaks C4 (sequential colormap with a time key) (defect line)
+        passed: true
+        comment: y = x line, configurable lag from the table, r in the title, time
+          colouring as sequential steps keyed by hour range (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = y(t), y = y(t+1); both axes share the padded data range, so y
-          = x runs along the diagonal; marks at their values
+        comment: Both axes share the padded data range, so y = x runs along the diagonal;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend entries label
-          quartiles and the reference line
+        comment: Mandated title with descriptive prefix; legend entries name the hour
+          ranges and the reference line
     data_quality:
       score: 15
       max: 15
@@ -164,7 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: AR(1) series shows the diagonal band the plot type diagnoses
+        comment: AR(1) series shows the diagonal band the plot diagnoses, with a few
+          outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 16–25 °C plausible; r = 0.75 matches phi = 0.78 (checked in
-          the code)
+        comment: Values 16–25 °C plausible; r = 0.75 in the title computed by np.corrcoef
+          and consistent with phi = 0.78
     code_quality:
       score: 10
       max: 10
@@ -187,8 +179,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions; formatter lambdas are passed to the
-          API
+        comment: Top to bottom; ramp_color is the library prompt's short helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,19 +214,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised one: per-point dicts with a label for pygal tooltips, per-series
-          stroke/show_dots/stroke_style'
+        comment: 'Raised one: per-point dicts with labels, per-series stroke/show_dots/dots_size/stroke_style
+          on chart.add'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Raised one: pygal stroke_style dasharray layers and hour labels
-          in the interactive HTML tooltips'
+        comment: 'Raised one: stroke_style dasharray layers and per-point hour labels
+          in pygal''s native HTML tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T07:38:32Z'
+  rendered_at: '2026-12-02T07:46:38Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,7 +237,6 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
+  - binning
   styling:
-  - alpha-blending
-  - publication-ready
+  - grid-styling

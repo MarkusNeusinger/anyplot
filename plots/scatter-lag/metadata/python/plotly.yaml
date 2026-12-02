@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:10:48Z'
-updated: '2026-12-02T07:37:42Z'
+updated: '2026-12-02T07:45:27Z'
 generated_by: claude-sonnet
-workflow_run: 46833256980
+workflow_run: 46834374520
 issue: 5251
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Lag plot with configurable lag (LAG_COL), y = x reference diagonal, time-index
-    coloring and r annotation — every Notes feature present
-  - Theme-adaptive chrome threaded through every element; both renders readable
-  - Fit line against the y = x diagonal shows the shrinkage toward the mean that an
-    AR(1) produces
+  - Lag plot with configurable lag (LAG_COL), y = x reference diagonal drawn lighter
+    than the points, time-index coloring on the Imprint marks ramp with a labelled
+    colorbar, and an r annotation clear of the points
+  - Theme-adaptive chrome threaded through every element, legend and r box on the
+    elevated surface; both renders readable
+  - Legend keys the dotted y = x line and the solid least-squares fit, so the two
+    lines can be told apart
   - hovertemplate with customdata reports time index and both temperatures in the
     HTML
   weaknesses:
-  - 'VQ-05 (both): about 150 px of empty band between the title (y=0.97) and the subtitle,
-    and about 230 px below the x-axis title, leave the plot area shorter than the
-    canvas allows → tighten the top and bottom margins so the plot grows about 200
-    px taller (−20 to −30 layout px on t and b). Likely cause: margin t=90/b=90 with
-    title y=0.97 and the subtitle pinned at paper y=1.0.'
-  - 'SC-04 (both): the dotted y = x reference line and the solid blue regression line
-    have no key or direct label, so a reader cannot tell which line is which → give
-    each a legend entry or a direct label ("y = x", "least-squares fit"). Likely cause:
-    showlegend=False on both line traces and in update_layout.'
   - 'Suggestion: the least-squares fit line is not asked for by the spec; the y =
-    x diagonal alone already carries the comparison, and dropping the fit would also
-    remove one key entry.'
+    x diagonal alone carries the comparison.'
+  - 'Suggestion: the subtitle sits in the top margin, which the plotly prompt reserves
+    for the title; it could move into the title as a second line or below the plot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'scatter-lag · python · plotly · anyplot.ai' dark ink at top centre; muted subtitle 'lag = 1 | 500 pairs of observations'; axis titles 'Temperature (°C) at time t' / 'at time t+1' and ticks 16–26 readable; r = 0.833 bold in a cream box upper left; colorbar 'Time Index' 0–400
-      Data: 500 translucent points on the light marks ramp (#009E73 green early → navy → dark plum late); dotted grey y = x diagonal; solid Imprint blue fit line; tight band along the diagonal
+      Chrome: title 'scatter-lag · python · plotly · anyplot.ai' in dark ink top centre; muted subtitle 'lag = 1 | 500 pairs of observations'; axis titles 'Temperature (°C) at time t' / 'at time t+1', ticks 16–26 readable; bold 'r = 0.833' in a cream box upper left; legend box lower right ('y = x' dotted, 'Least-squares fit' solid blue); colorbar 'Time Index' 0–400
+      Data: 500 translucent points on the light marks ramp (#009E73 early → navy → dark plum late); dotted grey y = x diagonal; blue fit line; tight band along the diagonal
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, axis titles, ticks and colorbar labels all in light ink; r box on #242420 with light text; no dark-on-dark
-      Data: same points on the dark marks ramp (olive → green → pale blue #CDD9FF), as a continuous ramp should flip; y = x line light grey dotted; fit line same blue
+      Chrome: title, subtitle, axis titles, ticks, legend and colorbar labels in light ink; r and legend boxes on #242420; no dark-on-dark
+      Data: same points on the dark marks ramp (olive → green → pale blue #CDD9FF), as a continuous ramp should flip; y = x light grey dotted; fit line same blue
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, subtitle
-          12, r 12); everything readable in both themes
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, subtitle/r/legend
+          12); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: r box sits in the empty upper-left corner clear of points; colorbar
-          beside the plot; no text collisions
+        comment: r box in the empty upper-left corner, colorbar beside the plot; no
+          text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 500 points at size 9, opacity 0.6 with hairline outline; dense centre
-          stays readable
+          readable; lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,25 +76,25 @@ review:
           and color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Plot fills the canvas better, but a ~150 px empty band remains between
-          title and subtitle and ~230 px below the x-axis title (defect line)
+        passed: true
+        comment: Plot area fills the canvas; title, subtitle and axis title sit close
+          to the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Temperature (°C) at time t'' / ''at time t+1'' — descriptive with
-          units and lag'
+        comment: '''Temperature (°C) at time t'' / ''at time t+1'' — descriptive,
+          with units and the lag'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'SEQ_MARKS with the theme''s marks stops (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'SEQ_MARKS with the theme''s marks stops; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -110,24 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: title/subtitle/bold r typographic hierarchy, r
-          on an elevated-surface box'
+        comment: 'Beyond baseline: title / muted subtitle / bold r hierarchy, r on
+          an elevated-surface box'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Colorbar trimmed (len 0.65, thickness 16, no outline), hairline marker
-          outlines, ticks removed
+          outlines, tick marks removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Fit line against the y = x diagonal shows the regression toward the
-          mean (slope < 1) — a focal contrast the implementation chose
+        comment: Fit line against the y = x diagonal shows the shrinkage toward the
+          mean an AR(1) produces
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct lag plot y(t) vs y(t+1)
+        comment: Correct lag plot y(t) vs y(t+1); not a -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configurable lag, y = x reference, time-index coloring with labelled
-          colorbar, r annotation — all Notes and C1–C4 met
+        comment: Configurable lag, y = x reference lighter than the points, time-index
+          coloring with labelled colorbar, r annotation clear of points — Notes and
+          C1–C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = y(t), y = y(t+lag); axes fitted to the data with readable round
-          ticks; colorbar ticks 0–400
+        comment: x = y(t), y = y(t+lag); both axes 16–26; marks at their values; readable
+          round ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; the dotted y = x line and the solid regression line
-          carry no key or label (defect line)
+        passed: true
+        comment: Title correct; legend keys the dotted y = x line and the blue least-squares
+          fit; colorbar labelled Time Index
     data_quality:
       score: 15
       max: 15
@@ -167,7 +162,7 @@ review:
         max: 6
         passed: true
         comment: AR(1) phi=0.85 shows the tight diagonal band a lag plot diagnoses,
-          plus a few outliers
+          with a few outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values 16–25 °C around mean 20 (line computing (1-phi)*20);
-          r = 0.833 is consistent with phi = 0.85; no check values in spec'
+        comment: 'Checked: values 16–25 °C around the mean 20 ((1-phi)*20 term); r
+          = 0.833 consistent with phi = 0.85; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, sys, numpy, pandas, graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.corrcoef and np.polyfit used; no over-engineering
+        comment: np.corrcoef and np.polyfit; no over-engineering
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,13 +230,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T07:34:24Z'
+  rendered_at: '2026-12-02T07:42:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -249,7 +243,5 @@ impl_tags:
   dataprep:
   - regression
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling

@@ -2,58 +2,51 @@ library: matplotlib
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:34:04Z'
+updated: '2026-12-02T07:47:30Z'
 generated_by: claude-sonnet
-workflow_run: 28140194517
+workflow_run: 46834816597
 issue: 611
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - Correct Imprint palette (#009E73 brand green as single series) with perfect theme-adaptive
-    chrome — both light (#FAF8F1 bg) and dark (#1A1A17 bg) renders are fully readable
-    with properly flipped text/grid/spine tokens
-  - 'Statistical enhancement beyond spec: OLS trend line with 95% confidence band
-    (fill_between) and Pearson r footnote (fig.text) elevate this above a basic scatter
-    — strong data storytelling'
-  - All font sizes explicitly set (title=12, axis labels=10, ticks=8, footnote=8)
-    and well-proportioned across both renders
-  - Top/right spines removed, tick marks length=0, subtle y-axis-only grid (alpha=0.12),
-    and marker PAGE_BG edges provide polished visual refinement
-  - KISS flat structure with np.random.seed(42), all imports used, no bare plot.png
-    — clean code throughout
-  - 'Idiomatic matplotlib usage: ax.* methods (not plt.*), mpl.rcParams.update, fig.text()
-    for figure-level annotation, correct savefig without bbox_inches=''tight'''
+  - 'Plain basic scatter exactly as the spec''s variant asks: one #009E73 series,
+    x and y only, no trend lines, bands or annotations'
+  - 'Marker size s=90 and alpha 0.7 fit 180 points: piled-up areas read darker while
+    single points stay clear'
+  - Page-colored marker outlines separate overlapping points in both themes
+  - Theme tokens threaded through title, labels, ticks, spines and grid; both renders
+    fully readable
+  - Column constants and a tidy df make the Data block replaceable; seeded and flat
+    top-to-bottom code
   weaknesses:
-  - Marker size s=130 is slightly above the recommended range (s=50-100) for 180 data
-    points per VQ-03 density guidelines — causes mild overplotting in the 1-3 hour
-    cluster. Reduce to s=80-100 to better reveal point density at high-overlap regions
-  - 'Y-axis only grid: the style guide recommends both axes for scatter plots (to
-    allow X and Y value estimation). Consider adding subtle x-axis grid at the same
-    alpha=0.12 to improve value reading'
-  - 'LM-02: While fill_between and fig.text are used well, more distinctive matplotlib
-    features could be showcased (e.g., matplotlib.ticker for custom tick formatting,
-    or mpl.transforms for precise annotation placement)'
+  - 'DQ-03 (both): exam scores are clipped to a 35 % floor, so five points sit exactly
+    on y = 35 in a flat row (at 1.2, 1.35, 1.6, 1.8 and 4.05 h); no real exam floors
+    scores at 35 % → generate scores that stay above the floor on their own (e.g.
+    a higher intercept or smaller noise) and keep only the real 100 % ceiling. Likely
+    cause: np.clip(..., 35, 100) on line 35.'
+  - 'Suggestion: a slightly larger x range margin would keep the leftmost point at
+    1.05 h from sitting near the y spine.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "scatter-basic · python · matplotlib · anyplot.ai" in dark ink (#1A1A17) at top — fully readable. Axis labels "Study Hours per Week" (x) and "Exam Score (%)" (y) in dark ink at 10pt. Tick labels in INK_SOFT (#4A4A44) at 8pt — all visible. Footnote "n = 180 · Pearson r = 0.80" in INK_MUTED at bottom-right — readable. L-shaped spines (left+bottom only) in INK_SOFT. Subtle horizontal grid lines.
-      Data: 180 scatter points in #009E73 (brand green) with alpha=0.65 and PAGE_BG-colored edges. OLS trend line in gray (INK_SOFT) with 95% confidence band as a very subtle shaded fill. Clear positive correlation visible.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "scatter-basic · python · matplotlib · anyplot.ai" in dark ink at the top, about 48 % of the width; axis labels "Study Hours per Week" and "Exam Score (%)" in dark ink; tick labels 2–12 and 30–100 in soft grey; left and bottom spines only; subtle grid on both axes. All readable.
+      Data: 180 points in #009E73 at alpha 0.7 with thin page-colored outlines; clear positive trend from about 45 % at 1 h to about 90 % at 12 h; a few outliers (10 h / 44 %, 4.4 h / 86 %); a flat row of points on y = 35 and a few on y = 100 from clipping. No lines, bands or annotations.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title in INK (#F0EFE8) — clearly visible against dark background. Axis labels in INK, tick labels in INK_SOFT (#B8B7B0) — all properly light-colored and readable. Footnote in INK_MUTED (#A8A79F) — visible. Spines in INK_SOFT. No dark-on-dark failures detected.
-      Data: Scatter points in same #009E73 green — identical to light render. Trend line in lighter gray (INK_SOFT dark variant #B8B7B0). Confidence band barely visible but present. Data colors are theme-invariant as required.
-      Legibility verdict: PASS — all text readable against dark background. No "dark on dark" failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels in light ink, tick labels in light grey, spines light grey, grid subtle; no dark-on-dark text.
+      Data: the same #009E73 points, identical positions and color, appearing deeper where alpha blends with the dark surface; overlaps read brighter.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,82 +54,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title=12, axis labels=10, ticks=8,
-          footnote=8. Well-proportioned in both themes. Title is 43 chars so default
-          12pt applies without overflow.'
+        comment: Title 12 pt, axis labels 10 pt, ticks 8 pt, all explicit; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Footnote well-positioned at bottom-right. Data
-          points overlap each other (expected for scatter density) but no label collisions.
+        comment: No text collisions; point overlap in the dense cloud is permitted
+          by the spec and handled with alpha 0.7 plus page-colored outlines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 180 points with s=130 alpha=0.65. Alpha is within recommended 0.5-0.7
-          range but s=130 exceeds recommended 50-100 for this density. Minor overplotting
-          in 1-3 hour cluster.
+        comment: '180 points at s=90, alpha 0.7: inside the 50–100 guideline for 100–300
+          points'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73 (CVD-safe green). Good contrast on both
-          light and dark surfaces. Trend line in gray provides additional non-color
-          distinction.'
+        comment: 'Single series in #009E73 with good contrast on both surfaces'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. subplots_adjust(left=0.09, right=0.97, top=0.90,
-          bottom=0.14) creates balanced margins. Plot fills canvas well.
+        comment: Canvas gate passed; plot fills the 3200x1800 canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Study Hours per Week'', Y: ''Exam Score (%)'' with unit. Title
-          matches exact required format.'
+        comment: '''Study Hours per Week'' and ''Exam Score (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary series uses #009E73 (Imprint position 1). Backgrounds are
-          #FAF8F1 (light) and #1A1A17 (dark). All chrome tokens (INK, INK_SOFT, INK_MUTED)
-          properly theme-adaptive.'
+        comment: '#009E73 as the only series; #FAF8F1 / #1A1A17 backgrounds; theme-adaptive
+          chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: Imprint palette, confidence band, Pearson r footnote,
-          marker PAGE_BG edges, theme-adaptive chrome. Clearly above defaults. Not
-          yet FiveThirtyEight-level publication quality.'
+        passed: false
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, tick marks length=0, subtle y-axis grid
-          (alpha=0.12, linewidth=0.6), generous whitespace via subplots_adjust. Missing
-          x-axis grid for scatter value reading.
+        passed: false
+        comment: 'Beyond the baseline: tick marks removed (length=0) with padded labels,
+          page-colored marker outlines that separate overlapping points, titlepad/labelpad
+          spacing'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Visual hierarchy: prominent green scatter as primary layer, gray
-          trend line as guide, subtle confidence band as context, Pearson r annotation
-          as statistical summary. Clear positive correlation story.'
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -146,30 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D scatter plot.
+        comment: Plain scatter, x and y only, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Moderate alpha transparency (0.65 ~0.7 spec), axis labels, title,
-          grid lines all present. Trend line/confidence band goes beyond spec requirements.
+        comment: Alpha ~0.7, axis labels, title, grid on both axes, balanced point
+          size; C1, C3, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Study hours on X (independent), exam scores on Y (dependent). All
-          180 data points visible.
+        comment: Hours on x, score on y; all points at their values; axes fitted to
+          the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-basic · python · matplotlib · anyplot.ai' exactly
-          matches required format. No legend (single series — correct omission).
+        comment: Exact title format; no legend needed for a single series (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -177,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows correlation, noise/scatter around trend, full range from low
-          to high study hours, real distribution pattern.
+        comment: Positive correlation, noise, a few outliers (e.g. 10 h / 44 %)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Education domain: study hours vs exam scores. Real-world, relatable,
-          neutral scenario.'
+        comment: 'Study hours vs exam score: real, neutral education scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Study hours 1-12/week plausible. Exam scores 35-100% realistic. Pearson
-          r=0.80 slightly higher than spec's r~0.7 but within plausible range.
+        passed: false
+        comment: 'Exam scores are clipped to a floor of 35 % (np.clip(..., 35, 100)):
+          five points sit exactly on y = 35 in a flat row; the 100 % ceiling is real,
+          the 35 % floor is not (defect line). Checked: scores 35–100 %, hours 1–12,
+          r about 0.8 by eye (no Check values in the spec).'
     code_quality:
       score: 10
       max: 10
@@ -202,64 +185,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports → tokens → data → plot → style → save. No functions
-          or classes.'
+        comment: 'Flat: imports, tokens, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, matplotlib.pyplot, numpy — all used.
+        comment: os, matplotlib, pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. Manual SE calculation is verbose but statistically
-          correct. No fake functionality.
+        comment: No written-out algorithm, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png without bbox_inches='tight'. Current matplotlib
-          3.11 API throughout.
+        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Exclusively uses ax.* methods. Proper mpl.rcParams.update, fig.text()
-          for figure-level annotation, savefig without bbox_inches parameter — all
-          idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: fill_between for confidence band is a matplotlib-distinctive technique.
-          fig.text() for figure-level footnote and subplots_adjust for precise layout
-          control are library-specific. Could go further with custom tickers or matplotlib.transforms.
+        passed: false
+        comment: Correct ax.* usage and rcParams; nothing beyond the library prompt's
+          patterns
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Generic usage; nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T07:44:17Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   - explicit-figure
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
