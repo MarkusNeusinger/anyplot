@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -48,7 +48,7 @@ t_hard = (hardening_strain - yield_end_strain) / (uts_strain - yield_end_strain)
 t_neck = (necking_strain - uts_strain) / (fracture_strain - uts_strain)
 stress_elastic = youngs_modulus * elastic_strain
 stress_plateau = yield_strength + rng.normal(0, 1.5, 20)
-stress_hardening = yield_strength + (ultimate_strength - yield_strength) * (1 - (1 - t_hard) ** 0.45)
+stress_hardening = yield_strength + (ultimate_strength - yield_strength) * (1 - (1 - t_hard) ** 2)
 stress_necking = ultimate_strength - (ultimate_strength - 280) * t_neck**1.5
 df = pd.DataFrame(
     {
@@ -79,10 +79,6 @@ uts_idx = int(np.nanargmax(stress))
 fracture_idx = len(df) - 1
 yield_stress = stress[yield_idx]
 
-# Strain hardening starts where the stress stays above 102 % of the yield stress up to the UTS
-settled = np.minimum.accumulate(stress[uts_idx::-1])[::-1] > 1.02 * yield_stress
-harden_start = strain[yield_idx + int(np.argmax(settled[yield_idx:]))]
-
 key_points_df = pd.DataFrame(
     {
         STRAIN: strain[[yield_idx, uts_idx, fracture_idx]],
@@ -97,16 +93,16 @@ point_scale = alt.Scale(
 # Labels, displaced from the crowded elastic zone, with leader lines to their points
 label_df = pd.DataFrame(
     {
-        STRAIN: [0.26 * x_max, strain[uts_idx] + 0.1 * x_max, strain[fracture_idx] - 0.01 * x_max],
-        STRESS: [yield_stress + 0.27 * y_max, stress[uts_idx] + 0.05 * y_max, stress[fracture_idx] + 0.09 * y_max],
+        STRAIN: [0.14 * x_max, strain[uts_idx] + 0.1 * x_max, strain[fracture_idx] - 0.01 * x_max],
+        STRESS: [yield_stress + 0.33 * y_max, stress[uts_idx] + 0.05 * y_max, stress[fracture_idx] + 0.09 * y_max],
         "text": ["Yield point\n(0.2% offset)", f"UTS ({stress[uts_idx]:.0f} MPa)", "Fracture"],
         "Point": key_points_df["Point"],
     }
 )
 connector_df = pd.DataFrame(
     {
-        STRAIN: [strain[yield_idx], 0.25 * x_max, strain[uts_idx], strain[uts_idx] + 0.055 * x_max],
-        STRESS: [yield_stress, yield_stress + 0.23 * y_max, stress[uts_idx], stress[uts_idx] + 0.035 * y_max],
+        STRAIN: [strain[yield_idx], 0.14 * x_max, strain[uts_idx], strain[uts_idx] + 0.055 * x_max],
+        STRESS: [yield_stress, yield_stress + 0.26 * y_max, stress[uts_idx], stress[uts_idx] + 0.035 * y_max],
         "group": [0, 0, 1, 1],
     }
 )
@@ -126,17 +122,15 @@ offset_label = pd.DataFrame({STRAIN: [OFFSET + 0.03 * x_max], STRESS: [0.05 * y_
 region_y = 1.13 * y_max
 region_df = pd.DataFrame(
     {
-        STRAIN: [harden_start / 2, (harden_start + strain[uts_idx]) / 2, (strain[uts_idx] + x_max) / 2],
-        STRESS: [region_y] * 3,
-        "text": ["Elastic", "Strain hardening", "Necking"],
+        STRAIN: [(strain[yield_idx] + strain[uts_idx]) / 2, (strain[uts_idx] + x_max) / 2],
+        STRESS: [region_y] * 2,
+        "text": ["Strain hardening", "Necking"],
     }
 )
+# The elastic label sits beside the elastic segment, which hugs the stress axis
+elastic_label = pd.DataFrame({STRAIN: [0.0], STRESS: [0.45 * y_max], "text": ["Elastic"]})
 region_sep_df = pd.DataFrame(
-    {
-        STRAIN: [harden_start, harden_start, strain[uts_idx], strain[uts_idx]],
-        STRESS: [region_y - 0.04 * y_max, region_y + 0.04 * y_max] * 2,
-        "sep": [0, 0, 1, 1],
-    }
+    {STRAIN: [strain[uts_idx]] * 2, STRESS: [region_y - 0.04 * y_max, region_y + 0.04 * y_max]}
 )
 
 x_scale = alt.Scale(domain=[-0.015 * x_max, 1.04 * x_max], nice=False)
@@ -149,7 +143,7 @@ nearest = alt.selection_point(nearest=True, on="pointerover", fields=[STRAIN], e
 
 curve = (
     alt.Chart(df)
-    .mark_line(strokeWidth=3.5, color=BRAND)
+    .mark_line(strokeWidth=3.5, color=BRAND, strokeJoin="round")
     .encode(
         x=x_enc,
         y=y_enc,
@@ -198,9 +192,12 @@ region_text = (
     .encode(x=x_enc, y=y_enc, text="text:N")
 )
 region_seps = (
-    alt.Chart(region_sep_df)
-    .mark_line(strokeWidth=1, strokeDash=[4, 3], color=INK_MUTED)
-    .encode(x=x_enc, y=y_enc, detail="sep:N")
+    alt.Chart(region_sep_df).mark_line(strokeWidth=1, strokeDash=[4, 3], color=INK_MUTED).encode(x=x_enc, y=y_enc)
+)
+elastic_text = (
+    alt.Chart(elastic_label)
+    .mark_text(fontSize=13, align="left", dx=16, fontStyle="italic", fontWeight=500, color=INK_MUTED)
+    .encode(x=x_enc, y=y_enc, text="text:N")
 )
 modulus_text = (
     alt.Chart(modulus_label)
@@ -224,6 +221,7 @@ chart = (
         point_labels,
         region_seps,
         region_text,
+        elastic_text,
         modulus_text,
         offset_text,
     )
