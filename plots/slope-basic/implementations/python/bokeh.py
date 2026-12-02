@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -96,7 +96,7 @@ p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_range=(-0.5, 1.5),
+    x_range=(-0.36, 1.36),
     y_range=(y_low, y_high),
     toolbar_location=None,
     min_border_bottom=100,
@@ -136,7 +136,7 @@ for x_pos, label in [(0, Q1), (1, Q4)]:
             x=x_pos,
             y=y_low + 2,
             text=label,
-            text_font_size="28pt",
+            text_font_size="34pt",
             text_align="center",
             text_baseline="top",
             text_color=INK,
@@ -167,7 +167,7 @@ for i, (product, start, end, color, label_color, direction) in enumerate(
             x=-0.05,
             y=label_ys["left"][i],
             text=f"{product}: {start}",
-            text_font_size="18pt",
+            text_font_size="26pt",
             text_align="right",
             text_baseline="middle",
             text_color=label_color,
@@ -178,7 +178,7 @@ for i, (product, start, end, color, label_color, direction) in enumerate(
             x=1.05,
             y=label_ys["right"][i],
             text=f"{end}: {product}",
-            text_font_size="18pt",
+            text_font_size="26pt",
             text_align="left",
             text_baseline="middle",
             text_color=label_color,
@@ -197,10 +197,10 @@ p.add_tools(
 # the previous floating in-frame label block.
 p.legend.title = "Direction"
 p.legend.title_text_font = "helvetica"
-p.legend.title_text_font_size = "26pt"
+p.legend.title_text_font_size = "34pt"
 p.legend.title_text_color = INK
 p.legend.label_text_font = "helvetica"
-p.legend.label_text_font_size = "26pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
