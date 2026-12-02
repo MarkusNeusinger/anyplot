@@ -2,126 +2,130 @@ library: plotnine
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:07Z'
-updated: '2026-06-30T23:06:29Z'
+updated: '2026-12-02T10:27:43Z'
 generated_by: claude-sonnet
-workflow_run: 28480736982
+workflow_run: 46859832523
 issue: 945
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Fully correct horizontal dumbbell chart using idiomatic geom_segment + geom_point
-    composition
-  - Sorted by improvement delta — creates an immediately readable narrative showing
-    which departments benefited most
-  - Per-segment difference annotations (+N) above each connector give viewers direct
-    delta reference
-  - Both light and dark renders are fully theme-correct with no dark-on-dark or legibility
-    failures
-  - 'Complete spec compliance: all required features (orientation, distinct colors,
-    sorting, subtle connector) implemented'
-  - Deterministic hardcoded data with clean pd.Categorical ordering — robust and reproducible
+  - 'Idiomatic grammar-of-graphics composition: geom_segment for the connectors and
+    geom_point for the dots, each layer fed its own tidy frame (df_points built with
+    melt), with no hand-drawn marks'
+  - Rows sorted by improvement via sort_values and held in order with an ordered pd.Categorical,
+    so the HR (+28) row leads and the small gains sink to the bottom
+  - 'Color order pinned with scale_color_manual(limits=[BEFORE, AFTER]): Before takes
+    #009E73 and After takes #C475FD in both themes'
+  - Difference labels at 6.5 pt in INK_MUTED sit above each connector midpoint, readable
+    in both themes and visibly secondary to the dots
+  - Theme tokens flow through every chrome element, legend keys included (legend_key
+    on ELEVATED_BG), so both renders are theme-correct with no dark-on-dark text
+  - Horizontal gridlines removed and the vertical value grid kept at alpha 0.10, a
+    grid density chosen for a dot-on-value-axis chart
+  - Adaptable column constants (DEPARTMENT, BEFORE, AFTER) drive the axis title and
+    the legend, with axis limits computed from the data
   weaknesses:
-  - Difference annotation labels (geom_text size=3.0mm) are small; at mobile display
-    sizes (~400px wide) they may become difficult to read — bumping to size=3.5–4.0mm
-    would improve legibility without cluttering the chart
-  - 'Design sophistication (DE-01) is solid but leaves room: no department is visually
-    distinguished as the standout (e.g., HR with +28 could receive a subtle highlight
-    or color accent to serve as the focal point)'
+  - 'Suggestion: the legend keeps an empty title band above Before/After (color="");
+    dropping the title with legend_title=element_blank() would tighten the legend
+    box.'
+  - 'Suggestion: the axis runs to 100 while the highest value is 88; a 35–95 range
+    would give the dots a little more horizontal room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "Employee Satisfaction · dumbbell-basic · plotnine · anyplot.ai" is bold dark text, clearly visible. Y-axis label "Department" and X-axis label "Satisfaction Score" are dark and readable. Tick labels (category names and score values) rendered in dark INK_SOFT tone, fully legible.
-      Data: Green (#009E73 = IMPRINT[0]) dots for "Before", purple/violet (#C475FD = IMPRINT[1]) dots for "After", connected by thin gray segments (alpha=0.5). Difference annotations (+6 to +28) above segment midpoints in muted gray. Legend on right with correct color swatches.
+      Background: warm off-white #FAF8F1 across the plot and panel; the legend box sits on the slightly lighter elevated surface.
+      Chrome: bold near-black title "Employee Satisfaction · dumbbell-basic · python · plotnine · anyplot.ai" fills about 83 % of the width. Axis titles "Satisfaction Score" and "Department" are dark. The tick labels (30–100 and eight department names) are dark grey and fully readable. Left and bottom axis lines only; faint vertical gridlines at each multiple of 10; no horizontal grid.
+      Data: eight rows sorted by gain, HR (+28) at the top and Sales (+6) at the bottom. Green #009E73 Before dots and violet #C475FD After dots are joined by thin grey semi-transparent segments. Muted grey difference labels (+28 … +6) sit above each segment midpoint. The legend on the right shows a green "Before" dot and a violet "After" dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title is bold light text (#F0EFE8), clearly visible against dark background. Axis labels and tick labels are light-toned and readable. Legend background uses elevated dark swatch (#242420). No dark-on-dark failures detected anywhere.
-      Data: Colors are identical to light render — green (#009E73) Before dots and purple (#C475FD) After dots. Brand green reads strongly on dark surface. Connecting segments remain visible as subtle gray lines. Difference annotations in muted tone remain legible.
+      Background: warm near-black #1A1A17; the legend box is on the elevated #242420 surface.
+      Chrome: the title is off-white and the axis titles and tick labels are light grey, all clearly readable. There is no dark-on-dark text. The axis lines are light grey and the vertical grid is faint but visible.
+      Data: Before #009E73 and After #C475FD are identical to the light render. Connectors are mid-grey and visible but subtle, and the difference labels are light muted grey and readable. Brand green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; difference annotation labels (size=3.0mm)
-          are on the small side for mobile scale
+        comment: All sizes explicit (title 12, axis titles 10, ticks/legend 8, difference
+          labels 6.5 pt); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; nudge_y=0.3 cleanly separates annotations from connecting
-          lines
+        comment: No text collisions; difference labels sit clear above their segments
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dot size=4.0 is appropriately prominent; segments are intentionally
-          subtle at size=0.8, alpha=0.5
+        comment: Eight rows of dots at size 4 are prominent; connectors visible but
+          subtle; legend dots match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple combination is CVD-safe; no red-green sole signal
+        comment: Green and violet differ strongly in hue and lightness; no red-green
+          pairing; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas; good whitespace; legend well-positioned
+        comment: The plot fills the canvas with a balanced layout; the legend sits
+          outside on the right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Satisfaction Score and Department are descriptive; title follows
-          mandated format with descriptive prefix
+        comment: Descriptive axis titles 'Satisfaction Score' and 'Department'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Before=#009E73 (IMPRINT[0]), After=#C475FD (IMPRINT[1]); light bg=#FAF8F1;
-          dark bg=#1A1A17; both renders theme-correct
+        comment: 'Before #009E73 first and After #C475FD second; backgrounds #FAF8F1/#1A1A17;
+          both renders theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Above default; intentional palette, sorting creates visual narrative,
-          difference annotations add informational layer
+        passed: false
+        comment: 'Beyond baseline: a deliberate text hierarchy, with the difference
+          labels in INK_MUTED at 6.5 pt kept secondary to the ticks, and the legend
+          on the elevated surface with matching key fills'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Deliberate removal of horizontal gridlines smart for this chart type;
-          vertical grid at alpha=0.10 very subtle; clean spine treatment
+        passed: false
+        comment: 'Grid chosen for the chart: horizontal grid removed and vertical
+          value grid at alpha 0.10; labels centred on segment midpoints'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Sorting by difference tells clear story; per-segment delta labels
-          give immediate reference; clear before/after narrative
+        passed: false
+        comment: The signed difference labels give each row its magnitude at a glance,
+          beyond the sorting the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal dumbbell chart with geom_point and geom_segment
+        comment: Correct horizontal dumbbell; only the plain difference labels the
+          characteristic section allows, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, distinct colors, sorted by difference, thin
-          subtle connector — all present
+        comment: Horizontal orientation, distinct start/end colors, sorted by difference,
+          thin subtle connector; all C1–C5 properties met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=scores, Y=departments; all 8 categories shown; correct axis limits
+        comment: Dots at their exact values and segments span exactly the gap; data-driven
+          30–100 axis with readable 10-step ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches descriptive·spec-id·library·anyplot.ai format; legend
-          labels Before/After correct
+        comment: Title in the full '{Descriptive} · spec-id · python · plotnine ·
+          anyplot.ai' format; legend Before/After
     data_quality:
       score: 15
       max: 15
@@ -161,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all dumbbell aspects: two-value comparison, dot differentiation,
-          connectors, sorting, difference annotation, legend'
+        comment: Shows two values per row, the gap, the direction of change, very
+          different gap lengths, and sorting
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before/after policy changes is neutral and
-          plausible; standard departments; scores 40-88 are realistic
+        comment: Employee satisfaction before and after a policy change, across real
+          department names; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8 categories (within 5-20 spec range); satisfaction scores 40-88
-          on 30-100 axis; deltas 6-28 are realistic
+        comment: Scores 40–88 on a satisfaction scale and gains of +6 to +28 are plausible;
+          no Check values in the spec. Labels checked as After − Before (e.g. HR 73−45=+28)
     code_quality:
       score: 10
       max: 10
@@ -186,58 +192,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes, clean linear flow
+        comment: Flat Imports → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all data hardcoded, no random generation'
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used; no unused imports
+        comment: Every imported symbol used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Separate df_segments and df_points is correct approach; pd.Categorical
-          with ordered=True properly controls axis order
+        comment: pandas assign/sort_values/melt; no hand-rolled algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; uses current plotnine API
+        comment: Saves plot-{THEME}.png via plot.save; current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics layering, scale_color_manual, per-geom data=
-          arguments, pd.Categorical ordering — all idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: geom_segment for connectors, multi-layer composition, explicit theme()
-          token overrides; solid but not advanced
+        passed: false
+        comment: Per-layer data, aes mapping, scale_color_manual with limits; standard
+          idiomatic plotnine at the default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T10:24:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - wide-to-long
   dataprep: []
   styling:
+  - grid-styling
   - alpha-blending
