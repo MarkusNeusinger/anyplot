@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -76,15 +76,18 @@ spokes = spokes.assign(
 )
 spokes["x"] = spokes["y"] = 0.0
 
-# Ring values along the top spoke
+# Ring values along the gap between the two right-hand spokes, where the ring edge is vertical
 ring_labels = pd.DataFrame(
-    {"x": 0.05, "y": [lv / MAX_VAL for lv in RING_LEVELS], "label": [str(lv) for lv in RING_LEVELS]}
+    {"x": [lv / MAX_VAL * np.cos(np.pi / n) for lv in RING_LEVELS], "y": 0.0, "label": [str(lv) for lv in RING_LEVELS]}
 )
 
 # Equal x and y domains in a square view keep the grid circular; the margin leaves
 # room for the widest outer label.
+# The fit view is about 1.1x wider than tall once the title takes its height, so the
+# x domain is widened by the same factor to give both axes equal pixels per unit.
+VIEW_ASPECT = 1.105
 domain_y = [-1.55, 1.55]
-domain_x = [-1.55, 1.55]
+domain_x = [-1.55 * VIEW_ASPECT, 1.55 * VIEW_ASPECT]
 x_scale = alt.Scale(domain=domain_x)
 y_scale = alt.Scale(domain=domain_y)
 x_enc = alt.X("x:Q", axis=None, scale=x_scale)
@@ -170,7 +173,7 @@ axis_labels = (
 
 ring_text = (
     alt.Chart(ring_labels)
-    .mark_text(fontSize=19, align="left", color=INK_MUTED)
+    .mark_text(fontSize=19, align="center", dy=-14, color=INK_MUTED)
     .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
