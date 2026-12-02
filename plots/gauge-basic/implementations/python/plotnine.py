@@ -184,14 +184,14 @@ plot = (
     + geom_text(aes(x="x", y="y", label="label"), data=df_value, color=ZONE_COLORS[-1], size=28, fontweight="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_context, color=INK_MUTED, size=10)
     + scale_fill_manual(values=ZONE_COLORS, guide=None)
-    + coord_fixed(ratio=1, xlim=(-1.40, 1.40), ylim=(-0.65, 1.50))
+    + coord_fixed(ratio=1, xlim=(-1.40, 1.40), ylim=(-0.58, 1.27))
     + labs(title="gauge-basic · python · plotnine · anyplot.ai")
     + theme_void()
     + theme(
         figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        plot_title=element_text(color=INK, size=12, ha="center"),
+        plot_title=element_text(color=INK, size=12, ha="center", margin={"t": 14, "b": 0}),
         legend_position="none",
         axis_text=element_blank(),
         axis_title=element_blank(),
