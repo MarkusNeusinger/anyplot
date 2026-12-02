@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -19,6 +19,7 @@ from lets_plot import (
     geom_point,
     geom_polygon,
     geom_text,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -140,8 +141,8 @@ plot = (
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_color_manual(values=IMPRINT_PALETTE)
     # Axis limits for square plot
-    + scale_x_continuous(limits=(-1.5 * ring_max, 1.5 * ring_max))
-    + scale_y_continuous(limits=(-1.5 * ring_max, 1.5 * ring_max))
+    + scale_x_continuous(limits=(-1.32 * ring_max, 1.32 * ring_max))
+    + scale_y_continuous(limits=(-1.32 * ring_max, 1.32 * ring_max))
     # Title and legend
     + labs(title=title, fill=SERIES, color=SERIES)
     # Square format for symmetric radar chart
@@ -153,7 +154,7 @@ plot = (
         legend_title=element_text(size=12, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_position="right",
+        legend_position="bottom",
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
@@ -168,6 +169,9 @@ plot = plot + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=4.
 
 # Add grid value labels (theme-adaptive soft ink)
 plot = plot + geom_text(aes(x="x", y="y", label="label"), data=value_label_df, size=3.5, color=INK_SOFT)
+
+# Fixed-aspect panel: a one-panel grid paints the whole square canvas with the page color
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save outputs (PNG scaled 4x to 2400x2400, plus interactive HTML)
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
