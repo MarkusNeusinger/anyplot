@@ -1,7 +1,7 @@
 """ anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -57,7 +57,15 @@ def on_segment_text_color(hex_color):
     """WCAG relative luminance -> pick the off-black or off-white text token."""
     r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
-    return DARK_TEXT if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.45 else LIGHT_TEXT
+    # 0.18 is where the two text tokens give equal contrast on the fill
+    return DARK_TEXT if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.18 else LIGHT_TEXT
+
+
+def blend_with_page(hex_color, opacity=0.88):
+    """The color as seen at the given opacity over the page background."""
+    fg = [int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]
+    bg = [int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(f * opacity + b * (1 - opacity)):02X}" for f, b in zip(fg, bg, strict=True))
 
 
 labels, parents, values, colors = [], [], [], []
@@ -85,7 +93,11 @@ for dept, teams in df.groupby(LEVEL_2, sort=False):
         colors.append(blend(dept_color[dept], shade) if shade else dept_color[dept])
 
 # Per-segment text color keeps every label legible without relying on Plotly's auto-contrast
-text_colors = [on_segment_text_color(c) for c in colors]
+# Leaves are drawn at 0.88 opacity, so judge them on the fill the reader sees: the color mixed with the page
+text_colors = [
+    on_segment_text_color(blend_with_page(c) if label in df[LEVEL_3].values else c)
+    for label, c in zip(labels, colors, strict=True)
+]
 
 fig = go.Figure(
     go.Sunburst(
