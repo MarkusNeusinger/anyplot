@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -72,10 +72,6 @@ month_labels = pd.DataFrame(
         WEEKDAY: WEEKDAY_NAMES[0],
     }
 )
-# The busiest day of the year is the focal point
-peak_day = cal.loc[[cal[VALUE].idxmax()]]
-peak_text = f"{peak_day[DATE].dt.strftime('%b %-d').iloc[0]} ({peak_day[VALUE].iloc[0]} contributions)"
-
 lo, hi = cal[VALUE].min(), cal[VALUE].max()
 x_week = alt.X(WEEK.translate(ESCAPE), type="ordinal")
 y_weekday = alt.Y(WEEKDAY.translate(ESCAPE), type="ordinal", sort=WEEKDAY_NAMES)
@@ -112,27 +108,16 @@ month_text = (
     )
 )
 
-# Ring around the busiest day
-peak_highlight = alt.Chart(peak_day).mark_rect(filled=False, stroke=INK, strokeWidth=2).encode(x=x_week, y=y_weekday)
-
 title_text = "Daily Contributions 2024 · heatmap-calendar · python · altair · anyplot.ai"
 chart = (
-    alt.layer(heatmap, month_text, peak_highlight)
+    alt.layer(heatmap, month_text)
     .properties(
         width=800,
         height=450,
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        title=alt.Title(
-            title_text,
-            fontSize=16,
-            anchor="start",
-            offset=24,
-            subtitle=f"Outlined cell marks the busiest day: {peak_text}",
-            subtitleFontSize=12,
-            subtitleColor=INK_SOFT,
-        ),
+        title=alt.Title(title_text, fontSize=16, anchor="start", offset=24),
     )
     .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
     .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, grid=False, labelColor=INK_SOFT, titleColor=INK)
