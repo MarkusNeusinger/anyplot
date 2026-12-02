@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -61,7 +61,9 @@ ea_kj = -slope_fit * R / 1000
 x_pad = 0.06 * x_span
 x_scale = alt.Scale(domain=[inv_t.min() - x_pad, inv_t.max() + x_pad], nice=False)
 y_scale = alt.Scale(domain=[ln_k.min() - 0.2 * y_span, ln_k.max() + 0.08 * y_span])
-x_enc = alt.X(INV_T.translate(ESCAPE), type="quantitative", scale=x_scale, title=INV_T)
+x_enc = alt.X(
+    INV_T.translate(ESCAPE), type="quantitative", scale=x_scale, title=INV_T, axis=alt.Axis(tickCount=8, format=".4f")
+)
 y_enc = alt.Y(LN_K.translate(ESCAPE), type="quantitative", scale=y_scale, title=LN_K)
 
 # Regression line via native transform_regression
