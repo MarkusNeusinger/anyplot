@@ -2,56 +2,46 @@ library: altair
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:43:41Z'
-updated: '2026-07-25T06:55:30Z'
+updated: '2026-12-02T13:53:46Z'
 generated_by: claude-sonnet
-workflow_run: 30147960293
+workflow_run: 46895363245
 issue: 978
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Tick height fixed since the previous review: y2=0.6 against a y-domain of [0,4]
-    now spans ~15% of the plot height, reading as a slim rug strip instead of a barcode/spike
-    chart — matches the spec''s ''small relative to the plot'' requirement.'
-  - 'Bimodal synthetic data (dense cluster ~25ms, sparser cluster ~55ms) clearly demonstrates
-    the rug plot''s core value: revealing clustering and gaps that a coarser binned
-    view would hide.'
-  - 'Correct Imprint palette usage: brand green #009E73 for the single series, identical
-    between light and dark renders; theme-adaptive chrome (background, axis, title,
-    grid) all correctly flip between #FAF8F1/dark-ink and #1A1A17/light-ink with no
-    dark-on-dark or light-on-light failures.'
-  - Semi-transparent strokes (opacity=0.6) per the spec's 'use semi-transparency when
-    observations overlap' note, giving a visible density gradient in the dense cluster
-    without fully saturating.
-  - 'Clean, idiomatic altair declarative code: KISS structure, explicit font sizes
-    via configure_axis/configure_title, seeded data generation, correct plot-{THEME}.png
-    / .html output contract with a hard canvas-padding gate.'
+  - Ticks span y 0-0.6 of a [0,4] domain (~15% of the plot), one consistent small
+    height as the spec asks, visible in both themes
+  - Datum encodings (alt.Y(datum=0), alt.Y2(datum=0.6)) draw the rug declaratively
+    without dummy columns in the data frame
+  - autosize fit with padding=10 makes the chart fill the 3200x1800 canvas exactly,
+    with the x domain derived from the data
+  - Bimodal response-time data with gaps and isolated edge ticks shows what a rug
+    reveals; opacity 0.6 lets clusters read darker
   weaknesses:
-  - No visual hierarchy or storytelling beyond the raw tick marks — no KDE/histogram
-    companion, annotation, or callout drawing attention to the two clusters and the
-    gaps between them (data storytelling default, not a defect but leaves points on
-    the table).
-  - 'Design is functional but still fairly plain: single flat color at one opacity/stroke-width
-    throughout, no distinctive layering or refinement beyond the mandated theme tokens
-    — reads as a well-configured default rather than a fully polished, publication-ready
-    plot.'
+  - 'Suggestion: a coarser x tick step (every 5 ms via alt.Axis(tickMinStep=5) or
+    values=) would calm the 30-line grid and tick row.'
+  - 'Suggestion: mark_tick(orient=''vertical'') is Vega-Lite''s own strip mark and
+    could replace the rule with datum y/y2.'
+  - 'Suggestion: a tooltip with the exact response time would add value in the HTML
+    view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "rug-basic · altair · anyplot.ai" in bold dark ink, clearly legible and centered above the plot. X-axis title "Response Time (ms)" in bold dark ink below the tick labels. Tick labels (5, 10, 15 ... 80) in soft gray ink, fully legible. Faint vertical gridlines aligned with each major tick, subtle and non-competing. No y-axis is drawn (intentionally hidden, since y is a layout artifact not encoded data).
-      Data: All rug ticks are brand green (#009E73) at ~0.6 opacity, drawn as short vertical rules sitting just above the x-axis, spanning roughly 15% of the plot's visible height — a slim rug strip rather than a barcode/spike chart. Two visible clusters: a dense band from ~15-30ms and a sparser band from ~48-63ms, with a scattering of isolated ticks in between (33-46ms) and after (66-68ms), and empty gaps (e.g. 0-15ms, 30-33ms, 40-46ms) clearly visible. Overlapping ticks in the dense cluster read visibly darker/more saturated due to alpha stacking.
-      Legibility verdict: PASS — all title, axis title, and tick label text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'rug-basic · python · altair · anyplot.ai' centred at the top; x-axis title 'Response time (ms)' in dark ink; soft-grey tick labels 12-70 every 2 ms; faint vertical grid; no y axis; no view frame.
+      Data: ~100 brand-green #009E73 vertical rules at opacity 0.6 along the bottom ~15% of the plot; dense cluster 15-30 ms reads darker, a sparser cluster 48-63 ms, a gap 35-43 ms with isolated ticks at 39 and 43, edge ticks to 68 ms.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and x-axis title rendered in light/off-white ink, fully legible against the dark background. Tick labels rendered in a lighter soft-gray tone, fully legible. Gridlines are faint light lines at low opacity, consistent with the light render's subtlety.
-      Data: Rug ticks are the identical brand green (#009E73) at the same 0.6 opacity, same x-positions, and same ~15%-height as the light render — data colors and tick geometry are unchanged between themes, only the chrome inverted.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element (title, axis title, tick labels) is clearly visible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis title in light ink, tick labels light grey, grid faint light lines; no dark-on-dark text.
+      Data: identical #009E73 rules at the same positions, height and opacity as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,51 +52,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (titleFontSize=16, axis labelFontSize=10/titleFontSize=12);
-          readable in both themes, title fits without overflow or clipping.
+        comment: Sizes set explicitly (title 16, axis title 12, ticks 10 per the altair
+          prompt); all text readable in both themes, title ~35% of width, no overflow.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render.
+        comment: No text collisions; the 30 tick labels at 2 ms steps stay clear of
+          each other. Tick merging in clusters is permitted (C5).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~100 observations rendered with opacity=0.6 gives a readable density
-          gradient without full saturation; ticks are visible and distinguishable
-          from background in both themes.
+        comment: '100 rules at strokeWidth 3, opacity 0.6: each isolated tick visible,
+          clusters read darker in both themes.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green with strong contrast against both cream
-          and near-black surfaces; no red-green reliance.
+        comment: Single hue, strong contrast on both surfaces, no hue-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis box and title fill the 3200x1800 canvas with balanced margins;
-          nothing cut off at the border.
+        comment: 'autosize fit fills the 3200x1800 canvas: title near the top, axis
+          reaches both sides; the empty area above the rug is permitted (C5).'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Response Time (ms)'' is descriptive with units.'
+        comment: '''Response time (ms)'' descriptive with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73, identical across themes; backgrounds
-          and chrome are theme-correct in both renders.'
+        comment: 'Single series #009E73 identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds and theme-correct chrome.'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -114,23 +103,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Well-configured default: correct theme tokens applied but no custom
-          flourish beyond the mandated palette/typography.'
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Tick height fix now reads as a slim rug strip (~15% of plot height)
-          instead of dominating the chart — clear improvement, though still just a
-          single flat stroke style with no further layering.
+        passed: false
+        comment: 'Baseline: no view stroke, subtle grid; the default 2 ms grid density
+          was not chosen for this chart.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data shows clusters/gaps but nothing in the design (annotation, emphasis,
-          companion density curve) calls attention to the insight.
+        comment: Data displayed; the bimodal data shows the clusters and gaps but
+          no hierarchy is chosen beyond that.
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rug plot via mark_rule along the x-axis.
+        comment: Rug of vertical rules along the x axis, no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Tick height fixed to y2=0.6 on a [0,4] domain (~15% of plot height)
-          — now matches the spec's 'small relative to the plot' requirement, resolving
-          the prior deduction.
+        comment: C1 one tick per observation at its value, perpendicular; C2 consistent
+          height ~15% of the plot; C3 alpha 0.6, no displacement; C4 nothing added.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis correctly encodes 'values'; domain [5,80] shows the full data
-          range.
+        comment: x domain derived from the data with 8% padding (10.9-71.9 for data
+          15-68); readable round ticks every 2 ms; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{spec-id} · altair · anyplot.ai' exactly (consistent
-          with the python-omits-language convention used across this spec's other
-          implementations); legend correctly omitted for a single series.
+        comment: Title 'rug-basic · python · altair · anyplot.ai' correct; legend
+          N/A for a single series.
     data_quality:
       score: 15
       max: 15
@@ -173,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal distribution with clear clustering and multiple visible gaps
-          demonstrates the plot type's core purpose thoroughly.
+        comment: Bimodal data shows a dense cluster, a sparser cluster, a gap 35-43
+          ms and isolated edge ticks.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Response-time-in-ms is a real, neutral, comprehensible technical
-          scenario.
+        comment: Response times in ms, a real neutral technical scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15-68ms response times with a dense fast cluster and sparser slow
-          cluster is a plausible latency distribution.
+        comment: 'Checked: normal(25,5) x60 and normal(55,8) x40 match the 15-68 ms
+          range read off the axis; plausible latencies. No check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Imports, tokens, column constant, data, plot, save at top level;
+          no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,32 +202,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the visualization, no fake functionality.
+        comment: Appropriate complexity; no fake functionality.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current altair API.
+        comment: plot-{THEME}.png at scale 4 plus plot-{THEME}.html; current Altair
+          6 API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct high-level Chart/mark_rule/encode/configure_* API usage.
+        passed: false
+        comment: 'Beyond the prompt: the tick span is encoded with alt.Y(datum=0)/alt.Y2(datum=0.6)
+          instead of dummy data columns, keeping df to the one value column.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Uses altair's y/y2 rule-encoding trick to draw ticks declaratively
-          — altair-specific but a well-known standard pattern, not a rare distinctive
-          feature.
+        comment: Generic mark_rule usage; nothing distinctive to Vega-Lite beyond
+          that.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T13:50:08Z'
 impl_tags:
   dependencies:
   - pillow
@@ -252,4 +242,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling

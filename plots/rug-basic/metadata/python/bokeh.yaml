@@ -2,137 +2,121 @@ library: bokeh
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:43:13Z'
-updated: '2026-07-25T06:54:20Z'
+updated: '2026-12-02T13:52:54Z'
 generated_by: claude-sonnet
-workflow_run: 30147897179
+workflow_run: 46894932639
 issue: 978
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - 'All three attempt-1 weaknesses addressed: title now reads ''rug-basic · python
-    · bokeh · anyplot.ai'' (SC-04 fixed), cluster call-out annotations (''cache hits''
-    / ''cache misses'') now guide the viewer through the bimodal story, and rug segment
-    line_width was thinned from 4 to 2.5 to preserve per-tick granularity in the dense
-    cache-hits cluster'
-  - Canvas is exactly 3200×1800 with toolbar_location=None and generous min_border_*
-    reservations — no clipping in either render
-  - 'Genuine, non-fake interactivity: an invisible 24px hit-target scatter drives
-    a real HoverTool with per-observation tooltips in the HTML, a real showcase of
-    bokeh''s interactive strength rather than a simulated tooltip'
-  - Theme chrome (background, ink, ink-soft, grid) is threaded correctly through title/axis/tick/annotation
-    colors — both PNGs fully readable, no dark-on-dark or light-on-light failures
-  - Rug ticks use alpha=0.5 transparency exactly per the spec's 'semi-transparency
-    when observations overlap' note, sitting at a small consistent height below the
-    KDE baseline
-  - 'Data is realistic and neutral (bimodal API response-time distribution: cache
-    hits vs. cache misses) and the new mode-labeling annotations make the story immediately
-    legible'
-  - 'Clean, deterministic, KISS-structured code: seeded RNG, ColumnDataSource used
-    idiomatically, no unused imports, no functions/classes'
+  - Segment glyphs fed from a ColumnDataSource place one perpendicular tick per observation
+    at its exact value, with alpha 0.75 so the cache-hits cluster reads darker
+  - The KDE area and line in Imprint green give the rug the context the Notes allow,
+    with no reference lines or callouts
+  - Theme tokens are threaded through the title, axis labels, ticks, axis lines and
+    grid; both renders are fully legible
+  - A HoverTool on an invisible hit-target scatter with mode='vline' shows each observation's
+    exact response time in the HTML
+  - Column constant and a separate data block make the script easy to point at a real
+    table; seeded and flat
   weaknesses:
-  - In the densest part of the fast-response cluster (~75-95ms) the rug ticks still
-    read as a near-solid green band rather than fully distinguishable individual ticks,
-    even after the line_width reduction — a further nudge (e.g. line_width 1.5-2,
-    or dropping line_alpha to ~0.35) would preserve granularity in the tightest region
-    without hurting the sparser cache-misses cluster
-  - Design is solid but still fairly standard for this catalog beyond the new annotations
-    — no additional refinement (e.g. a subtle marginal tick-density gradient, or differentiating
-    the two clusters visually) pushes it into distinctive territory
-  - The invisible-hit-target + HoverTool pattern is effective but recurs across this
-    catalog's bokeh implementations, so Library Mastery distinctiveness remains only
-    moderate
+  - 'Suggestion: a slightly taller rug band (for example 10 % of the KDE peak instead
+    of 7 %) would give the ticks more presence beside the filled density.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "rug-basic · python · bokeh · anyplot.ai" top-left (language segment now present); italic "Response Time (ms)" x-axis label and italic "Density" y-axis label; dark-gray tick labels; subtle y-axis-only horizontal gridlines. Italic gray "cache hits" / "cache misses" annotations sit above each KDE mode. All chrome clearly readable against the light background.
-      Data: Single Imprint-brand-green (#009E73) KDE line with light semi-transparent fill shows a clear bimodal shape (peak ~85ms, smaller peak ~180ms). Below the y=0 baseline, green rug tick marks at ~50% alpha mark every individual observation, correctly clustering under the two KDE peaks and thinning in the gap between them; ticks are thinner (line_width 2.5) than the previous attempt, improving per-observation distinguishability, though the densest part of the cache-hits cluster still reads as a near-solid band.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'rug-basic · python · bokeh · anyplot.ai' top-left; italic 'Response Time (ms)' x-axis title and 'Density' y-axis title in dark ink; soft-gray tick labels (50-200 on x, 0-0.015 on y); subtle horizontal y-grid only, no frame outline. All readable.
+      Data: #009E73 KDE line with a light translucent green fill showing a bimodal shape (peak near 85 ms, smaller peak near 180 ms). Below y=0, 100 thin green rug ticks of one height, semi-transparent, dense under the first peak, sparse in the 110-150 ms gap, with isolated ticks near 127 and 140 ms. No callouts or reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and axis labels now rendered in light ink / soft-gray, same subtle y-axis-only gridlines, cluster annotations in light-gray italic. No dark-on-dark failures — all text clearly legible against the dark background.
-      Data: KDE line, fill, and rug ticks use the identical #009E73 green as the light render — only chrome (background, text, grid) flips, confirming theme-adaptive color handling is correct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels in light gray, faint y-grid; no dark-on-dark text.
+      Data: identical #009E73 line, fill (reads darker on the dark surface) and rug ticks; only chrome flipped. Ticks remain visible against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate sizes
+        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between annotations, title, axes, or data
+        comment: No text collisions; rug ticks overlap only where values coincide,
+          handled with alpha
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Rug line_width thinned 4->2.5 (improved vs attempt 1) but densest
-          cache-hits region still reads as a near-solid band
+        comment: 100 sparse ticks drawn at line_width 2.5 with alpha, visible on both
+          surfaces; KDE line 4.5 px
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, single-hue CVD-safe green, no red-green reliance
+        comment: Single-hue green, no red-green reliance, adequate contrast in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, no clipping, balanced proportions
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (Response Time (ms), Density)
+        comment: '''Response Time (ms)'' with unit and ''Density'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme-adaptive backgrounds in both
-          renders'
+        comment: 'Only #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: New cluster annotations add polish over the previous generic KDE+rug
-          composition, though still a fairly standard treatment overall
+        comment: Style-guide baseline (theme tokens, explicit sizes, Imprint green);
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Outline removed, toolbar disabled, subtle single-axis grid, generous
-          whitespace
+        passed: false
+        comment: 'Outline removed, x-grid off, subtle y-grid: the spine and grid rules
+          met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New 'cache hits' / 'cache misses' labels now explicitly guide the
-          viewer through the bimodal story, directly fixing the attempt-1 weakness
+        passed: false
+        comment: Data displayed; the bimodal shape comes from the data, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,50 +126,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rug plot paired with KDE for context
+        comment: Rug plot complementing a KDE, as the Notes allow; no reference lines
+          or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Individual tick marks, semi-transparency, small consistent height,
-          x-axis placement
+        comment: One tick per observation, perpendicular to the x axis; consistent
+          small height; semi-transparency (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=response time, Y=density, full data range covered
+        comment: Ticks at their exact x values; x range covers all data with 20 ms
+          padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly reads 'rug-basic · python · bokeh · anyplot.ai'
-          — attempt-1 gap fixed
+        comment: Title 'rug-basic · python · bokeh · anyplot.ai'; single series, legend
+          N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows clustering, gaps, and individual observations; bimodal shape
-          well demonstrated
+        comment: Two clusters, a wide gap, and isolated edge ticks show what a rug
+          reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral API response-time scenario (cache hits vs misses)
+        comment: Plausible, neutral API response times (cache hits vs misses)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic ms-scale response times, sensible sample size (n=100)
+        comment: Millisecond values 50-215 are sensible for response times; n=100
     code_quality:
       score: 10
       max: 10
@@ -195,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat top-to-bottom script: imports, data, plot, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,21 +194,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, real HoverTool interactivity
+        comment: Appropriate complexity; real HoverTool, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, no bare plot.png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with current Bokeh 3
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,25 +217,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, figure(), varea/line/segment/scatter all idiomatic
-          high-level bokeh API
+        comment: Idiomatic ColumnDataSource with segment/varea/line glyphs and Range1d;
+          raised for segment glyph as native rug mark
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Invisible hit-target + HoverTool is a genuine bokeh-specific touch
-          but recurs across this catalog
+        passed: false
+        comment: HoverTool restricted to an invisible hit-target renderer with vline
+          mode gives per-tick values in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T13:49:44Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
-  - pillow
   techniques:
   - hover-tooltips
-  - annotations
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
