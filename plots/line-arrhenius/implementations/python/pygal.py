@@ -1,7 +1,7 @@
 """anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: pending | Updated: 2026-12-02
 """
 
 import os
