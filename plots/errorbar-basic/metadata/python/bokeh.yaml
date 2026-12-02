@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:03:02Z'
-updated: '2026-12-02T09:35:55Z'
+updated: '2026-12-02T09:44:57Z'
 generated_by: claude-sonnet
-workflow_run: 46851195858
+workflow_run: 46852807334
 issue: 973
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,46 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - Native bokeh Whisker annotations with TeeHead caps at both ends give every error
-    bar the same cap width (size=40) and line weight (5 px), clearly visible in both
-    themes
+    bar the same cap width (size=40) and line weight (5 px), visible in both themes
   - 'One ColumnDataSource per group feeds both the Whisker and the scatter marker,
-    so each group''s bar and point share an Imprint color in canonical order starting
-    at #009E73, with markers drawn on top of their bars'
+    so each bar and its point share an Imprint color in canonical order from #009E73,
+    markers drawn on top of their bars'
+  - Markers outlined in the page color separate the point cleanly from its whisker
+    in both themes
   - Asymmetric errors (Treatment C 6.5 below / 2.8 above, Treatment D 4.8 / 2.2) read
-    clearly from the separate lower and upper error columns
-  - Value axis taken from the data with 15 % padding, so every error bar shows in
+    clearly from separate lower and upper error columns
+  - Y-axis titled 'Enzyme activity (U/mL)', a named measurement with a real unit
+  - Value range taken from the data with 15 % padding, so every error bar shows in
     full and the plot fills the 3200x1800 canvas
-  - Page color painted behind the bokeh canvas before the screenshot, so no light
-    edge line shows along the PNG border in either theme
-  - 'All chrome threaded through theme tokens (INK, INK_SOFT, PAGE_BG); every text
-    element readable on #FAF8F1 and #1A1A17'
+  - All chrome threaded through theme tokens; the page color is painted behind the
+    canvas so no light edge line shows in either theme
   weaknesses:
-  - 'VQ-06, DQ-02 (both): the y-axis title reads ''Response Value (units)'', a placeholder
-    with no real unit, and the groups ''Control'', ''Treatment A''–''Treatment E''
-    carry no domain → a named measurement with its unit (for example ''Tumor volume
-    reduction (%)'' or ''Plasma glucose (mmol/L)''). Likely cause: the RESPONSE constant
-    and the GROUP labels in the Data block.'
-  - 'Suggestion: a short descriptive title prefix naming the experiment would tell
-    the reader what is measured.'
+  - 'DQ-02 (both): the groups are still labelled ''Treatment A''–''Treatment E'',
+    letters with no domain beside the enzyme-activity axis → name the treatments (for
+    example inhibitor names or doses). Likely cause: the GROUP labels in the Data
+    block.'
+  - 'Suggestion: a short descriptive title prefix naming the assay would tell the
+    reader what is measured.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, edges included (no white border line)
-      Chrome: left-aligned title "errorbar-basic · python · bokeh · anyplot.ai" in dark ink (~45 % of width); x-axis title "Experimental Group", y-axis title "Response Value (units)" in dark ink; tick labels Control, Treatment A–E and 20–50 in dark secondary ink; subtle y-only grid; L-shaped axis lines; all readable
-      Data: six capped error bars with a filled circle at each mean, one Imprint color per group in canonical order: Control #009E73, A #C475FD, B #4467A3, C #BD8233, D #AE3030, E #2ABCCD; markers outlined in the page color and drawn over the bars; Treatment C and D show asymmetric (longer lower) arms; y range ~18.5–54 spans every bar
+      Background: warm off-white #FAF8F1 edge to edge, no white border line
+      Chrome: left-aligned title "errorbar-basic · python · bokeh · anyplot.ai" in dark ink (~45 % of width); x-axis title "Treatment group", y-axis title "Enzyme activity (U/mL)" in dark ink; tick labels Control, Treatment A–E and 20–50 in secondary ink; subtle y-only grid; L-shaped axis lines; all readable
+      Data: six capped error bars with a filled circle at each mean, one Imprint color per group in canonical order: Control #009E73, A #C475FD, B #4467A3, C #BD8233, D #AE3030, E #2ABCCD; markers outlined in the page color, drawn over the bars; Treatment C and D have longer lower arms (asymmetric); y range ~18.5–54 spans every bar
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 across the whole canvas, edges included (no light edge line)
-      Chrome: title, axis titles in light ink #F0EFE8, tick labels in #B8B7B0, faint grid; no dark-on-dark text anywhere
+      Background: warm near-black #1A1A17 edge to edge, no light edge line
+      Chrome: title and axis titles in light ink, tick labels in light secondary ink, faint grid; no dark-on-dark text anywhere
       Data: categorical colors identical to the light render; brand green Control clearly visible; caps and markers stand out against the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,7 +58,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt explicitly set; readable
+        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; readable
           in both themes
       - id: VQ-02
         name: No Overlap
@@ -78,21 +77,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors with page-color marker outlines; groups also named
-          on the axis
+        comment: Imprint colors with page-color outlines; groups also named on the
+          axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; balanced margins; nothing cut off
+        comment: Fills the 3200x1800 canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: y-axis title 'Response Value (units)' has a placeholder instead of
-          a unit (defect line)
+        passed: true
+        comment: 'Descriptive titles: ''Treatment group'', ''Enzyme activity (U/mL)''
+          with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,7 +100,7 @@ review:
         comment: 'First series #009E73, canonical Imprint order; backgrounds #FAF8F1/#1A1A17
           edge to edge'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,13 +108,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: 'Style-guide baseline: explicit sizes, left-aligned title, theme
+          tokens; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Page-color outline on every marker separates point from whisker in
+          both themes, beyond the spine/grid baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,21 +138,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, consistent cap width and line weight, marker on top
-          of each bar, one color per group (C1-C4 met)
+        comment: Visible caps, one cap width and line weight, marker on top of every
+          bar, one color per group (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categorical x in data order; y range from data spans all bars; marks
-          at their values
+        comment: Categorical x in data order; y range from the data spans all bars;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed, groups named on the x axis
+        comment: Title format correct; legend N/A, groups named on the x axis
     data_quality:
       score: 14
       max: 15
@@ -167,15 +168,15 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Plausible experiment but generic: ''Treatment A–E'', ''Response
-          Value (units)'' (defect line)'
+        comment: Plausible enzyme assay, but treatments labelled 'Treatment A–E' (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means 25–48 with errors 2–6.5, plausible proportions; no Check values
-          in spec
+        comment: Means 25–48 with errors 2–6.5, plausible proportions; spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -231,18 +232,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T09:32:22Z'
+  rendered_at: '2026-12-02T09:41:48Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - error-bars
   - html-export
   patterns:
-  - explicit-data
-  - iteration-over-groups
   - columndatasource
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
+  - edge-highlighting
   - grid-styling
