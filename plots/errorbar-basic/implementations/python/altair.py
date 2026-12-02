@@ -1,7 +1,7 @@
 """ anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -23,13 +23,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 
 # Columns: set these to your table's column names
-GROUP = "Experimental group"  # role: x
-RESPONSE = "Response value (units)"  # role: y
+GROUP = "Soil treatment"  # role: x
+RESPONSE = "Seedling height after 4 weeks (cm)"  # role: y
 LOWER = "Lower bound"  # role: error
 UPPER = "Upper bound"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("results.csv")
-groups = ["Control", "Treatment A", "Treatment B", "Treatment C", "Treatment D", "Treatment E"]
+groups = ["Control", "Compost", "Biochar", "Manure", "Mycorrhiza", "Seaweed"]
 means = [25.3, 38.7, 42.1, 35.8, 48.2, 31.5]
 arm_below = [2.1, 3.5, 2.8, 6.5, 4.8, 2.5]
 arm_above = [2.1, 3.5, 2.8, 2.8, 2.2, 2.5]
