@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -155,7 +155,7 @@ court = (
 
 shots = (
     alt.Chart(shots_df)
-    .mark_point(filled=True, size=55, opacity=0.6, strokeWidth=0.5, stroke=PAGE_BG)
+    .mark_point(filled=True, size=55, opacity=0.8, strokeWidth=0.5, stroke=PAGE_BG)
     .encode(
         x=alt.X(SHOT_X.translate(ESCAPE), type="quantitative", scale=x_scale, axis=None),
         y=alt.Y(SHOT_Y.translate(ESCAPE), type="quantitative", scale=y_scale, axis=None),
