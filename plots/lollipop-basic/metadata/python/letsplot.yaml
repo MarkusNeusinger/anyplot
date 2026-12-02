@@ -2,109 +2,93 @@ library: letsplot
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:13:47Z'
-updated: '2026-07-01T06:24:50Z'
+updated: '2026-12-02T11:10:17Z'
 generated_by: claude-sonnet
-workflow_run: 28496941908
+workflow_run: 46867304034
 issue: 934
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Correct lollipop chart with geom_segment stems + geom_point markers + geom_text
-    value labels
-  - Full theme-adaptive chrome — all text, grid, and background colors adapt correctly
-    between light and dark renders
-  - Uses layer_tooltips() — a feature distinctive to lets-plot — for rich interactive
-    HTML tooltips
-  - Data sorted ascending, creating a natural left-to-right visual ranking that communicates
-    product category performance
-  - 'Comprehensive spec compliance: correct vertical orientation, sorted data, circular
-    markers, thin stems, value labels'
+  - Correct lollipop construction with geom_segment stems and shape-21 geom_point
+    markers at the values, vertical and sorted ascending
+  - Value labels sit clear above each dot in both themes
+  - Theme tokens threaded through every chrome element; readable in light and dark
+    with identical brand-green data
+  - layer_tooltips() gives formatted category/sales hover tooltips in the HTML output
   weaknesses:
-  - Value labels (geom_text) overlap slightly with the top edge of dot markers for
-    shorter lollipops (Beauty, Grocery) — label_y offset of max(values)*0.028 (~1266
-    units) is insufficient to clear the large size=10 dots; increase offset to max(values)*0.055
-    or size the label_y as value + y_ceiling*0.05
-  - Design has no focal point or emphasis on the top performer (Electronics at $45,200)
-    — adding a contrasting fill or small annotation for the highest-value bar would
-    create visual hierarchy and stronger data storytelling
+  - 'Suggestion: map the category column directly on a discrete x scale (ordered by
+    value) instead of a numeric x_pos with scale_x_continuous breaks/labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "lollipop-basic · python · letsplot · anyplot.ai" in dark ink (#1A1A17), centered, ~65% of canvas width. Y-axis label "Sales ($)" and X-axis label "Product Category" in dark ink, clearly readable. Tick labels in INK_SOFT (#4A4A44) gray: y-axis ticks show $0–$50,000 in $10,000 increments; x-axis labels show 8 category names rotated 45° (Beauty → Electronics, ascending). Horizontal-only grid lines in muted beige (#D6D3C7), subtle.
-      Data: 8 lollipops in brand green (#009E73). Stems are thin vertical segments; markers are large circular dots (size=10) with subtle INK_SOFT edge stroke. Dollar value labels appear near the top of each dot in INK_SOFT gray — for shorter lollipops (Beauty $9,800, Grocery $12,400) the labels visually crowd or slightly overlap the top edge of the large dots.
-      Legibility verdict: PASS — all chrome text readable. Minor concern: value labels for shorter lollipops are cramped against dot markers, creating slight visual crowding.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered dark-ink title 'lollipop-basic · python · letsplot · anyplot.ai'; axis titles 'Sales ($)' and 'Product Category' in dark ink; y ticks 0-50,000 and 45-degree category ticks (Beauty ... Electronics) in INK_SOFT gray; subtle horizontal grid only. All readable.
+      Data: 8 brand-green #009E73 lollipops sorted ascending, thin stems from 0, large green dots with a dark-gray ring; dollar value labels ($9,800 ... $45,200) sit clear above each dot.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title visible in light cream (#F0EFE8), clearly readable. Y-axis and X-axis labels in light cream, readable. Tick labels in INK_SOFT (#B8B7B0) light gray — all readable against dark background. Grid lines in #3A3A34 (very dark gray), subtle but visible.
-      Data: Stems and dot fills are identical brand green (#009E73) as in light render — data colors correctly unchanged. Value labels appear in light gray (#B8B7B0) against the dark background — readable, with same slight crowding near dot tops for shorter bars.
-      Legibility verdict: PASS — no dark-on-dark failures. All text is light-colored and readable. Data colors identical to light render (only chrome flipped).
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, tick and value labels in light gray, grid faint but visible. No dark-on-dark text.
+      Data: identical #009E73 stems and dots; only the dot ring flips to light gray. Value labels clear of the dots.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis_title=12, axis_text=10,
-          geom_text=3.5). Both renders readable. Slight deduction for value labels
-          being quite small and close to dots.
+        comment: All sizes set (title 16, axis titles 12, ticks 10, value labels size
+          4); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Value labels (geom_text label_y=value+max*0.028) crowd or slightly
-          overlap the top of dot markers for shorter lollipops (Beauty, Grocery).
-          Main content remains readable.
+        comment: Value labels sit clear above their dots; no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Stems and large dots clearly visible. Value labels readable. Minor:
-          large dots (size=10) are quite prominent but appropriate for 8 sparse data
-          points.'
+        comment: '8 sparse lollipops: 1.5-width stems and size-10 dots, prominent
+          in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in brand green #009E73 with INK_SOFT stroke. CVD-safe.
-          Good contrast in both themes.'
+        comment: Single brand-green series with INK_SOFT ring; CVD-safe, good contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: ggsize(800,450) + scale=4 = correct 3200x1800 px canvas. No content
-          cut off. Good plot area utilization. Canvas gate passed.
+        comment: 3200x1800 canvas, plot fills it; nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Product Category'', Y-axis: ''Sales ($)'' with unit. Title:
-          ''lollipop-basic · python · letsplot · anyplot.ai'' correct.'
+        comment: '''Product Category'' and ''Sales ($)'' with unit; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series uses brand green #009E73. Light bg #FAF8F1, dark bg
-          #1A1A17. All chrome colors theme-adaptive. Data colors identical across
-          renders.'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct,
+          data color identical across themes'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -112,24 +96,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Well-configured: brand green, theme-adaptive chrome, subtle grid.
-          Professional but not exceptional — no bold visual hierarchy or distinctive
-          design choices.'
+        comment: Style-guide baseline plus a soft INK_SOFT ring around each dot that
+          lifts the markers off stems and background
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: X-axis spine removed, horizontal-only grid with subtle color, rotated
-          x-axis labels, value annotations. Good refinement beyond library defaults.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Ascending sort creates natural left-to-right ranking. Value labels
-          enable precise reading. Above default but no focal point on Electronics
-          (top performer at $45,200).
+        comment: 'Grid chosen for this chart: horizontal major grid only, x grid and
+          x axis line dropped, y axis line kept thin; rotated category labels'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Ascending sort as the Notes suggest; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -139,54 +120,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop chart: thin stems (geom_segment) + circular dots
-          (geom_point shape=21). Vertical orientation.'
+        comment: 'Correct vertical lollipop chart: geom_segment stems + circular geom_point
+          markers, single series'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: stems, circular markers, vertical orientation,
-          data sorted by value (ascending).'
+        comment: Thin stems, circular markers, vertical orientation, sorted by value;
+          C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x-axis, sales values on y-axis. All 8 data points visible.
+        comment: Categories on x, sales on y from 0 (stem length proportional); all
+          8 points at their values; readable 10,000 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''lollipop-basic · python · letsplot · anyplot.ai'' — correct
-          format. No legend needed for single series.'
+        comment: Title in mandated format; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: '8 categories with varying values demonstrate lollipop chart well.
-          Minor: all values are positive with no near-zero values that would stress
-          the chart format.'
+        comment: 8 categories with a wide spread (9,800 to 45,200) show the lollipop's
+          ranking and length comparison
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product sales by category is a real-world, neutral business scenario.
-          Electronics > Clothing > Home/Garden ordering is realistic.
+        comment: Retail sales by product category; neutral, plausible, real category
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales values $9,800–$45,200 are realistic for product category revenue.
-          Electronics leading is factually plausible.
+        comment: Category revenues of $9.8k-$45.2k are plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,63 +176,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → tokens → data → plot → save. No functions
-          or classes.'
+        comment: Imports -> tokens -> data -> plot -> save, all top level; one lambda
+          passed to apply
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is fully deterministic (hard-coded values, no random seed needed).
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports are used: os, pandas, all lets_plot components, ggsave.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. layer_tooltips() for HTML interactivity is appropriate,
-          not fake functionality.
+        comment: Appropriate complexity; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current lets-plot
-          API.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via current
+          ggsave
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ggplot2 grammar used correctly. geom_segment+geom_point for lollipop
-          is idiomatic. scale_x_continuous with custom breaks/labels is the right
-          pattern for categorical-on-continuous axis.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips() for interactive hover tooltips in HTML output
-          — a feature specific to lets-plot not available in static libraries. HTML
-          export alongside PNG is distinctive.
+        comment: Idiomatic geom_segment + geom_point grammar; categories placed on
+          a numeric x with scale_x_continuous breaks/labels rather than a discrete
+          scale, so default 3
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with category and formatted sales lines for the
+          HTML output, a lets-plot-specific feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T11:07:15Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - manual-ticks
   - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns: []
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
+  - grid-styling
