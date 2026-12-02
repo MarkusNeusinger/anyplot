@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -127,6 +127,9 @@ legend = alt.Legend(
     labelColor=INK_SOFT,
 )
 series_scale = alt.Scale(domain=[PH, DERIV], range=[CLR_CURVE, CLR_DERIV])
+dash_scale = alt.Scale(
+    domain=[PH, DERIV], range=[[1, 0], [5, 3]]
+)  # solid pH curve, dashed derivative; the legend follows
 
 ref_line = (
     alt.Chart(ref_line_df)
@@ -141,6 +144,7 @@ titration_line = (
         x=x_enc,
         y=y_enc,
         color=alt.Color("series:N", scale=series_scale, legend=legend),
+        strokeDash=alt.StrokeDash("series:N", scale=dash_scale, legend=legend),
         tooltip=[
             alt.Tooltip(F_VOL, type="quantitative", title="Volume (mL)", format=".1f"),
             alt.Tooltip(F_PH, type="quantitative", title=PH, format=".2f"),
@@ -166,7 +170,7 @@ equiv_annotation = (
 deriv_line = (
     alt.Chart(df)
     .transform_calculate(series=f"'{DERIV}'")
-    .mark_line(strokeWidth=2, strokeDash=[5, 3], interpolate="monotone", opacity=0.85, clip=True)
+    .mark_line(strokeWidth=2, interpolate="monotone", opacity=0.85, clip=True)
     .encode(
         x=plain_x,
         y=alt.Y(
@@ -183,6 +187,7 @@ deriv_line = (
             ),
         ),
         color=alt.Color("series:N", scale=series_scale, legend=legend),
+        strokeDash=alt.StrokeDash("series:N", scale=dash_scale, legend=legend),
         tooltip=[
             alt.Tooltip(F_VOL, type="quantitative", title="Volume (mL)", format=".1f"),
             alt.Tooltip(F_DERIV, type="quantitative", title=DERIV, format=".2f"),
