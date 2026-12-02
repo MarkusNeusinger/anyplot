@@ -2,56 +2,57 @@ library: seaborn
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:01:23Z'
-updated: '2026-06-25T03:46:58Z'
+updated: '2026-12-02T08:08:17Z'
 generated_by: claude-sonnet
-workflow_run: 28144676999
+workflow_run: 46837409256
 issue: 855
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: filled KDE + isoline overlay + labeled levels + colorbar
-    all implemented correctly'
-  - 'Excellent palette compliance: imprint_seq is exactly right for continuous density
-    data, and both theme backgrounds are correct (#FAF8F1 light / #1A1A17 dark)'
-  - Creative dual-layer approach (seaborn kdeplot fill + scipy contour overlay) is
-    architecturally sound despite requiring a workaround for labeled isolines
-  - 'Full theme adaptation: all chrome elements (title, labels, ticks, colorbar, axes)
-    use theme-adaptive tokens correctly — dark render passes the dark-on-dark check
-    completely'
-  - Clean, idiomatic seaborn code with reproducible seed (np.random.seed(42)) and
-    correct canvas size (figsize=(8,4.5), dpi=400, no bbox_inches='tight')
+  - 'imprint_seq with the fields stops of each theme: pale mint to dark violet on
+    the light page, dark olive to pale blue on the dark page, so high densities stand
+    out in both renders'
+  - Idiomatic sns.kdeplot with fill, thresh, levels, clip=((0, None), ...) and the
+    integrated colorbar via cbar=True / cbar_kws
+  - 'Full theme adaptation: title, axis titles, ticks, colorbar ticks, label and frame
+    and the isolines all take theme tokens; no dark-on-dark text'
+  - Filled bands plus smooth, evenly stepped ink isolines with labels on key levels,
+    as the Notes ask
+  - Example data with two weather regimes gives two peaks, a saddle and both tight
+    and loose line spacing
   weaknesses:
-  - Mode annotations ('Cold Front', 'Warm Front') at fontsize=8 and INK_SOFT color
-    have limited contrast against the dense blue-core fill in the light render — increase
-    fontsize to 9-10 and use INK (primary text color) for better legibility on the
-    fill
-  - Dotted reference line at 1017 hPa (alpha=0.5, linewidth=0.8) is nearly imperceptible
-    in both renders — either increase prominence (linewidth=1.2, alpha=0.7) or remove
-    it if it serves no measurable purpose
-  - X-axis extent shows negative wind speeds (~-2 m/s) due to multivariate normal
-    sampling — wind speed is non-negative meteorologically; clip data after sampling
-    or use a distribution that stays positive
-  - 'LM-02 limited: labeled isolines require a scipy/matplotlib workaround (gaussian_kde
-    + ax.contour + ax.clabel) because seaborn''s kdeplot cannot return a labeled ContourSet
-    natively'
+  - 'VQ-01 (both): the contour-level labels (0.004, 0.010) inherit the isolines''
+    alpha 0.4 and read faint on the green fills, most on the mid-green band of the
+    light render → labels at full opacity in INK (alpha 1.0, +0.6). Likely cause:
+    ax.contour(..., alpha=0.4) is passed on to the ax.clabel texts.'
+  - 'SC-03 (both): the colorbar is ticked at unround, unevenly spaced densities (0.00037,
+    0.00292, 0.00495, 0.00705, 0.00949, 0.01447), and the axes run well past the filled
+    field (x to about 22.6 m/s where the field ends near 18; y about 1003-1034 hPa
+    around a field of 1007-1030) → evenly stepped round fill levels with round colorbar
+    ticks (e.g. every 0.002) and limits a little outside the field. Likely cause:
+    kdeplot levels=12 (iso-proportion levels) and the overlay grid''s x_vals.max()
+    + 1 and ±2 hPa margins setting the limits.'
+  - 'Suggestion: draw the labelled isolines with a second sns.kdeplot(fill=False,
+    ...) and pass ax.collections[-1] to ax.clabel, so fills and lines share one estimate
+    instead of a separate scipy gaussian_kde grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "contour-basic · python · seaborn · anyplot.ai" in dark INK (#1A1A17) at fontsize=12 — clearly readable. Axis labels "Wind Speed (m/s)" and "Barometric Pressure (hPa)" in dark INK at fontsize=10 — readable. Tick labels in INK_SOFT (#4A4A44) at fontsize=8 — readable. Colorbar tick labels in INK_SOFT at fontsize=8 — readable.
-      Data: Bivariate KDE contour plot showing two density modes. Cold Front cluster at ~(4.8 m/s, 1021 hPa) and Warm Front cluster at ~(11.6 m/s, 1013 hPa). Imprint sequential colormap (#009E73 green at low density → #4467A3 blue at high density). Inline isoline labels (0.004, 0.010) in dark ink. "Cold Front" and "Warm Front" italic annotations at fontsize=8 in INK_SOFT — legible but limited contrast on dense blue fill core.
-      Legibility verdict: PASS — all primary text is readable; mode annotations have reduced but acceptable contrast
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'contour-basic · python · seaborn · anyplot.ai' dark and centred; axis titles 'Wind Speed (m/s)' and 'Barometric Pressure (hPa)' dark; tick labels and colorbar ticks in soft dark grey; dashed y-grid subtle; colorbar 'Reading Density' on the right. All readable.
+      Data: filled KDE bands from pale mint through brand green #009E73 to deep blue/violet at the cold-front peak (~4.8 m/s, 1022 hPa) and a second teal peak at ~11.6 m/s, 1013 hPa; thin dark isolines with labels 0.004, 0.010, 0.004 that read somewhat faint (alpha 0.4). Field clipped at 0 m/s on the left.
+      Legibility verdict: PASS (level labels faint but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in near-white #F0EFE8 — clearly readable against dark background. Axis labels in INK (#F0EFE8) — readable. Tick labels in INK_SOFT (#B8B7B0, light gray) — readable. No dark-on-dark failures detected. Colorbar tick labels adapt to light colors correctly.
-      Data: Identical Imprint sequential colormap (#009E73 → #4467A3) — data colors unchanged from light render. Isoline overlay switches to light/white strokes, visible against the fill. "Cold Front" and "Warm Front" annotations now in INK_SOFT (#B8B7B0, light gray) — better contrast on dark fill than light render.
-      Legibility verdict: PASS — all text readable, chrome adapts correctly, no dark-on-dark failure
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in near-white; ticks and colorbar ticks light grey; grid subtle; no dark-on-dark text.
+      Data: same field with the dark fields stops of imprint_seq (dark olive -> brand green -> pale blue at the peak), as the continuous ramp should flip; isolines and labels in light ink, labels slightly faint.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,82 +62,81 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All primary text readable in both themes. Mode annotations at fontsize=8
-          and INK_SOFT have somewhat limited contrast against dense blue-core fill
-          in light render.
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, colorbar label 9 pt,
+          all set explicitly and readable in both themes; the contour-level labels
+          inherit the isolines' alpha 0.4 and read faint on the green fills (defect
+          line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements; inline isoline
-          labels are well spaced.
+        comment: No text collides with other text; the three inline level labels sit
+          on their own lines with gaps cut into them.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Both density modes prominently visible; gradient and isolines clearly
-          distinguish density levels.
+        comment: Filled bands and thin isolines (0.7 px, ink) are both visible in
+          both themes; 80x80 overlay grid and 12 fill levels suit the smooth field.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential palette is CVD-safe; green-to-blue gradient maintains
-          luminance difference under deuteranopia.
+        comment: Sequential ramp changes in lightness as well as hue; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 landscape canvas (figsize=(8,4.5), dpi=400, no
-          bbox_inches='tight'). Colorbar does not intrude. Good proportions.
+        comment: 3200x1800 canvas; plot area and colorbar fill the width, balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format; axis labels include units (m/s, hPa);
-          colorbar labeled 'Reading Density'.
+        comment: Wind Speed (m/s), Barometric Pressure (hPa), colorbar 'Reading Density'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses imprint_seq (#009E73 to #4467A3) for continuous density data.
-          Backgrounds are #FAF8F1 / #1A1A17. Both renders theme-correct.'
+        comment: 'imprint_seq with the fields stops of each theme (light #66E2B2 ->
+          #009E73 -> #024582 -> #351E45; dark #404C02 -> #009E73 -> #CDD9FF); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default (4). Dual-layer KDE, mode annotations, theme-adaptive
-          colorbar chrome show genuine design intent. Annotations too small to be
-          clearly communicative.
+        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit sizes),
+          nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Above default (2). Spines removed, tick marks hidden (length=0),
-          custom axes linewidth, subtle grid, colorbar chrome themed. Dotted reference
-          line barely perceptible.
+        comment: 'Spines removed, y-only dashed subtle grid, themed colorbar frame:
+          the baseline, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). Bimodal structure communicates two synoptic regimes
-          with annotations and reference line. Annotations too small (fontsize=8)
-          to drive clear viewer guidance.
+        comment: Data chosen with two regimes of opposite covariance orientation,
+          so the denser cold-front peak and the wider warm-front plateau form a clear
+          focal hierarchy.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -144,30 +144,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bivariate contour plot with filled regions and isoline overlay.
+        comment: Filled contour plot with isoline overlay of a single scalar field
+          (2-D density); no extra layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contour lines, filled regions, colorbar, and labeled contour levels
-          via ax.clabel() all present.
+        comment: Isolines, filled regions, colorbar and labels on key levels all present;
+          isolines evenly stepped and smooth (C1, C2), sequential ramp on a single-signed
+          field (C3), labels on their own lines (C4), single field (C6).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Wind speed on X, barometric pressure on Y. Both axes show all data
-          with appropriate extent.
+        passed: false
+        comment: Wind on x, pressure on y; but the colorbar is ticked at unround iso-proportion
+          densities and the axes run well past the filled field (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'contour-basic · python · seaborn · anyplot.ai'.
-          Colorbar correctly labeled 'Reading Density'.
+        comment: Title exactly 'contour-basic · python · seaborn · anyplot.ai'; single
+          field keyed by the colorbar, isolines labelled directly.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,24 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Comprehensive: filled KDE contours, isoline overlay, contour level
-          labels, colorbar, mode annotations, regime reference line.'
+        comment: 'Two peaks with closed rings, a saddle between them, tight and loose
+          line spacing: all aspects of a contour plot.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Weather-station readings (wind speed + barometric pressure) representing
-          cold and warm fronts — realistic, scientifically plausible, and neutral
-          domain.
+        comment: 'Weather-station readings of wind speed and pressure under a cold
+          and a warm front: real, neutral science scenario.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Barometric pressure range accurate. Wind speed shows negative values
-          (~-2 m/s) on x-axis due to multivariate normal sampling — meteorologically
-          implausible (wind speed is non-negative).
+        passed: true
+        comment: 'Checked: wind speed clipped at 0 (data filter line 45, clip=(0,
+          None)), pressures 1007-1030 hPa in the normal synoptic range, calmer winds
+          at higher pressure in the cold-front regime. No check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -202,67 +203,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean linear script.
+        comment: Imports -> constants -> Data -> Plot -> Save, top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all stochastic operations.
+        comment: np.random.default_rng(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, matplotlib.pyplot, numpy, pandas, seaborn, LinearSegmentedColormap,
-          gaussian_kde) are used.
+        comment: All imports used (gaussian_kde for the labelled overlay).
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the visualization. No fake UI, no dummy
-          functions.
+        comment: Appropriate complexity; the second KDE for the overlay is a suggestion,
+          not a named shorter call with the same output.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, facecolor=PAGE_BG. No bbox_inches='tight'.
-          Current seaborn API.
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Excellent seaborn idioms: kdeplot with fill=True, cmap, thresh,
-          levels, integrated cbar=True, cbar_kws, sns.set_theme(style=''ticks'', rc={...}),
-          sns.despine().'
+        comment: 'Beyond the default: kdeplot with fill, thresh, levels, clip to keep
+          the estimate off negative wind speeds, integrated cbar with cbar_kws, set_theme
+          rc, despine.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: Uses seaborn's most distinctive kdeplot feature (integrated KDE colorbar
-          contour fill). However, labeled isolines require a scipy/matplotlib workaround
-          because seaborn's kdeplot cannot return a ContourSet for labeling.
+        passed: true
+        comment: Uses seaborn's integrated bivariate KDE with its own colorbar (cbar=True)
+          and support clipping, a statistical-plot feature other libraries lack in
+          one call.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T08:04:08Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
+  - layer-composition
   - annotations
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - kde
   styling:
   - custom-colormap
-  - alpha-blending
-  - grid-styling
+  - minimal-chrome

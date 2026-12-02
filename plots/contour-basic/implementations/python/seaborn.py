@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-basic: Basic Contour Plot
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-25
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-02
 """
 
 import os
@@ -21,16 +21,31 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap for continuous density data
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — bivariate distribution of weather-station readings across two synoptic regimes
-np.random.seed(42)
-cold_front = np.random.multivariate_normal(mean=[4.8, 1021.5], cov=[[3.2, -1.3], [-1.3, 7.8]], size=1500)
-warm_front = np.random.multivariate_normal(mean=[11.6, 1013.2], cov=[[6.0, 2.0], [2.0, 5.0]], size=900)
-readings = pd.DataFrame(np.vstack([cold_front, warm_front]), columns=["Wind Speed (m/s)", "Barometric Pressure (hPa)"])
+# Imprint sequential ramp (fields stops: filled cells cover the plot)
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
-# Theme
+# Columns: set these to your table's column names
+WIND = "Wind Speed (m/s)"  # role: x
+PRESSURE = "Barometric Pressure (hPa)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
+# Weather-station readings across two synoptic regimes (a cold front and a warm front)
+rng = np.random.default_rng(42)
+cold_front = rng.multivariate_normal(mean=[4.8, 1021.5], cov=[[3.2, -1.3], [-1.3, 7.8]], size=1500)
+warm_front = rng.multivariate_normal(mean=[11.6, 1013.2], cov=[[6.0, 2.0], [2.0, 5.0]], size=900)
+samples = np.vstack([cold_front, warm_front])
+samples = samples[samples[:, 0] > 0]  # wind speed is never negative
+df = pd.DataFrame(samples, columns=[WIND, PRESSURE])
+
+# Plot: reads only df and the constants above
 sns.set_theme(
     style="ticks",
     rc={
@@ -50,47 +65,40 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Filled KDE contours — seaborn's kdeplot with integrated colorbar (Imprint sequential cmap)
+# Filled KDE contours: seaborn's kdeplot with its integrated colorbar
 sns.kdeplot(
-    data=readings,
-    x="Wind Speed (m/s)",
-    y="Barometric Pressure (hPa)",
+    data=df,
+    x=WIND,
+    y=PRESSURE,
     fill=True,
     cmap=imprint_seq,
     thresh=0.02,
     levels=12,
+    clip=((0, None), (None, None)),
     cbar=True,
     cbar_kws={"shrink": 0.85, "pad": 0.02, "label": "Reading Density"},
     ax=ax,
 )
 
-# Isoline overlay via scipy KDE grid — returns ContourSet needed for ax.clabel
-x_vals = readings["Wind Speed (m/s)"].values
-y_vals = readings["Barometric Pressure (hPa)"].values
+# Isoline overlay from a KDE grid: returns the ContourSet that ax.clabel needs
+valid = df[[WIND, PRESSURE]].dropna()
+x_vals = valid[WIND].to_numpy()
+y_vals = valid[PRESSURE].to_numpy()
 kde = gaussian_kde(np.vstack([x_vals, y_vals]))
-x_grid = np.linspace(x_vals.min() - 1, x_vals.max() + 1, 80)
+x_grid = np.linspace(max(x_vals.min() - 1, 0), x_vals.max() + 1, 80)
 y_grid = np.linspace(y_vals.min() - 2, y_vals.max() + 2, 80)
 XX, YY = np.meshgrid(x_grid, y_grid)
 ZZ = kde(np.vstack([XX.ravel(), YY.ravel()])).reshape(XX.shape)
-cs = ax.contour(XX, YY, ZZ, levels=10, colors=INK, alpha=0.35, linewidths=0.7)
+cs = ax.contour(XX, YY, ZZ, levels=10, colors=INK, alpha=0.4, linewidths=0.7)
 ax.clabel(cs, levels=cs.levels[2::3], inline=True, fontsize=8, fmt="%.3f", colors=INK)
 
-# Subtle reference line separating the two regimes
-ax.axhline(1017, color=INK_SOFT, linewidth=0.8, linestyle=":", alpha=0.5)
-
-# Mode annotations to guide the viewer
-ax.text(4.8, 1020.2, "Cold Front", fontsize=8, color=INK_SOFT, ha="center", style="italic")
-ax.text(11.6, 1014.5, "Warm Front", fontsize=8, color=INK_SOFT, ha="center", style="italic")
-
-# Subtle grid for value reading aid
+# Grid
 ax.yaxis.grid(True, color=INK, alpha=0.12, linewidth=0.6, linestyle="--")
-ax.set_axisbelow(True)
 
 # Style
-title = "contour-basic · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=14)
-ax.set_xlabel("Wind Speed (m/s)", fontsize=10, color=INK, labelpad=10)
-ax.set_ylabel("Barometric Pressure (hPa)", fontsize=10, color=INK, labelpad=10)
+ax.set_title("contour-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=14)
+ax.set_xlabel(WIND, fontsize=10, color=INK, labelpad=10)
+ax.set_ylabel(PRESSURE, fontsize=10, color=INK, labelpad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 sns.despine(ax=ax)
 
