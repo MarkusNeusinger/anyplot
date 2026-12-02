@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -67,7 +67,7 @@ fig.update_layout(
     },
     polar={
         "bgcolor": PAGE_BG,
-        "domain": {"x": [0.08, 0.92], "y": [0.12, 0.88]},
+        "domain": {"x": [0.1, 0.9], "y": [0.1, 0.9]},
         "radialaxis": {
             "visible": True,
             "range": [0, 100],
@@ -77,6 +77,8 @@ fig.update_layout(
             "linecolor": INK_SOFT,
             # Radial axis at 3 o'clock, in the gap between two spoke labels
             "angle": 0,
+            "tickangle": 0,
+            "side": "counterclockwise",
         },
         "angularaxis": {
             "rotation": 90,
@@ -100,7 +102,7 @@ fig.update_layout(
         "xanchor": "center",
         "yanchor": "top",
     },
-    margin={"l": 70, "r": 70, "t": 90, "b": 70},
+    margin={"l": 30, "r": 30, "t": 60, "b": 40},
 )
 
 # Square format: 2400 x 2400 px
