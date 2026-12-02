@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 89/100 | Updated: 2026-12-02
 """
 
 import colorsys
@@ -37,13 +37,14 @@ def lighten(hex_color, amount):
     return f"#{round(r2 * 255):02X}{round(g2 * 255):02X}{round(b2 * 255):02X}"
 
 
+def channel(c):
+    """Linearize one 0-255 sRGB channel for the WCAG luminance formula."""
+    c /= 255
+    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+
 def relative_luminance(hex_color):
     """WCAG relative luminance of a hex color."""
-
-    def channel(c):
-        c /= 255
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
     r, g, b = (channel(int(hex_color[i : i + 2], 16)) for i in (1, 3, 5))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
@@ -111,10 +112,10 @@ colors = [dept_color[dept] for dept in departments] + leaf_colors
 text = [f"<b>{dept}</b><br>${total:,.0f}K" for dept, total in totals.items()]
 text += [f"{sub}<br>${val:,.0f}K" for sub, val in zip(df[SUBCATEGORY], df[VALUE], strict=True)]
 
-# Depth-aware text: bold 24px headers on full-saturation hues keep INK; leaf labels
-# are 16px and pick black or cream from their own tinted tile.
+# Depth-aware text: bold 24px headers and 16px leaf labels each pick black or cream
+# from their own fill, so every label reads in both themes.
 textsizes = [24] * len(departments) + [16] * len(df)
-textcolors = [INK] * len(departments) + [best_text_color(c) for c in leaf_colors]
+textcolors = [best_text_color(c) for c in colors]
 
 fig = go.Figure(
     go.Treemap(
@@ -123,6 +124,7 @@ fig = go.Figure(
         parents=parents,
         values=treemap_values,
         branchvalues="total",
+        pathbar={"visible": False},
         text=text,
         textinfo="text",
         textposition="middle center",
@@ -147,8 +149,12 @@ fig.update_layout(
         "font": {"size": 20, "color": INK},
         "x": 0.5,
         "xanchor": "center",
+        "y": 1,
+        "yref": "container",
+        "yanchor": "top",
+        "pad": {"t": 8},
     },
-    margin={"t": 45, "l": 20, "r": 20, "b": 20},
+    margin={"t": 14, "l": 20, "r": 20, "b": 20},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK_SOFT, "size": 14},
