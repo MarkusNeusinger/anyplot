@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -65,6 +65,7 @@ for start, end, direction, label in df.dropna(subset=[START])[[START, END, DIREC
         fillcolor=TARGET_COLOR if horizontal else RECESSION_COLOR,
         opacity=0.25,
         line_width=0,
+        layer="below",
         annotation_text=label,
         annotation_position="top left",
         annotation=dict(font=dict(size=12, color=INK)),
