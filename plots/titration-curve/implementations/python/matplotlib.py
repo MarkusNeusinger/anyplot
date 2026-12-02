@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -63,9 +63,6 @@ eq_idx = int(np.nanargmax(dph_dv))  # the equivalence point is the steepest poin
 eq_volume = float(volume[eq_idx])
 eq_ph = float(ph_values[eq_idx])
 
-dph_cap = np.nanpercentile(dph_dv, 99) * 1.3
-dph_dv_display = np.clip(dph_dv, 0, dph_cap)
-
 # --- Canvas: 3200×1800 px (landscape 16:9) ---
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
@@ -79,9 +76,9 @@ dphdv_color = IMPRINT[1]  # #C475FD — Imprint position 2 (lavender)
 ax1.plot(volume, ph_values, color=ph_color, linewidth=2.5, zorder=3, solid_capstyle="round")
 
 # --- Derivative curve (secondary) ---
-ax2.plot(volume, dph_dv_display, color=dphdv_color, linewidth=2.0, alpha=0.85, zorder=2)
-peak_mask = np.abs(volume - eq_volume) <= 0.2 * eq_volume
-ax2.fill_between(volume[peak_mask], 0, dph_dv_display[peak_mask], color=dphdv_color, alpha=0.15, zorder=1)
+ax2.plot(volume, dph_dv, color=dphdv_color, linewidth=2.0, alpha=0.85, zorder=2)
+ax2.fill_between(volume, 0, dph_dv, color=dphdv_color, alpha=0.15, zorder=1, linewidth=0)
+ax2.set_ylim(0, np.nanmax(dph_dv) * 1.05)
 
 # --- Equivalence point — dashed vertical line (spec requirement) ---
 ax1.axvline(x=eq_volume, color=INK_MUTED, linestyle="--", linewidth=0.9, alpha=0.5, zorder=2)
