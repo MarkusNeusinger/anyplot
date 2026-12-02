@@ -2,57 +2,50 @@ library: bokeh
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:14:01Z'
-updated: '2026-07-01T06:20:05Z'
+updated: '2026-12-02T11:09:09Z'
 generated_by: claude-sonnet
-workflow_run: 28496532200
+workflow_run: 46866954759
 issue: 934
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Brand green (#009E73) used consistently for stems and circular markers
-  - White outline ring on scatter markers (line_color=PAGE_BG) adds professional definition
-  - Average reference line with dashed style and annotation contextualizes the data
-  - Value labels above each marker make values immediately readable without requiring
-    axis lookup
-  - Data sorted descending creates natural visual hierarchy guiding viewer from highest
-    to lowest
-  - Theme-adaptive chrome thoroughly applied — all ink tokens set for both light and
-    dark renders
-  - 'Excellent Bokeh idioms: ColumnDataSource, Span, NumeralTickFormatter, Label models'
-  - NumeralTickFormatter for y-axis dollar formatting is a polished library-specific
-    touch
+  - 'Single brand-green #009E73 series for all stems and markers, identical in both
+    themes'
+  - Page-colored ring on the 42 px markers separates each dot from its 4 px stem in
+    both themes
+  - Data sorted descending in the plot block (sort_values on df), so the categorical
+    x_range follows the data
+  - Tidy df in a ColumnDataSource with glyphs naming columns by constant; y range
+    derived from df
+  - NumeralTickFormatter('$0,0') gives readable currency ticks
+  - Theme tokens threaded through every chrome element; canvas painted to the edge
+    in the page color
   weaknesses:
-  - Average reference line label uses INK_MUTED for the reference line annotation
-    text which is good, but the label text at 22pt is noticeably smaller than the
-    34pt tick labels — consider bumping to 26-28pt for better readability at mobile
-    scale
-  - Single brand-green color for all lollipops misses an opportunity to emphasize
-    outliers (e.g. Compute at $94K could be highlighted via a slightly larger marker
-    or bolder stem) — color or size variation would elevate the storytelling
-  - X-axis tick labels are rotated at 0.5 radians which creates a slightly awkward
-    angled look — consider 0.7-0.8 radians for a steeper slant or π/4 for 45° diagonal
-    which reads more cleanly
-  - 'DE-02: Minor tick lines are explicitly set to None (good) but major tick lines
-    are still the default size — styling major_tick_line_width smaller would further
-    refine the chrome'
+  - 'DQ-03 (both): six of ten value labels truncate instead of round — 67,500 reads
+    $67K (→ $68K), 18,700 $18K (→ $19K), 12,900 $12K (→ $13K), 9,600 $9K (→ $10K),
+    6,800 $6K (→ $7K), 38,800 $38K (→ $39K); each understates by up to $0.9K → round
+    to the nearest thousand (+1K on those six). Likely cause: the label uses integer
+    division v // 1000.'
+  - 'Suggestion: the 24pt value labels could step up slightly to sit closer to the
+    34pt tick labels in the text hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, clearly not pure white.
-      Chrome: Title "lollipop-basic · python · bokeh · anyplot.ai" in bold dark ink, ~60-65% of canvas width, well-proportioned. X-axis label "Cloud Service" and Y-axis label "Monthly Spend (USD)" in dark INK at 42pt — balanced and readable. Tick labels in INK_SOFT at 34pt — legible. X-axis categories rotated ~28° to avoid overlap. Y-axis formatted as "$0"–"$100,000" in dollar notation.
-      Data: 10 lollipops all in brand green #009E73 with white outline rings, sorted descending (Compute $94K → Monitoring $6K). Stems as thin vertical lines from baseline. Circular markers prominently visible. Value labels ("$94K", "$67K", etc.) in INK_SOFT above each marker. Dashed average reference line with "Avg: $34.7K" annotation in INK_MUTED. Y-only subtle grid at 10% alpha.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole canvas, edge included.
+      Chrome: bold dark title 'lollipop-basic · python · bokeh · anyplot.ai' (~50% width), italic axis titles 'Monthly Spend (USD)' and 'Cloud Service' in INK, y ticks $0-$100,000 and x category ticks rotated ~29 degrees in INK_SOFT, y-only faint grid, L-shaped axis lines. All readable.
+      Data: 10 green #009E73 lollipops sorted descending Compute $94K -> Monitoring $6K, thin 4 px stems from $0, 42 px dots with page-colored ring, '$NK' value labels above each dot. No reference line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, clearly not pure black.
-      Chrome: Title in light #F0EFE8 ink — readable. Axis labels and tick labels in INK_SOFT (#B8B7B0) — clearly legible against the dark surface. No dark-on-dark failures observed.
-      Data: Identical brand green #009E73 lollipops with white-ring markers — data colors unchanged from light render as required. Value labels in INK_SOFT (#B8B7B0) remain visible. Average reference line and annotation adapt correctly to dark chrome.
-      Legibility verdict: PASS — all text readable against the near-black background. Chrome correctly flips while data colors remain identical to the light render.
+      Background: warm near-black #1A1A17 to the canvas edge, no light edge line.
+      Chrome: title in #F0EFE8, axis titles light, ticks and value labels in #B8B7B0; no dark-on-dark text.
+      Data: identical #009E73 stems and markers as in light; ring in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,55 +56,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 50pt, axis labels 42pt, tick
-          labels 34pt, value labels 24pt, avg annotation 22pt. Well-proportioned in
-          both renders. No overflow. Readable in both themes.'
+        comment: All sizes set (title 50pt, axis titles 42pt, ticks 34pt, value labels
+          24pt); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Value labels well-spaced above markers.
-          X-axis tick labels rotated to avoid collision. No text-on-data overlap.
+        comment: No text collides with text or data; value labels sit clear above
+          their markers; rotated x ticks do not touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers at size=42 are prominently visible for 10 sparse data points.
-          Stems at line_width=4 clearly visible. Appropriate sizing for the data density.
+        comment: '10 sparse lollipops: 42 px markers with a page-colored ring and
+          4 px stems are prominent in both renders'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-color brand green (#009E73) with good contrast on both backgrounds.
-          White outline ring on markers adds definition. CVD-safe — no red-green conflict.
+        comment: Single brand-green series, good contrast on both surfaces, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Well-balanced layout. Plot fills good portion of 3200x1800 canvas.
-          Appropriate margins (min_border: left 180, bottom 160, top 110, right 80).
-          Canvas gate passed — no dimension drift.'
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing overflows
+          or is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Monthly Spend (USD)' has units. X-axis 'Cloud Service' is
-          descriptive. Title format correct.
+        comment: '''Monthly Spend (USD)'' with unit and ''Cloud Service'' are reader
+          text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 as sole data color. Backgrounds #FAF8F1 (light)
-          / #1A1A17 (dark) correct. All chrome tokens theme-adaptive (INK, INK_SOFT,
-          INK_MUTED). Both renders pass. Data colors identical across themes.'
+        comment: '#009E73 for every stem and marker; backgrounds #FAF8F1 / #1A1A17
+          to the canvas edge; chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -119,27 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default. Intentional choices: white outline
-          ring on markers (line_color=PAGE_BG), average reference line with annotation,
-          sorted data, value labels. Not yet at FiveThirtyEight sophistication level
-          — no color hierarchy or dramatic emphasis.'
+        comment: 'Beyond baseline: value labels in INK_SOFT at 24pt form a quiet third
+          text tier below ticks, and markers carry a page-colored ring that separates
+          dot from stem'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-only subtle grid at 10% alpha. No outer frame (outline_line_color=None).
-          Minor ticks suppressed. Theme-adaptive chrome throughout. Good refinement
-          visible above defaults, not yet 'perfect'.
+        comment: Compact '$NK' labels placed a fixed screen offset above each dot,
+          y-only grid at 10% alpha chosen for a categorical x axis; otherwise style-guide
+          baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Sorted descending order creates visual hierarchy. Average reference
-          line contextualizes which services are above/below average. Value labels
-          make data immediately readable. Viewer quickly identifies the story. Missing:
-          color/size emphasis on outliers.'
+        comment: Sorting is what the Notes suggest; no focal point chosen beyond it
+          (default)
     spec_compliance:
       score: 15
       max: 15
@@ -149,33 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop chart: segment() for stems from baseline, scatter()
-          for circular markers at data values. Vertical orientation with categories
-          on x-axis.'
+        comment: 'Correct basic lollipop: one series, no reference line, highlight
+          or callout'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: thin stems, circular markers, vertical
-          orientation, categories on x-axis, values on y-axis, data sorted by value
-          descending.'
+        comment: Thin stems, circular markers, vertical orientation, sorted by value;
+          C1, C2, C3 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x-axis (Cloud Service), values on y-axis (Monthly Spend).
-          All 10 categories visible. Range $0-$100K covers all data.
+        comment: Categories on x, spend on y, zero baseline, axis $0-$108K holds all
+          values; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'lollipop-basic · python · bokeh · anyplot.ai' matches required
-          format. No legend needed for single-series — correctly omitted.
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -183,24 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all lollipop features with good value range ($6.8K to $94.2K).
-          Natural variation in heights demonstrates the chart type effectively.
+        comment: Full lollipop range from a dominant $94K to a near-baseline $6.8K
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly cloud infrastructure spend by service category — real, neutral,
-          business scenario. Realistic categories (Compute, Storage, Networking, Database,
-          Security, Analytics, AI/ML, IoT, DevOps, Monitoring).
+        comment: 'Monthly cloud spend by service category: neutral, plausible, specific
+          category names'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Values plausible for a mid-size tech company (~$347K/month total
-          cloud spend). Proportions between services (Compute largest, Monitoring
-          smallest) are realistic. No factual issues.
+        passed: false
+        comment: 'Values plausible for a mid-size company; checked labels against
+          data: six of ten value labels truncate instead of round (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -210,65 +191,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → theme constants → data → figure → glyphs
-          → styling → output. No functions or classes.'
+        comment: 'Top to bottom: constants, Data block binding df, # Plot, save; no
+          functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded data arrays, no random generation.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: sys, io, os, time, pathlib.Path, bokeh models,
-          PIL.Image, selenium.'
+        comment: Every import is used (sys, os, time, Path, pandas, bokeh io/models/plotting,
+          selenium)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic Python. Appropriate complexity. No over-engineering.
-          sys.path fix is necessary and documented.
+        comment: Appropriate complexity, nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png correctly. Uses current
-          Bokeh 3.9 API.
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert Bokeh usage: ColumnDataSource for all data, Span for reference
-          line, Label with x_units=''screen'' for annotation, NumeralTickFormatter
-          for dollar formatting, proper Selenium screenshot pattern per library guide.'
+        comment: 'Above default: tidy df into ColumnDataSource with every glyph naming
+          its columns by constant, categorical x_range from the data, Range1d derived
+          from df, NumeralTickFormatter(''$0,0''), text glyph with screen-unit y_offset'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Uses Bokeh-specific Span model, NumeralTickFormatter, Label with
-          mixed coordinate units. HTML interactive export via output_file+save. Core
-          segment+scatter technique is library-agnostic — partial credit.
+        comment: segment+scatter lollipop and HTML export are mandated or library-agnostic;
+          nothing beyond (default)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T11:05:45Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - annotations
-  - html-export
   patterns:
   - columndatasource
+  - explicit-figure
   dataprep: []
   styling:
   - edge-highlighting
