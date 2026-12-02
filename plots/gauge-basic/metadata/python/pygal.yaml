@@ -2,128 +2,144 @@ library: pygal
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:07:29Z'
-updated: '2026-06-30T21:54:37Z'
+updated: '2026-12-02T09:56:46Z'
 generated_by: claude-sonnet
-workflow_run: 28477004596
+workflow_run: 46854911056
 issue: 857
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 76
 review:
   strengths:
-  - Needle implementation via SVG injection is creative and correctly positioned (angle
-    computed from value/max_value ratio)
-  - 'Full theme-adaptation: needle color, pivot circle, text labels, and backgrounds
-    all respond correctly to ANYPLOT_THEME'
-  - 'Semantic zone colors (#AE3030 / #DDCC77 / #009E73) drawn from Imprint palette
-    anchors with obvious semantic mapping — valid semantic exception'
-  - Value displayed in zone_color creates an immediate visual verdict without requiring
-    the viewer to read the legend
-  - Title font size scales dynamically with title length via the 67-char formula
-  - Both PNG and HTML outputs correctly generated with interactive tooltips preserved
+  - 'Semi-circular dial built with pygal''s own Pie(half_pie=True, inner_radius=0.60):
+    three zones whose arc spans are computed from the data (edges = [min, *thresholds,
+    max]) so they change exactly at 30 and 70'
+  - 'Traffic-light zone colors follow the style guide''s status anchors (#AE3030 bad,
+    #DDCC77 amber warning, #009E73 good) and the legend names each range (Poor 0–30,
+    Fair 30–70, Good 70–100), so color is never the only signal'
+  - The readout sits on the side of the dial opposite the needle (line 134), so the
+    needle never crosses the '72' or its 'Good' verdict in either render
+  - 'The value number is colored with the color of the zone it falls in, with the
+    verdict word under it: the reader gets the result without looking at the legend'
+  - 'Complete theme threading through one Style object: needle, pivot and text flip
+    between INK tokens and both renders are fully legible'
+  - 'pygal''s interactive HTML keeps per-zone tooltips through value_formatter (''Span:
+    30 pts of 100'')'
   weaknesses:
-  - 'DE-01 headroom: inner donut zone sub-label (R_INNER×0.15 ≈99px) could be bumped
-    to ×0.18 for better thumbnail readability'
-  - 'DE-02: title margin at top canvas edge is tight; adding margin_top=80 to the
-    Pie constructor would improve breathing room without affecting gauge proportions'
+  - 'SC-03 (both): the needle pivots at (1600, 1440), about 117 px below the dial''s
+    real centre at about (1600, 1323), so the needle tip points at about 75 on the
+    dial instead of 72 (+2.7) and the pivot visibly hangs below the arc''s baseline
+    → pivot at the dial''s centre and the needle at 72. Likely cause: the regex at
+    line 114 never matches pygal''s donut paths (they start on the outer arc, not
+    at the centre, and sit inside a translated group), so the hard-coded fallback
+    CX, CY, R_OUTER = 1600, 1440, 1100 at line 121 is what runs.'
+  - 'SC-02 (both): the dial''s two ends carry no labels (C1); 0 and 100 appear only
+    inside the legend text → label the minimum and maximum at the ends of the arc.
+    Likely cause: print_labels/print_values off and no end labels in the overlay.'
+  - 'CQ-04 (code): lines 114–121 parse pygal''s rendered SVG with a regex that does
+    not match and then fall back to hard-coded geometry, about 10 lines whose only
+    working part is the fallback constant → derive the centre from the chart geometry
+    (or let pygal.Gauge place the needle) and drop the dead regex. Likely cause: an
+    assumed path format that pygal''s donut slices do not use.'
+  - 'LM-01 (code): the gauge''s single value never goes through chart.add; the needle,
+    pivot and value readout are SVG markup written into the finished SVG (lines 136–151),
+    and pygal only draws the threshold zones → hand the value to pygal, e.g. pygal.Gauge()
+    with chart.add(name, value) for a native needle. Likely cause: Pie(half_pie=True)
+    chosen for the zones with the needle hand-drawn on top.'
+  - 'Suggestion: the legend''s square swatches are about 10 px beside 44 px text;
+    larger swatches would match the text weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, not pure white
-      Chrome: Title "Quarterly Sales Performance · gauge-basic · pygal · anyplot.ai" in dark ink (#1A1A17) at top — clearly readable. Legend at bottom with three items ("Poor (0–30)", "Fair (30–70)", "Good (70–100)") in muted ink — readable. No axis labels (appropriate for gauge type).
-      Data: Three arc zones — matte red (#AE3030) left, amber (#DDCC77) centre, brand green (#009E73) right. Black needle (#1A1A17) from pivot at bottom-centre to arc, landing in the green Good zone at value=72. Inner donut shows "72" in large green text and "Good" label in muted ink below. Pivot circle in black.
-      Legibility verdict: PASS — all text elements readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
+      Chrome: title "Quarterly Sales Performance · gauge-basic · python · pygal · anyplot.ai" in dark ink across the top (~82% of the width), fully visible. Legend at the bottom-left in two columns: "Poor (0–30)", "Fair (30–70)", "Good (70–100)" with small square swatches. No axes (gauge). All text readable.
+      Data: semi-circular donut dial with three zones — matte red #AE3030 (0–30), amber #DDCC77 (30–70), brand green #009E73 (70–100), drawn at pygal's default slice opacity. Dark #1A1A17 needle from a pivot circle that sits about 70 display px below the arc's baseline, tip in the green zone. Large bold "72" in green with "Good" in INK_SOFT below it, placed left of centre, clear of the needle. Min/max ends of the dial carry no labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, not pure black
-      Chrome: Title in near-white (#F0EFE8) — clearly readable against dark background. Legend text in #B8B7B0 (secondary dark token, ~9:1 contrast) — readable. "Good" zone sub-label in #B8B7B0 — readable. No dark-on-dark failures detected.
-      Data: Zone arc colors identical to light render (#AE3030, #DDCC77, #009E73) — Imprint data colors unchanged across themes. Needle and pivot circle switched to near-white (#F0EFE8 = INK dark token) — correctly theme-adapted and clearly visible. "72" remains in brand green #009E73, legible on dark surface.
-      Legibility verdict: PASS — all text elements readable against dark background; theme adaptation complete and correct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and legend text in light ink (#F0EFE8), clearly readable; "Good" sub-label in #B8B7B0, readable. No dark-on-dark text.
+      Data: the same three zone hues as the light render (red, amber, green), appearing deeper because the semi-transparent fills sit on the dark page; needle and pivot flip to near-white #F0EFE8 and stand out clearly. "72" stays brand green, legible. Same layout as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, value, zone label, legend all readable in both themes. Small
-          deduction: ''Good'' sub-label is small (R_INNER×0.15≈99px) but legible at
-          full resolution.'
+        comment: Title, readout, verdict and legend explicitly sized and readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render. Pivot
-          circle and 'Good' label maintain clear gap.
+        comment: Readout placed opposite the needle; no text collides with the needle
+          or zones
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three zone arcs, needle, pivot circle, value, and legend swatches
-          fully visible in both themes.
+        comment: Zones, needle and pivot clearly visible in both themes; legend swatches
+          small but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic zones backed by text labels in legend and zone label — no
-          color-only signaling.
+        comment: Zones named with their ranges in the legend and verdict word; color
+          not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). Well-balanced proportions, generous
-          margins, legend fits cleanly at bottom.
+        comment: Dial fills the canvas well, nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title with optional prefix. Zone labels carry threshold
-          ranges. No axis labels needed for gauge.
+        comment: N/A axes for a gauge; descriptive title and range labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Zone colors are Imprint semantic anchors (#009E73, #DDCC77, #AE3030).
-          Backgrounds #FAF8F1/#1A1A17. Both renders theme-correct.'
+        comment: 'Status anchors red/amber/green per style guide; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above baseline: SVG needle injection is creative, value in zone
-          color is semantically reinforced, clean professional layout.'
+        passed: false
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Correct warm backgrounds, generous margin=60, clean legend. Title
-          top margin slightly tight.
+        passed: false
+        comment: Baseline; legend spread in two loose columns
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear focal point: large green ''72'' + ''Good'' label gives immediate
-          verdict. Needle + zones create coherent directional narrative.'
+        passed: false
+        comment: Readout colored in its zone's color with the verdict word gives a
+          chosen focal point beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -131,29 +147,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge correctly implemented via pygal.Pie(half_pie=True,
-          inner_radius=0.60).
+        comment: Semi-circular gauge with needle, zones and value label; no unasked
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Three color zones, needle indicator, prominent value display, thresholds
-          at 30 and 70.
+        passed: false
+        comment: 'C1 missed: the dial''s ends are not labeled (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: value=72, min=0, max=100. Needle at angle=50.4°, correctly in Good
-          zone.
+        passed: false
+        comment: Needle pivot ~117 px below the dial centre; tip points at ~75 instead
+          of 72 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title uses valid optional-prefix format. Legend labels include threshold
-          ranges.
+        comment: Title format correct with descriptive prefix; legend labels the zones
+          with ranges
     data_quality:
       score: 15
       max: 15
@@ -163,24 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all gauge features: zone segmentation, needle, value
-          label, zone classification, interactive tooltip, HTML export.'
+        comment: Three zones, needle, prominent value, verdict
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales performance is a canonical gauge use case. Value
-          72 is plausible. Non-controversial.
+        comment: Quarterly sales performance vs target, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100 scale with 30/70 thresholds matches spec example. Sensible
-          domain.
+        comment: 0–100 with thresholds 30/70 and value 72, as the spec example; no
+          Check values in Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,59 +201,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no unnecessary abstractions. SVG injection is appropriately
-          inline.
+        comment: Top to bottom; only a one-line fmt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded; deterministic output.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 8 imports are used. sys.path manipulation justified and explained.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: SVG geometry is well-calculated, injection is minimal, no fake UI.
+        passed: false
+        comment: 'Lines 114–121: regex that never matches plus a hard-coded fallback
+          (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current pygal API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Correct pygal.Pie+half_pie+inner_radius pattern. Style object covers
-          all theme tokens. render()→SVG→cairosvg is canonical pygal PNG pipeline.
+        passed: false
+        comment: 'The file draws the data: the value (needle and readout) is SVG written
+          into the finished SVG, lines 136–151 (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'half_pie=True, inner_radius, legend_at_bottom, value_formatter for
-          rich tooltips, HTML interactive export, SVG needle injection. Minor deduction:
-          no use of pygal guide visibility options.'
+        passed: false
+        comment: 0 by the drawing route
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T09:52:38Z'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - html-export
-  - hover-tooltips
   - annotations
+  - hover-tooltips
+  - html-export
   patterns: []
   dataprep: []
   styling: []
