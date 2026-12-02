@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:57:14Z'
-updated: '2026-12-02T15:51:26Z'
+updated: '2026-12-02T15:57:58Z'
 generated_by: claude-sonnet
-workflow_run: 46918059981
+workflow_run: 46919957078
 issue: 821
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Per-wedge label ink chosen by WCAG contrast keeps every department and team label
@@ -23,12 +23,9 @@ review:
     with page-colored ring gaps and tapering strokes separating levels.
   - 'Native Altair idioms: mark_arc with theta/theta2, polar mark_text via theta +
     radius, native color legend, resolve_scale for independent color layers.'
-  - Rich tooltips (department, team, project, budget) in the HTML output for the unlabelled
-    outer ring.
+  - Rich Vega-Lite tooltips (department, team, project, budget) in the HTML output
+    for the unlabelled outer ring.
   weaknesses:
-  - 'CQ-04 (code): line 116 defines an ESCAPE str.maketrans table that is never used;
-    it has no effect on either render → delete it. Likely cause: a field-escaping
-    step that was dropped but its table left behind.'
   - 'Suggestion: the outer project ring is labelled only on hover; the widest leaves
     (API, Web App) have room for short in-arc labels.'
   - 'Suggestion: the department legend sits flush left under the chart; centering
@@ -36,13 +33,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "sunburst-basic · python · altair · anyplot.ai" centered at top; native boxed legend (Engineering, Sales, Marketing, Operations) at bottom-left with gray labels — all readable.
-      Data: three concentric rings (department → team → project) separated by page-colored gaps; Engineering #009E73 first, Sales ochre #BD8233, Marketing lavender #C475FD, Operations blue #4467A3, teams and projects as 75 %/50 % tints of their department hue. Department labels bold (dark ink on green/ochre/lavender, white on blue), team labels bold dark; every label inside its wedge. Outer ring unlabelled (hover tooltips).
+      Chrome: bold dark title "sunburst-basic · python · altair · anyplot.ai" centered at top; boxed legend (Engineering, Sales, Marketing, Operations) bottom-left with gray labels on #FFFDF6 — all readable.
+      Data: three concentric rings (department -> team -> project) separated by page-colored gaps; Engineering #009E73 (largest, from 12 o'clock clockwise), Sales #BD8233, Marketing #C475FD, Operations #4467A3; teams and projects as 75 %/50 % tints of their department hue. Department labels bold 12 px (dark on green/ochre/lavender, white on blue Operations), team labels bold 10 px dark; every label inside its wedge. Outer ring unlabelled (tooltips in HTML).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, legend frame elevated #242420 with light-gray labels — all readable, no dark-on-dark text (in-wedge labels sit on the light fills, not on the background).
+      Chrome: title in light ink #F0EFE8; legend on elevated #242420 with light-gray labels and frame — all readable, no dark-on-dark (in-wedge dark labels sit on the light fills, not on the background).
       Data: wedge colors identical to the light render; separators and ring gaps switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,9 +53,8 @@ review:
         max: 8
         passed: true
         comment: Title 16 px, department labels 12 px bold, team labels 10 px bold,
-          legend 12 px at scale 4; every label's ink is picked per fill by WCAG contrast
-          (dark on the green, lavender and ochre wedges, white on blue Operations)
-          and readable in both themes.
+          legend 12 px at scale 4 (library-prompt sizes); label ink picked per fill
+          by WCAG contrast, readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,32 +74,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues plus tints; no red-green sole encoding;
-          label contrast chosen per fill.
+        comment: Four distinct Imprint hues plus tints; no red-green sole signal;
+          per-fill label contrast.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rings fill the square canvas with balanced margins; title and legend
-          fit, nothing cut off.
+        comment: 2400x2400 canvas (gate passed); rings fill the square with even margins;
+          title and legend fit, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (polar layout, correctly omitted); mandated title present;
-          tooltips carry 'Budget (thousand USD)'.
+        comment: N/A for axes (polar layout without axes, as the spec asks); mandated
+          title present; tooltips carry 'Budget (thousand USD)'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = #009E73 first, then Imprint order; tints derived from
-          each branch hue; backgrounds #FAF8F1 / #1A1A17, chrome flips, data colors
-          identical across themes.'
+        comment: 'Engineering = #009E73 first, then Imprint order (#C475FD, #4467A3,
+          #BD8233); tints derived per branch; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: WCAG-contrast label ink per wedge, a three-step
-          tint ladder per branch (100/75/50 %), and an inner band sized to the longest
-          department name.'
+        comment: 'Beyond baseline: WCAG-contrast label ink per wedge (white on Operations
+          blue, dark elsewhere) and a 100/75/50 % tint ladder per branch.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: page-colored ring gaps make the hierarchy levels
-          read as separate bands, stroke weight tapers outward (2/1.5/1 px).'
+        comment: 'Beyond baseline: page-colored ring gaps separate the levels as bands,
+          stroke weight tapers outward, inner band sized to the longest department
+          name.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Departments, teams and projects sorted by total, largest first from
-          12 o'clock, so Engineering's dominance reads at once; no layer beyond what
-          the spec allows.
+          12 o'clock, so Engineering's dominance reads at once; no layer beyond the
+          spec.
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True three-level sunburst; no unasked layers (no callout, highlight
-          or reference element).
+        comment: True three-level sunburst; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent branch colors, major (department and team) segments labelled,
-          ring separation, children nested inside parents (C1–C5 all met).
+        comment: C1 rings innermost-first with gaps, angle proportional; C2 children
+          nested in parent spans; C3 branch hue with lighter tints and separators;
+          C4 department and team labels inside their segments; C5 no axes, grid or
+          extra layers. Notes all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta/theta2 from the cumulative share of the grand total; parents
-          span exactly their children's angles.
+        comment: Angles from one cumsum over the hierarchy-sorted leaves; parents
+          take min/max of their children, so nesting is exact.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; native department legend labels
-          match the inner ring.
+        comment: Title 'sunburst-basic · python · altair · anyplot.ai'; legend entries
+          are the department names, no raw identifiers.
     data_quality:
       score: 15
       max: 15
@@ -170,24 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three levels, 18 leaves, varied branch sizes and fan-outs (2 teams
-          × 2–3 projects) show all aspects of a sunburst.
+        comment: '3 levels, 4 departments, 9 teams, 18 leaves with varied values:
+          shows hierarchy, part-to-whole and very different angles.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Organizational budget by department/team/project — plausible, neutral,
-          named concretely (API, Web App, Tier 1 support).
+        comment: Organizational budget by department, team and project in thousand
+          USD; plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budgets 40–180 thousand USD per project, 1,765 total — sensible for
-          a mid-size company; spec has no Check values.
+        comment: Leaf budgets 40-180 k USD, total 1,580 k; sensible. Spec carries
+          no 'Check values:'.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,34 +192,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save top to bottom; two short
-          helpers (mix_with_white, label_ink) above first use cost nothing.
+        comment: Top to bottom; mix_with_white and label_ink are short pure helpers
+          above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data.
+        comment: Deterministic hard-coded table.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image all used.
+        comment: os, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: An unused ESCAPE translation table is dead code (defect line); the
-          rest is lean — cumsum replaces the predecessor's per-row angle loops.
+        comment: 'No dead code: no unused definitions; no algorithm written out that
+          an available call computes.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current vl-convert
-          API.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
+          Altair 6 API.
     library_mastery:
       score: 6
       max: 10
@@ -232,34 +229,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic: mark_arc with theta/theta2 on a shared fixed-domain scale,
-          layered charts with resolve_scale(color=''independent''), a native color
-          legend configured via configure_legend, scale=None for literal colors.'
+        comment: mark_arc with theta/theta2 on a shared angle scale, polar mark_text
+          via theta + radius, layered charts with resolve_scale(color='independent'),
+          autosize fit.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Polar mark_text positioned by theta encoding plus a radius parameter
-          (no hand-built x/y overlay), and multi-field tooltips per ring in the HTML.
+        comment: Vega-Lite tooltips per ring (department/team/project/budget) in the
+          HTML, native configure_legend styling.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T15:47:44Z'
+  rendered_at: '2026-12-02T15:54:54Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
+  - polar-projection
   - hover-tooltips
   - html-export
-  - polar-projection
   patterns:
-  - data-generation
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
-  - groupby-aggregation
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
