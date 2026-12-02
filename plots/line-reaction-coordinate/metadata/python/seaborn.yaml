@@ -2,56 +2,47 @@ library: seaborn
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:48:16Z'
-updated: '2026-06-24T07:58:49Z'
+updated: '2026-12-02T00:37:18Z'
 generated_by: claude-sonnet
-workflow_run: 28082677303
+workflow_run: 46779635943
 issue: 4409
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Smooth PCHIP spline curve creates a physically correct energy landscape with a
-    single well-defined maximum at the transition state
-  - Semantic use of Imprint palette — brand green for the data curve, matte red (#AE3030)
-    for activation energy barrier, blue (#4467A3) for enthalpy change — perfectly
-    matches chemical semantics
-  - 'All required spec features are present: species labels with energy values, double-headed
-    Ea and ΔH arrows, horizontal dashed reference lines, and area fill under the curve'
-  - Complete theme adaptation — all chrome tokens (INK, INK_SOFT, PAGE_BG, ELEVATED_BG)
-    applied correctly to both light and dark renders
-  - 'Clean scientific style: x-ticks removed (appropriate for reaction coordinate),
-    y-only grid, L-shaped spines via sns.despine, annotation boxes with rounded edges
-    and no visible border'
-  - Mathematical notation ($E_a$, $\Delta H$) renders correctly in both themes
-  - Fully deterministic — PchipInterpolator over fixed control points; no random seed
-    needed
+  - Figure-level sns.relplot on a tidy df with column constants, plus a sns.scatterplot
+    layer marking the reactant, transition-state and product positions
+  - PchipInterpolator gives a smooth curve that does not overshoot, with its extremes
+    exactly at 50 / 120 / 20 kJ/mol
+  - Ea, ΔH and the state labels are computed from the data, not typed in, so the diagram
+    stays correct with other energies
+  - The reactant dashed level now runs from the reactants to the ΔH arrow, so both
+    arrows start on a drawn level line
+  - 'Semantic Imprint colors: green curve, red #AE3030 barrier arrow, blue #4467A3
+    enthalpy arrow; the chrome adapts to both themes'
   weaknesses:
-  - 'DQ-01: Single-step reaction only; a multi-step case with an intermediate state
-    would demonstrate more of the plot type''s range (intermediate valley, two Ea
-    barriers)'
-  - 'LM-02: Most of the complex annotation work (ax.annotate arrows, ax.text boxes,
-    ax.hlines, fill_between) is raw matplotlib — seaborn''s distinctive contribution
-    is limited to relplot + scatterplot + set_theme/despine'
-  - 'DE-02: The layout is clean but the whitespace distribution is slightly unbalanced
-    — the bottom margin below the x-axis label is narrower than the top and right
-    margins'
+  - 'Suggestion: the PCHIP control points at 85 kJ/mol and 25 kJ/mol leave faint slope
+    bends on the flanks; fewer or smoother control points would make the barrier read
+    as one sweep.'
+  - 'Suggestion: a multi-step mechanism with an intermediate well would show more
+    of the plot type''s range.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, no pure white.
-      Chrome: Title "line-reaction-coordinate · python · seaborn · anyplot.ai" at fontsize=12 in INK (#1A1A17) — fully readable, occupies ~65% of width. Y-axis label "Potential Energy (kJ/mol)" and X-axis label "Reaction Coordinate" in INK at fontsize=10, clearly readable. Y-axis tick labels at fontsize=8 in INK_SOFT (#4A4A44) — readable. X-axis ticks removed (intentional for reaction coordinate). L-shaped spine in INK_SOFT. Subtle y-only grid lines.
-      Data: Brand green #009E73 smooth PCHIP curve from ~0.12 to ~0.88 reaction coordinate, rising from 50 kJ/mol through a peak at 120 kJ/mol then descending to 20 kJ/mol. Green scatter markers at reactant, TS, and product positions (s=80). Subtle green area fill (alpha=0.08) under the curve. Red (#AE3030) double-headed Ea arrow from 50→120 kJ/mol at x=0.13 with labeled text box. Blue (#4467A3) double-headed ΔH arrow from 50→20 kJ/mol at x=0.82 with labeled text box. Horizontal dashed reference lines at y=50 and y=20. Direct species labels in INK at Reactants, Transition State, and Products.
-      Legibility verdict: PASS — all text, arrows, and annotations clearly readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-reaction-coordinate · python · seaborn · anyplot.ai' in dark ink at about 57% of the width; y label 'Potential Energy (kJ/mol)', x label 'Reaction Coordinate', y ticks 0–140 in INK_SOFT; no x ticks (schematic axis); left and bottom spines only; subtle y-only grid. All text is readable.
+      Data: #009E73 smooth curve 50 → 120 → 20 kJ/mol with a light green fill, and three green markers with white edges at the reactant, the TS and the product. Red #AE3030 double arrow from 50 to 120 on the left with an 'E_a = 70 kJ/mol' box; blue #4467A3 double arrow from 50 to 20 on the right with a 'ΔH = -30 kJ/mol' box. A grey dashed reactant level line at 50 runs from the left edge to the ΔH arrow, and a dashed product level line at 20 runs from the ΔH arrow to the right edge. Bold labels: Reactants (50 kJ/mol), Transition State (120 kJ/mol), Products (20 kJ/mol). No overlaps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title in INK (#F0EFE8, light cream) — fully readable. Axis labels in INK, tick labels in INK_SOFT (#B8B7B0) — both readable against dark background. Grid lines subtle. L-shaped spine in INK_SOFT. No dark-on-dark text failures observed.
-      Data: Brand green #009E73 curve identical to light render — same hue and saturation, correctly theme-invariant. Scatter markers same green. Ea arrow red (#AE3030) and ΔH arrow blue (#4467A3) — both visible on dark bg. Label boxes use ELEVATED_BG (#242420) with red/blue text — readable. Species labels in INK (#F0EFE8) — light text on dark background, readable. Subtle green area fill.
-      Legibility verdict: PASS — all elements readable in dark theme. Data colors identical to light render; only chrome (background, text, grid) flipped as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and state labels in light ink #F0EFE8, ticks in #B8B7B0, subtle grid. No dark-on-dark text.
+      Data: the curve, markers and red and blue arrows have the same colors as in the light render; the label boxes sit on the #242420 elevated surface, and the red and blue text is readable; the dashed level lines are lighter grey and visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,86 +53,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis=10, ticks=8, annotations=8-9).
-          Readable at full resolution and mobile scale in both themes. Title proportion
-          ~65% of width — expected for mandated format.
+        comment: Title 12, labels 10, ticks 8, annotations 8–9 pt, as the library
+          prompt sets them; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps — species labels, arrow label boxes, and tick labels
-          are all well-spaced. Ea and ΔH label boxes positioned at non-competing y-levels.
+        comment: 'No collisions: the state labels sit off the curve, and the Ea and
+          ΔH boxes sit to the right of their arrows, clear of the curve'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smooth curve at linewidth=2.5 is prominent; scatter markers at s=80
-          clearly mark key states; area fill at alpha=0.08 adds depth without obscuring.
-          Well-adapted to single-curve context.
+        comment: Curve at linewidth 2.5 and three s=80 state markers are prominent
+          in both themes; dashed levels lighter than the curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green, matte red, and blue are three perceptually distinct
-          hues. No red-green sole-distinguishing issue. Imprint palette is CVD-optimised.
+        comment: Green, red and blue are distinct hues, and each is also labelled
+          in text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. 16:9 landscape fills well. Plot area uses ~70%
-          of canvas. No clipping. tight_layout provides balanced margins.
+        comment: Canvas gate passed; the drawing fills the 16:9 canvas and nothing
+          is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Potential Energy (kJ/mol)' has units. X-axis 'Reaction Coordinate'
-          is descriptive (no units expected for arbitrary-unit axis). Title in correct
-          format.
+        comment: '''Potential Energy (kJ/mol)'' with units; ''Reaction Coordinate''
+          for the schematic axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (brand green). Secondary annotation colors
-          use Imprint positions 5 (#AE3030) and 3 (#4467A3) with semantic justification.
-          Backgrounds #FAF8F1 / #1A1A17. All chrome tokens theme-adaptive. Data colors
-          identical across both renders.'
+        comment: 'Curve #009E73; arrows in Imprint #AE3030 / #4467A3; backgrounds
+          #FAF8F1 / #1A1A17; data colors are the same in both themes'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic Imprint color assignment (green=data, red=barrier,
-          blue=enthalpy) creates intentional hierarchy. Clean scientific aesthetic
-          appropriate for chemistry education. Mathematical notation ($E_a$, $\Delta
-          H$) polished. Elevated annotation boxes with no visible edge.'
+        comment: 'Raised: mathtext E_a / ΔH labels, energy values folded into every
+          state label, the red barrier / blue net change pairing, borderless elevated
+          label boxes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines reduced to L-shape via despine, x-ticks removed (correct for
-          reaction coordinate), y-only grid at alpha=0.15 is subtle. Slightly uneven
-          whitespace distribution (bottom margin narrower than top/right). Above library
-          defaults but not every detail polished.
+        comment: 'Raised: x ticks removed for the schematic axis, label boxes placed
+          clear of the curve and the spine'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Color hierarchy guides the viewer: red emphasizes the energy cost
-          (barrier), blue shows the net change (exothermic ΔH). The area fill reinforces
-          the energy profile shape. Direct labels with energy values make the diagram
-          self-contained. Clear focal point at the transition state peak.'
+        comment: 'Raised: color separates the barrier (cost) from the net change,
+          and the state markers anchor the three levels the arrows measure'
     spec_compliance:
       score: 15
       max: 15
@@ -151,59 +132,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reaction coordinate energy diagram with smooth curve and
-          single transition state maximum.
+        comment: Reaction coordinate energy diagram with a single smooth barrier
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: species labels on plot, Ea double-headed
-          arrow, ΔH double-headed arrow, horizontal dashed reference lines, smooth
-          PCHIP curve, clean minimal scientific style.'
+        comment: 'All present: labels, Ea and ΔH double arrows, dashed levels; the
+          reactant level now reaches the ΔH arrow (C4 met)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Reaction Coordinate (0-1), Y: Potential Energy (kJ/mol). All
-          data visible. Axes range set appropriately (-0.02 to 1.02, 0 to 145).'
+        comment: Energies to scale (50/120/20 kJ/mol read off the axis); PCHIP does
+          not overshoot; y axis starts at 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'line-reaction-coordinate · python · seaborn · anyplot.ai'.
-          No legend needed (single series with direct annotation labels).
+        comment: Mandated title; one series with direct labels, so no legend is needed
+          (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Demonstrates all core features of a single-step reaction coordinate
-          diagram (smooth curve, TS maximum, Ea barrier, ΔH change, reference levels).
-          Single-step case only — a multi-step example with intermediate state would
-          show more of the plot type's full range.
+        comment: Barrier, transition state, Ea and exothermic ΔH are all shown; a
+          multi-step mechanism is optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real chemistry scenario: exothermic single-step reaction with Ea=70
-          kJ/mol and ΔH=-30 kJ/mol. Values are chemically plausible. Neutral educational
-          context.'
+        comment: The spec's example exothermic reaction, with plausible kJ/mol values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Energy values (20-120 kJ/mol range) are realistic for typical organic
-          reactions. Exothermic profile (ΔH=-30) is consistent with reactants higher
-          than products.
+        comment: 'Checked: Ea = 120−50 = 70 and ΔH = 20−50 = −30 are computed from
+          the data in the code and match the axis'
     code_quality:
       score: 10
       max: 10
@@ -213,38 +187,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: imports → theme tokens → data → figure →
-          annotations → style → save. No functions or classes.'
+        comment: Imports, data, plot and save in order, top to bottom; the 2-line
+          at() helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — uses fixed control points with PchipInterpolator.
-          No random seed needed.
+        comment: Deterministic control points
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas, seaborn, scipy.interpolate.PchipInterpolator
-          — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Pythonic, appropriate complexity. PchipInterpolator is an elegant
-          choice for chemically-correct smooth curves. No over-engineering.
+        comment: PchipInterpolator for a monotone curve that does not overshoot; no
+          hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with correct facecolor. Current seaborn API
-          used.
+        comment: Saves plot-{THEME}.png at 3200×1800; seaborn 0.13 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -252,25 +223,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses seaborn figure-level relplot with correct height/aspect for
-          canvas sizing, layers sns.scatterplot on the same axes, applies sns.set_theme
-          with full RC customization, and uses sns.despine correctly. Idiomatic patterns
-          throughout.
+        comment: 'Raised: figure-level relplot on a tidy df with column constants,
+          sns.scatterplot layered on the grid''s axes, set_theme rc, despine'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: relplot + scatterplot layering and sns.set_theme for full theme control
-          are seaborn-specific, but the complex annotation work (ax.annotate arrows,
-          ax.text boxes, ax.hlines, fill_between) is raw matplotlib. Seaborn's distinctive
-          contribution is limited relative to the overall complexity.
+        comment: The annotations are matplotlib; nothing distinctive of seaborn beyond
+          what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-02T00:34:18Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
@@ -278,3 +249,4 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - grid-styling
