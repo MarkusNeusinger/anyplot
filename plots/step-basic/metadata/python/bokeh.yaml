@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: step-basic
 created: '2025-12-23T20:46:08Z'
-updated: '2026-12-02T14:57:16Z'
+updated: '2026-12-02T15:04:59Z'
 generated_by: claude-sonnet
-workflow_run: 46907221944
+workflow_run: 46908917433
 issue: 956
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,42 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Native p.step glyph with mode=''after'' draws an exact post-style stair: flats
-    at the data''s y values, jumps on the month x values'
+    at the data''s y values, jumps on the month x values, no sloped connections'
+  - Change-point markers at size 26 with a page-colored outline read clearly on both
+    surfaces while the 4 px flats still read as lines
   - ColumnDataSource(df) with column constants feeds both the step line and the markers;
     axis titles come from the same constants
   - Genuine HoverTool on the marker renderer shows month name and value in the HTML
     output
-  - Theme tokens threaded through every chrome element, and the page background painted
-    behind the canvas so both renders have clean edges
+  - Theme tokens threaded through every chrome element, page background painted behind
+    the canvas so both renders have clean edges
   weaknesses:
-  - 'VQ-03 (both): the 12 change-point markers are drawn at size 14 with a 3 px page-colored
-    outline, so the visible fill is about 8 px on the 3200 px canvas and reads as
-    specks for sparse data → about 20–24 px (+6 to +10 px), still small enough that
-    the flats read as lines. Likely cause: p.scatter(size=14, line_width=3).'
-  - 'Suggestion: an x-axis grid at every month (or month-name tick labels from the
-    Month name column) would let readers find each jump''s month without interpolating
-    between the even ticks.'
+  - 'Suggestion: month-name tick labels from the Month name column (or a tick at every
+    month) would let readers find each jump''s month without interpolating between
+    the even ticks.'
   - 'Suggestion: the style guide prefers a y-only grid for line-like charts; dropping
     the x grid would quiet the background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 edge to edge (pixel-checked, including the canvas border).
+      Background: warm off-white #FAF8F1 edge to edge, no white border line.
       Chrome: bold near-black title "step-basic · python · bokeh · anyplot.ai" top-left, italic axis titles "Month" and "Cumulative sales (units)", soft gray tick labels (2–12 on x, 50–200 on y), subtle grid on both axes, thin gray axis lines, no outline frame. All readable.
-      Data: one #009E73 post-style step line (4 px) rising from 15 to 195 across 12 months, with small green markers outlined in the page color at each change point.
+      Data: one #009E73 post-style step line (4 px) rising from 15 to 195 across 12 months; 12 clearly visible green markers (size 26, page-colored outline) at each data point / change point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 edge to edge (pixel-checked; no light edge line).
+      Background: warm near-black #1A1A17 edge to edge.
       Chrome: off-white title and axis titles, light-gray tick labels, subtle light grid; no dark-on-dark text anywhere.
       Data: the identical #009E73 step line and markers as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (50/42/34 pt); title, axis titles and ticks clearly
-          readable in both themes
+        comment: Explicit sizes (50/42/34 pt); title, axis titles and ticks readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,11 +64,11 @@ review:
           anything
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Step line (4 px) clearly visible; the 12 markers read as small specks
-          for sparse data (defect line)
+        passed: true
+        comment: Step line (4 px) and 12 markers at size 26 clearly visible for sparse
+          data in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,8 +94,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Series #009E73; backgrounds #FAF8F1 / #1A1A17, edges painted in
-          the page color, chrome theme-adaptive'
+        comment: 'Series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
       score: 8
       max: 20
@@ -137,22 +134,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Post step style, markers at change points, grid lines — all Notes
-          and C1–C4 met
+        comment: Post step style, markers at change points, grid lines — Notes and
+          C1–C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Month, y=cumulative sales; jumps fall on the data's x values, flats
+        comment: x=Month, y=cumulative sales; jumps on the data's x values, flats
           at exact y; axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'step-basic · python · bokeh · anyplot.ai' correct; single
-          series needs no legend (N/A)
+        comment: Title format correct; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the stair-step pattern with held values and vertical jumps
-          of varying height
+        comment: Stair-step pattern with held values and vertical jumps of varying
+          height
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -203,7 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real HoverTool, no fake UI
+        comment: Appropriate complexity; real HoverTool, no fake UI; Selenium save
+          is the library prompt's mandated pattern
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +215,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: ColumnDataSource(df) with column constants and the native p.step(mode='after')
           glyph instead of hand-built segments
       - id: LM-02
@@ -231,13 +228,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T14:53:50Z'
+  rendered_at: '2026-12-02T15:02:01Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - columndatasource
   dataprep: []
