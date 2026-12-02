@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-06-24
@@ -20,7 +20,9 @@ from plotnine import (
     geom_text,
     ggplot,
     labs,
-    scale_color_gradient,
+    scale_color_gradientn,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -32,9 +34,25 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "#D8D7D0" if THEME == "light" else "#3A3A36"
 
-# Data — daily temperature readings with AR(1) autocorrelation (phi=0.85)
+# Imprint palette: sequential ramp for marks (time index coloring)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+LAGS = [1, 3, 7]  # lag orders k compared side by side
+
+# Columns: set these to your table's column names
+DAY = "Day"  # role: extra
+VALUE = "Temperature (°C)"  # role: value
+LAG = "Lag"  # role: lag
+EARLIER = "Temperature at day t (°C)"  # role: extra
+LATER = "Temperature at day t+k (°C)"  # role: extra
+
+# Data: replace this block with your own series, for example df = pd.read_csv("temperatures.csv")
 np.random.seed(42)
 n = 300
 phi = 0.85
@@ -43,63 +61,56 @@ temperatures = np.zeros(n)
 temperatures[0] = 20 + noise[0]
 for i in range(1, n):
     temperatures[i] = (1 - phi) * 20 + phi * temperatures[i - 1] + noise[i]
+df = pd.DataFrame({DAY: np.arange(n), VALUE: temperatures})
 
-# Build lag dataframe for lags 1, 3, and 7
-lags = [1, 3, 7]
-rows = []
-for lag in lags:
-    for i in range(n - lag):
-        rows.append(
+# Plot: reads only df and the constants above
+lag_labels = {k: f"Lag = {k} day{'s' if k > 1 else ''}" for k in LAGS}
+pairs = pd.concat(
+    [
+        pd.DataFrame(
             {
-                "temp_t": temperatures[i],
-                "temp_t_lag": temperatures[i + lag],
-                "day": i,
-                "lag": f"Lag = {lag} day{'s' if lag > 1 else ''}",
+                DAY: df[DAY].iloc[:-k].to_numpy(),
+                EARLIER: df[VALUE].iloc[:-k].to_numpy(),
+                LATER: df[VALUE].iloc[k:].to_numpy(),
+                LAG: lag_labels[k],
             }
         )
-df = pd.DataFrame(rows)
-lag_order = [f"Lag = {k} day{'s' if k > 1 else ''}" for k in lags]
-df["lag"] = pd.Categorical(df["lag"], categories=lag_order, ordered=True)
+        for k in LAGS
+    ],
+    ignore_index=True,
+)
+pairs[LAG] = pd.Categorical(pairs[LAG], categories=list(lag_labels.values()), ordered=True)
 
-# Per-lag Pearson r annotations
-annot_rows = []
-for lag in lags:
-    lag_label = f"Lag = {lag} day{'s' if lag > 1 else ''}"
-    sub = df[df["lag"] == lag_label]
-    r = sub["temp_t"].corr(sub["temp_t_lag"])
-    x_rng = sub["temp_t"].max() - sub["temp_t"].min()
-    y_rng = sub["temp_t_lag"].max() - sub["temp_t_lag"].min()
-    annot_rows.append(
-        {
-            "temp_t": sub["temp_t"].min() + 0.05 * x_rng,
-            "temp_t_lag": sub["temp_t_lag"].max() - 0.08 * y_rng,
-            "lag": lag_label,
-            "label": f"r = {r:.2f}",
-        }
-    )
-annot_df = pd.DataFrame(annot_rows)
-annot_df["lag"] = pd.Categorical(annot_df["lag"], categories=lag_order, ordered=True)
+# Both axes show the same variable: one shared range keeps y = x on the diagonal
+low = min(pairs[EARLIER].min(), pairs[LATER].min())
+high = max(pairs[EARLIER].max(), pairs[LATER].max())
+pad = 0.04 * (high - low)
+limits = (low - pad, high + pad)
 
-# Plot
+# Per-lag Pearson r, placed in the upper-left corner of each panel
+by_lag = pairs.groupby(LAG, observed=True)
+x_span = pairs[EARLIER].max() - pairs[EARLIER].min()
+y_span = pairs[LATER].max() - pairs[LATER].min()
+annot = pd.DataFrame(
+    {
+        EARLIER: by_lag[EARLIER].min() + 0.05 * x_span,
+        LATER: by_lag[LATER].max() - 0.08 * y_span,
+        "text": [f"r = {sub[EARLIER].corr(sub[LATER]):.2f}" for _, sub in by_lag],
+    }
+).reset_index()
+
 plot = (
-    ggplot(df, aes(x="temp_t", y="temp_t_lag", color="day"))
+    ggplot(pairs, aes(x=EARLIER, y=LATER, color=DAY))
     + geom_abline(intercept=0, slope=1, color=INK_SOFT, linetype="dashed", size=0.7)
-    + geom_point(size=2.0, alpha=0.45)
+    + geom_point(size=2.0, alpha=0.55)
     + geom_text(
-        data=annot_df,
-        mapping=aes(x="temp_t", y="temp_t_lag", label="label"),
-        color=INK,
-        size=3,
-        ha="left",
-        inherit_aes=False,
+        data=annot, mapping=aes(x=EARLIER, y=LATER, label="text"), color=INK, size=8, ha="left", inherit_aes=False
     )
-    + facet_wrap("lag", ncol=3)
-    + scale_color_gradient(low="#009E73", high="#4467A3", name="Day")
-    + labs(
-        x="Temperature at Day t (°C)",
-        y="Temperature at Day t+k (°C)",
-        title="scatter-lag · python · plotnine · anyplot.ai",
-    )
+    + facet_wrap(LAG, ncol=3)
+    + scale_x_continuous(limits=limits)
+    + scale_y_continuous(limits=limits)
+    + scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], name=DAY)
+    + labs(x=EARLIER, y=LATER, title="scatter-lag · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -108,13 +119,14 @@ plot = (
         panel_border=element_blank(),
         strip_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         strip_text=element_text(color=INK, size=8, weight="bold"),
-        panel_grid_major=element_line(color=GRID, size=0.4),
+        panel_grid_major=element_line(color=INK, size=0.4, alpha=0.15),
         panel_grid_minor=element_blank(),
         axis_ticks=element_blank(),
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
         plot_title=element_text(color=INK, size=12, weight="bold"),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(color=INK_SOFT, size=8),
         legend_title=element_text(color=INK, size=8),
     )
