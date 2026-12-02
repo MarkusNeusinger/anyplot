@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -103,7 +103,7 @@ ax.tick_params(colors=INK_SOFT, length=0)
 # Colorbar
 cbar = fig.colorbar(mesh, ax=ax, orientation="horizontal", pad=0.05, shrink=0.55, aspect=35)
 cbar.ax.tick_params(labelsize=12, labelcolor=INK_SOFT, color=INK_SOFT)
-cbar.set_label(COMMITS, fontsize=12, color=INK_SOFT)
+cbar.set_label(f"{COMMITS} (blank = none)", fontsize=12, color=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 ax.set_title("heatmap-calendar · python · matplotlib · anyplot.ai", fontsize=14, fontweight="medium", color=INK, pad=20)
