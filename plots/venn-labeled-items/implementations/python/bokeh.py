@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -58,7 +58,7 @@ df = pd.DataFrame(
             "Crocs",
             "Pumpkin Spice",
             "Spotify",
-            "Dolly Parton",
+            "Vinyl Records",
             "Sourdough",
             "TikTok",
         ],
@@ -71,8 +71,8 @@ df = pd.DataFrame(
             + ["Actually Useful + Secretly Loved"] * 2
             + ["Overhyped + Actually Useful + Secretly Loved"] * 2
         ),
-        X: [-1.42, -1.50, -1.30, 1.42, 1.40, -0.45, 0.45, 0.00, 0.00, -0.78, -0.55, 0.78, 0.55, 0.00, 0.00],
-        Y: [0.88, 0.32, -0.05, 0.88, 0.30, -1.30, -1.30, 0.92, 0.62, -0.18, -0.50, -0.18, -0.50, 0.10, -0.20],
+        X: [-0.8, -1.0, -1.12, 0.8, 1.0, -0.3, 0.3, 0.00, 0.00, -0.6, -0.58, 0.6, 0.58, 0.00, 0.00],
+        Y: [0.95, 0.35, -0.05, 0.95, 0.35, -1.3, -1.3, 0.72, 0.5, -0.05, -0.38, -0.05, -0.38, 0.1, -0.22],
     }
 )
 
@@ -137,7 +137,7 @@ text_renderer = p.text(
     y=Y,
     text=LABEL,
     source=source,
-    text_font_size="46pt",
+    text_font_size="36pt",
     text_color=INK,
     text_align="center",
     text_baseline="middle",
