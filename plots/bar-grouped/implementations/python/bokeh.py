@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: bokeh 3.9.2 | Python 3.13.14
 Quality: 95/100 | Updated: 2026-08-05
@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, FactorRange, Legend, LegendItem
 from bokeh.plotting import figure
@@ -25,19 +26,31 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint categorical palette (first series is always #009E73)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - quarterly revenue by product line (in thousands of USD)
-categories = ["Q1", "Q2", "Q3", "Q4"]
-groups = ["Electronics", "Clothing", "Home & Garden"]
-data = {"Electronics": [245, 278, 312, 385], "Clothing": [180, 165, 210, 295], "Home & Garden": [125, 198, 245, 178]}
-group_colors = IMPRINT_PALETTE[: len(groups)]
+# Columns: set these to your table's column names
+QUARTER = "Quarter"  # role: category
+PRODUCT_LINE = "Product line"  # role: group
+REVENUE = "Revenue ($ Thousands)"  # role: value
 
-# Nested (category, group) factors for the grouped categorical axis
+# Data: replace this block with your own table, for example df = pd.read_csv("revenue.csv")
+df = pd.DataFrame(
+    {
+        QUARTER: ["Q1", "Q2", "Q3", "Q4"] * 3,
+        PRODUCT_LINE: ["Electronics"] * 4 + ["Clothing"] * 4 + ["Home & Garden"] * 4,
+        REVENUE: [245, 278, 312, 385, 180, 165, 210, 295, 125, 198, 245, 178],
+    }
+)
+
+# Plot: reads only df and the constants above
+categories = list(df[QUARTER].unique())
+groups = list(df[PRODUCT_LINE].unique())
+
+# Nested (category, group) factors for the grouped categorical axis, in the data's order
+table = df.pivot_table(index=QUARTER, columns=PRODUCT_LINE, values=REVENUE, sort=False)
 x = [(cat, group) for cat in categories for group in groups]
-values = [data[group][categories.index(cat)] for cat, group in x]
-bar_colors = [group_colors[groups.index(group)] for _cat, group in x]
+values = [float(table.loc[cat, group]) for cat, group in x]
+bar_colors = [IMPRINT_PALETTE[groups.index(group)] for _cat, group in x]
 
-# Highlight the single largest bar so the peak reads as a focal point, not just
-# another data point — addresses the "no visual hierarchy" review note.
+# Highlight the single largest bar so the peak reads as a focal point
 peak_i = max(range(len(values)), key=lambda i: values[i])
 peak_factor = x[peak_i]
 peak_value = values[peak_i]
@@ -76,7 +89,7 @@ for factor, value in zip(x, values, strict=True):
     p.text(
         x=[factor],
         y=[value + 8],
-        text=[f"${value}K"],
+        text=[f"${value:g}K"],
         text_align="center",
         text_baseline="bottom",
         text_font_size="28pt" if is_peak else "24pt",
@@ -103,7 +116,7 @@ p.title.text_color = INK
 # X-axis styling — the leaf-level tick labels (Electronics/Clothing/Home &
 # Garden repeated under every bar) are redundant with the legend and collide
 # at this canvas width, so hide them and show only the Q1-Q4 group labels.
-p.xaxis.axis_label = "Quarter"
+p.xaxis.axis_label = QUARTER
 p.xaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_font_size = "0pt"
@@ -114,7 +127,7 @@ p.xaxis.separator_line_color = INK_SOFT
 p.xaxis.separator_line_alpha = 0.3
 
 # Y-axis styling
-p.yaxis.axis_label = "Revenue ($ Thousands)"
+p.yaxis.axis_label = REVENUE
 p.yaxis.axis_label_text_font_size = "42pt"
 p.yaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_color = INK_SOFT
@@ -136,12 +149,10 @@ p.yaxis.major_tick_line_color = INK_SOFT
 
 # Legend with correct color swatch for each group (indices 0-2 are the three
 # bars of the first category, one per group, in canonical order)
-legend_items = [
-    LegendItem(label=groups[0], renderers=[bars], index=0),
-    LegendItem(label=groups[1], renderers=[bars], index=1),
-    LegendItem(label=groups[2], renderers=[bars], index=2),
-]
-legend = Legend(items=legend_items, location="top_right", orientation="vertical")
+legend_items = [LegendItem(label=str(group), renderers=[bars], index=i) for i, group in enumerate(groups)]
+legend = Legend(items=legend_items, title=PRODUCT_LINE, location="top_right", orientation="vertical")
+legend.title_text_font_size = "34pt"
+legend.title_text_color = INK
 legend.label_text_font_size = "34pt"
 legend.label_text_color = INK_SOFT
 legend.background_fill_color = ELEVATED_BG
@@ -155,7 +166,7 @@ p.add_layout(legend)
 
 # Y-axis range with headroom for the value labels and the peak callout
 p.y_range.start = 0
-p.y_range.end = round(max(values) * 1.32)
+p.y_range.end = max(values) * 1.32
 
 # Save HTML output (required catalog artifact)
 output_file(f"plot-{THEME}.html")
@@ -181,6 +192,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # OUTER window and still reserves a phantom title-bar height even headless.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
