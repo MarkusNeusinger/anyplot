@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:45Z'
-updated: '2026-12-02T09:43:31Z'
+updated: '2026-12-02T09:52:59Z'
 generated_by: claude-sonnet
-workflow_run: 46852311621
+workflow_run: 46854083853
 issue: 973
 language_version: 3.14.10
 library_version: 3.1.3
@@ -16,36 +16,39 @@ quality_score: 82
 review:
   strengths:
   - 'Clean basic error-bar plot: one #009E73 marker per dose with a capped vertical
-    bar, and the markers drawn after the bars so they sit on top'
+    bar, the markers drawn after the bars so they sit on top'
   - One cap width (CAP_HALF_WIDTH) and one stroke width for every bar, and a value
     axis that spans every bar with even 5-unit ticks
-  - Theme tokens are threaded through the pygal Style, including guide_stroke_color,
-    so both renders are readable
+  - Theme tokens threaded through the pygal Style, including guide_stroke_color, so
+    both renders are readable
   - Per-point label dicts give native pygal hover tooltips with each mean and its
     −/+ errors in the HTML output
-  - The data shows symmetric and asymmetric intervals in a plausible dose-response
-    study
+  - Y-axis title 'Tumor growth inhibition (%)' names a real measure with its unit
   weaknesses:
-  - 'VQ-06, DQ-02 (both): the y-axis title ''Response Value (units)'' names a generic
-    measure with a placeholder unit → a real measure and unit, e.g. ''Inhibition (%)''
-    or ''Plasma cortisol (µg/dL)''. Likely cause: the RESPONSE column name.'
-  - 'Suggestion: a slightly heavier stroke on the error bars would match the visual
-    weight of the large markers.'
+  - 'DQ-02 (both): the Vehicle control sits at 25.3 % tumor growth inhibition, but
+    inhibition is measured against the vehicle group, so the control reads about 0
+    % → vehicle near 0 % with the doses rising from it (about −25 points across the
+    series), or a measure whose baseline is nonzero. Likely cause: the RESPONSE values
+    in the data block kept from a generic ''response'' while the column was renamed
+    to ''Tumor growth inhibition (%)''.'
+  - 'Suggestion: pygal''s per-value ''ci'' dict ({''value'': y, ''ci'': {''low'':
+    ..., ''high'': ...}}) may draw the capped bars natively; worth checking whether
+    it allows the green stroke and cap width this plot needs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas and plot area
-      Chrome: The title 'errorbar-basic · python · pygal · anyplot.ai' is centred in dark ink; the y title 'Response Value (units)' is rotated; the x title is 'Dose'; the y ticks are 25–50 in steps of 5; the x ticks are Vehicle, 1, 3, 10, 30 and 100 mg/kg. Dotted INK_MUTED horizontal grid, no x grid, thin left and bottom axis lines. All text is readable.
-      Data: Six #009E73 filled circles at the means (25.3 → 47.5 → 42.0), each with a vertical green stem and equal-width horizontal caps at both ends; the 10 mg/kg (−6.2/+2.8) and 30 mg/kg (−4.8/+2.2) bars are visibly asymmetric. No legend, no extra layers.
+      Background: warm off-white #FAF8F1 across canvas and plot area
+      Chrome: title 'errorbar-basic · python · pygal · anyplot.ai' centred in dark ink; rotated y title 'Tumor growth inhibition (%)'; x title 'Dose'; y ticks 25-50 in steps of 5; x ticks Vehicle, 1, 3, 10, 30, 100 mg/kg; dotted INK_MUTED horizontal grid, no x grid, thin left and bottom axis lines. All text readable.
+      Data: six #009E73 filled circles at 25.3 → 47.5 → 42.0, each on a green stem with equal-width caps at both ends; 10 mg/kg (−6.2/+2.8) and 30 mg/kg (−4.8/+2.2) visibly asymmetric. No legend, no extra layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: The title, axis titles and tick labels are in light ink (#F0EFE8) and clearly readable; the grid is muted grey and visible. No dark-on-dark text.
-      Data: The same #009E73 markers and stems as the light render, identical in color and position, clearly visible against the dark page.
+      Chrome: title, axis titles and tick labels in light ink #F0EFE8, clearly readable; muted grey grid visible. No dark-on-dark text.
+      Data: the same #009E73 markers, stems and caps as the light render, identical in color and position, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,42 +56,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, tick labels 48, axis titles at pygal's title size; everything
-          reads clearly in both themes, light ink on dark and dark ink on light
+        comment: Title 66, tick labels 48, axis titles at pygal's title size; all
+          text reads clearly, dark ink on the light page and light ink on the dark
+          page
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the six error bars are well separated
+        comment: No text collisions; six well-separated error bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Six sparse points with large dots (dots_size=28) and 5 px stems and
-          caps, all clearly visible in both themes
+          caps, clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series on both surfaces with good contrast; no
-          color-only signal
+        comment: One brand-green series with good contrast on both surfaces; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot area fills the 3200x1800 canvas with balanced margins; x
-          and y tick labels the same size; nothing cut off
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; x and
+          y tick labels the same size; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The y title 'Response Value (units)' uses a placeholder unit, not
-          a real one (defect line)
+        passed: true
+        comment: y title 'Tumor growth inhibition (%)' names a real measure with its
+          unit; x title 'Dose' with mg/kg in the ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,13 +116,14 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Y-only grid and no x guides meet the grid rules; nothing beyond them
+        comment: Y-only dotted grid and no x guides meet the grid rules; nothing beyond
+          them
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is shown cleanly, with no hierarchy chosen beyond the Notes
+        comment: Data shown cleanly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +134,28 @@ review:
         max: 5
         passed: true
         comment: 'Correct error-bar plot: one marker per dose with a capped vertical
-          bar and no unrequested layers (C4 met)'
+          bar, no unrequested layers (C4 met)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps at both ends, one cap width (CAP_HALF_WIDTH) and one
-          stroke width for all points, markers drawn on top (C1–C4 all met)
+        comment: Caps at both ends, one cap width (CAP_HALF_WIDTH) and one stroke
+          width for all points, markers drawn on top (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Doses on x and responses on y; the y range spans every error bar
-          plus 10% padding; ticks every 5 units; marks at their values
+        comment: Doses on x, responses on y; y range spans every error bar plus 10%
+          padding; ticks every 5; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title is exactly 'errorbar-basic · python · pygal · anyplot.ai';
-          single series, so no legend is needed (N/A)
+          single series, legend N/A
     data_quality:
       score: 14
       max: 15
@@ -160,22 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows symmetric and asymmetric errors, bars of very different length,
-          a rise and fall in the dose response, and caps
+        comment: Symmetric and asymmetric errors (10 and 30 mg/kg), bars of very different
+          length, a rise and fall, caps
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: A plausible pharmacology dose-response study, but the measure is
-          labelled generically as 'Response Value (units)' (defect line)
+        comment: Plausible preclinical dose-response study, but the Vehicle control
+          sits at 25.3 % inhibition, where inhibition against vehicle is near 0 %
+          by definition (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Responses of 25 to 47.5 with errors of 2 to 6 are sensible; the spec
-          has no 'Check values:' to verify
+        comment: Values 25-47.5 with errors 2-6 on a 0-100 % scale are sensible; the
+          spec has no 'Check values:'
     code_quality:
       score: 10
       max: 10
@@ -197,14 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, math, pandas, pygal and Style are all used
+        comment: os, sys, math, pandas, pygal and Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Three short series per point is the minimal way to draw capped bars
-          in pygal, which has no native error bars; no excess
+        comment: Stem plus two cap series per point is short and clear; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,16 +218,17 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
           API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: pygal.XY with value/label dicts for x_labels and per-series stroke/show_dots
-          options; a pygal Style object carries every theme token
+          options; a Style object carries every theme token; the default level of
+          idiom
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -233,16 +239,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T09:39:38Z'
+  rendered_at: '2026-12-02T09:48:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
+  - grid-styling

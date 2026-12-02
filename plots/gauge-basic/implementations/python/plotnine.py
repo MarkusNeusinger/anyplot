@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 88/100 | Created: 2026-06-30
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Created: 2026-12-02
 """
 
 import os
@@ -41,28 +41,44 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette semantic anchors for traffic-light zones
-ZONE_BAD = "#AE3030"  # Imprint position 5 — matte red (semantic bad/loss)
-ZONE_WARN = "#DDCC77"  # Imprint amber warning anchor
-ZONE_GOOD = "#009E73"  # Imprint position 1 — brand green
-ZONE_COLORS = [ZONE_BAD, ZONE_WARN, ZONE_GOOD]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Zone label text colors that contrast against each zone fill
-# Data colors are theme-stable, so these text colors are static too
-ZONE_LABEL_COLORS = ["#FAF8F1", "#1A1A17", "#FAF8F1"]
-ZONE_NAMES = ["Low", "Mid", "High"]
+# Constants
+# Traffic-light zone scale, low to high: Imprint red, amber warning anchor, brand green (semantic exception)
+ZONE_SCALE = [IMPRINT_PALETTE[4], "#DDCC77", IMPRINT_PALETTE[0]]
+ZONE_SCALE_NAMES = ["Low", "Mid", "High"]
+# Zone label text colors that contrast against each scale fill (data colors are theme-stable)
+ZONE_SCALE_LABEL_COLORS = ["#FAF8F1", "#1A1A17", "#FAF8F1"]
+INNER_RADIUS = 0.70
+OUTER_RADIUS = 1.00
 
-# Data
-value = 72
-min_value = 0
-max_value = 100
-thresholds = [30, 70]
+# Columns: set these to your table's column names
+VALUE = "Current Sales"  # role: value
+MIN_VALUE = "Minimum"  # role: min_value
+MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLD = "Zone threshold"  # role: thresholds
 
-# Geometry parameters
-inner_radius = 0.70
-outer_radius = 1.00
+# Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
+# one row per zone boundary; the value and range repeat on each row
+df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLD: [30, 70]})
+
+# Plot: reads only df and the constants above
+value = df[VALUE].iloc[0]
+min_value = df[MIN_VALUE].iloc[0]
+max_value = df[MAX_VALUE].iloc[0]
+thresholds = sorted(df[THRESHOLD].dropna().tolist())
+inner_radius = INNER_RADIUS
+outer_radius = OUTER_RADIUS
 start_angle = np.pi
 end_angle = 0.0
+
+# One zone per threshold gap, colored along the low-to-high scale
+n_zones = len(thresholds) + 1
+zone_scale_idx = [round(i * (len(ZONE_SCALE) - 1) / max(n_zones - 1, 1)) for i in range(n_zones)]
+ZONE_COLORS = [ZONE_SCALE[k] for k in zone_scale_idx]
+ZONE_LABEL_COLORS = [ZONE_SCALE_LABEL_COLORS[k] for k in zone_scale_idx]
+ZONE_NAMES = [ZONE_SCALE_NAMES[k] for k in zone_scale_idx]
 
 # Zone arc polygons
 zone_bounds = [min_value, *thresholds, max_value]
@@ -107,8 +123,8 @@ df_needle = pd.DataFrame(
 )
 
 # Tick marks and labels
-major_ticks = [0, 25, 50, 75, 100]
-minor_ticks = [t for t in range(0, 101, 5) if t not in major_ticks]
+major_ticks = np.linspace(min_value, max_value, 5)
+minor_ticks = [t for t in np.linspace(min_value, max_value, 21) if not np.isclose(major_ticks, t).any()]
 
 minor_tick_records = []
 for tv in minor_ticks:
@@ -137,7 +153,7 @@ for tv in major_ticks:
         }
     )
     label_records.append(
-        {"x": (outer_radius * 1.20) * np.cos(ang), "y": (outer_radius * 1.20) * np.sin(ang), "label": str(tv)}
+        {"x": (outer_radius * 1.20) * np.cos(ang), "y": (outer_radius * 1.20) * np.sin(ang), "label": f"{tv:g}"}
     )
 
 df_minor_ticks = pd.DataFrame(minor_tick_records)
@@ -149,8 +165,8 @@ df_cap_outer = pd.DataFrame({"x": [0], "y": [0]})
 df_cap_inner = pd.DataFrame({"x": [0], "y": [0]})
 
 # Value display and context label
-df_value = pd.DataFrame({"x": [0], "y": [-0.28], "label": [str(value)]})
-df_context = pd.DataFrame({"x": [0], "y": [-0.50], "label": ["Current Sales"]})
+df_value = pd.DataFrame({"x": [0], "y": [-0.28], "label": [f"{value:g}"]})
+df_context = pd.DataFrame({"x": [0], "y": [-0.50], "label": [VALUE]})
 
 # Build plot — idiomatic plotnine: grammar-of-graphics layers + labs() title
 # scale_color_identity maps zone label hex colors directly from data column
@@ -165,7 +181,7 @@ plot = (
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=INK, size=2.0, lineend="round")
     + geom_point(aes(x="x", y="y"), data=df_cap_outer, color=INK, size=7)
     + geom_point(aes(x="x", y="y"), data=df_cap_inner, color=PAGE_BG, size=2.5)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_value, color=ZONE_GOOD, size=28, fontweight="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=df_value, color=ZONE_COLORS[-1], size=28, fontweight="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_context, color=INK_MUTED, size=10)
     + scale_fill_manual(values=ZONE_COLORS, guide=None)
     + coord_fixed(ratio=1, xlim=(-1.40, 1.40), ylim=(-0.65, 1.50))
