@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-07-01
@@ -12,15 +12,14 @@ import sys
 if sys.path and sys.path[0] not in ("", None):
     sys.path.append(sys.path.pop(0))
 
-import io
 import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Label, NumeralTickFormatter, Range1d, Span
+from bokeh.models import ColumnDataSource, NumeralTickFormatter, Range1d
 from bokeh.plotting import figure
-from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -33,43 +32,43 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — always first series
 
-# Data — monthly cloud infrastructure spend by service category (sorted descending)
-categories = [
-    "Compute",
-    "Storage",
-    "Networking",
-    "Database",
-    "Security",
-    "Analytics",
-    "AI / ML",
-    "IoT",
-    "DevOps",
-    "Monitoring",
-]
-values = [94200, 67500, 48300, 38800, 28400, 22100, 18700, 12900, 9600, 6800]
-avg_spend = sum(values) / len(values)
+# Columns: set these to your table's column names
+SERVICE = "Cloud Service"  # role: category
+SPEND = "Monthly Spend (USD)"  # role: value
 
-labels = [f"${v // 1000}K" for v in values]
-
-source = ColumnDataSource(
-    data={
-        "categories": categories,
-        "values": values,
-        "zeros": [0] * len(values),
-        "labels": labels,
-        "label_y": [v + 2800 for v in values],
+# Data: replace this block with your own table, for example df = pd.read_csv("spend.csv")
+df = pd.DataFrame(
+    {
+        SERVICE: [
+            "Compute",
+            "Storage",
+            "Networking",
+            "Database",
+            "Security",
+            "Analytics",
+            "AI / ML",
+            "IoT",
+            "DevOps",
+            "Monitoring",
+        ],
+        SPEND: [94200, 67500, 48300, 38800, 28400, 22100, 18700, 12900, 9600, 6800],
     }
 )
 
-# Figure
+# Plot: reads only df and the constants above
+df = df.sort_values(SPEND, ascending=False, kind="stable").reset_index(drop=True)
+df["baseline"] = 0
+df["label"] = [f"${v // 1000:.0f}K" for v in df[SPEND]]
+source = ColumnDataSource(df)
+
 p = figure(
     width=3200,
     height=1800,
-    x_range=categories,
-    y_range=Range1d(0, 108000),
+    x_range=list(df[SERVICE]),
+    y_range=Range1d(0, df[SPEND].max() * 1.15),
     title="lollipop-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Cloud Service",
-    y_axis_label="Monthly Spend (USD)",
+    x_axis_label=SERVICE,
+    y_axis_label=SPEND,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -77,38 +76,23 @@ p = figure(
     min_border_right=80,
 )
 
-# Average reference line + label
-p.add_layout(Span(location=avg_spend, dimension="width", line_color=INK_MUTED, line_width=3, line_dash="dashed"))
-p.add_layout(
-    Label(
-        x=2880,
-        y=avg_spend,  # screen x from plot-frame left; plot area = 3200-180-80=2940px wide
-        x_units="screen",
-        text=f"Avg: ${avg_spend / 1000:.1f}K",
-        text_font_size="22pt",
-        text_color=INK_MUTED,
-        text_align="right",
-        text_baseline="bottom",
-        y_offset=8,
-    )
-)
-
 # Stems
-p.segment(x0="categories", y0="zeros", x1="categories", y1="values", source=source, line_width=4, color=BRAND)
+p.segment(x0=SERVICE, y0="baseline", x1=SERVICE, y1=SPEND, source=source, line_width=4, color=BRAND)
 
 # Markers
-p.scatter(x="categories", y="values", source=source, size=42, color=BRAND, line_color=PAGE_BG, line_width=3)
+p.scatter(x=SERVICE, y=SPEND, source=source, size=42, color=BRAND, line_color=PAGE_BG, line_width=3)
 
 # Value labels above each marker
 p.text(
-    x="categories",
-    y="label_y",
-    text="labels",
+    x=SERVICE,
+    y=SPEND,
+    text="label",
     source=source,
     text_font_size="24pt",
     text_align="center",
     text_baseline="bottom",
     text_color=INK_SOFT,
+    y_offset=-34,
 )
 
 # Title
@@ -154,25 +138,27 @@ p.yaxis.formatter = NumeralTickFormatter(format="$0,0")
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome — Selenium 4 / Selenium Manager resolves the driver.
-# Chrome's headless viewport is ~143px shorter than --window-size due to internal
-# overhead; use an oversized window then crop to the exact canvas target.
+# Screenshot with headless Chrome; the viewport is pinned exactly via CDP.
 W, H = 3200, 1800
-CHROME_H = H + 200
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{CHROME_H}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, CHROME_H)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-# The bokeh figure starts at (0, 0); crop screenshot to exact canvas dimensions
-Image.open(io.BytesIO(driver.get_screenshot_as_png())).crop((0, 0, W, H)).save(f"plot-{THEME}.png")
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
