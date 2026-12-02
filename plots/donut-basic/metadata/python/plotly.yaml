@@ -2,131 +2,125 @@ library: plotly
 language: python
 specification_id: donut-basic
 created: '2025-12-23T00:48:01Z'
-updated: '2026-06-25T05:53:15Z'
+updated: '2026-12-02T08:23:01Z'
 generated_by: claude-sonnet
-workflow_run: 28149373025
+workflow_run: 46839787336
 issue: 733
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Three-level center annotation (header / bold total / fiscal year) is an excellent
-    use of the donut's hollow center — exactly what the spec asks for, implemented
-    elegantly
-  - Theme-adaptive separator lines (using PAGE_BG as the segment border color) create
-    a seamless, polished look in both themes with no harsh outlines
-  - Engineering segment pull effect (5%) is a subtle but effective way to emphasize
-    the dominant category without being distracting
-  - Full spectrum of Plotly interactivity (hovertemplate, HTML export) used correctly
-    alongside static PNG export
-  - Perfect spec compliance and data quality — realistic FY2026 budget context, all
-    required donut features delivered
+  - Native go.Pie with hole=0.55 draws a round, thick, undistorted ring; textposition='outside'
+    plus automargin=True keeps all six label+percent pairs fully on the canvas in
+    both themes
+  - Three-level center hierarchy (INK_SOFT 'Total Budget' / 56 pt bold INK '$100M'
+    / INK_MUTED 'FY2026') fills the hollow center with the key metric and reads cleanly
+    in both themes
+  - Segment separators drawn in PAGE_BG give seamless gaps in both themes; sort=False
+    with direction='clockwise' keeps the size-descending order around the ring
+  - 'Adaptable structure: column constants and a tidy df drive the trace, so the chart
+    takes a user''s table without edits'
+  - Library-native hovertemplate (label, share, $ value) and HTML export add detail
+    in the interactive view
   weaknesses:
-  - The Marketing segment label ('Marketing / 14%') appears very close to the title
-    text at the top of the canvas due to the large hole=0.58 donut leaving the top
-    arc close to the title — increase top margin (t=80→120) or reduce hole from 0.58
-    to 0.50 to create more breathing room
-  - The upper external labels (Marketing, Operations, R&D, G&A) are clustered in the
-    upper half while the lower half has only Engineering and Sales — the asymmetric
-    label distribution creates visual crowding in the upper-right quadrant
+  - 'Suggestion: rotation=327 puts the Operations label within about 20 px of the
+    left canvas edge while the right side has more room; a rotation that balances
+    the outside labels left and right would even out the margins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "donut-basic · python · plotly · anyplot.ai" visible in dark text at top-center. Segment labels and percentages (Engineering 42%, Sales 24%, Marketing 14%, Operations 10%, R&D 6%, G&A 4%) rendered in dark ink outside the donut ring. Three-level center annotations: "Total Budget" (soft ink), "$100M" bold (primary ink), "FY2026" (muted ink) — all clearly readable.
-      Data: First series (Engineering) is #009E73 brand green. Palette order follows Imprint: green → lavender → blue → ochre → matte red → cyan. Separator lines use PAGE_BG for seamless segment dividers.
-      Legibility verdict: PASS — all text readable against warm off-white background. Minor note: Marketing label has tight vertical proximity to the title at the top of the canvas.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "donut-basic · python · plotly · anyplot.ai" centered at the top in dark ink, with clear space above the ring. Outside labels with two lines each (Engineering 42%, Sales 24%, Marketing 14%, Operations 10%, R&D 6%, G&A 4%) in dark ink. Center: "Total Budget" (soft ink), bold "$100M" (primary ink), "FY2026" (muted ink). All readable. No axes or grid.
+      Data: a single thick ring, centered, with 6 segments clockwise from about 11 o'clock: Engineering #009E73 (first, brand green), Sales #C475FD, Marketing #4467A3, Operations #BD8233, R&D #AE3030, G&A #2ABCCD. Page-colored separators. No exploded segment.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct, warm near-black not pure black
-      Chrome: Title in light cream text, clearly visible. All segment labels and percentages in light cream text (#F0EFE8) against dark background — readable throughout. Center annotations adapt correctly to light-on-dark: "Total Budget", "$100M", "FY2026" all legible. No dark-on-dark failures — text is consistently light on the dark surface.
-      Data: Colors are identical to light render — Engineering green #009E73, Sales lavender #C475FD, Marketing blue #4467A3, Operations ochre #BD8233, R&D red #AE3030, G&A cyan #2ABCCD. Only chrome flips between themes.
-      Legibility verdict: PASS — all text readable against near-black background, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, outside labels and "$100M" in light cream ink. "Total Budget" and "FY2026" in lighter grey tones. All readable, with no dark-on-dark text.
+      Data: segment colors identical to the light render, and the separators switch to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes. Segment labels (18pt), center
-          annotations (56pt/22pt/18pt), title (16pt) clearly sized. Minor: Marketing
-          label sits close to title at top, tight spacing.'
+        comment: Title 16 pt, segment labels 18 pt, center 22/56/18 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No pixel-level overlaps. Marketing/14% label crowds the title at
-          top — proximity reduces breathing room but no actual overlap.
+        comment: No text collides with other text or the ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All six segments clearly distinguishable including smallest (R&D
-          6%, G&A 4%). Colors distinct and unambiguous.
+        comment: All six segments visible, including the 4 % and 6 % slivers; separators
+          crisp
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. No red-green sole-signal pairs. Six
-          distinct perceptual hue families.
+        comment: Imprint hues with distinct lightness; every segment named by a direct
+          label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for symmetric donut. Canvas gate
-          passed. Symmetric margins. No text overflow.
+        comment: Square 2400x2400 for a round chart; the ring fills the canvas and
+          nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format 'donut-basic · python · plotly · anyplot.ai' matches
-          required pattern. No axis labels needed for donut chart.
+        comment: No axes (by design); the title follows the required format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Engineering) = #009E73. Colors follow Imprint palette
-          positions 1-6 in order. Backgrounds #FAF8F1 light / #1A1A17 dark correct.
-          Both renders theme-correct.'
+        comment: 'Engineering (first) #009E73, then Imprint positions 2-6 in order;
+          #FAF8F1/#1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above default: three-level center annotation and Engineering pull
-          effect are strong design choices. Theme-adaptive separators seamless.'
+        comment: 'Raised one point: a three-level center typographic hierarchy (soft/bold/muted
+          ink, 22/56/18 pt) goes beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No legend, no grid, PAGE_BG separator lines, generous margins. Slight
-          deduction for tight upper margin given Marketing label proximity.
+        comment: 'Raised one point: separators in the page color make seamless gaps
+          in both themes, and direct outside labels replace a legend, with balanced
+          spacing between the title and the ring'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Clear focal point on Engineering via pull effect. Center annotation
-          communicates total and context immediately. Segment ordering reveals hierarchy.
+        comment: 'Default: the center total is what the Notes ask for; no extra hierarchy
+          chosen beyond it'
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct donut chart with hollow center (hole=0.58).
+        comment: A single donut ring via go.Pie hole=0.55, with no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Center metric, percentage labels, consistent ordering, thick ring
-          width — all present.
+        comment: Center metric, percentage labels on every segment, consistent size
+          order and a thick ring are all present (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 6 categories mapped correctly with proportional arc lengths.
+        comment: Arc lengths proportional to the values; segments close the ring;
+          percentages match 42/24/14/10/6/4 of 100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. Legend disabled in favor of external
-          labels.
+        comment: Title format correct; legend off and every segment directly labelled
     data_quality:
       score: 15
       max: 15
@@ -166,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Proportional segments, labeled arcs with percentages, hollow center
-          with summary, segment emphasis via pull.
+        comment: Dominant segment, mid segments and thin slivers show the full range
+          of the donut
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: FY2026 corporate budget allocation — highly realistic, plausible
-          proportions, neutral professional context.
+        comment: 'FY2026 corporate budget by department: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum to $100M, proportions range 4%-42%, 6 categories within
-          spec range (3-8).
+        comment: Values sum to $100M and match the center total; 6 categories, within
+          3-8; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -191,35 +184,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes, linear readable structure.
+        comment: Flat Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded, fully deterministic.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects — both used, no unused imports.
+        comment: Only used imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'No fake UI. Logical sectioned structure: tokens → data → chart →
-          annotations → layout → save.'
+        comment: Native Pie trace; no hand-rolled geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API
-          with kaleido.
+        comment: plot-{THEME}.png at 600x600 scale 4 plus plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,18 +218,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Pie with hole for donut, textposition=outside, automargin=True,
-          hovertemplate, insidetextorientation=horizontal, add_annotation for center
-          — all idiomatic Plotly.
+        comment: 'Raised one point: go.Pie with hole, textposition=''outside'' plus
+          automargin, sort=False/direction/rotation for ordering, add_annotation in
+          paper coordinates'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Interactive hover tooltips, HTML export, pull parameter, direction/rotation
-          for segment placement, HTML bold in annotations — strong use of Plotly-specific
-          features.
+        comment: 'Raised one point: hovertemplate with label, share and $ value, plus
+          HTML export'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T08:19:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,4 +241,5 @@ impl_tags:
   patterns: []
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
