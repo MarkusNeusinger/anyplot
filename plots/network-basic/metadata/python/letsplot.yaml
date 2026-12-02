@@ -2,162 +2,131 @@ library: letsplot
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:18:08Z'
-updated: '2026-07-24T04:38:25Z'
+updated: '2026-12-02T11:40:56Z'
 generated_by: claude-sonnet
-workflow_run: 30065900968
+workflow_run: 46872545665
 issue: 989
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Hand-rolled force-directed layout (spring physics with intra-group repulsion/attraction
-    plus a centroid anchor) produces four visually distinct, well-separated community
-    clusters instead of relying on a canned layout function — a genuine display of
-    algorithmic craft for a static network diagram.
-  - Node size is mapped to degree (size = 6 + degree * 1.8), so hub individuals (e.g.
-    Carol, Noah, Paul) read as clear visual focal points, giving the chart real data
-    storytelling.
-  - geom_curve edges with alpha=0.6 read cleanly against both surfaces and make the
-    cross-department bridge edges easy to trace without visual clutter.
-  - layer_tooltips() is configured with label, department, and connection-count lines
-    for the HTML output — a well-configured interactive feature that adds real value
-    beyond the static PNG.
-  - Imprint categorical palette is applied in canonical order (Research=#009E73 first,
-    then Marketing/Engineering/Design) and verified pixel-for-pixel correct against
-    each node's actual department in both themes.
-  - 'Theme-adaptive chrome (background, ink, legend box) is threaded through correctly
-    — both renders are legible with no dark-on-dark or light-on-light failures, and
-    the correct #FAF8F1 / #1A1A17 backgrounds are used.'
-  - Canvas is exactly 3200x1800 (ggsize(800,450) + scale=4), and no title/legend/label
-    content is clipped at the canvas edge in either render.
+  - Curved geom_curve edges at alpha 0.6 in a theme-adaptive soft-ink color stay lighter
+    and thinner than the nodes in both themes, so each bridge between departments
+    can be followed.
+  - Per-row label placement (above for the top departments, below for the bottom ones)
+    keeps every name next to its own node, and all 20 nodes are labelled.
+  - layer_tooltips() adds name, department and connection count to the HTML output.
+  - 'Imprint palette in canonical order with #009E73 first, identical across themes;
+    chrome threaded through theme tokens with correct #FAF8F1 / #1A1A17 backgrounds.'
   weaknesses:
-  - 'Confirmed label/node misattribution at the Marketing↔Design cluster boundary:
-    Quinn''s node sits at data position (x=0.823, y=0.431), but its text label renders
-    at the fixed offset label_y = y + 0.095 = 0.526 — almost exactly on top of Jack''s
-    Marketing node at y=0.561 (only 0.035 apart in data space, ~30px in the rendered
-    PNG). In both plot-light.png and plot-dark.png the ''Quinn'' text sits directly
-    beside/overlapping the purple Jack node one department up, while Quinn''s own
-    ochre node sits below, unlabeled-looking. A viewer naturally reads ''Quinn'' as
-    belonging to the purple node, misrepresenting which department Quinn is in. Root
-    cause: label_y uses a constant +0.095 offset regardless of local node density,
-    so it doesn''t account for a neighboring node from an adjacent cluster sitting
-    just above. Fix: either shrink/adapt the offset based on distance-to-nearest-other-node
-    (skip placing the label above when another node occupies that space, e.g. place
-    below or to the side instead), or increase the vertical gap between the Marketing
-    and Design group anchors (group_corners) so the two clusters don''t sit only ~0.13
-    data-units apart on the y-axis.'
-  - The tight vertical gap between the Marketing (top-right) and Design (bottom-right)
-    quadrant anchors (0.77 vs 0.23, only partially offset by the two clusters' own
-    radii) leaves just ~0.13 data-units of clearance between the closest nodes of
-    each cluster — noticeably tighter than the equivalent Research/Engineering gap
-    on the left side. This is what causes the Quinn/Jack label collision above; widening
-    this specific gap would fix it without disturbing the rest of the layout.
-  - 'Design Excellence is solid but not exceptional: the curved-edge community-graph
-    look is now a fairly common network-chart convention, so aesthetic sophistication
-    and visual refinement land in the ''good, professional'' band rather than the
-    top tier.'
+  - 'VQ-02, SC-02 (both): node labels are crossed by edges — ''Sara'' and ''Noah''
+    by the near-vertical Sara–Tom and Noah–Olivia edges, ''Ivy'' by the Grace–Ivy
+    edge, ''Carol'' by the Alice–Carol edge — so C4 (labels clear of edges) is not
+    met → no edge stroke passing through any label. Likely cause: the fixed ±0.095
+    label_y offset straight above/below each node puts labels on the path of edges
+    leaving that node vertically; a horizontal offset (hjust) or a side choice per
+    node avoids it.'
+  - 'Suggestion: the Jack–Paul bridge runs almost on top of the Quinn–Paul edge and
+    grazes Quinn''s node; a slightly different curvature for cross-group edges would
+    keep the two connections apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold near-black title "Office Social Network · network-basic · letsplot · anyplot.ai" at top-left, clearly visible. No axis lines, ticks, or grid (correctly blanked for a network diagram). Legend box on the right ("Department": Research/Marketing/Engineering/Design) has a slightly lighter elevated-background fill with a thin ink border and dark-gray swatch labels — fully readable, not clipped at the right canvas edge.
-      Data: 20 circular nodes arranged into four clearly separated community clusters (top-left green "Research", top-right purple "Marketing", bottom-left blue "Engineering", bottom-right ochre "Design"), connected by gray curved edges (alpha ~0.6) including several visible cross-department bridge edges. Node size scales with degree, so higher-connectivity nodes (e.g. Carol, Noah, Paul) render visibly larger, creating a clear focal hierarchy. Bold dark-gray name labels sit above each node. First-drawn categorical series (Research) is #009E73 as required, and the remaining three groups follow the Imprint palette in canonical order.
-      Legibility verdict: PASS overall, with one confirmed exception — Quinn's label (Design/ochre node) renders almost on top of the neighboring Jack node (Marketing/purple) because the fixed +0.095 label offset isn't large enough to clear the tight gap between the Marketing and Design quadrants. This makes Quinn's label look like it belongs to the purple node instead of its own ochre node.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title 'Office Social Network · network-basic · python · letsplot · anyplot.ai' at top-left (~78% width); no axes or grid; 'Department' legend at right in an elevated box with readable dark-grey entries.
+      Data: 20 nodes in four department clusters (Research #009E73 top-left, Marketing purple top-right, Engineering blue bottom-left, Design ochre bottom-right), sized by degree (Carol, Ivy, Noah largest), joined by grey curved edges at alpha 0.6 including seven bridges. Bold grey names above the top-row nodes and below the bottom-row nodes, all 20 labelled; Sara, Noah, Ivy and Carol labels are crossed by an edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in off-white/light ink, clearly legible. Legend box fill switches to the darker elevated background (#242420) with a light-gray border, text switches to light gray — fully readable against the dark surface, no dark-on-dark failures anywhere.
-      Data: Identical layout and identical node/edge colors to the light render (Imprint categorical hues are unchanged across themes, as required) — only the chrome (background, legend box, text) flips tone. Edge color also flips to the light-gray theme-adaptive token and remains clearly visible against the near-black background.
-      Legibility verdict: PASS overall, with the same Quinn/Jack label-proximity issue reproduced identically (confirmed via pixel-level position calculation — the defect is layout-driven, not theme-driven, so it appears the same way in both renders).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: off-white title, light-grey labels, legend box on the darker elevated fill with light text; no dark-on-dark text anywhere.
+      Data: identical layout and identical node colors to the light render; edges switch to a light-grey token and stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable at full size in both themes; no dark-on-dark/light-on-light.
-          Slight readability drag from the Quinn/Jack proximity issue below.
+        comment: Title, node labels and legend text explicitly sized and readable
+          at full size in both themes; no dark-on-dark or light-on-light.
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: 'Confirmed: Quinn''s label (label_y = 0.526) renders almost on top
-          of the neighboring Jack node (y=0.561) at the tight Marketing/Design cluster
-          boundary, misattributing the label to the wrong-colored node in both renders.'
+        comment: 'Several node labels are crossed by edges: Sara and Noah by vertical
+          edges, Ivy by the Grace–Ivy edge, Carol by the Alice–Carol edge (defect
+          line).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node size scales with degree; sparse network (20 nodes, 31 edges)
-          keeps markers and curved edges prominent and legible.
+        comment: 20 nodes drawn large with degree-based size; curved edges at alpha
+          0.6 visible on both surfaces; legend swatches match node colors.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical palette, CVD-safe distances between the 4 used
-          hues, no red-green-only signal.
+        comment: Four Imprint hues, well separated, no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, no clipped title/legend/labels, generous
-          margins, legend fully inside canvas.
+        comment: 3200x1800 canvas; network fills the plot area with the legend at
+          right; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly blanked for a network diagram; descriptive mandated
-          title present.
+        comment: N/A for axes (correctly blanked for a network); descriptive title
+          present.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Verified pixel-by-pixel: Research=#009E73 (first series), Marketing/Engineering/Design
-          follow canonical Imprint order; backgrounds are #FAF8F1/#1A1A17; identical
-          data colors across themes.'
+        comment: 'Research = #009E73 first, then Imprint canonical order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Hand-rolled spring/force-directed layout with community anchoring
-          and curved edges shows real algorithmic polish beyond defaults.
+        passed: false
+        comment: 'Slightly above baseline: bold ink-soft labels, elevated legend box
+          and curved edges give a cohesive, considered look.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: All chrome minimized (no axes/grid/spines), subtle edge alpha, styled
-          legend box; deducted for the uneven inter-cluster spacing that causes the
-          label overlap.
+        passed: false
+        comment: 'Raised by one: label side chosen per row (above for the top departments,
+          below for the bottom ones) so no label lands on the neighbouring department.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Degree-based node sizing creates clear hub focal points; color-coded
-          community clusters plus visible cross-department bridge edges tell a clear
-          structural story.
+        passed: false
+        comment: 'Default: degree sizing is the option the Notes offer; no further
+          hierarchy chosen.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -165,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct node-link network diagram.
+        comment: Node-link network diagram with only nodes, links and the allowed
+          degree size / group color.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Nodes with labels/groups, edges, force-directed/spring layout, and
-          degree-based node sizing all present per spec.
+        passed: false
+        comment: 'C4 partly missed: several labels are not clear of edges (same defect
+          line as VQ-02). Spring layout, degree sizing, group colors and legend are
+          present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y encode the computed layout positions appropriately for a network
-          graph; all nodes and edges are shown.
+        comment: Layout-positioned type; every node and edge shown, all within the
+          panel.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated '{Descriptive} · spec-id · lang · lib
-          · anyplot.ai' format; legend labels match the department names used in the
-          data.
+        comment: Title in the mandated format with a descriptive prefix; legend 'Department'
+          with readable entries.
     data_quality:
       score: 15
       max: 15
@@ -197,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nodes, edges, groups, degree-based sizing, labels, and curved connections
-          all demonstrated.
+        comment: Communities, hubs, bridge edges and degree variation all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral 'office social network' scenario with named individuals
-          across 4 departments.
+        comment: Plausible neutral office social network with four departments.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 31 edges — squarely within the spec's 10-50 node guidance
-          and sparse enough for individual edges to remain traceable.
+        comment: '20 nodes / 31 edges, inside the spec''s 10–50 node range and sparse;
+          no check values in the spec. Checked degrees: Carol, Ivy and Noah at 4 are
+          the largest nodes.'
     code_quality:
       score: 10
       max: 10
@@ -222,33 +191,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat top-level script.
+        comment: Flat script, Imports → Data → Plot → Save, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) plus a fully deterministic layout algorithm.
+        comment: Deterministic layout; seed set.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported name (aes, geoms, scales, theme elements, ggsave)
-          is used.
+        comment: All imported names are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a real spring-layout implementation; no
-          fake UI or simulated interactivity.
+        comment: Spring layout written out; no installed package computes a network
+          layout, so it is acceptable complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via ggsave.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave.
     library_mastery:
       score: 7
       max: 10
@@ -257,28 +225,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic lets-plot layering (geom_curve + geom_point + geom_text),
-          scale_size_identity, and theme() chrome control.
+        passed: false
+        comment: 'Raised: layered grammar with per-layer data=, scale_size_identity
+          and scale_color_manual, theme() chrome control.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: layer_tooltips() with custom multi-line tooltip content and geom_curve
-          for bezier-style edges are genuine lets-plot-specific touches (tooltip value
-          only visible in HTML, not penalized per interactive-library fairness rule).
+        passed: false
+        comment: 'Raised: geom_curve for curved edges and layer_tooltips() with name,
+          department and connection count in the HTML.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T11:36:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-directed-layout
-  - bezier-curves
   - hover-tooltips
-  - html-export
-  - layer-composition
   patterns:
-  - matrix-construction
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
