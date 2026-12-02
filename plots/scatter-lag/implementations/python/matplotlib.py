@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -33,7 +33,7 @@ SEQ_MARKS = (
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Column constants
-VALUE = "Value"  # role: value
+VALUE = "Daily temperature anomaly (°C)"  # role: value
 LAG = "Lag order"  # role: lag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
@@ -59,7 +59,7 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 scatter = ax.scatter(
-    y_t, y_t_lag, c=time_index, cmap=imprint_seq, s=55, alpha=0.50, edgecolors=PAGE_BG, linewidth=0.3, zorder=2
+    y_t, y_t_lag, c=time_index, cmap=imprint_seq, s=35, alpha=0.50, edgecolors=PAGE_BG, linewidth=0.3, zorder=2
 )
 
 # Diagonal reference line (y = x)
@@ -99,8 +99,8 @@ ax.text(
 )
 
 # Style
-ax.set_xlabel(f"{VALUE} y(t)", fontsize=10, color=INK)
-ax.set_ylabel(f"{VALUE} y(t + {lag})", fontsize=10, color=INK)
+ax.set_xlabel(f"{VALUE}, y(t)", fontsize=10, color=INK)
+ax.set_ylabel(f"{VALUE}, y(t + {lag})", fontsize=10, color=INK)
 
 title = "scatter-lag · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
@@ -116,5 +116,5 @@ ax.xaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 ax.set_axisbelow(True)
 
-fig.subplots_adjust(left=0.09, right=0.86, top=0.93, bottom=0.10)
+fig.subplots_adjust(left=0.09, right=0.95, top=0.93, bottom=0.10)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
