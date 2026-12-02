@@ -1,7 +1,7 @@
 """anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-07-25
+Quality: pending | Updated: 2026-07-25
 """
 
 import os
