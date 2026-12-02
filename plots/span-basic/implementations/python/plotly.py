@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-25
@@ -7,6 +7,7 @@ Quality: 90/100 | Updated: 2026-07-25
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -26,45 +27,53 @@ BRAND = IMPRINT_PALETTE[0]
 RECESSION_COLOR = IMPRINT_PALETTE[4]
 TARGET_COLOR = IMPRINT_PALETTE[1]
 
-# Data - economic indicator over a decade, with a recession dip and a growth target band
+# Constants
+HORIZONTAL = "horizontal"  # span along the y-axis; any other direction spans the x-axis
+
+# Columns: set these to your table's column names
+START = "Start"  # role: start
+END = "End"  # role: end
+DIRECTION = "Direction"  # role: direction
+LABEL = "Label"  # role: extra
+YEAR = "Year"  # role: extra
+INDEX = "Economic Index (base = 100)"  # role: extra
+
+# Data: economic indicator over a decade, with a recession dip and a growth target band.
+# Rows with a Year are points of the series; rows with a Start are spans drawn over it.
 np.random.seed(42)
-years = np.arange(2005, 2015)
 base_values = np.array([100, 105, 110, 95, 85, 90, 100, 108, 115, 120])
-economic_index = base_values + np.random.randn(len(years)) * 3
+points = pd.DataFrame({YEAR: np.arange(2005, 2015), INDEX: base_values + np.random.randn(len(base_values)) * 3})
+spans = pd.DataFrame(
+    {
+        START: [105, 2007.5],
+        END: [115, 2009.5],
+        DIRECTION: ["horizontal", "vertical"],
+        LABEL: ["Target Zone (105-115)", "Recession (2008-2009)"],
+    }
+)
+df = pd.concat([points, spans], ignore_index=True)
 
-# Span regions to highlight
-recession_start, recession_end = 2007.5, 2009.5
-target_low, target_high = 105, 115
-
-# Figure
+# Plot
 fig = go.Figure()
 
-fig.add_hrect(
-    y0=target_low,
-    y1=target_high,
-    fillcolor=TARGET_COLOR,
-    opacity=0.25,
-    line_width=0,
-    annotation_text="Target Zone (105-115)",
-    annotation_position="top left",
-    annotation=dict(font=dict(size=12, color=INK)),
-)
-
-fig.add_vrect(
-    x0=recession_start,
-    x1=recession_end,
-    fillcolor=RECESSION_COLOR,
-    opacity=0.25,
-    line_width=0,
-    annotation_text="Recession (2008-2009)",
-    annotation_position="top left",
-    annotation=dict(font=dict(size=12, color=INK)),
-)
+for start, end, direction, label in df.dropna(subset=[START])[[START, END, DIRECTION, LABEL]].itertuples(index=False):
+    horizontal = direction == HORIZONTAL
+    add_span = fig.add_hrect if horizontal else fig.add_vrect
+    bounds = dict(y0=start, y1=end) if horizontal else dict(x0=start, x1=end)
+    add_span(
+        **bounds,
+        fillcolor=TARGET_COLOR if horizontal else RECESSION_COLOR,
+        opacity=0.25,
+        line_width=0,
+        annotation_text=label,
+        annotation_position="top left",
+        annotation=dict(font=dict(size=12, color=INK)),
+    )
 
 fig.add_trace(
     go.Scatter(
-        x=years,
-        y=economic_index,
+        x=df[YEAR].dropna(),
+        y=df[INDEX].dropna(),
         mode="lines+markers",
         line=dict(color=BRAND, width=3.5),
         marker=dict(size=13, color=BRAND, line=dict(color=PAGE_BG, width=1.5)),
@@ -81,7 +90,7 @@ fig.update_layout(
     margin=dict(l=80, r=40, t=80, b=60),
     title=dict(text=title, font=dict(size=16, color=INK), x=0.5, xanchor="center"),
     xaxis=dict(
-        title=dict(text="Year", font=dict(size=12, color=INK)),
+        title=dict(text=YEAR, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         dtick=1,
         showline=True,
@@ -90,7 +99,7 @@ fig.update_layout(
         gridcolor=GRID,
     ),
     yaxis=dict(
-        title=dict(text="Economic Index (base = 100)", font=dict(size=12, color=INK)),
+        title=dict(text=INDEX, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showline=True,
         linecolor=INK_SOFT,
