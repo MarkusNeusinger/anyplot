@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: quiver-basic
 created: '2025-12-23T18:11:53Z'
-updated: '2026-12-02T12:50:29Z'
+updated: '2026-12-02T12:56:57Z'
 generated_by: claude-sonnet
-workflow_run: 46884092366
+workflow_run: 46885394705
 issue: 1014
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,39 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Idiomatic ax.quiver with the speed array as the C argument, mapped through imprint_seq
     built from the theme's marks stops, and plt.colorbar on the Quiver mappable naming
     'Current Speed (m/s)'
-  - ax.quiverkey gives the length scale (1.2 m/s), placed in headroom computed from
-    the data so it sits clear of the field in both renders
+  - Arrow length tied to data units with angles='xy', scale_units='xy' and a scale
+    computed from the grid spacing, so the longest core arrow spans 0.9 grid spacings
+    and every arrow stays clear of its neighbors
+  - ax.quiverkey gives the length scale (1.2 m/s) on the same scale as the field,
+    placed in headroom computed from the data so it sits clear of the arrows in both
+    renders
   - 'Rankine combined vortex for an ocean eddy: realistic speeds and km distances,
     a near-zero center and decaying edges that read as one rotation'
   - Theme tokens threaded through title, labels, ticks, spines, grid, key and colorbar;
     both renders read cleanly on the correct backgrounds
   weaknesses:
-  - 'SC-02 (both): the longest arrows in the vortex core ring (about 1.13 m/s, drawn
-    about 11 km long on a 7.5 km grid) run into their neighbors'' tails and heads,
-    e.g. around (-15, 15)->(-22, 8) and (8, 22)->(15, 15), so the ring reads as chained
-    arrows → the longest arrow at most about 0.9 grid spacing (about -40 % length).
-    Likely cause: quiver scale=df[SPEED].max() * 11.67 with the default width scale_units;
-    raise the factor to about 20, or set scale_units=''xy'' with scale = max speed
-    / (0.9 * 7.5 km).'
   - 'Suggestion: the IMPRINT_PALETTE constant is never used in this single-field plot
     and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'quiver-basic · python · matplotlib · anyplot.ai' in dark ink; axis titles 'Distance East/North of Eddy Center (km)'; ticks -60..60 in soft ink; subtle grid; colorbar 'Current Speed (m/s)' 0.0-1.0 on the right; black quiverkey arrow with '1.2 m/s' in the headroom top right, clear of the arrows.
-      Data: 17x17 arrows in a counter-clockwise Rankine vortex; slow outer arrows in brand green/teal, the fast core ring in deep blue to dark violet (imprint_seq light marks stops); a dot at the zero-speed center. The longest core arrows reach into their neighbors.
+      Chrome: title 'quiver-basic · python · matplotlib · anyplot.ai' in dark ink (~62 % of width); axis titles 'Distance East/North of Eddy Center (km)'; ticks -60..60 in soft ink; subtle grid; colorbar 'Current Speed (m/s)' 0.0-1.0 on the right; black quiverkey arrow labelled '1.2 m/s' in the headroom top right, clear of the arrows.
+      Data: 17x17 tail-anchored arrows in a counter-clockwise Rankine vortex; slow outer arrows short and teal, the fast core ring in deep blue to dark violet (imprint_seq light marks stops); a dot at the zero-speed center. The longest core arrows now span under one grid spacing and stay out of their neighbors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and colorbar label in light ink, ticks in light soft ink, faint grid, off-white key arrow and label; no dark-on-dark text.
-      Data: same field; ramp uses the dark marks stops (green/teal outer arrows, pale blue core, olive low end on the colorbar), as the continuous ramp should flip.
+      Data: same field and arrow geometry; ramp uses the dark marks stops (green/teal outer arrows, pale blue core, olive low end on the colorbar), as a continuous ramp should flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and colorbar ticks 8 pt, key
-          label 8 pt; all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, colorbar ticks and key label
+          8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,15 +67,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 289 arrows at width 0.007 with clear heads; every arrow keeps contrast
-          against the page in both themes
+        comment: 289 arrows at width 0.007 with clear heads; outer arrows short but
+          readable, the zero-speed center a dot (C5); contrast against the page in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Marks ramp keeps 3:1 against the page; magnitude also carried by
-          length, no red-green signal
+        comment: Marks ramp keeps contrast against the page; magnitude also carried
+          by length, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -127,7 +125,7 @@ review:
         comment: Magnitude color makes the core ring stand out, but that is the allowed
           mapping itself; no further hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,12 +137,13 @@ review:
           and key arrow
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4 met (tail-anchored arrows, uniform 17x17 grid, sequential
-          color with named colorbar); C2 missed: the longest core arrows (about 1.5
-          grid spacings) run into their neighbors (defect line)'
+        passed: true
+        comment: 'C1-C4 and C6 met: tail-anchored arrows with readable heads, length
+          on one scale with the longest arrow at 0.9 grid spacings and out of its
+          neighbors, uniform 17x17 grid, sequential color with named colorbar, single
+          field'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: tangential speed 0 at center (line 51), peak 1.2 m/s at
-          20 km core radius, 1/r decay to about 0.28 m/s at the 85 km corner; colorbar
-          0 to about 1.13 matches the grid maximum'
+        comment: 'Checked: tangential speed 0 at center, peak 1.2 m/s at the 20 km
+          core radius, 1/r decay to about 0.28 m/s at the 85 km corner; colorbar 0
+          to about 1.13 matches the grid maximum'
     code_quality:
       score: 10
       max: 10
@@ -228,7 +227,8 @@ review:
         max: 5
         passed: false
         comment: Axes-level ax.quiver with the speed array as C mapped through a LinearSegmentedColormap,
-          plt.colorbar on the Quiver mappable
+          plt.colorbar on the Quiver mappable, and angles='xy'/scale_units='xy' with
+          a scale computed from the grid spacing so arrow length is in data units
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,16 +239,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T12:47:00Z'
+  rendered_at: '2026-12-02T12:54:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   patterns:
   - data-generation
-  - matrix-construction
-  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
   - custom-colormap
+  - grid-styling
