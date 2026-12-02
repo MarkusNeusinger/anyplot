@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 85/100 | Updated: 2026-08-04
@@ -37,49 +37,88 @@ LetsPlot.setup_html()
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Programming language popularity
-np.random.seed(42)
-words_data = {
-    "Python": 100,
-    "JavaScript": 92,
-    "Java": 85,
-    "TypeScript": 78,
-    "SQL": 75,
-    "HTML": 70,
-    "CSS": 68,
-    "Rust": 62,
-    "Go": 58,
-    "C++": 55,
-    "Kotlin": 52,
-    "Swift": 50,
-    "Shell": 48,
-    "Ruby": 45,
-    "PHP": 42,
-    "Scala": 38,
-    "R": 35,
-    "Perl": 32,
-    "Dart": 30,
-    "Julia": 28,
-    "MATLAB": 26,
-    "Haskell": 24,
-    "Lua": 22,
-    "Clojure": 20,
-    "Elixir": 18,
-    "GraphQL": 35,
-}
+# Constants
+FOCAL_WORDS = 3  # the most frequent words stay horizontal
+ROTATE_EVERY = 5  # every fifth word after them turns vertical
+ROTATE_PHASE = 2
+VERTICAL = 90  # angle of a vertical word, in degrees
 
-words = list(words_data.keys())
-frequencies = list(words_data.values())
+# Columns: set these to your table's column names
+WORD = "word"  # role: word
+FREQUENCY = "frequency"  # role: frequency
 
+# Data: replace this block with your own table, for example df = pd.read_csv("words.csv")
+# Programming language popularity
+df = pd.DataFrame(
+    {
+        WORD: [
+            "Python",
+            "JavaScript",
+            "Java",
+            "TypeScript",
+            "SQL",
+            "HTML",
+            "CSS",
+            "Rust",
+            "Go",
+            "C++",
+            "Kotlin",
+            "Swift",
+            "Shell",
+            "Ruby",
+            "PHP",
+            "Scala",
+            "R",
+            "Perl",
+            "Dart",
+            "Julia",
+            "MATLAB",
+            "Haskell",
+            "Lua",
+            "Clojure",
+            "Elixir",
+            "GraphQL",
+        ],
+        FREQUENCY: [
+            100,
+            92,
+            85,
+            78,
+            75,
+            70,
+            68,
+            62,
+            58,
+            55,
+            52,
+            50,
+            48,
+            45,
+            42,
+            38,
+            35,
+            32,
+            30,
+            28,
+            26,
+            24,
+            22,
+            20,
+            18,
+            35,
+        ],
+    }
+)
+
+# Plot
 # Sort by frequency (largest first for better placement)
-sorted_indices = np.argsort(frequencies)[::-1]
-words = [words[i] for i in sorted_indices]
-frequencies = [frequencies[i] for i in sorted_indices]
+df = df.iloc[np.argsort(df[FREQUENCY].to_numpy())[::-1]].reset_index(drop=True)
+words = df[WORD].tolist()
+frequencies = df[FREQUENCY].tolist()
 
 # Canvas dimensions (data-space, independent of the exported pixel size) -
 # square domain so the naturally circular/blob-shaped spiral fills the frame
@@ -89,7 +128,7 @@ canvas_height = 150
 
 # Scale font sizes for readability (mm, geom_text units) - floor raised so the
 # smallest-frequency words stay legible once scaled down to mobile widths
-min_freq, max_freq = min(frequencies), max(frequencies)
+min_freq, max_freq = df[FREQUENCY].min(), df[FREQUENCY].max()
 min_size, max_size = 6.5, 14
 
 sizes = []
@@ -103,7 +142,7 @@ alphas = [0.55 + 0.45 * ((freq - min_freq) / (max_freq - min_freq)) for freq in 
 
 # Vertical rotation for a subset of words (skip the top 3 focal terms) - a
 # lets-plot geom_text `angle` aesthetic, the classic word-cloud variety cue
-angles = [90 if (i >= 3 and i % 5 == 2) else 0 for i in range(len(words))]
+angles = [VERTICAL if (i >= FOCAL_WORDS and i % ROTATE_EVERY == ROTATE_PHASE) else 0 for i in range(len(words))]
 
 # Spiral word placement with collision detection (rotation-aware bounding box)
 placed = []
@@ -114,7 +153,7 @@ char_width_ratio = 0.62
 for word, size, angle in zip(words, sizes, angles, strict=True):
     raw_width = len(word) * size * char_width_ratio
     raw_height = size * 1.05
-    word_width, word_height = (raw_height, raw_width) if angle == 90 else (raw_width, raw_height)
+    word_width, word_height = (raw_height, raw_width) if angle == VERTICAL else (raw_width, raw_height)
 
     t = 0
     step = 0.08
@@ -156,18 +195,12 @@ for word, size, angle in zip(words, sizes, angles, strict=True):
         positions_x.append(None)
         positions_y.append(None)
 
-# Build dataframe with placed words
-df_data = []
-for word, freq, size, angle, alpha, x, y in zip(
-    words, frequencies, sizes, angles, alphas, positions_x, positions_y, strict=True
-):
-    if x is not None and y is not None:
-        df_data.append({"word": word, "frequency": freq, "size": size, "angle": angle, "alpha": alpha, "x": x, "y": y})
-
-df = pd.DataFrame(df_data)
+# Keep the placed words with their layout
+df = df.assign(size=sizes, angle=angles, alpha=alphas, x=positions_x, y=positions_y).dropna(subset=["x", "y"])
+df = df.reset_index(drop=True)
 
 # Assign Imprint colors to words
-df["color"] = [IMPRINT[i % len(IMPRINT)] for i in range(len(df))]
+df["color"] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
 
 # Plot with theme-adaptive chrome
 anyplot_theme = theme(
@@ -179,17 +212,17 @@ anyplot_theme = theme(
     axis_text=element_blank(),
 )
 
-word_tooltips = layer_tooltips().title("@word").line("Frequency|@frequency")
+word_tooltips = layer_tooltips().title(f"@{WORD}").line(f"{FREQUENCY}|@{FREQUENCY}")
 
 plot = (
-    ggplot(df, aes(x="x", y="y", label="word", size="size", color="color", angle="angle", alpha="alpha"))
+    ggplot(df, aes(x="x", y="y", label=WORD, size="size", color="color", angle="angle", alpha="alpha"))
     + geom_text(fontface="bold", tooltips=word_tooltips)
     + scale_size_identity()
     + scale_alpha_identity()
     + scale_color_manual(values=df["color"].unique(), guide="none")
     + scale_x_continuous(limits=(0, canvas_width), expand=[0, 0])
     + scale_y_continuous(limits=(0, canvas_height), expand=[0, 0])
-    + labs(title="wordcloud-basic · letsplot · anyplot.ai")
+    + labs(title="wordcloud-basic · python · letsplot · anyplot.ai")
     + theme_void()
     + anyplot_theme
     + ggsize(600, 600)
