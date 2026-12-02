@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -28,6 +28,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SKY_HORIZON = "#FFC58A" if THEME == "light" else "#5A3422"
 SKY_MID = "#D89AA8" if THEME == "light" else "#2E1F35"
 SKY_ZENITH = "#5C5078" if THEME == "light" else "#0C0E1A"
+# Dark solid silhouette tone — a deep shade of Imprint green that holds against both skies
+SILHOUETTE = "#0B3B2D"
 # Alpenglow rim — warm gold / rose-copper at the sky-to-silhouette boundary
 ALPENGLOW = "#FFBA6A" if THEME == "light" else "#C88060"
 
@@ -98,9 +100,9 @@ ANGLE_F, ELEVATION_F, SUMMIT_F = ANGLE.translate(ESCAPE), ELEVATION.translate(ES
 # Label placement: a label sits on its leader and runs to the right or to the left of it. Tiers count
 # down from the top (depth 0), the focal summit on depth 0. A seeded local search picks a depth and
 # a side for every other summit so that no text overlaps text and no leader crosses a lower label.
-tier_step = 340
+tier_step = 230
 tier_base = df[ELEVATION].max() + 150
-n_depths = 9
+n_depths = 8
 char_width = {False: 1.35, True: 2.0}  # degrees of bearing per character, regular / focal font
 is_focal = (peaks[SUMMIT] == FOCAL_SUMMIT).to_numpy()
 x_leader = peaks[ANGLE].to_numpy(dtype=float)
@@ -120,13 +122,13 @@ def clashes(depth, right):
     through = (
         (depth[:, None] < depth[None, :]) & (start[None, :] < x_leader[:, None]) & (x_leader[:, None] < end[None, :])
     )
-    return out_of_view + 5 * text_clash + np.sum(through) + 0.01 * depth.sum()
+    return out_of_view + 5 * text_clash + 5 * np.sum(through) + 0.01 * depth.sum()
 
 
 best_depth, best_right, best_cost = np.zeros(n_peaks, dtype=int), np.zeros(n_peaks, dtype=bool), np.inf
 n_steps = 2500
 for _ in range(25 if n_peaks else 0):
-    if best_cost < 1.5:  # converged
+    if best_cost < 1:  # converged
         break
     depth = np.where(is_focal, 0, rng.integers(1, n_depths, n_peaks))
     right = rng.random(n_peaks) < 0.5
@@ -154,7 +156,7 @@ others = peaks[peaks[SUMMIT] != FOCAL_SUMMIT]
 # Coordinate system — domains come from the data; the sky layer carries scale and axis,
 # the other layers share them through Vega-Lite layer scale resolution.
 x_lo, x_hi = df[ANGLE].min() + 2, df[ANGLE].max() - 2
-y_lo, y_hi = df[ELEVATION].min() - 50, np.nanmax([df[ELEVATION].max(), peaks["label_y"].max()]) + tier_step * 1.3
+y_lo, y_hi = df[ELEVATION].min() - 50, np.nanmax([df[ELEVATION].max(), peaks["label_y"].max()]) + tier_step * 1.5
 X_SCALE = alt.Scale(domain=[x_lo, x_hi], nice=False)
 Y_SCALE = alt.Scale(domain=[y_lo, y_hi], nice=False)
 y_ticks = [int(v) for v in np.arange(np.ceil(y_lo / 500) * 500, df[ELEVATION].max() + 1, 500)]
@@ -190,10 +192,10 @@ sky = (
     )
 )
 
-# Layer 2: mountain silhouette — brand-green filled area below the ridgeline
+# Layer 2: mountain silhouette — dark solid green area below the ridgeline
 ridge_x = alt.X(ANGLE_F, type="quantitative", title=ANGLE)
 ridge_y = alt.Y(ELEVATION_F, type="quantitative", title=ELEVATION)
-silhouette = alt.Chart(df).mark_area(color=IMPRINT_PALETTE[0], opacity=1.0, clip=True).encode(x=ridge_x, y=ridge_y)
+silhouette = alt.Chart(df).mark_area(color=SILHOUETTE, opacity=1.0, clip=True).encode(x=ridge_x, y=ridge_y)
 
 # Layer 3: alpenglow rim — warm glowing stroke at the sky-to-silhouette boundary
 alpenglow = (
