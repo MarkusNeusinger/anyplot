@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 76/100 | Updated: 2026-07-25
@@ -7,6 +7,7 @@ Quality: 76/100 | Updated: 2026-07-25
 import os
 
 import matplotlib.pyplot as plt
+import pandas as pd
 from matplotlib.sankey import Sankey
 
 
@@ -14,47 +15,50 @@ from matplotlib.sankey import Sankey
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — chosen semantic mapping is stage-based rather than
-# per-source: position 1 (brand) for the source/generation stage, position 2
-# for the downstream end-use distribution stage. This keeps the two-stage
-# flow structure (inputs -> hub -> sectors) visually legible as two families
-# of ribbons instead of splintering it into eight near-identical hues.
-BRAND = "#009E73"
-SECONDARY = "#C475FD"
+# Imprint palette, all eight positions in canonical order. The two flow stages take
+# positions 1 and 2: generation inputs in brand green, end-use distribution in lavender.
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Energy flow example (in TWh - Terawatt-hours)
-# This shows how energy from primary sources flows through generation
-# to end-use sectors, demonstrating the typical Sankey flow pattern
+# Constants: layout cycles of matplotlib's Sankey, one entry per flow in order (-1 down, 0 straight, 1 up)
+IN_ORIENTATIONS = (-1, 0, 1, 1)
+IN_PATHLENGTHS = (0.5, 0.3, 0.9, 0.75)
+OUT_ORIENTATIONS = (-1, 0, 1, 1)
+OUT_PATHLENGTHS = (1.0, 0.95, 0.9, 0.6)
+IN_NUDGES = ((-0.95, -0.25), (-0.1, -0.55), (0.0, 0.0), (-0.4, 0.15))  # label offsets in diagram units
+OUT_NUDGES = ((0.45, -0.35), (0.2, 0.28), (0.0, 0.0), (0.3, 0.05))
+LOSS_NUDGE = (-0.4, -0.05)
+LINK_PATHLENGTH = 0.4  # the flow that joins two hubs
+LABEL_FONTSIZE = 18
 
-# Primary energy sources (inputs)
-coal = 120
-natural_gas = 90
-nuclear = 60
-renewables = 30
-total_primary = coal + natural_gas + nuclear + renewables  # 300 TWh
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+VALUE = "Flow (TWh)"  # role: value
 
-# Energy lost in generation/transmission
-losses = 100
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+# Energy flow from primary sources through generation and the grid to end-use sectors.
+df = pd.DataFrame(
+    {
+        SOURCE: ["Coal", "Natural Gas", "Nuclear", "Renewables"] + ["Generation"] * 2 + ["Grid"] * 4,
+        TARGET: ["Generation"] * 4 + ["Losses", "Grid"] + ["Residential", "Commercial", "Industrial", "Transport"],
+        VALUE: [120, 90, 60, 30, 100, 200, 55, 45, 80, 20],
+    }
+)
 
-# Net energy delivered to sectors
-residential = 55
-commercial = 45
-industrial = 80
-transportation = 20
-net_delivered = residential + commercial + industrial + transportation  # 200 TWh
+# Plot: reads only df and the constants above
+# Hubs are the nodes that both receive and send flow; each one becomes one Sankey diagram.
+senders = set(df[SOURCE])
+hubs = [node for node in df[TARGET].unique() if node in senders] or [df[TARGET].iloc[0]]
+scale = 0.75 / max(df.loc[df[TARGET] == hub, VALUE].sum() for hub in hubs)
 
-# Verify balance: inputs = outputs + losses
-assert total_primary == net_delivered + losses, "Energy balance must be maintained"
-
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 sankey = Sankey(
     ax=ax,
-    scale=0.0025,
+    tolerance=scale * df[VALUE].sum(),  # a user's table need not balance at every hub
+    scale=scale,
     offset=0.25,
     head_angle=120,
     format="",
@@ -64,84 +68,61 @@ sankey = Sankey(
     shoulder=0.04,
     margin=0.6,
 )
+previous_count = 0
+nudges = []
+for k, hub in enumerate(hubs):
+    previous = hubs[k - 1] if k > 0 else None
+    following = hubs[k + 1] if k + 1 < len(hubs) else None
+    inflows = df[df[TARGET] == hub]
+    outflows = df[df[SOURCE] == hub]
+    link_in = inflows[inflows[SOURCE] == previous]
+    inflows = inflows[inflows[SOURCE] != previous]
+    link_out = outflows[outflows[TARGET] == following]
+    outflows = outflows[outflows[TARGET] != following]
 
-# Add primary sources to generation hub (first diagram)
-# Positive flows = inputs (from sources)
-# Negative flows = outputs (to next stage or losses)
-# gap/pathlengths tuned so the label pairs that end up spatially close
-# (Nuclear/Renewables both pointing up, Coal/Losses both pointing down)
-# get enough separation to stay legible at this fontsize
-sankey.add(
-    flows=[coal, natural_gas, nuclear, renewables, -losses, -net_delivered],
-    labels=["Coal\n120 TWh", "Natural Gas\n90 TWh", "Nuclear\n60 TWh", "Renewables\n30 TWh", "Losses\n100 TWh", ""],
-    orientations=[-1, 0, 1, 1, -1, 0],
-    pathlengths=[0.5, 0.3, 0.9, 0.75, 0.55, 0.5],
-    facecolor=BRAND,
-    edgecolor="none",
-    alpha=0.85,
-)
+    # (label, signed flow, orientation, pathlength, nudge); the joining flow carries no label
+    items = [("", row[VALUE], 0, LINK_PATHLENGTH, (0, 0)) for _, row in link_in.iterrows()]
+    for i, (_, row) in enumerate(inflows.iterrows()):
+        items.append(
+            (
+                f"{row[SOURCE]}\n{row[VALUE]:g} TWh",
+                row[VALUE],
+                IN_ORIENTATIONS[i % 4],
+                IN_PATHLENGTHS[i % 4],
+                IN_NUDGES[i % 4],
+            )
+        )
+    for i, (_, row) in enumerate(outflows.iterrows()):
+        nudge = OUT_NUDGES[i % 4] if k > 0 else LOSS_NUDGE
+        items.append(
+            (f"{row[TARGET]}\n{row[VALUE]:g} TWh", -row[VALUE], OUT_ORIENTATIONS[i % 4], OUT_PATHLENGTHS[i % 4], nudge)
+        )
+    items += [("", -row[VALUE], 0, LINK_PATHLENGTH, (0, 0)) for _, row in link_out.iterrows()]
 
-# Add distribution to end-use sectors (second diagram connected to first)
-sankey.add(
-    flows=[net_delivered, -residential, -commercial, -industrial, -transportation],
-    labels=["", "Residential\n55 TWh", "Commercial\n45 TWh", "Industrial\n80 TWh", "Transport\n20 TWh"],
-    orientations=[0, -1, 0, 1, 1],
-    pathlengths=[0.3, 1.0, 0.95, 0.9, 0.6],
-    prior=0,
-    connect=(5, 0),
-    facecolor=SECONDARY,
-    edgecolor="none",
-    alpha=0.85,
-)
+    sankey.add(
+        flows=[item[1] for item in items],
+        labels=[item[0] for item in items],
+        orientations=[item[2] for item in items],
+        pathlengths=[item[3] for item in items],
+        prior=k - 1 if k > 0 and len(link_in) else None,
+        connect=(previous_count - 1, 0) if k > 0 and len(link_in) else None,
+        facecolor=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
+        edgecolor="none",
+        alpha=0.85,
+    )
+    previous_count = len(items)
+    nudges.append([item[4] for item in items])
 
-# Finish and get diagram objects
-diagrams = sankey.finish()
-
-# Style all labels with larger, theme-adaptive text for visibility
-# A few default label positions sit on top of their own ribbon's curved bend
-# or too close to a neighboring label — nudge those clear by hand (offsets
-# tuned against the rendered PNG, same technique for every entry below).
-LABEL_OFFSETS = {
-    # Residential's default position sits close to Losses (both hubs break
-    # away near the same seam) — nudge it clear to avoid a text collision
-    "Residential": (0.35, -0.45),
-    # Coal's label sits on the ribbon's downward bend into the hub
-    "Coal": (-0.95, -0.25),
-    # Losses' label sits on the ribbon's downward bend into the hub
-    "Losses": (0.15, -0.05),
-    # Renewables crowds edge-to-edge against the Nuclear/"60 TWh" label
-    "Renewables": (-0.4, 0.15),
-    # Commercial's straight horizontal flow passes directly through the
-    # label at the same height — lift the label clear of the arrow tip
-    "Commercial": (0.2, 0.35),
-    # Natural Gas's "90 TWh" line sits on the Nuclear/Renewables ribbons'
-    # downward bend into the hub — lift it into the gap between its own
-    # flow-start arrow and that bend (kept within the label's existing
-    # leftward extent so it doesn't push the figure's bounding box further
-    # left and reflow every other label)
-    "Natural Gas": (0.0, 0.3),
-    # Industrial's "80 TWh" line touches Transport's label with no gap —
-    # drop Transport down and slightly left to clear Industrial without
-    # crowding into Commercial's label further right
-    "Transport": (-0.3, -0.25),
-}
-for diagram in diagrams:
-    for text in diagram.texts:
-        text.set_fontsize(18)
+# Labels: larger, bold and theme-adaptive
+for diagram, diagram_nudges in zip(sankey.finish(), nudges, strict=True):
+    for text, (dx, dy) in zip(diagram.texts, diagram_nudges, strict=True):
+        x, y = text.get_position()
+        text.set_position((x + dx, y + dy))
+        text.set_fontsize(LABEL_FONTSIZE)
         text.set_fontweight("bold")
         text.set_color(INK)
-        label_name = text.get_text().split("\n")[0]
-        if label_name in LABEL_OFFSETS:
-            dx, dy = LABEL_OFFSETS[label_name]
-            x, y = text.get_position()
-            text.set_position((x + dx, y + dy))
 
-# Title (mandated format; length is under the 67-char baseline, so default fontsize applies)
-title = "sankey-basic · python · matplotlib · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=30)
-
-# Remove axes for cleaner look
+ax.set_title("sankey-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=30)
 ax.axis("off")
-
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
