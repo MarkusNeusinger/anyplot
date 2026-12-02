@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-24
@@ -44,187 +44,175 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-_SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-
-# Data
-np.random.seed(42)
-
-concentrations = np.logspace(-9, -4, 8)
-compounds = ["Erlotinib", "Gefitinib"]
+SUPERSCRIPT = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
+# Constants
 def logistic_4pl(x, bottom, top, ec50, hill):
     return bottom + (top - bottom) / (1 + (ec50 / x) ** hill)
 
 
+# Columns: set these to your table's column names
+CONCENTRATION = "Concentration (M)"  # role: concentration
+RESPONSE = "Response (%)"  # role: response
+COMPOUND = "Compound"  # role: compound
+SEM = "SEM (%)"  # role: response_sem
+
+# Data: replace this block with your own table, for example df = pd.read_csv("dose_response.csv")
+np.random.seed(42)
 true_params = {
     "Erlotinib": {"bottom": 5, "top": 95, "ec50": 1e-7, "hill": 1.2},
     "Gefitinib": {"bottom": 10, "top": 85, "ec50": 5e-7, "hill": 0.9},
 }
-
+noise_sd = {"Erlotinib": 3.0, "Gefitinib": 3.5}
+sem_range = {"Erlotinib": (1.5, 4.0), "Gefitinib": (2.0, 4.5)}
 rows = []
-for conc in concentrations:
-    resp_a = logistic_4pl(conc, **true_params["Erlotinib"]) + np.random.normal(0, 3)
-    resp_b = logistic_4pl(conc, **true_params["Gefitinib"]) + np.random.normal(0, 3.5)
-    rows.append(
-        {
-            "concentration": conc,
-            "response": resp_a,
-            "response_sem": np.random.uniform(1.5, 4.0),
-            "compound": "Erlotinib",
-        }
-    )
-    rows.append(
-        {
-            "concentration": conc,
-            "response": resp_b,
-            "response_sem": np.random.uniform(2.0, 4.5),
-            "compound": "Gefitinib",
-        }
-    )
-
+for conc in np.logspace(-9, -4, 8):
+    noise = {name: np.random.normal(0, noise_sd[name]) for name in true_params}
+    for name, params in true_params.items():
+        rows.append(
+            {
+                CONCENTRATION: conc,
+                RESPONSE: logistic_4pl(conc, **params) + noise[name],
+                COMPOUND: name,
+                SEM: np.random.uniform(*sem_range[name]),
+            }
+        )
 df = pd.DataFrame(rows)
 
-# Fit 4PL curves
-fit_params = {}
-for compound in compounds:
-    subset = df[df["compound"] == compound]
-    popt, pcov = curve_fit(
-        logistic_4pl, subset["concentration"].values, subset["response"].values, p0=[5, 90, 1e-6, 1.0], maxfev=10000
-    )
-    fit_params[compound] = {"popt": popt, "pcov": pcov}
+# Plot: reads only df and the constants above
+FITTED, CI_LOWER, CI_UPPER = "Fitted", "CI lower", "CI upper"
+EC50, HALF, BOTTOM, TOP, X_START = "EC50", "Half response", "Bottom", "Top", "Start"
+Y_START = "Axis bottom"
+LABEL, ERR_LOW, ERR_HIGH = "Label", "Response - SEM", "Response + SEM"
 
-# Generate smooth fitted curves with 95% CI via delta method
-conc_smooth = np.logspace(-9.5, -3.5, 200)
-fit_rows = []
-for compound, params in fit_params.items():
-    popt = params["popt"]
-    pcov = params["pcov"]
+compounds = df[COMPOUND].unique().tolist()
+colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(compounds)}
+df[ERR_LOW] = df[RESPONSE] - df[SEM]
+df[ERR_HIGH] = df[RESPONSE] + df[SEM]
+
+# Fit a 4PL curve per compound and its 95% CI via the delta method
+log_conc = np.log10(df[CONCENTRATION])
+conc_smooth = np.logspace(log_conc.min() - 0.5, log_conc.max() + 0.5, 200)
+fit_rows, ec50_rows = [], []
+for compound in compounds:
+    subset = df[df[COMPOUND] == compound].dropna(subset=[CONCENTRATION, RESPONSE])
+    low, high = subset[RESPONSE].min(), subset[RESPONSE].max()
+    mid_conc = subset[CONCENTRATION].iloc[(subset[RESPONSE] - (low + high) / 2).abs().argmin()]
+    popt, pcov = curve_fit(
+        logistic_4pl,
+        subset[CONCENTRATION].values,
+        subset[RESPONSE].values,
+        p0=[low, high, mid_conc, 1.0],
+        bounds=(-np.inf, np.inf),
+        method="trf",
+        max_nfev=10000,
+    )
     fitted = logistic_4pl(conc_smooth, *popt)
-    jacobian = np.zeros((len(conc_smooth), 4))
+    jacobian = np.zeros((len(conc_smooth), len(popt)))
     eps = 1e-8
-    for i in range(4):
+    for i in range(len(popt)):
         popt_up, popt_dn = popt.copy(), popt.copy()
         popt_up[i] += eps
         popt_dn[i] -= eps
         jacobian[:, i] = (logistic_4pl(conc_smooth, *popt_up) - logistic_4pl(conc_smooth, *popt_dn)) / (2 * eps)
     se = np.sqrt(np.maximum(np.sum(jacobian @ pcov * jacobian, axis=1), 0))
-    for j, c in enumerate(conc_smooth):
-        fit_rows.append(
+    fit_rows.append(
+        pd.DataFrame(
             {
-                "concentration": c,
-                "fitted": fitted[j],
-                "ci_lower": fitted[j] - 1.96 * se[j],
-                "ci_upper": fitted[j] + 1.96 * se[j],
-                "compound": compound,
+                CONCENTRATION: conc_smooth,
+                FITTED: fitted,
+                CI_LOWER: fitted - 1.96 * se,
+                CI_UPPER: fitted + 1.96 * se,
+                COMPOUND: compound,
             }
         )
-df_fit = pd.DataFrame(fit_rows)
-
-# EC50 reference data
-colors = {"Erlotinib": IMPRINT_PALETTE[0], "Gefitinib": IMPRINT_PALETTE[1]}
-ec50_rows = []
-for compound, params in fit_params.items():
-    bottom, top, ec50, hill = params["popt"]
+    )
+    bottom, top, ec50, _ = popt
     ec50_rows.append(
         {
-            "compound": compound,
-            "ec50": ec50,
-            "half_response": bottom + (top - bottom) / 2,
-            "bottom": bottom,
-            "top": top,
-            "x_start": 1e-10,
+            COMPOUND: compound,
+            EC50: ec50,
+            HALF: bottom + (top - bottom) / 2,
+            BOTTOM: bottom,
+            TOP: top,
+            X_START: df[CONCENTRATION].min() / 10,
         }
     )
+df_fit = pd.concat(fit_rows, ignore_index=True)
 df_ec50 = pd.DataFrame(ec50_rows)
 
-# EC50 annotation labels — staggered to prevent crowding
-ec50_labels = []
-for i, (_, row) in enumerate(df_ec50.iterrows()):
-    ec50_val = row["ec50"]
-    exp = int(np.floor(np.log10(ec50_val)))
-    mantissa = ec50_val / 10**exp
-    exp_str = str(abs(exp)).translate(_SUP)
-    label = f"EC₅₀={mantissa:.1f}×10⁻{exp_str} M"
-    # Erlotinib: left of EC50, above midpoint; Gefitinib: right of EC50, below midpoint
-    x_pos = ec50_val * 0.12 if i == 0 else ec50_val * 6
-    y_pos = row["half_response"] + 10 if i == 0 else row["half_response"] - 12
-    ec50_labels.append({"concentration": x_pos, "response": y_pos, "label": label, "compound": row["compound"]})
-df_ec50_labels = pd.DataFrame(ec50_labels)
+# EC50 value labels, staggered: first compound above the midpoint on the left, others below on the right
+label_rows = []
+for i, row in df_ec50.iterrows():
+    exponent = int(np.floor(np.log10(row[EC50])))
+    mantissa = row[EC50] / 10**exponent
+    text = f"EC₅₀={mantissa:.1f}×10⁻{str(abs(exponent)).translate(SUPERSCRIPT)} M"
+    label_rows.append(
+        {
+            CONCENTRATION: row[EC50] * (0.12 if i == 0 else 6),
+            RESPONSE: row[HALF] + (10 if i == 0 else -12),
+            LABEL: text,
+            COMPOUND: row[COMPOUND],
+        }
+    )
+df_labels = pd.DataFrame(label_rows)
 
-# Plot
+# Response axis: a little beyond the lowest and highest drawn value
+y_low = min(df_ec50[BOTTOM].min(), df[ERR_LOW].min(), df_fit[CI_LOWER].min())
+y_high = max(df_ec50[TOP].max(), df[ERR_HIGH].max(), df_fit[CI_UPPER].max())
+y_pad = 0.05 * (y_high - y_low)
+df_ec50[Y_START] = y_low - y_pad
+
 plot = (
     ggplot()
-    + geom_ribbon(aes(x="concentration", ymin="ci_lower", ymax="ci_upper", fill="compound"), data=df_fit, alpha=0.18)
-    + geom_line(aes(x="concentration", y="fitted", color="compound"), data=df_fit, size=1.0)
-    + geom_errorbar(
-        aes(x="concentration", ymin="response - response_sem", ymax="response + response_sem", color="compound"),
-        data=df,
-        width=0.08,
-        size=0.4,
-    )
-    + geom_point(aes(x="concentration", y="response", color="compound"), data=df, size=2.5, fill="white", stroke=0.8)
+    + geom_ribbon(aes(x=CONCENTRATION, ymin=CI_LOWER, ymax=CI_UPPER, fill=COMPOUND), data=df_fit, alpha=0.25)
+    + geom_line(aes(x=CONCENTRATION, y=FITTED, color=COMPOUND), data=df_fit, size=1.0)
+    + geom_errorbar(aes(x=CONCENTRATION, ymin=ERR_LOW, ymax=ERR_HIGH, color=COMPOUND), data=df, width=0.08, size=0.4)
+    + geom_point(aes(x=CONCENTRATION, y=RESPONSE, color=COMPOUND), data=df, size=2.5, fill="white", stroke=0.8)
 )
 
-# EC50 reference lines
+# EC50 reference lines (dashed) and top/bottom asymptotes (dotted), in each compound's color
 for _, row in df_ec50.iterrows():
-    col = colors[row["compound"]]
+    col = colors[row[COMPOUND]]
     rd = pd.DataFrame([row])
     plot = (
         plot
         + geom_segment(
-            aes(x="ec50", xend="ec50", y=0, yend="half_response"),
-            data=rd,
-            linetype="dashed",
-            color=col,
-            size=0.5,
-            alpha=0.5,
+            aes(x=EC50, xend=EC50, y=Y_START, yend=HALF), data=rd, linetype="dashed", color=col, size=0.5, alpha=0.5
         )
         + geom_segment(
-            aes(x="x_start", xend="ec50", y="half_response", yend="half_response"),
-            data=rd,
-            linetype="dashed",
-            color=col,
-            size=0.5,
-            alpha=0.5,
+            aes(x=X_START, xend=EC50, y=HALF, yend=HALF), data=rd, linetype="dashed", color=col, size=0.5, alpha=0.5
         )
+        + geom_hline(yintercept=row[TOP], linetype="dotted", color=col, size=0.4, alpha=0.3)
+        + geom_hline(yintercept=row[BOTTOM], linetype="dotted", color=col, size=0.4, alpha=0.3)
     )
 
-# EC50 value annotations
-plot = plot + geom_text(
-    aes(x="concentration", y="response", label="label", color="compound"),
-    data=df_ec50_labels,
-    size=3.0,
-    ha="left",
-    fontweight="bold",
-)
-
-# Top/bottom asymptote reference lines
-for _, row in df_ec50.iterrows():
-    col = colors[row["compound"]]
-    plot = (
-        plot
-        + geom_hline(yintercept=row["top"], linetype="dotted", color=col, size=0.4, alpha=0.3)
-        + geom_hline(yintercept=row["bottom"], linetype="dotted", color=col, size=0.4, alpha=0.3)
-    )
-
-# Scales and style
 plot = (
     plot
+    + geom_text(
+        aes(x=CONCENTRATION, y=RESPONSE, label=LABEL, color=COMPOUND),
+        data=df_labels,
+        size=6,
+        ha="left",
+        fontweight="bold",
+    )
     + scale_x_log10(
-        labels=lambda vals: [f"10⁻{str(abs(int(round(np.log10(v))))).translate(_SUP)}" if v > 0 else "" for v in vals]
+        labels=lambda vals: [
+            f"10⁻{str(abs(int(round(np.log10(v))))).translate(SUPERSCRIPT)}" if v > 0 else "" for v in vals
+        ]
     )
-    + scale_y_continuous(breaks=range(0, 101, 20), limits=(-5, 110))
-    + scale_color_manual(values=colors)
-    + scale_fill_manual(values=colors)
+    + scale_y_continuous(breaks=range(0, 101, 20), limits=(y_low - y_pad, y_high + 3 * y_pad))
+    + scale_color_manual(values=colors, limits=compounds)
+    + scale_fill_manual(values=colors, limits=compounds)
     + labs(
-        x="Concentration (M)",
-        y="Response (%)",
+        x=CONCENTRATION,
+        y=RESPONSE,
         title="curve-dose-response · python · plotnine · anyplot.ai",
-        color="Compound",
-        fill="Compound",
+        color=COMPOUND,
+        fill=COMPOUND,
     )
-    + guides(color=guide_legend(override_aes={"size": 3}), fill=guide_legend(title="Compound"))
+    + guides(color=guide_legend(override_aes={"size": 3}), fill=guide_legend(title=COMPOUND))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -232,10 +220,11 @@ plot = (
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         plot_title=element_text(size=12, color=INK),
-        legend_title=element_text(size=9, color=INK),
+        legend_title=element_text(size=6, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_position=(0.82, 0.22),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_position=(0.17, 0.85),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key_size=12,
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
