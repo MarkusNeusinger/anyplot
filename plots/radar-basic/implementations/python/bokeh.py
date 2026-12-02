@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -30,7 +30,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 RINGS = [20, 40, 60, 80, 100]  # value-scale gridlines of the 0-100 scale
 R_MAX = max(RINGS)  # outer gridline radius
 LABEL_R = R_MAX * 1.08  # category label radius (just outside the outer gridline)
-AXIS_LIM = R_MAX * 1.9  # equal x/y domain so gridline circles render as true circles
+AXIS_LIM = R_MAX * 1.7  # equal x/y domain so gridline circles render as true circles
 
 # Columns: set these to your table's column names
 COMPETENCY = "Competency"  # role: category
@@ -62,8 +62,8 @@ p = figure(
     toolbar_location=None,  # avoids the ~30-50px toolbar row shrinking the saved PNG
     min_border_top=130,
     min_border_bottom=40,
-    min_border_left=40,
-    min_border_right=40,
+    min_border_left=85,  # frame is square: 2400 - 130 - 40 = 2230 px tall and wide
+    min_border_right=85,
 )
 
 # Concentric gridlines at 20/40/60/80/100 with radius labels along the top spoke
