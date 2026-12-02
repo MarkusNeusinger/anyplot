@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -36,7 +36,6 @@ SEQ_MARKS = (
 
 # Constants
 SCALE_FACTOR = 0.32  # longest arrow, in data units (a bit under the grid spacing)
-MIN_LENGTH_FRAC = 0.18  # floor so calm-centre arrows stay visible
 
 # Columns: set these to your table's column names
 X_POS = "X position (km)"  # role: x
@@ -55,8 +54,8 @@ magnitude = np.hypot(df[U_WIND], df[V_WIND])
 speed_label = "Wind speed (m/s)"
 safe_magnitude = magnitude.where(magnitude > 0, 1.0)
 
-# Arrow length is proportional to relative magnitude on one shared scale, with a small floor
-length_frac = MIN_LENGTH_FRAC + (1 - MIN_LENGTH_FRAC) * magnitude / magnitude.max()
+# Arrow length is proportional to relative magnitude on one shared scale
+length_frac = magnitude / magnitude.max()
 u_norm = df[U_WIND] / safe_magnitude * length_frac * SCALE_FACTOR
 v_norm = df[V_WIND] / safe_magnitude * length_frac * SCALE_FACTOR
 
@@ -72,7 +71,6 @@ fig.add_trace(
         mode="markers",
         marker={
             "size": 6,
-            "opacity": 0.65,
             "color": magnitude,
             "colorscale": SEQ_MARKS,
             "colorbar": {
