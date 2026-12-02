@@ -2,141 +2,131 @@ library: letsplot
 language: python
 specification_id: ridgeline-basic
 created: '2025-12-23T19:46:56Z'
-updated: '2026-07-25T04:20:44Z'
+updated: '2026-12-02T13:36:15Z'
 generated_by: claude-sonnet
-workflow_run: 30143219056
+workflow_run: 46892046715
 issue: 923
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Idiomatic use of lets-plot's dedicated geom_area_ridges (scale=1.2 overlap, alpha=0.85)
-    instead of hand-rolling ridges from geom_density
-  - Color gradient now explicitly keyed to each month's mean temperature (imprint_seq
-    green->blue) instead of calendar order, giving a genuine data-driven narrative
-    rather than an arbitrary sweep
-  - Gridline opacity softened to a subtle rgba(...,0.2) rule line, addressing the
-    prior 'gridlines too strong' feedback
-  - Theme-adaptive chrome consistently threaded through axis text, titles, and grid
-    -- both renders fully legible, no dark-on-dark/light-on-light failures
-  - Correct canvas (3200x1800), mandated title format with sensible descriptive prefix,
-    PNG+HTML outputs per theme
-  - Realistic, well-parameterized synthetic data (12-month Northern Hemisphere seasonal
-    pattern, fixed seed, 150 obs/month)
-  - Y-axis correctly shows group labels rather than numeric values; legend deliberately
-    and correctly omitted
+  - Uses lets-plot's native geom_area_ridges(scale=1.2) for the stacked, overlapping
+    densities instead of hand-building ridges
+  - Continuous ramp follows imprint_seq with the marks stops of each theme, keyed
+    to each month's mean temperature, so cold months sit at one end and summer at
+    the other in both renders
+  - Page-colored ridge outlines keep every overlapping ridge's silhouette traceable
+    against the one behind it in both themes
+  - L-shaped frame and a subtle vertical-only grid; theme tokens threaded through
+    all chrome, no dark-on-dark text
+  - Readable code in the adaptable zones with column constants and chronological ordering
+    taken from the data
   weaknesses:
-  - 'panel_border=element_blank() plus axis_line-only theme did NOT achieve the intended
-    L-shaped frame -- both renders still show a full four-sided rectangular border,
-    pixel-identical in spirit to the pre-fix version. The code comment claims ''L-shaped
-    frame via axis_line only, no full rectangle'' but the rendered output contradicts
-    it: axis_line=element_line(color=INK_SOFT) appears to draw all four sides in lets-plot
-    regardless of panel_border. Next attempt should either explicitly blank the top/right
-    axis lines (if lets-plot exposes per-side axis_line control) or drop the inaccurate
-    comment and treat the full box as an intentional style choice.'
-  - Because the border issue persists, DE-02 (Visual Refinement) stays capped below
-    the more 'open frame' look the prior review recommended -- this is the one piece
-    of attempt-1 feedback that visibly did not land.
+  - 'SC-03 (both): the July and August ridges end in a vertical cliff at the right
+    axis edge (about 30.5 °C, the overall data maximum) while their densities are
+    still well above zero, so their upper tails are cut instead of tapering like the
+    other ridges → each ridge tapers to its baseline inside the axis range. Likely
+    cause: geom_area_ridges evaluates the density only over the pooled data range;
+    widen the x range from the data (scale_x_continuous limits a few °C past df[TEMPERATURE]
+    min/max) so the tails can finish.'
+  - 'Suggestion: a slightly heavier title weight or a subtitle-free tighter top margin
+    would give the header more hierarchy over the month labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Monthly Temperature Distribution · ridgeline-basic · python · letsplot · anyplot.ai" in dark ink near the top, comfortable margin. X-axis title "Temperature (°C)" and tick labels (-10 to 30) dark/soft-grey and legible. Y-axis shows 12 month names (January top → December bottom) in soft dark grey. A full four-sided rectangular border frames the plot area (confirmed via pixel crop of all four corners) despite the code setting panel_border=element_blank() and a comment claiming an "L-shaped frame via axis_line only" — the axis_line theme element still renders all four sides. Vertical gridlines are subtle (rgba alpha ~0.2).
-      Data: 12 overlapping ridge curves (geom_area_ridges) colored with an imprint_seq-derived gradient (#009E73 brand green → #4467A3 blue), now keyed to each month's mean temperature rather than calendar order — coldest months (Jan/Feb/Nov/Dec) are green, warmest (Jun/Jul/Aug) are blue. Ridge borders match the page background, producing a clean separation line where ridges overlap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Monthly Temperature Distribution · ridgeline-basic · python · letsplot · anyplot.ai' in dark ink across ~80% of the width; x title 'Temperature (°C)', ticks -10..30 and month labels January (top) to December (bottom) in soft dark grey, all readable. L-shaped frame (left and bottom axis lines only), subtle vertical gridlines.
+      Data: 12 overlapping filled ridges with page-colored outlines; color follows the imprint_seq marks ramp by monthly mean: #009E73 green for Jan/Dec, teal/blue for spring/autumn, navy to deep plum for Jun-Aug. July and August tails end in a vertical cut at the right axis edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis title, tick labels, and month labels all flip to light ink (INK/INK_SOFT tokens) and remain clearly readable — no dark-on-dark failures anywhere. Same full four-sided border present as in the light render (same underlying theme issue, not a theme-flip bug). Gridlines subtle and theme-adaptive.
-      Data: Colors confirmed identical to the light render (same temperature-keyed green→blue gradient per month) — only chrome flips between themes, as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title, ticks and month labels in light ink, all readable, no dark-on-dark. Same L-frame and subtle grid in light tones.
+      Data: same ridges and shapes; the continuous ramp takes the dark stops (olive #6F7E20 for January through green and teal to pale lavender for July), as a continuous ramp should. Outlines are page-colored (near-black), separating ridges cleanly. Same right-edge cut on July/August.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (axis_title 12, axis_text 10, plot_title 13);
-          all text readable in both themes and at 400px mobile scale
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/label collisions; ridge overlap is intentional and expected
-          for the plot type
+        comment: No text collisions; ridge overlap is the plot type's intended overlap
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 obs/month density curves with alpha=0.85 and background-matched
-          borders read cleanly across overlaps
+        comment: Twelve filled ridges at alpha 0.85 with page-colored outlines, each
+          traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green->blue imprint_seq gradient is CVD-safe, no red-green as sole
-          signal
+        comment: Ramp is monotonic in lightness, CVD-safe; month labels carry identity,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; canvas dimension gate passed; no overflow
-          or clipping
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis has units (Temperature (°C)); Y-axis omitted since month labels
-          are self-explanatory
+        comment: '''Temperature (°C)'' with unit; month labels make a y title unnecessary'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Gradient now correctly used as continuous imprint_seq encoding (temperature
-          intensity), matching the style guide's Continuous Data rule -- resolves
-          the prior attempt's palette-usage concern
+        comment: 'Continuous ramp uses imprint_seq marks stops per theme (light green->navy->plum,
+          dark olive->green->lavender); backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Temperature-keyed gradient and background-matched ridge borders show
-          real polish and intent
+        passed: false
+        comment: Style-guide baseline typography and palette; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Gridline opacity fixed, but the intended L-shaped frame fix did not
-          take effect -- full box border still present in both renders
+        comment: L-shaped frame, subtle vertical-only grid, plus page-colored ridge
+          outlines that cut a clean separation line where ridges overlap
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Color now genuinely encodes temperature intensity independent of
-          position, creating a real focal-point narrative (cold=green, hot=blue) on
-          top of the ridgeline form itself
+        passed: false
+        comment: Ridge color keyed to each month's mean temperature (a choice beyond
+          the Notes' 'color gradient'), so the warm summer cluster reads as a focal
+          block
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ridgeline via geom_area_ridges
+        comment: Ridgeline via geom_area_ridges, no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Overlapping density curves, group labels on Y-axis, color differentiation,
-          meaningful chronological order
+        comment: 'C1-C5 met: shared x axis, month labels at baselines, partial overlap
+          with traceable outlines, chronological order, gradient only'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=temperature, Y=month, all 12 groups shown
+        passed: false
+        comment: July and August ridges end in a vertical cliff at the right axis
+          edge (~30.5 °C) instead of tapering (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend correctly
-          omitted
+        comment: Mandated title with descriptive prefix; legend omitted, month labels
+          identify each ridge
     data_quality:
       score: 15
       max: 15
@@ -174,19 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 groups (within 5-20), 150 obs/group (within 50-500)
+        comment: 12 groups, 150 obs each; unimodal and slightly bimodal shapes, varied
+          spreads
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral Northern Hemisphere seasonal temperature pattern
+        comment: Plausible, neutral Northern-Hemisphere monthly temperatures
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range -10 to 30 degC is sensible for the domain
+        comment: Range -10 to 30 °C with summer means 21-24 °C, winter 2-4 °C; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script in the six zones; ramp_color is the helper the library
+          prompt prescribes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,47 +202,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pandas, lets_plot, ggsave used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via ggsave with scale=4
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics composition, theme system, scale_fill_manual
-          all idiomatic lets-plot
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: geom_area_ridges (letsplot-distinctive geom) plus interactive HTML
-          export; not much further distinctiveness beyond that
+        passed: false
+        comment: Grammar-of-graphics composition with the dedicated geom_area_ridges(scale=...)
+          instead of hand-stacked geom_density
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: geom_area_ridges is a lets-plot-native ridge geom with built-in density
+          and interactive HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T13:32:56Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - html-export
+  - custom-colormap
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - kde
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - gradient-fill
+  - minimal-chrome
   - grid-styling
