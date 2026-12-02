@@ -2,137 +2,141 @@ library: altair
 language: python
 specification_id: line-stress-strain
 created: '2026-03-20T21:23:28Z'
-updated: '2026-06-21T09:58:08Z'
+updated: '2026-12-02T00:23:24Z'
 generated_by: claude-sonnet
-workflow_run: 27900038382
+workflow_run: 46777275357
 issue: 4413
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Perfect spec compliance — all required engineering annotations implemented correctly
-    (region labels, key points, E-modulus slope, 0.2% offset construction)
-  - Semantic Imprint palette assignment for key points (lavender/ochre/red = stable/peak/failure)
-    is an intuitive, informed design choice
-  - Both themes render cleanly with no chrome adaptation failures; all text readable
-    against both backgrounds
-  - Realistic mild steel material parameters (E=210,000 MPa, yield=250 MPa, UTS=400
-    MPa) — factually accurate
-  - 'Idiomatic Altair usage: nearest-point hover selection with alt.condition opacity,
-    proper declarative layer composition, connector grouping via detail encoding'
-  - Canvas-padding + overflow guard pattern correctly implemented
+  - 'Key points are computed from the data: modulus by least-squares fit through the
+    origin, yield where the curve meets the 0.2 % offset line, UTS at argmax, fracture
+    at the last row'
+  - Semantic Imprint roles for the key points (lavender yield, ochre UTS, red fracture)
+    on a brand-green curve, identical in both themes
+  - Autosize fit fills the canvas cleanly with every label fully visible in both themes
+  - Idiomatic Altair layering with shared encodings and a nearest-point hover selection
+    plus tooltips in the HTML
   weaknesses:
-  - Key-point bold labels at fontSize=17 exceed the title at fontSize=16 — inverted
-    typographic hierarchy; reduce point labels to fontSize=14
-  - 'Elastic zone (strain 0–0.02) is visually dense: slope indicator, offset line,
-    yield marker, and two text labels all compressed into ~5% of chart width — consider
-    repositioning 0.2% offset label to strain ~0.015'
-  - 'LM-02 gap: data preparation uses imperative numpy/pandas rather than Altair declarative
-    transforms (transform_calculate, transform_fold)'
+  - 'VQ-02 (both): the yield-point leader line ends inside the two-line label and
+    runs through ''(0.2% offset)'', so ''0.2'' reads as ''0,2'' → end the leader below
+    the label''s lower line (about 0.20 * y_max above the yield stress instead of
+    0.23). Likely cause: connector_df end point yield_stress + 0.23 * y_max against
+    the label at + 0.27 * y_max.'
+  - 'SC-02 (both): the ''Elastic'' label sits at strain 0.021 and its separator at
+    0.043, so the elastic region spans the yield plateau and early hardening while
+    the elastic segment itself is the 0-0.0012 rise along the stress axis → place
+    the elastic/plastic boundary at the yield point and the ''Elastic'' label beside
+    the elastic segment. Likely cause: harden_start (102 % threshold) used as the
+    end of the elastic region.'
+  - 'DQ-03 (both): the hardening branch steepens into a pointed cusp at the UTS (0.22,
+    404 MPa) instead of rounding over with zero slope, and the miter join draws a
+    thin green spike about 15 MPa above the UTS marker → a hardening law that flattens
+    towards the peak (for example 1 - (1 - t)**2) and strokeJoin=''round''. Likely
+    cause: (1 - t_hard) ** 0.45 has an infinite slope at t = 1.'
+  - 'Suggestion: start the UTS leader at the marker''s rim instead of its center,
+    so the dashes do not show through the translucent marker.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "line-stress-strain · python · altair · anyplot.ai" in dark ink (#1A1A17) — readable. Subtitle in muted gray (#A8A79F) — readable. Axis titles "Engineering Strain" (x) and "Engineering Stress (MPa)" (y) in dark ink — readable. Tick labels at 10pt in #4A4A44 — readable. Region labels ("Elastic", "Strain Hardening", "Necking") in italic muted gray — readable. Key point bold labels in semantic Imprint colors (lavender/ochre/red) — readable. Modulus annotation "E = 210,000 MPa" in brand green bold — readable. "0.2% offset" in light gray italic — readable.
-      Data: Main stress-strain curve in #009E73 (brand green) at strokeWidth=3 — correctly first series. Key point markers: lavender (#C475FD) for yield, ochre (#BD8233) for UTS, matte red (#AE3030) for fracture. All with white strokes for definition. Imprint palette positions 1, 2, 4, 5 used with semantic justification.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1, chart fills the 3200x1800 canvas
+      Chrome: title "line-stress-strain · python · altair · anyplot.ai" and axis titles in dark ink, subtitle and region labels in muted gray, ticks in INK_SOFT - all readable; no grid, left and bottom domain lines only
+      Data: #009E73 curve rising along the stress axis to ~250 MPa, yield plateau, hardening to a pointed peak at 0.22/404 MPa, necking down to fracture at 0.35/~280 MPa; lavender yield, ochre UTS, red fracture markers with page-colored rings; dashed gray 0.2 % offset line and dashed green slope line beside the stress axis; "E = 210,000 MPa" green label with leader; italic "Elastic", "Strain hardening", "Necking" along the top with short separators; the yield leader line ends inside "(0.2% offset)"
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in cream #F0EFE8 (INK token dark) — readable. Subtitle in #A8A79F (INK_MUTED dark) — readable. Axis titles in #F0EFE8 — readable. Tick labels in #B8B7B0 (INK_SOFT dark) — readable. Region labels in #A8A79F — readable. Key point labels in semantic colors — readable. Modulus annotation in brand green — readable. Offset label in #B8B7B0 — readable. No dark-on-dark failures detected.
-      Data: Main curve still in #009E73 — identical to light render. Key point markers (lavender/ochre/matte red) — identical to light render. All Imprint data colors unchanged between themes.
-      Legibility verdict: PASS — all text clearly readable against the warm near-black background; no dark-on-dark issues
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in light ink, ticks and subtitle in light gray - all readable, no dark-on-dark
+      Data: curve and key-point colors identical to the light render; offset line flips to light gray; marker rings in the dark page color
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable in both themes. Minor: key-point
-          labels at fontSize=17 exceed title at fontSize=16 (inverted hierarchy);
-          elastic zone annotations compressed into narrow horizontal band.'
+        comment: 'Axis labels 11, titles 13, annotations 12-13, title 16 at scale
+          4: all explicitly set and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: No hard text-on-text overlaps. Connector lines pass through data
-          area; elastic zone is moderately dense with multiple graphical elements.
+        comment: The yield leader line ends inside the '(0.2% offset)' label and crosses
+          the '0.2' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main curve at strokeWidth=3 prominent. Key point markers at size=450
-          with white strokes clearly visible. All annotation elements visible.
+        comment: Curve at 3.5 px is prominent; key-point markers size 300 with page-colored
+          rings; offset and slope dashes distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette; lavender/ochre/matte-red are CVD-distinguishable
-          across 4 hue families. White stroke adds redundant contrast.
+        comment: Lavender/ochre/red key points on a green curve are CVD-distinguishable;
+          each is also named by text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions. Title at ~53% of width (appropriate
-          for 49-char title). No text overflow or edge clipping.
+        comment: type='fit' autosize fills the 3200x1800 canvas; title about 43 %
+          of width; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Engineering Strain; Y: Engineering Stress (MPa) — both descriptive
-          with units.'
+        comment: '''Engineering strain'' (dimensionless) and ''Engineering stress
+          (MPa)'' - descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first series. Imprint positions 2/4/5 for key
-          points with semantic justification. Correct backgrounds. Theme-adaptive
-          chrome.'
+        comment: 'Curve #009E73; key points Imprint positions 2, 4, 5; backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Strong design — semantic Imprint color assignment for key points,
-          multi-layer composition (11 layers), typographic hierarchy (bold/italic/weight
-          variations), dashed connector lines styled as subtle leaders. Engineering-publication
-          quality; not FiveThirtyEight-level polish.
+        comment: 'Beyond baseline: semantic Imprint roles for the three key points,
+          typographic hierarchy (bold point labels, italic muted region labels, green
+          bold modulus label), muted subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No grid (appropriate), no view frame (strokeWidth=0), white stroke
-          on markers, theme-adaptive chrome fully implemented. Elastic annotation
-          zone moderately cramped.
+        comment: Short region separator ticks along the top instead of full-height
+          rules, dashed leader lines to displaced labels, page-colored marker rings;
+          grid off
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear material behavior narrative; semantic color progression conveys
-          stability-to-failure arc; region labels guide viewer through mechanical
-          stages. Most storytelling elements are spec-mandated.
+        comment: UTS label carries the measured value (404 MPa) as focal number; the
+          colored point sequence reads as a yield-peak-failure arc
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,30 +144,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot stress-strain curve — correct type.
+        comment: Engineering stress-strain line chart - correct type
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All features: region labels, key points (yield/UTS/fracture), Young''s
-          modulus slope+label, 0.2% offset construction line+label.'
+        comment: Key points, offset line, modulus slope and label present; the 'Elastic'
+          region label and its separator cover the yield plateau, not the elastic
+          segment (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=strain, Y=stress(MPa). Full curve from 0 to fracture. All four
-          behavioral regions.
+        comment: Strain on x, stress on y; axes fitted from data; key points computed
+          from the curve (offset intersection, argmax, last row)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: line-stress-strain · python · altair · anyplot.ai — exact
-          format. Direct bold labels used instead of legend — appropriate and cleaner.'
+        comment: Title 'line-stress-strain · python · altair · anyplot.ai' exact;
+          single curve, key points directly labeled - no legend needed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,23 +176,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All four regions: elastic (E=210k slope), yield plateau (near-flat
-          at 250 MPa), strain hardening (power-law curve to UTS), necking (power-law
-          decay to fracture). Three key engineering parameters explicitly marked.'
+        comment: Elastic rise, yield plateau, strain hardening, necking and fracture
+          all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mild steel tensile test — canonical, widely-recognized, neutral engineering
-          material.
+        comment: Mild steel tensile test - canonical, neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: E=210,000 MPa, yield=250 MPa, UTS=400 MPa, fracture strain=0.35 —
-          all correct for mild/low-carbon steel.
+        comment: E = 210,000 MPa (least-squares fit), yield 251 MPa (0.2 % offset),
+          UTS 404 MPa, fracture strain 0.35 checked against the render and code -
+          plausible for mild steel; but the hardening branch rises ever steeper into
+          a pointed cusp at the UTS (defect line)
     code_quality:
       score: 10
       max: 10
@@ -197,66 +202,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Pure top-level script. importlib workaround for altair.py filename
-          conflict is correct.
+        comment: Imports -> theme -> data -> derived values -> layers -> save, top
+          to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before random operations.
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports actively used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean variable naming, logical structure. connector grouping via
-          detail encoding is idiomatic Altair. No fake UI.
+        comment: Derived values computed from the data with vectorized numpy; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with PIL canvas-padding and plot-{THEME}.html.
-          Current Altair 6.2.1 API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: alt.layer() composition, proper Q/N encoding types, shared alt.Scale
-          across layers, alt.Title with subtitle, configure_* chain, detail encoding
-          for connector grouping — fully idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'alt.selection_point(nearest=True) hover selection, alt.condition
-          for reactive opacity, HTML export, 11-layer composition. Minor gap: data
-          prep in numpy/pandas rather than Altair declarative transforms.'
+        comment: Layered composition with shared x/y encodings, detail channel to
+          group connector segments, alt.Title with subtitle, autosize fit, configure_*
+          chain
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: selection_point(nearest=True, on='pointerover') with alt.condition
+          opacity and tooltips in the HTML; .interactive() zoom/pan
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T00:18:59Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - annotations
   - layer-composition
   - hover-tooltips
-  - annotations
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - edge-highlighting
-  - alpha-blending
