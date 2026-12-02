@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:45Z'
-updated: '2026-12-02T14:40:08Z'
+updated: '2026-12-02T14:49:25Z'
 generated_by: claude-sonnet
-workflow_run: 46903164272
+workflow_run: 46905566405
 issue: 980
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,44 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Both span directions in one chart: a vertical BoxAnnotation for the Q4 window
     and a horizontal one for the target revenue band, each open-ended so it covers
     the full plot extent in the other direction.'
+  - 'The span labels sit inside their own regions and name what the data shows: the
+    Q4 window now covers a visible local revenue peak.'
   - Theme-adaptive chrome threaded through every element; data colours identical in
     both renders, and the page is painted in the theme colour before the screenshot
     so the dark render has no light edge line.
   - Tidy df read through ColumnDataSource with the column constants naming axis titles
     and HoverTool tooltips, so the HTML output shows formatted month and revenue values.
-  - Clean, reproducible top-to-bottom structure with the span rows driven from the
-    data instead of hard-coded per span.
   weaknesses:
-  - 'SC-02 (both): the ''Q4 Peak Season'' label starts at month 10.2 and runs to about
-    month 13.2, past the vertical span''s right edge at 12 (about 80 px outside the
-    region), against the spec''s bullet that labels sit inside their span → keep the
-    label inside the span, e.g. a shorter or two-line text or a smaller font that
-    fits the 2-month width. Likely cause: Label x=start+0.2 with 28pt text wider than
-    the span.'
-  - 'DQ-03 (both): the span labelled ''Q4 Peak Season'' (months 10-12) covers a local
-    revenue dip of 107-116 k$, below months 4, 7 and 13 → generate data that peaks
-    in months 10-12, or name the span after what the data shows there. Likely cause:
-    the sine phase of base_revenue puts a trough at months 10-12.'
-  - 'Suggestion: bokeh''s VStrip/HStrip glyphs (p.vstrip / p.hstrip) would draw the
+  - 'Suggestion: bokeh''s VStrip/HStrip glyphs (p.vstrip / p.hstrip) could draw the
     spans from a ColumnDataSource of the span rows instead of one BoxAnnotation per
     row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241), not pure white.
-      Chrome: bold dark title 'span-basic · python · bokeh · anyplot.ai' top left; italic dark axis titles 'Month' and 'Revenue (thousands $)'; soft-ink tick labels 0-25 and 100-140; faint y-only grid; no plot outline. All text readable.
-      Data: #009E73 line with 24 round markers (outlined in the page colour), revenue rising from about 104 to 142 k$ with seasonal swings. Translucent blue #4467A3 vertical span over months 10-12, full height, labelled 'Q4 Peak Season' in bold dark text near the top (the label runs past the span's right edge); translucent amber #DDCC77 horizontal span over 122-135 k$, full width, labelled 'Target Range'. The overlap of the two spans blends to a greyish patch. The line stays visible through both fills.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'span-basic · python · bokeh · anyplot.ai' top left; italic dark axis titles 'Month' and 'Revenue (thousands $)'; soft-ink tick labels 0-25 and 110-140; faint y-only grid; no plot outline. All text readable.
+      Data: #009E73 line with 24 round markers outlined in the page colour, revenue from about 104 to 142 k$; months 10-12 rise to a local peak of 128-137 k$. Translucent blue #4467A3 vertical span over months 10-12, full height, labelled 'Q4 Peak' in bold dark text near the bottom, fully inside the span; translucent amber #DDCC77 horizontal span over 122-135 k$, full width, labelled 'Target Range'. The overlap blends to a greyish patch; the line stays visible through both fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23), not pure black; the canvas edge is page-coloured, no light line.
+      Background: warm near-black #1A1A17, not pure black; no light edge line.
       Chrome: title and axis titles in light ink, tick labels in soft light grey, faint grid lines; no dark-on-dark text.
-      Data: same #009E73 line and markers and the same blue and amber span colours as in light (only their appearance against the dark page differs); span labels in light ink, readable on both fills.
+      Data: same #009E73 line and markers and the same blue and amber span colours as in light; span labels in light ink, readable on both fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -89,7 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,9 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73, spans in Imprint blue #4467A3 and the amber #DDCC77
-          threshold anchor, identical in both themes; backgrounds #FAF8F1 / #1A1A17,
-          chrome theme-correct, no edge line in the dark render'
+        comment: 'Line #009E73, spans in Imprint blue #4467A3 and amber #DDCC77, identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -130,7 +120,7 @@ review:
         comment: The spans are what the spec asks for; no hierarchy chosen beyond
           the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,18 +131,18 @@ review:
         comment: Vertical and horizontal spans over a line series; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Semi-transparent fills (0.25, 0.22), full-extent spans, edge lines
-          and labels; but 'Q4 Peak Season' runs past the vertical span's right edge,
-          against C4 (defect line)
+        passed: true
+        comment: Semi-transparent fills (0.25, 0.22), full-extent spans, edge lines,
+          and both labels inside their own regions (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x, revenue on y, all 24 points visible, readable ticks
+        comment: Month on x, revenue on y, all 24 points at their values, readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +151,7 @@ review:
         comment: Title in the mandated format; single series, spans labelled directly,
           no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,12 +169,12 @@ review:
           real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Revenue 100-142 k$ is plausible; checked the span label against
-          the data: ''Q4 Peak Season'' marks months 10-12, where revenue dips to 107-116
-          k$ below its neighbours (defect line)'
+        passed: true
+        comment: 'Revenue 104-142 k$ plausible; checked the span label against the
+          data: ''Q4 Peak'' marks months 10-12, where revenue rises to a local peak
+          of 128-137 k$ above months 9 and 14'
     code_quality:
       score: 10
       max: 10
@@ -219,10 +209,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.html and plot-{THEME}.png with the current bokeh
-          3 API
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png via the Selenium screenshot
+          the library prompt prescribes; current bokeh 3 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -230,19 +220,19 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Glyphs line/scatter on a ColumnDataSource, BoxAnnotation and Label:
-          correct usage, the patterns every bokeh version would use'
+        comment: 'line/scatter glyphs on a ColumnDataSource, BoxAnnotation and Label:
+          correct, standard bokeh usage, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: HoverTool with a tooltip format written for the values shown (column-named
-          '@{Revenue (thousands $)}{0.1}') in the HTML output
+        comment: HoverTool with column-named tooltip formatting in the HTML output;
+          nothing further beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T14:36:35Z'
+  rendered_at: '2026-12-02T14:46:22Z'
 impl_tags:
   dependencies:
   - selenium
@@ -252,6 +242,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - columndatasource
   - iteration-over-groups
   dataprep: []
   styling:
