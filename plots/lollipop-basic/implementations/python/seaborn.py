@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-07-01
@@ -36,7 +36,11 @@ sns.set_theme(
     },
 )
 
-# Data - Product sales by category
+# Columns: set these to your table's column names
+CATEGORY = "Product Category"  # role: category
+SALES = "Sales ($)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 categories = [
     "Electronics",
     "Clothing",
@@ -51,37 +55,29 @@ categories = [
 ]
 values = [85000, 72000, 58000, 45000, 42000, 38000, 35000, 28000, 25000, 18000]
 
-df = pd.DataFrame({"category": categories, "value": values}).sort_values("value", ascending=True)
+df = pd.DataFrame({CATEGORY: categories, SALES: values})
 
 # Plot
+df = df.sort_values(SALES, ascending=True)
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Stems: thin lines from baseline to marker
-ax.hlines(y=df["category"], xmin=0, xmax=df["value"], color=BRAND, linewidth=2.0, alpha=0.8, zorder=2)
+ax.hlines(y=df[CATEGORY], xmin=0, xmax=df[SALES], color=BRAND, linewidth=2.0, alpha=0.8, zorder=2)
 
-# Markers: size mapped to value via seaborn size aesthetic — larger dots for higher sales
+# Markers: circular dots at each value
 sns.scatterplot(
-    data=df,
-    x="value",
-    y="category",
-    size="value",
-    sizes=(60, 200),
-    color=BRAND,
-    edgecolor=PAGE_BG,
-    linewidth=1.5,
-    ax=ax,
-    zorder=3,
-    legend=False,
+    data=df, x=SALES, y=CATEGORY, s=140, color=BRAND, edgecolor=PAGE_BG, linewidth=1.5, ax=ax, zorder=3, legend=False
 )
 
 # Style
 title = "lollipop-basic · python · seaborn · anyplot.ai"
-ax.set_xlabel("Sales ($)", fontsize=10, color=INK)
-ax.set_ylabel("Product Category", fontsize=10, color=INK)
+ax.set_xlabel(SALES, fontsize=10, color=INK)
+ax.set_ylabel(CATEGORY, fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_xlim(0, max(values) * 1.08)
+ax.set_xlim(0, df[SALES].max() * 1.08)
 
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 ax.yaxis.grid(False)
