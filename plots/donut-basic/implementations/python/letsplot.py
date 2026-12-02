@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-basic: Basic Donut Chart
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-25
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -20,35 +20,34 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — 5 slots for 5 department categories
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — annual budget allocation by department ($M)
-categories = ["Marketing", "Operations", "R&D", "Sales", "HR"]
-values = [28, 22, 25, 18, 7]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+BUDGET = "Budget ($M)"  # role: value
 
-df = pd.DataFrame({"category": categories, "value": values})
-total = sum(values)
-df["pct"] = df["value"] / total * 100
-df["category"] = pd.Categorical(df["category"], categories=categories, ordered=True)
-# Explode the dominant segment to give it visual emphasis
-df["explode"] = [0.12 if c == "Marketing" else 0.0 for c in df["category"]]
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame({DEPARTMENT: ["Marketing", "Operations", "R&D", "Sales", "HR"], BUDGET: [28, 22, 25, 18, 7]})
 
-center_df = pd.DataFrame({"x": [0.0], "y": [0.0], "label": [f"Total\n${total}M"]})
+# Plot: reads only df and the constants above
+total = df[BUDGET].sum()
+df["pct"] = df[BUDGET] / total * 100
+df[DEPARTMENT] = pd.Categorical(df[DEPARTMENT], categories=df[DEPARTMENT].unique(), ordered=True)
+center_df = pd.DataFrame({"x": [0.0], "y": [0.0], "label": [f"Total\n${total:g}M"]})
 
-# Title: 46 chars < 67-char baseline → keep default size=16
 TITLE = "donut-basic · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot(df)  # noqa: F405
     + geom_pie(  # noqa: F405
-        aes(slice="value", fill="category", explode="explode"),  # noqa: F405
+        aes(slice=BUDGET, fill=DEPARTMENT),  # noqa: F405
         stat="identity",
         size=40,
         hole=0.5,
         labels=layer_labels()  # noqa: F405
         .line("@pct")
-        .format("pct", "{.1f}%")
+        .format("pct", "{.0f}%")
         .size(11),
     )
     + geom_label(  # noqa: F405
@@ -60,8 +59,8 @@ plot = (
         label_padding=0.6,
         label_r=0.2,
     )
-    + scale_fill_manual(values=IMPRINT)  # noqa: F405
-    + labs(title=TITLE, fill="Department")  # noqa: F405
+    + scale_fill_manual(values=IMPRINT_PALETTE)  # noqa: F405
+    + labs(title=TITLE)  # noqa: F405
     + ggsize(600, 600)  # noqa: F405  → scale=4 → 2400×2400 PNG
     + theme_void()  # noqa: F405
     + theme(  # noqa: F405
@@ -71,7 +70,7 @@ plot = (
         legend_title=element_text(size=12, color=INK),  # noqa: F405
         legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
         legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),  # noqa: F405
-        legend_position=[0.85, 0.5],
+        legend_position="bottom",
     )
 )
 
