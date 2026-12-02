@@ -2,131 +2,130 @@ library: letsplot
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:03:27Z'
-updated: '2026-06-25T03:59:19Z'
+updated: '2026-12-02T08:14:55Z'
 generated_by: claude-sonnet
-workflow_run: 28145147957
+workflow_run: 46838419075
 issue: 855
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - Theme-adaptive diverging midpoint (mid=PAGE_BG) elegantly blends zero-crossing
-    regions into the background surface
-  - 'Excellent layer composition: geom_contourf + geom_contour + bold dashed zero-crossing
-    boundary + geom_text peak annotations'
-  - letsplot-distinctive interactive tooltips via layer_tooltips() — a genuine differentiating
-    feature
-  - HTML export alongside PNG
-  - 'Full code quality: clean imports, seed set, KISS structure, correct output filenames'
-  - 'Perfect palette compliance: imprint_div colors (#AE3030 / PAGE_BG / #4467A3)
-    and theme-adaptive chrome throughout'
+  - 'Filled and line contours come from lets-plot''s own stats: geom_contourf maps
+    the computed ..level.. variable to fill, and geom_contour draws the isolines on
+    the same 12 bins, so the lines and the fill bands follow the same levels'
+  - 'Imprint diverging ramp for fields (#AE3030 / page color / #4467A3) centered on
+    z = 0, so the small negative depression reads red against the blue positive peaks
+    in both themes'
+  - layer_tooltips() shows the surface height of each band on hover in the HTML export
+  - 'Clean basic variant: one scalar field, isolines, fills and a color bar, with
+    no callouts, reference lines or overlays'
+  - Theme tokens are applied to every chrome element; all text is readable in both
+    renders
   weaknesses:
-  - 'Near-zero filled contour bands blend into the dark (#1A1A17) background making
-    the transition regions visually ambiguous in the dark render — consider setting
-    mid to a slightly lighter neutral (e.g. #2E2E2A) rather than the full PAGE_BG
-    to retain fill visibility at zero'
-  - Peak A annotation text (geom_text size=4mm) is hard to read in the dense contour
-    region at (1, 1.3) — increase to size=5 and add color=INK_SOFT or use a contrasting
-    background
-  - 'Spec requires labeling key contour levels: only peak names and the zero boundary
-    are identified, but no numeric iso-value labels appear on the contour lines —
-    add geom_text annotations or contour_label breaks for 3–4 representative levels
-    (e.g. 0.25, 0.5, 0.75)'
+  - 'VQ-06 (both): the axis titles ''X Coordinate'' and ''Y Coordinate'' are descriptive
+    but carry no unit and name no quantity → titles with a unit that fits the surface
+    (for example ''Easting (km)'' / ''Northing (km)''). Likely cause: the X_COORD
+    / Y_COORD column constants.'
+  - 'DQ-02 (both): the scenario is a generic mathematical surface: the labels ''X
+    Coordinate'', ''Y Coordinate'' and ''Surface Height'' read as abstract → rename
+    them to a concrete context such as terrain elevation (for example ''Elevation
+    (km)''), keeping the same field. Likely cause: the column constants and the unnamed
+    Gaussian surface.'
+  - 'Suggestion: label two or three key levels (for example 0.2, 0.5, 0.8) on their
+    isolines, as the Notes allow when practical.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct PAGE_BG, no pure white
-      Chrome: Title "contour-basic · python · letsplot · anyplot.ai" in dark ink at top-left; "X Coordinate" and "Y Coordinate" axis labels in dark ink; tick labels in INK_SOFT (#4A4A44); legend "Surface Height" colorbar on right — all readable
-      Data: Two dominant positive Gaussian peaks rendered in deep blue (#4467A3 high), a small negative depression visible as a pink/salmon region near (0, 1.5), dashed contour lines overlaid, bold dashed zero-crossing boundary, "Peak A" and "Peak B" annotations in dark ink; diverging fill from #AE3030 (negative) through off-white (zero) to #4467A3 (positive)
-      Legibility verdict: PASS — all text clearly readable against warm off-white background
+      Background: warm off-white, matches #FAF8F1; not pure white.
+      Chrome: title "contour-basic · python · letsplot · anyplot.ai" top-left in dark ink, about half the width; axis titles "X Coordinate" / "Y Coordinate" in dark ink; tick labels -3 to 3 in steps of 0.5 in INK_SOFT; thin left and bottom axis lines; subtle major grid; color bar "Surface Height" at the right on an elevated off-white box with ticks 0 to 0.8. All readable.
+      Data: 12 filled contour bands of the Imprint diverging field ramp: two blue peaks (the stronger at (1, 1), the weaker at (-1, -1)), a pale saddle between them, a small salmon/red depression near (-0.3, 1.7); near-zero bands fade to the page color. Thin semi-transparent ink isolines on every band edge, smooth closed rings, none crossing. No categorical series (continuous field), so #009E73 does not apply.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct PAGE_BG, no pure black
-      Chrome: Title in light (#F0EFE8) ink at top-left; axis labels in light ink; tick labels in B8B7B0 (INK_SOFT for dark); legend on right with dark-themed background — all readable, no dark-on-dark failures observed
-      Data: Colors are consistent with light render — deep blue peaks, red/dark negative depression, now with white dashed contour lines (higher contrast on dark background); the zero-crossing filled bands blend closely into the #1A1A17 background due to mid=PAGE_BG, making transition regions at z≈0 somewhat visually ambiguous — contour line structure compensates
-      Legibility verdict: PASS — all chrome text readable; note that near-zero fills are hard to distinguish from background but no text legibility failures
+      Background: warm near-black, matches #1A1A17; not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light grey, color bar box on #242420 with light labels. No dark-on-dark text.
+      Data: the same fills with the dark diverging field stops: blue peaks brighten toward the center, the depression is a dark red-brown, near-zero bands blend into the page; isolines in light ink at low alpha stay visible on every band. Same geometry as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes; Peak
-          A annotation slightly small (size=4mm) in dense contour area
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
+          10/12); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlaps
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Filled contours and lines visible; near-zero bands blend into dark
-          background due to mid=PAGE_BG
+        comment: Fills and alpha 0.35 isolines visible in both themes, color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging palette; no red-green confusion; adequate contrast
+        comment: Red-blue diverging with luminance steps; isolines carry the structure
+          without hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed; good proportions; no overflow or clipping
+        comment: Panel fills the landscape canvas, color bar close beside it, balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Descriptive labels; colorbar labeled Surface Height; title in correct
-          format
+        comment: '''X Coordinate'' / ''Y Coordinate'' descriptive without units (defect
+          line)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging palette (#AE3030 / PAGE_BG / #4467A3); PAGE_BG
-          backgrounds correct for both themes'
+        comment: 'Imprint diverging field ramp #AE3030 / page / #4467A3 per theme;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Theme-adaptive midpoint, multi-layer composition, interactive tooltips
-          — above default; not exceptional
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Panel border removed, minor grid removed, major grid subtle, alpha-blended
-          contour lines — solid refinement
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Zero-crossing boundary highlighted, peaks named — above default;
-          no subtitle or deeper narrative context
+        passed: false
+        comment: Field displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,31 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour plot with both filled (geom_contourf) and line (geom_contour)
-          layers
+        comment: Contour plot with filled regions and isolines; no excluded additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Diverging colormap, colorbar, filled+line contours, 80x80 grid —
-          good; spec asks to label key contour levels but only peaks annotated and
-          zero boundary highlighted, no numeric level labels on contour lines
+        comment: Diverging colormap, color bar, lines plus fills, smooth 80x80 grid;
+          level labels are optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y coordinates correctly mapped, Z drives fill and contours, full
-          [-3,3] range visible
+        comment: x/y mapped correctly, axes fit -3..3, color bar ticks 0..0.8 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; Surface Height colorbar legend present
+        comment: Title in the mandated format; color bar titled 'Surface Height'
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows positive and negative regions, multiple contour levels (bins=12),
-          diverging structure, zero-crossing, peaks
+        comment: 'Two peaks of different height, a saddle and a negative basin: closed
+          rings, crowding on slopes, sparse lines on flat ground'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 2D Gaussian surface with dual peaks and depression — mathematically
-          realistic, neutral content
+        comment: Generic mathematical surface with abstract labels (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 80x80 grid within spec range (20x20–100x100); [-3,3] coordinate range;
-          Z in [-0.3, 1.0]
+        comment: 'Checked: z peaks near 1.0 at (1,1), about 0.7 at (-1,-1), minimum
+          about -0.25 near (0,1.5) both in the code and the color bar; 80x80 inside
+          the 20-100 range'
     code_quality:
       score: 10
       max: 10
@@ -191,32 +187,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear readable structure
+        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data is fully deterministic via meshgrid
+        comment: Deterministic meshgrid data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 14 lets_plot imports are used; no unused imports
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; real letsplot tooltips; appropriate complexity
+        comment: Contours computed by the library's stats; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; scale=4 for correct
-          3200x1800 output
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -226,27 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar of graphics pattern; proper ggplot+geoms+scales+theme composition;
-          ggsize and ggsave with scale
+        comment: Grammar-of-graphics composition with the stat-computed ..level..
+          variable mapped to fill and shared bins for both contour geoms
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() for interactive hover (letsplot-distinctive); HTML
-          export; multiple layered geoms with breaks parameter
+        comment: layer_tooltips() with @..level.. for hover readout of the band value
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T08:11:29Z'
 impl_tags:
   dependencies: []
   techniques:
+  - colorbar
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - grid-styling
