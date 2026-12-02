@@ -2,196 +2,196 @@ library: pygal
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:11:43Z'
-updated: '2026-07-24T20:31:10Z'
+updated: '2026-12-02T13:08:48Z'
 generated_by: claude-sonnet
-workflow_run: 30107728888
+workflow_run: 46887264032
 issue: 744
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - Two-tier radial gridline treatment (faint dotted minor rings at 20/60, slightly
-    firmer dashed major rings at 40/80/100) is a genuine custom design detail beyond
-    the mandated style-guide baseline, visually confirmed in both renders
-  - 'Hero-vs-supporting series contrast now reads immediately: Employee A (hero, highest
-    average) uses a solid 7.5px stroke with 11px dots, while both other series use
-    a dashed 3px stroke (dasharray 14,6) with 5px dots — verified by pixel-level crop
-    inspection'
-  - 'Correct Imprint categorical palette in canonical order (#009E73 / #C475FD / #4467A3),
-    identical data colors between light and dark renders, fully theme-adaptive chrome
-    with no dark-on-dark or light-on-light failures'
-  - Canvas is exactly 2400x2400 (square target, no canvas-gate flag raised); no edge
-    clipping of title, axis labels, or legend in either render
-  - Clean, deterministic KISS code structure with hardcoded literal data and the importlib
-    guard against the file shadowing the installed pygal package
-  - Realistic, neutral employee-competency-review scenario with genuinely differentiated
-    per-axis profiles (technical expert vs. team leader vs. creative visionary), matching
-    a spec-suggested application
-  - Title and legend both match the mandated format and the series data exactly
+  - Native pygal.Radar draws every polygon from chart.add() data on one shared 0-100
+    range with evenly spaced spokes and closed outlines
+  - Two-tier ring styling through Style (faint dotted minor rings, dashed major rings
+    via y_labels_major_every=2) keeps the grid lighter than the data in both themes
+  - Imprint palette in canonical order with identical data colors across themes and
+    fully theme-adaptive chrome
+  - Translucent fills (opacity 0.22) keep all three crossing profiles visible through
+    one another
+  - Neutral, spec-listed employee-competency scenario with clearly different peaks
+    per employee
+  - All radial scale labels share one 56 px size, matching the category labels
   weaknesses:
-  - 'LM-02: still no use of pygal''s more distinctive display features (e.g. print_values=True
-    for on-chart value labels, custom value_formatter) — the dash-pattern differentiation
-    is a nice touch but the overall feature set used remains fairly conventional idiomatic
-    pygal.Radar usage'
-  - Non-hero dots (dots_size=5) are now a touch small in absolute terms on the 2400x2400
-    canvas — legible but could be nudged up 1-2px without giving up the hero/non-hero
-    size gap
-  - Value ranges (68-95) stay fairly compressed across all three employees — a slightly
-    wider spread on 1-2 axes would sharpen the multi-series comparison further
+  - 'VQ-02 (both): the radial ''80'' scale label on the Communication spoke sits directly
+    on the Employee A and B polygon edges and the purple vertex at 80 → no data mark
+    under any scale label. Likely cause: pygal prints the scale along the first spoke
+    and the data puts Communication at 72-85; order the categories so the first spoke
+    carries values clear of the ring labels.'
+  - 'VQ-03 (both): the legend swatches are ~12 px squares filled at the 0.22 polygon
+    opacity and read as faint specks next to 44 px legend text → swatches about the
+    legend text height, clearly in each series color. Likely cause: pygal''s default
+    legend_box_size with Style opacity=0.22.'
+  - 'VQ-05 (both): the ''Communication'' axis label sits about 5 px below the title''s
+    descenders and reads as one block with it → at least 20 px clearance (+15 px).
+    Likely cause: spacing=16 / margin=30 with a 66 px title above the top spoke label.'
+  - 'SC-01 (both): the highest-average employee is highlighted with a 7.5 px solid
+    stroke and 11 px dots while the others get 3 px dashed strokes and 5 px dots,
+    a highlighted-marks layer the basic variant excludes → one stroke width, style
+    and dot size for all series. Likely cause: the hero_label branch in the chart.add
+    loop.'
+  - 'Suggestion: once the series share one stroke style, a slightly heavier stroke
+    for all three would give the outlines more presence over the overlapping fills.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "radar-basic · python · pygal · anyplot.ai" at top in dark ink, clearly legible. Six axis category labels (Communication, Creativity, Leadership, Problem Solving, Teamwork, Technical Skills) sit at the outer edge of each spoke in dark, readable text of similar size. Radial scale labels (0/20/40/60/80/100) run down the top (Communication) spoke in a slightly smaller, muted dark tone. Gridlines now use a two-tier treatment: faint dotted minor rings (20, 60) and slightly firmer dashed major rings (40, 80, 100) — a subtler rhythm than a flat default grid. Legend sits below the chart in a single column with three entries and small color swatches, fully readable with generous spacing from the chart, not clipped.
-      Data: Three overlapping filled polygons with ~22% opacity fill. Employee A — Technical Expert (hero series, highest average score) is brand green #009E73 with a solid, bold 7.5px stroke and large 11px dots. Employee B — Team Leader (#C475FD, lavender) and Employee C — Creative Visionary (#4467A3, blue) both use a thinner dashed 3px stroke and smaller 5px dots, visually receding behind the hero series. All three are clearly distinguishable from each other and from the background; verified at pixel level that the hero solid line contrasts with the two dashed non-hero lines.
-      Legibility verdict: PASS — all text is readable against the light background, no overlap between text elements or with data, no clipping at canvas edges.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'radar-basic · python · pygal · anyplot.ai' in dark ink at top; six category labels (Communication, Creativity, Leadership, Problem Solving, Teamwork, Technical Skills) at the spoke ends, rotated along the side spokes; radial scale 0/20/40/60/80/100 down the Communication spoke, all at one size in muted ink; faint dotted minor rings and dashed major rings; legend bottom-left, one column, three entries with small pale swatches. 'Communication' sits right under the title; the '80' label sits on the green/purple polygon edges.
+      Data: three translucent filled hexagons, Employee A in #009E73 (bold solid stroke, large dots), Employee B #C475FD and Employee C #4467A3 (thin dashed strokes, small dots), vertices on the spokes at their values, closed.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis category labels, radial scale labels, and two-tier gridline treatment as the light render, flipped to light/off-white ink — clearly legible against the dark background, no dark-on-dark failures observed anywhere (title, category labels, tick labels, legend text all light-colored).
-      Data: Identical colors and stroke/dot treatment to the light render — brand green #009E73 hero series (solid, bold), lavender #C475FD and blue #4467A3 non-hero series (dashed, smaller dots) — confirming only chrome flipped between themes, not data colors or styling.
-      Legibility verdict: PASS — all text is readable against the dark background, no dark-on-dark issues, data colors and hero/non-hero styling match the light render exactly, no clipping at canvas edges.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with light ink for title, category labels, scale labels and legend text; rings and spokes muted grey, visible; no dark-on-dark text.
+      Data: identical categorical colors and stroke/dot treatment to the light render; fills blend darker on the dark page as expected.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style; readable in both themes
-          at full size, well-proportioned title
+        comment: All text explicitly sized (title 66, labels 56, legend 44); every
+          radial scale label at one size; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text overlap with other text or data in either render
+        passed: false
+        comment: The radial '80' scale label on the Communication spoke sits on the
+          Employee A/B polygon edges and the purple vertex (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Hero series (larger dots, solid thick stroke) clearly distinguishable
-          from dashed, smaller-dot non-hero series; sparse 18-point dataset reads
-          clearly
+        passed: false
+        comment: Polygons, rings and vertices clearly visible; legend swatches are
+          tiny pale squares (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, alpha fill keeps overlaps distinguishable,
-          hero/non-hero also differ by stroke style and size, not hue alone
+        comment: CVD-safe Imprint hues, translucent fills keep every polygon visible
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas is exactly 2400x2400; chart fills a large, balanced portion
-          with legend close below; no cut-off content
+        passed: false
+        comment: Square canvas well used, legend below; the 'Communication' label
+          nearly touches the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive competency-axis labels; 0-100 radial scale provides unit
-          context
+        comment: Competency names at every spoke, 0-100 scale labelled on the first
+          spoke
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, identical data colors
-          across themes, theme-correct backgrounds'
+        comment: 'Imprint order #009E73/#C475FD/#4467A3, identical in both themes,
+          #FAF8F1/#1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Two-tier dotted/dashed radial gridline treatment and hero-vs-dashed-non-hero
-          line styling are genuine custom design choices beyond the mandated style-guide
-          baseline
+        passed: false
+        comment: Two-tier ring styling (faint dotted minor rings, dashed major rings)
+          chosen beyond the style-guide grid baseline; deliberate font family
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtler two-tone gridline rhythm, alpha-blended fills, generous whitespace
-          and legend spacing show clear refinement beyond raw defaults
+        passed: false
+        comment: Ring rhythm tuned to the 0-100 scale with major rings every second
+          level, generous legend spacing
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Hero-series emphasis is now sharp (solid thick line + large dots
-          vs. dashed thin lines + small dots for the others), giving an immediate
-          focal point
+        passed: false
+        comment: The only hierarchy is the hero-series emphasis, which the basic variant
+          excludes and earns no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct radar/spider chart via pygal.Radar
+        passed: false
+        comment: Correct pygal.Radar, but the hero-series highlight (bold solid stroke,
+          large dots vs dashed thin) is an unasked highlighted-marks addition on a
+          -basic spec (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons with transparency, regular gridlines, outer-edge
-          axis labels, distinct colors + legend, closed polygons all present
+        comment: Translucent fills (~0.22), regular rings 0-100 with labels, axis
+          labels at outer ends, distinct colors + legend, closed polygons (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories correctly mapped to axes, all 6 axes show all 3 series'
-          data
+        comment: Six evenly spaced spokes on one shared 0-100 scale, vertices at their
+          values, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match series
-          data
+        comment: Title is the mandated format; legend entries are readable employee
+          names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows meaningfully different profiles per employee across axes; ranges
-          could be slightly wider for maximal contrast
+        comment: Three distinct profiles with crossing polygons and different peaks
+          per axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world employee performance review scenario directly
-          matching a spec-suggested application
+        comment: Neutral employee competency review, a spec-listed application
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (68-95) are realistic and sensible for a 0-100 competency
-          scale
+        comment: Scores 68-95 on a 0-100 scale; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,57 +201,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> style -> plot -> save, no functions/classes
+        comment: Imports -> constants -> data -> style -> plot -> save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only necessary imports; importlib/os/sys workaround needed to avoid
-          self-shadowing the pygal package
+        comment: importlib/os/sys for the shadowing guard, all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current render_to_png/render()
-          API
+        comment: render_to_png plot-{THEME}.png and render() plot-{THEME}.html, current
+          pygal 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Idiomatic pygal.Radar + Style usage: x_labels, add(), legend_at_bottom,
-          dots_size, stroke_style, major/minor guide styling'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Creative use of per-series stroke_style dasharray plus major/minor
-          guide dasharray for storytelling; still no standout feature like print_values
+        passed: false
+        comment: Idiomatic pygal.Radar with Style tokens, x_labels, add() per series,
+          range, legend_at_bottom
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Style-level guide_stroke_dasharray / major_guide_stroke_dasharray
+          with y_labels_major_every for two-tier rings; native HTML tooltips. Hero
+          styling earns no credit (variant creep)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T13:04:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - html-export
+  - hover-tooltips
   patterns:
   - iteration-over-groups
   dataprep: []
