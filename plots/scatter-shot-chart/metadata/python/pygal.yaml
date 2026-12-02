@@ -2,147 +2,137 @@ library: pygal
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:27:33Z'
-updated: '2026-06-21T08:20:01Z'
+updated: '2026-12-02T00:10:32Z'
 generated_by: claude-sonnet
-workflow_run: 27897877520
+workflow_run: 46775174353
 issue: 4416
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - Accurate NBA half-court geometry with three-point arc, paint, free-throw circle
-    (with dashed bottom half), restricted area, backboard, and ochre rim
-  - 'Semantic Imprint palette: brand green (#009E73) for made shots, matte red (#AE3030)
-    for missed shots — both are correct semantic exceptions to canonical palette order'
-  - FG% statistics in legend labels add real analytical value (56% inside, 34% perimeter)
-  - Marker size differentiation (inside=r14, perimeter=r9) provides visual zone encoding
-    on top of color
-  - Warm neutral court-line colors adapt to theme — court blends gracefully in both
-    light and dark renders
-  - Both renders pass theme-readability checks; dark render uses correct light-on-dark
-    text
-  - Correct 2400x2400 square canvas for 1:1 aspect ratio court
-  - Clean code with no unnecessary abstractions; np.random.seed(42) ensures reproducibility
+  - Court lines are now visible strokes (6-12 px) via an inline CSS rule that outranks
+    pygal's 1 px reactive stroke, readable in both themes
+  - 'Semantic Imprint colours: made #009E73, missed #AE3030, identical in both renders
+    over a warm neutral court'
+  - FG% per zone in the legend labels gives an immediate inside-vs-perimeter comparison
+  - Per-node marker radius and per-point tooltip labels use pygal's node-level dict
+    API; HTML output adds hover inspection
+  - Geometry driven by named NBA constants and a column-role block that makes the
+    data easy to swap
   weaknesses:
-  - 'VQ-04: Red (#AE3030) and green (#009E73) are the sole color signal for made/missed
-    — spec-mandated but colorblind viewers (deuteranopia/protanopia) cannot distinguish
-    them. Consider adding a redundant encoding: different marker shapes (circle=made,
-    x=missed) to complement the color signal'
-  - 'DQ-01: shot_type categorical dimension from spec (2-pointer / 3-pointer / free-throw)
-    appears only in tooltip labels but not as a distinct visual encoding. Free-throws
-    are merged into the inside zone rather than shown as a distinct category — the
-    legend partially compensates but the 3-category shot_type field is not fully visualized'
-  - 'LM-02: pygal-distinctive features like gauge charts, sparklines, or advanced
-    dot graph customization are not leveraged — the XY chart with custom series is
-    solid but leaves some pygal specialty features unexplored'
+  - 'SC-02 (both): court geometry is out of place against C1 — with the origin at
+    the basket, the baseline is drawn at y=0, the backboard at y=-0.5 behind the baseline,
+    the rim at y=1.5, the free-throw line at y=19 ft (13.75 ft from the rim in NBA
+    dimensions), and the three-point and restricted-area arcs are centred on the baseline
+    instead of the rim; the sidelines are not drawn. The free-throw cluster at y≈15
+    therefore lands 4 ft inside the drawn line → rim and every arc centred at the
+    origin, backboard at y=-1.25, baseline at y=-5.25, free-throw line at y=13.75,
+    sidelines at x=±25. Likely cause: baseline/paint/corner lines starting at y=0,
+    FT_LINE_Y=19.0, RIM_Y=1.5 and backboard=[(-3,-0.5),(3,-0.5)].'
+  - 'SC-02, VQ-05 (both): the court is stretched about 7% vertically (about 36 px/ft
+    vertical vs 34 px/ft horizontal) and sits under a ~250 px empty gap with ~450
+    px of empty canvas below the legend, against C2''s 1:1 court with minimal padding
+    → equal px-per-foot on both axes (match the y span to the plot area''s height
+    ratio) and smaller margin_top/margin_bottom. Likely cause: xrange of 54 ft vs
+    a range of ~33 ft on a square canvas with margin_top=260 plus the bottom legend.'
+  - 'Suggestion: encode shot_type (free throws apart from paint shots) rather than
+    the inside/perimeter zone so the legend speaks the spec''s own column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface, no pure white
-      Chrome: Title "scatter-shot-chart · python · pygal · anyplot.ai" is dark (#1A1A17) at top center, readable at ~60% plot width. No axis labels or tick labels shown (appropriate per spec — court geometry provides spatial reference). Legend at bottom in 2 columns with readable dark text on light background.
-      Data: Green (#009E73) dots for made shots, red (#AE3030) dots for missed shots. Inside shots use larger markers (r=14), perimeter shots use smaller markers (r=9). Court lines are warm sand-gray, clearly visible but not competing with shot data. Rim drawn in ochre (#BD8233). Dashed bottom of free-throw circle is visible. All court elements (three-point arc, paint, restricted area, backboard, rim) are present.
-      Legibility verdict: PASS — all text elements readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no pure white.
+      Chrome: title "scatter-shot-chart · python · pygal · anyplot.ai" in dark ink at the top centre (~63% of width); no axes, ticks or grid (permitted); two-column legend below the court in dark ink. All text readable.
+      Data: 200 shots — made in #009E73 green, missed in #AE3030 red; inside shots larger (r 14) than perimeter (r 9). Court in a warm tan at 6-8 px: baseline, corner lines, three-point arc, paint, free-throw circle with dashed lower half, restricted arc, ochre rim, darker backboard below the baseline. Court spans the full width but sits under a ~250 px gap with ~450 px empty below the legend; slight vertical stretch (~7%).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface, no pure black
-      Chrome: Title text is light (#F0EFE8) and clearly readable against dark background. Legend text is also light-colored and readable. Court lines are in a slightly lighter warm gray, visible against the dark background.
-      Data: Green (#009E73) and red (#AE3030) data colors are IDENTICAL to the light render — only chrome (background, text) has flipped. Brand green remains clearly visible on dark surface. Shot markers retain their visual pop.
-      Legibility verdict: PASS — no dark-on-dark failures observed. Title, legend text all clearly readable. No black text on black background issues.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and legend text in light #F0EFE8, clearly readable; no dark-on-dark text. Court lines in a muted warm brown, visible against the dark surface.
+      Data: green and red marker colours identical to the light render; brand green stands out on the dark surface. Layout identical to light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title readable in both themes, legend text clear at bottom. No axis
-          labels (appropriate per spec). Minor: legend text is quite small relative
-          to canvas — readable at full res but marginal.'
+        comment: Title 66 px and legend 44 px read clearly in both themes; no axis
+          text (permitted)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Some shot marker overlap in the paint area — realistic for 200 shots.
-          Opacity 0.82 provides partial transparency. Legend items are cleanly separated.
+        comment: No text collisions; marker pile-up at the free-throw spot is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shot markers well-sized for 200 data points. Inside shots larger
-          than perimeter adds zone context. Court lines visible but subtle. All court
-          geometry elements identifiable.
+        comment: Court lines at 6-8 px are clearly visible in both themes; 200 markers
+          at r 9/14 suit the density
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Red-green as sole color signal for made/missed is a CVD concern (deuteranopia/protanopia).
-          Spec mandates this mapping, but no redundant encoding (marker shapes) added
-          to compensate.
+        passed: true
+        comment: Spec-mandated green/red with a clear lightness difference
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2400x2400 square canvas is correct for 1:1 court aspect ratio. Court
-          fills the plot area well. Legend at bottom does not intrude on court area.
-          No overflow or clipping.
+        passed: false
+        comment: About 450 px of empty canvas below the legend and a 250 px gap above
+          the court (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correctly formatted as 'scatter-shot-chart · python · pygal
-          · anyplot.ai'. No axis labels shown, appropriate per spec (court geometry
-          provides spatial reference).
+        comment: N/A for axes (court gives the reference, permitted); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Made=green (#009E73, Imprint pos 1) and missed=red (#AE3030, Imprint
-          pos 5 semantic anchor) are correct semantic exceptions. Backgrounds #FAF8F1
-          / #1A1A17 correct. Data colors identical across themes.'
+        comment: 'Made #009E73, missed #AE3030 semantic anchor; backgrounds #FAF8F1/#1A1A17;
+          data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Accurate NBA court geometry demonstrates domain expertise. Ochre
-          rim approximates real orange. Dashed free-throw circle bottom half follows
-          basketball convention. Warm neutral court lines blend with background. Semantic
-          color assignment is intentional and correct.
+        comment: 'Court conventions chosen beyond the spec: dashed lower free-throw
+          half-circle, ochre rim, heavier backboard stroke'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No axes or grid — appropriate for court chart. Court lines are subtle,
-          warm-toned, and theme-adaptive. Clean composition with generous whitespace.
-          Legend placement doesn't crowd the court.
+        comment: Deliberate stroke-weight hierarchy (backboard 12, rim 8, lines 6-7)
+          with round caps; quiet warm court tone keeps markers forward
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: FG% statistics in legend ('56% FG (48/85)') add genuine analytical
-          context. Inside/perimeter size differentiation adds a meaningful secondary
-          encoding. Court layout naturally guides zone interpretation.
+        comment: FG% per zone in the legend labels (56% inside vs 34% perimeter) gives
+          a focal comparison the Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -150,57 +140,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basketball shot chart with accurate half-court diagram. Correct visualization
-          type.
+        comment: Shot chart over a half-court diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: NBA half-court with three-point arc, free-throw line, paint/key,
-          restricted area arc, basket and backboard. Made=green, missed=red. Court
-          lines in neutral gray. 1:1 aspect ratio.
+        passed: false
+        comment: 'C1 missed: backboard drawn behind the baseline, three-point and
+          restricted arcs centred on the baseline rather than the rim, no sidelines;
+          C2 partly: about 7% vertical stretch (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y court positions correctly mapped. Outcome (made/missed) encoded
-          by color. All 200 shots visible.
+        comment: Shots at their x/y, no jitter or displacement; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. Legend shows all 4 series with descriptive
-          labels including FG%.
+        comment: Title format correct; legend explains outcome colours and inside/perimeter
+          marker sizes
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shot chart covers paint, midrange, three-point, and free-throw zones.
-          Inside/perimeter size encoding adds dimension. However, shot_type (2-pointer/3-pointer/free-throw)
-          from spec is only in tooltip labels, not visually encoded — free-throws
-          merged with inside shots.
+        comment: Paint, mid-range, above-the-break and corner threes, free throws,
+          made and missed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NBA shot chart scenario is realistic and neutral. FG% values realistic
-          (56% inside, 34% perimeter). Data distribution follows real basketball patterns.
+        comment: Neutral NBA player shot chart, realistic FG% (56% inside, 34% perimeter)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 shots (within spec range of 200-500). Court dimensions in NBA
-          standard feet. Realistic shot zone probabilities.
+        comment: 200 shots within 200-500; shot distances in feet plausible (free
+          throws ~15 ft from the basket; the drawn line's misplacement is scored in
+          SC-02)
     code_quality:
       score: 10
       max: 10
@@ -210,35 +196,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat top-level script with clear sections.
+        comment: Top to bottom; shot_points is a short helper used four times
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, numpy, pygal, pygal.style.Style — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized with clear section comments. Mathematical court geometry
-          is correct. Custom formatters are appropriate.
+        comment: Named constants drive the geometry; CSS rule needed to beat pygal's
+          reactive 1 px stroke
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html (pygal interactive).
-          Correct API usage.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -246,24 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY is the correct chart type for scatter. Style object properly
-          used for all theming. Stroke series for court geometry lines is an idiomatic
-          pygal pattern.
+        comment: pygal.XY with stroke-only series for court geometry and dot-only
+          series for shots, all theming through Style
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Interactive HTML export, legend_at_bottom, custom tooltip formatters,
-          stroke_style with dasharray for dashed court lines, node-level radius control
-          per data point. Good use of pygal-specific features.
+        comment: 'Per-node radius via node={''r'': ...}, per-point tooltip labels,
+          stroke_style dasharray, inline CSS override'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T00:05:59Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending

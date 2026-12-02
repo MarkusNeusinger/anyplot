@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:32:46Z'
-updated: '2026-12-01T23:54:25Z'
+updated: '2026-12-02T00:05:33Z'
 generated_by: claude-sonnet
-workflow_run: 46772803431
+workflow_run: 46774343888
 issue: 4417
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,50 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
   - 'Accurate FIFA pitch drawn from constants: penalty and goal areas, 9.15 m circle
-    and arcs, spots, goal posts and inward-curving corner arcs, all mirrored to both
-    ends'
-  - Equal metres per pixel derived from the canvas borders, so the centre circle stays
-    round without match_aspect resizing the canvas
+    and penalty arcs outside the box, spots, goal posts and inward-curving corner
+    arcs, mirrored to both ends'
+  - 'frame_width/frame_height derived from the canvas so one metre spans the same
+    pixels on both axes: the centre circle is round and the pitch fills the canvas
+    height'
   - Event type encoded redundantly by Imprint color and marker shape, outcome by fill
-    opacity, shots drawn last with white outlines
-  - Arrow with NormalHead annotations give every pass and shot a visible direction;
-    arrows boosted on the dark pitch
+    opacity, legend keys at the markers' size in both themes
+  - Arrow + NormalHead annotations fed by a ColumnDataSource per event type and outcome
+    give every pass and shot a direction; arrow alpha boosted on the dark pitch
   - Interactive legend (click_policy='hide') toggles each event/outcome group in the
     HTML
   weaknesses:
-  - 'VQ-03, SC-04 (both): the legend glyphs are drawn at about 8 px beside 18-28 px
-    marks, and the two Shot keys (red star with white outline, 0.28 fill for misses)
-    almost vanish on the light legend → glyphs at the marks'' size and visible in
-    both themes (about +15 px). Likely cause: the scatter marker size is not carried
-    into the legend at glyph_width/height=30 with the white shot outline.'
-  - 'VQ-05 (both): the pitch fills only about 55 % of the canvas width, with empty
-    bands of about 35 m on each side of it, while the legend takes its own strip below
-    → a larger pitch, e.g. the legend moved into the spare side space and the y padding
-    cut. Likely cause: y_range -10..78 and legend location bottom_center.'
-  - 'CQ-04 (code): lines 191-207 build one Arrow model per row in a loop → one Arrow
-    per event type and outcome with source=ColumnDataSource(subset) and x_start/y_start/x_end/y_end
-    column names. Likely cause: row-wise itertuples loop.'
+  - 'VQ-07 (both): the four event types take Imprint positions 1, 3, 4 and 5 (pass
+    #009E73, tackle #4467A3, interception #BD8233, shot #AE3030), skipping purple
+    #C475FD at position 2; pass, tackle, interception and shot carry no widely shared
+    color association, and a shot is not a bad/loss/error category that calls for
+    the red anchor → positions 1-4 in canonical order (pass, then the other three
+    on #C475FD, #4467A3, #BD8233). Likely cause: the hand-picked EVENT_COLOR mapping.'
   - 'Suggestion: name the callout ''goals'' or the legend ''on target'' so the shot
     outcome reads the same in both places.'
+  - 'Suggestion: slightly larger NormalHead sizes on the pass arrows would make their
+    direction easier to read on the pale light pitch.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, pitch a pale green with alternating mown stripes and a faint red tint over the last 18 m.
-      Chrome: bold dark title 'scatter-pitch-events · python · bokeh · anyplot.ai' top left; axis titles 'Pitch length (m)' / 'Pitch width (m)' in dark italic; ticks 0/50/100 and 0/20/40/60 in soft gray; red bold callout '16 shots · 3 on target' above the top-right corner; two-row legend below the pitch. All readable.
-      Data: pass circles #009E73 (filled vs translucent), tackle triangles #4467A3, interception diamonds #BD8233, shot stars #AE3030 with white outlines; thin green pass arrows and red shot arrows fanning into the right goal. Shot legend glyphs are nearly invisible.
+      Background: warm off-white #FAF8F1; the 105x68 pitch fills the canvas height in pale green with alternating mown stripes and a faint red tint over the last 18 m.
+      Chrome: bold dark title 'scatter-pitch-events · python · bokeh · anyplot.ai' top left; axis titles 'Pitch length (m)' / 'Pitch width (m)' in dark italic; ticks 0-100 and 0-70 in soft gray; red bold callout '16 shots · 3 on target' above the top-right corner of the pitch; one-column legend on an elevated surface in the right margin with 60 px keys. All readable.
+      Data: pass circles #009E73 (filled vs translucent), tackle triangles #4467A3, interception diamonds #BD8233, shot stars #AE3030 with dark outlines; thin green pass arrows and red shot arrows fanning into the right goal; full markings with inward corner arcs and gray goal frames; centre circle round.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, dark pitch with lighter #4CAF50 markings, gray goal frames.
-      Chrome: title, axis titles and ticks in light ink, legend on #242420; no dark-on-dark text.
-      Data: same categorical colors as light; miss stars read as white outlines; arrows brighter than in light.
+      Background: warm near-black #1A1A17, dark green pitch with #4CAF50 markings and light gray goal frames.
+      Chrome: title, axis titles, ticks and legend text in light ink; legend on #242420 with a soft border; callout in the shot red; no dark-on-dark text.
+      Data: same categorical colors as light; stars carry light outlines so misses read clearly; arrows boosted in alpha and visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,52 +60,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 50pt, axis titles 42pt, ticks and
-          legend 34pt, callout 26pt); every text readable in both themes
+        comment: Sizes set explicitly (title 50pt, axis titles 42pt, ticks and legend
+          34pt, callout 26pt); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: the shot callout sits above the pitch, legend
-          below it'
+        comment: 'No text collisions: shot callout above the pitch''s top line, legend
+          in its own right-hand column'
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Data markers and arrows visible in both themes, but the legend glyphs
-          are tiny next to the 18-28 px marks and the two Shot glyphs nearly vanish
-          on the light legend (defect line)
+        comment: Markers 18-28 px suit 120 events; legend keys now 60 px and match
+          the marks' fill and outline in both themes; arrows thin with visible heads;
+          misses (0.28 fill) still visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types are told apart by shape as well as color; outcome by
-          fill opacity; no red-green-only signal
+        comment: Event type told apart by shape and color, outcome by fill opacity;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Equal metres per pixel kept; the pitch takes about 55 % of the width
-          with wide empty bands left and right of it while the legend takes a separate
-          strip below (defect line)
+        comment: Frame sized in pixels so the pitch fills the canvas height; legend
+          uses the right margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Pitch length (m) / Pitch width (m), descriptive with units
+        comment: 'Pitch length (m) / Pitch width (m): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Passes #009E73 first; tackles #4467A3, interceptions #BD8233, shots
-          #AE3030 (Imprint positions); backgrounds #FAF8F1 / #1A1A17; identical data
-          colors across themes'
+        passed: false
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, data colors identical across themes,
+          first series #009E73; but the event types skip Imprint position 2 without
+          a semantic reason (defect line)'
     design_excellence:
       score: 12
       max: 20
@@ -119,15 +115,16 @@ review:
         max: 8
         passed: true
         comment: 'Beyond the baseline: mown-stripe pitch texture, shots drawn last
-          with white outlines to stand out, a consistent bold callout in the shot
-          color'
+          with an INK outline so the stars read on both pitches, callout set in the
+          shot color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Stripes and danger-zone tint clipped to the pitch, grid removed in
-          favour of the markings, legend on an elevated surface with a hairline border
+        passed: true
+        comment: Frame sized to whole metres per pixel so the pitch fills the height
+          with a tight 8 m / 3.5 m margin; grid dropped for the pitch markings; legend
+          on an elevated surface aligned to the plot top
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -136,7 +133,7 @@ review:
         comment: Attacking-third tint plus the '16 shots · 3 on target' callout make
           the shot cluster the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,23 +147,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: full FIFA markings, corner
-          arcs curving inward, goal posts, distinct shapes and colors, outcome by
-          opacity, arrows with heads'
+        comment: 'All Notes and A-good-version bullets met: full FIFA markings, inward
+          corner arcs, goal posts, distinct shapes and colors, outcome by opacity,
+          arrows with heads anchored at the event'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their x/y metres, arrows from start to end; equal aspect
-          so the centre circle is round
+        comment: Markers at their x/y metres, arrows start to end; equal metres per
+          pixel so the centre circle is round; whole pitch in view
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries readable text, but the
-          Shot (success/miss) keys are barely visible in light (defect line)
+        comment: Title in the mandated format; legend entries are readable text with
+          visible keys
     data_quality:
       score: 15
       max: 15
@@ -176,24 +173,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four event types, both outcomes, arrows for passes and shots, events
-          across all zones
+        comment: Four event types, both outcomes for each, arrows for passes and shots,
+          events across all zones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible synthetic match events, neutral
+        comment: Plausible synthetic match segment, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the markings in code: 105x68 pitch, 16.5 m / 40.3 m penalty
-          area, 5.5 m / 18.3 m goal area, 9.15 m circle and arcs, 11 m spot, 7.32
-          m goal, 1 m corner arcs; pass success 78 %, shots 19 % successful'
+        comment: 'Checked in code: 105x68 pitch, 16.5 m x 40.3 m penalty area, 5.5
+          m x 18.3 m goal area, 9.15 m circle and penalty arcs (drawn outside the
+          box), 11 m spots, 7.32 m goal, 1 m corner arcs; 120 events inside the 50-500
+          range'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -216,40 +214,40 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: One Arrow model per row in a Python loop where a single Arrow per
-          event type can take a ColumnDataSource (defect line)
+        passed: true
+        comment: One Arrow per event type and outcome fed by a ColumnDataSource; no
+          hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: figure + ColumnDataSource built from the DataFrame, legend_label
-          grouping, Arrow/NormalHead annotations; the per-row Arrow loop keeps it
-          at the default
+        comment: Arrow + NormalHead driven by ColumnDataSource column names, legend_label
+          grouping, frame_width/frame_height to fix the data aspect, legend moved
+          into the side panel with add_layout(p.legend[0], 'right')
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Interactive legend with click_policy='hide' lets the HTML toggle
-          each event/outcome group
+        passed: true
+        comment: Interactive legend with click_policy='hide' toggles each event/outcome
+          group in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T23:50:38Z'
+  rendered_at: '2026-12-02T00:01:25Z'
 impl_tags:
   dependencies:
   - selenium

@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
@@ -103,21 +103,26 @@ for i, etype in enumerate(event_types):
 df = pd.DataFrame({X: x_start, Y: y_start, EVENT: event_types, OUTCOME: outcomes, END_X: x_end, END_Y: y_end})
 
 # Plot: reads only df and the constants above
-# 3200x1800 landscape, toolbar disabled to avoid height drift. match_aspect=True would
-# resize the canvas, so the ranges are chosen for equal pixels per meter on both axes:
-# the plot area is (3200 - 230) x (1800 - 270) px.
+# 3200x1800 landscape, toolbar disabled to avoid height drift. The frame is sized in pixels so one
+# meter spans the same pixels on both axes (match_aspect=True would resize the canvas); the legend
+# sits in the right margin, so the pitch fills the height of the canvas.
 W, H = 3200, 1800
-BORDER_L, BORDER_R, BORDER_T, BORDER_B = 180, 50, 110, 220
-y_span = PITCH_W + 20
-x_span = y_span * (W - BORDER_L - BORDER_R) / (H - BORDER_T - BORDER_B)
+BORDER_L, BORDER_R, BORDER_T, BORDER_B = 180, 50, 110, 170
+PAD_X, PAD_Y = 8.0, 3.5  # meters of margin around the pitch
+y_lo, y_hi = -PAD_Y, PITCH_W + PAD_Y + 2.5  # extra room on top for the shot callout
+frame_h = H - BORDER_T - BORDER_B
+px_per_m = frame_h / (y_hi - y_lo)
+frame_w = round(px_per_m * (PITCH_L + 2 * PAD_X))
 p = figure(
     width=W,
     height=H,
+    frame_width=frame_w,
+    frame_height=frame_h,
     title="scatter-pitch-events · python · bokeh · anyplot.ai",
     x_axis_label=X,
     y_axis_label=Y,
-    x_range=Range1d(PITCH_L / 2 - x_span / 2, PITCH_L / 2 + x_span / 2),
-    y_range=Range1d(-10, PITCH_W + 10),
+    x_range=Range1d(-PAD_X, PITCH_L + PAD_X),
+    y_range=Range1d(y_lo, y_hi),
     toolbar_location=None,
     min_border_bottom=BORDER_B,
     min_border_left=BORDER_L,
@@ -187,19 +192,19 @@ for cx, cy, a0 in [(0, 0, 0), (PITCH_L, 0, np.pi / 2), (PITCH_L, PITCH_W, np.pi)
     ca = np.linspace(a0, a0 + np.pi / 2, 25)
     p.line(cx + np.cos(ca), cy + np.sin(ca), line_color=PITCH_LINE, line_width=3)
 
-# Directional arrows for every event that has an end position
-for row in df[df[END_X].notna() & df[END_Y].notna()].itertuples(index=False):
-    event, outcome = row[2], row[3]
+# Directional arrows: one Arrow per event type and outcome, fed by the rows that have an end position
+for (event, outcome), rows in df[df[END_X].notna() & df[END_Y].notna()].groupby([EVENT, OUTCOME]):
     lw, head, alpha_ok, alpha_miss = ARROW_STYLE.get(event, ARROW_DEFAULT)
     alpha = min(1.0, (alpha_ok if outcome == SUCCESS else alpha_miss) * ARROW_BOOST)
     color = EVENT_COLOR.get(event, IMPRINT_PALETTE[0])
     p.add_layout(
         Arrow(
             end=NormalHead(size=head, fill_color=color, fill_alpha=alpha, line_color=color, line_alpha=alpha),
-            x_start=row[0],
-            y_start=row[1],
-            x_end=row[4],
-            y_end=row[5],
+            source=ColumnDataSource(rows),
+            x_start=X,
+            y_start=Y,
+            x_end=END_X,
+            y_end=END_Y,
             line_color=color,
             line_alpha=alpha,
             line_width=lw,
@@ -224,7 +229,7 @@ for i, event in enumerate(events):
             size=MARKER_SIZE.get(marker, 18),
             fill_color=color,
             fill_alpha=0.90 if ok else 0.28,
-            line_color="white" if is_shot else color,
+            line_color=INK if is_shot else color,
             line_width=2 if is_shot else 2.5,
             line_alpha=0.95,
             legend_label=f"{str(event).capitalize()} ({'success' if ok else 'miss'})",
@@ -245,20 +250,21 @@ p.add_layout(
     )
 )
 
-# Legend
-p.legend.location = "bottom_center"
-p.legend.orientation = "horizontal"
+# Legend: one column in the right margin, keys at the size of the markers
+p.add_layout(p.legend[0], "right")
+p.legend.orientation = "vertical"
 p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
-p.legend.glyph_width = 30
-p.legend.glyph_height = 30
-p.legend.spacing = 20
-p.legend.padding = 12
+p.legend.glyph_width = 60
+p.legend.glyph_height = 60
+p.legend.label_standoff = 16
+p.legend.spacing = 14
+p.legend.padding = 20
+p.legend.margin = 0
 p.legend.background_fill_alpha = 0.92
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.border_line_width = 1
-p.legend.ncols = 4
 p.legend.click_policy = "hide"
 
 # Style
