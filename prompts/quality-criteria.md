@@ -493,13 +493,14 @@ How to score it:
 What CI installs for the library under review. These four blocks are the same, word for word, as in `prompts/plot-generator.md` → "Available Standard Packages", which the generator reads.
 
 **Python — compute with:**
-- Every Python library gets numpy, pandas, SciPy, scikit-learn, statsmodels and qrcode. Examples:
+- Every Python library gets numpy, pandas, SciPy, scikit-learn, statsmodels, qrcode and wordcloud. Examples:
   - density and fits: `scipy.stats.gaussian_kde`, `np.histogram`, `np.percentile`, `np.polyfit`, `scipy.stats.linregress`, `statsmodels.api.OLS`;
   - time series and signals: `np.fft.rfft`, `scipy.signal.welch`, `scipy.signal.spectrogram`, `statsmodels.tsa.stattools.acf` / `pacf`, `statsmodels.nonparametric.smoothers_lowess.lowess`;
   - clustering and geometry: `scipy.cluster.hierarchy.linkage` / `dendrogram`, `sklearn.cluster.KMeans`, `scipy.spatial.ConvexHull` / `Voronoi`, `scipy.interpolate`, `scipy.integrate.solve_ivp`;
   - model evaluation: `sklearn.metrics.roc_curve` / `confusion_matrix`;
   - data wrangling: pandas `rolling` / `ewm` / `groupby` / `pivot_table` / `cut`;
   - QR codes: `qrcode.QRCode`, whose `get_matrix()` gives the module grid;
+  - word clouds: `wordcloud.WordCloud(...).generate_from_frequencies()`, whose `layout_` gives each word's font size, top-left (row, column) position in pixels and orientation;
   - the plotting library's own stat functions (`sns.kdeplot`, `transform_density`, `stat_density`, …).
 - matplotlib is installed everywhere, but its plotting calls belong only in matplotlib and seaborn implementations; elsewhere use only its non-plotting utilities, such as `matplotlib.colors`.
 - Not available: networkx, squarify, cartopy, and any package outside these.
