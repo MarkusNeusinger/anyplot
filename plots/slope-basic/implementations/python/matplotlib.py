@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-07-25
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
+import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.transforms import blended_transform_factory
 
@@ -23,58 +24,58 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 COLOR_INC = "#009E73"  # Imprint green — profit/gain semantic anchor
 COLOR_DEC = "#AE3030"  # Imprint matte red — loss/decrease semantic anchor
 
-# Data: quarterly revenue for a consumer-electronics product line
-products = [
-    "Power Bank",
-    "Bluetooth Speaker",
-    "Fitness Tracker",
-    "Thermostat",
-    "Robot Vacuum",
-    "ANC Headphones",
-    "Action Camera",
-    "Video Doorbell",
-]
-q1_sales = [3.0, 6.5, 10.0, 13.5, 17.0, 20.5, 24.0, 27.5]
-q4_sales = [5.5, 4.0, 14.0, 11.0, 20.0, 17.5, 28.0, 25.0]
-changes = [q4 - q1 for q1, q4 in zip(q1_sales, q4_sales, strict=True)]
+# Columns: set these to your table's column names
+ENTITY = "Product"  # role: entity
+START = "Q1 2024"  # role: value_start
+END = "Q4 2024"  # role: value_end
 
-# Label collision avoidance: sort by value and nudge positions if too close
-min_gap = 1.8
+# Data: replace this block with your own table, for example df = pd.read_csv("revenue.csv")
+# Quarterly revenue ($M) for a consumer-electronics product line
+df = pd.DataFrame(
+    {
+        ENTITY: [
+            "Power Bank",
+            "Bluetooth Speaker",
+            "Fitness Tracker",
+            "Thermostat",
+            "Robot Vacuum",
+            "ANC Headphones",
+            "Action Camera",
+            "Video Doorbell",
+        ],
+        START: [3.0, 6.5, 10.0, 13.5, 17.0, 20.5, 24.0, 27.5],
+        END: [5.5, 4.0, 14.0, 11.0, 20.0, 17.5, 28.0, 25.0],
+    }
+)
 
-q1_indexed = sorted(enumerate(q1_sales), key=lambda x: x[1])
-q1_label_pos = [0.0] * len(q1_sales)
-for i, (orig_idx, val) in enumerate(q1_indexed):
-    if i == 0:
-        q1_label_pos[orig_idx] = val
-    else:
-        prev_idx = q1_indexed[i - 1][0]
-        if val - q1_label_pos[prev_idx] < min_gap:
-            q1_label_pos[orig_idx] = q1_label_pos[prev_idx] + min_gap
-        else:
-            q1_label_pos[orig_idx] = val
+# Plot
+LABEL_GAP = 0.072  # minimum label spacing as a share of the value span
 
-q4_indexed = sorted(enumerate(q4_sales), key=lambda x: x[1])
-q4_label_pos = [0.0] * len(q4_sales)
-for i, (orig_idx, val) in enumerate(q4_indexed):
-    if i == 0:
-        q4_label_pos[orig_idx] = val
-    else:
-        prev_idx = q4_indexed[i - 1][0]
-        if val - q4_label_pos[prev_idx] < min_gap:
-            q4_label_pos[orig_idx] = q4_label_pos[prev_idx] + min_gap
-        else:
-            q4_label_pos[orig_idx] = val
 
-# Plot — canonical landscape canvas: figsize x dpi = 3200x1800px, no bbox_inches="tight"
+def spread_labels(values, gap):
+    """Label positions: sorted by value, pushed up where neighbours are closer than gap."""
+    positions = pd.Series(index=values.index, dtype=float)
+    previous = None
+    for idx in values.sort_values().index:
+        positions[idx] = values[idx] if previous is None else max(values[idx], positions[previous] + gap)
+        previous = idx
+    return positions
+
+
+span = df[[START, END]].max().max() - df[[START, END]].min().min()
+start_label_pos = spread_labels(df[START], LABEL_GAP * span)
+end_label_pos = spread_labels(df[END], LABEL_GAP * span)
+
+# Canvas: landscape canvas: figsize x dpi = 3200x1800px, no bbox_inches="tight"
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.29, right=0.71, top=0.83, bottom=0.1)
+fig.subplots_adjust(left=0.29, right=0.71, top=0.83, bottom=0.14)
 
 x_positions = [0, 1]
 
 # Vertical column lines at axis positions — structural anchors for the slopegraph
 for x in x_positions:
-    ax.axvline(x, color=INK_SOFT, linewidth=0.8, alpha=0.35, zorder=0)
+    ax.axvline(x, color=INK_SOFT, linewidth=0.8, alpha=0.2, zorder=0)
 
 # Blended transform (axes-fraction x, data y): labels sit a fixed fraction of the
 # axes width outside the plotted columns regardless of the data's y-range, so the
@@ -82,8 +83,9 @@ for x in x_positions:
 label_transform = blended_transform_factory(ax.transAxes, ax.transData)
 label_stroke = [patheffects.withStroke(linewidth=2, foreground=PAGE_BG)]
 
-for i, (product, q1, q4, change) in enumerate(zip(products, q1_sales, q4_sales, changes, strict=True)):
-    color = COLOR_INC if change >= 0 else COLOR_DEC
+for i, row in df.iterrows():
+    product, q1, q4 = row[ENTITY], row[START], row[END]
+    color = COLOR_INC if q4 >= q1 else COLOR_DEC
     ax.plot(
         x_positions,
         [q1, q4],
@@ -96,7 +98,7 @@ for i, (product, q1, q4, change) in enumerate(zip(products, q1_sales, q4_sales, 
     )
 
     # Left label: product name + Q1 value; dotted stub if the label was nudged to avoid a collision
-    lpos = q1_label_pos[i]
+    lpos = start_label_pos[i]
     if abs(lpos - q1) > 0.05:
         ax.plot(
             [-0.09, -0.09], [q1, lpos], color=color, linewidth=0.7, alpha=0.4, linestyle=":", transform=label_transform
@@ -116,7 +118,7 @@ for i, (product, q1, q4, change) in enumerate(zip(products, q1_sales, q4_sales, 
     )
 
     # Right label: product name + Q4 value; dotted stub if the label was nudged to avoid a collision
-    rpos = q4_label_pos[i]
+    rpos = end_label_pos[i]
     if abs(rpos - q4) > 0.05:
         ax.plot(
             [1.09, 1.09], [q4, rpos], color=color, linewidth=0.7, alpha=0.4, linestyle=":", transform=label_transform
@@ -138,9 +140,9 @@ for i, (product, q1, q4, change) in enumerate(zip(products, q1_sales, q4_sales, 
 # Style
 ax.set_xlim(-0.05, 1.05)
 ax.set_xticks(x_positions)
-ax.set_xticklabels(["Q1 2024", "Q4 2024"], fontsize=10, fontweight="bold", color=INK)
+ax.set_xticklabels([START, END], fontsize=10, fontweight="bold", color=INK)
 
-title = "slope-basic · matplotlib · anyplot.ai"
+title = "slope-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 
@@ -155,9 +157,9 @@ ax.spines["right"].set_visible(False)
 ax.spines["bottom"].set_visible(False)
 ax.spines["left"].set_color(INK_SOFT)
 
-ax.grid(True, axis="y", alpha=0.2, linewidth=0.8, color=INK)
+ax.grid(True, axis="y", alpha=0.15, linewidth=0.8, color=INK)
 
-# Legend centered below title
+# Legend below the column labels
 legend_elements = [
     Line2D(
         [0], [0], color=COLOR_INC, linewidth=2.5, marker="o", markersize=7, markeredgecolor=PAGE_BG, label="Increase"
@@ -167,7 +169,7 @@ legend_elements = [
     ),
 ]
 leg = ax.legend(
-    handles=legend_elements, loc="upper center", bbox_to_anchor=(0.5, 1.14), fontsize=8, frameon=True, ncol=2
+    handles=legend_elements, loc="upper center", bbox_to_anchor=(0.5, -0.07), fontsize=8, frameon=True, ncol=2
 )
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
