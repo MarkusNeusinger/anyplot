@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: wireframe-3d-basic
 created: '2025-12-24T09:50:50Z'
-updated: '2026-12-02T22:47:47Z'
+updated: '2026-12-02T22:57:07Z'
 generated_by: claude-sonnet
-workflow_run: 46986916191
+workflow_run: 46988711885
 issue: 1015
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,84 +12,72 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - The three axes sit on the bounding box's front floor edges and the back-left vertical
-    edge, pushed outward by a fixed gap, so every tick label and the X/Y/Z titles
+  - 'The library draws the data: one vectorized multi_line glyph over a ColumnDataSource
+    with one entry per grid segment, colored with transform(''seg_z'', color_mapper),
+    so color follows z along every strand.'
+  - The three axes sit on the bounding box's front floor edges and a back vertical
+    edge, pushed outward by a fixed gap, so every tick value and the X/Y/Z titles
     stay clear of the mesh in both renders.
-  - Each axis is ticked over the full data range (-4 to 4 on X and Y, -1 to 1 on Z),
-    so values can be read off the surface.
-  - The height coloring uses the SEQ_MARKS ramp with each theme's own stops (green
-    to deep indigo on light, olive to green to pale blue on dark), sampled into a
-    LinearColorMapper and keyed by a matching ColorBar.
-  - 'The library draws the data: one vectorized multi_line glyph over a ColumnDataSource,
-    colored with transform(''avg_z'', color_mapper); tick values and axis titles are
-    vectorized p.text glyphs rather than one Label per tick.'
-  - HoverTool with line_policy='nearest' reports each slice's direction, grid index
-    and average Z in the HTML view.
-  - 'Theme chrome is correct in both renders: #FAF8F1 and #1A1A17 surfaces, INK titles
-    and INK_SOFT ticks, no dark-on-dark or light-on-light text.'
+  - Height coloring uses the imprint_seq marks ramp with each theme's own stops (green
+    to indigo on light, olive to green to pale blue on dark), keyed by a matching
+    ColorBar.
+  - HoverTool with line_policy='nearest' reports each segment's direction, grid index
+    and mean Z in the HTML view.
+  - 'Theme chrome is correct in both renders: #FAF8F1 and #1A1A17 surfaces, INK titles,
+    INK_SOFT ticks, no dark-on-dark or light-on-light text.'
   weaknesses:
-  - 'VQ-01 (both): the axis tick values and the color bar labels are set at 26 pt,
-    below the library prompt''s 34 pt tick reference, and read small beside the 42
-    pt axis titles → 34 pt (+8 pt). Likely cause: text_font_size="26pt" on the tick
-    p.text glyph and major_label_text_font_size="26pt" on the ColorBar.'
-  - 'VQ-05 (both): the mesh fills only the central half of the canvas width (about
-    600–1630 of 2000 display px), leaving a wide empty band left of the Z axis and
-    below the floor axes, while the color bar sits detached at the far right edge
-    → widen the mesh so the drawing, its axes and the color bar fill the canvas. Likely
-    cause: the 2.6 × gap title offset and the 0.08 range padding stretching Range1d,
-    plus ColorBar(height=1000, location=(0, 0)).'
-  - 'SC-02 (both): each mesh line takes one color from its average height, so the
-    dome''s crest strands at Z ≈ 1 are drawn partly in the low-end green while the
-    color bar says the color is Z (C2: color follows z) → color each segment by its
-    own Z (one multi_line entry per grid segment, keyed by the segment''s mean Z).
-    Likely cause: avg_z computed per whole row/column line.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 30) and z_span (line 85) are defined but
-    never used → remove both. Likely cause: leftovers from the template.'
+  - 'VQ-05 (both): the color bar''s labels end about 10 display px (~16 px source)
+    from the right canvas edge while about 200 display px left of the Z axis title
+    stay empty, so the drawing sits off-balance on the canvas → keep at least ~40
+    px source margin right of the color bar labels and shift or widen the drawing
+    into the empty left band. Likely cause: ColorBar placed with location=(0, 0) in
+    the right panel with no padding, and min_border_left=60 against a left-hand Range1d
+    padding that leaves the Z axis far from the edge.'
+  - 'Suggestion: placing the color bar title ''Z'' horizontally above the bar would
+    read more naturally than the small rotated letter at its bottom end.'
   - 'Suggestion: a true perspective projection (a camera distance dividing u and v)
     would make far cells look smaller, as the spec''s Notes describe.'
-  - 'Suggestion: placing the color bar title ''Z'' horizontally above the bar would
-    read more naturally than the rotated letter at its bottom end.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 across the whole canvas, no white frame.
-      Chrome: Bold near-black title "wireframe-3d-basic · python · bokeh · anyplot.ai" top-left with a clean margin. Three drawn axes in INK_SOFT: Y along the front-left floor edge (ticks -4 to 4), X along the front-right floor edge (ticks -4 to 4), Z as a vertical axis at the back-left corner (ticks -1 to 1). Bold axis titles X, Y and Z set out beyond the tick labels. A vertical ColorBar on the right (0.5, 0, -0.5 labels, rotated "Z" title at its bottom end). All text readable; tick values at 26 pt read small beside the 42 pt titles.
-      Data: A 30 × 30 ripple mesh z = sin(sqrt(x² + y²)) drawn as lines in both directions with open cells, seen from elevation 30° and azimuth 45° (orthographic). The dome ring, the central dip and the far corner rising above the dome all read clearly. Lines colored per line along the light SEQ_MARKS ramp, #009E73 green at the low end to deep blue and indigo at the high end.
+      Chrome: Bold near-black title "wireframe-3d-basic · python · bokeh · anyplot.ai" top-left. Three drawn axes in INK_SOFT: Y along the front-left floor edge and X along the front-right floor edge (ticks -4..4), Z vertical at the back-left (ticks -1..1), with bold X, Y, Z titles set beyond the tick values. Tick values at 34 pt. Vertical ColorBar at the far right (0.5, 0, -0.5 labels, small rotated "Z" at its bottom), its labels close to the right edge but unclipped. All text readable.
+      Data: 30 x 30 ripple mesh z = sin(sqrt(x^2 + y^2)) as lines in both directions with open cells, elevation 30 / azimuth 45 orthographic view. Each segment colored by its own height: #009E73 green at low z to deep blue/indigo on the dome crest; strands fade from indigo at the crest to green at the floor. The central dip and the far corner spike read clearly.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17, no light frame at the edge.
-      Chrome: Title in light ink, axis lines, ticks and tick labels in light grey INK_SOFT, axis titles in near-white. Color bar labels light grey. No dark-on-dark text anywhere.
-      Data: Same mesh and geometry; the continuous ramp uses the dark stops (olive #6F7E20 at the low end, brand green in the lower middle, pale blue #CDD9FF at the top), so the low edge lines are olive-green and the dome is pale blue. All lines are visible against the dark surface.
+      Background: Warm near-black #1A1A17, no light frame.
+      Chrome: Title and axis titles in near-white, axis lines, ticks and tick values in light grey INK_SOFT, color bar labels light grey. No dark-on-dark text.
+      Data: Same mesh and geometry; the continuous ramp uses the dark stops (olive #6F7E20 at the low end, brand green in the lower middle, pale blue #CDD9FF at the crest). All lines visible on the dark surface, the olive floor lines dimmest but distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; tick values and color bar labels
-          at 26 pt sit below the 34 pt reference (defect line)
+        comment: Tick values and color bar labels at 34 pt, axis letters 42 pt, title
+          50 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Axes and their labels pushed outward off the mesh; no text collisions;
-          mesh line crossings are permitted (C5)
+        comment: Axes and labels pushed outward off the mesh; no text collisions;
+          mesh line crossings permitted (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px lines at alpha 0.85 visible in both themes, including the
-          olive low end on dark
+        comment: 2.5 px lines at alpha 0.85 on a 30x30 grid, visible in both themes
+          including the olive low end on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,20 +89,22 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: Canvas 3200x1800; mesh fills only the central half, color bar detached
-          at the right edge (defect line)
+        comment: Mesh spans most of the width now, but the color bar's labels press
+          against the right canvas edge while a wide band left of the Z axis stays
+          empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y, Z for a unitless math surface; correct title
+        comment: X, Y, Z for a unitless math surface
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq SEQ_MARKS ramp with the theme's own stops; correct backgrounds
+        comment: 'imprint_seq marks ramp with each theme''s own stops; #FAF8F1 / #1A1A17
+          surfaces'
     design_excellence:
       score: 10
       max: 20
@@ -124,15 +114,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear hierarchy: bold 42 pt axis letters set apart from the soft
-          26 pt tick values, axes drawn as a bounding-box frame rather than a floating
-          compass'
+        comment: 'Clear typographic hierarchy: bold 42 pt axis letters set apart from
+          soft 34 pt tick values; axes drawn as a bounding-box frame rather than a
+          floating compass'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axes offset from the mesh by a consistent gap with outward ticks
+        comment: Axes offset from the mesh by one consistent gap with outward ticks
           and labels aligned along each edge
       - id: DE-03
         name: Data Storytelling
@@ -141,7 +131,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,22 +139,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single wireframe mesh, no unasked layers
+        comment: Single wireframe mesh, no unasked layers (C6)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Both directions, elev 30 / azim 45, three labeled ticked axes clear
-          of the mesh (C1, C3, C4, C6 met); color is per-line average, not z (C2,
-          defect line)
+        comment: Both directions, elevation 30 / azimuth 45, three labeled ticked
+          axes clear of the mesh, color now follows each segment's z with a color
+          bar (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their z values; axes ticked over the full -4..4 and -1..1
-          ranges
+        comment: Vertices at their z values; axes ticked over -4..4 and -1..1
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -195,7 +184,7 @@ review:
         comment: 'Checked: 30x30 grid in the 20-50 range, x,y in [-4,4], z in [-1,1],
           center z = sin(0) = 0 shown as the dip'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; two short math helpers (project, the mandated ramp_color)
+        comment: Top to bottom; short math helpers project, ramp_color and edges above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,10 +208,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE and z_span (defect line)
+        passed: true
+        comment: No dead code; vectorized edge construction
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,26 +227,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Vectorized multi_line and p.text glyphs over data columns, transform()
-          with LinearColorMapper
+        comment: Vectorized multi_line over a ColumnDataSource, color via transform()
+          with LinearColorMapper, p.text glyphs for tick labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool with line_policy='nearest' for per-slice inspection
+        comment: HoverTool with line_policy='nearest' reports direction, grid index
+          and mean Z per segment
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T22:42:44Z'
+  rendered_at: '2026-12-02T22:53:24Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - 3d-projection
   - colorbar
   - hover-tooltips
   - html-export
+  - 3d-projection
   - manual-ticks
   patterns:
   - data-generation
@@ -265,5 +256,5 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
