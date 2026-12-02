@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-06-30
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -22,7 +22,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — silhouette fill (single data series)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Theme-adaptive dusk sky gradient (spec-authorized chrome above the ridgeline)
 SKY_HORIZON = "#FFC58A" if THEME == "light" else "#5A3422"
@@ -31,17 +31,24 @@ SKY_ZENITH = "#5C5078" if THEME == "light" else "#0C0E1A"
 # Alpenglow rim — warm gold / rose-copper at the sky-to-silhouette boundary
 ALPENGLOW = "#FFBA6A" if THEME == "light" else "#C88060"
 
-BASE_ELEV = 2950
+# Column constants
+ANGLE = "Bearing (°)"  # role: angle_deg
+ELEVATION = "Elevation (m)"  # role: elevation_m
+SUMMIT = "Summit"  # role: name
+IS_PEAK = "Annotated peak"  # role: peaks
+LEFT_SLOPE = "Left flank (m/°)"  # role: extra
+RIGHT_SLOPE = "Right flank (m/°)"  # role: extra
+FOCAL_SUMMIT = "Matterhorn"  # the anchor summit of the composition
 
-# All 16 major Wallis (Valais, CH) summits across a 180° horizontal sweep.
-# left_slope / right_slope: m/degree for piecewise-linear tent flanks.
-peaks = pd.DataFrame(
+# Data — all 16 major Wallis (Valais, CH) summits across a 180° horizontal sweep.
+# Flank slopes (m/degree) shape each summit as a piecewise-linear tent.
+summits = pd.DataFrame(
     [
         ("Weisshorn", 4506, 9, 280, 200),
         ("Zinalrothorn", 4221, 22, 180, 250),
         ("Ober Gabelhorn", 4063, 30, 220, 180),
         ("Dent Blanche", 4358, 42, 200, 300),
-        ("Matterhorn", 4478, 56, 350, 280),  # focal point — steepest flanks
+        ("Matterhorn", 4478, 56, 350, 280),
         ("Breithorn", 4164, 72, 150, 160),
         ("Pollux", 4092, 83, 200, 170),
         ("Castor", 4223, 88, 180, 210),
@@ -54,75 +61,111 @@ peaks = pd.DataFrame(
         ("Täschhorn", 4491, 155, 250, 180),
         ("Dom", 4545, 168, 200, 280),
     ],
-    columns=["name", "elevation_m", "angle_deg", "left_slope", "right_slope"],
+    columns=[SUMMIT, ELEVATION, ANGLE, LEFT_SLOPE, RIGHT_SLOPE],
 )
 
-# Ridgeline — piecewise-linear tent/triangle functions per spec.
-# Spec explicitly forbids Gaussian/bell-curve bumps; each summit uses two linear
-# flanks meeting at a sharp apex, with asymmetric slope steepness.
+# Ridgeline — summed steep tent functions (no Gaussian bumps): two linear flanks meeting
+# at a sharp apex, over a rocky base with small random sub-peaks.
+base_elev = 2950
 np.random.seed(42)
-angles = np.linspace(-2, 182, 1500)
-
-# Base ridge always at or above BASE_ELEV — positive-only sinusoidal undulation
-ridge_elev = BASE_ELEV + np.maximum(0, 70 * np.sin(angles * 0.12) + 22 * np.sin(angles * 0.47 + 1.1))
-
-# Rocky inter-peak jaggedness: 65 random tent functions (NOT Gaussian)
+angles = np.linspace(summits[ANGLE].min() - 11, summits[ANGLE].max() + 14, 1500)
+ridge_elev = base_elev + np.maximum(0, 70 * np.sin(angles * 0.12) + 22 * np.sin(angles * 0.47 + 1.1))
 for _ in range(65):
-    pos = np.random.uniform(-2, 182)
+    pos = np.random.uniform(angles.min(), angles.max())
     height = np.random.uniform(60, 320)
     lslope = np.random.uniform(60, 220)
     rslope = np.random.uniform(60, 220)
-    tent = BASE_ELEV + height - np.where(angles <= pos, lslope * (pos - angles), rslope * (angles - pos))
-    ridge_elev = np.maximum(ridge_elev, np.maximum(BASE_ELEV, tent))
+    tent = base_elev + height - np.where(angles <= pos, lslope * (pos - angles), rslope * (angles - pos))
+    ridge_elev = np.maximum(ridge_elev, np.maximum(base_elev, tent))
+for _, row in summits.iterrows():
+    tent = row[ELEVATION] - np.where(
+        angles <= row[ANGLE], row[LEFT_SLOPE] * (row[ANGLE] - angles), row[RIGHT_SLOPE] * (angles - row[ANGLE])
+    )
+    ridge_elev = np.maximum(ridge_elev, np.maximum(base_elev, tent))
 
-# Named peaks: steep asymmetric tent functions — sharp apex + linear flanks
-for _, row in peaks.iterrows():
-    pos, elev = row["angle_deg"], row["elevation_m"]
-    tent = elev - np.where(angles <= pos, row["left_slope"] * (pos - angles), row["right_slope"] * (angles - pos))
-    ridge_elev = np.maximum(ridge_elev, np.maximum(BASE_ELEV, tent))
+# df: the ridge samples, plus one row per summit apex that carries the summit's name
+ridge_rows = pd.DataFrame({ANGLE: angles, ELEVATION: ridge_elev, SUMMIT: None, IS_PEAK: False})
+apex_rows = summits[[ANGLE, ELEVATION, SUMMIT]].copy()
+apex_rows[IS_PEAK] = True
+df = pd.concat([ridge_rows, apex_rows])
+df = df.sort_values(ANGLE, kind="stable", ignore_index=True)
 
-ridge = pd.DataFrame({"angle_deg": angles, "elevation_m": ridge_elev})
+# Plot
+peaks = df[df[IS_PEAK]].reset_index(drop=True)
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+ANGLE_F, ELEVATION_F, SUMMIT_F = ANGLE.translate(ESCAPE), ELEVATION.translate(ESCAPE), SUMMIT.translate(ESCAPE)
 
-# Four label tiers assigned by round-robin for maximum same-tier angular separation
-# (minimum ~33° within each tier, preventing label collision).
-# TIER_A (5300): Weisshorn(9°), Liskamm(97°), Allalinhorn(137°)
-# TIER_B (5100): Zinalrothorn(22°), Breithorn(72°), Monte Rosa(109°), Alphubel(148°)
-# TIER_C (4900): Ober Gabelhorn(30°), Pollux(83°), Strahlhorn(122°), Täschhorn(155°)
-# TIER_D (4700): Dent Blanche(42°), Castor(88°), Rimpfischhorn(130°), Dom(168°)
-# MATTERHORN SPECIAL (5500): strongest focal accent
-TIER_A, TIER_B, TIER_C, TIER_D, TIER_MAT = 5300, 5100, 4900, 4700, 5500
-label_y_map = {
-    "Weisshorn": TIER_A,
-    "Zinalrothorn": TIER_B,
-    "Ober Gabelhorn": TIER_C,
-    "Dent Blanche": TIER_D,
-    "Matterhorn": TIER_MAT,
-    "Breithorn": TIER_B,
-    "Pollux": TIER_C,
-    "Castor": TIER_D,
-    "Liskamm": TIER_A,
-    "Monte Rosa": TIER_B,
-    "Strahlhorn": TIER_C,
-    "Rimpfischhorn": TIER_D,
-    "Allalinhorn": TIER_A,
-    "Alphubel": TIER_B,
-    "Täschhorn": TIER_C,
-    "Dom": TIER_D,
-}
-peaks["label_y"] = peaks["name"].map(label_y_map)
-peaks["elev_label"] = peaks["elevation_m"].apply(lambda v: f"{v} m")
+# Label placement: a label sits on its leader and runs to the right or to the left of it. Tiers count
+# down from the top (depth 0), the focal summit on depth 0. A seeded local search picks a depth and
+# a side for every other summit so that no text overlaps text and no leader crosses a lower label.
+tier_step = 340
+tier_base = df[ELEVATION].max() + 150
+n_depths = 9
+char_width = {False: 1.35, True: 2.0}  # degrees of bearing per character, regular / focal font
+is_focal = (peaks[SUMMIT] == FOCAL_SUMMIT).to_numpy()
+x_leader = peaks[ANGLE].to_numpy(dtype=float)
+width = 1 + peaks[SUMMIT].str.len().to_numpy() * np.where(is_focal, char_width[True], char_width[False])
+rng = np.random.default_rng(7)
+n_peaks = len(peaks)
+view_lo, view_hi = df[ANGLE].min() + 2, df[ANGLE].max() - 4  # labels stay inside the view
 
-matterhorn = peaks[peaks["name"] == "Matterhorn"]
-others = peaks[peaks["name"] != "Matterhorn"]
 
-# Coordinate system — only the sky layer carries the explicit scale + axis;
-# other layers share it implicitly via Vega-Lite layer scale resolution.
-X_SCALE = alt.Scale(domain=[0, 180])
-Y_SCALE = alt.Scale(domain=[2900, 5800])
-Y_AXIS = alt.Axis(values=[3000, 3500, 4000, 4500, 5000])
+def clashes(depth, right):
+    start = np.where(right, x_leader - width, x_leader) - 0.3
+    end = np.where(right, x_leader, x_leader + width) + 0.3
+    out_of_view = np.sum(start < view_lo) + np.sum(end > view_hi)
+    overlap = (start[:, None] < end[None, :]) & (start[None, :] < end[:, None])
+    same_depth = depth[:, None] == depth[None, :]
+    text_clash = np.sum(np.triu(overlap & same_depth, 1))  # text over text is worse than a crossing
+    through = (
+        (depth[:, None] < depth[None, :]) & (start[None, :] < x_leader[:, None]) & (x_leader[:, None] < end[None, :])
+    )
+    return out_of_view + 5 * text_clash + np.sum(through) + 0.01 * depth.sum()
+
+
+best_depth, best_right, best_cost = np.zeros(n_peaks, dtype=int), np.zeros(n_peaks, dtype=bool), np.inf
+n_steps = 2500
+for _ in range(25 if n_peaks else 0):
+    if best_cost < 1.5:  # converged
+        break
+    depth = np.where(is_focal, 0, rng.integers(1, n_depths, n_peaks))
+    right = rng.random(n_peaks) < 0.5
+    cost = clashes(depth, right)
+    for step in range(n_steps):
+        k = rng.integers(n_peaks)
+        trial_depth, trial_right = depth.copy(), right.copy()
+        if rng.random() < 0.5 and not is_focal[k]:
+            trial_depth[k] = rng.integers(1, n_depths)
+        else:
+            trial_right[k] = not trial_right[k]
+        trial_cost = clashes(trial_depth, trial_right)
+        temperature = 0.8 * (1 - step / n_steps) + 0.02
+        if trial_cost <= cost or rng.random() < np.exp((cost - trial_cost) / temperature):
+            depth, right, cost = trial_depth, trial_right, trial_cost
+        if cost < best_cost:
+            best_depth, best_right, best_cost = depth, right, cost
+peaks["label_depth"] = best_depth
+peaks["label_align"] = np.where(best_right, "right", "left")
+peaks["label_y"] = tier_base + (peaks["label_depth"].max() - peaks["label_depth"]) * tier_step
+peaks["elev_label"] = peaks[ELEVATION].astype(int).astype(str) + " m"
+focal = peaks[peaks[SUMMIT] == FOCAL_SUMMIT]
+others = peaks[peaks[SUMMIT] != FOCAL_SUMMIT]
+
+# Coordinate system — domains come from the data; the sky layer carries scale and axis,
+# the other layers share them through Vega-Lite layer scale resolution.
+x_lo, x_hi = df[ANGLE].min() + 2, df[ANGLE].max() - 2
+y_lo, y_hi = df[ELEVATION].min() - 50, np.nanmax([df[ELEVATION].max(), peaks["label_y"].max()]) + tier_step * 1.3
+X_SCALE = alt.Scale(domain=[x_lo, x_hi], nice=False)
+Y_SCALE = alt.Scale(domain=[y_lo, y_hi], nice=False)
+y_ticks = [int(v) for v in np.arange(np.ceil(y_lo / 500) * 500, df[ELEVATION].max() + 1, 500)]
+
+tooltip = [
+    alt.Tooltip(SUMMIT_F, type="nominal", title=SUMMIT),
+    alt.Tooltip(ELEVATION_F, type="quantitative", title=ELEVATION),
+]
 
 # Layer 1: dusk sky gradient (vertical linear, zenith → ridge horizon)
-sky_df = pd.DataFrame({"x_min": [0], "x_max": [180], "y_min": [2900], "y_max": [5800]})
+sky_df = pd.DataFrame({"x_min": [x_lo], "x_max": [x_hi], "y_min": [y_lo], "y_max": [y_hi]})
 sky = (
     alt.Chart(sky_df)
     .mark_rect(
@@ -142,85 +185,67 @@ sky = (
     .encode(
         x=alt.X("x_min:Q", scale=X_SCALE, axis=None),
         x2="x_max:Q",
-        y=alt.Y("y_min:Q", scale=Y_SCALE, title="Elevation (m)", axis=Y_AXIS),
+        y=alt.Y("y_min:Q", scale=Y_SCALE, title=ELEVATION, axis=alt.Axis(values=y_ticks)),
         y2="y_max:Q",
     )
 )
 
 # Layer 2: mountain silhouette — brand-green filled area below the ridgeline
-silhouette = alt.Chart(ridge).mark_area(color=BRAND, opacity=1.0).encode(x="angle_deg:Q", y="elevation_m:Q")
+ridge_x = alt.X(ANGLE_F, type="quantitative", title=ANGLE)
+ridge_y = alt.Y(ELEVATION_F, type="quantitative", title=ELEVATION)
+silhouette = alt.Chart(df).mark_area(color=IMPRINT_PALETTE[0], opacity=1.0, clip=True).encode(x=ridge_x, y=ridge_y)
 
 # Layer 3: alpenglow rim — warm glowing stroke at the sky-to-silhouette boundary
 alpenglow = (
-    alt.Chart(ridge)
-    .mark_line(color=ALPENGLOW, strokeWidth=3.5, opacity=0.88)
-    .encode(x="angle_deg:Q", y="elevation_m:Q")
+    alt.Chart(df).mark_line(color=ALPENGLOW, strokeWidth=3.5, opacity=0.88, clip=True).encode(x=ridge_x, y=ridge_y)
 )
 
-_tooltip = [alt.Tooltip("name:N", title="Peak"), alt.Tooltip("elevation_m:Q", title="Elevation (m)", format=",d")]
-
-# Layers 4–5: leader lines from summit apex to label anchor
+# Layers 4–5: leader lines from each summit apex up to its label
+summit_x = alt.X(ANGLE_F, type="quantitative", title=ANGLE)
 leaders = (
     alt.Chart(others)
-    .mark_rule(strokeWidth=1.0, opacity=0.55, color=INK_SOFT)
-    .encode(x="angle_deg:Q", y="elevation_m:Q", y2="label_y:Q", tooltip=_tooltip)
+    .mark_rule(strokeWidth=1.0, opacity=0.7, color=INK_SOFT)
+    .encode(x=summit_x, y=alt.Y(ELEVATION_F, type="quantitative"), y2="label_y:Q", tooltip=tooltip)
 )
-matterhorn_leader = (
-    alt.Chart(matterhorn)
+focal_leader = (
+    alt.Chart(focal)
     .mark_rule(strokeWidth=2.5, opacity=0.9, color=INK)
-    .encode(x="angle_deg:Q", y="elevation_m:Q", y2="label_y:Q", tooltip=_tooltip)
+    .encode(x=summit_x, y=alt.Y(ELEVATION_F, type="quantitative"), y2="label_y:Q", tooltip=tooltip)
 )
 
-# Layers 6–7: center-aligned name/elevation labels for all non-Matterhorn peaks
-name_labels = (
-    alt.Chart(others)
-    .mark_text(align="center", baseline="bottom", fontSize=10, fontWeight="bold", color=INK, dy=-22)
-    .encode(x="angle_deg:Q", y="label_y:Q", text="name:N", tooltip=_tooltip)
-)
-elev_labels = (
-    alt.Chart(others)
-    .mark_text(align="center", baseline="bottom", fontSize=10, color=INK_SOFT, dy=-6)
-    .encode(x="angle_deg:Q", y="label_y:Q", text="elev_label:N", tooltip=_tooltip)
-)
-
-# Layers 8–9: Matterhorn focal accent — larger font, heavier weight, composition anchor
-matterhorn_name = (
-    alt.Chart(matterhorn)
-    .mark_text(align="center", baseline="bottom", fontSize=15, fontWeight="bold", color=INK, dy=-28)
-    .encode(x="angle_deg:Q", y="label_y:Q", text="name:N", tooltip=_tooltip)
-)
-matterhorn_elev = (
-    alt.Chart(matterhorn)
-    .mark_text(align="center", baseline="bottom", fontSize=12, fontWeight="bold", color=INK_SOFT, dy=-8)
-    .encode(x="angle_deg:Q", y="label_y:Q", text="elev_label:N", tooltip=_tooltip)
-)
+# Layers 6–9: name above elevation on the leader, on the side the placement chose; the focal summit is larger
+label_x = alt.X(ANGLE_F, type="quantitative")
+label_y = alt.Y("label_y:Q")
+label_layers = []
+for side, sign in (("left", 1), ("right", -1)):
+    for subset, name_size, elev_size, name_dy in ((others, 10, 10, -14), (focal, 15, 12, -18)):
+        subset = subset[subset["label_align"] == side]
+        label_layers.append(
+            alt.Chart(subset)
+            .mark_text(
+                fontSize=name_size, fontWeight="bold", color=INK, dy=name_dy, align=side, baseline="bottom", dx=4 * sign
+            )
+            .encode(x=label_x, y=label_y, text=alt.Text(SUMMIT_F, type="nominal"), tooltip=tooltip)
+        )
+        label_layers.append(
+            alt.Chart(subset)
+            .mark_text(fontSize=elev_size, color=INK_SOFT, dy=-2, align=side, baseline="bottom", dx=4 * sign)
+            .encode(x=label_x, y=label_y, text="elev_label:N", tooltip=tooltip)
+        )
 
 title_str = "Wallis Panorama · area-mountain-panorama · python · altair · anyplot.ai"
-n = len(title_str)
-ratio = 67 / n if n > 67 else 1.0
-title_fs = max(11, round(16 * ratio))
+title_fs = max(11, round(16 * min(1.0, 67 / len(title_str))))
 
-# height=190: vl-convert with explicit Y_SCALE on the sky anchor layer adds ~47 CSS px
-# of Y overhead per 190 CSS px (source height ≈ 1500px pre-pad, ≤1800px with title).
-# DO NOT increase to ≥210 — overhead scales with height and tips over 1800 source px.
 chart = (
-    (
-        sky
-        + silhouette
-        + alpenglow
-        + leaders
-        + matterhorn_leader
-        + name_labels
-        + elev_labels
-        + matterhorn_name
-        + matterhorn_elev
-    )
+    alt.layer(sky, silhouette, alpenglow, leaders, focal_leader, *label_layers)
     .properties(
-        width=620,
-        height=190,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title(
             title_str,
-            subtitle="Sixteen 4000-m summits along a 180° horizontal sweep, Valais Alps",
+            subtitle=f"{len(peaks)} summits over 4000 m along a {int(x_hi - x_lo)}° horizontal sweep, Valais Alps",
             subtitleColor=INK_SOFT,
             subtitleFontSize=13,
             fontSize=title_fs,
@@ -247,16 +272,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad-only to exact 3200×1800 target — altair.md Canvas rule (never crop)
+# Fit-to-canvas guard (pad / scale, never crop) — a no-op on a chart that fits
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")

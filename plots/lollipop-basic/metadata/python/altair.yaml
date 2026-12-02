@@ -2,145 +2,118 @@ library: altair
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:13:50Z'
-updated: '2026-07-01T06:16:56Z'
+updated: '2026-12-02T11:04:45Z'
 generated_by: claude-sonnet
-workflow_run: 28496613795
+workflow_run: 46866556816
 issue: 934
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Correct lollipop chart with proper mark_rule stems and mark_circle dots — all
-    spec requirements satisfied
-  - 'Focal emphasis: Electronics dot rendered at size=950 vs size=480 for others,
-    creating clear visual hierarchy'
-  - Annotated top performer with bold '$425,000' value label guiding viewer to key
-    insight
-  - Interactive hover selection (alt.selection_point) with opacity dimming — Altair-native
-    feature active in HTML output
-  - 'Perfect theme-adaptive chrome: all text, grid, and legend tokens correctly flip
-    between #FAF8F1 and #1A1A17 surfaces'
-  - Idiomatic Altair layer composition (stems + dots + annotation) using alt.datum
-    expressions and alt.condition
-  - Sales data sorted descending — reinforces ranking narrative immediately
-  - 'Both renders fully legible: no dark-on-dark or light-on-light text failures'
+  - Correct vertical lollipop built from mark_rule stems (y2=alt.Y2(datum=0)) and
+    mark_circle dots sharing one set of encodings
+  - Single brand-green series with no excluded additions, exactly the basic variant
+  - autosize fit fills the 3200x1800 canvas with balanced margins and readable 12/14
+    pt text
+  - Theme tokens flip all chrome correctly; data color identical in both renders
+  - Native hover dimming via alt.selection_point and formatted tooltips in the HTML
+    output
   weaknesses:
-  - 'DE-01 (5/8): Design is intentional and above defaults but not yet at publication-quality
-    polish — typography hierarchy could be tighter and marker stroke effect could
-    be more refined'
-  - 'DE-02 (4/6): Tick marks still visible on both axes; removing or reducing them
-    would sharpen the minimalist look; domain opacity=0 hides axis line cleanly but
-    tick color remains'
-  - 'DE-03 (4/6): Storytelling is good but could be elevated — consider color-fading
-    all bars below top-3 slightly to deepen the ranking story beyond size variation'
-  - 'VQ-01 (7/8): Annotation font at fontSize=10 is the smallest element; at mobile
-    width (~400 px) it scales to ~5 px — slightly below comfortable threshold; consider
-    fontSize=11-12 for the annotation'
-  - 'LM-02 (4/5): Interactive selection and alt.datum expressions are Altair-distinctive,
-    but the HTML-rendered interactivity is invisible in the static PNG — consider
-    adding a text annotation or legend note referencing interactivity, or showcase
-    another Altair-unique static visual encoding'
+  - 'Suggestion: a light tickSize or removing the x-axis tick marks would let the
+    stems meet the baseline more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Bold title "Product Sales by Category · lollipop-basic · python · altair · anyplot.ai" in dark ink, clearly readable; "Category" X-axis label and "Sales (USD)" Y-axis label both readable dark text; Y-axis tick labels ($0–$450,000 in dollar format) and X-axis category tick labels (rotated -45°) all legible against the light surface; subtle horizontal grid lines in INK at 12% opacity
-      Data: 10 lollipop stems in brand green #009E73 (mark_rule, strokeWidth=4); circular markers in same #009E73 with PAGE_BG stroke ring for separation; Electronics marker is distinctly larger (size=950) creating focal emphasis; "$425,000" annotation in dark ink above Electronics dot
-      Legibility verdict: PASS — all text clearly readable, no light-on-light failures
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas
+      Chrome: bold dark title 'Product Sales by Category · lollipop-basic · python · altair · anyplot.ai' top-left (~63% width); y-axis title 'Sales (USD)', x-axis title 'Category' in dark ink; dollar ticks $0-$400,000 and -45° category labels in INK_SOFT, all readable; subtle horizontal grid
+      Data: 10 lollipops in #009E73, thin stems from $0 to large circular dots with a page-colored ring, sorted descending from Electronics ($425K) to Pet Supplies ($95K)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and axis labels in light off-white (INK=#F0EFE8) — fully readable against dark surface; Y-axis and X-axis tick labels in INK_SOFT (#B8B7B0) — clearly visible; grid lines subtle against dark surface; "$425,000" annotation in light text, legible
-      Data: Stems and dots in identical #009E73 brand green — matches light render exactly; Electronics dot still distinctly larger; no hue shift between themes (data colors theme-invariant, only chrome flips)
-      Legibility verdict: PASS — no dark-on-dark failures; all chrome tokens correctly adapted to dark theme; brand green #009E73 remains visible and distinguishable on dark surface
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in light ink, tick labels in light grey; no dark-on-dark text; grid subtle but visible
+      Data: identical #009E73 stems and dots, same positions as light render; brand green clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=15, axis=12, ticks=10, annotation=10);
-          readable in both themes; annotation at fontSize=10 is the smallest element
-          and slightly tight at mobile scale
+        comment: Title 15, axis titles 14, tick labels 12, all set explicitly and
+          at or above the style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; X-axis labels rotated -45° with sufficient
-          spacing for 10 categories
+        comment: No text collisions; rotated -45° category labels sit clear of each
+          other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stems at strokeWidth=4 clearly visible; dots at size=480–950 well-proportioned
-          for 10 data points; size variation adds information encoding
+        comment: 10 sparse markers at size 520 are prominent; stems at strokeWidth
+          3 clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single #009E73 series with high contrast on both surfaces; no CVD
-          concerns with single-hue chart'
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart occupies healthy portion of 3200x1800 canvas; balanced margins;
-          vl-convert padding + PIL centering produces clean layout
+        comment: autosize fit fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Category'', Y: ''Sales (USD)'' — descriptive with units; title
-          includes descriptive prefix per spec'
+        comment: '''Category'' and ''Sales (USD)'' with unit; dollar-formatted ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series = #009E73 brand green; background #FAF8F1 (light)
-          / #1A1A17 (dark); chrome tokens (INK, INK_SOFT, ELEVATED_BG) correctly theme-adaptive;
-          data colors identical across both renders'
+        comment: 'Only series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens
+          flip correctly, data color identical'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above a well-configured default: intentional focal emphasis via
-          size variation, dot stroke ring for definition, annotation on top performer,
-          interactive hover selection. Not yet at FiveThirtyEight publication level.'
+        passed: false
+        comment: Clean style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-grid only with 12% opacity (subtle), domain opacity=0 removes axis
-          line, X-grid disabled. Tick marks still visible on both axes; further minimization
-          would sharpen the look.
+        passed: false
+        comment: Page-colored stroke ring on each dot separates marker from stem end,
+          a refinement beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear storytelling: descending sort creates ranking narrative, size-encoded
-          focal point on Electronics (the winner), value annotation anchors the story.
-          Visual hierarchy guides viewer. Good but not exceptional storytelling depth.'
+        passed: false
+        comment: Sorted ranking as the Notes suggest; no hierarchy chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -150,31 +123,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop chart: mark_rule stems from baseline, mark_circle
-          dots at values, vertical orientation, categories on X-axis'
+        comment: 'Correct vertical lollipop: mark_rule stems from y2=0 to mark_circle
+          dots; single series, no additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Stems: thin lines (mark_rule strokeWidth=4); dots: circular markers;
-          vertical orientation; sorted by value (sort=''-y''); 10 categories in optimal
-          range'
+        comment: Thin stems, circular markers, vertical orientation, sorted by value;
+          C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on X-axis, Sales value on Y-axis; all 10 categories visible;
-          baseline at $0
+        comment: Category on x, sales on y; zero baseline, domain 0 to 1.05x max,
+          markers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Product Sales by Category · lollipop-basic · python · altair
-          · anyplot.ai'' — correct {Descriptive Title} · {spec-id} · {lang} · {lib}
-          · anyplot.ai format; no legend (single-series, appropriate)'
+        comment: Title 'Product Sales by Category · lollipop-basic · python · altair
+          · anyplot.ai' in the correct format; no legend needed (N/A, single series)
     data_quality:
       score: 15
       max: 15
@@ -184,22 +155,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full lollipop feature set demonstrated: stems, dots, baseline, sorted
-          ranking, value annotation; 10 categories provides good variation'
+        comment: 10 categories with a clear descending spread from $95K to $425K show
+          every aspect of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product sales by e-commerce category — recognizable, neutral, real-world
-          business scenario; Electronics as top seller is realistic
+        comment: 'Retail sales by product category: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales values $95K–$425K are plausible for a medium retailer; Electronics:Pet
-          Supplies ratio (~4.5:1) is realistic; descending values have natural distribution
+        comment: 'Values $95K-$425K plausible for a mid-sized retailer; read off the
+          axis: Electronics near $425K, Pet Supplies near $95K (spec has no Check
+          values)'
     code_quality:
       score: 10
       max: 10
@@ -209,65 +180,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: sys.path fix → imports → tokens → data → chart layers
-          → compose → save; no functions or classes'
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, flat,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data; no random elements
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (sys, os, altair, pandas, PIL.Image) are actively used
+        comment: os, altair, pandas, PIL.Image all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Altair layer composition; alt.condition and alt.datum expressions
-          used appropriately; no fake interactivity (hover is real Altair feature)
+        comment: Shared x/y encodings reused by both layers; no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6.x
-          API; PIL padding block present
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API,
+          fit-to-canvas block present
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Altair usage: declarative layer composition (stems+dots+annotation),
-          alt.selection_point with pointerover, alt.condition for conditional encodings,
-          configure_* for theme-adaptive chrome'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'Altair-distinctive: selection_point with pointerover for real hover,
-          alt.condition for opacity/size based on selection/datum, alt.datum.category
-          expression, layer composition with + operator, dual HTML+PNG output. Hover
-          interactivity is invisible in static PNG.'
+        passed: false
+        comment: Idiomatic layer composition with shared encoding objects, y2=alt.Y2(datum=0)
+          for the baseline, escaped field names with type= and title=, configure_*
+          theming
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: alt.selection_point on pointerover driving alt.condition opacity
+          (native hover dimming in the HTML) and Vega-Lite format strings in axis
+          and tooltip
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T11:01:26Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
   - hover-tooltips
-  - annotations
   - html-export
   patterns: []
   dataprep: []
   styling:
-  - edge-highlighting
+  - grid-styling
