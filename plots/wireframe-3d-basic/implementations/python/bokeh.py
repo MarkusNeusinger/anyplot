@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -26,8 +26,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (continuous marks ramp below carries the height coloring)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint continuous marks ramp carries the height coloring
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -73,19 +72,26 @@ xs, ys, zs = surface.columns.to_numpy(), surface.index.to_numpy(), surface.to_nu
 gx, gy = np.meshgrid(xs, ys)
 u, v = project(gx, gy, zs)
 
-# Mesh lines in both directions: rows run along x (fixed y), columns along y (fixed x)
-line_u = [u[i, :] for i in range(len(ys))] + [u[:, j] for j in range(len(xs))]
-line_v = [v[i, :] for i in range(len(ys))] + [v[:, j] for j in range(len(xs))]
-direction = [f"{X} (row)"] * len(ys) + [f"{Y} (column)"] * len(xs)
-index = list(range(len(ys))) + list(range(len(xs)))
-avg_z = [float(np.nanmean(zs[i, :])) for i in range(len(ys))] + [float(np.nanmean(zs[:, j])) for j in range(len(xs))]
 
-# Height coloring: each line takes the ramp color of its average height
+# Mesh segments in both directions: rows run along x (fixed y), columns along y (fixed x).
+# Each grid edge is its own segment, colored by the mean height of its two ends.
+def edges(a):
+    return np.stack([a[:, :-1], a[:, 1:]], axis=-1).reshape(-1, 2)
+
+
+row_u, row_v, row_z = edges(u), edges(v), edges(zs).mean(axis=1)
+col_u, col_v, col_z = edges(u.T), edges(v.T), edges(zs.T).mean(axis=1)
+line_u = list(np.concatenate([row_u, col_u]))
+line_v = list(np.concatenate([row_v, col_v]))
+direction = [f"{X} (row)"] * len(row_z) + [f"{Y} (column)"] * len(col_z)
+index = list(np.repeat(np.arange(len(ys)), len(xs) - 1)) + list(np.repeat(np.arange(len(xs)), len(ys) - 1))
+seg_z = np.concatenate([row_z, col_z])
+
+# Height coloring: each segment takes the ramp color of its own height
 z_lo, z_hi = float(np.nanmin(zs)), float(np.nanmax(zs))
-z_span = (z_hi - z_lo) or 1.0
 ramp = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 color_mapper = LinearColorMapper(palette=ramp, low=z_lo, high=z_hi)
-mesh = ColumnDataSource({"xs": line_u, "ys": line_v, "direction": direction, "index": index, "avg_z": avg_z})
+mesh = ColumnDataSource({"xs": line_u, "ys": line_v, "direction": direction, "index": index, "seg_z": seg_z})
 
 # Axes drawn on the bounding box: x and y along the two front floor edges, z on the left
 # edge, each pushed outward so the labels stay clear of the mesh
@@ -115,7 +121,7 @@ for name, values, start, end, outward in axes:
         tick_x.append(label[0])
         tick_y.append(label[1])
         tick_text.append(f"{round(value, 2):g}")
-    title = project(*(start + (end - start) / 2 + 2.6 * gap * outward))
+    title = project(*(start + (end - start) / 2 + 2.2 * gap * outward))
     title_x.append(title[0])
     title_y.append(title[1])
     title_text.append(name)
@@ -137,12 +143,12 @@ p.xgrid.visible = False
 p.ygrid.visible = False
 
 wireframe = p.multi_line(
-    xs="xs", ys="ys", source=mesh, line_color=transform("avg_z", color_mapper), line_width=2.5, line_alpha=0.85
+    xs="xs", ys="ys", source=mesh, line_color=transform("seg_z", color_mapper), line_width=2.5, line_alpha=0.85
 )
 p.add_tools(
     HoverTool(
         renderers=[wireframe],
-        tooltips=[("Slice", "@direction"), ("Grid index", "@index"), (f"Avg {Z}", "@avg_z{0.00}")],
+        tooltips=[("Slice", "@direction"), ("Grid index", "@index"), (f"Mean {Z}", "@seg_z{0.00}")],
         line_policy="nearest",
     )
 )
@@ -155,7 +161,7 @@ p.text(
     y=tick_y,
     text=tick_text,
     text_color=INK_SOFT,
-    text_font_size="26pt",
+    text_font_size="34pt",
     text_align="center",
     text_baseline="middle",
 )
@@ -176,11 +182,11 @@ color_bar = ColorBar(
     title_text_color=INK_SOFT,
     title_text_font_size="30pt",
     major_label_text_color=INK_SOFT,
-    major_label_text_font_size="26pt",
+    major_label_text_font_size="34pt",
     background_fill_color=PAGE_BG,
     label_standoff=12,
     width=24,
-    height=1000,
+    height=1200,
     location=(0, 0),
 )
 p.add_layout(color_bar, "right")
@@ -188,7 +194,7 @@ p.add_layout(color_bar, "right")
 # Ranges cover the mesh, the axes and their labels
 all_u = np.concatenate([u.ravel(), np.ravel(axis_u), tick_x, title_x])
 all_v = np.concatenate([v.ravel(), np.ravel(axis_v), tick_y, title_y])
-pad_u, pad_v = 0.08 * np.ptp(all_u), 0.08 * np.ptp(all_v)
+pad_u, pad_v = 0.03 * np.ptp(all_u), 0.08 * np.ptp(all_v)
 p.x_range = Range1d(all_u.min() - pad_u, all_u.max() + pad_u)
 p.y_range = Range1d(all_v.min() - pad_v, all_v.max() + pad_v)
 
