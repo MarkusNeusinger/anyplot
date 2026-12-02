@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: matplotlib 3.11.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-24
@@ -14,6 +14,7 @@ sys.path.pop(0)
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import FancyArrowPatch
 
 
@@ -30,42 +31,66 @@ BRAND = "#009E73"  # Imprint palette position 1 — energy pathway curve
 EA_COLOR = "#AE3030"  # Imprint matte red — semantic: activation barrier (cost)
 DH_COLOR = "#4467A3"  # Imprint blue — thermodynamic enthalpy change
 
-# Data — single-step exothermic reaction
-reactant_energy = 50.0
-transition_energy = 120.0
-product_energy = 20.0
-peak_pos = 0.45
+# Columns: set these to your table's column names
+REACTION_COORDINATE = "Reaction Coordinate"  # role: reaction_coordinate
+ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 
-reaction_coord = np.linspace(0, 1, 500)
+# Data: replace this block with your own table, for example df = pd.read_csv("reaction.csv")
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
+coord = np.linspace(0, 1, 500)
 sigma = 0.13
-baseline = reactant_energy + (product_energy - reactant_energy) * (3 * reaction_coord**2 - 2 * reaction_coord**3)
-gaussian_bump = (transition_energy - (reactant_energy + product_energy) / 2) * np.exp(
-    -((reaction_coord - peak_pos) ** 2) / (2 * sigma**2)
-)
-energy = baseline + gaussian_bump
+baseline = 50.0 + (20.0 - 50.0) * (3 * coord**2 - 2 * coord**3)
+bump = (120.0 - (50.0 + 20.0) / 2) * np.exp(-((coord - 0.45) ** 2) / (2 * sigma**2))
+df = pd.DataFrame({REACTION_COORDINATE: coord, ENERGY: baseline + bump})
 
-peak_idx = np.argmax(energy)
+# Plot: reads only df and the constants above
+x = df[REACTION_COORDINATE].to_numpy()
+energy = df[ENERGY].to_numpy()
+x_min, x_max = np.nanmin(x), np.nanmax(x)
+valid = energy[~np.isnan(energy)]
+reactant_energy = valid[0]
+product_energy = valid[-1]
+peak_idx = np.nanargmax(np.where(np.isnan(x), np.nan, energy))
 actual_peak = energy[peak_idx]
-peak_x = reaction_coord[peak_idx]
+peak_x = x[peak_idx]
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-ax.plot(reaction_coord, energy, color=BRAND, linewidth=3.5, zorder=3)
-ax.fill_between(reaction_coord, 0, energy, color=BRAND, alpha=0.09, zorder=2)
+ax.plot(x, energy, color=BRAND, linewidth=3.5, zorder=3)
+ax.fill_between(x, 0, energy, color=BRAND, alpha=0.09, zorder=2)
 
 # Dashed reference lines at reactant and product energy levels
-ax.hlines(reactant_energy, -0.05, 0.20, colors=INK_MUTED, linestyles="--", linewidth=1.2, alpha=0.7)
-ax.hlines(reactant_energy, 0.80, 1.08, colors=INK_MUTED, linestyles="--", linewidth=1.2, alpha=0.7)
-ax.hlines(product_energy, 0.76, 1.08, colors=INK_MUTED, linestyles="--", linewidth=1.2, alpha=0.7)
+span = x_max - x_min
+ea_x = x_min + 0.10 * span
+dh_x = x_max + 0.02 * span
+dash = {"colors": INK_MUTED, "linestyles": "--", "linewidth": 1.2, "alpha": 0.7}
+ax.hlines(reactant_energy, x_min, x_min + 0.20 * span, **dash)
+ax.hlines(reactant_energy, x_min + 0.80 * span, x_max + 0.08 * span, **dash)
+ax.hlines(product_energy, x_min + 0.76 * span, x_max + 0.08 * span, **dash)
 
 # Transition state marker
 ax.scatter([peak_x], [actual_peak], s=120, color=EA_COLOR, zorder=4, edgecolors=PAGE_BG, linewidth=1.5)
 
 # Direct labels for reactants, products, transition state
-ax.text(0.02, reactant_energy + 3, "Reactants\n(50 kJ/mol)", fontsize=8, fontweight="medium", color=INK, va="bottom")
-ax.text(0.77, product_energy - 3, "Products\n(20 kJ/mol)", fontsize=8, fontweight="medium", color=INK, va="top")
+ax.text(
+    x_min + 0.02 * span,
+    reactant_energy - 3,
+    f"Reactants\n({reactant_energy:.0f} kJ/mol)",
+    fontsize=8,
+    fontweight="medium",
+    color=INK,
+    va="top",
+)
+ax.text(
+    x_min + 0.77 * span,
+    product_energy - 3,
+    f"Products\n({product_energy:.0f} kJ/mol)",
+    fontsize=8,
+    fontweight="medium",
+    color=INK,
+    va="top",
+)
 ax.text(
     peak_x,
     actual_peak + 4,
@@ -78,7 +103,6 @@ ax.text(
 )
 
 # Activation energy arrow (Ea) — vertical double-headed arrow from reactant level to TS
-ea_x = 0.10
 arrow_ea = FancyArrowPatch(
     (ea_x, reactant_energy),
     (ea_x, actual_peak),
@@ -91,8 +115,8 @@ arrow_ea = FancyArrowPatch(
 ax.add_patch(arrow_ea)
 ea_value = actual_peak - reactant_energy
 ax.text(
-    ea_x + 0.025,
-    (reactant_energy + actual_peak) / 2,
+    ea_x + 0.025 * span,
+    reactant_energy + 0.8 * (actual_peak - reactant_energy),
     f"$E_a$ = {ea_value:.0f} kJ/mol",
     fontsize=8,
     fontweight="bold",
@@ -103,7 +127,6 @@ ax.text(
 )
 
 # Enthalpy change arrow (ΔH) — vertical double-headed arrow on right
-dh_x = 1.02
 arrow_dh = FancyArrowPatch(
     (dh_x, reactant_energy),
     (dh_x, product_energy),
@@ -116,7 +139,7 @@ arrow_dh = FancyArrowPatch(
 ax.add_patch(arrow_dh)
 dh_value = product_energy - reactant_energy
 ax.text(
-    dh_x + 0.02,
+    dh_x + 0.02 * span,
     (reactant_energy + product_energy) / 2,
     f"$\\Delta H$ = {dh_value:.0f} kJ/mol",
     fontsize=8,
@@ -129,12 +152,12 @@ ax.text(
 
 # Style
 title = "line-reaction-coordinate · python · matplotlib · anyplot.ai"
-ax.set_xlabel("Reaction Coordinate", fontsize=10, color=INK)
-ax.set_ylabel("Potential Energy (kJ/mol)", fontsize=10, color=INK)
+ax.set_xlabel(REACTION_COORDINATE, fontsize=10, color=INK)
+ax.set_ylabel(ENERGY, fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
-ax.set_xlim(-0.05, 1.22)
-ax.set_ylim(0, actual_peak + 22)
+ax.set_xlim(x_min - 0.05 * span, x_max + 0.22 * span)
+ax.set_ylim(0, actual_peak * 1.18)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 for s in ("left", "bottom"):
