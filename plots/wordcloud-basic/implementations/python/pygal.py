@@ -1,12 +1,11 @@
 """ anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
 
-import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -143,7 +142,7 @@ for i, (word, freq) in enumerate(sorted_words):
         test_y = cy + radius * ellipse_y * np.sin(angle) - h / 2
 
         # Check bounds with margins for title and edges
-        if 67 < test_x < CANVAS_W - w - 67 and 150 < test_y < CANVAS_H - h - 67:
+        if 67 < test_x < CANVAS_W - w - 67 and 150 < test_y < CANVAS_H - h - 130:
             test_box = (test_x, test_y, w, h)
             # Check for overlap with placed words
             overlap = False
@@ -183,7 +182,7 @@ for i, (word, freq) in enumerate(sorted_words):
 # Shifting every word by the same offset preserves all relative spacing and
 # the zero-overlap guarantee while balancing the leftover whitespace.
 safe_left, safe_right = 67, CANVAS_W - 67
-safe_top, safe_bottom = 150, CANVAS_H - 67
+safe_top, safe_bottom = 150, CANVAS_H - 130
 box_min_x = min(b[0] for b in placed_boxes)
 box_max_x = max(b[0] + b[2] for b in placed_boxes)
 box_min_y = min(b[1] for b in placed_boxes)
@@ -194,16 +193,26 @@ for item in word_data:
     item["x"] += shift_x
     item["y"] += shift_y
 
-# Minimal pygal chart as canvas, using pygal's own title rendering (idiomatic
-# high-level API) instead of hand-drawn SVG text; only the word placement below
-# needs manual SVG injection since pygal has no word-cloud primitive.
+# pygal draws every word: one XY series per word with a single point at the
+# placed position, whose printed value is the word itself. A CSS rule per series
+# sets its font size, weight, color and opacity, so the label is the mark.
+X_RANGE = (77.5, 3154.5)  # plot-area edges in canvas pixels, so data units equal canvas pixels
+Y_RANGE = (-1712.2, -54.5)
+word_css = "".join(
+    f".text-overlay .serie-{i} text.value{{font-size:{item['size']}px !important;font-weight:bold !important;"
+    f"fill:{item['color']} !important;fill-opacity:{item['opacity']} !important;text-anchor:middle !important;"
+    f"dominant-baseline:central !important;font-family:sans-serif !important}}"
+    for i, item in enumerate(word_data)
+)
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
+    colors=IMPRINT_PALETTE,
     title_font_size=66,
-    title_font_family="sans-serif",  # match the bold sans-serif word text below
+    title_font_family="sans-serif",  # match the bold sans-serif words
 )
 
 chart = pygal.XY(
@@ -216,46 +225,21 @@ chart = pygal.XY(
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    show_dots=False,
+    show_dots=True,
+    dots_size=0.1,
     stroke=False,
     margin=0,
+    print_values=True,
+    xrange=X_RANGE,
+    range=Y_RANGE,
+    css=["file://style.css", "file://graph.css", f"inline:.dots{{display:none}}{word_css}"],
 )
 
-# Add dummy data (required for chart to render)
-chart.add("", [(0, 0)])
+for item in word_data:
+    chart.add(str(item["word"]), [{"value": (item["x"], -item["y"]), "formatter": lambda _, w=item["word"]: w}])
 
-# Render SVG and manually inject the word cloud text elements (no pygal
-# primitive exists for freeform-positioned, variably-sized text)
-svg_string = chart.render(is_unicode=True)
-text_elements = "".join(
-    f'<text x="{int(item["x"])}" y="{int(item["y"])}" font-size="{item["size"]}" font-weight="bold" '
-    f'fill="{item["color"]}" fill-opacity="{item["opacity"]}" text-anchor="middle" '
-    f'dominant-baseline="middle" font-family="sans-serif">{str(item["word"]).replace("&", "&amp;").replace("<", "&lt;")}</text>'
-    for item in word_data
-)
-
-# Write modified SVG
-modified_svg = svg_string.replace("</svg>", text_elements + "</svg>")
-with open(f"plot-{THEME}.svg", "w") as f:
-    f.write(modified_svg)
-
-# Render PNG using cairosvg
-cairosvg.svg2png(bytestring=modified_svg.encode(), write_to=f"plot-{THEME}.png")
-
-# Save as HTML for interactive viewing
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(
-        f"""<!DOCTYPE html>
-<html>
-<head>
-    <title>wordcloud-basic · python · pygal · anyplot.ai</title>
-    <style>
-        body {{ margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
-        svg {{ max-width: 100%; height: auto; }}
-    </style>
-</head>
-<body>
-{modified_svg}
-</body>
-</html>"""
-    )
+# Save
+chart.render_to_file(f"plot-{THEME}.svg")
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
