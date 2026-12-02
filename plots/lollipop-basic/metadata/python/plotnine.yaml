@@ -2,145 +2,125 @@ library: plotnine
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:33:20Z'
-updated: '2026-07-01T06:13:20Z'
+updated: '2026-12-02T11:01:58Z'
 generated_by: claude-sonnet
-workflow_run: 28496693186
+workflow_run: 46866215980
 issue: 934
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 81
 review:
   strengths:
-  - Correct lollipop chart anatomy (geom_segment stems + geom_point markers) with
-    full spec compliance
-  - 'Brand green #009E73 used consistently for single-series data'
-  - Size aesthetic mapped to value adds redundant encoding and reinforces the ranking
-    hierarchy
-  - Data sorted ascending left-to-right, creating a clear ranking narrative
-  - Theme adaptation is correct — light (#FAF8F1) and dark (#1A1A17) backgrounds render
-    properly with adaptive chrome tokens
-  - Value labels (e.g. 58k, 245k) placed above each dot for precise readability
-  - Clean, idiomatic plotnine grammar-of-graphics code with no unnecessary complexity
-  - Properly adapted INK/INK_SOFT tokens across both renders — no dark-on-dark issues
-    in dark theme
+  - 'Native lollipop grammar: geom_segment stems from y=0 to the value with geom_point
+    dots on top, all in brand green #009E73'
+  - Stems (0.6) clearly thinner than the size-5 dots, so each category reads as a
+    dot on a stick in both themes
+  - Categories ordered by value via pd.Categorical, giving an ascending ranking left
+    to right on an untruncated zero-based axis
+  - Theme tokens (PAGE_BG, INK, INK_SOFT) threaded through every chrome element; both
+    renders readable
+  - Axis titles come straight from the CATEGORY/VALUE column constants, so the file
+    adapts to a renamed table
   weaknesses:
-  - Design Excellence is moderate — single brand-green palette for all 10 lollipops
-    without any inter-category differentiation; consider if any styling element could
-    add intentional hierarchy beyond size encoding
-  - LM-02 underperforms — the implementation uses standard geom_segment + geom_point
-    layering without exploiting distinctive plotnine features (e.g. stat_identity,
-    facet_wrap, explicit scale transformations, or advanced aes groupings)
-  - DE-02 refinement is basic — top/right spines are removed via theme_minimal but
-    no additional polish (e.g. no explicit spine removal confirmation in theme(),
-    no custom legend treatment, no axis tick mark removal)
-  - The smallest lollipops (Automotive=58k, Garden=72k) have noticeably small dots
-    due to the size-encoding range=[2,7]; at mobile display widths these may be hard
-    to distinguish
+  - 'VQ-01 (both): the per-mark value labels (''58k'' … ''245k'') render at 5 pt,
+    3 pt below the 8 pt tick-label reference, and read small beside the tick labels
+    → 8 pt (+3 pt). Likely cause: geom_text(size=5) — plotnine sizes geom_text in
+    points, not mm as the code comment claims.'
+  - 'Suggestion: anchor the y-axis line at the zero baseline (e.g. expand=(0, 0, 0.05,
+    0)) so the 0 gridline and the x-axis line coincide.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "lollipop-basic · python · plotnine · anyplot.ai" visible in dark ink (~65% plot width, size 12pt). X-axis label "Product Category" and Y-axis label "Sales (thousands $)" are clearly readable in dark ink (10pt). Category tick labels are rotated 45° and readable in INK_SOFT (#4A4A44). Y-axis numeric tick labels are readable. Subtle horizontal gridlines (alpha=0.15) visible without competing with data.
-      Data: All 10 lollipop stems and markers rendered in brand green (#009E73). Stems are thin vertical lines from y=0 to each value. Circular markers scale in size from small (Automotive=58k) to large (Electronics=245k) via size aesthetic. Value labels (e.g. "58k", "245k") appear above each dot in INK_SOFT — small but readable at full resolution.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'lollipop-basic · python · plotnine · anyplot.ai' in dark ink centred at top; axis titles 'Product Category' and 'Sales (thousands $)' in dark ink; y ticks 0/100/200 and 45°-rotated category ticks in INK_SOFT; subtle horizontal gridlines; left and bottom axis lines only. All readable.
+      Data: 10 green (#009E73) lollipops, thin stems from 0, uniform circular dots, sorted ascending Automotive 58k → Electronics 245k; small grey value labels above each dot.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title and axis labels are rendered in light near-white (INK=#F0EFE8) — clearly visible against dark background. Tick labels appear in INK_SOFT (#B8B7B0) — adequately readable. Value labels above dots also in INK_SOFT, visible but small. Subtle gridlines appear lighter on dark background, consistent with theme-adaptive alpha.
-      Data: Brand green (#009E73) lollipop markers and stems are identical in color to the light render — data colors are theme-independent as required. Size encoding is preserved. No change in data encoding between themes.
-      Legibility verdict: PASS — no dark-on-dark issues found; all chrome elements properly adapted via INK/INK_SOFT tokens. Brand green reads well on both surfaces.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in near-white, tick labels and value labels in light grey; gridlines subtle; no dark-on-dark text.
+      Data: identical #009E73 stems and dots as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Title (12pt), axis labels (10pt), tick labels (8pt) all explicitly
-          set and readable in both themes. Value labels (geom_text size=2.8mm ≈ 8pt)
-          are small but within spec at full resolution. Slight risk at mobile scale
-          for the smallest labels.
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, readable in both themes;
+          the per-mark value labels are geom_text size=5 (plotnine sizes geom_text
+          in pt), 3 pt below the 8 pt tick reference and read small beside the tick
+          labels (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. Middle-section lollipops (Books,
-          Sports, Groceries) are somewhat close together but labels do not collide.
+        comment: No text collisions; value labels sit clear above their markers.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 10 data points (< 50) — sparse data. Stems clearly visible. Markers
-          scale in size (range=[2,7]) which is effective for ranking. Smallest dots
-          (Automotive, Garden) are visible but noticeably smaller.
+        comment: 10 sparse points with prominent size-5 markers and 0.6 stems; value
+          labels fit their slots.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green series — no CVD concerns with single-color usage.
-          Good contrast on both backgrounds.
+        comment: Single green series, strong contrast on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title takes ~65% of plot width. Balanced
-          axis label sizes. No overflow or clipping. Bottom margin accommodates rotated
-          x-axis tick labels.
+        comment: 3200x1800, plot fills the canvas, balanced axis titles, nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Product Category'', Y: ''Sales (thousands $)'' with units.
-          Title matches required format.'
+        comment: '''Product Category'' and ''Sales (thousands $)'' with unit, taken
+          from the column constants.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series uses brand green #009E73. Light bg #FAF8F1, dark bg
-          #1A1A17. Chrome tokens are theme-adaptive. Both renders correct.'
+        comment: 'Single series in #009E73; #FAF8F1 / #1A1A17 surfaces; INK/INK_SOFT
+          chrome flips correctly.'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above default (4). Size encoding adds meaningful visual hierarchy.
-          Warm backgrounds and brand palette create consistent identity. However,
-          single-color design across all 10 categories limits differentiation beyond
-          size and height.
+        passed: false
+        comment: The style-guide baseline, nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Slightly above default (2). theme_minimal() removes most chartjunk.
-          Horizontal-only gridlines (alpha=0.15) are appropriately subtle. X-grid
-          removed. Minor gridlines removed. No tick mark removal or further spine
-          polish.
+        passed: false
+        comment: Spine/grid rules met (y-grid only, ticks removed); nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Slightly above default (2). Ascending sort creates clear ranking
-          narrative. Size encoding reinforces value hierarchy. Value labels enable
-          precise reading. No additional emphasis (e.g. color highlight on top performer)
-          or annotations.
+        passed: false
+        comment: Ascending sort as the Notes suggest; no hierarchy chosen beyond the
+          Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -150,28 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop chart: geom_segment for stems, geom_point for circular
-          markers.'
+        comment: 'Correct lollipop: geom_segment stems + geom_point dots, single color,
+          no added encodings.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stems from y=0 to value, circular markers at data values, vertical
-          orientation, data sorted by value.
+        comment: 'C1 zero-baseline stems on an untruncated axis, C2 stems thinner
+          than dots, C3 sorted vertical, C4 single series: all met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x-axis, value on y-axis. All 10 categories displayed.
+        comment: Categories on x, values on y from 0; marks at their values; readable
+          ticks 0/100/200.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format 'lollipop-basic · python · plotnine
-          · anyplot.ai'. No legend (single series, show_legend=False) — appropriate.
+        comment: Title 'lollipop-basic · python · plotnine · anyplot.ai'; single series
+          needs no legend (N/A).
     data_quality:
       score: 15
       max: 15
@@ -181,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full lollipop anatomy: stems, markers, sorting, size encoding, data
-          labels. 10 categories covers the mid-range of the spec''s 5-20 guideline.'
+        comment: 10 categories, sorted, wide value spread showing all aspects of the
+          type.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product sales by category — neutral, real-world plausible data. No
-          controversial elements.
+        comment: Retail sales by product category, neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales values $58k-$245k are realistic for product category sales.
-          Range provides good visual spread.
+        comment: 58k-245k per category is a sensible sales range; no Check values
+          in the spec.
     code_quality:
       score: 10
       max: 10
@@ -206,53 +186,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level script, no functions or classes. Clear linear flow.
+        comment: Linear Imports -> constants -> Data -> Plot -> Save, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data. No random seeds needed.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 14 plotnine imports are used in the code.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code. sys.path manipulation is necessary to avoid
-          circular import due to file being named plotnine.py. No fake UI elements.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave outputs to plot-{THEME}.png. Current plotnine API used.
+        comment: ggsave to plot-{THEME}.png, current API.
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Proper ggplot grammar: aes() mapping, layered geoms, theme() customization.
-          pd.Categorical for axis ordering is the correct plotnine pattern.'
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Uses standard geom_segment + geom_point + geom_text layering (classic
-          ggplot2 lollipop pattern). scale_size_continuous is a nice touch. No more
-          advanced plotnine-specific features (stats, coord transforms, advanced scales)
-          exploited.
+        comment: 'Standard grammar: aes on column names, layered geoms, Categorical
+          ordering, theme(); the default.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T10:58:44Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,4 +239,5 @@ impl_tags:
   - annotations
   patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
