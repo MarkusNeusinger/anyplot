@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-07-26
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 76/100 | Updated: 2026-12-02
 """
 
 import os
@@ -36,56 +36,59 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 COLOR_INCREASE = "#009E73"
 COLOR_DECREASE = "#AE3030"
 
-# Data: national coal share of electricity generation, 2014 vs 2024
+ENTITY = "Country"  # role: entity
+VALUE_START = "2014"  # role: value_start
+VALUE_END = "2024"  # role: value_end
+
+# Data: national coal share of electricity generation (%), 2014 vs 2024
 # (approximate figures consistent with IEA/Ember energy-mix statistics).
-# Most advanced economies phased coal out under climate policy while a
-# few emerging economies leaned on it for energy security -- a mix of
-# increases, decreases and rank reversals for a slopegraph to tell.
-entities = [
-    "Germany",
-    "United Kingdom",
-    "Poland",
-    "South Africa",
-    "United States",
-    "Australia",
-    "India",
-    "China",
-    "Vietnam",
-    "Turkey",
-]
-# Poland and Vietnam 2024 values nudged slightly further from their nearest
-# neighbor (China, Turkey) so the endpoint markers no longer visually merge.
-share_2014 = [44, 30, 84, 92, 39, 63, 74, 66, 19, 27]
-share_2024 = [23, 1, 52, 84, 15, 42, 76, 59, 30, 36]
+# Replace this block with your own table, for example df = pd.read_csv("shares.csv")
+df = pd.DataFrame(
+    {
+        ENTITY: [
+            "Germany",
+            "United Kingdom",
+            "Poland",
+            "South Africa",
+            "United States",
+            "Australia",
+            "India",
+            "China",
+            "Vietnam",
+            "Turkey",
+        ],
+        VALUE_START: [44, 30, 84, 92, 39, 63, 74, 66, 19, 27],
+        VALUE_END: [23, 1, 52, 84, 15, 42, 76, 59, 30, 36],
+    }
+)
 
-changes = ["Increase" if end >= start else "Decrease" for start, end in zip(share_2014, share_2024, strict=True)]
-
+# Plot
+n = len(df)
+change = ["Increase" if end >= start else "Decrease" for start, end in zip(df[VALUE_START], df[VALUE_END], strict=True)]
 df_long = pd.DataFrame(
     {
-        "entity": entities * 2,
-        "x": [1] * len(entities) + [2] * len(entities),
-        "value": share_2014 + share_2024,
-        "change": changes * 2,
+        "entity": list(df[ENTITY]) * 2,
+        "x": [1] * n + [2] * n,
+        "value": list(df[VALUE_START]) + list(df[VALUE_END]),
+        "change": change * 2,
     }
 )
-
 df_labels_left = pd.DataFrame(
     {
-        "entity": entities,
-        "x": [1] * len(entities),
-        "value": share_2014,
-        "change": changes,
-        "label": [f"{e} ({v})" for e, v in zip(entities, share_2014, strict=True)],
+        "entity": df[ENTITY],
+        "x": [1] * n,
+        "value": df[VALUE_START],
+        "change": change,
+        "label": [f"{e} ({v})" for e, v in zip(df[ENTITY], df[VALUE_START], strict=True)],
     }
 )
-
 df_labels_right = pd.DataFrame(
     {
-        "entity": entities,
-        "x": [2] * len(entities),
-        "value": share_2024,
-        "change": changes,
-        "label": [str(v) for v in share_2024],
+        "entity": df[ENTITY],
+        "x": [2] * n,
+        "value": df[VALUE_END],
+        "change": change,
+        "label": [str(v) for v in df[VALUE_END]],
     }
 )
 
@@ -98,7 +101,7 @@ plot = (
     # Right labels: ending value only
     + geom_text(aes(label="label"), data=df_labels_right, ha="left", nudge_x=0.06, size=3.2, color=INK)
     + scale_color_manual(values={"Increase": COLOR_INCREASE, "Decrease": COLOR_DECREASE})
-    + scale_x_continuous(breaks=[1, 2], labels=["2014", "2024"], limits=(0.55, 2.3))
+    + scale_x_continuous(breaks=[1, 2], labels=[VALUE_START, VALUE_END], limits=(0.55, 2.3))
     + labs(
         x="",
         y="Coal Share of Electricity Generation (%)",
