@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: bifurcation-basic
 created: '2026-03-20T20:27:44Z'
-updated: '2026-12-02T00:34:25Z'
+updated: '2026-12-02T00:42:41Z'
 generated_by: claude-sonnet
-workflow_run: 46674049760
+workflow_run: 46780206169
 issue: 4415
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,49 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Faithful logistic-map computation, vectorized over all r values, with 200 transient
-    iterations discarded and 100 kept; splits land exactly on the 3.0, 3.449 and 3.544
-    marker lines
-  - Tiny translucent dots (dots_size=1.2, opacity 0.55) turn the stable branches into
-    thin lines and the chaotic region into a banded texture with visible periodic
-    windows
-  - Bifurcation points labeled at their parameter values on the x axis and tied to
-    their splits by thin dashed marker lines, drawn as one interrupted pygal series
-  - Uniform tick-label sizes (label and major label both 44) and a collision-free
-    tick set in both themes
-  - Per-point tooltip labels (r, x) in the interactive HTML output; theme-correct
-    chrome in both renders
+  - Faithful logistic-map computation, vectorized over all 1,450 r values, with 200
+    transient iterations discarded and 100 kept; the splits land exactly on the 3.0,
+    3.449 and 3.544 marker lines
+  - 'A single brand-green state series with tiny translucent dots (dots_size=1.2,
+    opacity 0.55): the stable branches read as thin lines and the chaotic region as
+    a banded texture with pale periodic-window stripes (period-3 near 3.83)'
+  - Bifurcation points are labeled at their parameter values on the x axis (3.000,
+    3.449, 3.544 as major ticks) and tied to their splits by thin dashed marker lines,
+    drawn as one pygal series interrupted with None
+  - 'Tick set chosen for this chart: the x ticks and their guides sit on the bifurcation
+    values, with 3.2 and 3.8 filling the gaps without collisions'
+  - Per-point tooltip labels (r, x) in the interactive HTML; theme-correct chrome
+    in both renders and a compact layout that uses the canvas
   weaknesses:
-  - 'SC-01 (both): the states are split into three series colored by regime derived
-    from r (green stable, lavender cascade, blue chaos) — a derived color channel
-    and highlighted regions the basic variant excludes (C5) → one series of all states
-    in #009E73, keeping only the dashed bifurcation marker lines. Likely cause: the
-    REGIONS loop adding one chart.add() per regime (lines 61–70, 137–138).'
-  - 'VQ-05 (both): an empty band of about 130 px sits below the legend at the bottom
-    edge of the canvas → tighten the bottom margin so the legend sits near the edge
-    (about −100 px). Likely cause: margin_bottom=160.'
-  - 'Suggestion: the y tick labels carry four decimals (''0.6000''); one decimal would
-    read cleaner.'
+  - 'Suggestion: the y tick labels carry four decimals (''0.6000''); one or two decimals
+    would read cleaner on a 0–1 state axis.'
+  - 'Suggestion: the ''Bifurcation Points'' legend key is pygal''s square swatch;
+    a short dashed-line glyph would mirror the marker lines more closely.'
   - 'Suggestion: several chart kwargs restate pygal defaults (show_x_labels, show_y_labels,
-    print_values, print_zeroes) and could be dropped.'
+    print_values, print_zeroes) and allow_interruptions on the state series has no
+    effect; they could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'bifurcation-basic · python · pygal · anyplot.ai' dark ink at top; y title 'Steady-State Population (xₙ)' (wrapped onto two lines) and x title 'Growth Rate Parameter (r)' readable; y ticks 0.0000–1.0000, x ticks 2.500, 3.000, 3.200, 3.449, 3.544, 3.800, 4.000 all one size and clear of each other; subtle dotted grid; legend at the bottom in two columns: 'Stable Fixed Point (r≈2.5–3)', 'Period-Doubling Cascade (r≈3–3.57)', 'Chaotic Regime (r≈3.57–4)', 'Bifurcation Points'. Empty band of ~130 px below the legend.
-      Data: stable branch in #009E73 from 0.6 at r=2.5 to 0.667 at r=3.0, cascade in #C475FD splitting at 3.0, 3.449 and 3.544, chaos in #4467A3 as a dense banded cloud with pale periodic-window stripes (period-3 at ~3.83); three dashed muted vertical marker lines at the bifurcation points.
+      Chrome: title 'bifurcation-basic · python · pygal · anyplot.ai' in dark ink centred at the top; y title 'Steady-State Population (xₙ)' on one line, x title 'Growth Rate Parameter (r)'; y ticks 0.0000–1.0000, x ticks 2.500, 3.000, 3.200, 3.449, 3.544, 3.800, 4.000 at one size and clear of each other; subtle dotted grid; two-column legend at the bottom: 'Long-term states' (green swatch) and 'Bifurcation Points' (grey swatch). No empty band at the bottom.
+      Data: all states in one #009E73 series of tiny translucent dots: single line from 0.6 at r=2.5 to 0.667 at r=3.0, split into two, four at 3.449, eight at 3.544, then a dense banded chaotic cloud reaching 0–1 at r=4 with pale periodic-window stripes (period-3 near 3.83); three dashed muted vertical marker lines at 3.0, 3.449, 3.544.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark; grid and marker lines in a lighter muted grey, visible.
-      Data: the same green, lavender and blue as the light render; periodic windows show as dark stripes in the cloud.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark; grid and dashed marker lines in a lighter muted grey, visible.
+      Data: the same #009E73 green as the light render; the cascade and chaos texture read the same, periodic windows show as dark stripes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,113 +58,105 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 66, ticks and major ticks both 44,
-          legend 44); every text readable in both themes; x and y tick labels now
-          one uniform size.
+        comment: Explicit sizes (title 66, ticks/legend 44); all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the tick set 2.5/3.0/3.2/3.449/3.544/3.8/4.0
-          leaves each label clear, including the close 3.449/3.544 pair.
+        comment: No text collisions; 3.449 and 3.544 tick labels stay clear of each
+          other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'dots_size=1.2 at opacity 0.55 for ~52k points: branches read as
-          thin lines, the chaotic region as a banded texture (C2). Legend swatches
-          visible in both themes.'
+        comment: Tiny translucent dots suit ~52k points; branches thin, chaos textured;
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue differ in lightness as well as hue; dashed
-          muted marker lines are clearly distinct from data.
+        comment: Single green series plus muted grey lines; high contrast in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas width well, but an empty band of about 130
-          px is left under the legend at the bottom edge (defect line).
+        comment: Plot fills the canvas; legend sits near the bottom edge; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Growth Rate Parameter (r)'' and ''Steady-State Population (xₙ)''
-          are descriptive and carry the symbols.'
+        comment: Descriptive axis titles with symbols (r, xₙ)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, then #C475FD and #4467A3 in canonical Imprint
-          order; marker lines in the muted anchor; backgrounds #FAF8F1 / #1A1A17;
-          data colors identical across themes.'
+        comment: 'Single series in #009E73; theme backgrounds correct; chrome flips
+          correctly'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (Imprint palette, theme tokens, explicit sizes);
-          nothing decided beyond it. The regime coloring is an unasked addition and
-          earns no credit.
+        passed: false
+        comment: 'Style-guide baseline: monospace hierarchy and theme tokens, nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Subtle dashed grid and dashed marker lines meet the baseline; the
-          bottom band is undecided whitespace. Nothing beyond the baseline.
+        comment: 'Raised from 2: tick set and x guides placed on the bifurcation values
+          with 3.2/3.8 fillers, a grid density chosen for this chart'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The only hierarchy is the regime coloring, an addition the basic
-          variant excludes, so no credit; default.
+        comment: Data displayed as the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Correct bifurcation scatter, but the states are colored by three
-          regimes derived from r — a derived color channel / highlighted regions that
-          C5 excludes on the basic variant (defect line).
+        comment: Single bifurcation scatter of one system; only the dashed marker
+          lines the spec allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Small translucent points, full cascade, logistic map, 200 transient
-          discarded + 100 kept, r 2.5–4.0, and the bifurcation points 3.000/3.449/3.544
-          labeled on the axis at thin dashed marker lines (C1–C4).
+          discarded + 100 kept, r 2.5–4.0, bifurcation points labeled at marker lines
+          (C1–C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: r on x, state on y; x fitted 2.5–4.0, y 0–1 is the map's whole state
-          range; readable round ticks.
+        comment: r on x, state on y; x 2.5–4.0, y 0–1 the map's whole state range;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries name each regime with
-          ranges that match the constants, plus a key for the marker lines.
+        comment: Mandated title; legend keys the states and the marker lines
     data_quality:
       score: 15
       max: 15
@@ -178,23 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Period-1, -2, -4, -8, onset of chaos, periodic windows (period-3
-          at ~3.83) and full chaos to x∈[0,1] at r=4 all visible.
+        comment: Period-1, -2, -4, -8, onset of chaos, periodic windows and full chaos
+          at r=4 all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map population model — the canonical, neutral scientific
-          example.
+        comment: Logistic-map population model, canonical and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: fixed point 0.6 at r=2.5 and 0.667 at r=3.0 (1−1/r); splits
-          fall on the 3.0, 3.449 and 3.544 lines; chaos band reaches 0–1 at r=4; legend
-          ranges match R_CHAOS=3.57.'
+          on the 3.0, 3.449, 3.544 lines; cloud reaches 0–1 at r=4'
     code_quality:
       score: 10
       max: 10
@@ -204,33 +190,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → constants → Data → Plot → Save, no functions or classes.
+        comment: Flat Imports → constants → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42); deterministic iteration.
+        comment: np.random.seed(42); deterministic iteration
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, pygal, Style all used.
+        comment: os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized iteration over all r at once; downsampling per region
-          concise. No written-out algorithm an available call replaces.
+        comment: Vectorized iteration over all r; concise subsample; no written-out
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
-          3 API.
+        comment: Saves plot-{THEME}.png and .html with the pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -239,34 +224,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised from 3: idiomatic pygal XY with stroke=False scatter series,
-          dict values with per-point ''label'' for tooltips, and the three marker
-          lines as one stroked series split with None + allow_interruptions.'
+        passed: false
+        comment: 'Raised from 3: pygal XY with stroke=False points, dict values with
+          per-point labels, three marker lines as one None-interrupted stroked series'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Raised from 1: per-point tooltip metadata in the interactive HTML
-          and x_labels_major to emphasize the bifurcation ticks; the per-regime series
-          themselves earn nothing (variant exclusion).'
+          and x_labels_major to emphasize the bifurcation ticks'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T15:06:06Z'
+  rendered_at: '2026-12-02T00:39:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  - matrix-construction
-  dataprep: []
+  dataprep:
+  - downsampling
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
