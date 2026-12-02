@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import gaussian_kde
 
 
 # Remove current directory from path to avoid importing bokeh.py instead of bokeh package
@@ -61,13 +62,10 @@ values = df[RETURN].dropna().to_numpy()
 bin_count = 40
 hist, bin_edges = np.histogram(values, bins=bin_count, density=True)
 
-# KDE computation using Gaussian kernel (Scott's rule bandwidth)
+# KDE computation using a Gaussian kernel (Scott's rule bandwidth)
 x_kde = np.linspace(values.min() - 2, values.max() + 2, 500)
-bandwidth = 1.06 * np.std(values) * len(values) ** (-1 / 5)
-y_kde = np.zeros_like(x_kde)
-for xi in values:
-    y_kde += np.exp(-0.5 * ((x_kde - xi) / bandwidth) ** 2)
-y_kde /= len(values) * bandwidth * np.sqrt(2 * np.pi)
+y_kde = gaussian_kde(values)(x_kde)
+density_top = max(float(hist.max()), float(y_kde.max()))
 mean_return = float(np.mean(values))
 
 # Create figure — toolbar_location=None prevents extra height above the canvas
@@ -115,7 +113,7 @@ mean_span = Span(location=mean_return, dimension="height", line_color=INK_SOFT, 
 p.add_layout(mean_span)
 mean_label = Label(
     x=mean_return,
-    y=float(y_kde.max()) * 1.02,
+    y=density_top * 1.03,
     text=f"Mean: {mean_return:.2f}%",
     text_font_size="24pt",
     text_color=INK_SOFT,
@@ -145,6 +143,10 @@ if len(tail_idx) > 2 and 0 < np.argmax(y_kde[tail_idx]) < len(tail_idx) - 1:
 kde_hover = HoverTool(tooltips=[(RETURN, "@x{0.00}"), ("Density", "@y{0.0000}")])
 p.add_tools(kde_hover)
 
+# Headroom so the mean label sits in free space above the tallest bar
+p.y_range.start = 0
+p.y_range.end = density_top * 1.2
+
 # Title styling
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
@@ -167,6 +169,11 @@ p.ygrid.grid_line_alpha = 0.12
 # Legend styling
 p.legend.label_text_font_size = "34pt"
 p.legend.location = "top_right"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
