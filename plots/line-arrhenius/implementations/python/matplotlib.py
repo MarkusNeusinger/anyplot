@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
