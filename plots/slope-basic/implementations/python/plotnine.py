@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-02
@@ -88,7 +88,7 @@ df_labels_right = pd.DataFrame(
         "x": [2] * n,
         "value": df[VALUE_END],
         "change": change,
-        "label": [str(v) for v in df[VALUE_END]],
+        "label": [f"{e} ({v})" for e, v in zip(df[ENTITY], df[VALUE_END], strict=True)],
     }
 )
 
@@ -97,11 +97,11 @@ plot = (
     + geom_line(size=1.4, alpha=0.85)
     + geom_point(size=3.2)
     # Left labels: entity name + starting value
-    + geom_text(aes(label="label"), data=df_labels_left, ha="right", nudge_x=-0.06, size=3.2, color=INK)
-    # Right labels: ending value only
-    + geom_text(aes(label="label"), data=df_labels_right, ha="left", nudge_x=0.06, size=3.2, color=INK)
+    + geom_text(aes(label="label"), data=df_labels_left, ha="right", nudge_x=-0.04, size=8, color=INK)
+    # Right labels: entity name + ending value
+    + geom_text(aes(label="label"), data=df_labels_right, ha="left", nudge_x=0.04, size=8, color=INK)
     + scale_color_manual(values={"Increase": COLOR_INCREASE, "Decrease": COLOR_DECREASE})
-    + scale_x_continuous(breaks=[1, 2], labels=[VALUE_START, VALUE_END], limits=(0.55, 2.3))
+    + scale_x_continuous(breaks=[1, 2], labels=[VALUE_START, VALUE_END], limits=(0.4, 2.6))
     + labs(
         x="",
         y="Coal Share of Electricity Generation (%)",
