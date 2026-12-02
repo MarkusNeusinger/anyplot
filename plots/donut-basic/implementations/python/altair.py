@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-basic: Basic Donut Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -42,6 +42,19 @@ df = df.assign(Share=df[BUDGET] / total * 100)
 df["Label"] = df["Share"].round(1).astype(str) + "%"
 categories = list(df[DEPARTMENT])
 
+
+def label_ink(fill):
+    """Dark ink on light fills, white on dark ones (the higher WCAG contrast)."""
+    lin = [
+        (v / 255 / 12.92) if v / 255 <= 0.04045 else (((v / 255) + 0.055) / 1.055) ** 2.4
+        for v in bytes.fromhex(fill[1:])
+    ]
+    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return "#1A1A17" if (lum + 0.05) / (0.0103 + 0.05) > 1.05 / (lum + 0.05) else "#FFFFFF"
+
+
+df["LabelInk"] = [label_ink(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i in range(len(df))]
+
 theta = alt.Theta(field=budget, type="quantitative", stack=True)
 order = alt.Order(field=budget, sort="descending")
 
@@ -70,8 +83,8 @@ arc = (
 
 labels = (
     alt.Chart(df)
-    .mark_text(radius=148, fontSize=14, fontWeight="bold", color="#FFFFFF")
-    .encode(theta=theta, order=order, text=alt.Text("Label:N"))
+    .mark_text(radius=148, fontSize=14, fontWeight="bold")
+    .encode(theta=theta, order=order, text=alt.Text("Label:N"), color=alt.Color("LabelInk:N", scale=None, legend=None))
 )
 
 center = (
