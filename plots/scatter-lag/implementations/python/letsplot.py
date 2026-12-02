@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-24
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -22,44 +23,69 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint sequential colormap: brand-green → blue (single-polarity continuous)
-SEQ_LOW = "#009E73"  # position 1
-SEQ_HIGH = "#4467A3"  # position 3
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: AR(1) temperature process, phi=0.85 → strong positive autocorrelation
+# Imprint sequential ramp for marks (colored points on the page), (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns: set these to your table's column names
+VALUE = "Temperature (°C)"  # role: value
+LAG = "Lag order (days)"  # role: lag
+DAY = "Day"  # role: extra
+
+# Data: AR(1) daily temperature series, phi=0.85 → strong positive autocorrelation.
+# Replace this block with your own table, for example df = pd.read_csv("series.csv")
 np.random.seed(42)
 n = 400
-lag = 1
 phi = 0.85
 innovations = np.random.randn(n) * 2.0
-
 temperature = np.zeros(n)
 temperature[0] = 20.0
 for i in range(1, n):
     temperature[i] = phi * temperature[i - 1] + (1 - phi) * 20.0 + innovations[i]
+df = pd.DataFrame({DAY: np.arange(n), VALUE: temperature, LAG: 1})
 
-# Lag plot data: y(t) vs y(t+lag)
-value_t = temperature[:-lag]
-value_t_lag = temperature[lag:]
-time_index = np.arange(len(value_t))
-df = pd.DataFrame({"value_t": value_t, "value_t_lag": value_t_lag, "day": time_index})
+# Plot: reads only df and the constants above
+lag = int(df[LAG].iloc[0])
+X_COL = "y(t)"
+Y_COL = f"y(t + {lag})"
+pairs = pd.DataFrame(
+    {X_COL: df[VALUE].to_numpy()[:-lag], Y_COL: df[VALUE].to_numpy()[lag:], DAY: df[DAY].to_numpy()[:-lag]}
+)
 
-# Autocorrelation at lag 1
-r = np.corrcoef(value_t, value_t_lag)[0, 1]
+# Autocorrelation at the chosen lag
+r = pairs[X_COL].corr(pairs[Y_COL])
 
-# Diagonal reference line (y = x)
-ref_min = min(value_t.min(), value_t_lag.min()) - 1
-ref_max = max(value_t.max(), value_t_lag.max()) + 1
-ref_df = pd.DataFrame({"x": [ref_min, ref_max], "y": [ref_min, ref_max]})
+# Diagonal reference line (y = x) over the shared value range
+ref_min = min(pairs[X_COL].min(), pairs[Y_COL].min()) - 1
+ref_max = max(pairs[X_COL].max(), pairs[Y_COL].max()) + 1
+ref_df = pd.DataFrame({X_COL: [ref_min, ref_max], Y_COL: [ref_min, ref_max]})
 
 # Correlation annotation: placed at bottom-right where point density is low
-anno_df = pd.DataFrame({"x": [ref_max - 1.5], "y": [ref_min + 1.5], "label": [f"r = {r:.2f}"]})
+anno_df = pd.DataFrame({X_COL: [ref_max - 1.5], Y_COL: [ref_min + 1.5], "label": [f"r = {r:.2f}"]})
 
 plot = (
-    ggplot(df, aes(x="value_t", y="value_t_lag", color="day"))  # noqa: F405
-    # Reference diagonal: y = x (perfect lag-1 autocorrelation)
+    ggplot(pairs, aes(x=X_COL, y=Y_COL, color=DAY))  # noqa: F405
+    # Reference diagonal: y = x (perfect autocorrelation)
     + geom_line(  # noqa: F405
-        aes(x="x", y="y"),  # noqa: F405
+        aes(x=X_COL, y=Y_COL),  # noqa: F405
         data=ref_df,
         color=INK_SOFT,
         size=0.8,
@@ -68,28 +94,28 @@ plot = (
     )
     # OLS regression line — letsplot-native geom_smooth with confidence band
     + geom_smooth(  # noqa: F405
-        aes(x="value_t", y="value_t_lag"),  # noqa: F405
-        data=df,
+        aes(x=X_COL, y=Y_COL),  # noqa: F405
+        data=pairs,
         method="lm",
-        color="#C475FD",
-        fill="#C475FD",
+        color=IMPRINT_PALETTE[1],
+        fill=IMPRINT_PALETTE[1],
         size=1.2,
         alpha=0.12,
         inherit_aes=False,
     )
-    # Data points colored by temporal order (Imprint sequential: green → blue)
+    # Data points colored by temporal order (Imprint sequential ramp)
     + geom_point(  # noqa: F405
         size=2.5,
         alpha=0.45,
         shape=16,
         tooltips=layer_tooltips()  # noqa: F405
-        .line("Day|@day")
-        .line("y(t)|@{value_t}{.2f}")
-        .line("y(t+1)|@{value_t_lag}{.2f}"),
+        .line(f"{DAY}|@{{{DAY}}}")
+        .line(f"{X_COL}|@{{{X_COL}}}{{.2f}}")
+        .line(f"{Y_COL}|@{{{Y_COL}}}{{.2f}}"),
     )
     # Correlation coefficient annotation
     + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),  # noqa: F405
+        aes(x=X_COL, y=Y_COL, label="label"),  # noqa: F405
         data=anno_df,
         size=5,
         color=INK,
@@ -97,20 +123,17 @@ plot = (
         hjust=1.0,
         inherit_aes=False,
     )
-    + scale_color_gradient(  # noqa: F405
-        low=SEQ_LOW, high=SEQ_HIGH, name="Day"
-    )
+    # lets-plot's gradientn takes evenly spaced colors, so sample the stops at 256 steps
+    + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)], name=DAY)  # noqa: F405
     + labs(  # noqa: F405
-        x="y(t)",
-        y=f"y(t + {lag})",
         title="scatter-lag · python · letsplot · anyplot.ai",
-        caption="AR(1) simulated daily temperature · dashed = y = x, purple = OLS fit ± 95% CI",
+        caption=f"AR(1) simulated daily temperature · dashed = y = x, purple = OLS fit ± 95% CI · lag = {lag}",
     )
     + ggsize(800, 450)  # noqa: F405 — scale=4 on export → 3200×1800 px
     + theme_minimal()  # noqa: F405
     + theme(  # noqa: F405
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-        panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+        panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
         panel_grid_major=element_line(color=GRID, size=0.3),  # noqa: F405
         panel_grid_minor=element_blank(),  # noqa: F405
         axis_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
