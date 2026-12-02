@@ -12,121 +12,123 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Explicit node x/y arrangement (verified analytically to match the minimum achievable
-    link-crossing count for this dataset) directly resolves the Attempt 1 DE-03 weakness
-    — the ordering is a genuine, computed improvement, not cosmetic
-  - 'Custom hovertemplate on both nodes and links formats flow values with units ("X
-    TWh", "source → target: X TWh") in the interactive HTML output, addressing the
-    Attempt 1 LM-02 weakness'
-  - Imprint palette still correctly applied in canonical order (#009E73 first, keyed
-    by source name) with theme tokens (PAGE_BG, INK, INK_SOFT) threaded through backgrounds,
-    fonts, and node borders — both renders remain fully readable
-  - Canvas is exactly 3200×1800 via explicit width/height/scale and autosize=False;
-    code stays flat, deterministic, and free of unused imports or fabricated interactivity
+  - Native go.Sankey with node/link dicts; link widths and node bar heights carry
+    the TWh values exactly
+  - Explicit node x/y arrangement keeps the low-crossing order instead of plotly's
+    alphabetical placement
+  - 'Sankey-specific hovertemplates (''%{source.label} → %{target.label}: %{value}
+    TWh'') add unit-aware inspection in the HTML output'
+  - Translucent (alpha 0.4) links tinted by source color can be followed end to end;
+    Imprint colors identical in both themes with theme tokens threaded through background,
+    text and node outlines
   weaknesses:
-  - Even with the optimal node ordering, the middle of the diagram (Residential/Commercial/Industrial
-    columns) still reads as a dense 'hairball' — this is inherent to the near-complete
-    bipartite data (14 of 16 possible source-target pairs present) rather than a remaining
-    implementation flaw; no further node-ordering fix can remove it
-  - Aesthetic polish beyond palette + node arrangement is still minimal — no additional
-    visual hierarchy (e.g. emphasis on the largest flows) to help the eye anchor on
-    the dominant pathways before tracing the smaller ones
+  - 'VQ-02, SC-02 (both): the node labels are drawn on the link ends — ''Industrial'',
+    ''Commercial'', ''Residential'' and ''Transportation'' over the incoming ribbons
+    at the right, ''Coal'', ''Nuclear'', ''Natural Gas'' and ''Renewables'' over the
+    outgoing ribbons at the left — against the Notes'' ''Node labels should be clearly
+    visible and not overlap with links'' → every label clear of the links, beside
+    the outer side of its bar, with the side margins widened to hold it. Likely cause:
+    go.Sankey''s default label placement on the inner side of each node bar, with
+    the columns at x=0.001/0.999.'
+  - 'Suggestion: node labels with their totals (''Coal · 35 TWh'') would put the unit
+    where the values are read instead of the 11 px footnote.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Energy Distribution · sankey-basic · python · plotly · anyplot.ai" is centered, dark ink text, fully visible with no clipping. Footnote "Flow values in TWh" bottom-right in soft grey. All chrome text reads clearly against the light surface.
-      Data: Four source nodes on the left in canonical Imprint colors — Coal=#009E73 (top), Nuclear=#4467A3, Natural Gas=#C475FD, Renewables=#BD8233 (bottom) — and four target nodes (Industrial, Commercial, Residential, Transportation) in dark grey (INK_SOFT) on the right. Links are translucent (alpha 0.4) tints of their source color. Node/link vertical order was explicitly set via node x/y to minimize crossings; verified analytically this ordering achieves the minimum crossing count possible for this 14-edge dataset. The middle of the diagram is still visually dense because the data is a near-complete bipartite graph, not because of a poor arrangement choice.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered dark title 'Energy Distribution · sankey-basic · python · plotly · anyplot.ai' (~70% width, unclipped); 16 px dark node labels with a light halo; 11 px soft-grey 'Flow values in TWh' note bottom right. All readable.
+      Data: four source bars at left — Coal #009E73, Nuclear #4467A3, Natural Gas #C475FD, Renewables #BD8233 — and four dark-grey (INK_SOFT) target bars at right (Industrial, Commercial, Residential, Transportation). 14 translucent links tinted by source color; widths proportional to TWh. Node labels sit on the link ends next to their bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and footnote, now in light ink text, fully visible with no dark-on-dark failures — checked ticks/labels/title contrast directly against the near-black surface.
-      Data: Node/link colors are pixel-identical to the light render (Coal green, Nuclear blue, Natural Gas lavender, Renewables ochre); only chrome (background, node border stroke, text) flipped as required. Target node color correctly flips to a light grey (INK_SOFT dark-theme value) against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, labels and note in light ink; no dark-on-dark text; labels carry a dark halo.
+      Data: source bar colors identical to the light render; links are the same source colors at alpha 0.4, reading darker on the near-black page; target bars flip to light grey (INK_SOFT dark value). Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit font sizes; footnote
-          at 11pt is small but legible
+        comment: 'Title 20 px, node labels 16 px with plotly''s halo, footnote 11
+          px: all readable in the full-size light and dark renders'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Node labels sit on ribbons with a legible halo; no collisions with
-          other text or data
+        passed: false
+        comment: Node labels sit on the ribbon ends (Industrial, Commercial, Residential,
+          Transportation over the incoming links; Coal, Nuclear, Natural Gas, Renewables
+          over the outgoing ones) (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Node thickness (28px) and pad (20px) give clearly visible, distinguishable
-          bands for 14 flows
+        comment: Node bars (thickness 28, pad 20) and 14 translucent ribbons clearly
+          visible in both themes; the 2 TWh links are thin but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green-only encoding
+        comment: Green, purple, blue and ochre sources are CVD-distinguishable; no
+          red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800; target nodes have comfortable margin from the
-          right canvas edge, nothing clipped
+        comment: Landscape 3200x1800, the diagram fills the canvas with balanced margins,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format compliant with descriptive prefix; node labels are the
-          descriptive category names
+        comment: No axes on a Sankey; descriptive node names and a 'Flow values in
+          TWh' unit note
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Coal=#009E73 first series, canonical Imprint order for sources, correct
-          theme-adaptive backgrounds in both renders
+        comment: 'Coal = #009E73 first, Imprint positions 2-4 for the other sources,
+          target bars in INK_SOFT; #FAF8F1 / #1A1A17 backgrounds, identical data colors
+          in both themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Correct palette and theme handling but still fairly default sankey
-          styling beyond the node arrangement (covered under DE-03)
+        passed: true
+        comment: 'Deliberate type hierarchy: 20 px title, 16 px node labels, 11 px
+          INK_SOFT unit note; page-colored node outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean margins, generous whitespace, no clutter
+        comment: Node order and explicit x/y placement chosen to reduce link crossings
+          for this dataset; even pad between bars
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Explicit node x/y ordering now achieves the minimum possible link-crossing
-          count for this 14-edge dataset (verified analytically) — a real fix for
-          the Attempt 1 weakness — but the diagram is still visually dense in the
-          middle columns because the data itself is a near-complete bipartite graph
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Sankey diagram via go.Sankey
+        comment: Correct Sankey diagram via go.Sankey, single basic diagram, no additions
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Source/target/value flows, distinct source colors, link opacity for
-          crossing flows — all spec notes covered
+        passed: false
+        comment: Flows, link widths, distinct source colors and link opacity present;
+          the Notes' 'Node labels ... not overlap with links' (C3) is missed (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target/value correctly mapped; no source==target circular
-          flows
+        comment: source/target/value mapped correctly; link widths and bar heights
+          match the values; no self-links
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; node labels
-          serve as the legend
+        comment: Title 'Energy Distribution · sankey-basic · python · plotly · anyplot.ai'
+          matches the format; node labels name every node, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,20 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 14 flows across 4 sources and 4 targets, within the spec's 5-50 flow
-          range
+        comment: 14 flows, 4 sources to 4 sectors, nodes that only send or receive,
+          thick and hair-thin links
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral energy-sector flow data (TWh)
+        comment: Plausible, neutral energy-sector flows with real source and sector
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flow magnitudes (2-25 TWh) are sensible and proportionate
+        comment: Flows of 2-25 TWh in consistent proportions; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -188,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,16 +211,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current write_image/write_html
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,16 +227,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic go.Sankey usage with dict-based node/link config
+        comment: Idiomatic go.Sankey with node/link dicts and explicit node x/y arrangement
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Custom hovertemplate on nodes and links plus explicit, analytically-optimal
-          node x/y arrangement — a real distinctive-feature fix for the Attempt 1
-          weakness
+        comment: Sankey-specific hovertemplates using %{source.label} / %{target.label}
+          with TWh units in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16652
+    code: no_visible_improvement
+    note: '#16652 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
