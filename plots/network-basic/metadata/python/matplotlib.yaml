@@ -12,68 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 76
 review:
   strengths:
-  - 'The attempt-1 label/edge overlap defect is fully resolved: label fontsize was
-    reduced to 9pt and tuned so even the longest name (''Olivia'') stays inside the
-    smallest-degree node''s circle. Verified via pixel-level crops of Alice, Mia,
-    Kate, Bob, Paul, Ryan, and Henry in both themes -- edges now terminate at the
-    node boundary (opaque marker, zorder above edges) and no longer cross through
-    any label text.'
-  - Genuinely creative from-scratch force-directed layout (Fruchterman-Reingold-style,
-    run independently per department, no networkx) produces four spatially distinct
-    clusters with curved FancyArrowPatch edges.
-  - 'Correct Imprint palette usage: first series is brand green #009E73, the 4 departments
-    use canonical positions 1-4 in order, and cross-department bridge edges use position-5
-    matte red with redundant width+alpha encoding on top of color (not color-only).'
-  - 'Theme-adaptive chrome is fully correct and consistent between renders: both backgrounds
-    match spec (#FAF8F1 / #1A1A17), legend frame, node-label ink, and edge colors
-    all flip correctly with no dark-on-dark or light-on-light failures; data colors
-    are identical across themes.'
-  - Node size correctly encodes degree (connection count) as the spec's optional-feature
-    note suggests, and the Design cluster (Quinn/Paul/Sara/Ryan/Tom) shows the layout
-    can produce cleanly separated markers.
-  - Clean, reproducible, single-file KISS script (fixed np.random.seed(42), no functions/classes,
-    only used imports, no fake interactivity).
-  - Correct mandated title format with a sensible descriptive prefix; canvas dimension
-    gate passed and no edge-clipping (AR-09) observed at any of the four canvas borders
-    in either render.
+  - Per-department Fruchterman-Reingold layout written out with numpy (networkx is
+    not available) gives four distinct clusters
+  - Curved edges via FancyArrowPatch arc3, a native matplotlib idiom
+  - 'Imprint positions 1-4 starting with #009E73, theme-correct chrome in both renders'
+  - Node labels set inside halo-ringed circles
   weaknesses:
-  - 'Node-to-node marker overlap in 3 of 4 department clusters: the custom force-directed
-    simulation positions nodes as dimensionless points and never accounts for the
-    rendered marker radius (which varies ~1000-1800+ pts^2 by degree), so circles
-    collide once drawn at full size. Most visible: Henry/Ivy in the Research cluster
-    (Ivy''s larger marker overlaps roughly a third of Henry''s circle) and Eve/Carol/Alice/Bob
-    in the Engineering cluster, reproduced identically in both themes. The Design
-    cluster (Quinn/Paul/Sara/Ryan/Tom) proves the algorithm CAN produce clean separation,
-    so this is a tuning gap rather than a fundamental limitation.'
-  - 'Fix direction for repair: after computing local_pos, add a short circle-packing/overlap-resolution
-    pass that uses each node''s actual marker radius (derived from its ''size'' value,
-    converted from points^2 to data-space units via the axes transform) instead of
-    treating nodes as points -- push apart any pair whose center distance is less
-    than the sum of their radii. Alternatively, increase K_LOCAL and/or the iteration
-    count enough that the minimum pairwise spacing safely exceeds the largest marker''s
-    diameter in every cluster, not just Design.'
-  - 'The same root cause softens Layout & Canvas and Visual Refinement: the algorithm''s
-    polish (curved edges, halo-stroked nodes, clean bridge highlighting) is undercut
-    in 3 of 4 clusters by markers visually merging into each other, which is inconsistent
-    with the otherwise sophisticated execution.'
+  - 'VQ-02 (both): node circles touch or overlap (Alice/Bob/Carol, Ryan/Tom, Olivia/Noah,
+    Ivy/Henry) and hide the edge endpoints between them → keep each pair apart by
+    the sum of their rendered radii. Likely cause: the spring layout treats nodes
+    as points and rescales positions without the marker size.'
+  - 'SC-01 (both): cross-department edges are highlighted in thicker matte red, a
+    highlight the basic variant excludes → draw every edge in the same soft ink. Likely
+    cause: BRIDGE_COLOR and the is_cross linewidth/alpha switch.'
+  - 'SC-04 (both): neither the red bridge edges nor node size by degree are named
+    in a legend or caption → key each encoding used (removing the bridge highlight
+    leaves only size). Likely cause: the legend lists department colors only.'
+  - 'SC-02 (both): bridges run under unrelated nodes (Eve-Olivia under Bob, Ivy-Leo
+    under Mia), so their endpoints are ambiguous, against the spec''s bullet that
+    each connection can be followed → place the clusters so bridges clear other nodes.
+    Likely cause: fixed quadrant centers with per-department layouts.'
+  - 'VQ-01 (both): labels use the page ink on every fill, so near-white on lavender/ochre
+    (dark) and near-black on #4467A3 blue (light) have reduced contrast → label color
+    follows the fill. Likely cause: ax.text(..., color=INK).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 as required -- not pure white.
-      Chrome: Title "Social Network · network-basic · python · matplotlib · anyplot.ai" in dark ink, fully visible, no clipping at any canvas edge, comfortably within margins. "Departments" legend box (top center) with 4 color swatches (Engineering/Research/Marketing/Design) in a bordered elevated-surface box, dark gray text, clearly readable, no overlap with the network below it or the title above it.
-      Data: 20 people-nodes in 4 spatially distinct department clusters (upper-left green Engineering, upper-right purple Research, lower-right blue Marketing, lower-left ochre Design), sized by degree, connected by curved gray (intra-department) and red (cross-department bridge) edges. First series (Engineering) is Imprint brand green #009E73; the other 3 departments use canonical Imprint positions 2-4 (lavender, blue, ochre); bridge edges use Imprint position 5 (matte red) with extra linewidth/alpha as a redundant, non-color-only encoding. Pixel-level crops of Alice, Mia, Kate, Bob, Paul, Ryan, and Henry confirm every label is now fully contained within its own node circle with clean margin -- the attempt-1 defect where edge lines cut through label letters is gone. Remaining issue: node circles themselves overlap each other in 3 of 4 clusters (most visibly Henry/Ivy in Research, and Eve/Carol/Alice/Bob in Engineering), though each label stays independently legible even where markers collide.
-      Legibility verdict: PASS (all text is readable and no longer crossed by edge lines; node-marker overlap is a layout/polish issue, not a text-legibility failure).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Social Network · network-basic · python · matplotlib · anyplot.ai' in dark ink at top, fully visible; framed 'Departments' legend with four swatches below it; no axes or grid; nothing clipped.
+      Data: 20 degree-sized circles with page-colored halo and bold dark labels inside, four department clusters (green Engineering upper-left, lavender Research upper-right, blue Marketing lower-right, ochre Design lower-left); gray curved intra-department edges and thicker matte-red cross-department edges. Several node circles touch or overlap (Alice/Bob/Carol, Ryan/Tom, Olivia/Noah, Ivy/Henry). Red bridges pass under unrelated nodes (Eve-Olivia under Bob, Ivy-Leo under Mia). Dark labels on blue nodes read dim.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 as required -- not pure black.
-      Chrome: Same title, now in light ink (#F0EFE8), fully readable against the dark background, no clipping. Legend box uses the dark elevated surface (#242420) with light gray swatches and legend text, clearly readable, no dark-on-dark failures.
-      Data: Identical layout and identical Imprint data colors to the light render (green/lavender/blue/ochre nodes, matte-red bridge edges) -- only the chrome (background, legend frame, text ink) flipped, as required. Bold near-white node labels are readable against every node color and the near-black background, confirming no dark-on-dark text. The same node-to-node marker overlap (Henry/Ivy, Eve/Carol/Alice/Bob) reproduces identically here since it is a geometry problem, not a theme-color problem.
-      Legibility verdict: PASS (text itself is fully legible in both themes with no dark-on-dark or light-on-light failures; only the node-marker overlap noted above remains as a layout deduction).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend title and legend text in light ink on the dark elevated frame; no dark-on-dark text.
+      Data: identical layout and identical Imprint node and bridge colors to the light render; near-white labels, which have low contrast on the lavender and ochre nodes but stay legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -81,109 +60,97 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Fontsize=9pt bold labels are now fully readable in both themes and
-          no longer crossed by edge lines (fixed from attempt 1)
+        comment: Explicit sizes, readable; labels keep page ink on every fill, reducing
+          contrast on lavender (dark) and blue (light)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: Label/edge overlap is fixed, but node-to-node marker overlap is visible
-          in 3 of 4 clusters (Henry/Ivy, Eve/Carol/Alice/Bob) in both renders -- the
-          layout treats nodes as points and ignores their rendered radius
+        comment: Node circles overlap in several clusters and hide edge endpoints
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node/edge sizing and alpha are density-appropriate; cross-department
-          edges are visually distinct via width+alpha+color
+        comment: Nodes and edges clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; bridge edges use redundant width/alpha
-          encoding, not color alone
+        comment: CVD-safe Imprint colors
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: No clipping or canvas drift and title/legend proportions are good,
-          but node markers overlapping each other in most clusters is a real layout
-          defect
+        passed: true
+        comment: Network uses the canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive mandated title; axis correctly hidden for a network diagram
+        comment: N/A for axes; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green, canonical positions 1-4, correct theme-adaptive
-          backgrounds in both renders
+        comment: 'First group #009E73, Imprint order, correct backgrounds'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom per-cluster force-directed layout, degree sizing, halo-stroked
-          nodes, bridge highlighting are genuinely sophisticated, undercut somewhat
-          by node-marker overlap
+        passed: false
+        comment: Halo rings and inside labels, undercut by overlapping circles; baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Clean minimal chrome and generous canvas margins, but overlapping
-          node circles in most clusters reads as unrefined
+        comment: Spine and grid rules met; circles touching in most clusters
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear clustering plus highlighted cross-department bridges create
-          an obvious focal narrative
+        passed: false
+        comment: The red bridge highlight is an addition the basic variant excludes
+          and earns no credit
     spec_compliance:
-      score: 14
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct node-link network graph
+        passed: false
+        comment: Node-link diagram, but cross-department edges are highlighted in
+          red, which the basic variant excludes
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: Nodes/edges/groups/degree-size and non-overlapping labels are all
-          present now, but the spec's 'legible without overlapping other elements'
-          note is still partially undercut by node-marker overlap
+        passed: true
+        comment: C3 missed where bridges run under unrelated nodes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All nodes and edges represented; spatial layout appropriately encodes
-          clustering/relationships
+        comment: All nodes and edges drawn; layout-positioned type
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match department names
+        passed: false
+        comment: Title correct; neither the red bridge edges nor the degree-sized
+          nodes are keyed
     data_quality:
       score: 15
       max: 15
@@ -193,21 +160,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows nodes, edges, clustering/community structure, degree-based
-          sizing, and cross-community bridges
+        comment: Clusters, bridges, degree variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral company social network across 4 departments
+        comment: Neutral workplace network
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 31 edges, within spec's 10-50 node guidance and sparse
-          enough to stay readable
+        comment: 20 nodes / 31 edges
     code_quality:
       score: 10
       max: 10
@@ -217,51 +182,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: Flat script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pyplot, FancyArrowPatch all used
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom force-directed simulation is appropriately complex for the
-          technique, no fake UI
+        comment: Written-out spring layout fine, networkx not available
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400 and no bbox_inches='tight'
+        comment: plot-{THEME}.png
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct Axes-method usage and FancyArrowPatch for curved edges; layout
-          doesn't account for marker footprint when spacing nodes
+        comment: Default
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: From-scratch force-directed layout algorithm without networkx is
-          a genuinely distinctive technique for a matplotlib-only network graph
+        comment: FancyArrowPatch arc3 curved edges
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 16529
+    code: criterion_below
+    note: '#16529 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-03 5 < 6: Nodes prominent and edges lighter, but several
+      short intra-cluster edges are only few-pixel stubs between adjacent nodes (defect
+      line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
