@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -43,8 +43,8 @@ df = pd.DataFrame(
             "Action Camera",
             "Video Doorbell",
         ],
-        START: [3.0, 6.5, 10.0, 13.5, 17.0, 20.5, 24.0, 27.5],
-        END: [5.5, 4.0, 14.0, 11.0, 20.0, 17.5, 28.0, 25.0],
+        START: [4.2, 7.1, 9.4, 12.8, 14.3, 19.6, 22.5, 26.9],
+        END: [6.8, 5.3, 12.1, 15.9, 11.6, 18.2, 27.4, 23.1],
     }
 )
 
@@ -146,6 +146,8 @@ title = "slope-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 
+ax.set_ylabel("Quarterly revenue ($M)", fontsize=10, color=INK)
+ax.yaxis.set_label_coords(-0.64, 0.5)
 ax.tick_params(axis="x", length=0)
 ax.tick_params(axis="y", labelsize=8, labelcolor=INK_SOFT, colors=INK_SOFT)
 
