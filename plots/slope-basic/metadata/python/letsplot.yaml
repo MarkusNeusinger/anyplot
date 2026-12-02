@@ -2,129 +2,137 @@ library: letsplot
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:47:50Z'
-updated: '2026-07-26T00:03:36Z'
+updated: '2026-12-02T15:39:11Z'
 generated_by: claude-sonnet
-workflow_run: 30179644496
+workflow_run: 46915702090
 issue: 981
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/letsplot/plot-dark.html
-quality_score: 94
+quality_score: 83
 review:
   strengths:
-  - Panel-border issue from attempt 1 is fully resolved — both renders now use a clean,
-    spine-free frame (only the y grid lines remain) instead of a full box border
-  - 'Color-blindness fix applied: seg_normal now carries scale_linetype_manual (solid
-    = Increase, dashed = Decrease) as a redundant cue on top of color, directly addressing
-    the attempt-1 VQ-04 finding'
-  - 'Excellent data storytelling: top-3 movers by absolute change (Headphones, Smart
-    TVs, Smartphones) render bold and fully opaque while the other 7 lines are dimmed,
-    creating a clear visual hierarchy'
-  - 'Distinctive lets-plot feature: separate layer_tooltips() configs for top movers
-    (with a "★ Top mover" title) vs. normal lines — genuine library-specific interactivity,
-    not just a generic geom_segment chart'
-  - Entity + value labels at both endpoints, evenly spaced (~20-25 units apart) with
-    zero overlap across 10 entities on both sides
-  - 'Fully theme-adaptive chrome: data colors are pixel-identical across light/dark
-    renders, correct #FAF8F1/#1A1A17 backgrounds, all text tokens legible in both
-    themes'
-  - Clean, deterministic, single-scope script — no functions/classes, all imports
-    used, no dead code
+  - 'Basic variant respected: one straight segment per entity on one shared value
+    scale, no highlights, reference lines or callouts'
+  - Entity + value labels at both ends, evenly spaced and aligned into clean columns
+    with no collisions across 10 entities
+  - Direction carried redundantly by Imprint green/red and solid/dashed linetype on
+    every line, CVD-safe in both themes
+  - Time-point axes named by the x tick labels ('Q1 sales ($K)', 'Q4 sales ($K)')
+    from the column constants, with the redundant x title removed
+  - lets-plot layer_tooltips() gives each segment a titled hover with Q1, Q4 and change
+    in the HTML output
+  - 'Fully theme-adaptive chrome: identical data colors across renders, correct #FAF8F1/#1A1A17
+    backgrounds, all text readable'
   weaknesses:
-  - Title 'slope-basic · python · letsplot · anyplot.ai' occupies only ~45% of plot
-    width at fontsize=16 — slightly under the 50-70% comfortable-fill guideline (not
-    a deduction, since it neither overflows nor looks squeezed, but a touch more fontsize
-    would improve visual balance)
-  - At small (400px) preview scale the 10 entity+value labels become quite small —
-    an inherent readability tension of a 10-entity slope chart rather than a fixable
-    implementation flaw, but worth noting if entity count grows in future regenerations
+  - 'VQ-03 (both): the legend''s Decrease sample is a solid red line while every decrease
+    line in the plot is dashed, so the glyph does not match the marks it explains
+    → show the dashed linetype in the legend. Likely cause: scale_linetype_manual(...,
+    guide="none") drops linetype from the merged color legend; give both scales the
+    same name ("Change") and keep the linetype guide so they merge.'
+  - 'VQ-05 (both): x limits [-1.05, 2.05] leave empty bands of about 280 px (display
+    scale) between the y tick labels and the Q1 label column and between the Q4 label
+    column and the legend → tighten to about [-0.75, 1.75] (−0.3 on each side) so
+    the lines and labels spread across the canvas. Likely cause: scale_x_continuous(limits=[-1.05,
+    2.05]).'
+  - 'Suggestion: a slightly heavier weight or the INK token for the entity names would
+    separate them from the values in the end labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "slope-basic · python · letsplot · anyplot.ai" in dark ink, fully visible and not clipped at the top or left edge. Y-axis "Sales ($K)" title and 50-300 tick labels in dark/soft-dark ink, all readable. X-axis has no title text but uses "Q1 Sales ($K)" / "Q4 Sales ($K)" tick labels as the two time-point axis labels. Subtle horizontal-only grid (vertical grid removed). No panel border/box — clean spine-free frame (attempt-1 issue resolved).
-      Data: First-series green is #009E73 (Increase), matte red #AE3030 (Decrease) — matches Imprint semantic-exception guidance. Top-3 movers by absolute change (Headphones, Smart TVs, Smartphones) render bold/fully opaque; the other 7 lines are dimmed (alpha=0.55) AND use a linetype difference (solid=Increase, dashed=Decrease) as a redundant CVD-safe cue. Entity+value labels sit at both endpoints (e.g. "Cameras ($270K)"), evenly spaced with no overlap. Legend "Change" (Increase/Decrease) sits clear of the data area with no clipping.
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Title "slope-basic · python · letsplot · anyplot.ai" in dark ink at top left, fully visible. Y-axis title "Sales ($K)" and ticks 50–300 in soft dark ink; x tick labels "Q1 sales ($K)" and "Q4 sales ($K)" name the two time points. Subtle horizontal grid only, no spines. Legend "Change" (Increase/Decrease) at the right in an elevated box. All text readable.
+      Data: 10 straight segments from Q1 to Q4; increases solid #009E73 green (7), decreases dashed #AE3030 red (Smartphones 250→180, Monitors 184→115, Speakers 206→200), points size 6 at both ends. Entity + value labels at both ends ("Cameras ($228K)" … "Cameras ($270K)"), evenly spaced, no collisions. Lines cross (permitted). Empty bands remain left of the Q1 label column and right of the Q4 label column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout on the dark surface. Title, y-axis title, and tick labels are all rendered in light ink (INK/INK_SOFT tokens) and clearly readable — no dark-on-dark failures anywhere. Grid lines subtle but visible. No panel border, matching the light render.
-      Data: Colors are pixel-identical to the light render (#009E73 green / #AE3030 red), confirming only chrome flipped between themes. Same bold-top-mover / dimmed-plus-dashed-others hierarchy holds up equally well on dark.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Title, y-axis title and all tick labels in light ink; grid subtle but visible; legend box on the elevated dark tone with light text. No dark-on-dark text anywhere.
+      Data: Same green #009E73 and red #AE3030 as the light render, identical layout; only chrome flipped. Brand green and the dashed red lines read well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; sizes explicit and hierarchical
+        comment: All sizes explicit (title 16, axis titles 12, ticks 10/12, end labels
+          4.2 mm ≈ 12 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 10 evenly-spaced endpoint labels on each side, zero collisions
+        comment: 20 end labels evenly spaced on both sides, no text collisions; crossing
+          lines are permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Marker size 6 with bold/dimmed contrast appropriate for 10-entity
-          density
+        comment: Lines 2.4 and points 6 fit 10 entities; the legend's Decrease sample
+          is a solid line while the decrease lines are dashed (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Linetype (solid/dashed) now backs the color coding, fixing the attempt-1
-          CVD finding
+        comment: Direction carried by hue and by linetype (solid/dashed) on every
+          line, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, no overflow/clipping, good proportions
+        comment: x limits [-1.05, 2.05] leave empty bands left of the Q1 label column
+          and right of the Q4 label column (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sales ($K) with units; Q1/Q4 axis labels descriptive
+        comment: Sales ($K) and time-point ticks 'Q1 sales ($K)' / 'Q4 sales ($K)'
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series, correct theme backgrounds both renders'
+        comment: 'Imprint #009E73 for increases, #AE3030 for decreases (semantic),
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct
+          chrome'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Semantic color, top-mover emphasis, custom tooltips — panel border
-          issue from attempt 1 resolved
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          font sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spine-free frame, subtle y-only grid, generous whitespace
+        comment: 'Beyond the baseline: vertical grid and redundant x-axis title dropped
+          since the ticks name the time points; end labels right-/left-aligned into
+          clean columns against the points'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Bold vs. dimmed lines create a clear focal point on top-3 movers
+        passed: false
+        comment: Data displayed with the direction colors the Notes allow; no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -134,26 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct slopegraph construction
+        comment: 'Basic slopegraph: one straight line per entity, no highlights, reference
+          lines or callouts (C5 met)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Endpoint labels, direction color-coding, time-point axis labels,
-          10 entities
+        comment: Labels at both ends (C2), time-point axis labels (C3), direction
+          colors with a legend (C4), one shared scale (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time point, Y=Sales, full data range shown
+        comment: Line ends sit at their values; y axis fitted to 50-270 with round
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match direction values
+        comment: Mandated title; legend 'Change' with Increase/Decrease
     data_quality:
       score: 15
       max: 15
@@ -163,19 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all slopegraph aspects: rank change, magnitude, direction'
+        comment: Increases and decreases, steep and nearly flat lines, rank changes
+          and crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral consumer-electronics quarterly sales data
+        comment: Consumer-electronics Q1 vs Q4 sales, neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $K sales values with meaningful spread
+        comment: No check values in the spec; checked end labels against df (e.g.
+          Cameras 228→270, Smartphones 250→180) and their positions on the axis
     code_quality:
       score: 10
       max: 10
@@ -185,13 +197,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Top to bottom: imports, tokens, column constants, Data block, Plot,
+          Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,42 +216,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; real letsplot tooltips
+        comment: Lean pandas assign/concat; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Proper ggplot-grammar layering, theme() customization
+        comment: Correct grammar-of-graphics layering (geom_segment, geom_point, geom_text,
+          manual scales); nothing beyond the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Custom layer_tooltips() per-layer, differentiated for top movers
+        comment: lets-plot layer_tooltips() with a title and formatted Q1/Q4/change
+          lines on the segments in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T15:34:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - slopegraph
+  - layer-composition
   - annotations
-  - tooltips
-  - highlight-emphasis
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  - hover-tooltips
+  - html-export
+  - manual-ticks
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
-  - semantic-color-coding
+  - grid-styling
