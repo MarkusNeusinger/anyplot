@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:19Z'
-updated: '2026-12-02T09:39:09Z'
+updated: '2026-12-02T09:46:06Z'
 generated_by: claude-sonnet
-workflow_run: 46851948672
+workflow_run: 46853324993
 issue: 973
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,34 +12,30 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Clean basic variant: points with T-capped error bars in a single Imprint brand-green
     series, exactly what the spec''s characteristic section asks for'
   - Markers (size 6) drawn on top of error bars with one cap width (0.3) and line
     weight across all groups, visible in both themes
-  - Theme-adaptive chrome correct in both renders, with panel_background size=0 so
-    the L-shaped INK_SOFT axis lines stay visible
+  - Theme-adaptive chrome correct in both renders, with the L-shaped INK_SOFT axis
+    lines and a subtle y-only grid
   - 'Idiomatic lets-plot: axis titles come straight from descriptive column constants,
     no labs() overrides needed'
   weaknesses:
-  - 'DQ-02 (both): the y axis reads ''Measured Value (mg/dL)'', which names no analyte,
-    so the clinical scenario reads as generic → name the measured quantity, e.g. ''Fasting
-    Glucose (mg/dL)'', with values plausible for it. Likely cause: the VALUE column
-    constant.'
   - 'Suggestion: a lets-plot tooltip (layer_tooltips) listing mean and ± error would
     make the HTML output more useful.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title 'errorbar-basic · python · letsplot · anyplot.ai' in dark ink top-left; axis titles 'Experimental Group' and 'Measured Value (mg/dL)' dark; tick labels (Control, Treatment A-D; 40-65) in INK_SOFT; L-shaped axis lines visible; subtle horizontal grid only. All readable.
-      Data: five groups in #009E73, each a size-6 dot on a vertical error bar with wide flat caps; one cap width and line weight throughout. Y axis 40-67 spans every bar.
+      Chrome: title 'errorbar-basic · python · letsplot · anyplot.ai' in dark ink top-left (about half the width); axis titles 'Experimental Group' and 'Fasting Glucose (mg/dL)' dark; tick labels (Control, Treatment A-D; 95-125) in INK_SOFT; L-shaped axis lines; subtle horizontal grid only. All readable.
+      Data: five groups in #009E73, each a size-6 dot drawn on top of a vertical error bar with flat caps; one cap width and line weight throughout. Y axis about 92-128 spans every bar (Control 93.7-102.7 to Treatment B 115.5-127.1).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in near-white, tick labels and axis lines in light grey INK_SOFT, grid subtle; no dark-on-dark text.
+      Chrome: title and axis titles in near-white, tick labels and axis lines in light grey INK_SOFT, grid subtle but visible; no dark-on-dark text.
       Data: identical #009E73 markers and error bars as the light render; brand green reads well on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -78,15 +74,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the panel fills the canvas with balanced margins,
-          nothing cut off
+        comment: 3200x1800 canvas; the panel fills it with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Experimental Group'' and ''Measured Value (mg/dL)'' with units,
-          taken from the column names'
+        comment: Descriptive axis titles with units, taken from the column names
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -134,13 +129,13 @@ review:
         max: 4
         passed: true
         comment: 'C1-C4 met: marker on top of each bar, visible caps with one width
-          (0.3) and weight, consistent widths, single color'
+          (0.3) and line weight, single color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categorical x, value y, ymin/ymax from value ± error; y axis 40-67
+        comment: Categorical x, value y, ymin/ymax from value ± error; the y axis
           spans every bar; readable ticks every 5
       - id: SC-04
         name: Title & Legend
@@ -150,7 +145,7 @@ review:
         comment: Title 'errorbar-basic · python · letsplot · anyplot.ai'; single series
           needs no legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,23 +153,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying means (45.2-61.3) and error magnitudes (3.9-7.1), overlapping
-          intervals shown
+        comment: Varying means and error magnitudes (3.9-7.1), overlapping intervals
+          shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Clinical treatment-group comparison is plausible and neutral, but
-          the y label 'Measured Value (mg/dL)' names no analyte, so the measurement
-          reads as generic (defect line)
+        passed: true
+        comment: 'Fasting glucose in a control and four treatment groups: a named
+          analyte with plausible clinical values, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in render: bars run 40.7-49.7 (Control) to 55.5-67.1 (Treatment
-          B), matching value ± error; plausible mg/dL magnitudes'
+        comment: 'Checked in render: Control 93.7-102.7, Treatment B 115.5-127.1,
+          matching value ± error; 98-121 mg/dL is a plausible fasting-glucose range'
     code_quality:
       score: 10
       max: 10
@@ -218,8 +212,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct grammar-of-graphics layering (geom_errorbar + geom_point),
-          axis titles from column names as the library prompt mandates; nothing beyond
+        comment: Grammar-of-graphics layering (geom_errorbar + geom_point), axis titles
+          from column names as the library prompt mandates; nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,12 +224,10 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T09:35:24Z'
+  rendered_at: '2026-12-02T09:43:12Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - layer-composition
-  - html-export
+  techniques: []
   patterns: []
   dataprep: []
   styling:
