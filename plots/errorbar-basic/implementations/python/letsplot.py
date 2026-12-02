@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -39,15 +39,15 @@ BRAND = "#009E73"
 
 # Columns: set these to your table's column names
 GROUP = "Experimental Group"  # role: x
-VALUE = "Measured Value (mg/dL)"  # role: y
+VALUE = "Fasting Glucose (mg/dL)"  # role: y
 ERROR = "Error (±mg/dL)"  # role: error
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
-# Clinical measurements comparing a control with four treatment groups
+# Fasting glucose in a control group and four treatment groups
 df = pd.DataFrame(
     {
         GROUP: ["Control", "Treatment A", "Treatment B", "Treatment C", "Treatment D"],
-        VALUE: [45.2, 52.8, 61.3, 48.7, 55.1],
+        VALUE: [98.2, 107.8, 121.3, 103.7, 114.1],
         ERROR: [4.5, 6.2, 5.8, 3.9, 7.1],
     }
 )
