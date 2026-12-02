@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-07-24
@@ -7,6 +7,7 @@ Quality: 88/100 | Updated: 2026-07-24
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -18,10 +19,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — canonical order, abstract speed bins
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per speed bin in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Wind rose: observed wind direction & speed at a coastal weather station
+# Columns: set these to your table's column names
+DIRECTION = "Wind direction"  # role: theta
+FREQUENCY = "Frequency"  # role: radius
+SPEED_BIN = "Wind speed"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
+# Wind rose: observed wind direction & speed at a coastal weather station
 np.random.seed(42)
 n_obs = 2000
 compass_dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
@@ -39,25 +46,31 @@ speed_bin_idx = np.clip(np.digitize(speed, [10, 20, 30]), 0, 3)
 
 counts = np.zeros((16, 4))
 np.add.at(counts, (dir_idx, speed_bin_idx), 1)
-freq_pct = counts / n_obs * 100
-
-# Radial ticks: fold the "Frequency" axis label into the outermost tick text
-# instead of a separate rotated title, so it never overlaps the tick values.
-radial_max = int(np.ceil(freq_pct.sum(axis=1).max() / 5) * 5)
-radial_tickvals = list(range(0, radial_max + 5, 5))
-radial_ticktext = [f"{v}%" for v in radial_tickvals]
-radial_ticktext[-1] = f"Frequency {radial_ticktext[-1]}"
+df = pd.DataFrame(
+    {
+        DIRECTION: np.repeat(compass_dirs, len(speed_bins)),
+        SPEED_BIN: speed_bins * len(compass_dirs),
+        FREQUENCY: (counts / n_obs * 100).ravel(),
+    }
+)
 
 # Plot
-fig = go.Figure()
+directions = df[DIRECTION].unique()
+stack_total = df.groupby(DIRECTION, sort=False)[FREQUENCY].sum()
+radial_max = int(np.ceil(stack_total.max() / 5) * 5)
+radial_tickvals = list(range(0, radial_max + 5, 5))
+# Fold the axis label into the outermost tick text so it never overlaps the tick values
+radial_ticktext = [f"{v}%" for v in radial_tickvals]
+radial_ticktext[-1] = f"{FREQUENCY} {radial_ticktext[-1]}"
 
-for j, (label, color) in enumerate(zip(speed_bins, IMPRINT_PALETTE, strict=True)):
+fig = go.Figure()
+for i, (label, rows) in enumerate(df.groupby(SPEED_BIN, sort=False)):
     fig.add_trace(
         go.Barpolar(
-            r=freq_pct[:, j],
-            theta=compass_dirs,
-            name=label,
-            marker={"color": color, "line": {"color": PAGE_BG, "width": 1}},
+            r=rows[FREQUENCY],
+            theta=rows[DIRECTION],
+            name=str(label),
+            marker={"color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], "line": {"color": PAGE_BG, "width": 1}},
             hovertemplate=f"<b>%{{theta}}</b><br>{label}: %{{r:.1f}}%<extra></extra>",
         )
     )
@@ -86,7 +99,7 @@ fig.update_layout(
             "angle": 56.25,
         },
         "angularaxis": {
-            "categoryarray": compass_dirs,
+            "categoryarray": directions,
             "categoryorder": "array",
             "direction": "clockwise",
             "rotation": 90,
@@ -98,7 +111,7 @@ fig.update_layout(
         },
     },
     legend={
-        "title": {"text": "Wind speed", "font": {"size": 10, "color": INK_SOFT}},
+        "title": {"text": SPEED_BIN, "font": {"size": 10, "color": INK_SOFT}},
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
