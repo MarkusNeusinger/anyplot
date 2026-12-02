@@ -2,103 +2,97 @@ library: altair
 language: python
 specification_id: sudoku-basic
 created: '2025-12-23T12:44:46Z'
-updated: '2026-06-25T08:06:10Z'
+updated: '2026-12-02T08:47:28Z'
 generated_by: claude-sonnet
-workflow_run: 28154518644
+workflow_run: 46843732375
 issue: 1311
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Perfect spec compliance across all Sudoku requirements
-  - Alternating 3x3 box checkerboard shading is an elegant, unobtrusive design choice
-  - 'Both themes render flawlessly with correct #FAF8F1/#1A1A17 backgrounds and full
-    INK token propagation'
-  - Tooltips in HTML output (row, column, digit, box) genuinely leverage Altair interactivity
-    advantage
-  - 'Correct canvas handling: 2400x2400 square format with proper pad-to-target via
-    PIL'
-  - KISS code structure with clean list comprehensions for data preparation
+  - 'Clean alt.layer composition: mark_rect box tint, mark_rule cell and box lines
+    via x/x2/y/y2, mark_text digits, all driven from data frames'
+  - Thick/thin line hierarchy combines stroke weight (4.5 vs 1 px) and tone (INK vs
+    INK_SOFT) and reads clearly in both themes
+  - Faint alternating 3x3 box tint (7 % INK) is within what the spec permits and adapts
+    to both themes
+  - autosize fit + padding=10 makes the grid fill the 2400x2400 canvas with even margins
+  - Native Vega-Lite tooltips (row, column, digit, box) in the HTML output
+  - Valid puzzle givens with every empty cell blank
   weaknesses:
-  - Title fontsize (16px) produces 64px effective height on a 2400px canvas; bumping
-    to 18px would add visual weight appropriate to the large grid
-  - 'LM-02 ceiling: multi-layer mark_rule grid is strong Altair idiom but could go
-    further — alt.condition() tinting clue vs. deduced cells or selection-based box
-    highlighting would push library distinctiveness higher'
-  - DE checkerboard shading at fillOpacity=0.07 is very subtle; 0.10-0.12 would add
-    more perceptible depth without disturbing the monochrome aesthetic
+  - 'Suggestion: a slightly heavier title weight could balance the bold digits.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "sudoku-basic · python · altair · anyplot.ai" in small normal-weight near-black text at top center. No axis labels or tick labels (intentionally absent for a grid chart). All text readable against light background.
-      Data: 9x9 Sudoku grid with bold/thick near-black lines for 3x3 box boundaries and thinner soft-gray lines for cell boundaries. Alternating 3x3 boxes shaded with ~7% gray checkerboard. Puzzle digits displayed in large bold near-black text centered in cells; empty cells blank.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background; no light-on-light failures detected.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'sudoku-basic · python · altair · anyplot.ai' centred at the top in near-black normal weight; no axes, ticks or legend (permitted by the spec). All text readable.
+      Data: 9x9 grid filling the square canvas with ~40 px margins; thick near-black 3x3 box borders, thin dark-gray cell lines; boxes 1, 3, 5, 7, 9 carry a faint gray tint (checkerboard). 30 bold near-black digits centred in their cells, empty cells blank. Monochrome (no categorical palette needed).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light off-white text (#F0EFE8), clearly readable against dark background. No axis labels or ticks. Grid separator lines flip to light off-white maintaining thick/thin hierarchy. No dark-on-dark failures anywhere.
-      Data: Same digit content as light render; digit colors use INK token (#F0EFE8 in dark mode) — light and clearly readable. Checkerboard shading subtly visible as darker/lighter alternating boxes. Grid structure fully intact.
-      Legibility verdict: PASS — all text clearly readable against near-black background; no dark-on-dark failures; brand-correct theme inversion confirmed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light off-white, clearly readable; no dark-on-dark text anywhere.
+      Data: identical layout and givens; thick box borders flip to off-white, thin cell lines to light gray, the box tint shows as slightly lighter boxes; digits off-white and fully legible. Monochrome ink flips with the theme as intended.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'fontSize=40 for digits, fontSize=16 for title — both explicitly
-          set; readable in both themes. Minor: title at 64px effective is small relative
-          to 2400px canvas.'
+        comment: Digits fontSize=40 bold and title fontSize=16 set explicitly; all
+          text readable in both themes (INK on PAGE_BG).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap anywhere; digits well-centered in cells.
+        comment: 'No collisions: every digit centred in its cell, clear of the grid
+          lines.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Digits at 160px effective; thick vs thin line distinction clear in
-          both themes.
+        comment: Thin INK_SOFT 1 px cell lines and 4.5 px INK box borders are both
+          visible and clearly distinct in both themes; digits large.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome design with high contrast in both themes.
+        comment: Monochrome, high contrast; no colour is a signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; 2400x2400 square correctly chosen for symmetric
-          grid; grid fills canvas well with balanced margins.
+        comment: Grid fills the square canvas with even ~40 px margins via autosize
+          fit + padding; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title present and correct; axis labels intentionally absent (correct
-          for Sudoku).
+        comment: 'N/A: the spec permits no axes; the title is the only chrome text
+          and is correct for a grid.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome design aligns with spec; backgrounds correct #FAF8F1/#1A1A17;
-          INK/INK_SOFT tokens applied correctly.'
+        comment: 'Monochrome as the spec asks; backgrounds #FAF8F1 / #1A1A17, theme-correct
+          chrome in both renders.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,24 +100,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above 4/8 default. Checkerboard box shading at 7% opacity is tasteful
-          and intentional. Theme adaptation well-executed. Constrained by utility
-          nature of Sudoku grid.
+        comment: 'Above default: bold digits against normal-weight title give a clear
+          type hierarchy; the 7 % INK box tint is the faint alternation the spec allows,
+          tuned to read in both themes.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: All axis chrome removed; thick/thin line hierarchy precisely calibrated;
-          generous whitespace. Meaningfully above 2/6 default.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: thick borders guide to 3x3 structure, digits
-          are focal points, checkerboard aids cognitive grouping. Above 2/6 default;
-          limited by genre.'
+        comment: 'Slightly above default: the line hierarchy pairs weight with tone
+          (INK_SOFT thin vs INK thick), and all axis chrome is removed so the grid
+          stands alone.'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: the puzzle is displayed as the spec prescribes; no focal
+          hierarchy beyond it (none expected for a basic grid).'
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 9x9 Sudoku grid implementation.
+        comment: Correct 9x9 Sudoku grid; the alternating box tint is explicitly allowed
+          by the spec, no other additions.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick lines for box boundaries, thin lines for cells, numbers centered,
-          empty cells blank, monochrome design — all present.
+        comment: 'All Notes and good-version bullets met: thick 3x3 borders, thin
+          cell lines, centred digits, blank empty cells, monochrome, valid givens
+          (C1-C5).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 9x9 grid correctly mapped; row orientation correct via 8-row inversion;
-          all 81 cells accounted for.
+        comment: Row 1 at the top (N - row + 0.5), all 81 cells mapped at their positions.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'sudoku-basic · python · altair · anyplot.ai' — correct format.
-          No legend needed.
+        comment: Title 'sudoku-basic · python · altair · anyplot.ai' in the mandated
+          format; no legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -164,21 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: 3x3 box structure, thin cell lines, filled digits,
-          and empty cells all present.'
+        comment: 'Shows every aspect: box structure, cell lines, givens, blank cells.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Uses the 'World's Hardest Sudoku' — a real, well-known, neutral puzzle.
+        comment: A well-known real, neutral Sudoku puzzle (the classic 30-clue example).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All digit values 1-9 in valid positions; realistic fill ratio for
-          a hard puzzle.
+        comment: 'Checked the givens: no digit repeats in any row, column or 3x3 box;
+          30 clues is a realistic fill.'
     code_quality:
       score: 10
       max: 10
@@ -188,36 +182,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Pure sequential flow: tokens -> data -> chart layers -> save. No
-          functions or classes.'
+        comment: 'Reads top to bottom: tokens, column constants, Data block binding
+          df, Plot, Save; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; hardcoded grid data, no random elements.
+        comment: Fully deterministic hardcoded grid.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL — all actually used.
+        comment: os, altair, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: List comprehensions for data prep are clean and Pythonic; layering
-          logic is clear.
+        comment: Appropriate complexity; grid lines built in one small loop.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; correct altair 6.x
-          API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,18 +218,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Excellent alt.layer() composition; mark_rule with x2/y2 for line
-          segments is idiomatic Altair; configure_axis/configure_view/configure_scale
-          used correctly. Above 3/5 default.
+        comment: 'Above default: alt.layer of mark_rect / mark_rule (x, x2, y, y2)
+          / mark_text with data frames, configure_* on the layer, quantitative grid
+          coordinates.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Multi-layer (mark_rect + mark_rule x2 + mark_text) showcases grammar-of-graphics
-          strength; tooltips in HTML leverage native Altair interactivity. Above 1/5
-          default; could push further with alt.condition() for conditional encoding.
+        passed: false
+        comment: 'Slightly above default: native Vega-Lite tooltips (row, column,
+          digit, box) in the HTML output.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T08:44:30Z'
 impl_tags:
   dependencies:
   - pillow
@@ -245,7 +240,10 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
+  - iteration-over-groups
   - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
+  - alpha-blending
+  - grid-styling
