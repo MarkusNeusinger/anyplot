@@ -12,48 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Genuinely creative reference guide: a 300-replicate 95% simulation envelope built
-    with sns.lineplot(estimator=''mean'', errorbar=(''pi'', 95)) instead of a bare
-    y=x line, giving the Q-Q plot real statistical depth and leaning on seaborn''s
-    own estimation machinery.'
-  - 'Correct Imprint palette usage: sample quantiles use brand green #009E73, and
-    the reference band/line uses the theme-adaptive muted/neutral token in its confidence-band
-    role rather than spending a categorical color on it.'
-  - Theme-adaptive chrome is threaded consistently through sns.set_theme rc params
-    — both light and dark renders are fully legible with no dark-on-dark or light-on-light
-    failures.
-  - 'Both fixes from the Attempt 1 review are correctly applied and now reflected
-    in the render: title reads ''qq-basic · python · seaborn · anyplot.ai'' and marker
-    size was reduced to s=90, sitting comfortably in the density-appropriate range
-    for ~200 points.'
-  - Clean, idiomatic KISS structure, reproducible via a seeded np.random.default_rng(42),
-    spines removed, subtle grid, realistic mixture-distribution sample (normal core
-    + right-tail bump) that visibly demonstrates the Q-Q deviation the spec asks for.
+  - Optional pointwise 95% envelope built with sns.lineplot(estimator='mean', errorbar=('pi',
+    95)) over 300 simulated normal samples, drawn fainter than the points as the Notes
+    ask
+  - Reference line is clearly visible and distinct from the points in both themes,
+    running the full point pattern
+  - 'Imprint compliant: #009E73 points, neutral ink token for the reference and band,
+    theme-correct chrome in both renders'
+  - Page-colored marker outlines keep 200 overlapping points distinguishable in the
+    dense middle
+  - Mixture sample produces a clear S-shaped departure, the characteristic the plot
+    exists to reveal
   weaknesses:
-  - Only the upper/right tail visibly strays from the reference envelope; the sample
-    could show a touch more variety in deviation (e.g. mild left-tail behavior) for
-    fuller Q-Q feature coverage — minor polish item, not a correctness issue.
-  - In the dense mid-section (theoretical quantiles roughly -1 to 1), overlapping
-    markers merge into a near-continuous ribbon; a hair more transparency or slightly
-    smaller markers there would keep individual points distinguishable, though this
-    does not rise to an Element Visibility failure.
+  - 'VQ-06 (both): the y axis reads ''Sample Quantiles'' while the values are standardized
+    z-scores (about -2 to 2.7, not the sample''s raw ~50 scale) → ''Sample Quantiles
+    (standardized)''. Likely cause: ax.set_ylabel(''Sample Quantiles'') above sample_q
+    = (sample - mean) / std.'
+  - 'DQ-02 (both): the sample is a generic two-component normal mixture with no name
+    or domain → a named measurement, e.g. ''Fill weight (g)'' or ''Reaction time (ms)''.
+    Likely cause: the unnamed mixture in the data block.'
+  - 'Suggestion: lines 46–50 write out the Abramowitz & Stegun normal-quantile approximation;
+    scipy.stats.norm.ppf(p) gives the exact quantiles in one line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "qq-basic · python · seaborn · anyplot.ai" in dark ink is clearly legible (language segment present, confirming the Attempt 1 fix is now reflected in the render). "Theoretical Quantiles" / "Sample Quantiles" axis labels and softer dark-gray tick labels all readable. Upper-left legend box (cream fill, dark border) reads "Normal reference (95% envelope)" and "Sample quantiles", both fully readable, no overlap with plot data.
-      Data: Green (#009E73) circular markers (s=90) trace standardized sample quantiles against theoretical quantiles from about -3 to 3, closely tracking a dashed gray identity/reference line inside a light-gray 95% simulation-envelope band; markers curve visibly above the envelope for theoretical quantile > ~1.2, showing the intended right-tail deviation from normality.
-      Legibility verdict: PASS — no light-on-light issues anywhere.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'qq-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Theoretical Quantiles' / 'Sample Quantiles', grey tick labels -3..3 and -3..4, framed cream legend upper left; all readable.
+      Data: ~200 #009E73 points with light outlines in an S-shape across a dashed dark-grey reference line and a pale grey 95% envelope widening at the tails; upper tail rises above the band past x≈1.2, lower tail sits above the line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title and axis labels render in light ink (near-white), fully legible; tick labels in a lighter gray, also legible; legend box (dark-elevated fill, light border) has light text with no dark-on-dark issues anywhere.
-      Data: Same #009E73 green markers (color parity with light render confirmed — only chrome flipped), same dashed reference line (now light gray) and simulation envelope (dark-gray shading), same upper-tail deviation pattern.
-      Legibility verdict: PASS — no dark-on-dark failures found.
-
-    Both renders are theme-correct, mutually consistent (identical data colors, only chrome flipped), and correctly reflect the current source — resolving the Attempt 2 staleness issue (title now includes "python", markers are s=90 not the stale s=120).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in near-white, ticks in light grey, legend box dark elevated with light text; no dark-on-dark text.
+      Data: identical #009E73 points (outline now dark), reference line light grey dashed, envelope a translucent lighter grey; same pattern.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,72 +55,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, and data
+        comment: No text collisions; legend sits in the empty upper-left corner clear
+          of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=90 now sits in the density-appropriate 50-100 range for ~200 points,
-          fixing the prior s=120 issue
+        comment: 200 points at s=90, alpha 0.75 with a page-colored outline keep the
+          dense middle readable; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. gray, CVD-safe, no red-green reliance
+        comment: Green points against a neutral grey band and dashed line, no hue-only
+          distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced, nothing cut off, canvas gate passed (3200x1800, no gate
-          file present)
+        comment: 3200x1800, the axes fill the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Descriptive per spec: Theoretical Quantiles / Sample Quantiles'
+        comment: '''Sample Quantiles'' labels values that are standardized (z-scores)
+          without saying so (defect line)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series; backgrounds correct #FAF8F1/#1A1A17; correct
-          theme-adaptive chrome'
+        comment: '#009E73 points, neutral INK_SOFT reference and envelope, #FAF8F1
+          / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Simulation envelope + correct semantic-anchor usage, clearly above
-          defaults
+        comment: The style-guide baseline; the envelope in the neutral ink token keeps
+          green for the data, nothing typographic beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, generous whitespace
+        comment: Page-colored marker outlines separate the overlapping points in the
+          dense middle in both themes, a choice beyond the spine and grid baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color contrast and envelope create a focal point on the tail deviation
+        comment: The faint 95% envelope (allowed by the Notes) makes the right-tail
+          departure read as beyond chance; points leaving the band become the focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -136,50 +137,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Q-Q plot
+        comment: Q-Q plot; the only extra is the pointwise envelope the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference guide (diagonal envelope) and both axis labels present
+        comment: Reference line (mean of simulated normal order statistics, effectively
+          y = x on standardized axes), axis labels, one point per observation (C1-C4
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=theoretical quantiles, Y=standardized sample quantiles, correct
+        comment: X theoretical, Y standardized sample quantiles; both tails inside
+          the plot; round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads 'qq-basic · python · seaborn · anyplot.ai', exact
-          required format; legend labels match data
+        comment: Exact title format; legend names points and reference/envelope
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clear right-tail deviation from mixture distribution; left tail stays
-          close to envelope
+        comment: Mixture sample gives a visible S-shape and a lighter left tail, the
+          departures the plot type exists to show
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Neutral, plausible mixture distribution (measurement-like data)
+        comment: A generic mixture with the column 'Sample value' and no domain (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=200 within the 30-500 recommended range, sensible standardized
-          values
+        comment: 'Checked: n = 200, extreme theoretical quantile at about +/-2.81
+          = Phi^-1(0.9975), read off the x axis; standardized sample spans about -2.0
+          to 2.7'
     code_quality:
       score: 10
       max: 10
@@ -189,51 +194,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Imports -> theme -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded np.random.default_rng(42)
+        comment: default_rng(42) and default_rng(0)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'Only used imports: os, matplotlib.pyplot, numpy, pandas, seaborn'
+        comment: os, matplotlib, numpy, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI; self-contained normal-quantile
-          approximation avoids adding a scipy dependency
+        comment: Appropriate; the 4-line A&S quantile approximation is a suggestion
+          (scipy.stats.norm.ppf)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, no bbox_inches='tight', current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of sns.lineplot's estimator/errorbar machinery to build
-          the reference envelope
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: errorbar=('pi', 95) percentile-interval estimation is a genuinely
-          seaborn-specific statistical feature
+        comment: Envelope computed by sns.lineplot aggregating 300 replicates (estimator='mean')
+          instead of hand-computed percentiles; data=envelope_df with column names
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: errorbar=('pi', 95) percentile-interval aggregation, a seaborn-specific
+          statistical feature, used for the optional envelope
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16550
+    code: no_visible_improvement
+    note: '#16550 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques: []
