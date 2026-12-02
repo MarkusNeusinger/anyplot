@@ -2,56 +2,52 @@ library: plotly
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:44:14Z'
+updated: '2026-12-02T07:57:06Z'
 generated_by: claude-sonnet
-workflow_run: 28140338101
+workflow_run: 46836110943
 issue: 611
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Density-aware per-point alpha via gaussian_kde is a sophisticated touch that reveals
-    clustering naturally
-  - Statistically rigorous 95% CI band computed from t-distribution — goes well beyond
-    a basic trendline
-  - 'Perfect theme adaptation: both renders fully legible, warm off-white/near-black
-    backgrounds, INK tokens threaded through all chrome elements'
-  - Percentile-ranked hover tooltip with customdata is genuinely useful and distinctly
-    Plotly
-  - KISS code structure with np.random.seed(42), clean imports, and a linear flat
-    flow
-  - Correct canvas at 3200x1800 with explicit autosize=False and all font sizes set
-    to style-guide defaults
+  - Clean single-trace go.Scatter with markers at their exact (x, y) values, uniform
+    opacity 0.7 and a thin page-colored outline, so piled-up areas read darker while
+    overlapping points stay distinguishable
+  - 'Strict basic variant: x and y only — no trend line, band, highlight or annotation
+    layer'
+  - 'Theme tokens threaded through every chrome element: both renders fully legible
+    on #FAF8F1 and #1A1A17, brand green #009E73 identical in both'
+  - Axes autoscale from the data, so every point including the 35 % low outlier is
+    fully visible
+  - 'Plotly-native interactivity: hovertemplate built from the column constants, a
+    theme-styled hoverlabel and a named PNG export button in the HTML'
+  - 'Adaptable-code layout: column constants, a replaceable data block in a tidy DataFrame,
+    flat Imports → Data → Plot → Save flow with a fixed seed'
   weaknesses:
-  - CI band fill is rgba(0,158,115,0.10) — 10% opacity makes it virtually invisible
-    in both renders; raise to 0.18-0.22 so viewers can perceive the confidence region
-    without it overwhelming the scatter points
-  - 'LM-02 could push further: the HTML export''s config object removes three toolbar
-    buttons but leaves out displayModeBar control or responsive=True — minor missed
-    opportunity for a polished interactive artifact'
-  - 'DE-03 could improve: no annotation or callout communicates the correlation strength
-    (e.g. a small ''r = 0.81'' text annotation near the trendline would give viewers
-    an immediate takeaway without cluttering the chart)'
+  - 'Suggestion: tick suffixes ('' h'', ''%'') would let a reader read values off
+    the axis without looking back at the axis titles.'
+  - 'Suggestion: the vertical grid lines read slightly stronger than the horizontal
+    ones in the light render; a touch lighter x-grid would let the cloud dominate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-basic · python · plotly · anyplot.ai" in dark ink (#1A1A17), centered, approximately 65% of canvas width — well-proportioned. X-axis label "Study Hours per Day" and Y-axis label "Exam Score (%)" both in dark ink at 12px. Tick labels ("0 h", "2 h" ... "10 h"; "40%" ... "100%") in INK_SOFT (#4A4A44) at 10px. Tick suffixes (" h" and "%") present. Subtle horizontal and vertical grid lines at ~15% opacity.
-      Data: 180 scatter points in Imprint brand green (#009E73) with density-aware alpha ranging from ~0.55 (dense clusters) to ~0.90 (sparse outliers). White/elevated-bg marker edges (1.2px) add definition. A dotted dark-grey regression trendline (INK_SOFT) runs from lower-left to upper-right, showing a clear positive slope. A 95% CI band in rgba(0,158,115,0.10) is present but barely perceptible at 10% opacity.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background. No light-on-light failures.
+      Background: warm off-white #FAF8F1 across paper and plot area.
+      Chrome: title "scatter-basic · python · plotly · anyplot.ai" centered in dark ink, about 36 % of the width; axis titles "Study time (h per day)" and "Exam score (%)" in dark ink at 12 px; tick labels 2–10 and 40–100 in INK_SOFT at 10 px; subtle grid on both axes, no axis lines. All readable.
+      Data: 180 points in #009E73 at opacity 0.7 with a thin off-white outline, a clear positive cloud from ~(1 h, 35–70 %) to ~(10 h, 80–100 %), a few outliers (3.8 h / 82 %, 8.3 h / 61 %, 1.3 h / 35 %), a row of points capped at 100 %. Overlaps read darker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8) — clearly readable against dark background. X and Y axis labels in light ink. Tick labels in #B8B7B0 (INK_SOFT dark) — visible and legible. Grid lines subtle at 15% opacity of rgba(240,239,232,0.15). Trendline rendered in light-grey (INK_SOFT dark = #B8B7B0) dotted style — well visible against dark background.
-      Data: Scatter points remain in identical #009E73 brand green — data colors are unchanged between light and dark (only chrome flips). The CI band fill is equally subtle (barely visible) in both themes.
-      Legibility verdict: PASS — all text clearly readable against the warm near-black background. No dark-on-dark failures. Brand green #009E73 reads well on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink #F0EFE8, ticks in #B8B7B0, grid subtle at 15 % — no dark-on-dark text anywhere.
+      Data: same #009E73 points, identical to the light render; outline in the elevated dark color. Brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,80 +55,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis labels=12, tick labels=10)
-          per style guide. Both renders fully legible. Title fits at ~65% width as
-          expected for the mandated format.
+        comment: Title 16 px, axis titles 12 px, ticks 10 px (style-guide sizes);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlaps. Tick labels well-separated.
-          Trendline doesn't obscure labels.
+        comment: No text collisions; point overlap handled with alpha 0.7 and an outline
+          (permitted by C2)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Scatter points (size=10) and trendline are well-visible and density-appropriate
-          for 180 points. CI band at 10% opacity is barely perceptible — minor deduction.
+        comment: Size-10 markers suit 180 points; uniform alpha 0.7
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series in Imprint brand green — CVD-safe. Marker edges provide
-          additional contrast. No red-green sole-signal.
+        comment: Single green series, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Margins l=80,r=40,t=80,b=60. Plot
-          fills the canvas well, no text overflow or clipping.
+        comment: 3200x1800, plot fills the canvas, balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Study Hours per Day'' with tick suffix '' h''. Y: ''Exam Score
-          (%)'' with tick suffix ''%''. Title in correct format.'
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73. Backgrounds: #FAF8F1 light / #1A1A17
-          dark. All theme-chrome tokens correctly mapped. Data colors identical across
-          themes.'
+        comment: '#009E73 single series; #FAF8F1 / #1A1A17 backgrounds; identical
+          data color across themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Density-aware per-point alpha (gaussian_kde), statistical CI band,
-          percentile hover tooltip — genuinely sophisticated above 'well-configured
-          default'. Raised from default 4.
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Axis spines removed (showline=False), subtle 15%-opacity grid, Inter
-          font specified, hoverlabel styled with ELEVATED_BG. Raised from default
-          2.
+        passed: false
+        comment: No axis lines, subtle grid — the style-guide rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Trendline creates a clear focal point and positive-correlation narrative.
-          CI band adds statistical credibility. No annotation communicating r or R²
-          value — viewer must interpret. Raised from default 2.
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
+          a -basic spec)
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +127,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D scatter plot with points on Cartesian coordinates.
+        comment: Basic scatter, x and y only, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Moderate transparency (density-aware alpha), axis labels, grid lines
-          all present. Trendline and CI are valuable additions.
+        comment: Alpha ~0.7, axis labels, descriptive title, grid; C1, C3, C4, C5
+          all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Study Hours (independent), Y=Exam Score (dependent). 180 points
-          within 50-500 range. Positive correlation (~0.7) visible.
+        comment: Autoscaled axes show all data; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'scatter-basic · python · plotly · anyplot.ai' — correct
-          format. No legend (single series — correct omission).
+        comment: Correct title format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -173,22 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter pattern, positive correlation, variance spread, outliers,
-          density clustering, and a statistical summary via trendline+CI.
+        comment: Direction, spread, overlap and a few outliers visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam scores — real educational scenario, neutral,
-          widely relatable.
+        comment: Study time vs exam score, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-10 hours/day study range realistic. Exam scores 35-100% plausible.
-          Positive correlation with moderate noise appropriate.
+        comment: 1–10 h/day, scores 35–100 % capped at 100; moderate positive correlation
+          (~0.8)
     code_quality:
       score: 10
       max: 10
@@ -198,68 +179,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: theme tokens → data generation → density/CI computation
-          → figure → layout → save. No functions or classes.'
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects, scipy.stats.gaussian_kde, scipy.stats.t
-          — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the statistical features implemented.
-          No over-engineering, no fake UI.
+        comment: 87 lines, nothing superfluous
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. write_image with correct
-          width/height/scale.
+        comment: plot-{THEME}.png and .html via write_image/write_html
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Figure() + add_trace() + update_layout() — correct graph objects
-          pattern. CI polygon via fill='toself' is idiomatic plotly. hovertemplate
-          + customdata used correctly.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses hovertemplate/customdata (plotly-only interactive hover), write_html
-          with config toolbar customization (plotly-specific), fill='toself' CI polygon,
-          hoverlabel styling. Raised from default 1. Not 5/5 because interactive features
-          could be more deeply exploited.
+        comment: go.Figure(go.Scatter) + update_layout — standard graph-objects pattern
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hovertemplate from the column constants, styled hoverlabel and toImageButtonOptions
+          config in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T07:53:50Z'
 impl_tags:
-  dependencies:
-  - scipy
+  dependencies: []
   techniques:
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - kde
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting

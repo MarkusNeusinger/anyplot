@@ -2,60 +2,56 @@ library: pygal
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:41:01Z'
+updated: '2026-12-02T07:55:15Z'
 generated_by: claude-sonnet
-workflow_run: 28140628180
+workflow_run: 46835812919
 issue: 611
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Semantic Imprint palette use: brand green (#009E73) for Passing and matte red
-    (#AE3030) for Below 70% is a valid pass/fail semantic exception that immediately
-    communicates the story'
-  - All font sizes explicitly set (title_font_size=66, label_font_size=56, major_label_font_size=44,
-    legend_font_size=44) — well-proportioned in both renders
-  - 'Both themes render correctly: warm off-white (#FAF8F1) in light, warm near-black
-    (#1A1A17) in dark; all chrome is theme-adaptive'
-  - 'Intentional data storytelling: the 70% passing threshold split creates clear
-    visual hierarchy — viewer immediately grasps the study-hours → outcome narrative'
-  - 'Thorough pygal API usage: value_formatter, x_value_formatter, legend_at_bottom_columns,
-    range/xrange, js=[] optimization, plus interactive HTML alongside PNG'
-  - Reproducible (np.random.seed(42)) with realistic study-hours vs exam-scores domain
-    and np.clip for valid score bounds
-  - Clean KISS structure with documented sys.path workaround for package-name shadowing
+  - 'A single brand-green (#009E73) series in pygal.XY with stroke=False: one point
+    per observation at its exact (x, y), so direction, spread and the lone outliers
+    (5.2 h / 66 %, 11.3 h / 59 %) read at a glance (C1, C5)'
+  - 'Theme tokens threaded through one Style object: PAGE_BG, INK, INK_SOFT and INK_MUTED
+    for text and guide_stroke_color/major_guide_stroke_color, so the grid stays visible
+    on #1A1A17 as well as #FAF8F1'
+  - 'Consistent typography: label_font_size and major_label_font_size both 44, so
+    every tick on an axis has one size; axis ranges are padded 5 % from df instead
+    of hard-coded literals'
+  - 'Adaptable layout: column constants with role comments above a Data block that
+    ends in a tidy df, points built with list(zip(...)) below it'
+  - 'Native pygal interactivity in the HTML output: per-point tooltips formatted by
+    x_value_formatter/value_formatter'
   weaknesses:
-  - Red-green is the sole hue-based distinguishing signal between the two series;
-    while spatial clustering provides some redundancy, deuteranopes cannot rely on
-    the color cue alone — consider adding a thin ink-color stroke on markers (stroke_width=1.5)
-    or distinct marker shapes if pygal supports them, to provide a non-hue redundant
-    encoding
-  - DE-02 is constrained by pygal's box-frame default (the full border around the
-    chart area cannot easily be removed); within that limit the layout is clean but
-    visual refinement is moderate
-  - Dots_size=12 produces somewhat large markers for 180 data points at 3200px canvas
-    — slight overplotting is visible in the 4–8 study-hour range; reducing to dots_size=9-10
-    would sharpen the middle-range scatter
+  - 'DQ-03 (both): the cloud is tighter than the spec''s moderate correlation — slope
+    4.8 over a 1.5–13.5 h uniform range against noise sd 6.5 gives r ≈ 0.93 instead
+    of the spec''s r ~ 0.7 → about r 0.7 (−0.2), for example noise sd ≈ 14. Likely
+    cause: np.random.normal(0, 6.5, n) in the Data block.'
+  - 'Suggestion: lighten the dashed grid slightly (fewer x guides, or a fainter dash)
+    so the green cloud carries more of the visual weight.'
+  - 'Suggestion: a descriptive title prefix ("Study Hours vs Exam Score · …") would
+    tell the reader what the cloud shows before they read the axes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-basic · python · pygal · anyplot.ai" is dark text, clearly readable, spans ~55% of canvas width. X-axis label "Study Hours per Week (hrs)" and Y-axis label "Exam Score (%)" are dark, readable. Tick labels (1–14 on X, 20%–100% on Y) are dark, fully visible with no clipping.
-      Data: Two series — brand green (#009E73) dots for "Passing (≥ 70%)" clustered in upper-right; matte red (#AE3030) dots for "Below 70%" clustered in lower-left. Clear positive correlation visible. Opacity ~0.72 applied. Legend at bottom with two columns, color swatches correct.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "scatter-basic · python · pygal · anyplot.ai" centred in dark ink (~42 % of the width); y-axis title "Exam Score (%)" and x-axis title "Study Hours per Week (hrs)" in dark ink; tick labels 20–100 (y) and 1–13 (x) in INK_SOFT, all one size; dashed muted grid in both directions; only left and bottom axis lines. All readable, nothing clipped.
+      Data: 180 brand-green #009E73 dots (single series, no legend), opacity 0.7, rising from about (1.6 h, 22–48 %) to (13.3 h, 80–100 %), with a few outliers such as 5.2 h / 66 % and 11.3 h / 59 %. Marks fill the padded plot area.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, and tick labels all render in light/cream text, clearly visible against dark background. No dark-on-dark failures observed. Grid lines visible but subtle.
-      Data: Data colors identical to light render — brand green (#009E73) and matte red (#AE3030) are both clearly visible against the dark background. Brand green reads well; matte red is fully distinguishable.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; the dashed grid in INK_MUTED stays visible and subtle; no dark-on-dark text anywhere.
+      Data: the same #009E73 dots at the same positions as the light render; only the chrome flipped. Brand green reads well on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,71 +59,67 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and well-proportioned in both renders
+        comment: All sizes set explicitly (66/44/44); ticks one size per axis; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements in either render
+        comment: No text collisions; point overlap is permitted (C2) and slight
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dots visible but dots_size=12 is slightly large for 180 points; some
-          overplotting in 4-8 hr range
+        comment: dots_size=9 suits 180 points; marks clear in both themes; no legend
+          needed
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Semantic red-green exception valid for pass/fail; spatial clustering
-          provides some redundancy but hue is still primary distinguishing signal
+        comment: Single green series on both surfaces; no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, legend at bottom, balanced margins
+        comment: 3200x1800, plot area fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Study Hours per Week (hrs) and Exam Score (%) with units
+        comment: Study Hours per Week (hrs), Exam Score (%) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with valid pass/fail semantic exception; backgrounds
-          correct for both themes
+        comment: 'First series #009E73; backgrounds #FAF8F1/#1A1A17; grid from INK_MUTED'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above configured defaults: semantic color assignment, deliberate
-          typography hierarchy, intentional narrative through series split'
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grid appropriate for scatter; legend well-placed; pygal box-frame
-          limitation constrains refinement ceiling
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Pass/fail split with semantic colors creates clear narrative; spatial
-          clustering reinforces correlation story
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: pygal.XY() is the correct scatter chart type
+        comment: pygal.XY scatter, x and y only, no added channel or layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Transparency (opacity=0.72), axis labels, title, grid lines, appropriate
-          point size all present
+        comment: Opacity 0.7, axis labels, title, grid, balanced point size; C1, C3,
+          C4, C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=study hours, Y=exam scores; all 180 data points visible
+        comment: Marks at their values; axes padded 5 % from df; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels Passing (>= 70%) and Below 70%
-          are clear
+        comment: Title format correct; single series, legend N/A
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -167,19 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows correlation, variability, outliers, and threshold effect
+        comment: Direction, spread, density and a few outliers all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam scores — real, neutral educational scenario
+        comment: 'Study hours vs exam score: real, neutral, labelled for a reader'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 1.5-13.5 hrs/week, 20-100% scores with np.clip — realistic and bounded
+        comment: Plausible ranges (1.5–13.5 h, 20–100 %), but r ≈ 0.93 vs the spec's
+          r ~ 0.7 (defect line); no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -189,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: sys fix, imports, tokens, data, chart, save'
+        comment: Imports → tokens → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,44 +193,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic; sys.path workaround documented
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Uses Style object, formatters, range/xrange, tick count, legend positioning,
-          js=[] — thorough idiomatic usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Interactive HTML output alongside PNG is pygal's signature feature;
-          value_formatter for tooltip customization
+        comment: pygal.XY with (x, y) tuples and a Style object, as the library prompt
+          describes; nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; HTML tooltips are
+          the mandated output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T07:51:43Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
