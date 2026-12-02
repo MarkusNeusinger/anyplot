@@ -101,7 +101,7 @@ wc = WordCloud(
     prefer_horizontal=0.6,
     relative_scaling=0.5,
     margin=4,
-).generate_from_frequencies(dict(zip(df[WORD], df[FREQUENCY])))
+).generate_from_frequencies(df.set_index(WORD)[FREQUENCY].to_dict())
 wc.recolor(color_func=color_func)
 
 # Canvas and sizing: see default-style-guide.md "Visual Sizing Defaults"
