@@ -2,78 +2,67 @@ library: bokeh
 language: python
 specification_id: sankey-basic
 created: '2025-12-23T19:43:20Z'
-updated: '2026-07-25T12:14:02Z'
+updated: '2026-12-02T14:22:18Z'
 generated_by: claude-sonnet
-workflow_run: 30156791979
+workflow_run: 46900018917
 issue: 810
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - Barycenter crossing-minimization heuristic (_barycenter_reorder, 4 iterations
-    alternating source/target order) directly addresses the attempt-1 weakness about
-    visual clutter — node stacking order now converges toward each node's weighted-average
-    connection position, giving the diagram a noticeably calmer read than an unordered
-    layout
-  - 'The attempt-1 cosmetic weakness (a 1px light-gray line bleeding through at the
-    top/left canvas edge in the dark render) is fixed by explicitly zeroing document.documentElement/body
-    background and margin before the Selenium screenshot — pixel-sampled at (0,0)
-    in the new dark render: RGB (25,25,22), matching the #1A1A17 background almost
-    exactly, no stray border'
-  - 'Palette compliance is pixel-verified, not just visually plausible: sampling the
-    five source-node fills against the expected Imprint hexes composited at fill_alpha=0.92
-    over the page background reproduces the measured RGB values almost exactly for
-    all five sources (Coal=#009E73, Gas=#C475FD, Nuclear=#4467A3, Hydro=#BD8233, Solar=#AE3030)
-    — first-encountered source (Coal) is confirmed #009E73'
-  - 'Theme-adaptive chrome is thorough and pixel-verified: target-node neutral fill
-    and both backgrounds land within 1 RGB unit of their spec hex in both themes;
-    flow opacity is tuned per theme (0.45 light / 0.65 dark) to keep ribbons legible
-    on both surfaces with identical underlying hues'
-  - Creative, mathematically sound Sankey construction from bokeh primitives (bezier
-    patches + quad nodes + ColumnDataSource) since bokeh has no native Sankey glyph,
-    with a slightly more opaque/thicker ribbon stroke so a ribbon's own edge stays
-    traceable through alpha-blended crossings
-  - Realistic, neutral energy-flow dataset (Coal/Gas/Nuclear/Hydro/Solar → Residential/Commercial/Industrial,
-    11 flows, 5-65 TWh) with no circular flows, closely matching the spec's own suggested
-    example
+  - Ribbons are bokeh patches and node bars a quad glyph, both driven by ColumnDataSource,
+    so two renderer-scoped HoverTools report each flow (source → target, TWh) and
+    each node's total in the HTML view
+  - 'Imprint palette in canonical order by source encounter order: Coal is #009E73,
+    then Gas, Nuclear, Hydro, Solar; target bars use the theme-adaptive ink neutral
+    so color stays with the sources'
+  - Theme-tuned link alpha (0.45 light, 0.65 dark) plus a more opaque 1.5 px ribbon
+    edge keep crossing links distinguishable on both surfaces
+  - Every node is labeled beside its bar with its total, clear of the links, in theme
+    ink that reads on both backgrounds
+  - Columns and the edge list are named constants feeding a tidy DataFrame, so the
+    plot reads only df and swaps to real data cleanly
+  - Realistic, neutral energy-flow scenario (5 sources → 3 sectors, 11 flows, 5–30
+    TWh) with no self-loops
   weaknesses:
-  - The 5-source/3-target fan-out is structurally busy — even after barycenter reordering,
-    one long diagonal ribbon (Nuclear → Commercial) still crosses through the Gas/Hydro/Solar
-    band, and alpha-blended overlaps in that middle crossing zone momentarily blur
-    which ribbon belongs to which source without hovering. A true minimum-crossing
-    bipartite ordering (or accepting some crossings as inherent to this many-to-many
-    structure) is the ceiling here; further reordering tweaks would only yield marginal
-    gains.
-  - 'CQ-01 (KISS Structure): the code now defines a helper function (_barycenter_reorder)
-    called in a loop, which is a reasonable way to avoid duplicating the reorder logic
-    for sources and targets across 4 iterations, but it is a deviation from the strict
-    ''Imports → Data → Plot → Save, no functions/classes'' KISS ideal scored under
-    this criterion.'
-  - 'Data Storytelling could go further: color-by-source and width-by-value provide
-    some hierarchy, but with 3 similarly-sized targets (45/53/58 TWh) there isn''t
-    a single obvious focal point the viewer''s eye is drawn to first — a subtle emphasis
-    technique (e.g. slightly higher opacity or a highlight on the single largest flow,
-    Gas→Residential at 30 TWh) would sharpen the story.'
+  - 'VQ-01 (both): the eight node labels are set at 26pt, below the style guide''s
+    34pt bokeh reference for legend and tick text, and read small beside the 50pt
+    title on the 3200 px canvas → 34pt (+8pt). Likely cause: Label(text_font_size="26pt").'
+  - 'VQ-05 (both): the diagram fills only the middle of the canvas: about 13 % of
+    the width is empty left of the source labels, about 15 % right of the target labels,
+    and about 8 % of the height below the bottom node → spread the drawing wider so
+    it uses the canvas (about x_range (-30, 135), y_range starting near 2). Likely
+    cause: x_range=(-40, 150), y_range=(-4, 100).'
+  - 'SC-02 (both): each link is drawn about 8 % thicker at its target end than at
+    its source end (Coal→Industrial 25 TWh: about 12.5 layout units at Coal, 13.5
+    at Industrial), because the five-node source column and the three-node target
+    column get different value scales from their different gap counts, so link width
+    is not proportional to value along its whole length (C1) → one value scale for
+    both columns. Likely cause: stack_nodes() computes scale per column from that
+    column''s own (len(order) - 1) * NODE_GAP.'
+  - 'Suggestion: stack each node''s links in the vertical order of the nodes at their
+    other end (not in row order), so the Gas→Industrial ribbon no longer leaves from
+    the top of Gas and crosses its two sibling ribbons right at the bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at RGB (250,248,241) — an exact match to #FAF8F1. Not pure white, not dark.
-      Chrome: Bold, centered title "sankey-basic · python · bokeh · anyplot.ai" in dark ink, clearly visible and comfortably within the canvas (no clipping at any edge). Source node labels (Solar, Hydro, Gas, Nuclear, Coal — each annotated with a "(N TWh)" total) sit in dark ink text to the left of narrow colored node bars; target node labels (Commercial, Residential, Industrial with totals) sit in dark ink text to the right of narrow near-black node bars. No axes, ticks, or grid are drawn, which is correct for a Sankey.
-      Data: Five source-colored ribbon families run left to right with widths proportional to flow value, converging into the three target nodes via the barycenter-reordered stacking (Solar, Hydro, Gas, Nuclear, Coal top-to-bottom on the left; Commercial, Residential, Industrial top-to-bottom on the right). Pixel-sampling each source node against the expected Imprint hexes (composited at fill_alpha=0.92 over the page background) reproduces the measured colors almost exactly: Coal=#009E73 (measured 20,166,125 vs expected 20,165,124), Gas=#C475FD, Nuclear=#4467A3, Hydro=#BD8233, Solar=#AE3030 — confirming the first-encountered source (Coal) is the required brand green.
-      Legibility verdict: PASS — all text readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered bold title "sankey-basic · python · bokeh · anyplot.ai" in dark ink; source labels (Solar 11, Hydro 15, Gas 65, Nuclear 30, Coal 35 TWh) right-aligned left of their bars, target labels (Commercial 45, Residential 53, Industrial 58 TWh) to the right of their near-black bars; no axes or grid. All text dark on light and readable; node labels a little small (26pt).
+      Data: five source bars Solar red #AE3030, Hydro ochre #BD8233, Gas purple #C475FD, Nuclear blue #4467A3, Coal green #009E73 (first source = #009E73); 11 translucent ribbons in their source colors with a stronger edge stroke run to three near-black target bars; crossings readable, nothing clipped. The diagram occupies roughly the middle 70 % of the width.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at RGB (26,26,23) — an exact match to #1A1A17. Not pure black, not light.
-      Chrome: Same title now in light/cream text, clearly legible against the dark backdrop. Source and target node labels are rendered in light ink text and remain fully readable — no dark-on-dark failures observed anywhere. Target node bars flip to a light cream fill (theme-adaptive neutral), reading clearly against the dark background. The attempt-1 cosmetic weakness (a stray 1px light-gray line along the top/left canvas edge) is confirmed fixed: pixel-sampling (0,0) through (10,0) and (0,0) through (0,10) now returns RGB (25,25,22) in every case, matching the background rather than a bleed-through page border.
-      Data: Ribbon hues are pixel-identical to the light render (same five source colors); only the fill/line alpha increases (0.65 vs 0.45) to keep ribbons visible on the darker surface — no chrome/data color confusion.
-      Legibility verdict: PASS — all text readable, no dark-on-dark issues, no edge artifact.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and all node labels in light cream ink, fully readable; no dark-on-dark text. Target bars flip to a light cream neutral.
+      Data: source and ribbon hues identical to the light render (same five Imprint colors), only the ribbon alpha rises to 0.65; green Coal reads well; crossing ribbons stay distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -81,82 +70,76 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 26pt node labels and 50pt title, explicitly set, readable in both
-          themes; no dark-on-dark or light-on-light issues; title fits comfortably
-          without clipping
+        comment: Title 50pt, node labels 26pt — readable in both themes, but the labels
+          sit below the 34pt bokeh reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-text overlap; barycenter reordering reduced ribbon crossing
-          clutter vs attempt 1, though one long Nuclear->Commercial ribbon still crosses
-          the middle band
+        comment: No text collides with links or other text; link crossings are expected
+          (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ribbons and nodes clearly visible; the thicker/more-opaque ribbon
-          stroke keeps individual flows traceable through alpha-blended crossings
-          better than attempt 1
+        comment: Ribbons and bars clearly visible in both themes; thin Solar links
+          still visible (hair-thin links expected)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette hues are distinct and CVD-considered; no red-green-only
-          signal
+        comment: Imprint hues distinct; every source also named by its label, so no
+          color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas (no canvas-gate flag), generous x_range margin
-          keeps labels from clipping, title proportion appropriate
+        comment: Correct 3200x1800 canvas, nothing clipped, but wide empty bands left,
+          right and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for Sankey; title matches required format exactly
+        comment: No axes on a Sankey (N/A); title format correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pixel-sampled: first encountered source (Coal) is #009E73, remaining
-          sources follow canonical Imprint order exactly, backgrounds theme-correct
-          (pixel-exact) in both renders'
+        comment: 'Coal (first source) #009E73, canonical Imprint order, backgrounds
+          #FAF8F1 / #1A1A17, theme-correct chrome in both'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Theme-adaptive alpha tuning, careful margin reservation, structural-vs-categorical
-          node coloring, and a genuine crossing-minimization algorithm go beyond a
-          well-configured default
+        comment: 'The style-guide baseline: theme ink, Helvetica, centered title;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No axes/grid/outline, minimal chrome throughout, edge-highlight stroke
-          on ribbons for definition
+        comment: 'Beyond the baseline: a more opaque ribbon edge stroke and page-colored
+          bar outlines that separate ribbons from bars'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-by-source, width-by-value, and reduced crossings give clearer
-          visual hierarchy than attempt 1, but with 3 similarly-sized targets there's
-          still no single obvious focal point
+        passed: false
+        comment: Data displayed with color-by-source and width-by-value as the spec
+          asks; no hierarchy chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -164,125 +147,128 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly built as a flow diagram with proportional-width ribbons
-          between source and target nodes
+        comment: 'Correct basic Sankey: one two-stage flow diagram, no highlights,
+          callouts or extra encodings'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Flow widths proportional to value, node labels visible and non-overlapping,
-          hover detail for both flows and nodes
+        comment: 'Notes met (no self-loops, labels clear of links, distinct source
+          colors, translucency); C1 missed: link thickness differs between source
+          and target end (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Source/target/value correctly drive node position, sizing, and ribbon
-          geometry
+        comment: Sources left, targets right, link widths and bar heights from the
+          values; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'sankey-basic · python · bokeh · anyplot.ai' exactly;
-          node labels substitute for a legend appropriately
+        comment: Title 'sankey-basic · python · bokeh · anyplot.ai' correct; nodes
+          are labeled directly, so no legend is needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 11 flows across 5 sources and 3 targets with varied magnitudes shows
-          the core Sankey feature set well
+        comment: Many-to-many flows, fan-out and fan-in, large and small flows, nodes
+          of very different height
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Energy flow from generation sources to sectors is realistic and neutral,
-          matching the spec's own example
+        comment: Energy supply to sectors in TWh, the spec's own example domain; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5-65 TWh values are a sensible illustrative scale with no circular
-          flows
+        comment: 'Values 5–30 TWh per flow; totals checked: sources 35/65/30/15/11
+          and targets 58/53/45 equal the row sums, labels match'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A helper function (_barycenter_reorder) was added for the crossing-minimization
-          loop — reasonable to avoid duplication across 4 iterations, but a deviation
-          from the strict no-functions KISS ideal
+        comment: Reads top to bottom; short layout helpers above first use, no main()
+          or class
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness involved
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (numpy, bokeh, os, sys, time, pathlib, selenium) are
-          used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Bezier-curve math and barycenter heuristic are warranted since bokeh
-          has no native Sankey glyph; no fake UI
+        comment: Bezier ribbons and barycenter ordering are needed because bokeh has
+          no Sankey glyph; nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via the approved output_file/save
-          + Selenium screenshot pattern
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the approved Selenium
+          pattern
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource, HoverTool, and figure configuration all follow
-          idiomatic bokeh patterns
+        comment: figure + ColumnDataSource + patches/quad/Label, the expected bokeh
+          primitives; default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom bezier-patch ribbons, dual per-renderer HoverTools, per-node
-          Label placement, and a barycenter crossing-minimization algorithm build
-          a chart type bokeh doesn't natively support
+        passed: false
+        comment: Renderer-scoped HoverTools on flows and nodes, bokeh-native interactivity
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T14:18:20Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - bezier-curves
+  - patches
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
+  - explicit-figure
   - columndatasource
-  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
