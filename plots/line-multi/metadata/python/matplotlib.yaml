@@ -2,53 +2,51 @@ library: matplotlib
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:28:57Z'
-updated: '2026-08-05T07:28:54Z'
+updated: '2026-12-02T23:56:25Z'
 generated_by: claude-sonnet
-workflow_run: 30984397655
+workflow_run: 46998244402
 issue: 1825
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical
-    data colors across light and dark renders'
-  - Triple redundant encoding (color + linestyle + marker shape) for the 3 series,
-    matching the style guide's CVD-safety guidance
-  - Path-effect halo strokes keep lines legible where they cross gridlines and each
-    other
-  - 'Theme-adaptive chrome verified correct in both renders: warm off-white / near-black
-    backgrounds, readable text, subtle theme-correct grid and legend frame'
-  - Annotation calling out the year-end peak value adds a clear focal point and a
-    bit of storytelling
-  - Clean KISS code structure, reproducible via np.random.seed(42), explicit font
-    sizes throughout
+  - 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3), identical
+    across light and dark renders'
+  - Triple encoding (color + line style + marker) keeps the three series distinct
+    without relying on hue
+  - patheffects.withStroke halo in the page color separates markers and lines where
+    series cross
+  - 'Theme-adaptive chrome correct in both renders: warm backgrounds, readable title,
+    labels, ticks, legend frame'
+  - Plot reads only df through column constants and loops over PRODUCTS with all eight
+    Imprint positions listed
   weaknesses:
-  - 'Minor marker overlap at the April crossing point: Product A''s green circle marker
-    is largely hidden behind Product B''s purple square marker due to plot z-order
-    — consider a small offset, higher zorder on both, or a lower marker alpha at crossings'
-  - Design Excellence is solid but not exceptional — the halo/annotation touches are
-    nice, but the overall composition still closely follows the standard style-guide
-    playbook rather than showing a distinctive creative choice
+  - 'DQ-02 (both): the series are labelled ''Product A (Electronics)'', ''Product
+    B (Appliances)'', ''Product C (Software)'', where the ''Product A/B/C'' prefix
+    reads as a placeholder → name the product lines themselves (e.g. ''Laptops'',
+    ''Washing Machines'', ''Cloud Suite''). Likely cause: the PRODUCTS label list.'
+  - 'Suggestion: a direct end-of-line label per series could replace the legend lookup
+    for a 3-series chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white — correct.
-      Chrome: Title "line-multi · python · matplotlib · anyplot.ai" is dark and clearly readable, centered near the top, occupying a modest ~38% of canvas width (short spec-id, no overflow). "Month" and "Sales ($ thousands)" axis labels are dark and legible. Tick labels (month abbreviations Jan-Dec on X, numeric values 30-110 on Y) are soft dark gray and legible. A subtle horizontal-only grid is visible without competing with the data. Legend box (top-left, elevated cream fill, soft gray border) lists all three products with matching marker glyphs and is fully readable, positioned above the data range with no overlap. An annotation callout "$107K" with an arrow points to Product A's December peak, rendered as dark text in a light rounded box.
-      Data: Three lines with distinct colors, linestyles, and markers — Product A (Electronics): solid green (#009E73) with circle markers, steady rise with a Q4 acceleration to ~$107K. Product B (Appliances): dashed lavender (#C475FD) with square markers, starts high (~$81K), dips mid-year, recovers to ~$79K. Product C (Software): dash-dot blue (#4467A3) with triangle markers, launches low (~$28K) and grows near-exponentially to ~$69K. First series is correctly #009E73.
-      Legibility verdict: PASS — all text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-multi · python · matplotlib · anyplot.ai' dark and centered (~45% width); axis titles 'Month' and 'Sales ($ thousands)' dark; month and value tick labels in soft gray; subtle y-only grid; legend upper-left in a cream frame; '$107K' callout box with arrow at the December peak. All readable.
+      Data: three lines - Product A solid #009E73 with circles (51 -> 107), Product B dashed #C475FD with squares (81, dip to ~56, recover to ~79), Product C dash-dot #4467A3 with triangles (28 -> 69); first series is #009E73; page-colored halo outlines on lines and markers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black — correct.
-      Chrome: Same title, axis labels, and tick labels now rendered in light tones (off-white title/axis labels, soft light-gray ticks), clearly legible against the dark surface. Grid lines are faint and light-toned but still visible. Legend box now uses the dark "elevated" fill with light text and a light-gray border — fully readable. The "$107K" annotation box now uses a dark elevated fill with light text and light border/arrow, fully legible, no dark-on-dark issues anywhere.
-      Data: Colors are pixel-identical to the light render — brand green #009E73, lavender #C475FD, blue #4467A3 — only the chrome (background, text, grid, legend/annotation boxes) flipped, exactly as required.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element is clearly visible, and brand green remains vivid against the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels light gray, faint grid, legend and callout boxes in dark elevated fill with light text and border; no dark-on-dark text.
+      Data: the three line colors are identical to the light render; halos now near-black.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,72 +54,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; well-proportioned, no overflow, readable
-          in both themes
+        comment: All sizes explicitly set (title 12, axis titles 10, ticks/legend
+          8, callout 9); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; legend sits clear of all data
+        comment: No text collisions; legend sits above the data in the upper-left,
+          callout clear of lines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers/lines well-sized for 12-point sparse series, but Product
-          A's circle marker is largely hidden behind Product B's square marker at
-          the April crossing
+        comment: Lines 3 pt with 9 pt markers suit 12 sparse points per series; legend
+          glyphs match line color, style and marker in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe palette plus redundant marker/linestyle encoding
+        comment: Color plus line style plus marker shape distinguish the three series
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization, balanced margins, nothing cut off
+        comment: Drawing fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ($ thousands)
+        comment: '''Month'' and ''Sales ($ thousands)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette in canonical order, theme-correct chrome in both
-          renders
+        comment: 'Imprint positions 1-3 in canonical order, identical in both renders;
+          #FAF8F1/#1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Triple redundant encoding, halo strokes, styled annotation — clearly
-          above defaults
+        comment: The style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid, spines removed, tick marks removed, styled legend
-          frame
+        comment: 'Beyond the baseline: page-colored patheffects halo outlines separate
+          markers and lines at crossings, tick marks removed (length=0)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Peak-value annotation creates a focal point; divergent series trends
-          read as a narrative
+        passed: false
+        comment: Data displayed; the peak callout is an unrequested annotation and
+          earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison
+        comment: Multi-line comparison on shared axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, varying line styles, and markers all present
+        comment: Distinct colors, legend, varied line styles and markers all present
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on X, sales on Y, all data visible
+        comment: Month on x in order, sales on y, auto limits fitted to the data,
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels match series
+        comment: Exact mandated title; legend names every series with matching glyphs
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -159,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Three distinct trend shapes: steady growth, dip-and-recovery, exponential
-          launch'
+        comment: 'Three distinct shapes: steady growth, dip-and-recover, exponential
+          launch; lines cross'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Neutral, plausible business scenario (monthly product sales)
+        passed: false
+        comment: Plausible monthly product sales, but series named 'Product A/B/C'
+          read as placeholders (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and growth rates are realistic for the domain
+        comment: 'Checked: values 28-107 $K plausible for monthly product-line sales;
+          Dec peak callout $107K matches the axis'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Top to bottom, no functions; one loop over the product columns
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,44 +196,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (os, pyplot, numpy, patheffects)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Axes-level API, patheffects, annotate with bbox/arrowprops used idiomatically
+        comment: Axes-level API, ax.plot with per-series color/linestyle/marker kwargs,
+          annotate with bbox/arrowprops, legend frame styling via get_frame()
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: patheffects.withStroke halo is a matplotlib-specific technique
+        comment: patheffects.withStroke halo outlines, a matplotlib-specific technique
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T23:53:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
+  - edge-highlighting
   - grid-styling
