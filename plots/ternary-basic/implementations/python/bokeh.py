@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Created: 2026-12-02
+Quality: 83/100 | Created: 2026-12-02
 """
 
 import os
