@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -40,7 +40,12 @@ SPAN_ALPHAS = {"vertical": 0.25, "horizontal": 0.22}  # inside the spec's 0.2-0.
 # Data: monthly revenue over 2 years (rows without a direction) and the spans highlighting key periods
 np.random.seed(42)
 months = np.arange(1, 25)
-base_revenue = 100 + np.linspace(0, 50, 24) + 15 * np.sin(np.linspace(0, 4 * np.pi, 24))
+base_revenue = (
+    100
+    + np.linspace(0, 50, 24)
+    + 15 * np.sin(np.linspace(0, 4 * np.pi, 24))
+    + 30 * np.exp(-(((months - 11) / 1.5) ** 2))
+)
 revenue = base_revenue + np.random.randn(24) * 8
 df = pd.concat(
     [
@@ -50,7 +55,7 @@ df = pd.concat(
                 START: [10, 122],
                 END: [12, 135],
                 DIRECTION: ["vertical", "horizontal"],
-                LABEL: ["Q4 Peak Season", "Target Range"],
+                LABEL: ["Q4 Peak", "Target Range"],
             }
         ),
     ],
@@ -100,7 +105,7 @@ for _, span in spans.iterrows():
     )
     # Label inside the span's own region, in an empty stretch clear of the line
     x, y = {
-        "vertical": (span[START] + 0.2, series[REVENUE].max() * 0.985),
+        "vertical": (span[START] + 0.2, series[REVENUE].min() * 1.01),
         "horizontal": (series[MONTH].min() + 5.5, span[START] + 5),
     }[kind]
     # INK keeps full contrast against either theme, independent of the span's tint
