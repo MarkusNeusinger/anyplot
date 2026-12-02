@@ -12,169 +12,139 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - Correct ECDF step function (mode=after) with area fill and IQR band that highlight
-    distribution spread
-  - Staggered percentile annotation boxes (25th/50th/75th) with background fills enable
-    direct reading without overlap
-  - CustomJSHover shows both percentage and runner count (e.g. 63.5% — 191/300 runners)
-    — a distinctively Bokeh interactive feature
-  - 'Perfect theme adaptation: light (#FAF8F1) and dark (#1A1A17) backgrounds with
-    correct INK/INK_SOFT chrome tokens'
-  - Both HTML and PNG artifacts produced correctly via Selenium + PIL crop pipeline
-  - Y-only grid at 10% alpha and outline_line_color=None keep chrome minimal
-  - 'Clean code: seed(42) for reproducibility, ColumnDataSource, idiomatic Bokeh model
-    usage throughout'
+  - Native p.step(mode="after") glyph on a ColumnDataSource draws a correct ECDF reaching
+    1 at the largest value
+  - CustomJSHover formatter shows percentage and runner count in the HTML hover, with
+    a CrosshairTool for reading values
+  - Theme tokens correct in both renders; brand green identical across themes
   weaknesses:
-  - Annotation label text is 30pt while tick labels are 34pt — inverted typography
-    hierarchy (annotations are secondary but should not be smaller than ticks; raise
-    to 36pt or match tick size)
-  - IQR band (fill_alpha=0.08) and area fill (fill_alpha=0.07) are extremely subtle
-    — borderline invisible in dark render; raise to 0.12–0.15 for the band and 0.10
-    for the area fill
-  - 'DE-02: grid_line_color is set to INK (dark #1A1A17 in light theme) rather than
-    using rgba(26,26,23,0.15) per style-guide; alpha=0.10 compensates but the colour
-    token is incorrect'
+  - 'SC-01 (both): an IQR BoxAnnotation, a varea fill under the curve, a dotted median
+    Span at 0.5, three dashed quartile Spans and three percentile Label callouts are
+    layers a -basic ECDF does not ask for → remove them and keep the single step line.
+    Likely cause: BoxAnnotation, p.varea, the Span/Label loop.'
+  - 'SC-02 (both): the render misses the characteristic ''single step line with no
+    median, quartile or other reference lines, bands or callouts'' → draw only the
+    step line with the grid. Likely cause: the same annotation layers.'
+  - 'Suggestion: a slightly heavier step line would give the curve more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — matches the required light surface.
-      Chrome: Title "Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai" in bold dark INK (#1A1A17) at ~50pt, fully readable. X-axis label "Finish Time (minutes)" and Y-axis label "Cumulative Proportion of Runners" in INK at 42pt, both legible. Tick labels in INK_SOFT (#4A4A44) at 34pt, readable. Dashed-box annotation labels at 30pt (slightly smaller than ticks) are readable at full resolution.
-      Data: ECDF step line in brand green #009E73 at 4.5px — clearly visible. Subtle area fill in green at 7% alpha traces the curve shape. IQR band (Q25–Q75) in green at 8% alpha as a background emphasis zone. Dashed vertical Span lines at 25th/50th/75th percentiles in INK_SOFT. Staggered annotation boxes at y=0.03/0.09/0.15 labelled "25th: 218 min", "50th (median): 242 min", "75th: 260 min". Dotted horizontal median line at y=0.5 in INK_SOFT.
-      First series is #009E73 ✓. Y-only grid at 10% alpha — subtle and appropriate.
-      Legibility verdict: PASS — all text is readable against the warm off-white background. IQR band and area fill are very subtle but visible.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai' in INK; axis titles 'Finish Time (minutes)' and 'Cumulative Proportion of Runners' in italic INK; ticks in INK_SOFT — all readable. Y-only subtle grid.
+      Data: #009E73 step line rising from 0 at ~137 min to 1 at ~364 min, with a faint green area fill beneath it, a faint green IQR band from 218 to 260 min, dashed vertical lines at the 25th/50th/75th percentiles, a dotted horizontal line at 0.5, and three staggered italic callout boxes '25th: 218 min', '50th (median): 242 min', '75th: 260 min'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — matches the required dark surface.
-      Chrome: Title in light INK (#F0EFE8), axis labels and tick labels in INK/INK_SOFT light tokens — all clearly readable on dark background. No dark-on-dark text failures observed.
-      Data: ECDF step line retains the same brand green #009E73 as the light render — data color identity preserved ✓. Area fill and IQR band in green are extremely subtle at 7–8% alpha but faintly visible. Annotation boxes use ELEVATED_BG (#242420) fill, giving them a darker callout appearance. The staggered label text appears in INK (#F0EFE8) — readable.
-      Legibility verdict: PASS — all primary text (title, axis labels, ticks) is clearly readable against the dark background. Annotation box text is readable. IQR band and area fill are very faint and border on invisible in dark mode (alpha 0.07–0.08 is too low for dark surface). No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light tokens — all readable, no dark-on-dark text.
+      Data: same #009E73 step line; area fill and IQR band very faint; dashed/dotted reference lines in light grey; callout boxes on #242420 with light text, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels are legible in both themes. Annotation
-          text at 30pt is smaller than tick labels at 34pt — inverted typography hierarchy.
-          All primary text passes both light and dark readability.
+        comment: Title, axis titles and ticks readable in both themes; callout labels
+          at 30pt readable
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Staggered annotation boxes at y_pos=0.03/0.09/0.15 prevent overlap.
-          No text-on-text or text-on-data collisions observed.
+        comment: No text collisions with other text; label-to-line contact belongs
+          to the excluded callouts (SC-01)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ECDF step line in brand green at 4.5px is clearly visible in both
-          themes. Area fill and IQR band are very subtle (7-8% alpha) but visible;
-          step line is the primary visual element and reads cleanly.
+        comment: Step line ~4.5 px clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single-series brand green #009E73 — CVD-safe by palette design.
-          No red-green sole signal.'
+        comment: Single green series, high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Title at 64 chars and 50pt spans ~70-75% of width
-          — expected. min_border settings (160/180/110/50) provide generous margins.
-          No clipping or overflow observed.
+        comment: Canvas fills 3200x1800 with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Finish Time (minutes)'' — descriptive with units. Y: ''Cumulative
-          Proportion of Runners'' — descriptive. Title includes descriptive prefix
-          in correct format.'
+        comment: '''Finish Time (minutes)'' and ''Cumulative Proportion of Runners'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First and only series uses #009E73 (brand green) ✓. Light background
-          #FAF8F1 ✓, dark background #1A1A17 ✓. Chrome tokens (INK/INK_SOFT) adapt
-          correctly between themes ✓. Imprint palette data color identical in both
-          renders ✓.'
+        comment: '#009E73, correct backgrounds and theme tokens'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default (4): IQR band as emphasis zone, area fill building
-          visual mass, staggered annotation callout boxes, median reference line.
-          Intentional multi-layer annotation system elevates beyond basic ECDF. Not
-          exceptional but clearly above-average.'
+        comment: Baseline; the band, fill and callouts are variant-excluded and earn
+          no credit
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): Y-only grid at 10% alpha (ideal choice for ECDF),
-          outline_line_color=None (removes box border), minor ticks removed, generous
-          min_border margins. Grid color token uses INK instead of the rgba rule token
-          but alpha compensates.'
+        passed: false
+        comment: 'Y-only subtle grid, outline removed: baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): Percentile annotations answer ''when do 25/50/75%
-          of runners finish?'' — active storytelling. IQR band frames the central
-          mass of the distribution. Median dotted reference line aids percentile reading.
-          Clear focal points across the S-curve.'
+        passed: false
+        comment: Percentile callouts are excluded additions on a -basic spec and earn
+          no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Correct ECDF step function implemented with mode='after' — produces
-          proper non-parametric CDF steps increasing by 1/n at each data point.
+        passed: false
+        comment: Correct ECDF, but IQR band, area fill, median reference line, three
+          quartile spans and three callout labels are unasked layers on a -basic spec
+          (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Step function increasing by 1/n ✓. Y-axis 0-1 range ✓ (0 to 1.05).
-          Distinct line style ✓ (brand green 4.5px). Grid lines for percentile reading
-          ✓ (Y-only at 10% alpha).
+        passed: false
+        comment: 'Misses C4: the basic variant''s single step line with no band, quartile
+          or reference lines or callouts (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: finish times (continuous numeric, 120-370 min range). Y: cumulative
-          proportion 0-1. Data correctly sorted and proportion computed as rank/n.'
+        comment: Steps at observed values, y 0–1.05
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai''
-          — correct optional-prefix format. No legend appropriate for single-series
-          plot.'
+        comment: Prefixed mandated title; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -184,25 +154,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full ECDF representation with IQR band, area fill, percentile markers
-          (Q1/Q2/Q3), and median reference line. Shows step function shape, spread,
-          and key percentile values.
+        comment: Shows steep rise and flat tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marathon finish times for 300 recreational runners — highly plausible.
-          Mean=240min (4hr) is a realistic recreational marathon time. Std=32min gives
-          reasonable spread. Neutral, non-controversial subject.
+        comment: Marathon finish times, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 data points — ideal for ECDF visualization (spec says 50-500).
-          Time range ~120-370 min covers realistic marathon finishing window. Cumulative
-          scale 0-1 correct.
+        comment: 300 points, realistic times, reaches 1
     code_quality:
       score: 10
       max: 10
@@ -212,61 +176,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script, no functions or classes. Logical flow: seed → data
-          → ECDF calc → staircase → figure → annotations → tools → typography → chrome
-          → save.'
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imported names are used: BoxAnnotation (IQR band), ColumnDataSource,
-          CrosshairTool, CustomJSHover (x2), HoverTool, Label (annotations), Span
-          (reference lines), PIL Image (crop), selenium webdriver+Options.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Percentile annotation loop avoids repetition. CustomJSHover formatters
-          are clean. Staircase x/y construction is explicit and correct. No fake UI
-          elements.
+        comment: No fake UI; loop over percentiles
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html via output_file/save and plot-{THEME}.png
-          via PIL crop. Both required artifacts produced.
+        comment: Saves plot-{THEME}.html and .png
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, figure(), p.step(), p.varea(), p.add_layout(),
-          output_file()+save() — all idiomatic Bokeh patterns. Selenium+PIL crop follows
-          bokeh.md canonical save pattern.
+        comment: Native p.step(mode='after') on a ColumnDataSource
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: CustomJSHover with runner-count format ('63.5% — 191/300 runners')
-          is distinctively Bokeh. CrosshairTool, BoxAnnotation, Span, Label are proper
-          Bokeh models. HTML interactive artifact is a Bokeh strength. Does not use
-          linked selections, tap callbacks, or server widgets — those would push to
-          4-5.
+        comment: CustomJSHover formatter showing percent and runner count, CrosshairTool
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16416
+    code: criterion_below
+    note: '#16416 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 2 < 3: HoverTool bound to the step renderer with bokeh
+      format specifiers ({0.0}, {0.000}). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies:
   - selenium
