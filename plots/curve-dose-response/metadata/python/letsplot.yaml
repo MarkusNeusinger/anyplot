@@ -12,55 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - 'All spec-required features implemented: 4PL sigmoid fit, log x-axis, EC50 crosshair
-    reference lines, SEM error bars, 95% CI band, asymptote dashed lines, two-compound
-    comparison, and legend'
-  - 'Imprint palette correctly applied — Compound A uses brand green #009E73, Compound
-    B uses lavender #C475FD, with theme-adaptive chrome (INK/INK_SOFT tokens) correctly
-    switching between light and dark renders'
-  - Both renders fully readable — dark render shows no dark-on-dark failures; all
-    axis labels, ticks, title visible against respective backgrounds
-  - EC50 annotations with italic text and crosshair lines create a clear pharmacological
-    story with immediate potency comparison between Compound A (EC50 = 9.1e-8 M) and
-    Compound B (EC50 = 4.9e-6 M)
-  - 'Excellent code quality: KISS structure, np.random.seed(42) for reproducibility,
-    clean imports, lambda for 4PL model is appropriately concise'
-  - letsplot-distinctive layer_tooltips() used on both fitted curves and data points
-    with rich per-layer content (compound, concentration, response ± SEM)
-  - 'Correct canvas: ggsize(800, 450) × scale=4 = 3200×1800 px'
+  - 'All Notes features drawn: log axis, 4PL fits, SEM error bars, dashed EC50 crosshairs
+    meeting the curves at half-maximal response, dashed asymptotes, a band around
+    Compound A, legend'
+  - 'Imprint #009E73 and #C475FD identical in both themes, with theme-token chrome
+    readable in both'
+  - Italic per-compound EC50 value labels and alpha-graded reference lines
+  - layer_tooltips() with compound, concentration and response ± SEM in the HTML output
   weaknesses:
-  - 'EC50 annotation labels partially overlap with the rising sigmoid curve: the Compound
-    A label ''EC₅₀ = 9.1e-08 M'' is centered at (log10(EC50), half_response+8), and
-    as the text extends rightward the rising curve passes above it, causing slight
-    text-over-curve overlap at the inflection region — consider nudging label to the
-    left (hjust) or increasing y offset from 8 to 12 units'
-  - geom_ribbon for 95% CI does not set color='transparent' or size=0, so default
-    border lines on the CI band edges create thin dark outlines on either side of
-    the Compound A curve — add color='transparent' or size=0 to geom_ribbon to remove
-    artifact border
-  - Design Excellence is at the 'well-configured default' level — no custom font family,
-    no extra typographic hierarchy beyond fontface='italic' on annotations; could
-    add geom_vline/geom_text annotations outside the sigmoid for the Hill slope or
-    potency ratio to add more storytelling context
+  - 'VQ-02 (both): both EC50 labels are centred on the EC50 and the rising curves
+    run through the text (''9.1e-08'', ''4.9e-06'') → place them clear of the curves,
+    e.g. right-aligned just left of the crosshair. Likely cause: geom_text at x=log10(EC50)
+    with default hjust.'
+  - 'VQ-03, SC-04 (both): each legend key shows a letter ''a'' over the marker → keys
+    with only point, error bar and line. Likely cause: geom_text contributes its glyph
+    to the colour legend; set show_legend=False.'
+  - 'VQ-07 (both): grid lines drawn in solid INK_SOFT, high-contrast against the page
+    → the 15 % grid token rgba(26,26,23,0.15) / rgba(240,239,232,0.15). Likely cause:
+    panel_grid_major_y=element_line(color=INK_SOFT).'
+  - 'VQ-07 (both): the band edges are drawn as default grey outline lines → no outline.
+    Likely cause: geom_ribbon without color=''transparent'' / size=0.'
+  - 'DQ-03 (code): the band called a 95% CI is the fit with only Bottom and Top shifted
+    by ±1 standard error, ignoring EC50 and Hill uncertainty, so it is roughly a 68%
+    band pinching at the inflection → propagate the full covariance and scale by 1.96.
+    Likely cause: four_pl(conc_smooth, bottom ± perr[0], top ∓ perr[1], ec50, hill).'
+  - 'Suggestion: plausible compound names instead of ''Compound A/B'' would make the
+    comparison read as a real assay.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "curve-dose-response · python · letsplot · anyplot.ai" bold, dark ink, occupies ~65% of plot width — readable. Axis labels "Concentration (M)" and "Response (%)" in dark INK at size 12 — readable. Tick labels (1e-9 through 1e-4 on x-axis, 0-100 on y-axis) in INK_SOFT — readable. Legend box (upper-left, at 18%/88%) with elevated warm background — readable.
-      Data: Two sigmoidal dose-response curves. Compound A in brand green #009E73 with a narrow 95% CI ribbon (alpha=0.12), 8 data points (size=5, shape=21 with stroke) and SEM error bars. Compound B in lavender #C475FD with 8 data points and SEM error bars. EC50 dashed crosshair lines (horizontal + vertical) for both compounds colored to match their series. Four dashed horizontal asymptote lines (top/bottom for each compound, alpha=0.35). EC50 annotation labels "EC₅₀ = 9.1e-08 M" and "EC₅₀ = 4.9e-06 M" in italic. Y-grid (horizontal only, subtle INK_SOFT lines). First series is brand green #009E73.
-      Minor issues: The geom_ribbon border creates thin dark lines alongside the Compound A CI band edges. The EC50 label for Compound A partially overlaps with the rising green sigmoid curve in the inflection region.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title at about 58 % of the width; axis titles 'Concentration (M)' and 'Response (%)' in dark ink; ticks 1e-9…1e-4 and 0…100 in INK_SOFT; horizontal grid drawn in solid INK_SOFT, clearly dark; legend top-left on an elevated card whose keys show a letter 'a' inside each marker. All text readable.
+      Data: Compound A in #009E73 with a band outlined by two dark-grey lines; Compound B in #C475FD; 8 filled points per compound with SEM error bars; dashed EC50 crosshairs and faint dashed asymptotes; the italic EC50 labels are centred on the EC50 and both curves run through their text.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title bold in light #F0EFE8 — readable. Axis labels in light INK. Tick labels in INK_SOFT #B8B7B0 — readable. Legend box with elevated dark background #242420 and soft border — readable. No dark-on-dark failures detected — all text switches correctly to light tokens.
-      Data: Identical data colors to light render — Compound A in #009E73 (brand green), Compound B in #C475FD (lavender). CI ribbon, crosshairs, asymptotes, annotations, error bars all present and matching light render. The brand green #009E73 reads well on the dark background.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light tokens; grid in solid light grey, prominent; legend card on #242420 with the same 'a' letters inside the keys. No dark-on-dark text.
+      Data: identical #009E73 and #C475FD; band edges drawn as grey outlines; EC50 labels crossed by the curves as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -68,89 +63,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (axis_title=12, axis_text=10, plot_title=16
-          bold, legend_text=10, geom_text size=5). Both renders fully readable. Title
-          ~65% of plot width appropriate for 47-char string.
+        comment: Explicit sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: 'Minor: EC50 annotation label for Compound A overlaps slightly with
-          the rising green sigmoid curve in the inflection region — text is centered
-          at EC50 x-position and extends rightward where the curve rises above the
-          label y-position.'
+        passed: false
+        comment: Both EC50 labels are crossed by their curves (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 8 data points per compound at size=5 are prominent for sparse data.
-          Error bars at size=0.7 visible. Fitted curves at size=2.2 clearly prominent.
-          CI band with alpha=0.12 correctly subtle.
+        passed: false
+        comment: Legend keys carry a stray 'a' text glyph over the marker (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are Imprint palette positions
-          1 and 2, CVD-safe. Shape=21 with stroke adds redundant visual encoding.
+        comment: Green vs lavender CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas (ggsize 800x450, scale=4). Plot fills canvas
-          well with balanced margins (plot_margin=[30,30,20,20]). Legend positioned
-          inside plot upper-left.
+        comment: 3200x1800, canvas well used
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Concentration (M)'' — descriptive with units. Y: ''Response
-          (%)'' — descriptive with units. Title: ''curve-dose-response · python ·
-          letsplot · anyplot.ai'' — correct format.'
+        comment: Units given
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73 (brand green). Second series #C475FD (Imprint
-          position 2, lavender). Light bg #FAF8F1, dark bg #1A1A17. All chrome uses
-          theme-adaptive INK/INK_SOFT tokens. Data colors identical across themes.'
+        passed: false
+        comment: Grid in solid INK_SOFT instead of the 15 % token; band edges in the
+          default grey outline (defect lines)
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Well-configured library default with Imprint palette, italic EC50
-          annotations, elevated legend background, and scientific dashed reference
-          lines. Clean and professional but doesn't reach 'clearly above defaults'
-          level of typography and visual hierarchy.
+        comment: Italic per-compound EC50 labels; curve/crosshair/asymptote weight
+          hierarchy by size and alpha
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: X-grid removed (panel_grid_major_x=element_blank()). Y-grid is subtle
-          (INK_SOFT, size=0.3). L-shaped axis frame (axis_line_x + axis_line_y, no
-          top/right border). Elevated legend background. Generous margins.
+        passed: false
+        comment: 'Baseline only: heavy grid, outlined band and labels on the curves
+          leave no refinement to credit'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: EC50 crosshair lines + labeled values create clear potency comparison.
-          Visual separation of two S-curves at different x positions immediately communicates
-          relative potency. CI band adds scientific credibility. Visual hierarchy
-          guides the pharmacology reader.
+        comment: EC50 value labels beyond the Notes make the potency gap readable
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,33 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sigmoidal dose-response curves with log x-axis — correct chart type
-          per spec.
+        comment: 4PL dose-response on log x
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: log x-axis, 4PL sigmoid fit, EC50 crosshair
-          reference lines, SEM error bars, top/bottom asymptote dashed lines, 2 compounds,
-          legend, 95% CI band.'
+        comment: All Notes features and C1–C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: concentration (log scale), Y: response (%), color: compound.
-          All data visible across full range 1e-9 to 1e-4 M.'
+        comment: Marks at their values
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Title: ''curve-dose-response · python · letsplot · anyplot.ai''
-          — matches required format exactly. Legend: ''Compound A'' / ''Compound B''
-          with correct color swatches.'
+        passed: false
+        comment: Legend keys show an 'a' text glyph (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -192,24 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: bottom and top asymptotes, sigmoidal transition,
-          EC50 identification, two compounds with different potency and Hill slope,
-          error bars (SEM), 95% CI for Compound A.'
+        comment: Two compounds differing in potency, slope, plateau
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pharmacological dose-response for two compounds — real, neutral scientific
-          scenario. Concentration range 1nM-100μM is typical for drug candidates.
+        comment: Synthetic assay as in the spec example
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: EC50_A = 91 nM (high potency), EC50_B = 4.9 μM (lower potency). Hill
-          slopes 1.2 and 0.9 realistic. Response range 0-100%. All values plausible
-          for pharmacology domain.
+        passed: false
+        comment: Sensible ranges; the '95% CI' band is ±1 SE on Bottom/Top only (defect
+          line)
     code_quality:
       score: 10
       max: 10
@@ -219,57 +186,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: Imports → Constants/Tokens → Data Generation
-          → DataFrames → Plot → Save. No functions or classes.'
+        comment: Linear script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot (wildcard), scipy.optimize.curve_fit
-          — all imports used.
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Lambda for 4PL model is clean and reusable. DataFrame construction
-          is systematic. No over-engineering.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly. ggsave with
-          scale=4 is current letsplot API.
+        comment: plot-{THEME}.png/.html via ggsave
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Expert use of letsplot grammar: ggplot() + geom_*() layering, aes()
-          mappings, scale_color/fill_manual(), labs(), theme() with element_* functions,
-          ggsize(), ggsave(). Guides() for suppressing duplicate fill legend.'
+        comment: 'Default: grammar layering, but four separate geom_hline calls and
+          geom_line pairs where data-mapped hline and geom_segment fit'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Uses letsplot-distinctive layer_tooltips() API for rich per-layer
-          tooltips on both fitted curves and data points (compound, concentration,
-          response ± SEM). HTML interactive output is a distinctive letsplot capability
-          not available in static libraries.
+        comment: layer_tooltips() on curves and points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16323
+    code: criterion_below
+    note: '#16323 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: 4PL formula duplicated at line 47 and lines 55–56
+      (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - scipy
