@@ -12,60 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 77
 review:
   strengths:
-  - Correctly builds a true 3-level sunburst (department → team → subproject) via
-    manual arc-polygon geometry — a legitimate workaround for plotnine's lack of a
-    native polar-bar geom, with angular spans that correctly nest (each ring's arc
-    sums to its parent's span).
-  - Imprint palette applied in canonical order (Engineering=#009E73, Marketing=#C475FD,
-    Operations=#4467A3, R&D=#BD8233), identical across light/dark renders, with only
-    chrome (background, text, ring separators) flipping between themes.
-  - 'Strong data storytelling: the largest department (Engineering, 40%) gets a bold
-    ink-colored focal outline across all three rings it touches, department-level
-    percentage labels are shown, and a center KPI ($100M / Total Budget) anchors the
-    whole chart — creates a clear visual hierarchy without gimmicks.'
-  - Label-density thresholds (>=8% for team labels, >=6% for subproject labels) keep
-    the outer ring readable by omitting labels on segments too small to hold text,
-    matching the spec's guidance that smaller segments need not always be labeled.
-  - Deterministic, realistic business dataset (company budget by department/team/subproject)
-    with 22 leaf nodes across 3 levels, well within the spec's 10-50 leaf / 2-4 level
-    range, and plausible relative magnitudes.
-  - Square 2400x2400 canvas is the correct format choice for a radial/symmetric chart
-    type, and the ring geometry uses the canvas generously with balanced margins.
+  - Correct three-ring sunburst from geom_polygon arcs with children nested inside
+    their parents' spans
+  - Imprint palette in canonical order, identical across themes, with an alpha fade
+    per ring that keeps each branch's hue
+  - Clear type hierarchy and share thresholds that keep the thin outer segments free
+    of text
+  - Theme-adaptive ring separators that stay visible in both renders
   weaknesses:
-  - The focal department (Engineering) gets a bold ink-colored stroke (size=1.3) at
-    its L1 inner-radius boundary, which sits close enough to the 'Engineering' label's
-    descenders (the two 'g' letters) that the label reads as slightly crowded against
-    the ring border — the three non-focal department labels don't have this issue
-    since their edge stroke is thin and colored to blend with the background. Nudge
-    the L1 label radius (r_label) outward slightly, or reduce EDGE_SIZES['L1_focal'],
-    so the focal department's bold border doesn't crowd its own name.
-  - The single `arc_polygon()` helper function is a reasonable DRY exception, but
-    the overall script leans on a fairly involved manual-geometry approach (loops
-    building four separate row-lists) rather than a more KISS-flat script; acceptable
-    given plotnine's lack of native sunburst support, but keep an eye on this if plotnine
-    ever gains a polar-bar geom.
-  - 'LM-02: the arc-polygon-via-geom_polygon technique is essentially a grammar-of-graphics
-    workaround that would port almost unchanged to ggplot2 (R) with minimal syntax
-    changes — it doesn''t lean on anything uniquely plotnine-specific beyond its theme()/element_*
-    API.'
+  - 'SC-01 (both): C5 — the Engineering branch is highlighted with a bold ink outline
+    on all three rings and a ''$100M / Total Budget'' callout sits in the center hole;
+    the basic variant excludes highlighted segments and callouts → remove the focal
+    outline and the center labels. Likely cause: EDGE_COLORS/EDGE_SIZES focal entries
+    and df_center.'
+  - 'SC-04 (both): the title reads ''sunburst-basic · plotnine · anyplot.ai'' without
+    the language → ''sunburst-basic · python · plotnine · anyplot.ai''. Likely cause:
+    the labs(title=...) string.'
+  - 'VQ-02 (both): the ''Engineering'' label runs over the 1.3-wide ink outline at
+    the inner edge of its ring → keep it clear of the edge. Likely cause: r_label
+    at 28 % of the ring width with the focal stroke size 1.3.'
+  - 'VQ-01 (both): the percentage labels in INK_SOFT read faint on the saturated department
+    fills (about 1.6:1 on the Operations blue in light, on the green and purple in
+    dark) → INK on the fill (at least 3:1). Likely cause: the df_pct_labels geom_text
+    color=INK_SOFT.'
+  - 'SC-02 (both): C4 — mid-ring segments Events, Finance, Legal and Data Science
+    carry no label although they have room, and ''Data Pipeline'' extends past its
+    outer-ring segment → label every mid-ring segment and keep each label inside its
+    segment. Likely cause: the 0.08 team-label threshold and the outer label size
+    5.5.'
+  - 'Suggestion: a slightly larger outer-ring label size would balance the mid-ring
+    labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "sunburst-basic · plotnine · anyplot.ai" in dark ink, centered at top, fully visible and not clipped. No axis labels or ticks (appropriately hidden for a radial chart). Department names (Engineering, Marketing, Operations, R&D) render in bold dark ink directly on their colored wedges; percentage labels (40%, 25%, 20%, 15%) render in a softer grey directly beneath. Team names (Frontend, Backend, DevOps, Digital, Brand, HR, Product) and subproject names (Web, Mobile, API, Data Pipeline, Infra, Paid Ads) render in dark ink on the middle/outer rings. Center of the donut hole shows "$100M" in bold dark ink with "Total Budget" beneath in grey.
-      Data: Engineering wedge is brand green (#009E73), Marketing is lavender/purple (#C475FD), Operations is blue (#4467A3), R&D is ochre (#BD8233) — matches canonical Imprint order. Alpha decreases per ring outward (1.0 -> 0.72 -> 0.48), giving each department's rings a consistent-but-lightening color family, exactly as the spec asks ("consistent colors within each branch").
-      Legibility verdict: PASS. All text is clearly readable against both the cream background and the colored wedges. Minor exception: the "Engineering" label's descenders sit close to the bold black focal-department ring border, but the text remains fully legible (not cut off, not overlapping other text) — noted as a weakness, not a legibility failure.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'sunburst-basic · plotnine · anyplot.ai' in dark ink, centered, fully visible; no axes or grid. Center hole holds a bold '$100M' and a grey 'Total Budget'.
+      Data: three rings — departments Engineering #009E73, Marketing #C475FD, Operations #4467A3, R&D #BD8233 (alpha 1.0), teams at 0.72, subprojects at 0.48. The Engineering branch carries a bold black outline on all three rings. Bold department names with grey percentages; team and subproject labels on the larger segments. The 'Engineering' label overlaps its ring's bold inner outline; 'Data Pipeline' runs past its outer segment.
+      Legibility verdict: PASS (percentages on the blue and green fills read faint)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title renders in light ink, clearly visible against the dark background. Department, team, and subproject labels switch to light ink (#F0EFE8) so they remain readable against both the dark page background and the (still-saturated) colored wedges. Percentage/caption text switches to the lighter secondary tone (#B8B7B0). Ring separators use a slightly-lighter-than-background dark grey (#2E2D2B) so ring boundaries stay visible against the near-black page.
-      Data: Confirmed identical hex values to the light render — Engineering green, Marketing lavender, Operations blue, R&D ochre — only the chrome (text, background, ring-separator, edge colors) flips.
-      Legibility verdict: PASS. No dark-on-dark failures found — all text uses the theme-adaptive INK/INK_SOFT tokens and is clearly visible against both the near-black background and the colored wedges. The center "$100M" KPI and "Total Budget" caption are both legible in light ink against the dark donut-hole background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels and center KPI in light ink, all readable; separators in a dark grey; the Engineering focal outline turns off-white.
+      Data: department hues identical to the light render; alpha-faded outer rings read darker on the dark page but stay separated.
+      Legibility verdict: PASS (grey percentages on the green and purple fills read faint)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -73,105 +67,107 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; 'Engineering'
-          label crowded slightly by the focal-department's bold ring border
+        comment: Names and ring labels readable; the INK_SOFT percentage labels read
+          faint on the saturated department fills (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Minor proximity between the 'Engineering' label descenders and the
-          bold focal-department inner-ring stroke; no other overlaps found
+        comment: The 'Engineering' label runs over the bold ink outline at the ring's
+          inner edge (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring widths, gaps, and alpha layering are well-adapted to the 3-level
-          hierarchy; every visible segment is clearly distinguishable
+        comment: Ring bands, separators and alpha steps make every segment visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, plus ink-colored edge strokes for definition
-          on lighter hues
+        comment: Imprint hues, branches told apart by hue and labels, not by red-green
+          alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Sunburst fills the square canvas generously with balanced margins;
-          nothing cut off
+        comment: Square canvas, the sunburst fills it with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a radial chart; title present and descriptive
-          per the mandated format
+        comment: 'N/A: a radial chart without axes; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, identical data colors across themes, correct
-          theme-adaptive background/chrome in both renders
+        comment: 'Imprint positions 1-4 in data order (Engineering #009E73), identical
+          across themes, correct page backgrounds'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful alpha-layered rings per branch, focal-department accent
-          outline, center KPI callout — clearly above a configured default
+        comment: 'Beyond baseline: three-tier type hierarchy and a deliberate alpha
+          fade per ring'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No axes/grid/spines, generous ring gaps, two-tier percentage labels,
-          subtle theme-adaptive ring separators
+        comment: 'Beyond baseline: ring gaps sized for labels and a dark-mode separator
+          tone'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Bold outline + percentage + center KPI immediately draw the eye to
-          Engineering as the largest department; clear hierarchy without needing annotations
+        passed: false
+        comment: 'Default: the focal outline and the center KPI are additions the
+          basic variant excludes and earn no credit'
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: True concentric-ring sunburst, not a substitute chart type
+        comment: Three-ring sunburst, but with a highlighted Engineering branch and
+          a center '$100M Total Budget' callout the basic variant excludes (defect
+          line, C5)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Consistent per-branch coloring, major-segment labeling, clear ring
-          separation, angular nesting all present
+        comment: Five mid-ring segments with room stay unlabeled and 'Data Pipeline'
+          runs past its segment (defect line, C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle proportional to value, radius correctly encodes hierarchy depth
+        comment: Angles proportional to value, children nested inside their parents'
+          spans
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no separate legend needed
-          since labels are inline on segments
+        comment: Title 'sunburst-basic · plotnine · anyplot.ai' lacks the language
+          segment (defect line)
     data_quality:
       score: 15
       max: 15
@@ -181,76 +177,80 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 hierarchy levels, 22 leaf nodes, varied segment sizes within the
-          spec's 10-50 leaf / 2-4 level range
+        comment: Three levels, 22 leaves, segments of very different size
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible corporate budget-allocation scenario
+        comment: Neutral, plausible company budget by department, team and subproject
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Department splits (40/25/20/15) and subproject magnitudes are plausible
-          and internally consistent, summing correctly to $100M
+        comment: Departments 40/25/20/15 of a 100M budget; checked that the percentages
+          fall out of the cumulative sum
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One small arc_polygon() helper for DRY geometry construction; otherwise
-          linear imports -> data -> plot -> save
+        comment: Top to bottom with one short arc_polygon helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded dataset, no randomness
+        comment: Fully deterministic hard-coded hierarchy
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (numpy, pandas, plotnine components)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; complexity is appropriate given plotnine's
-          lack of a native sunburst/polar-bar geom
+        comment: Appropriate complexity for the manual geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current plot.save() API
+        comment: Saves plot-{THEME}.png with plot.save
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics workaround (geom_polygon + aes(group=))
-          for a chart type plotnine has no native geom for
+        comment: geom_polygon with group/fill/color/size mappings and manual scales
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: The manual polygon technique is a generic grammar-of-graphics workaround
-          that would port almost unchanged to ggplot2 (R)
+        comment: Nothing beyond what the library prompt mandates; the size/color mapping
+          serves the excluded highlight
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 16715
+    code: criterion_below
+    note: '#16715 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: A scale_color_manual line with no color mapping
+      has no effect (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
