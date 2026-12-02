@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -14,9 +14,9 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
+    geom_label,
     geom_point,
     geom_segment,
-    geom_text,
     ggplot,
     guide_legend,
     labs,
@@ -80,37 +80,31 @@ nodes = pd.DataFrame(
 )
 df = pd.DataFrame(
     [
-        (0, 1),
-        (0, 2),
-        (1, 2),
-        (1, 3),
+        (2, 0),
+        (2, 1),
+        (2, 3),
         (2, 4),
-        (3, 4),
-        (5, 6),
-        (5, 7),
-        (6, 8),
+        (0, 1),
+        (7, 5),
+        (7, 6),
         (7, 8),
         (7, 9),
-        (8, 9),
-        (10, 11),
-        (10, 12),
-        (11, 13),
+        (5, 6),
+        (12, 10),
+        (12, 11),
         (12, 13),
         (12, 14),
-        (13, 14),
-        (15, 16),
-        (15, 17),
-        (16, 18),
+        (10, 11),
+        (17, 15),
+        (17, 16),
         (17, 18),
         (17, 19),
         (18, 19),
-        (0, 5),
-        (4, 10),
-        (9, 15),
-        (14, 19),
-        (2, 6),
-        (8, 11),
-        (13, 16),
+        (2, 7),
+        (7, 12),
+        (12, 17),
+        (17, 2),
+        (2, 12),
     ],
     columns=[SOURCE, TARGET],
 )
@@ -123,7 +117,7 @@ degrees = np.bincount(edge_idx.ravel(), minlength=n)
 
 # Seed each community around its own point on a ring, so the clusters start apart
 groups = nodes[GROUP].unique().tolist()
-rng = np.random.default_rng(42)
+rng = np.random.default_rng(7)
 angles = np.radians(135 - 360 * np.arange(len(groups)) / len(groups))
 centers = {g: 0.85 * np.array([np.cos(a), np.sin(a)]) for g, a in zip(groups, angles, strict=False)}
 positions = np.array([centers[g] for g in nodes[GROUP]]) + rng.normal(size=(n, 2)) * 0.12
@@ -168,7 +162,17 @@ plot = (
     ggplot()
     + geom_segment(data=edge_df, mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END), color=INK_SOFT, size=0.4, alpha=0.45)
     + geom_point(data=node_df, mapping=aes(x=X, y=Y, color=GROUP, size=DEGREE), alpha=0.92)
-    + geom_text(data=node_df, mapping=aes(x=X, y=Y, label=LABEL), color=INK, size=9, nudge_y=0.045, va="bottom")
+    + geom_label(
+        data=node_df,
+        mapping=aes(x=X, y=Y, label=LABEL),
+        color=INK,
+        fill=PAGE_BG,
+        size=9,
+        nudge_y=0.045,
+        va="bottom",
+        label_size=0,
+        label_padding=0.1,
+    )
     + scale_color_manual(values=group_colors, name=GROUP)
     # scale_size_area keeps area (not radius) proportional to degree; limits=(0, max) anchors the
     # domain at a literal zero, otherwise plotnine maps the observed minimum to size 0 and hides it.
