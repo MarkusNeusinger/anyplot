@@ -1,7 +1,7 @@
 """anyplot.ai
 rug-basic: Basic Rug Plot
 Library: letsplot 4.11.0 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-07-25
+Quality: pending | Updated: 2026-07-25
 """
 
 import os
