@@ -2,134 +2,121 @@ library: matplotlib
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:11:57Z'
-updated: '2026-07-24T10:48:59Z'
+updated: '2026-12-02T12:03:12Z'
 generated_by: claude-sonnet
-workflow_run: 30086545870
+workflow_run: 46876192113
 issue: 820
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses were fixed: vertical axis reference lines now
-    anchor each dimension position (ax.axvline), the per-row iterrows loop was replaced
-    with a vectorized matplotlib.collections.LineCollection, and alpha was reduced
-    from 0.5 to 0.4 for better strand separation.'
-  - Correct parallel coordinates construction across 4 normalized Iris dimensions,
-    with the added reference lines making the 'each variable is a vertical axis' metaphor
-    explicit.
-  - Imprint palette applied in canonical order (Setosa=#009E73 brand green, Versicolor=#C475FD,
-    Virginica=#4467A3), identical across both themes.
-  - Theme-adaptive chrome is fully correct in both renders - title, axis labels, tick
-    labels, grid, and legend all readable with no dark-on-dark or light-on-light failures.
-  - 'Clean, idiomatic, reproducible code: vectorized LineCollection instead of a per-row
-    loop, np.random.seed(42), correct 3200x1800 canvas, and savefig without bbox_inches=''tight''.'
+  - One vectorized LineCollection draws all 150 polylines at alpha 0.4, so the Setosa
+    bundle on the petal axes reads darker than single strays in both themes
+  - Every dimension is min-max normalized and each tick label keeps its original unit
+    and range, e.g. 'Petal Length (cm) (1.3-6.6)'
+  - The legend sits outside the axes in one row between the title and the plot, has
+    the reader title 'Species', and covers no lines
+  - 'Theme tokens reach every piece of chrome: title, ticks, y-label, legend frame
+    and grid all read correctly on #FAF8F1 and #1A1A17'
+  - 'The Imprint positions 1-3 (#009E73, #C475FD, #4467A3) are given to the species
+    in data order and are identical in both renders'
   weaknesses:
-  - Legend box (upper right) sits over a dense cluster of Virginica lines near the
-    Petal Length/Petal Width axes, occluding a few peak-value strands behind its opaque
-    fill - consider relocating to 'lower left' or just outside the axes so no data
-    is hidden.
-  - The Sepal Length/Sepal Width region is still a dense overlapping 'hairball' even
-    at alpha=0.4 - consider alpha ~0.3 or a slightly thinner linewidth (1.5-1.8) to
-    further separate the 150 strands.
-  - Aesthetic customization is solid but still close to a well-configured library
-    default - a bit more visual hierarchy (e.g. bolder/darker reference lines, or
-    a one-line subtitle framing the species-separation takeaway) would push it toward
-    publication-level polish.
+  - 'Suggestion: the legend box sits close under the title; a few points more title
+    pad would give both more breathing room.'
+  - 'Suggestion: ordering the axes so that the petal dimensions sit next to each other
+    first would make the species separation visible sooner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white, not dark.
-      Chrome: Title "parallel-basic · python · matplotlib · anyplot.ai" in dark ink, centered above the plot, fully legible. Y-axis label "Normalized Value" in dark ink, rotated, fully legible. Faint vertical reference lines now mark each of the 4 dimension positions (new since Attempt 1). X-axis tick labels are two-line labels ("Sepal Length" / "(4.3-7.9 cm)", etc.) in soft dark gray, all readable with no clipping. Y-axis tick labels (0.0-1.0) in soft dark gray. Subtle horizontal grid lines only. Legend box (upper right) has a light elevated fill with a soft gray border and gray text labels "Setosa", "Versicolor", "Virginica", all legible against the box, though it visually sits over a handful of high-value Virginica strands in that corner.
-      Data: Three color groups of ~50 lines each - green (Setosa, #009E73), lavender (Versicolor, #C475FD), and blue (Virginica, #4467A3), rendered via a vectorized LineCollection at alpha=0.4. Lines converge/cross heavily between Sepal Length and Sepal Width (a dense woven region) but separate cleanly at Petal Length/Petal Width, where the green Setosa cluster drops to near 0 while lavender and blue overlap more in the mid-to-upper range. First series confirmed #009E73 green.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the canvas and the axes.
+      Chrome: the title 'parallel-basic · python · matplotlib · anyplot.ai' is dark ink and centered. Below it, a one-row framed legend titled 'Species' lists Setosa, Versicolor and Virginica. The y-axis is labelled 'Normalized Value' with ticks 0.0-1.0. Four x ticks name each dimension with its unit and original range, e.g. 'Sepal Length (cm) (4.3-7.9)'. Soft vertical axis lines mark each dimension and a subtle horizontal grid runs behind the lines. All text is readable.
+      Data: 150 polylines at alpha 0.4. Setosa is #009E73 and drops to near 0 on the petal axes, Versicolor #C475FD sits in the middle band, and Virginica #4467A3 is on top. Overlapping bundles read darker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black, not light.
-      Chrome: Title, y-axis label, x-axis tick labels, and y-axis tick labels all render in light off-white/light-gray tones, clearly visible against the dark background. Vertical dimension reference lines are visible at reduced alpha, consistent with the light render. No dark-on-dark failures observed - every text element (title, both axis labels, both tick label sets, legend text) is legible. Legend box has a dark elevated fill with a lighter gray border and light gray text, readable against the dark background.
-      Data: Same three color groups as the light render - green #009E73, lavender #C475FD, blue #4467A3 - confirmed identical hues to the light render; only the chrome (background, text, grid, legend frame, reference lines) flipped to the dark theme tokens.
-      Legibility verdict: PASS - all text is clearly readable against the dark background, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: the title is in light ink. Tick labels, the y-label, the legend text and title, and the legend frame are in light-gray soft ink on an elevated dark fill. Grid and axis lines are subtle but visible. There is no dark-on-dark text.
+      Data: the same three Imprint hues as the light render. The green Setosa bundle and the lavender and blue bundles are all clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis label 10pt, ticks/legend
-          8pt); readable in both themes.
+        comment: Font sizes are set explicitly (title 12, labels 10, ticks 8). All
+          text reads in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap, but the upper-right legend's opaque box
-          sits over a few peak Virginica strands, hiding them.
+        comment: The legend sits outside the axes and covers no lines. No text collides
+          with other text.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Alpha reduced to 0.4 (from 0.5) improves separation vs Attempt 1,
-          but the Sepal Length/Sepal Width region is still a dense overlapping mass.
+        comment: With 150 lines at linewidth 2 and alpha 0.4, the bundles stay distinguishable.
+          Legend line samples match the lines.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 (green/lavender/blue) are CVD-safe and mutually
-          distinguishable.
+        comment: Green, lavender and blue are CVD-distinguishable.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Vertical per-dimension reference lines now anchor the parallel-coordinates
-          metaphor; good canvas use, nothing clipped.
+        comment: The plot fills the canvas and nothing is cut off. The rightmost tick
+          label fits.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis tick labels include original units and ranges (cm); y-axis
-          descriptive.
+        comment: Dimension names include units and original ranges.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; canonical Imprint order; both renders theme-correct.'
+        comment: 'Imprint 1-3 in order, first series #009E73. Both backgrounds are
+          correct.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Reference lines and vectorized rendering add polish beyond a bare
-          library default, but still short of publication-level distinctiveness.
+        comment: The style-guide baseline, nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle y-grid, and the previously-missing canonical
-          vertical axis lines are now present.
+        comment: A one-row legend placed outside the axes between title and plot keeps
+          the data area clear. Original ranges are folded into the tick labels.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Setosa's clear separation from Versicolor/Virginica in the petal
-          dimensions gives an immediate visual insight.
+        passed: false
+        comment: The data is displayed; no hierarchy was chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -139,50 +126,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel coordinates plot.
+        comment: A plain parallel-coordinates plot. The vertical lines are the variable
+          axes themselves (C1), not reference lines.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 4 dimensions, category color coding, normalization, and alpha transparency
-          all present per spec notes.
+        comment: Normalization, alpha, color by category with a legend, and evenly
+          spaced named axes are all present (C1-C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = dimension position, Y = normalized value; all 4 dimensions shown
-          correctly.
+        comment: Straight segments cross each axis at the normalized value, and 0-1
+          fills each axis.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec; legend labels match species categories.
+        comment: The title is in the mandated form. The legend is titled 'Species'
+          with reader labels.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows both clear separation (Setosa) and overlapping ambiguity (Versicolor/Virginica),
-          a realistic demonstration.
+        comment: Shows one separated cluster (Setosa) and two overlapping ones, plus
+          crossings and strays.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic Iris dataset - real, neutral, scientific.
+        comment: Iris-like botanical measurements, neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All ranges match the real Iris dataset's measurement ranges.
+        comment: Ranges follow the real Iris ranges (sepal length 4.3-7.9, petal width
+          0.1-2.5 cm). No Check values are given in the spec.
     code_quality:
       score: 10
       max: 10
@@ -192,34 +182,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports -> data -> plot -> save.
+        comment: 'Linear: imports, constants, data, plot, save.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas, LineCollection all used.
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: the previous non-idiomatic iterrows loop was replaced with
-          a vectorized LineCollection.'
+        comment: Vectorized normalization and a dict comprehension for the data; nothing
+          to remove.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png without bbox_inches='tight', correct API usage.
+        comment: Saves plot-{THEME}.png with the current API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,22 +217,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct Axes-level API, custom legend handles, and now a vectorized
-          LineCollection - the idiomatic pattern for many-line plots.
+        comment: LineCollection via add_collection, proxy Line2D legend handles, and
+          bbox_to_anchor with ncols for legend placement.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: LineCollection is a genuine matplotlib-distinctive technique, addressing
-          the prior 'generic, portable to any library' criticism.
+        passed: false
+        comment: matplotlib's LineCollection draws all observations as one artist.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T11:59:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - custom-legend
-  - line-collection
+  - manual-ticks
   patterns:
   - data-generation
   - explicit-figure
@@ -250,5 +241,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - grid-styling
-  - publication-ready
+  - minimal-chrome
