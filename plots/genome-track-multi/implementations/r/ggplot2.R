@@ -39,8 +39,8 @@ TRACK_LEVELS <- c("Genes", "Coverage", "Variants", "Regulatory")
 exons_df <- data.frame(
   xmin  = c(1010000, 1025000, 1045000, 1070000, 1082000),
   xmax  = c(1018000, 1035000, 1060000, 1078000, 1095000),
-  ymin  = 0.25,
-  ymax  = 0.75,
+  ymin  = 0.15,
+  ymax  = 0.65,
   gene  = c("RAPH1 (+)", "RAPH1 (+)", "RAPH1 (+)", "KRAS2 (−)", "KRAS2 (−)"),
   track = factor("Genes", levels = TRACK_LEVELS),
   stringsAsFactors = FALSE
@@ -49,17 +49,30 @@ exons_df <- data.frame(
 gene_bodies <- data.frame(
   x     = c(1010000, 1070000),
   xend  = c(1060000, 1095000),
-  y     = 0.5,
-  yend  = 0.5,
+  y     = 0.4,
+  yend  = 0.4,
   track = factor("Genes", levels = TRACK_LEVELS)
 )
 
 gene_labels <- data.frame(
   x     = c(1034000, 1082500),
-  y     = 0.92,
+  y     = 0.88,
   label = c("RAPH1", "KRAS2"),
   track = factor("Genes", levels = TRACK_LEVELS),
   stringsAsFactors = FALSE
+)
+
+# Strand chevrons: one per intron (or two in a long one), pointing along the strand
+chev_x      <- c(1021500, 1038500, 1042000, 1080000)
+chev_strand <- c(1, 1, 1, -1)
+chev_arm    <- 1100
+chev_h      <- 0.13
+chevrons <- data.frame(
+  x     = rep(chev_x - chev_strand * chev_arm, 2),
+  xend  = rep(chev_x, 2),
+  y     = 0.4 + rep(c(chev_h, -chev_h), each = length(chev_x)),
+  yend  = 0.4,
+  track = factor("Genes", levels = TRACK_LEVELS)
 )
 
 # --- Coverage track data ----------------------------------------------------
@@ -100,15 +113,15 @@ variants_df <- data.frame(
 reg_df <- data.frame(
   xmin         = c(1006000, 1022000, 1067000),
   xmax         = c(1011000, 1027000, 1072500),
-  ymin         = 0.15,
-  ymax         = 0.85,
+  ymin         = 0.35,
+  ymax         = 0.95,
   element_type = c("Promoter", "Enhancer", "Promoter"),
   track        = factor("Regulatory", levels = TRACK_LEVELS),
   stringsAsFactors = FALSE
 )
 reg_labels <- data.frame(
   x     = (reg_df$xmin + reg_df$xmax) / 2,
-  y     = 0.50,
+  y     = 0.15,
   label = reg_df$element_type,
   track = reg_df$track,
   stringsAsFactors = FALSE
@@ -117,7 +130,7 @@ reg_labels <- data.frame(
 # x-range anchors ensure all 4 facets share the same genomic coordinate range
 x_anchor <- data.frame(
   position = rep(c(REGION_START, REGION_END), 4),
-  y_dummy  = 0,
+  y_dummy  = rep(c(1.05, 0, 0, 0), each = 2),  # headroom above the gene labels
   track    = factor(rep(TRACK_LEVELS, each = 2), levels = TRACK_LEVELS)
 )
 
@@ -130,6 +143,11 @@ p <- ggplot() +
     data = gene_bodies,
     aes(x = x, xend = xend, y = y, yend = yend),
     color = INK_SOFT, linewidth = 0.5
+  ) +
+  geom_segment(
+    data = chevrons,
+    aes(x = x, xend = xend, y = y, yend = yend),
+    color = INK, linewidth = 0.5
   ) +
   geom_rect(
     data = exons_df,
@@ -173,10 +191,10 @@ p <- ggplot() +
   geom_text(
     data  = reg_labels,
     aes(x = x, y = y, label = label),
-    color = INK, size = 2.2, fontface = "bold"
+    color = INK, size = 2.9, fontface = "bold"
   ) +
 
-  facet_grid(track ~ ., scales = "free_y", space = "fixed") +
+  facet_grid(track ~ ., scales = "free_y", space = "fixed", switch = "y") +
 
   scale_x_continuous(
     name   = paste(CHR, "position (Mb)"),
@@ -222,8 +240,10 @@ p <- ggplot() +
     axis.ticks.y       = element_blank(),
     plot.title         = element_text(color = INK, size = 12, face = "plain",
                                       margin = margin(b = 10)),
-    strip.text         = element_text(color = INK, size = 9, face = "bold",
-                                      hjust = 0, margin = margin(l = 4, r = 4)),
+    strip.placement    = "outside",
+    strip.text.y.left  = element_text(color = INK, size = 9, face = "bold",
+                                      angle = 0, hjust = 0,
+                                      margin = margin(l = 4, r = 4)),
     strip.background   = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
                                       linewidth = 0.4),
     legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
