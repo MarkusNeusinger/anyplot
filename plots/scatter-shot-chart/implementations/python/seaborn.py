@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 89/100 | Created: 2026-06-21
 """
 
 import os
+from itertools import cycle
 
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -39,6 +40,12 @@ RA_RADIUS = 4.0
 THREE_RADIUS = 23.75
 THREE_CORNER_X = 22.0
 THREE_CORNER_Y = np.sqrt(THREE_RADIUS**2 - THREE_CORNER_X**2)
+
+# Column names
+X = "x"  # role: x
+Y = "y"  # role: y
+OUTCOME = "Shot Outcome"  # role: made
+SHOT_TYPE = "Shot Type"  # role: shot_type
 
 # Data — synthetic shot chart for a versatile NBA wing player
 np.random.seed(42)
@@ -79,17 +86,16 @@ x_all = np.concatenate([x_rim, x_mid, x_arc3, x_corner])
 y_all = np.concatenate([y_rim, y_mid, y_arc3, y_corner])
 made_all = np.concatenate([made_rim, made_mid, made_arc3, made_corner])
 
+shot_type_all = np.concatenate([np.full(n_rim + n_mid, "2-pointer"), np.full(n_arc3 + n_corner, "3-pointer")])
+
 df = pd.DataFrame(
     {
-        "x": x_all,
-        "y": y_all,
-        "Outcome": pd.Categorical(np.where(made_all, "Made", "Missed"), categories=["Made", "Missed"]),
+        X: x_all,
+        Y: y_all,
+        OUTCOME: pd.Categorical(np.where(made_all, "Made", "Missed"), categories=["Made", "Missed"]),
+        SHOT_TYPE: shot_type_all,
     }
 )
-
-n_made = int(made_all.sum())
-n_total = len(made_all)
-fg_pct = n_made / n_total
 
 # Plot — square canvas (2400 × 2400 px) matches the near-square half-court footprint
 sns.set_theme(
@@ -181,15 +187,17 @@ ax.plot([-3, 3], [-1.25, -1.25], color=COURT_COLOR, linewidth=lw * 1.5, zorder=3
 ax.add_patch(mpatches.Circle((0, 0), radius=0.75, linewidth=lw, edgecolor=COURT_COLOR, facecolor="none", zorder=3))
 
 # KDE density fill — highlights made-shot hot zones (seaborn's signature statistical layer)
-made_df = df[df["Outcome"] == "Made"]
-sns.kdeplot(
-    data=made_df, x="x", y="y", fill=True, levels=5, color=COLOR_MADE, alpha=0.09, bw_adjust=0.8, ax=ax, zorder=1
-)
+levels = list(pd.unique(df[OUTCOME].dropna()))
+made_df = df[df[OUTCOME] == levels[0]]
+n_made = len(made_df)
+n_total = len(df)
+fg_pct = n_made / n_total
+sns.kdeplot(data=made_df, x=X, y=Y, fill=True, levels=5, color=COLOR_MADE, alpha=0.09, bw_adjust=0.8, ax=ax, zorder=1)
 # KDE contour lines over the fill
 sns.kdeplot(
     data=made_df,
-    x="x",
-    y="y",
+    x=X,
+    y=Y,
     fill=False,
     levels=5,
     color=COLOR_MADE,
@@ -201,18 +209,19 @@ sns.kdeplot(
 )
 
 # Shot markers with dual encoding: hue (color) + style (shape) for CVD accessibility
-palette = {"Made": COLOR_MADE, "Missed": COLOR_MISSED}
-markers = {"Made": "o", "Missed": "X"}
+extra_colors = ["#C475FD", "#4467A3", "#BD8233", "#2ABCCD", "#954477", "#99B314"]
+palette = dict(zip(levels, cycle([COLOR_MADE, COLOR_MISSED, *extra_colors]), strict=False))
+markers = dict(zip(levels, cycle(["o", "X", "s", "^", "D", "v", "P", "*"]), strict=False))
 sns.scatterplot(
     data=df,
-    x="x",
-    y="y",
-    hue="Outcome",
-    style="Outcome",
+    x=X,
+    y=Y,
+    hue=OUTCOME,
+    style=OUTCOME,
     markers=markers,
     palette=palette,
     s=40,
-    alpha=0.55,
+    alpha=0.45,
     edgecolors=PAGE_BG,
     linewidth=0.25,
     zorder=4,
@@ -233,7 +242,7 @@ for spine in ax.spines.values():
 # Legend
 legend = ax.legend(
     fontsize=9,
-    title="Shot Outcome",
+    title=OUTCOME,
     title_fontsize=9,
     loc="upper right",
     markerscale=1.6,
@@ -253,14 +262,14 @@ ax.text(
     stats_text,
     ha="right",
     va="top",
-    fontsize=8,
+    fontsize=10,
     color=INK_SOFT,
     zorder=5,
     bbox={"boxstyle": "round,pad=0.4", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.85},
 )
 
 title = "scatter-shot-chart · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=11, fontweight="medium", color=INK, pad=10)
+ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
 
 fig.subplots_adjust(top=0.94, bottom=0.02, left=0.02, right=0.98)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
