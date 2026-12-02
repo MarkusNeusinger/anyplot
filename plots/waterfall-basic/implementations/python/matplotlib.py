@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -73,7 +73,10 @@ bar_labels = [
     f"${v:,.0f}" if t else (f"+${v:,.0f}" if v >= 0 else f"-${abs(v):,.0f}")
     for v, t in zip(changes, is_total, strict=True)
 ]
-ax.bar_label(bars, labels=bar_labels, label_type="center", fontsize=9, fontweight="bold", color=INK)
+label_texts = ax.bar_label(bars, labels=bar_labels, label_type="center", fontsize=9, fontweight="bold")
+# Label ink follows the fill: light on the dark red and blue bars, dark on the green bars
+for text, color in zip(label_texts, bar_colors, strict=True):
+    text.set_color("#1A1A17" if color == INCREASE_COLOR else "#FAF8F1")
 
 # Running total labels: above an increase, below a decrease, where the connector leaves the bar
 span = running_total.max()
