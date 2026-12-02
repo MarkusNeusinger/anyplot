@@ -12,124 +12,107 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order (#009E73 Electronics, #C475FD Clothing,
-    #4467A3 Home & Garden), and the data colors are pixel-identical between the light
-    and dark renders.'
-  - Theme-adaptive chrome is threaded correctly through PAGE_BG/INK/INK_SOFT tokens
-    — both renders are fully legible with no dark-on-dark or light-on-light failures.
-  - 'Uses a genuinely distinctive lets-plot feature: layer_tooltips() with formatted
-    native tooltips (product, quarter, ''$X K'' revenue) called out explicitly in
-    the code, not just a bare default tooltip.'
-  - Direct value labels above every bar (geom_text with position_dodge) satisfy the
-    spec's 'value labels are optional but helpful' note and make cross-group comparison
-    precise.
-  - Data is realistic, neutral, and deterministic — hardcoded quarterly revenue with
-    plausible per-product patterns (Electronics steady growth, Clothing Q4 seasonal
-    spike, Home & Garden spring/summer peak) with no randomness to seed.
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3); the data colors
+    are identical in both renders.'
+  - Theme tokens make every label readable in both themes.
+  - Idiomatic lets-plot grammar with position_dodge shared by the bars and the value
+    labels, and the scale's native '${.0f}K' format.
+  - Native layer_tooltips() with a formatted '$… K' revenue line in the HTML output.
   weaknesses:
-  - alpha=0.9 on the bars is an unneeded transparency choice for a grouped bar chart
-    with no overlapping marks — bars would read crisper at alpha=1.
-  - Value labels (geom_text size=3.2mm, ~9pt) are noticeably smaller than the axis
-    tick text (10pt) — bump to ~3.6-4mm so they stay legible when the card is scaled
-    down to ~400px in the catalog.
-  - Design/storytelling is competent but generic — no strategic emphasis (e.g. highlighting
-    the leading product or the Q4 growth) beyond the standard dodge treatment, so
-    DE-01/DE-03 stayed close to baseline.
-  - geom_bar has no explicit color= set, yet a thin border stroke is visible around
-    each bar in both renders — confirm this is an intended anyplot-adjacent touch
-    rather than an unstyled lets-plot default.
+  - 'DE-02 (both): the grid is drawn in solid INK_MUTED at full opacity with a line
+    every $20K (12 lines) and competes with the bars → the style guide''s grid tone,
+    INK at 15 % (rgba(26,26,23,0.15) / rgba(240,239,232,0.15)), at a coarser tick
+    step. Likely cause: panel_grid_major_y=element_line(color=INK_MUTED).'
+  - 'Suggestion: drop alpha=0.9 on the bars so they match the legend swatches exactly.'
+  - 'Suggestion: a page-colored bar stroke instead of the default white one would
+    read calmer on the dark page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent across the full canvas including the legend panel.
-      Chrome: Bold dark title "bar-grouped · python · letsplot · anyplot.ai" at top-left, fully visible and not clipped. Y-axis "Revenue ($ thousands)" and x-axis "Quarter" labels are dark, clearly readable. Tick labels ($0K-$240K, Q1-Q4) are dark grey and legible. Subtle horizontal-only gridlines. Legend panel on the right ("Product Category" with Electronics/Clothing/Home & Garden swatches) has a slightly elevated off-white background with a thin border.
-      Data: First series (Electronics) is #009E73 teal, second (Clothing) is #C475FD lavender, third (Home & Garden) is #4467A3 slate blue — matches the canonical Imprint order. Grouped bars per quarter, each bar labeled with its exact "$XXXK" value in small dark-grey text above the bar.
+      Background: Warm off-white #FAF8F1 across the canvas; the legend box is on the elevated off-white with a thin border.
+      Chrome: Bold near-black title 'bar-grouped · python · letsplot · anyplot.ai' at the top left. Axis titles 'Quarter' and 'Revenue ($ thousands)' and tick labels $0K–$240K / Q1–Q4 are dark and readable. Twelve solid mid-grey horizontal grid lines every $20K stand out strongly against the page.
+      Data: Four quarter clusters of three bars: Electronics #009E73 (first series), Clothing #C475FD, Home & Garden #4467A3, at alpha 0.9 with a white stroke. Small dark-grey value labels ($145K … $235K) sit above each bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent across the canvas and legend panel.
-      Chrome: Title renders in a light cream color, fully visible. Axis titles and tick labels render in light grey/cream tones, clearly readable against the dark background — no dark-on-dark issues found. Gridlines are subtle light-grey horizontal lines, visible but not dominant. Legend panel has a dark-elevated background with light text, readable.
-      Data: Same three colors as the light render (#009E73 / #C475FD / #4467A3) — confirmed pixel-identical data colors, only chrome (background, text, grid) flipped. Value labels above bars render in light grey, readable against the dark background.
+      Background: Warm near-black #1A1A17; the legend box is on the elevated dark surface.
+      Chrome: Title in light cream; axis titles, ticks and legend text in light grey, readable with no dark-on-dark. The grid lines are light grey and prominent.
+      Data: Same bar colors as the light render, each bar outlined with a thick white stroke; light-grey value labels are readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; value labels (9pt) are on the small
-          side relative to tick text (10pt)
+        comment: Explicit sizes; all text readable in both themes; value labels at
+          3.2 mm are within the library prompt's range
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, bars, or legend
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible; alpha=0.9 is an unneeded transparency choice
-          for non-overlapping solid bars
+        comment: Bars clearly visible; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Teal/lavender/slate-blue are mutually distinguishable, not red-green
-          reliant
+        comment: Distinct hues, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title, axes, and legend proportions are balanced
-          with no overflow
+        comment: 3200×1800; the plot fills the canvas with a balanced legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units ('Revenue ($ thousands)', 'Quarter')
+        comment: '''Revenue ($ thousands)'' with a unit, and ''Quarter'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds
-          in both renders'
+        comment: 'First series #009E73, canonical Imprint order, correct backgrounds
+          in both themes'
     design_excellence:
-      score: 11
+      score: 6
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Custom theme and palette applied with polish, but overall look stays
-          close to a standard grouped bar chart
+        comment: 'Style-guide baseline: theme tokens, palette, explicit font sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 0
         max: 6
         passed: false
-        comment: Y-axis-only gridlines and generous whitespace, but axis lines/spines
-          remain visible rather than fully minimal
+        comment: 'High-contrast grid: solid INK_MUTED lines every $20K compete with
+          the bars (defect line)'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Value labels aid comparison, but no strategic emphasis or highlighted
-          focal point beyond the default dodge layout
+        comment: Data displayed, with no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +122,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped/dodged bar chart via geom_bar(position='dodge')
+        comment: Dodged grouped bars; nothing unasked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors per group, clear legend, consistent bar widths, adequate
-          group spacing, value labels
+        comment: 'C1–C5 met: zero baseline, side-by-side clusters, one color per group
+          with a legend, chronological quarters, labels above their bars'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Quarter (category), fill=Product (group), y=Revenue (value) — all
-          data shown
+        comment: x=Quarter, y=Revenue, fill=Product; axis from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match Product
-          values
+        comment: Mandated title; legend 'Product Category'
     data_quality:
       score: 15
       max: 15
@@ -170,20 +151,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 groups x 4 categories, within spec's 3-8 categories / 2-5 groups
-          guidance
+        comment: 4 categories × 3 groups with rank swaps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral quarterly product revenue scenario
+        comment: Neutral quarterly retail revenue
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue values ($67K-$235K) are sensible for a product-category comparison
+        comment: $67K–$235K plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,33 +173,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pandas, lets_plot — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,15 +207,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic ggplot-grammar composition: aes/geom_bar/scale_fill_manual/labs/theme'
+        comment: 'Idiomatic grammar: geom_bar dodge, position_dodge on geom_text,
+          native scale format string'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Native layer_tooltips() with formatted multi-line tooltips is a real
-          lets-plot-specific strength, called out in code
+        comment: Native layer_tooltips() with a formatted revenue line
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16816
+    code: no_defect_improvement
+    note: '#16816 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
