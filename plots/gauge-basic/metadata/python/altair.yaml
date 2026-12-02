@@ -2,12 +2,12 @@ library: altair
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:03:02Z'
-updated: '2026-06-30T22:23:22Z'
+updated: '2026-12-02T10:06:01Z'
 generated_by: claude-sonnet
-workflow_run: 28476799115
+workflow_run: 46856413858
 issue: 857
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/altair/plot-light.html
@@ -15,129 +15,121 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 quality_score: 87
 review:
   strengths:
-  - Excellent idiomatic Altair layer composition using mark_arc with theta/theta2
-    and scale=None for precise angle control
-  - Semantic use of Imprint palette (matte red / amber / brand green) for zone colors
-    perfectly matches the spec convention
-  - Both themes handled correctly — chrome fully adapts (INK token drives needle,
-    range/threshold labels, and title) while arc colors stay constant
-  - 'Value label colored to match its zone (green #009E73) creates an instant semantic
-    connection reinforcing the performance message'
-  - 'Complete feature set: arc zones with rounded corners and gaps, needle with two-tone
-    hub, threshold labels, range labels, and context label'
+  - 'Idiomatic Altair layering: mark_arc with theta/theta2 and scale=None for the
+    zones, mark_rule x2/y2 for the needle, all composed with alt.layer'
+  - Needle pivots exactly at the arc center and points at 72; zones change exactly
+    at the threshold angles
+  - Threshold labels sit on the page just outside the arc and the 0/100 labels directly
+    under the arc ends, readable in both themes
+  - Value colored by the zone it falls in, with a clear bold-value / muted-caption
+    hierarchy
+  - Theme tokens drive needle, hub, labels and title while zone colors stay identical
+    in both renders
+  - Zone tooltips make the HTML export informative
   weaknesses:
-  - 'VQ-04: Red-green color blindness — the gauge zones rely on red/amber/green hue
-    alone to communicate Low/Medium/High without redundant text inside the static
-    PNG arcs. Adding small zone text labels ("Low", "Med", "High") inside each arc
-    segment or enlarging the threshold label text would improve CVD accessibility
-    in the PNG without changing the design.'
-  - 'DE-01: Design sophistication is good but not publication-ready — the overall
-    composition is clean but lacks hierarchy polish that would elevate it further
-    (e.g., a subtle radial tick-mark ring along the arc outer edge, or finer typography
-    sizing contrast between the 60px value label and the 16px supporting labels).'
-  - 'DE-02: Minor refinement gap — the hub treatment could be refined with a slightly
-    higher outer/inner size contrast and the inner highlight color could use the ELEVATED_BG
-    token instead of PAGE_BG for subtle dimensionality.'
+  - 'VQ-05 (both): the drawing sits high, with an empty band of about 15 % of the
+    canvas height below the ''Current Sales'' label, and the dial spans only about
+    84 % of the width → enlarge the dial (R_OUT/R_IN about +10 %, needle and labels
+    with it) and spread the value and metric labels into the freed bottom band. Likely
+    cause: R_OUT=255 inside X_HALF=290 with the lowest label at y=-200 against Y_BOTTOM=-283.5.'
+  - 'Suggestion: set opacity=1 on the two hub circles; Vega-Lite''s default circle
+    opacity of 0.7 turns the INK hub gray and lets the needle show through the inner
+    disc.'
+  - 'Suggestion: a shared base chart (alt.Chart().encode(x=..., y=...)) would remove
+    the six repeated x/y scale encodings.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface
-      Chrome: Title "gauge-basic · python · altair · anyplot.ai" in dark #1A1A17 ink, clearly readable. Range labels "0" and "100" in #4A4A44 (INK_SOFT) flanking the arc ends. Threshold labels "30" and "70" in #4A4A44 placed at zone boundaries just outside the arc. "Current Sales" context label in muted #6B6A63. All text readable against the warm off-white background.
-      Data: Semi-circular gauge with three arc zones — matte red #AE3030 (Low 0-30), Imprint amber #DDCC77 (Medium 30-70), brand green #009E73 (High 70-100). Needle in near-black #1A1A17 pointing to ~72. Two-tone hub: dark outer ring, light inner circle. Value "72" in bold green #009E73 (matching the High zone) displayed prominently below the hub.
-      Legibility verdict: PASS — all text readable, threshold labels tight but not overlapping.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'gauge-basic · python · altair · anyplot.ai' in dark ink at the top; threshold labels '30' and '70' in bold dark gray just outside the arc at the zone boundaries; '0' and '100' in bold dark gray under the arc ends; 'Current Sales' caption in muted gray. All readable.
+      Data: semi-circular dial, matte red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100), with page-colored gaps and rounded corners; near-black needle from a hub at the arc center pointing at 72 in the green zone; value '72' large, bold, green, centered below.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title text is light cream #F0EFE8, clearly readable against the dark background. Range labels "0" and "100" in #B8B7B0 (INK_SOFT dark). Threshold labels "30" and "70" in #B8B7B0. "Current Sales" in muted #A8A79F. No dark-on-dark failures detected.
-      Data: Arc zone colors are identical to the light render — matte red, Imprint amber, brand green. Needle adapts correctly to cream/white (INK dark token = #F0EFE8), clearly visible against the dark background. Hub: cream outer ring, dark center. Value "72" remains in brand green #009E73.
-      Legibility verdict: PASS — all chrome adapts correctly; no dark-on-dark issues; data colors identical across themes.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title in light cream; 30/70/0/100 in light gray; 'Current Sales' in muted light gray. No dark-on-dark text.
+      Data: zone colors identical to the light render; needle flips to cream and stands out; hub light gray with dark center; '72' in the same green.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set throughout (fontSize=60 value, fontSize=16
-          supporting labels, title fontSize=16). All text readable in both themes.
-          Threshold labels at zone boundaries are tight but legible.
+        comment: Title 20, labels 20 bold, value 64 bold, all explicit; every text
+          readable in both themes; threshold labels sit on the page, not on a zone
+          fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Range labels, threshold labels, value label,
-          and context label all clearly separated.
+        comment: No text collides with text or with the arc; 30/70 sit outside the
+          arc, 0/100 below the arc ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All elements clearly visible: arc zones fill well, needle at strokeWidth=8
-          is prominent, hub two-tone treatment is clear, all labels legible.'
+        comment: Arc zones, needle (strokeWidth 7) and hub clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Red-green zones follow the spec convention but offer no redundant
-          text encoding inside arc segments in the static PNG. Threshold labels and
-          zone tooltips provide partial redundancy. Score 1/2 for CVD gap.
+        comment: Zones are positional and their boundaries labeled; red and green
+          also differ in lightness, amber between them
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square 2400x2400 canvas appropriate for semi-circular gauge. Gauge
-          fills the canvas well. Good whitespace. No overflow or clipping.
+        passed: false
+        comment: Dial uses about 84 % of the width, but an empty band of about 15
+          % of the height remains below 'Current Sales' (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. 'Current Sales' context label, range labels,
-          and threshold labels all provide clear context.
+        comment: No axes; 'Current Sales' names the metric, range and threshold numbers
+          label the scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic Imprint palette use: ZONE_BAD=#AE3030 (matte red), ZONE_WARN=#DDCC77
-          (amber anchor), ZONE_GOOD=#009E73 (brand green). Valid semantic exception
-          (red/warn/good status roles). Backgrounds #FAF8F1 / #1A1A17 correct. Chrome
-          fully theme-adaptive.'
+        comment: 'Semantic Imprint status colors #AE3030 / #DDCC77 / #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Custom arc-based gauge built from scratch in Altair with no native
-          support. Semantic color coding, two-tone hub, corner radius on arcs (cornerRadius=6),
-          value colored to match zone — shows clear design intent above configured
-          defaults.
+        passed: false
+        comment: 'Beyond baseline: bold 64 px value in the zone color over a muted
+          20 px metric caption gives a clear typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Arc gaps via stroke=PAGE_BG give visual separation. strokeWidth=0
-          on view removes frame. Corner radii polish the arcs. Above default but short
-          of 'every detail polished'.
+        passed: false
+        comment: 'Beyond baseline: page-colored 4 px gaps between zones, cornerRadius=6
+          on the arc segments, threshold labels placed just outside the arc at their
+          angles'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Value '72' in green instantly communicates 'target achieved'. 'Current
-          Sales' labels the metric. Threshold boundaries contextualize the zones.
-          Visual hierarchy above the default, though no focal-point annotation distinguishing
-          the zone crossing.
+        passed: false
+        comment: Value colored by the zone it falls in ties the number to the green
+          'good' range at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular speedometer gauge with needle, color zones,
-          and center hub.
+        comment: Semi-circular gauge with needle; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: color zones (red/yellow/green), thresholds
-          at [30,70], needle, prominent value label, min/max range labels.'
+        comment: Zones at thresholds, red/yellow/green convention, prominent value
+          centered below, needle at the value, both ends labeled (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: value=72, min=0, max=100, thresholds=[30,70] all correctly represented.
-          Needle angle computed from value position.
+        comment: Needle pivots at the arc center and points at 72 (about 39.6 degrees
+          right of vertical); zones change exactly at 30 and 70
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gauge-basic · python · altair · anyplot.ai' is correct format.
-          No categorical legend needed — zones are self-labeling via threshold markers
-          and tooltips.
+        comment: Title 'gauge-basic · python · altair · anyplot.ai' correct; no legend
+          needed, zones labeled by their boundary values
     data_quality:
       score: 15
       max: 15
@@ -180,23 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Complete gauge feature set: arc zones, needle, two-tone hub, value
-          display, context label, range labels, threshold boundary labels, zone tooltips.'
+        comment: Value, range, thresholds and all three zones shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sales performance gauge — a canonical business KPI use case, neutral,
-          comprehensible. value=72 in the High zone tells a clear story.
+        comment: Current sales KPI, the spec's own example; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 percentage scale is natural for sales targets. Thresholds at
-          30/70 create intuitive low/medium/high zones. Value=72 just above the 70
-          target threshold is realistic.
+        comment: 0-100 scale with thresholds 30/70 and value 72; checked the needle
+          angle and the zone edges against these values
     code_quality:
       score: 10
       max: 10
@@ -206,60 +193,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → geometry → layers → compose →
-          save → pad. No functions or classes.'
+        comment: Top to bottom; one short to_angle helper above its first use, used
+          three times
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — fixed data values, no randomness.
+        comment: Deterministic fixed values
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all used.
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized code with clear section comments. Appropriate
-          complexity for the chart type.
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (with padding to 2400x2400) and plot-{THEME}.html.
-          scale_factor=4.0 correct.
+        comment: Saves plot-{THEME}.png at scale_factor=4 and plot-{THEME}.html; autosize
+          fit as the library prompt asks
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Expertly uses alt.layer() composition, mark_arc with theta/theta2
-          and scale=None for precise angle control, mark_rule() for needle, mark_circle()
-          for hub, mark_text() for labels — all idiomatic Altair patterns.
+        passed: false
+        comment: Layered composition with alt.layer, mark_arc theta/theta2 with scale=None,
+          mark_rule x2/y2 for the needle, autosize fit on the layer
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Altair-distinctive theta/theta2 angle encoding with scale=None
-          for precise arc positioning. Layer composition of 8 simultaneous layers.
-          Tooltip interactivity on arc zones preserved in HTML export.
+        passed: false
+        comment: Zone tooltips in the HTML export and Vega's arc cornerRadius/stroke
+          for segment gaps
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T10:01:44Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns: []
