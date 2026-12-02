@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: bokeh 3.9.2 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-08-04
@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, FactorRange, HoverTool, LabelSet, NumeralTickFormatter, Span
 from bokeh.plotting import figure
@@ -22,61 +23,64 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — brand green for gains, the deferred semantic-red anchor
-# for losses, blue for the start/end totals
-POSITIVE = "#009E73"
-NEGATIVE = "#AE3030"
-TOTAL = "#4467A3"
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - quarterly financial breakdown from revenue to net income
-categories = ["Starting Revenue", "Product Sales", "Services", "Refunds", "Operating Costs", "Marketing", "Net Income"]
-changes = [150000, 50000, 35000, -8000, -75000, -22000, 0]
+# Constants
+# Semantic Imprint picks: green for gains, red for losses, blue for the totals
+POSITIVE = IMPRINT_PALETTE[0]
+NEGATIVE = IMPRINT_PALETTE[4]
+TOTAL = IMPRINT_PALETTE[2]
 
-# Waterfall bar positions
-running_total = 0
-bar_bottoms = []
-bar_tops = []
-bar_types = []
-display_values = []
+# Columns: set these to your table's column names
+CATEGORY = "Financial Category"  # role: category
+VALUE = "Amount ($)"  # role: value
 
-for i, change in enumerate(changes):
-    if i == 0:
-        # Starting total - full bar from 0
-        running_total = change
-        bar_bottoms.append(0)
-        bar_tops.append(running_total)
-        bar_types.append("Total")
-        display_values.append(running_total)
-    elif i == len(categories) - 1:
-        # Final total - full bar from 0 to current running total
-        bar_bottoms.append(0)
-        bar_tops.append(running_total)
-        bar_types.append("Total")
-        display_values.append(running_total)
-    else:
-        # Intermediate changes
-        if change >= 0:
-            bar_bottoms.append(running_total)
-            bar_tops.append(running_total + change)
-            bar_types.append("Increase")
-        else:
-            bar_bottoms.append(running_total + change)
-            bar_tops.append(running_total)
-            bar_types.append("Decrease")
-        running_total += change
-        display_values.append(change)
+# Data: replace this block with your own table, for example df = pd.read_csv("waterfall.csv")
+# First row is the start total, the middle rows are changes, the last row is the end total
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Starting Revenue",
+            "Product Sales",
+            "Services",
+            "Refunds",
+            "Operating Costs",
+            "Marketing",
+            "Net Income",
+        ],
+        VALUE: [150000, 50000, 35000, -8000, -75000, -22000, 130000],
+    }
+)
+
+# Plot: reads only df and the constants above
+n = len(df)
+categories = df[CATEGORY].tolist()
+is_total = [i == 0 or i == n - 1 for i in range(n)]
+# Running total after each row; the end total bar shows where the changes landed
+after = df[VALUE].iloc[: n - 1].cumsum().tolist()
+after.append(after[-1])
+before = [0.0] + after[:-1]
+
+bar_bottoms = [0 if is_total[i] else min(before[i], after[i]) for i in range(n)]
+bar_tops = [after[i] if is_total[i] else max(before[i], after[i]) for i in range(n)]
+bar_types = ["Total" if is_total[i] else "Increase" if df[VALUE].iloc[i] >= 0 else "Decrease" for i in range(n)]
+
+
+def money(v):
+    return f"{'-' if v < 0 else ''}${abs(v):,.0f}"
+
+
+# Every bar carries its running total; change bars add their delta on the line above
+label_texts = [
+    money(after[i])
+    if is_total[i]
+    else f"{'+' if df[VALUE].iloc[i] >= 0 else '-'}${abs(df[VALUE].iloc[i]):,.0f}\n= {money(after[i])}"
+    for i in range(n)
+]
 
 max_value = max(bar_tops)
 label_offset = max_value * 0.035
-
-label_texts = []
-for i, val in enumerate(display_values):
-    if i == 0 or i == len(categories) - 1:
-        label_texts.append(f"${val:,.0f}")
-    elif val >= 0:
-        label_texts.append(f"+${val:,.0f}")
-    else:
-        label_texts.append(f"-${abs(val):,.0f}")
 
 source = ColumnDataSource(
     data={
@@ -89,18 +93,9 @@ source = ColumnDataSource(
     }
 )
 
-# Running totals feed the connector segments between consecutive bars
-running_totals = []
-rt = 0
-for i, change in enumerate(changes):
-    if i == 0:
-        rt = change
-    elif i < len(changes) - 1:
-        rt += change
-    running_totals.append(rt)
-
-connector_xs = [[categories[i], categories[i + 1]] for i in range(len(categories) - 2)]
-connector_ys = [[running_totals[i], running_totals[i]] for i in range(len(categories) - 2)]
+# Connectors run from each bar's running-total edge to the next bar
+connector_xs = [[categories[i], categories[i + 1]] for i in range(n - 1)]
+connector_ys = [[after[i], after[i]] for i in range(n - 1)]
 
 # Figure
 p = figure(
@@ -108,8 +103,8 @@ p = figure(
     width=3200,
     height=1800,
     title="waterfall-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Financial Category",
-    y_axis_label="Amount ($)",
+    x_axis_label=CATEGORY,
+    y_axis_label=VALUE,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=200,
@@ -224,6 +219,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # reserved even headless), so pin the viewport exactly via CDP instead.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
