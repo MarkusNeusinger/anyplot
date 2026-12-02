@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-24
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -24,124 +24,130 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first series always #009E73
 BRAND = "#009E73"
 
-# Data — first-order decomposition reaction rate constants at various temperatures
+# Constants
+R = 8.314  # gas constant, J/(mol·K)
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature_K
+RATE_CONSTANT = "Rate constant k (s⁻¹)"  # role: rate_constant_k
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rates.csv")
+# First-order decomposition reaction measured at 12 temperatures (Ea = 75 kJ/mol, A = 1.5e12 s⁻¹)
 np.random.seed(42)
 temperature_K = np.array([300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 600])
-R = 8.314  # J/(mol·K)
-Ea_true = 75000  # J/mol (75 kJ/mol)
-A_true = 1.5e12  # Pre-exponential factor (s⁻¹)
-
-# Arrhenius equation: k = A * exp(-Ea / (R*T))
-ln_k_true = np.log(A_true) - Ea_true / (R * temperature_K)
+ln_k_true = np.log(1.5e12) - 75000 / (R * temperature_K)
 ln_k_measured = ln_k_true + np.random.normal(0, 0.15, len(temperature_K))
+df = pd.DataFrame({TEMPERATURE: temperature_K, RATE_CONSTANT: np.exp(ln_k_measured)})
 
-inv_T = 1.0 / temperature_K  # 1/T in K⁻¹
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+INV_T = "1/T (K⁻¹)"
+LN_K = "ln(k)"
+LABEL = "label"
 
-# Regression parameters for annotations
-coeffs = np.polyfit(inv_T, ln_k_measured, 1)
-slope_fit, intercept_fit = coeffs
-y_pred = slope_fit * inv_T + intercept_fit
-ss_res = np.sum((ln_k_measured - y_pred) ** 2)
-ss_tot = np.sum((ln_k_measured - np.mean(ln_k_measured)) ** 2)
-r_squared = 1 - ss_res / ss_tot
-Ea_fit = -slope_fit * R  # Activation energy in J/mol
+plot_df = pd.DataFrame({INV_T: 1.0 / df[TEMPERATURE], LN_K: np.log(df[RATE_CONSTANT]), TEMPERATURE: df[TEMPERATURE]})
+inv_t = plot_df[INV_T].to_numpy()
+ln_k = plot_df[LN_K].to_numpy()
+x_span = inv_t.max() - inv_t.min()
+y_span = ln_k.max() - ln_k.min()
 
-# DataFrame
-data_df = pd.DataFrame({"inv_T": inv_T, "ln_k": ln_k_measured, "T_K": temperature_K})
+# Linear fit: slope = -Ea/R
+slope_fit, intercept_fit = np.polyfit(inv_t, ln_k, 1)
+residuals = ln_k - (slope_fit * inv_t + intercept_fit)
+r_squared = 1 - np.sum(residuals**2) / np.sum((ln_k - ln_k.mean()) ** 2)
+ea_kj = -slope_fit * R / 1000
 
 # Shared scales
-x_scale = alt.Scale(domain=[inv_T.min() - 0.0001, inv_T.max() + 0.0001], nice=False)
-y_scale = alt.Scale(domain=[ln_k_measured.min() - 1.2, ln_k_measured.max() + 1.2])
+x_pad = 0.06 * x_span
+x_scale = alt.Scale(domain=[inv_t.min() - x_pad, inv_t.max() + x_pad], nice=False)
+y_scale = alt.Scale(domain=[ln_k.min() - 0.2 * y_span, ln_k.max() + 0.08 * y_span])
+x_enc = alt.X(INV_T.translate(ESCAPE), type="quantitative", scale=x_scale, title=INV_T)
+y_enc = alt.Y(LN_K.translate(ESCAPE), type="quantitative", scale=y_scale, title=LN_K)
 
 # Regression line via native transform_regression
 reg_line = (
-    alt.Chart(data_df)
-    .mark_line(strokeWidth=2.5, color=BRAND)
-    .transform_regression("inv_T", "ln_k", extent=[inv_T.min() - 0.00005, inv_T.max() + 0.00005])
-    .encode(x=alt.X("inv_T:Q", scale=x_scale), y=alt.Y("ln_k:Q", scale=y_scale))
+    alt.Chart(plot_df)
+    .mark_line(strokeWidth=3, color=BRAND)
+    .transform_regression(
+        INV_T.translate(ESCAPE), LN_K.translate(ESCAPE), extent=[inv_t.min() - x_pad / 2, inv_t.max() + x_pad / 2]
+    )
+    .encode(x=x_enc, y=y_enc)
 )
 
 # Data points with interactive hover highlight
 highlight = alt.selection_point(on="pointerover", nearest=True, empty=False)
 
 points = (
-    alt.Chart(data_df)
+    alt.Chart(plot_df)
     .mark_point(filled=True, color=BRAND, stroke="white", strokeWidth=1.5)
     .encode(
-        x=alt.X("inv_T:Q", scale=x_scale, title="1/T (K⁻¹)"),
-        y=alt.Y("ln_k:Q", scale=y_scale, title="ln(k)"),
-        size=alt.condition(highlight, alt.value(350), alt.value(200)),
+        x=x_enc,
+        y=y_enc,
+        size=alt.condition(highlight, alt.value(450), alt.value(260)),
         tooltip=[
-            alt.Tooltip("T_K:Q", title="Temperature", format=".0f"),
-            alt.Tooltip("inv_T:Q", title="1/T", format=".5f"),
-            alt.Tooltip("ln_k:Q", title="ln(k)", format=".2f"),
+            alt.Tooltip(TEMPERATURE.translate(ESCAPE), type="quantitative", title=TEMPERATURE, format=".0f"),
+            alt.Tooltip(INV_T.translate(ESCAPE), type="quantitative", title=INV_T, format=".5f"),
+            alt.Tooltip(LN_K.translate(ESCAPE), type="quantitative", title=LN_K, format=".2f"),
         ],
     )
     .add_params(highlight)
 )
 
-# Annotations: Ea and R²
-ea_kj = Ea_fit / 1000
-annotation_text = f"Eₐ = {ea_kj:.1f} kJ/mol  ·  R² = {r_squared:.4f}"
-slope_text = f"slope = −Eₐ/R = {slope_fit:.0f} K"
 
-annotation_df = pd.DataFrame(
-    {"inv_T": [inv_T.min() + 0.0002], "ln_k": [ln_k_measured.max() + 0.7], "text": [annotation_text]}
-)
-slope_ann_df = pd.DataFrame(
-    {"inv_T": [inv_T.min() + 0.0002], "ln_k": [ln_k_measured.max() + 0.15], "text": [slope_text]}
-)
+# Text layers share one encoding: a position in data units and a label
+text_enc = {"x": x_enc, "y": y_enc, "text": alt.Text(LABEL, type="nominal")}
+x_left = inv_t.min() + 0.1 * x_span
 
+# Annotations: Ea and R² at the upper left, above the data cloud
 ea_label = (
-    alt.Chart(annotation_df)
-    .mark_text(fontSize=12, align="left", fontWeight="bold", color=BRAND)
-    .encode(x=alt.X("inv_T:Q", scale=x_scale), y=alt.Y("ln_k:Q", scale=y_scale), text="text:N")
+    alt.Chart(
+        pd.DataFrame(
+            {
+                INV_T: [x_left],
+                LN_K: [ln_k.max() + 0.05 * y_span],
+                LABEL: [f"Eₐ = {ea_kj:.1f} kJ/mol  ·  R² = {r_squared:.4f}"],
+            }
+        )
+    )
+    .mark_text(fontSize=15, align="left", fontWeight="bold", color=BRAND)
+    .encode(**text_enc)
 )
-
 slope_label = (
-    alt.Chart(slope_ann_df)
-    .mark_text(fontSize=11, align="left", fontStyle="italic", color=INK_SOFT)
-    .encode(x=alt.X("inv_T:Q", scale=x_scale), y=alt.Y("ln_k:Q", scale=y_scale), text="text:N")
+    alt.Chart(
+        pd.DataFrame(
+            {INV_T: [x_left], LN_K: [ln_k.max() - 0.01 * y_span], LABEL: [f"slope = −Eₐ/R = {slope_fit:.0f} K"]}
+        )
+    )
+    .mark_text(fontSize=14, align="left", fontStyle="italic", color=INK_SOFT)
+    .encode(**text_enc)
 )
 
-# Secondary x-axis: temperature reference labels at data point positions
-temp_labels_df = pd.DataFrame(
-    {
-        "inv_T": inv_T[::2],
-        "ln_k": [ln_k_measured.min() - 0.5] * len(inv_T[::2]),
-        "text": [f"{int(t)} K" for t in temperature_K[::2]],
-    }
+# Secondary x-axis: original temperatures at their 1/T positions
+temp_labels = pd.DataFrame(
+    {INV_T: inv_t[::2], LN_K: ln_k.min() - 0.06 * y_span, LABEL: [f"{int(t)} K" for t in plot_df[TEMPERATURE][::2]]}
 )
-
-temp_tick_labels = (
-    alt.Chart(temp_labels_df)
-    .mark_text(fontSize=11, color=INK_MUTED, angle=0)
-    .encode(x=alt.X("inv_T:Q", scale=x_scale), y=alt.Y("ln_k:Q", scale=y_scale), text="text:N")
-)
-
-temp_axis_label_df = pd.DataFrame(
-    {"inv_T": [(inv_T.min() + inv_T.max()) / 2], "ln_k": [ln_k_measured.min() - 0.9], "text": ["Temperature (K)"]}
-)
-
+temp_tick_labels = alt.Chart(temp_labels).mark_text(fontSize=13, color=INK_MUTED).encode(**text_enc)
 temp_axis_label = (
-    alt.Chart(temp_axis_label_df)
-    .mark_text(fontSize=11, color=INK_MUTED, fontStyle="italic")
-    .encode(x=alt.X("inv_T:Q", scale=x_scale), y=alt.Y("ln_k:Q", scale=y_scale), text="text:N")
+    alt.Chart(pd.DataFrame({INV_T: [inv_t.mean()], LN_K: [ln_k.min() - 0.13 * y_span], LABEL: [TEMPERATURE]}))
+    .mark_text(fontSize=13, color=INK_MUTED, fontStyle="italic")
+    .encode(**text_enc)
 )
 
 # Reference rule at ln(k) = 0 (rate constant = 1 s⁻¹ boundary)
 zero_rule = (
-    alt.Chart(pd.DataFrame({"y": [0]}))
-    .mark_rule(strokeDash=[4, 4], color=INK_MUTED, opacity=0.35, strokeWidth=0.8)
-    .encode(y=alt.Y("y:Q", scale=y_scale))
+    alt.Chart(pd.DataFrame({LN_K: [0]}))
+    .mark_rule(strokeDash=[4, 4], color=INK_MUTED, opacity=0.35, strokeWidth=1)
+    .encode(y=y_enc)
 )
 
 # Combine all layers
 chart = (
     alt.layer(zero_rule, reg_line, points, ea_label, slope_label, temp_tick_labels, temp_axis_label)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "line-arrhenius · python · altair · anyplot.ai",
@@ -156,8 +162,8 @@ chart = (
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=12,
+        titleFontSize=14,
         titleFont="Helvetica Neue, Arial, sans-serif",
         labelFont="Helvetica Neue, Arial, sans-serif",
         titleColor=INK,
@@ -173,20 +179,15 @@ chart = (
     .interactive()
 )
 
-# Save PNG (scale_factor=4.0) then pad to exact 3200×1800 target
+# Save PNG at 4x, then centre on the exact 3200×1800 canvas if it lands off target (never crop)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _bg = tuple(int(PAGE_BG.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
-    _canvas = Image.new("RGB", (TW, TH), _bg)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
