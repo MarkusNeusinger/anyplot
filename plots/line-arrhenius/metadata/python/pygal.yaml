@@ -2,126 +2,124 @@ library: pygal
 language: python
 specification_id: line-arrhenius
 created: '2026-03-21T22:08:23Z'
-updated: '2026-06-24T09:59:56Z'
+updated: '2026-12-02T01:07:00Z'
 generated_by: claude-sonnet
-workflow_run: 28089240264
+workflow_run: 46783757373
 issue: 4408
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Perfect spec compliance — all five required Arrhenius plot features present (regression
-    line, R², Ea/R annotation, temperature secondary labels, visible data markers)
-  - 'Imprint palette applied correctly: #009E73 as first series, canonical order,
-    correct backgrounds for both themes, data colors identical across light/dark'
-  - Physically realistic dataset generated directly from the Arrhenius equation with
-    proper Ea=75 kJ/mol and Gaussian measurement noise
-  - Both renders pass readability checks with no dark-on-dark or light-on-light failures
-  - 'Perfect code quality score: flat script, seed, clean imports, clean output'
+  - The annotation reads 'slope = −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol', tying the slope's
+    sign to −Eₐ/R and stating the extracted activation energy
+  - x_value_formatter turns the 1000/T tick positions into dual labels such as '2.27
+    (440 K)', each temperature at its own inverse-temperature position
+  - Grid colour is threaded from INK_MUTED, so the dashed y-grid stays visible on
+    the dark background
+  - 'Imprint palette with #009E73 first, identical data colours across themes, all
+    chrome readable in both renders'
+  - Rich per-point fancy-mode tooltips (T, k, ln(k), 1000/T) in the HTML output
   weaknesses:
-  - 'DE-01 modest: no emphasis technique creates a visual focal point beyond the inline
-    text annotation — consider a subtle highlighted confidence band in IMPRINT_MUTED
-    alpha along the regression line'
-  - SVG regex injection for Ea/R annotation (lines 186-195) relies on matching r="8"
-    as an internal pygal implementation detail — fragile if pygal updates its SVG
-    output
-  - 'LM-02 could be higher: pygal interactive HTML tooltip richness is the main differentiator
-    and could be exploited further beyond per-point labels'
+  - 'Suggestion: place the slope annotation closer to the line segment it describes,
+    for example just above the line near its anchor dot.'
+  - 'Suggestion: the HTML output is chart.render() without the injected slope text,
+    so the HTML view shows Eₐ only in the legend; the legend entry could carry the
+    slope = −Eₐ/R wording too.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "line-arrhenius · python · pygal · anyplot.ai" bold dark ink, fully readable. X-axis label "1000/T (K⁻¹)" and Y-axis label "ln(k)" clear. X-axis tick labels combine 1000/T values with temperature in Kelvin (e.g. "1.67 (600 K)"). Y-axis tick labels from -3 to 13 in steps of 2, all readable. Legend at bottom shows 3 entries in readable dark text.
-      Data: Regression line in #009E73 (brand green) — first series correct. Experimental data points in #C475FD (lavender) — second Imprint color. Ea midpoint dot in #4467A3 (blue) — third Imprint color. All markers prominent (dots_size=16). Ea/R = 9012 K annotation text visible in chart area.
+      Background: warm off-white #FAF8F1
+      Chrome: bold title 'line-arrhenius · python · pygal · anyplot.ai', axis titles '1000/T (K⁻¹)' and 'ln(k)', y ticks -3 to 13 in steps of 2, x ticks '1.67 (600 K)', '1.92 (520 K)', '2.27 (440 K)', '2.78 (360 K)', '3.33 (300 K)', bottom legend 'Linear Fit (R² = 0.999)', 'Experimental Data', 'Eₐ = 74.9 kJ/mol (Eₐ/R = 9012 K)'; dashed grey y-grid; all dark text readable
+      Data: a clear ~8 px #009E73 regression line falling left to right, nine #C475FD markers drawn over it, a #4467A3 anchor dot on the line between the 480 K and 440 K markers touching neither, bold annotation 'slope = −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol' above the line
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, tick labels all render in light/cream text — clearly readable against dark background. No dark-on-dark failures detected. Legend entries at bottom are fully readable in light text.
-      Data: Colors identical to light render — green fit line (#009E73), lavender data points (#C475FD), blue Ea marker (#4467A3). Ea/R = 9012 K annotation visible in light ink. Grid lines subtle but present.
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks, legend and annotation in light ink, all readable; no dark-on-dark text; dashed y-grid subtle but visible
+      Data: green line, lavender markers and blue anchor dot identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; inline Ea/R annotation slightly
-          smaller than tick labels but legible
+        comment: Title, 44 px ticks, bold axis titles, legend and the 48 px slope
+          annotation all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 9 data points spread cleanly; annotation does not collide with data
-          or labels
+        comment: 'No collisions: the Eₐ anchor dot now sits between the 480 K and
+          440 K measurements'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: dots_size=16 for data, width=4 fit line; all elements distinctly
-          visible
+        comment: Markers prominent, regression line a clear ~8 px stroke, legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green fit line and lavender markers perceptually distinct under CVD;
-          Imprint palette CVD-safe
+        comment: 'Green line, lavender markers, blue anchor dot: distinct under CVD,
+          no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; canvas gate passed; title proportion appropriate;
-          bottom legend well-balanced
+        comment: 3200x1800, the plot fills the canvas, balanced axis titles, nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: 1000/T (K⁻¹), Y: ln(k); descriptive with units; title matches
-          required format'
+        comment: 1000/T (K⁻¹) and ln(k); temperatures in K carried on the x ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order; backgrounds #FAF8F1/#1A1A17;
-          colors identical across themes'
+        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          grid from INK_MUTED, data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Imprint palette, theme-adaptive chrome, CSS rounded background, SVG
-          annotation injection show craft; above default but no bold focal-point design
+        comment: 'Style-guide baseline: Imprint, theme tokens, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Y-only grid, CSS spine removal, legend font-weight 500; above default
+        passed: false
+        comment: Y-only dashed grid and hidden axis lines meet the spine and grid
+          rules, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Ea/R annotation in chart area guides to key result; temperature secondary
-          labels add domain context; above default
+        passed: false
+        comment: The Eₐ annotation is what the Notes require; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: ln(k) vs 1000/T'
+        comment: 'Arrhenius plot: ln(k) against 1000/T with markers and a regression
+          line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Regression line, R² in legend, Ea/R annotation, secondary temperature
-          labels all present
+        comment: Regression line with R² in the legend, slope annotation 'slope =
+          −Eₐ/R = −9012 K → Eₐ = 74.9 kJ/mol' near the line, temperatures in K on
+          the x ticks at their 1/T positions, markers drawn over the line (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 1000/T and ln(k) computed correctly; all 9 data points visible
+        comment: Every point at its own 1000/T and ln(k); axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels informative and match
-          series roles
+        comment: Title in the required format; legend entries readable and match the
+          series
     data_quality:
       score: 15
       max: 15
@@ -161,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All Arrhenius features: scatter markers, regression line, R², Ea
-          annotation, dual-unit X-axis'
+        comment: Nine temperatures 300-600 K, scatter slightly off a straight fit,
+          extracted Ea
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First-order decomposition at 75 kJ/mol, 300-600 K, Arrhenius equation
-          with Gaussian noise
+        comment: First-order decomposition, Ea 75 kJ/mol, A = 1e12 s⁻¹
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ln(k) range -3 to 13, 1000/T range 1.67-3.33 physically accurate
+        comment: No Check values in the Notes; ln(k) range about -2.3 to 12.5 matches
+          A·exp(-Ea/RT) for 300-600 K, and the fitted 74.9 kJ/mol is consistent with
+          the true 75 kJ/mol
     code_quality:
       score: 10
       max: 10
@@ -185,35 +186,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports, Data, Plot, Save; lambda formatters only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports actively used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured; sys.path.pop(0) workaround documented; SVG injection
-          narrow in scope
+        comment: stats.linregress for the fit; the SVG text injection is a small extra
+          pygal has no annotation call for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via cairosvg + plot-{THEME}.html via pygal
-          interactive render
+        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,26 +221,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'pygal.XY() correct type; Style carries all tokens; per-series show_dots/stroke
-          overrides idiomatic; CSS injection supported. Minor: SVG r=8 regex match
-          fragile'
+        comment: pygal.XY with dict values and per-point labels, x_value_formatter
+          turning tick positions into '1/T (T K)' labels, per-series stroke/dots overrides
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: HTML/JS interactive output, inline CSS injection, per-point rich
-          tooltip labels — three pygal-distinctive capabilities leveraged
+        passed: false
+        comment: Fancy-mode tooltips with per-point T, k, ln(k), 1000/T in the HTML
+          output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T01:03:53Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - html-export
+  - manual-ticks
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
-  styling: []
+  styling:
+  - grid-styling
