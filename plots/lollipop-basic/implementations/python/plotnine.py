@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -74,7 +74,7 @@ plot = (
     + geom_text(
         aes(label="label"),
         color=INK_SOFT,
-        size=5,  # geom_text size is in mm
+        size=8,  # plotnine sizes geom_text in points, matching the 8 pt tick labels
         nudge_y=top * 0.05,
         va="bottom",
     )
