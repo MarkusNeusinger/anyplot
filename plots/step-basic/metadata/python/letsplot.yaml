@@ -2,130 +2,121 @@ library: letsplot
 language: python
 specification_id: step-basic
 created: '2025-12-23T20:51:24Z'
-updated: '2026-07-25T16:04:25Z'
+updated: '2026-12-02T15:00:36Z'
 generated_by: claude-sonnet
-workflow_run: 30164125290
+workflow_run: 46908143718
 issue: 956
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fixed: the ''Year-end total'' annotation now uses
-    geom_text(size=4.5) (~12-13pt), correctly subordinate to the 16pt title, and the
-    panel border is now a clean L-shape (panel_border=element_blank() + explicit axis_line_x/axis_line_y)
-    instead of a four-sided box — pixel inspection confirms only a left and bottom
-    line remain, no full box, no tick marks'
-  - 'Genuine letsplot-distinctive interactive feature: layer_tooltips() on geom_point
-    provides a real hover tooltip in the HTML export, not a fake/simulated interaction'
-  - Layered composition (geom_area + geom_step + geom_point + geom_text) reads as
-    a cohesive stair-step story, with a shaded fill hand-built via an hv-interpolated
-    area_df so it hugs the step shape instead of cutting a diagonal
-  - Correct Imprint brand green (#009E73) used consistently across both themes; backgrounds
-    are the correct warm off-white / near-black surfaces with no dark-on-dark or light-on-light
-    failures
-  - 'Realistic, neutral data: monthly sales cumulating to a plausible $822K annual
-    total, matching the spec''s own suggested example'
-  - Clean KISS structure, reproducible, correct output naming/API
+  - Native geom_step(direction='hv') draws a clean post-style stair with only horizontal
+    and vertical segments and jumps exactly on the month values
+  - layer_tooltips() on the markers gives formatted month / cumulative-sales hover
+    info in the HTML export
+  - 'Theme tokens thread through every chrome element: both renders are fully readable
+    on #FAF8F1 and #1A1A17 with identical #009E73 data color'
+  - 'Basic scope kept: one step line, data-point markers and a subtle y grid, nothing
+    else'
+  - Tidy df with column constants; axis titles come straight from the column names,
+    so labs() only sets the title
   weaknesses:
-  - Only ascending steps are shown (inherent to a cumulative-sum series) — reasonable
-    given the spec's own 'cumulative sales' example, but the chart never demonstrates
-    a down-step or a stronger contrast in step sizes
-  - np.random.seed(42) is set but never consumed (all data values are hardcoded arrays,
-    not drawn from a random call) — harmless but slightly vestigial; either use it
-    to generate the monthly values or drop the seed call
+  - 'Suggestion: month names (Jan–Dec) on the x axis would read faster than the numbers
+    1–12.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (sampled ~rgb(250,248,241)) — not pure white.
-      Chrome: Title "step-basic · letsplot · anyplot.ai" top-left in dark ink, fully visible, not clipped. Axis titles "Month" (x) and "Cumulative Sales ($K)" (y) in dark ink, comparable sizes. Tick labels (1-12 on x, 0-900 on y) in a softer grey, balanced between axes. Only a left + bottom axis line remain (pixel-sampled: continuous line at x=156 and y~1630-1659); no full box border and no tick marks protruding from the axis line — confirms the attempt-1 "four-sided border" weakness is fixed. The "Year-end total: $822K" annotation (geom_text size=4.5) now reads clearly smaller than the 16pt title, correctly subordinate in the typography hierarchy — the attempt-1 oversized-annotation weakness is fixed.
-      Data: Brand-green (#009E73) step line (direction="hv") connecting 12 monthly points marked with matching green circles, with a light green semi-transparent area fill hugging the stair shape. Y-axis-only subtle gridlines.
-      Legibility verdict: PASS — all text is readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'step-basic · python · letsplot · anyplot.ai' top-left in dark ink; 'Month' and 'Cumulative Sales ($K)' axis titles; ticks 1–12 and 100–800 in soft grey; L-shaped axis lines, subtle y-only grid — all readable.
+      Data: single #009E73 hv (post) step line with 12 circle markers at the data points, rising from 45 to 822; no fill, no annotation.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis titles, tick labels, and the "Year-end total" annotation are all rendered in light ink/grey tones and are clearly legible against the dark surface. Same L-shaped left+bottom axis line and no box border as the light render. No dark-on-dark failures anywhere.
-      Data: The step line, markers, and area fill use the identical #009E73 green as the light render — only the chrome (background, text, grid, border) flips as expected between themes.
-      Legibility verdict: PASS — all text is readable against the dark background, no dark-on-dark issues.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, axis lines light grey; no dark-on-dark text.
+      Data: identical #009E73 step line and markers.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Annotation resized from size=13 to size=4.5 (~12-13pt) — now correctly
-          subordinate to the 16pt title; all text explicitly sized and readable in
-          both themes
+        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt explicitly set; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axes, annotation, and data
+        comment: No text collisions; markers sit on the step corners without hiding
+          anything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and step line well-sized for 12 sparse data points
+        comment: 12 sparse points with prominent size-5 markers; size-2 step line;
+          flat segments still read as lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe brand green on both surfaces
+        comment: Single brand-green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills a healthy share of the canvas, nothing
-          cut off
+        comment: 3200x1800, the panel fills the canvas, nothing cut off, balanced
+          axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive with units: ''Cumulative Sales ($K)'''
+        comment: '''Month'' and ''Cumulative Sales ($K)'' with unit, taken from the
+          column names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 identical in both renders; theme-correct #FAF8F1
-          / #1A1A17 backgrounds'
+        comment: '#009E73 identical in both renders; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Layered geom_area+geom_step+geom_point+geom_text composition with
-          a fixed hierarchy reads as thoughtfully designed, above a bare default
+        passed: false
+        comment: The style-guide baseline (explicit sizes, theme tokens, Imprint green),
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: L-shaped frame confirmed (panel_border blanked + explicit axis lines,
-          no tick marks), subtle y-only grid — fixes the attempt-1 four-sided box
-          weakness
+        passed: false
+        comment: The spine and grid rules met (y-only subtle grid, L-shaped axis lines),
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Year-end total annotation creates a clear focal point/emphasis
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,51 +126,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step plot using geom_step with direction='hv'
+        comment: geom_step direction='hv' single step line with markers; no fill,
+          callout or other unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step style, markers at data points, gridlines all present per spec
-          notes
+        comment: Consistent post step style (C2), only horizontal/vertical segments
+          (C1), markers at data points (C3), y grid lines; C4 basic scope kept
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x, cumulative sales on y, all 12 points visible
+        comment: Month on x with a tick per month, cumulative sales on y; line axis
+          fitted to the data, jumps at the data x values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format 'step-basic · letsplot · anyplot.ai' correct; single
-          series needs no legend
+        comment: Title 'step-basic · python · letsplot · anyplot.ai' correct; single
+          series needs no legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows the step-plot pattern well but only ascending steps (cumulative
-          series), no down-steps
+        comment: Shows step plateaus and jumps of varying heights over 12 points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral monthly cumulative sales scenario matching the
-          spec's own example
+        comment: Monthly cumulative sales, the spec's own neutral example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and cumulative total are sensible for a monthly sales scenario
+        comment: 'Monthly sales 45–95 $K cumulating to 822 $K (checked: cumsum yields
+          45 … 822, matches the plotted end point); no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -189,62 +181,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports → constants → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, plus np.random.seed(42) (unused but
-          harmless)
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Native geom_step, cumsum via pandas; no hand-rolled algorithm or
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{theme}.png (scale=4, 3200x1800) and plot-{theme}.html
+        comment: ggsave plot-{THEME}.png at scale=4 and plot-{THEME}.html, current
+          lets-plot 4 API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic grammar-of-graphics layering, theme() overrides, ggsize/ggsave
-          conventions
+        passed: false
+        comment: Grammar-of-graphics layering with axis titles from the column constants;
+          what the library prompt mandates, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() gives a genuine interactive hover tooltip inside
-          a grammar-of-graphics API
+        passed: false
+        comment: layer_tooltips() with formatted lines gives a real hover tooltip
+          in the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-02T14:57:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
   - grid-styling
