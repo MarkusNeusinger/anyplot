@@ -2,60 +2,55 @@ library: bokeh
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:45Z'
-updated: '2026-07-25T14:33:32Z'
+updated: '2026-12-02T14:40:08Z'
 generated_by: claude-sonnet
-workflow_run: 30161239835
+workflow_run: 46903164272
 issue: 980
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 81
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses fully resolved: the ''Target Range'' Label is
-    repositioned to x=6.5 (near the left edge of the horizontal span, mirroring the
-    ''Q4 Peak Season'' anchor pattern) and no longer overlaps the data line in either
-    render; horizontal span fill_alpha raised from 0.15 to 0.22, now visually consistent
-    with the vertical span''s 0.25 alpha; the redundant single-series legend (and
-    its styling block) was removed per the style guide''s Decoration Removal Checklist.'
-  - Demonstrates BOTH span directions in one plot — a vertical BoxAnnotation marking
-    the Q4 time window AND a horizontal BoxAnnotation marking the target revenue range
-    — covering the full breadth of the span-basic concept rather than a single-direction
-    example.
-  - 'Idiomatic bokeh: BoxAnnotation (the library''s purpose-built span primitive)
-    instead of manual patches/rectangles, plus native Label annotations and a HoverTool
-    for interactive tooltips in the HTML output.'
-  - 'Theme-adaptive chrome correctly threaded through title/axis/tick/grid tokens
-    in both renders; Imprint data colors (#009E73 line, #4467A3 blue span, #DDCC77
-    amber span) are pixel-identical between light and dark, only chrome flips.'
-  - Realistic, neutral business scenario (24 months of revenue with seasonal wave
-    + noise) that plausibly motivates both a time-window highlight and a value-range
-    highlight; clean KISS code, reproducible via np.random.seed(42), correct dual
-    output (plot-{theme}.html + plot-{theme}.png).
+  - 'Both span directions in one chart: a vertical BoxAnnotation for the Q4 window
+    and a horizontal one for the target revenue band, each open-ended so it covers
+    the full plot extent in the other direction.'
+  - Theme-adaptive chrome threaded through every element; data colours identical in
+    both renders, and the page is painted in the theme colour before the screenshot
+    so the dark render has no light edge line.
+  - Tidy df read through ColumnDataSource with the column constants naming axis titles
+    and HoverTool tooltips, so the HTML output shows formatted month and revenue values.
+  - Clean, reproducible top-to-bottom structure with the span rows driven from the
+    data instead of hard-coded per span.
   weaknesses:
-  - 'Minor polish opportunity (non-blocking): the design is clean but still close
-    to a well-styled default — there is no additional emphasis (e.g. a highlighted
-    single month, or a secondary annotation) that pushes Data Storytelling from ''good
-    hierarchy'' to ''immediately obvious insight''.'
-  - 'Minor polish opportunity (non-blocking): BoxAnnotation + HoverTool showcase bokeh
-    well, but a deeper bokeh-specific feature (e.g. a Span guide line, or CustomJS-driven
-    interactivity) would further raise Library Mastery distinctiveness in a future
-    revision.'
+  - 'SC-02 (both): the ''Q4 Peak Season'' label starts at month 10.2 and runs to about
+    month 13.2, past the vertical span''s right edge at 12 (about 80 px outside the
+    region), against the spec''s bullet that labels sit inside their span → keep the
+    label inside the span, e.g. a shorter or two-line text or a smaller font that
+    fits the 2-month width. Likely cause: Label x=start+0.2 with 28pt text wider than
+    the span.'
+  - 'DQ-03 (both): the span labelled ''Q4 Peak Season'' (months 10-12) covers a local
+    revenue dip of 107-116 k$, below months 4, 7 and 13 → generate data that peaks
+    in months 10-12, or name the span after what the data shows there. Likely cause:
+    the sine phase of base_revenue puts a trough at months 10-12.'
+  - 'Suggestion: bokeh''s VStrip/HStrip glyphs (p.vstrip / p.hstrip) would draw the
+    spans from a ColumnDataSource of the span rows instead of one BoxAnnotation per
+    row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correctly not pure white, not dark.
-      Chrome: Bold dark title "span-basic · python · bokeh · anyplot.ai" top-left, italic dark axis labels "Month" (x) and "Revenue (thousands $)" (y), softer-tone tick labels, subtle horizontal-only gridlines. No legend (correctly removed — single series). All chrome elements are clearly visible against the light background; no light-on-light text anywhere.
-      Data: A green (#009E73) line with matching circular markers traces 24 months of revenue (roughly 100-145K$), rising with seasonal wobble. A translucent blue-gray vertical BoxAnnotation (fill_alpha 0.25) spans months 10-12 labeled "Q4 Peak Season" in bold dark text, positioned above the local line dip — no overlap with the line. A translucent amber horizontal BoxAnnotation (fill_alpha 0.22) spans revenue 122-135 labeled "Target Range" in bold dark text, now anchored near the left edge of the span (x=6.5) in an empty region of the band — the previous line/label overlap at month 17-18 is gone; the label sits clear of the line in both crossings.
-      Legibility verdict: PASS — all text is readable against the light background, and the previously flagged overlap defect is resolved.
+      Background: warm off-white #FAF8F1 (sampled 250,248,241), not pure white.
+      Chrome: bold dark title 'span-basic · python · bokeh · anyplot.ai' top left; italic dark axis titles 'Month' and 'Revenue (thousands $)'; soft-ink tick labels 0-25 and 100-140; faint y-only grid; no plot outline. All text readable.
+      Data: #009E73 line with 24 round markers (outlined in the page colour), revenue rising from about 104 to 142 k$ with seasonal swings. Translucent blue #4467A3 vertical span over months 10-12, full height, labelled 'Q4 Peak Season' in bold dark text near the top (the label runs past the span's right edge); translucent amber #DDCC77 horizontal span over 122-135 k$, full width, labelled 'Target Range'. The overlap of the two spans blends to a greyish patch. The line stays visible through both fills.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correctly not pure black, not light.
-      Chrome: Title and axis labels render in light ink, tick labels in the softer secondary tone, gridlines are faint light lines. No legend. No dark-on-dark failures — all chrome text is clearly legible against the near-black surface.
-      Data: Data colors are pixel-identical to the light render — same #009E73 green line/markers, same blue and amber BoxAnnotation fills (only border/alpha reads slightly differently against the dark surface, which is expected chrome-only variation). The "Target Range" label sits in the same clear position relative to the line as in the light render — no overlap.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light issues; brand green #009E73 reads clearly on both surfaces.
+      Background: warm near-black #1A1A17 (sampled 26,26,23), not pure black; the canvas edge is page-coloured, no light line.
+      Chrome: title and axis titles in light ink, tick labels in soft light grey, faint grid lines; no dark-on-dark text.
+      Data: same #009E73 line and markers and the same blue and amber span colours as in light (only their appearance against the dark page differs); span labels in light ink, readable on both fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,79 +61,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, axis labels 42pt, ticks
-          34pt); readable in both themes; no overflow or clipping; well-proportioned
-          title at this shorter (no-prefix) length.
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, span labels 28pt bold,
+          all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed: the ''Target Range'' label was repositioned to x=6.5 and
-          no longer intersects the data line in either render.'
+        comment: No text collides with text or with the line; both span labels sit
+          in empty stretches
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 4 + size-16 markers well-suited to 24 sparse data points;
-          both BoxAnnotation spans clearly visible without hiding the line.
+        comment: '24 points: 4 px line with 16 px markers outlined in the page colour;
+          both spans clearly visible without hiding the line'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line vs. blue/amber spans are easily distinguishable, no red-green
-          reliance.
+        comment: Green line, blue and amber spans differ in hue and lightness; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced margins via min_border_*;
-          no cut-off content.
+        comment: Plot fills the 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' and ''Revenue (thousands $)'' — descriptive with units.'
+        comment: '''Month'' and ''Revenue (thousands $)'', descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; span fills use Imprint blue #4467A3 and the
-          amber #DDCC77 semantic anchor for the target/threshold band; identical data
-          colors across themes; backgrounds theme-correct.'
+        comment: 'Line #009E73, spans in Imprint blue #4467A3 and the amber #DDCC77
+          threshold anchor, identical in both themes; backgrounds #FAF8F1 / #1A1A17,
+          chrome theme-correct, no edge line in the dark render'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful, consistent span-color choice (0.22/0.25 alpha now aligned)
-          and clean typography — strong design, short of full publication-ready polish.
+        passed: false
+        comment: The style-guide baseline (Imprint palette, theme tokens, explicit
+          sizes), nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-only grid, outline removed, redundant legend removed — clearly
-          refined; not flagged as fully 'every detail polished' since the two span
-          labels still compete slightly for attention with the title.
+        passed: false
+        comment: 'y-only subtle grid and no outline: the spine and grid rules met,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: The two labeled, color-differentiated spans create clear visual hierarchy
-          and draw the eye to the periods/ranges of interest.
+        passed: false
+        comment: The spans are what the spec asks for; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,29 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct span-plot pattern: shaded regions over a line chart.'
+        comment: Vertical and horizontal spans over a line series; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Both vertical AND horizontal spans present; fill alphas (0.22, 0.25)
-          now both within the spec's 0.2-0.3 range; optional text labels included.
+        passed: false
+        comment: Semi-transparent fills (0.25, 0.22), full-extent spans, edge lines
+          and labels; but 'Q4 Peak Season' runs past the vertical span's right edge,
+          against C4 (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x, revenue on y; full 24-month range visible.
+        comment: Month on x, revenue on y, all 24 points visible, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; single-series
-          legend correctly omitted.
+        comment: Title in the mandated format; single series, spans labelled directly,
+          no legend needed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -176,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers both span directions (vertical time-window + horizontal value-range)
-          called out in the spec's applications.
+        comment: 'Both span directions: a time window and a value range'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible monthly-revenue business scenario.
+        comment: 'Monthly revenue of a business over two years with a target range:
+          real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Revenue values and growth trend are sensible for a small/mid business
-          over 2 years.
+        passed: false
+        comment: 'Revenue 100-142 k$ is plausible; checked the span label against
+          the data: ''Q4 Peak Season'' marks months 10-12, where revenue dips to 107-116
+          k$ below its neighbours (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -200,53 +194,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Imports, constants, Data block, plot, save top to bottom; one loop
+          over the span rows, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports; selenium justified by the documented PNG-export
-          pattern.
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/functionality, appropriate complexity.
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html via the current, documented
-          API.
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png with the current bokeh
+          3 API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: BoxAnnotation, ColumnDataSource, Label, HoverTool — all idiomatic
-          high-level bokeh API.
+        passed: false
+        comment: 'Glyphs line/scatter on a ColumnDataSource, BoxAnnotation and Label:
+          correct usage, the patterns every bokeh version would use'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: BoxAnnotation is bokeh's purpose-built span primitive, combined with
-          HoverTool interactivity — distinctive but not maximal use of bokeh-specific
-          depth.
+        passed: false
+        comment: HoverTool with a tooltip format written for the values shown (column-named
+          '@{Revenue (thousands $)}{0.1}') in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T14:36:35Z'
 impl_tags:
   dependencies:
   - selenium
@@ -256,7 +252,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - columndatasource
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
