@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-21
@@ -8,6 +8,7 @@ import math
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -27,81 +28,93 @@ COURT_RIM = "#BD8233"  # Imprint ochre — approximates real orange rim, visible
 MADE_COLOR = "#009E73"  # Imprint position 1 — brand green
 MISSED_COLOR = "#AE3030"  # Imprint position 5 — matte red, semantic anchor for bad/loss/error
 
-# Data — synthetic NBA shot chart (200 attempts)
-np.random.seed(42)
+# Constants — NBA half-court dimensions in feet, origin at the basket center
+THREE_PT_RADIUS = 23.75  # arc radius at the top of the key
+THREE_PT_CORNER_X = 22.0  # corner three-point line distance from the center line
+THREE_PT_CORNER_Y = 14.0  # corner lines run from the baseline to about 14 ft
+COURT_HALF_WIDTH = 25.0  # the court is 50 ft wide
+PAINT_HALF_WIDTH = 8.0  # the paint is 16 ft wide
+FT_LINE_Y = 19.0  # free-throw line, 15 ft from the backboard plus the hoop offset
+FT_CIRCLE_RADIUS = 6.0
+RESTRICTED_RADIUS = 4.0
+RIM_RADIUS = 0.75
+RIM_Y = 1.5
+INSIDE_ZONES = ("paint", "free_throw")  # shots drawn with the larger marker
 
+# Columns: set these to your table's column names
+X = "x"  # role: x
+Y = "y"  # role: y
+MADE = "made"  # role: made
+SHOT_TYPE = "shot_type"  # role: shot_type
+ZONE = "zone"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
+np.random.seed(42)
 n_shots = 200
 zones = np.random.choice(["paint", "midrange", "three", "free_throw"], n_shots, p=[0.30, 0.25, 0.35, 0.10])
-
-x = np.zeros(n_shots)
-y = np.zeros(n_shots)
-made = np.zeros(n_shots, dtype=bool)
-shot_type = []
-
+xs = np.zeros(n_shots)
+ys = np.zeros(n_shots)
+outcomes = np.zeros(n_shots, dtype=bool)
+types = []
 for i in range(n_shots):
     if zones[i] == "paint":
-        x[i] = np.random.uniform(-8, 8)
-        y[i] = np.random.uniform(0, 12)
-        made[i] = np.random.random() < 0.55
-        shot_type.append("2-pointer")
+        xs[i] = np.random.uniform(-8, 8)
+        ys[i] = np.random.uniform(0, 12)
+        outcomes[i] = np.random.random() < 0.55
+        types.append("2-pointer")
     elif zones[i] == "midrange":
         angle = np.random.uniform(0, math.pi)
         r = np.random.uniform(10, 22)
-        x[i] = r * math.cos(angle)
-        y[i] = r * math.sin(angle)
-        made[i] = np.random.random() < 0.40
-        shot_type.append("2-pointer")
+        xs[i] = r * math.cos(angle)
+        ys[i] = r * math.sin(angle)
+        outcomes[i] = np.random.random() < 0.40
+        types.append("2-pointer")
     elif zones[i] == "three":
         angle = np.random.uniform(0.15, math.pi - 0.15)
         r = np.random.uniform(23, 27)
-        x[i] = r * math.cos(angle)
-        y[i] = r * math.sin(angle)
-        # Corner threes
-        if np.random.random() < 0.25:
-            x[i] = np.random.choice([-22, 22]) + np.random.normal(0, 0.5)
-            y[i] = np.random.uniform(0, 8)
-        made[i] = np.random.random() < 0.36
-        shot_type.append("3-pointer")
+        xs[i] = r * math.cos(angle)
+        ys[i] = r * math.sin(angle)
+        if np.random.random() < 0.25:  # corner threes
+            xs[i] = np.random.choice([-22, 22]) + np.random.normal(0, 0.5)
+            ys[i] = np.random.uniform(0, 8)
+        outcomes[i] = np.random.random() < 0.36
+        types.append("3-pointer")
     else:
-        x[i] = np.random.normal(0, 0.8)
-        y[i] = 15 + np.random.normal(0, 0.8)
-        made[i] = np.random.random() < 0.80
-        shot_type.append("free-throw")
+        xs[i] = np.random.normal(0, 0.8)
+        ys[i] = 15 + np.random.normal(0, 0.8)
+        outcomes[i] = np.random.random() < 0.80
+        types.append("free-throw")
+df = pd.DataFrame({X: xs, Y: ys, MADE: outcomes, SHOT_TYPE: types, ZONE: zones})
 
-# Court geometry — NBA half-court (origin at basket center)
-# Three-point arc: 23.75 ft radius, 22 ft corner lines to ~14 ft out
-three_pt_angles = np.linspace(math.acos(22.0 / 23.75), math.pi - math.acos(22.0 / 23.75), 80)
-three_pt_arc = [(23.75 * math.cos(a), 23.75 * math.sin(a)) for a in three_pt_angles]
-three_pt_left_corner = [(-22, 0), (-22, 14)]
-three_pt_right_corner = [(22, 0), (22, 14)]
-
-# Paint / key area: 16 ft wide, 19 ft deep (to free-throw line)
-paint = [(-8, 0), (-8, 19), (8, 19), (8, 0)]
-
-# Free-throw circle: 6 ft radius centered at free-throw line (top half solid, bottom dashed)
-ft_circle_angles = np.linspace(0, math.pi, 40)
-ft_circle_top = [(6 * math.cos(a), 19 + 6 * math.sin(a)) for a in ft_circle_angles]
-ft_circle_bottom_angles = np.linspace(math.pi, 2 * math.pi, 40)
-ft_circle_bottom = [(6 * math.cos(a), 19 + 6 * math.sin(a)) for a in ft_circle_bottom_angles]
-
-# Restricted area arc: 4 ft radius
-restricted_angles = np.linspace(0, math.pi, 30)
-restricted_arc = [(4 * math.cos(a), 4 * math.sin(a)) for a in restricted_angles]
-
-# Backboard and rim
+# Plot: court geometry and shot series derive from the constants and df
+a0 = math.acos(THREE_PT_CORNER_X / THREE_PT_RADIUS)
+three_pt_angles = np.linspace(a0, math.pi - a0, 80)
+three_pt_arc = [(THREE_PT_RADIUS * math.cos(a), THREE_PT_RADIUS * math.sin(a)) for a in three_pt_angles]
+three_pt_left_corner = [(-THREE_PT_CORNER_X, 0), (-THREE_PT_CORNER_X, THREE_PT_CORNER_Y)]
+three_pt_right_corner = [(THREE_PT_CORNER_X, 0), (THREE_PT_CORNER_X, THREE_PT_CORNER_Y)]
+paint = [(-PAINT_HALF_WIDTH, 0), (-PAINT_HALF_WIDTH, FT_LINE_Y), (PAINT_HALF_WIDTH, FT_LINE_Y), (PAINT_HALF_WIDTH, 0)]
+ft_top = np.linspace(0, math.pi, 40)
+ft_circle_top = [(FT_CIRCLE_RADIUS * math.cos(a), FT_LINE_Y + FT_CIRCLE_RADIUS * math.sin(a)) for a in ft_top]
+ft_bottom = np.linspace(math.pi, 2 * math.pi, 40)
+ft_circle_bottom = [(FT_CIRCLE_RADIUS * math.cos(a), FT_LINE_Y + FT_CIRCLE_RADIUS * math.sin(a)) for a in ft_bottom]
+restricted_arc = [
+    (RESTRICTED_RADIUS * math.cos(a), RESTRICTED_RADIUS * math.sin(a)) for a in np.linspace(0, math.pi, 30)
+]
 backboard = [(-3, -0.5), (3, -0.5)]
-rim_angles = np.linspace(0, 2 * math.pi, 30)
-rim = [(0.75 * math.cos(a), 1.5 + 0.75 * math.sin(a)) for a in rim_angles]
+rim = [(RIM_RADIUS * math.cos(a), RIM_Y + RIM_RADIUS * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 30)]
+baseline = [(-COURT_HALF_WIDTH, 0), (COURT_HALF_WIDTH, 0)]
 
-baseline = [(-25, 0), (25, 0)]
+# Axis limits follow the court (and the data, if it reaches beyond)
+x_limit = max(COURT_HALF_WIDTH + 2, df[X].abs().max() + 1)
+y_low = min(-2.0, df[Y].min() - 1)
+y_high = max(df[Y].max() + 1, THREE_PT_RADIUS + 4)
 
 # FG% statistics by zone for legend labels
-paint_ft_mask = np.array([z in ("paint", "free_throw") for z in zones])
-perim_mask = ~paint_ft_mask
-n_inside = int(np.sum(paint_ft_mask))
-n_perim = int(np.sum(perim_mask))
-inside_fg = np.sum(made[paint_ft_mask]) / n_inside * 100
-perim_fg = np.sum(made[perim_mask]) / n_perim * 100
+inside = df[ZONE].isin(INSIDE_ZONES)
+n_inside = int(inside.sum())
+n_perim = int((~inside).sum())
+inside_fg = df.loc[inside, MADE].mean() * 100
+perim_fg = df.loc[~inside, MADE].mean() * 100
 
 # Style — colors tuple covers court lines (1–10) + shot series (11–14)
 # Court lines are structural/contextual, not categorical data
@@ -132,7 +145,7 @@ custom_style = Style(
     font_family=font,
     title_font_family=font,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     legend_font_family=font,
@@ -161,12 +174,12 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-27, 27),
-    range=(-2, 28),
-    margin_bottom=120,
+    xrange=(-x_limit, x_limit),
+    range=(y_low, y_high),
+    margin_bottom=220,
     margin_left=20,
     margin_right=20,
-    margin_top=60,
+    margin_top=260,
     print_values=False,
     print_zeroes=False,
     tooltip_border_radius=8,
@@ -174,13 +187,21 @@ chart = pygal.XY(
     truncate_legend=-1,
     value_formatter=lambda val: f"{val:.1f} ft",
     js=[],
+    # pygal's base CSS pins `.reactive` paths to a 1px stroke, so court-line widths need a rule that outranks it
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.series .line.reactive{stroke-width:7px !important}"
+        ".series.serie-8 .line.reactive{stroke-width:12px !important}"
+        ".series.serie-9 .line.reactive{stroke-width:8px !important}",
+    ],
 )
 
 # Court markings — drawn as stroke series (no dots)
-line_style = {"width": 3, "linecap": "round", "linejoin": "round"}
-thin_style = {"width": 2.5, "linecap": "round", "linejoin": "round"}
+line_style = {"width": 7, "linecap": "round", "linejoin": "round"}
+thin_style = {"width": 6, "linecap": "round", "linejoin": "round"}
 
-chart.add(None, baseline, stroke=True, show_dots=False, stroke_style={"width": 3.5, "linecap": "round"})
+chart.add(None, baseline, stroke=True, show_dots=False, stroke_style={"width": 8, "linecap": "round"})
 chart.add(None, three_pt_arc, stroke=True, show_dots=False, stroke_style=line_style)
 chart.add(None, three_pt_left_corner, stroke=True, show_dots=False, stroke_style=line_style)
 chart.add(None, three_pt_right_corner, stroke=True, show_dots=False, stroke_style=line_style)
@@ -191,35 +212,28 @@ chart.add(
     ft_circle_bottom,
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 2.5, "linecap": "round", "dasharray": "8,6"},
+    stroke_style={"width": 6, "linecap": "round", "dasharray": "20,14"},
 )
 chart.add(None, restricted_arc, stroke=True, show_dots=False, stroke_style=thin_style)
-chart.add(None, backboard, stroke=True, show_dots=False, stroke_style={"width": 5, "linecap": "round"})
-chart.add(None, rim, stroke=True, show_dots=False, stroke_style={"width": 3, "linecap": "round"})
+chart.add(None, backboard, stroke=True, show_dots=False, stroke_style={"width": 12, "linecap": "round"})
+chart.add(None, rim, stroke=True, show_dots=False, stroke_style={"width": 8, "linecap": "round"})
+
 
 # Shot data — 4 series preserve zone-specific FG% in legend
-# Inside shots: larger markers (paint / free-throw zone)
-# Perimeter shots: smaller markers (mid-range / three-point)
-made_inside = [
-    {"value": (float(x[i]), float(y[i])), "label": f"{shot_type[i]} ({zones[i]}) — Made", "node": {"r": 14}}
-    for i in range(n_shots)
-    if made[i] and zones[i] in ("paint", "free_throw")
-]
-made_outside = [
-    {"value": (float(x[i]), float(y[i])), "label": f"{shot_type[i]} ({zones[i]}) — Made", "node": {"r": 9}}
-    for i in range(n_shots)
-    if made[i] and zones[i] in ("midrange", "three")
-]
-missed_inside = [
-    {"value": (float(x[i]), float(y[i])), "label": f"{shot_type[i]} ({zones[i]}) — Missed", "node": {"r": 14}}
-    for i in range(n_shots)
-    if not made[i] and zones[i] in ("paint", "free_throw")
-]
-missed_outside = [
-    {"value": (float(x[i]), float(y[i])), "label": f"{shot_type[i]} ({zones[i]}) — Missed", "node": {"r": 9}}
-    for i in range(n_shots)
-    if not made[i] and zones[i] in ("midrange", "three")
-]
+# Inside shots: larger markers (paint / free-throw zone); perimeter: smaller markers
+def shot_points(made_flag, is_inside, radius):
+    rows = df[(df[MADE] == made_flag) & (inside == is_inside)]
+    outcome = "Made" if made_flag else "Missed"
+    return [
+        {"value": (float(r[X]), float(r[Y])), "label": f"{r[SHOT_TYPE]} ({r[ZONE]}) — {outcome}", "node": {"r": radius}}
+        for _, r in rows.iterrows()
+    ]
+
+
+made_inside = shot_points(True, True, 14)
+made_outside = shot_points(True, False, 9)
+missed_inside = shot_points(False, True, 14)
+missed_outside = shot_points(False, False, 9)
 
 chart.add(
     f"Made Inside — {inside_fg:.0f}% FG ({len(made_inside)}/{n_inside})",
