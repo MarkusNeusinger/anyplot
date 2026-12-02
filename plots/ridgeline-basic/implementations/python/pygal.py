@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -11,6 +11,7 @@ from itertools import pairwise
 
 import numpy as np
 import pandas as pd
+from scipy.stats import gaussian_kde
 
 
 # Pop script directory so local pygal.py doesn't shadow the installed package
@@ -76,12 +77,7 @@ x_lo, x_hi = float(df[TEMPERATURE].min()) - 5, float(df[TEMPERATURE].max()) + 5
 x_range = np.linspace(x_lo, x_hi, 150)
 
 # Gaussian KDE per group (Silverman bandwidth), one shared density scale
-densities = []
-for values in samples:
-    n = len(values)
-    bandwidth = n ** (-1 / 5) * np.std(values)
-    kernel = np.exp(-0.5 * ((x_range[:, None] - values[None, :]) / bandwidth) ** 2)
-    densities.append(kernel.sum(axis=1) / (n * bandwidth * np.sqrt(2 * np.pi)))
+densities = [gaussian_kde(values, bw_method="silverman")(x_range) for values in samples]
 peak = max(d.max() for d in densities)
 
 # Ridge color follows the group's mean temperature along the Imprint ramp
