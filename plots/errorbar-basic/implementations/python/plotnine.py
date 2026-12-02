@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -45,7 +45,7 @@ ERROR = "Standard error (mg/L)"  # role: error
 # Data: replace this block with your own table, for example df = pd.read_csv("nitrate.csv")
 df = pd.DataFrame(
     {
-        SITE: ["Site A", "Site B", "Site C", "Site D", "Site E", "Site F"] * 3,
+        SITE: ["Mill Creek", "Oak Ford", "Heron Bend", "Stone Weir", "Alder Pool", "Reed Lock"] * 3,
         METHOD: ["Standard"] * 6 + ["Enhanced"] * 6 + ["Automated"] * 6,
         CONCENTRATION: [36.2, 39.8, 42.1, 37.5, 43.6, 40.4]
         + [48.5, 52.3, 55.7, 49.2, 56.1, 51.8]
