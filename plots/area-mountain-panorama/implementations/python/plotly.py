@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -19,7 +19,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint palette position 1 — mountain silhouette
+BRAND = "#009E73"  # Imprint palette position 1 — ridgeline edge
+ROCK = "#024582"  # dark Imprint ramp stop — solid silhouette fill, dark per spec
 AMBER = "#DDCC77"  # semantic anchor — focal peak (Matterhorn) spotlight
 
 # Sky fill — Imprint cyan (light) / Imprint blue (dark) for atmospheric mood per spec
@@ -28,10 +29,10 @@ SKY_FILL = "rgba(42,188,205,0.12)" if THEME == "light" else "rgba(68,103,163,0.2
 # Constants
 FOCAL_PEAK = "Matterhorn"  # the anchor summit that gets the amber spotlight
 Y_FLOOR = 2500  # lower bound of the elevation axis in m, so the ridgeline sits in the upper part
-Y_HEADROOM = 1400  # m above the highest summit kept free for the label tiers
 LABEL_GAP = 150  # m between the highest summit and the lowest label bottom
-TIER_STEP = 170  # m between two label tiers
-TIER_ORDER = [0, 3, 1, 4, 2, 5]  # interleave low/high tiers so neighbouring labels never collide
+TIER_STEP = 190  # m between two label tiers
+MAX_TIERS = 14  # label tiers available to the greedy stagger
+CHAR_DEG = 1.65  # approximate label width in degrees per character
 
 # Columns: set these to your table's column names
 ANGLE = "Viewing angle (°)"  # role: angle_deg
@@ -73,14 +74,45 @@ for i, (name, ang, el) in enumerate(summits):
         col_el = min(el, next_el) - np.random.uniform(420, 820)
         rows.append((float(col_ang), float(col_el), None))
 rows.append((184.0, 3350.0, None))
+
+# Rocky detail: subdivide every segment and jitter the inner points, tapering to zero at the vertices
+STEPS = 14  # sub-segments per ridge segment
+detailed = []
+for (x0, y0, name0), (x1, y1, _) in zip(rows[:-1], rows[1:], strict=True):
+    detailed.append((x0, y0, name0))
+    for k in range(1, STEPS):
+        frac_k = k / STEPS
+        taper = np.sin(np.pi * frac_k)
+        detailed.append((x0 + (x1 - x0) * frac_k, y0 + (y1 - y0) * frac_k + np.random.normal(0, 38) * taper, None))
+detailed.append(rows[-1])
+rows = detailed
 df = pd.DataFrame(rows, columns=[ANGLE, ELEVATION, PEAK])
 
 # Plot: reads only df and the constants above
 peaks = df[df[PEAK].notna()].reset_index(drop=True)
 top_summit = df[ELEVATION].max()
-y_top = top_summit + Y_HEADROOM
 x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
-label_y = [top_summit + LABEL_GAP + TIER_STEP * TIER_ORDER[i % len(TIER_ORDER)] for i in range(len(peaks))]
+
+# Greedy label stagger (a label spans two tiers): lowest tier whose label box and leader stay clear of every placed label and leader
+half_w = [max(9.5, CHAR_DEG * len(n) * (1.25 if n == FOCAL_PEAK else 1.0)) / 2 for n in peaks[PEAK]]
+px = peaks[ANGLE].tolist()
+tiers = {}
+for i in sorted(range(len(peaks)), key=lambda k: -half_w[k]):  # widest labels claim their tier first
+    for t in range(MAX_TIERS):
+        clear = True
+        for j, tj in tiers.items():
+            dx = abs(px[i] - px[j])
+            if abs(tj - t) <= 1 and dx < half_w[i] + half_w[j] + 1.0:
+                clear = False
+            if tj > t and dx < half_w[i] + 1.0:
+                clear = False
+            if t > tj and dx < half_w[j] + 1.0:
+                clear = False
+        if clear:
+            break
+    tiers[i] = t
+label_y = [top_summit + LABEL_GAP + TIER_STEP * tiers[i] for i in range(len(peaks))]
+y_top = max(label_y) + 380
 
 # Silhouette polygon down to the axis floor, sky polygon up to the axis top
 poly_x = np.concatenate([[x_min], df[ANGLE], [x_max]])
@@ -111,7 +143,7 @@ fig.add_trace(
         mode="lines",
         line={"color": BRAND, "width": 2},
         fill="toself",
-        fillcolor=BRAND,
+        fillcolor=ROCK,
         hoverinfo="skip",
         showlegend=False,
     )
@@ -165,13 +197,14 @@ for i, row in peaks.iterrows():
 annotations.append(
     {
         "x": 0.5,
-        "y": 1.09,
+        "y": 1.01,
         "xref": "paper",
         "yref": "paper",
         "text": f"<span style='color:{INK_SOFT}'>Wallis panorama — {len(peaks)} peaks of the Pennine Alps</span>",
         "showarrow": False,
         "font": {"size": 15},
         "xanchor": "center",
+        "yanchor": "bottom",
     }
 )
 
@@ -182,7 +215,7 @@ fig.update_layout(
         "font": {"size": 18, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.98,
     },
     annotations=annotations,
     paper_bgcolor=PAGE_BG,
@@ -210,7 +243,7 @@ fig.update_layout(
         "ticks": "",
         "range": [Y_FLOOR, y_top],
     },
-    margin={"l": 100, "r": 60, "t": 110, "b": 50},
+    margin={"l": 100, "r": 60, "t": 62, "b": 50},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
