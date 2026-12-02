@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -7,7 +7,7 @@ Quality: 80/100 | Updated: 2026-12-02
 import importlib
 import os
 import sys
-from itertools import chain
+from itertools import chain, pairwise
 
 import numpy as np
 import pandas as pd
@@ -27,12 +27,30 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint sequential ramp for marks (colored lines on the page), (position, hex) stops, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
-WIND_LABELS = ["Calm / Light", "Moderate", "Fresh / Strong"]  # one magnitude bin each, weakest first
+NUM_BINS = 3  # magnitude bins, weakest first, one ramp step each
 ARROW_LONGEST = 1.08  # longest arrow, in grid spacings, so it clears its neighbours
-ARROW_SHORTEST = 0.345  # floor in grid spacings so near-zero vectors stay visible
+PLOT_AREA_ASPECT = (
+    1.057  # pygal's plot area is ~1.057x wider than tall; a wider x range gives both axes one pixel scale
+)
 HEAD_RATIO = 0.40
 HEAD_ANGLE = 0.55
 
@@ -60,9 +78,11 @@ norm_mag = magnitude / np.nanmax(magnitude)
 
 spacing = np.diff(np.sort(df[LONGITUDE].unique())).min()
 arrow_scale = ARROW_LONGEST * spacing / np.nanmax(magnitude)
-min_arrow_len = ARROW_SHORTEST * spacing
 
-num_bins = len(WIND_LABELS)
+num_bins = NUM_BINS
+bin_edges = np.linspace(0, np.nanmax(magnitude), num_bins + 1)
+wind_labels = [f"Wind speed {lo:.1f}–{hi:.1f}" for lo, hi in pairwise(bin_edges)]
+bin_colors = [ramp_color(SEQ_MARKS, k / (num_bins - 1)) for k in range(num_bins)]
 
 # Build each arrow as an isolated 9-item segment group, collected per bin
 arrow_bins = [[] for _ in range(num_bins)]
@@ -70,7 +90,7 @@ for i in range(len(x_flat)):
     if not (magnitude[i] >= 0.01 and np.isfinite(x_flat[i] + y_flat[i])):  # skips missing values (NaN)
         continue
     x1, y1 = x_flat[i], y_flat[i]
-    arrow_len = max(magnitude[i] * arrow_scale, min_arrow_len)
+    arrow_len = magnitude[i] * arrow_scale
     angle = np.arctan2(V[i], U[i])
     x2 = x1 + arrow_len * np.cos(angle)
     y2 = y1 + arrow_len * np.sin(angle)
@@ -103,7 +123,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=tuple(bin_colors),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -115,8 +135,8 @@ custom_style = Style(
 # Thin strokes + dot markers at each segment endpoint distinguish discrete arrows
 chart = pygal.XY(
     style=custom_style,
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
     stroke=True,
     stroke_style={"width": 7},
     show_dots=True,
@@ -130,10 +150,10 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     range=(-axis_limit, axis_limit),
-    xrange=(-axis_limit, axis_limit),
+    xrange=(-axis_limit * PLOT_AREA_ASPECT, axis_limit * PLOT_AREA_ASPECT),
 )
 
-for label, series in zip(WIND_LABELS, arrow_series, strict=True):
+for label, series in zip(wind_labels, arrow_series, strict=True):
     if series:
         chart.add(label, series, allow_interruptions=True)
 
