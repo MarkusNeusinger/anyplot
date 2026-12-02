@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rug-basic: Basic Rug Plot
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-07-25
@@ -18,6 +18,7 @@ from pygal.style import Style  # noqa: E402
 sys.path.insert(0, _script_dir)
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 
 
 # Theme tokens
@@ -25,9 +26,20 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint palette position 1
 
-# Data - API response times (ms) with realistic multi-modal distribution
+# Imprint palette (position 1 is the brand green)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+
+# Constants
+TICK_LENGTH = 0.02  # rug tick height in y units (the y axis spans 0 to 0.05)
+JITTER = 0.002  # +/- baseline shift of a tick; its length stays fixed
+
+# Columns: set this to your table's column name
+RESPONSE_TIME = "Response Time (ms)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("responses.csv")
+# API response times (ms) with a realistic multi-modal distribution
 np.random.seed(42)
 values = np.concatenate(
     [
@@ -37,27 +49,26 @@ values = np.concatenate(
         np.random.uniform(50, 100, 5),  # Very fast cache hits
     ]
 )
-values = np.clip(values, 30, 500)
-values = np.sort(values)
+values = np.sort(np.clip(values, 30, 500))
+df = pd.DataFrame({RESPONSE_TIME: values})
 
-# Small vertical jitter (tick length stays fixed, only the baseline shifts) so
-# overlapping ticks in the densest cluster stay visually separable instead of
-# fusing into one solid block, while adding a subtle non-default texture.
-jitter = np.random.uniform(-0.003, 0.003, size=len(values))
+# Plot: reads only df and the constants above
+# Small vertical jitter so overlapping ticks in the densest cluster stay
+# separable; it shifts the baseline only, never a tick along the value axis.
+jitter = np.random.default_rng(42).uniform(-JITTER, JITTER, size=len(df))
 
-# Style - each rug tick is added as its own series (pygal has no native rug
-# mark), so the color tuple must repeat brand green once per point. Pygal
-# auto-darkens colors when the list runs out (`Style.get_colors`), which would
-# otherwise fade the ticks from green toward black across the x-axis.
+# Each rug tick is its own series (pygal has no native rug mark), so the color
+# tuple repeats brand green once per point; otherwise pygal auto-darkens colors
+# when the list runs out and the ticks would fade toward black.
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(BRAND,) * len(values),
+    colors=(BRAND,) * len(df),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -65,13 +76,13 @@ custom_style = Style(
     opacity=0.7,
 )
 
-# Plot - XY chart used as rug plot
+span = df[RESPONSE_TIME].max() - df[RESPONSE_TIME].min()
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title="rug-basic · python · pygal · anyplot.ai",
-    x_title="Response Time (ms)",
+    x_title=RESPONSE_TIME,
     y_title=None,
     show_legend=False,
     show_dots=False,
@@ -84,17 +95,14 @@ chart = pygal.XY(
     margin=60,
     margin_top=100,
     margin_bottom=200,
-    xrange=(30, 520),
-    range=(0, 0.1),
+    xrange=(df[RESPONSE_TIME].min() - 0.055 * span, df[RESPONSE_TIME].max() + 0.29 * span),
+    range=(0, 0.05),
 )
 
-# Rug ticks - short vertical marks along the x-axis, filling most of the range.
-# Tick length stays fixed (0.09); only the baseline is jittered per point.
-tick_length = 0.09
-
-for val, dy in zip(values, jitter, strict=True):
+# Rug ticks: short vertical marks at each value; only the baseline is jittered
+for val, dy in zip(df[RESPONSE_TIME], jitter, strict=True):
     chart.add(
-        f"{val:.1f} ms", [(float(val), dy), (float(val), dy + tick_length)], stroke_style={"width": 5}, show_dots=False
+        f"{val:.1f} ms", [(float(val), dy), (float(val), dy + TICK_LENGTH)], stroke_style={"width": 5}, show_dots=False
     )
 
 # Post-process SVG: pygal draws a full border rect around the plot area with no
