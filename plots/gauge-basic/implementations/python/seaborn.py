@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -18,8 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Circle, Wedge
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 
 
 # Imprint palette chrome — theme-adaptive
@@ -102,49 +101,83 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Arc zones — Wedge patches for each CPU health band
-for i in range(len(zone_boundaries) - 1):
-    z_start = start_angle - (zone_boundaries[i] - min_value) / value_range * angle_range
-    z_end = start_angle - (zone_boundaries[i + 1] - min_value) / value_range * angle_range
-    ax.add_patch(
-        Wedge(
-            center=center,
-            r=radius + width / 2,
-            theta1=z_end,
-            theta2=z_start,
-            width=width,
-            facecolor=zone_colors[i],
-            edgecolor="none",
-            linewidth=0,
-            zorder=2,
-        )
-    )
 
-# Zone boundary dividers — thin radial cuts in INK_SOFT
+# Arc zones: one sns.lineplot call draws the three bands as thick butt-capped lines, one hue per zone
+def arc_points(v_from, v_to, n=120):
+    """Points on the dial centreline between two values of the scale."""
+    ang = np.radians(start_angle - (np.linspace(v_from, v_to, n) - min_value) / value_range * angle_range)
+    return center[0] + radius * np.cos(ang), center[1] + radius * np.sin(ang)
+
+
+arc = pd.concat(
+    [
+        pd.DataFrame({"x": arc_points(lo, hi)[0], "y": arc_points(lo, hi)[1], ZONES: name})
+        for lo, hi, name in zip(zone_boundaries[:-1], zone_boundaries[1:], zone_names, strict=True)
+    ]
+)
+zone_palette = dict(zip(zone_names, [to_hex(c) for c in zone_colors], strict=True))
+ring_pt = 0.15 * 6 * 72 * 0.87  # ring thickness: axes units -> points on the 6 in canvas
+sns.lineplot(
+    data=arc,
+    x="x",
+    y="y",
+    hue=ZONES,
+    palette=zone_palette,
+    sort=False,
+    estimator=None,
+    legend=False,
+    linewidth=ring_pt,
+    solid_capstyle="butt",
+    ax=ax,
+    zorder=2,
+)
+
+# Zone boundary dividers and needle: short line segments through sns.lineplot, one unit per segment
+segments = []
 for threshold in thresholds:
-    angle = start_angle - (threshold - min_value) / value_range * angle_range
-    rad = np.radians(angle)
-    rs = (radius - width / 2, radius + width / 2)
-    ax.plot(
-        [center[0] + r * np.cos(rad) for r in rs],
-        [center[1] + r * np.sin(rad) for r in rs],
-        color=INK_SOFT,
-        linewidth=2,
-        zorder=3,
-        solid_capstyle="butt",
-    )
-
-# Needle — points to current CPU utilization
+    rad = np.radians(start_angle - (threshold - min_value) / value_range * angle_range)
+    for r in (radius - width / 2, radius + width / 2):
+        segments.append((f"divider {threshold}", center[0] + r * np.cos(rad), center[1] + r * np.sin(rad)))
 needle_angle = start_angle - (value - min_value) / value_range * angle_range
 needle_rad = np.radians(needle_angle)
 needle_length = radius + width / 2 - 0.012
-needle_tip_x = center[0] + needle_length * np.cos(needle_rad)
-needle_tip_y = center[1] + needle_length * np.sin(needle_rad)
-ax.plot([center[0], needle_tip_x], [center[1], needle_tip_y], color=INK, linewidth=3, zorder=12, solid_capstyle="round")
+segments += [
+    ("needle", center[0], center[1]),
+    ("needle", center[0] + needle_length * np.cos(needle_rad), center[1] + needle_length * np.sin(needle_rad)),
+]
+lines = pd.DataFrame(segments, columns=["segment", "x", "y"])
+dividers = lines[lines["segment"] != "needle"]
+sns.lineplot(
+    data=dividers,
+    x="x",
+    y="y",
+    units="segment",
+    estimator=None,
+    sort=False,
+    color=INK_SOFT,
+    linewidth=2,
+    solid_capstyle="butt",
+    legend=False,
+    ax=ax,
+    zorder=3,
+)
+sns.lineplot(
+    data=lines[lines["segment"] == "needle"],
+    x="x",
+    y="y",
+    estimator=None,
+    sort=False,
+    color=INK,
+    linewidth=3,
+    solid_capstyle="round",
+    ax=ax,
+    zorder=12,
+)
 
-# Hub — page-bg ring + ink disc for crisp look in both themes
-ax.add_patch(Circle(center, radius=0.045, facecolor=PAGE_BG, edgecolor="none", zorder=13))
-ax.add_patch(Circle(center, radius=0.035, facecolor=INK, edgecolor="none", zorder=14))
+# Hub: page-colored ring plus ink disc, two sns.scatterplot layers
+hub = pd.DataFrame({"x": [center[0]], "y": [center[1]]})
+sns.scatterplot(data=hub, x="x", y="y", color=PAGE_BG, s=1100, linewidth=0, ax=ax, zorder=13)
+sns.scatterplot(data=hub, x="x", y="y", color=INK, s=650, linewidth=0, ax=ax, zorder=14)
 
 # Value display — bold reading centered below gauge
 ax.text(center[0], center[1] - 0.18, f"{value:g}%", ha="center", va="center", fontsize=32, fontweight="bold", color=INK)
