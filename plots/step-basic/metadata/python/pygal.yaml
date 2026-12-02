@@ -2,128 +2,120 @@ library: pygal
 language: python
 specification_id: step-basic
 created: '2025-12-23T20:47:58Z'
-updated: '2026-07-25T15:55:53Z'
+updated: '2026-12-02T14:57:56Z'
 generated_by: claude-sonnet
-workflow_run: 30163989326
+workflow_run: 46907685368
 issue: 956
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Genuine step-chart semantics: true vertical/horizontal segments via pygal.XY
-    coordinate injection, correctly implementing "post" step style per the spec Notes
-    rather than faking it with a diagonal line.'
-  - 'Correct theme-adaptive chrome and Imprint palette in both renders: first series
-    #009E73 in both, backgrounds #FAF8F1/#1A1A17 exactly, all text readable in both
-    themes.'
-  - The peak-growth insight (November, +$73K) now reads directly off the static PNG
-    via an enlarged, ring-stroked marker plus a visible text label — fixes the exact
-    weakness flagged in attempt 1.
-  - Rich per-point tooltip labels via pygal's node label dict add real value to the
-    interactive HTML export.
-  - Clean, deterministic data; all font sizes explicitly set; correct current API
-    usage; sparse-data markers appropriately sized up (r=14, peak r=26).
+  - 'Genuine post-style step line in pygal.XY: each value held flat until the next
+    month and every change drawn as a vertical jump at the data''s x value, with no
+    sloped segments.'
+  - 'Per-node dict overrides ({''node'': {''r'': 0}}) hide the corner dots so only
+    the 12 real data points carry markers, while the line remains pygal''s own series.'
+  - 'Theme tokens threaded through Style (background, foreground, guide_stroke_color)
+    so text and grid read on both #FAF8F1 and #1A1A17; series #009E73 identical in
+    both renders.'
+  - 'Adaptable structure: column constants, a Data block ending in df, the axis range
+    derived from the data, and month names mapped by x_value_formatter.'
+  - 'Per-point tooltip labels (''Mar: 128'') add value to the interactive HTML.'
   weaknesses:
-  - Title is missing the required {language} token — currently 'step-basic · pygal
-    · anyplot.ai', should be 'step-basic · python · pygal · anyplot.ai' per SC-04's
-    mandated format.
-  - Design Excellence still reads as "well-configured" rather than fully publication-ready
-    — a touch more typographic hierarchy would push DE-01 further.
-  - The _blank() helper is a function purely for a formatter callback; a lambda inline
-    (matching the pattern already used for the peak's formatter) would keep the script's
-    flat KISS structure.
-  - Tick labels remain on the smaller side at ~400px mobile thumbnail scale.
+  - 'Suggestion: the step line at stroke width 6 is light next to the 50 px tick labels;
+    a slightly heavier stroke would give the line more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching the mandated #FAF8F1 surface, not pure white.
-      Chrome: Title "step-basic · pygal · anyplot.ai" centered top in dark ink; x-axis title "Month" and y-axis title "Cumulative Sales ($K)" both dark and clearly readable; Jan-Dec tick labels and 0-700 y-tick labels dark and legible; subtle dashed Y-axis-only gridlines in a muted tone.
-      Data: Single Imprint-green (#009E73) series forming a genuine step line (vertical rises + horizontal holds) with a light-green fill under the curve; small dots at each of the 12 monthly points; one clearly larger dot at November with a defined stroke ring plus a static "★ Nov +$73K" label — the peak-growth story reads directly off the PNG.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'step-basic · python · pygal · anyplot.ai' centered top in dark ink; y-axis title 'Cumulative Sales ($K)', x-axis title 'Month'; ticks 0–600 and Jan–Dec all dark and readable; subtle dotted y-only grid in muted ink.
+      Data: one #009E73 post-style step line from Jan (45) to Dec (635), horizontal holds and vertical jumps at each month; 12 small green dots on the data points; no fill, no highlight.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching the mandated #1A1A17 surface, not pure black.
-      Chrome: Identical title/axis/tick layout, rendered in light-toned text that reads clearly against the dark background; gridlines are a subtle light dashed line at low opacity.
-      Data: Step line, fill, and dots are the identical #009E73 green as the light render; the peak marker's stroke ring correctly flips to the dark-theme ink color. Data colors are theme-invariant, only chrome flipped.
-      Legibility verdict: PASS (no dark-on-dark failures found)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with light ink text — title, axis titles and ticks all clearly readable; grid lines a subtle light dotted line, visible. No dark-on-dark text.
+      Data: step line and dots in the identical #009E73 as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; tick labels slightly small at ~400px
-          mobile thumbnail
+        comment: All font sizes set explicitly (title 66, ticks 50, axis titles 50);
+          every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions, peak label sits cleanly beside the dot
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 12-point data given prominent markers (r=14, peak r=26)
+        comment: Step line and 12 data-point dots clearly visible in both themes;
+          dots small enough that the flat segments read as lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green, no red-green reliance
+        comment: Single green series with good contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, no overflow/clipping
+        comment: 3200x1800 canvas well used, nothing clipped, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles descriptive with units
+        comment: Month and Cumulative Sales ($K) — descriptive with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, backgrounds exactly #FAF8F1/#1A1A17'
+        comment: 'Series #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; grid
+          uses INK_MUTED so it shows on both pages'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Filled step area, ring-stroked peak marker; above bare defaults,
-          not fully publication-ready
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-only subtle grid, generous margin, restrained styling
+        passed: false
+        comment: Y-only subtle grid per the guide; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Peak-growth month now has a static visual focal point AND a visible
-          label, closing the attempt-1 gap
+        passed: false
+        comment: Data displayed plainly, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,27 +123,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine step-chart semantics via pygal.XY, true vertical/horizontal
-          segments
+        comment: True post-style step line built in pygal.XY, single series, no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step style + markers at data points per spec Notes
+        comment: Consistent post step style (C2), horizontal/vertical segments only
+          (C1), dots on the data points (C3), y grid lines (Notes); C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, all 12 points visible
+        comment: Jumps fall on each month's x value, flat segments at exact y values;
+          y axis from 0
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title missing required {language} token — should be 'step-basic ·
-          python · pygal · anyplot.ai'
+        passed: true
+        comment: Title 'step-basic · python · pygal · anyplot.ai'; legend N/A for
+          single series and hidden
     data_quality:
       score: 15
       max: 15
@@ -161,84 +155,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Discrete monthly jumps, constant-until-next-change semantics, data-driven
-          peak emphasis
+        comment: Shows discrete jumps of varying height held constant until the next
+          change
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly cumulative sales $45K-$635K, plausible and neutral
+        comment: 'Monthly cumulative sales $45K–$635K: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible values and axis range with headroom above the December peak
+        comment: Sensible values; range derived from max(values)*1.1; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear script but introduces a def _blank() helper where a
-          lambda would fit the existing pattern
+        comment: Imports → constants → Data → Plot → Save, top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pygal, Style — all used
+        comment: os, sys, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for constructing a step chart via XY coordinate
-          injection
+        comment: Corner-injection loop is the minimum pygal needs for a step line;
+          nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correctly reaches for pygal.XY + Style since pygal has no native
-          step-chart type
+        comment: pygal.XY with Style object and chart.add — the documented route;
+          default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-node dict overrides, inline style stroke ring, opacity_hover,
-          per-node formatter callbacks
+        passed: false
+        comment: 'Per-node dict overrides ({''node'': {''r'': 0}}) hide corner dots
+          while keeping the line pygal''s own; per-point tooltip labels and x_value_formatter
+          for month names in the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T14:54:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - html-export
+  - manual-ticks
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
-  - theme-adaptive
+  - minimal-chrome
+  - grid-styling
