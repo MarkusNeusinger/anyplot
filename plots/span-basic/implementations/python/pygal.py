@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Created: 2026-12-02
+Quality: 86/100 | Created: 2026-12-02
 """
 
 import os
