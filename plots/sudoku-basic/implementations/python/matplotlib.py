@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: matplotlib 3.11.0 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-25
@@ -16,7 +16,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - A partially filled Sudoku puzzle (0 = empty cell)
+# Data: a partially filled Sudoku puzzle (0 = empty cell)
 grid = np.array(
     [
         [5, 3, 0, 0, 7, 0, 0, 0, 0],
@@ -31,7 +31,8 @@ grid = np.array(
     ]
 )
 
-# Plot (square canvas: 2400×2400 px at dpi=400)
+# Plot
+# Square canvas: 2400×2400 px at dpi=400
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
