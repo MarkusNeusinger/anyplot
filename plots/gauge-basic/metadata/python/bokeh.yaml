@@ -2,127 +2,134 @@ library: bokeh
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:34Z'
-updated: '2026-06-30T21:47:48Z'
+updated: '2026-12-02T09:50:20Z'
 generated_by: claude-sonnet
-workflow_run: 28476691727
+workflow_run: 46853806864
 issue: 857
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Correct semantic color assignment: brand green (#009E73), amber anchor (#DDCC77),
-    and matte red (#AE3030) properly applied to good/caution/bad gauge zones'
-  - Proper theme-adaptive chrome in both renders; all INK/INK_SOFT tokens correctly
-    threaded through needle, hub, tick labels, and text elements
-  - HoverTool with zone name and range leverages Bokeh's interactive HTML output distinctively
-  - Arc-tangent text rotation for zone labels inside arc segments is a professional
-    design touch
-  - Clean, deterministic code with no unnecessary abstraction; sys.path fix for self-shadowing
-    is well-documented
+  - Zone arcs drawn as one data-driven annular_wedge over a ColumnDataSource with
+    per-row fill colors, zone names and ranges; a HoverTool reads the zone and range
+    in the HTML output
+  - 'Semantic zone colors from Imprint: matte red #AE3030 for the bad range, amber
+    #DDCC77 for caution, brand green #009E73 for the good range, with direct zone
+    labels so hue is not the only signal'
+  - Zone labels follow each arc's tangent and switch text color to the fill (light
+    on red and green, dark on amber), so they stay readable on the fills in both themes
+  - 'Theme tokens reach the needle, hub, ticks and text: ink needle and hub with a
+    page-colored ring flip cleanly between light and dark'
+  - Value scale is derived from the data (to_angle, np.linspace ticks, pairwise zone
+    ranges), so a different min, max or threshold set redraws correctly
   weaknesses:
-  - Zone arc labels ('Low', 'Optimal') at 22pt with ~90° rotation are slightly small
-    and hard to read at a glance; consider increasing to 26–28pt or supplementing
-    with a small external legend
-  - The 50-tick mark and label at the top-center of the arc have minor visual proximity
-    — the tick line and label are close together
+  - 'SC-03 (both): ticks, tick labels and the needle are placed in data units while
+    the annular_wedge radii are measured in x units; the frame gives about 1013 px
+    per x unit but only about 842 px per y unit, so off-axis positions are squashed
+    toward the horizontal. The needle at 72 therefore sits at about 45° on screen,
+    which is about 75 on the zone arcs'' scale (signed delta about +3 units). The
+    25 and 75 ticks land at about 22 and 78 on that scale, and the 25/50/75 tick marks
+    fall inside the colored band while 0 and 100 sit outside it → equal px per unit
+    on both axes so that needle, ticks and zone boundaries share one scale. Likely
+    cause: y_range=(-0.58, 1.32) spans 1.9 units against x_range 3.0 on an about 3040×1600
+    px frame; use match_aspect=True or a y span of about 1.58 units.'
+  - 'Suggestion: the unused ELEVATED_BG token could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "gauge-basic · python · bokeh · anyplot.ai" in dark ink, clearly readable. Tick labels (0, 25, 50, 75, 100) in INK_SOFT (#4A4A44), all readable. "CPU Utilization (%)" subtitle in INK_SOFT. Bold value "72" in dark INK. Zone arc labels ("Low", "Caution", "Optimal") in fixed contrasting colors (white on red/green, dark on amber). All text readable against the warm off-white background.
-      Data: Three annular wedge zones — matte red (#AE3030) 0–30, amber/yellow (#DDCC77) 30–70, brand green (#009E73) 70–100. Black triangular needle pointing to ~72 in the green zone. Black circular hub at center with white ring border. Tick marks extend outside arc in INK_SOFT.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'gauge-basic · python · bokeh · anyplot.ai' in dark ink, centered; tick labels 0/25/50/75/100 in INK_SOFT; bold 72 centered below the hub and 'CPU Utilization (%)' under it; zone labels 'Low', 'Caution', 'Optimal' at 26pt along the arc tangent, light on red/green and dark on amber. All text readable.
+      Data: semi-circular annular band in matte red #AE3030 (0-30), amber #DDCC77 (30-70) and brand green #009E73 (70-100) with page-colored dividers; dark ink triangular needle into the green zone; dark hub with a light ring. The 25/50/75 tick marks sit inside the colored band while 0 and 100 sit outside it, and the needle reads about 75 against the zone arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Tick labels in INK_SOFT (#B8B7B0) — visible and legible. "CPU Utilization (%)" in INK_SOFT. Bold "72" value in light ink. No dark-on-dark failures observed. Zone arc labels retain fixed contrasting colors unchanged.
-      Data: Zone arc colors are identical to light render — matte red, amber, brand green (#009E73). Needle and hub rendered in near-white INK (#F0EFE8) — visually distinct against the dark background. Data colors unchanged between themes as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, value 72 and metric label in light ink, tick labels in light INK_SOFT; no dark-on-dark text anywhere.
+      Data: zone colors identical to the light render; needle and hub flip to light ink #F0EFE8 and stand out clearly against the dark page; dividers in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes. Minor
-          deduction for 22pt arc-tangent rotated zone labels which are slightly small.
+        comment: All sizes explicit (title 50pt, value 80pt, ticks 31pt, zone labels
+          26pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions; all labels clearly separated.
+        comment: No text collides with text or marks; tick labels sit clear of the
+          arc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gauge arcs, needle, hub, value display all optimally sized and immediately
-          visible.
+        comment: Zone band, needle and hub are large and clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic traffic-light zones have redundant text labels; amber zone
-          uses dark text for contrast; CVD-safe with multiple encoding layers.
+        comment: Red and green zones are also named by direct labels; amber zone carries
+          dark text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Gauge well-centered with balanced margins; value and metric label
-          anchor the lower space.
+        comment: Semi-circular dial fills the landscape canvas width-wise, value and
+          metric label use the lower band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CPU Utilization (%) provides context with units; title format correct.
+        comment: Metric label 'CPU Utilization (%)' is descriptive with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Zones use #009E73 (brand green), #DDCC77 (semantic amber), #AE3030
-          (semantic red) — all Imprint members correctly applied. Backgrounds #FAF8F1
-          light / #1A1A17 dark. Chrome flips correctly.'
+        comment: 'Imprint semantic zone colors (#AE3030, #DDCC77, #009E73); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above generic default: semantic color assignment, arc-tangent label
-          rotation, hub circle detail, background-color zone dividers. Intentional
-          design but not FiveThirtyEight-level.'
+        passed: false
+        comment: 'Beyond baseline: arc-tangent zone labels with fill-matched text
+          color, page-colored zone dividers and hub ring'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Axes and grid fully hidden, custom external tick marks, hub detail,
-          generous whitespace.
+        passed: false
+        comment: Axes and grid removed with deliberate tick marks and spacing; the
+          ticks drifting into the band hold it back
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Needle at 72 in green zone communicates the message immediately;
-          bold value and semantic zone colors create clear visual hierarchy.
+        passed: false
+        comment: Ink needle and hub stand out against the colored band as the focal
+          point beyond the Notes' value label
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -130,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular gauge/speedometer chart.
+        comment: Semi-circular gauge, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: value display (72), min/max (0, 100), thresholds
-          [30, 70], color zones, needle, value label.'
+        comment: Dial with labeled ends (0, 100), needle, zones changing at 30 and
+          70 (red/amber/green), prominent value centered below (C1-C5 present)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Needle correctly positioned at 72 in green zone; zones correctly
-          divide at thresholds 30 and 70.
+        passed: false
+        comment: 'Needle and ticks use squashed y units while the zone arcs are circular:
+          the needle reads about 75 on the zone scale (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gauge-basic · python · bokeh · anyplot.ai' correct; zone labels
-          embedded in arcs serve as the legend.
+        comment: Title 'gauge-basic · python · bokeh · anyplot.ai'; zones directly
+          labeled
     data_quality:
       score: 15
       max: 15
@@ -161,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all gauge aspects: three zones, needle, tick marks, tick labels,
-          zone labels, value display, metric label.'
+        comment: Three zones, needle in the good zone, ends and intermediate ticks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CPU utilization at 72% is a realistic, neutral technology monitoring
-          scenario.
+        comment: CPU utilization at 72 % with 30/70 thresholds, a real monitoring
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100% range correct for utilization; 72% realistic; thresholds at
-          30 and 70 align with system monitoring conventions.
+        comment: 'Checked: 0-100 % range, value 72 inside the 70-100 green zone, zone
+          ranges 0-30/30-70/70-100 in the code'
     code_quality:
       score: 10
       max: 10
@@ -186,65 +192,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports → Data → Plot → Save flow with no unnecessary functions
-          or classes.
+        comment: Top to bottom; one short to_angle helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded and deterministic.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported modules actively used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic; angle calculations via numpy elegant; sys.path fix
-          well-documented.
+        comment: Appropriate complexity; sys.path guard and save block as mandated
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; uses current Bokeh
-          3.x API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png, Bokeh 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Strong Bokeh idioms: ColumnDataSource for zone data enabling HoverTool,
-          annular_wedge for arcs, Label for annotations, output_file+save for HTML
-          artifact.'
+        passed: false
+        comment: ColumnDataSource-driven annular_wedge with vectorized fill_color,
+          Label annotations, add_tools
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool with zone name and range (Bokeh-distinctive), CDP-based
-          viewport override, CSS body background injection.
+        passed: false
+        comment: HoverTool reading zone name and range columns from the ColumnDataSource
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T09:46:24Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   - patches
+  - manual-ticks
   patterns:
   - columndatasource
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
