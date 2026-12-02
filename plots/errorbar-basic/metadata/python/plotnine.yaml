@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:02:20Z'
-updated: '2026-12-02T09:42:47Z'
+updated: '2026-12-02T09:49:11Z'
 generated_by: claude-sonnet
-workflow_run: 46852727399
+workflow_run: 46853936391
 issue: 973
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,32 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Canonical point-plus-whisker error bars: geom_errorbar with caps of one width
-    (0.18) and one line weight, and geom_point markers drawn on top, sharing one position_dodge
+  - 'Canonical point-plus-whisker error bars: geom_errorbar with one cap width (0.18)
+    and one line weight, geom_point markers on top, both sharing one position_dodge
     so each marker sits on its bar'
   - 'Imprint palette in data order (Standard #009E73, Enhanced #C475FD, Automated
     #4467A3) via data-derived scale limits; identical data colors in both themes,
     chrome flips correctly'
   - Sites ordered by the Standard-method value, so all three methods rise left to
-    right and the widening spread from Standard to Automated is the clear focal read
+    right and the widening spread from Standard to Automated is the focal read, stated
+    by a subtitle computed from the data
   - 'Theme tokens threaded through every text, grid, axis and legend element; all
     text readable on #FAF8F1 and #1A1A17'
   - Column constants above a self-contained Data block; axis titles come straight
     from the readable column names
   weaknesses:
-  - 'DQ-02 (both): the six sampling sites are labelled ''Site A''–''Site F'', which
-    read as generic placeholders → named monitoring stations (for example river or
-    well station names). Likely cause: the SITE list in the Data block.'
-  - 'Suggestion: the subtitle repeats what the bars already show; a subtitle naming
-    the sampling campaign (river, period) would add context instead.'
+  - 'Suggestion: the legend title ''Method'' sits flush against the legend frame''s
+    left edge; a little legend padding (legend_box_margin) would give it breathing
+    room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold near-black title 'errorbar-basic · python · plotnine · anyplot.ai' (~59% of width), muted grey subtitle 'Automated sampling shows about 3× wider uncertainty than Standard across all sites', axis titles 'Sampling Site' and 'Nitrate Concentration (mg/L)', dark-grey tick labels (Site A, D, B, F, C, E; 40-70), subtle horizontal grid, x baseline only, legend 'Method' in an elevated box on the right. All readable.
-      Data: per site three dodged point-plus-whisker error bars with flat caps: Standard #009E73 (first series, short bars ~36-44), Enhanced #C475FD (~48-56), Automated #4467A3 (long bars ~59-69). Markers drawn on top of the bars. Legend glyphs show point plus line in each color.
+      Chrome: bold near-black title 'errorbar-basic · python · plotnine · anyplot.ai' (~59% of width), muted grey subtitle 'Automated sampling shows about 3× wider uncertainty than Standard across all sites', axis titles 'Sampling Site' and 'Nitrate Concentration (mg/L)', dark-grey tick labels (Mill Creek, Stone Weir, Oak Ford, Reed Lock, Heron Bend, Alder Pool; 40-70), subtle horizontal grid, x baseline only, legend 'Method' in an elevated framed box on the right. All readable.
+      Data: per site three dodged point-plus-whisker error bars with flat caps: Standard #009E73 (first series, short bars ~34-46), Enhanced #C475FD (~45-59), Automated #4467A3 (long bars ~51-74). Markers drawn on top of the bars. Legend glyphs show point plus line in each color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -69,63 +68,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 points at size 3 with 1.1-weight error bars and caps, clearly
-          visible; legend glyphs show point plus line in each method color in both
-          themes
+        comment: 18 points at size 3 with 1.1-weight bars and caps, clearly visible;
+          legend glyphs show point plus line in each method color in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 (green, lavender, blue) are CVD-safe; no red-green
+        comment: Imprint positions 1-3 (green, lavender, blue), CVD-safe; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; drawing fills the canvas, legend in the right margin,
+        comment: 3200x1800; the drawing fills the canvas, legend in the right margin,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Sampling Site'' and ''Nitrate Concentration (mg/L)'' from the
-          column names, with units'
+        comment: '''Sampling Site'' and ''Nitrate Concentration (mg/L)'' with units,
+          from readable column names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group in data order (Standard) = #009E73, then #C475FD, #4467A3;
-          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'First series (Standard) #009E73, then #C475FD, #4467A3; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Clear title / muted subtitle / axis hierarchy with a data-derived
-          subtitle; otherwise the style-guide baseline
+        passed: false
+        comment: Clear bold title / muted data-derived subtitle / axis hierarchy decided
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Vertical grid dropped for the categorical axis, y-axis line removed
-          while the x baseline stays; elevated legend panel
+          while the x baseline stays, elevated legend panel
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Sites ordered by the Standard-method value so all three series rise
-          left to right, making the widening spread from Standard to Automated the
-          focal read
+          left to right; the subtitle states the computed 3x spread, making the widening
+          uncertainty the focal read
     spec_compliance:
       score: 15
       max: 15
@@ -135,22 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Point-plus-whisker error bars via geom_errorbar + geom_point; no
-          unasked layers
+        comment: Point-plus-whisker error bars via geom_errorbar + geom_point; one
+          color per method as the Notes allow; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Caps on every bar with one width (0.18) and one weight; markers drawn
-          on top of the bars; one color per method as the Notes allow (C1-C4 met)
+          on top; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their values (dodge is the grouping offset, not displacement);
-          y axis spans every bar from ~34 to ~74
+        comment: Markers at their values (dodge is the grouping offset); y axis spans
+          every bar, ~34 to ~74
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +157,7 @@ review:
         comment: Title 'errorbar-basic · python · plotnine · anyplot.ai'; legend 'Method'
           with Standard / Enhanced / Automated
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series with clearly different error magnitudes across six positions
+        comment: Three series with clearly different error magnitudes over six positions
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Nitrate monitoring is plausible and neutral, but the sites are labelled
-          Site A-F (defect line)
+        comment: 'Nitrate monitoring at named river sites (Mill Creek, Oak Ford, Heron
+          Bend, ...) across three sampling methods: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Nitrate 36-69 mg/L with SE 1.6-7.2 mg/L is plausible; subtitle ratio
-          computed from data (5.82/1.95 ≈ 3×), matches the bars; no Check values in
-          the spec
+          computed from the data (5.82/1.95 ≈ 3x) matches the bars; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -210,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Native geoms, no hand-rolled algorithm
+        comment: Native geoms and dodge, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,9 +223,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar layering: geom_errorbar + geom_point sharing one position_dodge,
-          data-ordered limits on both scales, axis titles taken from the column names'
+          data-ordered limits on both scales, axis titles from column names'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,7 +235,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T09:39:30Z'
+  rendered_at: '2026-12-02T09:46:19Z'
 impl_tags:
   dependencies: []
   techniques:
