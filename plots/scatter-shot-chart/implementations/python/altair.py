@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: altair 6.2.1 | Python 3.13.14
-Quality: pending | Updated: 2026-06-21
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
