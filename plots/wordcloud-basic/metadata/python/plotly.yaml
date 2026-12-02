@@ -12,40 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - NLTK/OpenCV collision from attempt 1 is fully resolved — NLTK's x-position was
-    nudged left (0.421 -> 0.402), restoring a clean visible gap in both renders
-  - Category-to-color mapping doubles as content encoding and legend-based filter
-    (click-to-toggle in the interactive HTML) — smart reuse of Plotly's native legend
-    interactivity given there's no native wordcloud trace
-  - Font-weight variation (Arial Black for freq >= 75) adds a secondary hierarchy
-    cue beyond size alone
-  - Code is now fully clean — vestigial random/numpy imports and seed calls were removed
-    since word_data and all positions are hardcoded
-  - Full theme-adaptive chrome correctly threaded through both renders — no dark-on-dark
-    or light-on-light failures
-  - Hover tooltip surfaces exact frequency per word — genuine interactive value beyond
-    the static PNG
+  - Plotly's go.Scatter(mode='text') with one trace per category gives native click-to-toggle
+    legend filtering in the HTML
+  - hovertemplate with customdata surfaces each word's exact frequency on hover
+  - Font size maps linearly from frequency (16-40 pt), so NumPy, Pandas and SQL are
+    plainly the largest and Statsmodels the smallest but still readable
+  - Theme tokens threaded through title, legend box and hover label; both renders
+    read cleanly
   weaknesses:
-  - A few adjacent words in different categories sit with very tight kerning (e.g.
-    AWS/Keras, Airflow/MLflow) — no missing pixels or overlap, but the margin is thin
-    enough that a slightly denser font substitution could reintroduce collisions later
-  - Design Excellence is still at 'strong but not exceptional' — a bit more typographic
-    contrast (e.g. varying font family per category, not just weight) could push storytelling
-    further
+  - 'VQ-07 (both): the fifth category ''Cloud & AI Toolkits'' is drawn in #2ABCCD,
+    skipping the fifth canonical Imprint slot #AE3030 although no category means bad,
+    loss or error → #AE3030 for the fifth category (canonical order). Likely cause:
+    the hand-picked five-color IMPRINT list omits #AE3030.'
+  - 'Suggestion: ''Arial Black'' is not installed in the render environment, so the
+    high-frequency words fall back to a serif face beside sans-serif Arial words;
+    a weight change within one family (e.g. Arial with bold) would keep the intended
+    weight cue in one typeface.'
+  - 'Suggestion: pandas and scikit-learn are conventionally written in lowercase;
+    ''Pandas'' and ''Scikit-learn'' could follow their usual case.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: centered title "wordcloud-basic · python · plotly · anyplot.ai" in dark ink (#1A1A17), fully legible; bordered horizontal legend below the word cluster lists all 5 categories with "Aa" swatches in matching category colors and dark-ink label text; axes correctly hidden.
-      Data: 28 words sized by frequency (16-40pt) and colored by 5 categories using Imprint hues (green/lavender/blue/ochre/cyan). Highest-frequency words (NumPy, Pandas, TensorFlow, SQL, Git) render in a heavier weight for extra hierarchy. The NLTK/OpenCV collision present in attempt 1 is now resolved — verified via pixel-level crop, there is a clean visible gap between the two labels. Other tight-but-non-overlapping pairs (AWS/Keras, Airflow/MLflow) were also crop-checked and confirmed to have a visible (if narrow) gap, not touching pixels.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered dark-ink title "wordcloud-basic · python · plotly · anyplot.ai"; no axes or grid; bordered horizontal legend at the bottom with five 'Aa' glyphs in category colors and dark-grey labels (Data Wrangling, ML & Deep Learning, Visualization & BI, Data Engineering & Ops, Cloud & AI Toolkits). All readable.
+      Data: 28 tool names, 16-40 pt by frequency, colored by category: green #009E73 (NumPy, Pandas, SQL, SciPy, Dask, Statsmodels), lavender #C475FD, blue #4467A3, ochre #BD8233, cyan #2ABCCD. High-frequency words render in a serif fallback face, the rest in sans-serif. No word touches another (tightest gaps AWS/Keras ~18 px, Airflow/MLflow ~12 px); nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black.
-      Chrome: title and legend text flip to light ink tokens (#F0EFE8 title, lighter legend labels) and remain fully readable — no dark-on-dark failures anywhere in the chrome or legend box.
-      Data: word colors are pixel-identical to the light render (same 5 Imprint hues per category), confirming only chrome flipped between themes as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend box on #242420 with light-grey labels and a light border; no dark-on-dark text anywhere.
+      Data: word colors identical to the light render; the blue #4467A3 words are the dimmest on the dark page but remain readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,72 +52,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: min_size raised 13->16pt per attempt-1 feedback, improving mobile-thumbnail
-          legibility; all text explicitly sized and readable in both themes
+        comment: All words (16-40 pt), title and legend explicitly sized and readable
+          in both themes; the smallest word Statsmodels at 16 pt still reads clearly
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: NLTK/OpenCV collision fixed via x-position nudge; no other overlaps
-          found on pixel-level inspection
+        comment: No word touches another; the tightest pairs AWS/Keras (18 px gap)
+          and Airflow/MLflow (12 px gap) keep visible gaps in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: sizes scale cleanly 16-40pt with frequency
+        comment: 28 words with a clear 16-40 pt size range; legend 'Aa' glyphs visible
+          in their category colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, category redundantly labeled via legend
+        comment: Imprint hues, category redundantly named by the legend; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: canvas gate passed, well-proportioned, no overflow
+        comment: Canvas gate passed (3200x1800); cloud fills the plot area between
+          title and legend, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: axes correctly hidden, title format correct
+        comment: N/A for axes (hidden, layout-positioned type); title in the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: brand green first, correct semantic-red skip, correct theme backgrounds,
-          identical data colors across themes
+        passed: false
+        comment: 'Backgrounds and chrome theme-correct in both renders and the first
+          category is #009E73, but the fifth category takes #2ABCCD instead of the
+          fifth canonical slot #AE3030 although no category means bad or loss (defect
+          line)'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: category color coding + weight-based hierarchy shows real design
-          intent, above default
+        comment: Style-guide baseline; the intended Arial Black weight cue renders
+          as a serif fallback, so it adds no deliberate typographic hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: clean minimal-chrome layout, bordered legend box, generous whitespace
+        passed: false
+        comment: Hidden axes and a bordered legend box meet the baseline; nothing
+          beyond it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: size + color + weight triple-encode importance and category
+        passed: false
+        comment: Size and category color as the spec allows; no focal hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -129,48 +135,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: correct word cloud via sized/positioned text marks
+        comment: Word cloud of text marks, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: word + frequency both encoded, 28 words within spec's 20-200 range
+        comment: Size grows with frequency (C1), layout-placed words without axes
+          (C2), one form per term (C3), color encodes category with a legend (C4),
+          words only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: size maps to frequency correctly; prior NLTK/OpenCV position collision
-          now fixed
+        comment: Font size maps linearly from frequency 45-95 to 16-40 pt; positions
+          are layout, exempt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: title format exact, legend labels match categories
+        comment: Title exact; legend names the five categories in reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: covers size-by-frequency and category, the two core word-cloud dimensions
+        comment: Shows the full size range and a category color encoding
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: data-science tool ecosystem, plausible and neutral
+        comment: Data-science tool ecosystem, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: frequency range 45-95 is sensible
+        comment: 28 words within the 20-200 range, frequencies 45-95 sensible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -180,51 +189,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: flat script, no functions/classes
+        comment: Flat script, no functions; adaptability-check lines are no CQ-01
+          deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: fully hardcoded deterministic data
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: vestigial random/numpy imports removed per attempt-1 feedback; only
-          os and plotly.graph_objects remain, both used
+        comment: os and plotly.graph_objects, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: no fake UI, appropriate complexity
+        comment: Compact word_data dict, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: correct write_image/write_html calls with theme-suffixed filenames
+        comment: write_image plot-{THEME}.png at 800x450 scale 4 plus write_html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: go.Scatter(mode='text') is the standard Plotly workaround for word
-          clouds (no native trace type)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: leverages native legend click-to-toggle filtering and per-word hover
-          tooltips
+        comment: go.Scatter(mode='text') per category; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hovertemplate with customdata for per-word frequency and click-to-toggle
+          legend filtering in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16796
+    code: no_visible_improvement
+    note: '#16796 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
