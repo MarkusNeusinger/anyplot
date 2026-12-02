@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rose-basic: Basic Rose Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-07-25
@@ -16,6 +16,7 @@ _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
@@ -30,23 +31,30 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"
 
-# Data - Monthly rainfall (mm) showing seasonal patterns
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: category
+RAINFALL = "Rainfall (mm)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rainfall.csv")
 months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 values = [85, 70, 65, 45, 30, 20, 15, 25, 40, 60, 75, 90]
-max_val = max(values)
-n = len(months)
+df = pd.DataFrame({MONTH: months, RAINFALL: values})
+
+# Plot
+max_val = df[RAINFALL].max()
+n = len(df)
 angle_width = 2 * np.pi / n
 
-# Calculate wedge angles (equal slices, January centered at top/north)
+# Calculate wedge angles (equal slices, first category centered at top/north)
 start_angles = np.array([np.pi / 2 + angle_width / 2 - i * angle_width for i in range(n)])
 end_angles = start_angles - angle_width
 center_angles = (start_angles + end_angles) / 2
 
 # Normalize values to radius (max value = 1.0)
-radii = [v / max_val for v in values]
+radii = df[RAINFALL] / max_val
 
 # Brand green with alpha varying by rainfall intensity
-alphas = [0.35 + 0.65 * (v / max_val) for v in values]
+alphas = 0.35 + 0.65 * (df[RAINFALL] / max_val)
 
 source = ColumnDataSource(
     data={
@@ -54,8 +62,8 @@ source = ColumnDataSource(
         "end_angle": end_angles,
         "radius": radii,
         "alphas": alphas,
-        "month": months,
-        "value": values,
+        "month": df[MONTH],
+        "value": df[RAINFALL],
     }
 )
 
@@ -91,7 +99,7 @@ wedge_renderer = p.wedge(
     hover_fill_alpha=1.0,
     hover_line_color=INK,
 )
-p.add_tools(HoverTool(renderers=[wedge_renderer], tooltips=[("Month", "@month"), ("Rainfall", "@value mm")]))
+p.add_tools(HoverTool(renderers=[wedge_renderer], tooltips=[(MONTH, "@month"), (RAINFALL, "@value")]))
 
 # Radial gridlines (concentric circles)
 theta = np.linspace(0, 2 * np.pi, 200)
@@ -105,7 +113,7 @@ for i in range(n):
 
 # Month labels centered outside each wedge
 label_radius = 1.2
-for i, month in enumerate(months):
+for i, month in enumerate(df[MONTH]):
     angle = center_angles[i]
     p.text(
         x=[label_radius * np.cos(angle)],
@@ -159,6 +167,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
