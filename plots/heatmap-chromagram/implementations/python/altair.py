@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import importlib
@@ -49,7 +49,7 @@ frame_width = time_seconds[1] - time_seconds[0]
 
 # Chord templates (relative energy per pitch class)
 c_major = np.array([1.0, 0.0, 0.1, 0.0, 0.8, 0.1, 0.0, 0.7, 0.0, 0.05, 0.0, 0.05])
-g_major = np.array([0.1, 0.0, 0.15, 0.0, 0.05, 0.1, 0.0, 1.0, 0.0, 0.05, 0.0, 0.7])
+g_major = np.array([0.1, 0.0, 0.7, 0.0, 0.05, 0.1, 0.0, 1.0, 0.0, 0.05, 0.0, 0.7])
 a_minor = np.array([0.7, 0.0, 0.1, 0.0, 0.8, 0.1, 0.0, 0.05, 0.0, 1.0, 0.0, 0.05])
 f_major = np.array([0.8, 0.0, 0.05, 0.0, 0.1, 1.0, 0.0, 0.05, 0.0, 0.7, 0.0, 0.05])
 
@@ -152,7 +152,9 @@ chart = (
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, grid=False, labelColor=INK_SOFT, titleColor=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(
+        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8, cornerRadius=0
+    )
 )
 
 # Save PNG: 600 x 600 at scale 4 gives the canonical 2400 x 2400
