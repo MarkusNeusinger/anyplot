@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Created: 2026-12-02
@@ -154,6 +154,13 @@ chart = pygal.XY(
     stroke_style={"width": 2.5, "linecap": "round"},
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    x_title="Node size = number of interactions · color = functional module",
+    print_labels=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.text-overlay text.label {{font-size: 40px !important; font-weight: bold; fill: {INK} !important; text-anchor: start;}}",
+    ],
     legend_box_size=24,
     margin=60,
     range=(0, span + 2 * margin),
@@ -163,6 +170,7 @@ chart = pygal.XY(
 # Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73
 min_radius, max_radius = 12, 35
 max_degree = max(degrees.values())
+hub_degree = np.percentile(list(degrees.values()), 85)  # the best-connected proteins are the hubs
 for mod_idx, mod_name in enumerate(module_names):
     mod_nodes = [node for node in nodes if node["module"] == mod_idx]
     node_points = []
@@ -170,10 +178,10 @@ for mod_idx, mod_name in enumerate(module_names):
         x, y = pos[node["id"]]
         degree = degrees[node["id"]]
         radius = min_radius + (max_radius - min_radius) * (degree / max_degree)
-        label = f"Protein {node['id']} | {degree} interactions"
-        if degree >= 8:
-            label += " (Hub)"
-        node_points.append({"value": (x, y), "label": label, "node": {"r": round(radius, 1)}})
+        point = {"value": (x, y), "node": {"r": round(radius, 1)}}
+        if degree >= hub_degree:  # only hubs carry a printed label (also the hover text)
+            point["label"] = f"P{node['id']}"
+        node_points.append(point)
     chart.add(mod_name, node_points, stroke=False)
 
 # Build intra-module edge set for fast lookup
