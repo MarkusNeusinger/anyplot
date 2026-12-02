@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-08-04
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
@@ -20,104 +20,74 @@ while _script_dir in sys.path:
 import altair as alt  # noqa: E402
 
 
-# Theme tokens (Imprint)
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3"]  # Imprint positions 1-3
 
-# Data - Soil composition samples (sand, silt, clay)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+GRID_STEP = 20  # grid lines and edge ticks every 20 % of each component
+TICK_LENGTH = 0.03  # edge tick length in triangle units (side length = 1)
+
+# Columns: set these to your table's column names
+SAND = "Sand (%)"  # role: component_a
+SILT = "Silt (%)"  # role: component_b
+CLAY = "Clay (%)"  # role: component_c
+
+# Data: replace this block with your own table, for example df = pd.read_csv("soil.csv")
 np.random.seed(42)
 n_points = 50
+composition = np.random.dirichlet([2, 2, 2], size=n_points) * 100
+df = pd.DataFrame({SAND: composition[:, 0], SILT: composition[:, 1], CLAY: composition[:, 2]})
 
-# Generate random compositional data that sums to 100
-raw = np.random.dirichlet([2, 2, 2], size=n_points) * 100
-sand = raw[:, 0]
-silt = raw[:, 1]
-clay = raw[:, 2]
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+parts = [SAND, SILT, CLAY]
+labels = [c.split(" (")[0] for c in parts]
 
-# Ternary to Cartesian conversion
-# In a standard ternary plot with equilateral triangle:
-# - Bottom-left vertex (0,0): 100% Sand
-# - Bottom-right vertex (1,0): 100% Silt
-# - Top vertex (0.5, sqrt(3)/2): 100% Clay
+# Ternary to Cartesian: bottom-left vertex = 100 % of the first component,
+# bottom-right = 100 % of the second, top = 100 % of the third
 height = np.sqrt(3) / 2
-total = sand + silt + clay
-x = silt / total + 0.5 * clay / total
-y = clay / total * height
 
-# Classify each sample by its dominant component -- gives the point cloud a
-# focal data story (three texture groups radiating from their vertex) instead
-# of one undifferentiated color blob.
-dominant_idx = np.argmax(np.stack([sand, silt, clay], axis=1), axis=1)
-texture = np.array(["Sand-dominant", "Silt-dominant", "Clay-dominant"])[dominant_idx]
 
-df = pd.DataFrame(
-    {
-        "x": x,
-        "y": y,
-        "Sand (%)": sand.round(1),
-        "Silt (%)": silt.round(1),
-        "Clay (%)": clay.round(1),
-        "Texture": texture,
-    }
-)
+def to_xy(a, b, c):
+    total = a + b + c
+    return b / total + 0.5 * c / total, c / total * height
 
-# Create triangle outline
-triangle_vertices = pd.DataFrame({"x": [0, 1, 0.5, 0], "y": [0, 0, height, 0], "order": [0, 1, 2, 3]})
 
-# Create grid lines at 20% intervals
-grid_lines = []
+px, py = to_xy(df[SAND], df[SILT], df[CLAY])
+points_df = df.assign(x=px, y=py)
 
-for pct in [20, 40, 60, 80]:
-    # Lines parallel to bottom edge (constant clay)
-    a1, b1, c1 = 100 - pct, 0, pct
-    a2, b2, c2 = 0, 100 - pct, pct
-    x1 = b1 / 100 + 0.5 * c1 / 100
-    y1 = c1 / 100 * height
-    x2 = b2 / 100 + 0.5 * c2 / 100
-    y2 = c2 / 100 * height
-    grid_lines.append({"x": x1, "y": y1, "x2": x2, "y2": y2})
+triangle_df = pd.DataFrame({"x": [0, 1, 0.5, 0], "y": [0, 0, height, 0], "order": [0, 1, 2, 3]})
 
-    # Lines parallel to left edge (constant silt)
-    a1, b1, c1 = 100 - pct, pct, 0
-    a2, b2, c2 = 0, pct, 100 - pct
-    x1 = b1 / 100 + 0.5 * c1 / 100
-    y1 = c1 / 100 * height
-    x2 = b2 / 100 + 0.5 * c2 / 100
-    y2 = c2 / 100 * height
-    grid_lines.append({"x": x1, "y": y1, "x2": x2, "y2": y2})
+# Grid lines: each set keeps one component constant, parallel to the side opposite its vertex
+steps = np.arange(GRID_STEP, 100, GRID_STEP)
+grid_rows = []
+for pct in steps:
+    for ends in (
+        ((100 - pct, 0, pct), (0, 100 - pct, pct)),  # constant third component
+        ((100 - pct, pct, 0), (0, pct, 100 - pct)),  # constant second component
+        ((pct, 100 - pct, 0), (pct, 0, 100 - pct)),  # constant first component
+    ):
+        (x1, y1), (x2, y2) = to_xy(*ends[0]), to_xy(*ends[1])
+        grid_rows.append({"x": x1, "y": y1, "x2": x2, "y2": y2})
+grid_df = pd.DataFrame(grid_rows)
 
-    # Lines parallel to right edge (constant sand)
-    a1, b1, c1 = pct, 100 - pct, 0
-    a2, b2, c2 = pct, 0, 100 - pct
-    x1 = b1 / 100 + 0.5 * c1 / 100
-    y1 = c1 / 100 * height
-    x2 = b2 / 100 + 0.5 * c2 / 100
-    y2 = c2 / 100 * height
-    grid_lines.append({"x": x1, "y": y1, "x2": x2, "y2": y2})
-
-grid_df = pd.DataFrame(grid_lines)
-
-# Create tick marks along each edge (exclude 0 and 100 to avoid vertex overlap)
-tick_data = []
-tick_length = 0.03
-
-for pct in [20, 40, 60, 80]:
-    # Bottom edge ticks (sand axis) - from left (100%) to right (0%)
+# Edge ticks: bottom edge reads the first component (100 % at the left vertex),
+# left edge the third (rising to the top), right edge the second (rising to the top)
+tick_rows = []
+for pct in steps:
     tx = pct / 100
-    tick_data.append(
-        {"x": tx, "y": 0, "x2": tx, "y2": -tick_length, "label": str(100 - pct), "label_x": tx, "label_y": -0.06}
+    tick_rows.append(
+        {"x": tx, "y": 0, "x2": tx, "y2": -TICK_LENGTH, "label": str(100 - pct), "label_x": tx, "label_y": -0.06}
     )
-
-    # Left edge ticks (clay axis) - from bottom (0%) to top (100%)
-    cx = 0.5 * pct / 100
-    cy = pct / 100 * height
-    dx = -tick_length * np.cos(np.pi / 6)
-    dy = -tick_length * np.sin(np.pi / 6)
-    tick_data.append(
+    cx, cy = 0.5 * pct / 100, pct / 100 * height
+    dx, dy = -TICK_LENGTH * np.cos(np.pi / 6), -TICK_LENGTH * np.sin(np.pi / 6)
+    tick_rows.append(
         {
             "x": cx,
             "y": cy,
@@ -128,13 +98,9 @@ for pct in [20, 40, 60, 80]:
             "label_y": cy + dy * 2.5,
         }
     )
-
-    # Right edge ticks (silt axis) - from bottom (0%) to top (100%)
-    sx = 1 - 0.5 * pct / 100
-    sy = pct / 100 * height
-    dx = tick_length * np.cos(np.pi / 6)
-    dy = -tick_length * np.sin(np.pi / 6)
-    tick_data.append(
+    sx, sy = 1 - 0.5 * pct / 100, pct / 100 * height
+    dx = TICK_LENGTH * np.cos(np.pi / 6)
+    tick_rows.append(
         {
             "x": sx,
             "y": sy,
@@ -145,105 +111,69 @@ for pct in [20, 40, 60, 80]:
             "label_y": sy + dy * 2.5,
         }
     )
+tick_df = pd.DataFrame(tick_rows)
 
-tick_df = pd.DataFrame(tick_data)
-
-# Vertex labels
-vertex_labels = pd.DataFrame(
-    {"x": [0, 1, 0.5], "y": [-0.12, -0.12, height + 0.08], "label": ["Sand (100%)", "Silt (100%)", "Clay (100%)"]}
+vertex_df = pd.DataFrame(
+    {"x": [0, 1, 0.5], "y": [-0.12, -0.12, height + 0.08], "label": [f"{name} (100%)" for name in labels]}
 )
 
-# Triangle outline
-triangle = (
-    alt.Chart(triangle_vertices)
-    .mark_line(strokeWidth=1.5, color=INK_SOFT)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), order="order:O")
-)
+# Shared scales keep one unit equally long on both axes, so the triangle stays equilateral
+x_scale = alt.Scale(domain=[-0.1, 1.1], nice=False)
+y_scale = alt.Scale(domain=[-0.15, 1.0], nice=False)
+x_enc = alt.X("x:Q", scale=x_scale)
+y_enc = alt.Y("y:Q", scale=y_scale)
 
-# Grid lines
+triangle = alt.Chart(triangle_df).mark_line(strokeWidth=1.5, color=INK_SOFT).encode(x=x_enc, y=y_enc, order="order:O")
 grid = (
     alt.Chart(grid_df)
     .mark_rule(strokeWidth=0.5, opacity=0.15, color=INK_SOFT)
-    .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q")
+    .encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q")
 )
-
-# Tick marks
-ticks = alt.Chart(tick_df).mark_rule(strokeWidth=0.75, color=INK_SOFT).encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q")
-
-# Tick labels
+ticks = alt.Chart(tick_df).mark_rule(strokeWidth=0.75, color=INK_SOFT).encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q")
 tick_labels = (
-    alt.Chart(tick_df).mark_text(fontSize=10, color=INK_SOFT).encode(x="label_x:Q", y="label_y:Q", text="label:N")
+    alt.Chart(tick_df)
+    .mark_text(fontSize=10, color=INK_SOFT)
+    .encode(x=alt.X("label_x:Q", scale=x_scale), y=alt.Y("label_y:Q", scale=y_scale), text="label:N")
 )
-
-# Vertex labels
 vertex_text = (
-    alt.Chart(vertex_labels)
-    .mark_text(fontSize=13, fontWeight="bold", color=INK)
-    .encode(x="x:Q", y="y:Q", text="label:N")
+    alt.Chart(vertex_df).mark_text(fontSize=13, fontWeight="bold", color=INK).encode(x=x_enc, y=y_enc, text="label:N")
 )
-
-# Data points - colored by dominant component, Imprint palette positions 1-3
 points = (
-    alt.Chart(df)
-    .mark_point(filled=True, size=130, opacity=0.8)
+    alt.Chart(points_df)
+    .mark_point(filled=True, size=130, opacity=0.8, color=IMPRINT_PALETTE[0])
     .encode(
-        x="x:Q",
-        y="y:Q",
-        color=alt.Color(
-            "Texture:N",
-            scale=alt.Scale(domain=["Sand-dominant", "Silt-dominant", "Clay-dominant"], range=IMPRINT_PALETTE),
-            legend=alt.Legend(
-                title="Dominant component",
-                orient="bottom",
-                direction="horizontal",
-                titleColor=INK,
-                labelColor=INK_SOFT,
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                symbolSize=90,
-            ),
-        ),
-        tooltip=[
-            alt.Tooltip("Sand (%):Q", format=".1f"),
-            alt.Tooltip("Silt (%):Q", format=".1f"),
-            alt.Tooltip("Clay (%):Q", format=".1f"),
-            alt.Tooltip("Texture:N"),
-        ],
+        x=x_enc,
+        y=y_enc,
+        tooltip=[alt.Tooltip(c.translate(ESCAPE), type="quantitative", title=c, format=".1f") for c in parts],
     )
 )
 
-# Combine all layers and hide default axes
 chart = (
     alt.layer(grid, triangle, ticks, tick_labels, vertex_text, points)
     .properties(
-        width=500,
-        height=460,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(text="ternary-basic · altair · anyplot.ai", fontSize=16, color=INK),
+        title=alt.Title(text="ternary-basic · python · altair · anyplot.ai", fontSize=16, color=INK),
     )
     .configure_axis(grid=False, domain=False, ticks=False, labels=False, title=None)
     .configure_view(strokeWidth=0, fill=PAGE_BG)
 )
 
-# Square canvas: the triangle's natural aspect ratio (base 1.0, height sqrt(3)/2
-# plus label margins) is close to 1:1, so a square canvas wastes far less
-# horizontal space than landscape would.
+# Output
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# vl-convert pads the view with title/label extents outside width/height, so the
-# saved PNG is larger than (width * scale_factor, height * scale_factor). PAD
-# (never crop) up to the exact canonical target.
+# Equal unit lengths need a fixed view, so the PNG lands a little short of the
+# square canvas: centre it on PAGE_BG (never crop).
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
