@@ -2,127 +2,123 @@ library: matplotlib
 language: python
 specification_id: step-basic
 created: '2025-12-23T20:45:06Z'
-updated: '2026-07-25T15:41:07Z'
+updated: '2026-12-02T14:44:10Z'
 generated_by: claude-sonnet
-workflow_run: 30163574395
+workflow_run: 46904971176
 issue: 956
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Unused np.random.seed(42) dead code from Attempt 1 has been removed — data generation
-    is now honestly hardcoded with no misleading seed call
-  - Monthly Totals markers now use a semi-opaque brand-green fill (to_rgba(BRAND,
-    0.35)) instead of a page-background cutout, staying prominent against the filled
-    stairs area in both themes
-  - Correct, idiomatic use of ax.stairs (matplotlib >=3.4) for both the filled area
-    and the outline, rather than the older ax.step
-  - Milestone annotation adds a genuine data-storytelling focal point tied to the
-    actual data (cumulative sales first cross 500 in September)
-  - Theme-adaptive chrome is fully correct in both renders — identical data colors,
-    properly flipped background/text/grid/legend/annotation colors, no dark-on-dark
-    or light-on-light failures
-  - Clean spec-compliant title/legend, correct 3200x1800 canvas, no clipping
+  - ax.stairs with bin edges and baseline=None draws the whole series as one StepPatch,
+    the idiomatic matplotlib step primitive; post style keeps each cumulative total
+    flat until the next month
+  - 'Pure basic variant: a single step line with data-point markers and a subtle y
+    grid, no fill, reference line or callout'
+  - Markers carry a page-colored rim, so each change point stands clear of the line
+    in both themes while the flat segments still read as lines
+  - 'Theme-adaptive chrome is correct in both renders; brand green #009E73 identical
+    across themes'
+  - Tick at every data month and padded x-limits show the final plateau in full; title
+    follows the mandated format
   weaknesses:
-  - Milestone-annotation text is still the same 8pt size as tick labels — consider
-    verifying it stays legible when the card scales down for gallery thumbnails
-  - Only one storytelling annotation; a secondary callout (e.g., largest single-month
-    jump) could strengthen the narrative further, though not required by spec
+  - 'Suggestion: month-name tick labels (Jan…Dec) would read faster than numeric months
+    with a ''(1 = January)'' axis note.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white, not dark.
-      Chrome: Title "step-basic · matplotlib · anyplot.ai" centered top in dark ink; axis titles "Month" / "Cumulative Sales (thousands $)" and tick labels dark/soft-grey; legend box (top-left) with grey border and dark text; annotation callout box ("500k milestone reached in Sep") with grey border and dark text. All clearly readable against the light background.
-      Data: Single-series brand-green (#009E73) stairs (step) plot with a semi-opaque green fill under the curve (alpha ~0.12), an outlined green step line, and green-ringed semi-opaque-fill circular "Monthly Totals" markers at each step start. A dashed grey milestone reference line crosses at 500.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'step-basic · python · matplotlib · anyplot.ai' in dark ink at top centre; axis titles 'Month (1 = January)' and 'Cumulative Sales (thousand USD)' in dark ink; ticks 1-12 and 0-800 in soft grey; left and bottom spines only; subtle horizontal grid. All readable.
+      Data: one brand-green (#009E73) post-style step line rising from 45 to 850 in 12 plateaus, each change a vertical jump at the next month; filled green circle markers with a page-colored rim at each data point (x=1..12); the last plateau runs on to x=13. No fill, reference line or legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black, not light.
-      Chrome: Title and axis labels render in light off-white; tick labels in soft light-grey; legend box and annotation box use the dark elevated fill with light borders/text. All clearly readable against the dark background — no dark-on-dark failures observed.
-      Data: Identical brand-green (#009E73) line, fill, and markers as the light render — only chrome flipped. Markers (semi-opaque green fill with green ring) remain prominent against the dark-green filled area, an improvement over Attempt 1's background-cutout markers.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light off-white, tick labels in soft light grey, light-grey spines, faint grid. No dark-on-dark text.
+      Data: identical brand-green line and markers as the light render; marker rims now dark (page color). Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; the 8pt milestone-annotation
-          text matches tick-label size and may get tight at ~400px thumbnail scale.
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8 pt); all text readable
+          in both themes at full size.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, annotation box, and data never collide.
+        comment: No text collides with text or data; markers sit on the line by design.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Monthly Totals markers now use a semi-opaque brand-green fill instead
-          of a background cutout, staying prominent against the filled area in both
-          themes.
+        comment: 12 sparse points drawn as prominent 90-pt markers with a page-colored
+          rim; the 2.5 px step line stays legible between them.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, good contrast, no red/green-as-sole-signal
-          issue.
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no color-only distinction needed.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, no clipping, well-balanced margins.
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off; title ~50% of width.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units ("Cumulative Sales (thousands
-          $)").
+        comment: 'Descriptive axis titles with units: ''Cumulative Sales (thousand
+          USD)'', ''Month (1 = January)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73; identical data color between renders;
-          correct light/dark chrome backgrounds.'
+        comment: 'Only series is #009E73, identical in both renders; backgrounds #FAF8F1
+          / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Layered stairs fill + outline + markers + milestone annotation shows
-          real design intent beyond defaults.
+        comment: The style-guide baseline (Imprint, theme tokens, explicit font sizes)
+          and nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle y-axis grid, refined legend/annotation box
-          styling.
+        comment: 'Beyond the baseline: page-colored marker rims separate each data
+          point from the line, and x-limits padded so the last post-style plateau
+          shows in full with one tick per data point.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Milestone callout gives one clear focal point, but it's the only
-          storytelling device.
+        comment: Data displayed without an implementation-chosen focal point; default.
     spec_compliance:
       score: 15
       max: 15
@@ -132,52 +128,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine ax.stairs step plot.
+        comment: A genuine single-line step plot, no unasked layers (no fill, reference
+          line or callout).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Post-style step, markers at data points, gridlines all present per
-          spec's Notes section.
+        comment: Post-style steps, markers at the data points and y grid lines as
+          the Notes allow; C1-C4 all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=month, Y=cumulative sales, edges correctly bin each month-wide
-          step.
+        comment: Month on x, cumulative total on y; each jump falls on a data month
+          and every plateau sits at its exact value; ticks at every month and round
+          200k steps.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match the series.
+        comment: Title 'step-basic · python · matplotlib · anyplot.ai' is correct;
+          single series needs no legend (N/A).
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers step styling, markers, fill, and an annotated milestone; doesn't
-          demonstrate pre/mid alternatives (not required).
+        comment: Shows plateaus, vertical jumps of different height and markers at
+          the change points; all aspects of a step plot.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly sales figures (45-105k) and cumulative total are plausible
-          and neutral.
+        comment: Monthly cumulative sales of a business year, plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible magnitudes and axis range for a monthly cumulative-sales
-          scenario.
+        comment: 'Monthly sales 45-105k, cumulative to 850k: sensible magnitudes;
+          no Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -187,35 +185,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes; the dead np.random.seed(42) from
-          Attempt 1 has been removed.
+        comment: Flat Imports -> tokens -> data -> plot -> save, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Hardcoded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, matplotlib.pyplot, matplotlib.colors.to_rgba, os — all
-          used.
+        comment: os, pyplot, numpy, pandas all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity.
+        comment: Appropriate complexity, 64 lines, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi 400 with current API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,26 +219,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses Axes methods throughout (ax.stairs, ax.scatter, ax.annotate),
-          current matplotlib API.
+        comment: Axes API throughout; ax.stairs with bin edges and baseline=None draws
+          the step line as one StepPatch, the recommended step-plot primitive over
+          ax.step.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: ax.stairs used twice (filled + outline-only) — the library's distinctive
-          step-plot mechanism rather than the older ax.step.
+        comment: ax.stairs / StepPatch with edge-based input is a matplotlib-specific
+          step API; nothing further beyond it.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T14:40:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - manual-ticks
-  - layer-composition
   patterns:
   - explicit-figure
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
