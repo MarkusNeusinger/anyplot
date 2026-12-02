@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -139,7 +139,7 @@ mapper = LinearColorMapper(palette=SEQ256, low=0, high=float(df[ENERGY].max()))
 p = figure(
     width=2400,
     height=2400,
-    y_range=Range1d(-0.5, n_pitch - 0.5),
+    y_range=Range1d(-0.5, n_pitch + 0.5),
     x_range=(t_start, t_end),
     title="heatmap-chromagram · python · bokeh · anyplot.ai",
     x_axis_label=TIME,
@@ -178,14 +178,12 @@ for chord, seg in segments.iterrows():
     p.add_layout(
         Label(
             x=(seg["min"] + seg["max"]) / 2,
-            y=n_pitch - 0.6,
+            y=n_pitch - 0.4,
             text=str(chord),
             text_font_size="28pt",
             text_color=INK_SOFT,
             text_align="center",
-            text_baseline="top",
-            background_fill_color=PAGE_BG,
-            background_fill_alpha=0.65,
+            text_baseline="bottom",
         )
     )
 
