@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-02
 """
 
 import os
@@ -32,8 +32,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]
 
 # Constants
-TICK_LENGTH = 0.02  # rug tick height in y units (the y axis spans 0 to 0.05)
-JITTER = 0.002  # +/- baseline shift of a tick; its length stays fixed
+TICK_LENGTH = 0.003  # rug tick height in y units (the y axis spans 0 to 0.05)
+FLOOR = 0.001  # lowest tick base, keeps ticks clear of the tick labels
+JITTER = 0.002  # upward baseline shift of a tick; its length stays fixed
 
 # Columns: set this to your table's column name
 RESPONSE_TIME = "Response Time (ms)"  # role: values
@@ -55,7 +56,7 @@ df = pd.DataFrame({RESPONSE_TIME: values})
 # Plot: reads only df and the constants above
 # Small vertical jitter so overlapping ticks in the densest cluster stay
 # separable; it shifts the baseline only, never a tick along the value axis.
-jitter = np.random.default_rng(42).uniform(-JITTER, JITTER, size=len(df))
+jitter = np.random.default_rng(42).uniform(FLOOR, FLOOR + JITTER, size=len(df))
 
 # Each rug tick is its own series (pygal has no native rug mark), so the color
 # tuple repeats brand green once per point; otherwise pygal auto-darkens colors
@@ -95,7 +96,7 @@ chart = pygal.XY(
     margin=60,
     margin_top=100,
     margin_bottom=200,
-    xrange=(df[RESPONSE_TIME].min() - 0.055 * span, df[RESPONSE_TIME].max() + 0.29 * span),
+    xrange=(df[RESPONSE_TIME].min() - 0.05 * span, df[RESPONSE_TIME].max() + 0.05 * span),
     range=(0, 0.05),
 )
 
