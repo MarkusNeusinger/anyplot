@@ -1,226 +1,218 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
-Library: altair 6.2.1 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-21
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-02
 """
 
-import importlib
 import os
-import sys
 
+import altair as alt
+import numpy as np
+import pandas as pd
 from PIL import Image
 
 
-# Remove the script directory from sys.path so `altair` resolves to the installed package, not this file
-sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
-alt = importlib.import_module("altair")
-np = importlib.import_module("numpy")
-pd = importlib.import_module("pandas")
-
-# Theme tokens — Imprint palette + theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-# Imprint categorical palette — position 1 (brand green) is always the primary series
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRAND = IMPRINT_PALETTE[0]  # main stress-strain curve
 
-# Data — mild steel tensile test (realistic mechanical properties)
-np.random.seed(42)
+# Imprint palette: position 1 (brand green) is the curve; 2, 4, 5 mark yield, UTS and fracture
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+
+# Constants
+OFFSET = 0.002  # the 0.2 % offset of the yield definition, in strain
+
+# Columns: set these to your table's column names
+STRAIN = "Engineering strain"  # role: strain
+STRESS = "Engineering stress (MPa)"  # role: stress_mpa
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
+# Mild steel tensile test: elastic -> yield plateau -> strain hardening -> necking -> fracture
+rng = np.random.default_rng(42)
 youngs_modulus = 210000  # MPa
 yield_strength = 250  # MPa
-uts = 400  # MPa (ultimate tensile strength)
+ultimate_strength = 400  # MPa
 uts_strain = 0.22
 fracture_strain = 0.35
-yield_strain = yield_strength / youngs_modulus  # ≈ 0.00119
+yield_end_strain = 0.02
+elastic_strain = np.linspace(0, yield_strength / youngs_modulus, 60)
+plateau_strain = np.linspace(elastic_strain[-1], yield_end_strain, 20)
+hardening_strain = np.linspace(yield_end_strain, uts_strain, 120)
+necking_strain = np.linspace(uts_strain, fracture_strain, 80)
+t_hard = (hardening_strain - yield_end_strain) / (uts_strain - yield_end_strain)
+t_neck = (necking_strain - uts_strain) / (fracture_strain - uts_strain)
+stress_elastic = youngs_modulus * elastic_strain
+stress_plateau = yield_strength + rng.normal(0, 1.5, 20)
+stress_hardening = yield_strength + (ultimate_strength - yield_strength) * (1 - (1 - t_hard) ** 0.45)
+stress_necking = ultimate_strength - (ultimate_strength - 280) * t_neck**1.5
+df = pd.DataFrame(
+    {
+        STRAIN: np.concatenate([elastic_strain, plateau_strain, hardening_strain, necking_strain]),
+        STRESS: np.concatenate(
+            [
+                stress_elastic,
+                stress_plateau,
+                stress_hardening + rng.normal(0, 1.5, 120),
+                stress_necking + rng.normal(0, 1.5, 80),
+            ]
+        ),
+    }
+)
 
-# Build curve by region: elastic → yield plateau → strain hardening → necking
-n_e, n_p, n_h, n_n = 60, 20, 120, 80
-strain_e = np.linspace(0, yield_strain, n_e)
-strain_p = np.linspace(yield_strain, 0.02, n_p)
-strain_h = np.linspace(0.02, uts_strain, n_h)
-strain_n = np.linspace(uts_strain, fracture_strain, n_n)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+strain, stress = df[STRAIN].to_numpy(), df[STRESS].to_numpy()
+x_max, y_max = np.nanmax(strain), np.nanmax(stress)
 
-t_h = (strain_h - 0.02) / (uts_strain - 0.02)
-t_n = (strain_n - uts_strain) / (fracture_strain - uts_strain)
+# Elastic modulus: least-squares slope through the origin over the rows below 40 % of the peak stress
+elastic = strain[: int(np.argmax(stress > 0.4 * y_max))]
+modulus = float(np.sum(elastic * stress[: len(elastic)]) / np.sum(elastic**2))
 
-stress_e = youngs_modulus * strain_e
-stress_p = np.full(n_p, yield_strength) + np.random.normal(0, 1.5, n_p)
-stress_h = yield_strength + (uts - yield_strength) * (1 - (1 - t_h) ** 0.45) + np.random.normal(0, 1.5, n_h)
-stress_n = uts - (uts - 280) * t_n**1.5 + np.random.normal(0, 1.5, n_n)
+# Yield: first row where the curve falls onto the line shifted by OFFSET
+yield_idx = int(np.argmax(stress <= modulus * (strain - OFFSET)))
+uts_idx = int(np.nanargmax(stress))
+fracture_idx = len(df) - 1
+yield_stress = stress[yield_idx]
 
-strain_all = np.concatenate([strain_e, strain_p, strain_h, strain_n])
-stress_all = np.concatenate([stress_e, stress_p, stress_h, stress_n])
-df = pd.DataFrame({"Strain": strain_all, "Stress": stress_all})
+# Strain hardening starts where the stress stays above 102 % of the yield stress up to the UTS
+settled = np.minimum.accumulate(stress[uts_idx::-1])[::-1] > 1.02 * yield_stress
+harden_start = strain[yield_idx + int(np.argmax(settled[yield_idx:]))]
 
-# 0.2% offset line — parallel to elastic region, offset by 0.002 strain
-offset = 0.002
-offset_end = yield_strain + offset + 0.003
-offset_df = pd.DataFrame({"Strain": [offset, offset_end], "Stress": [0.0, youngs_modulus * (offset_end - offset)]})
-
-# Young's modulus slope indicator (visible dashed line in elastic region)
-slope_df = pd.DataFrame({"Strain": [0.0, yield_strain * 0.75], "Stress": [0.0, youngs_modulus * yield_strain * 0.75]})
-
-# Critical key points
-uts_idx = int(np.argmax(stress_all))
 key_points_df = pd.DataFrame(
     {
-        "Strain": [offset + yield_strength / youngs_modulus, strain_all[uts_idx], strain_all[-1]],
-        "Stress": [float(yield_strength), float(stress_all[uts_idx]), float(stress_all[-1])],
-        "Point": ["Yield Point", "UTS", "Fracture"],
+        STRAIN: strain[[yield_idx, uts_idx, fracture_idx]],
+        STRESS: stress[[yield_idx, uts_idx, fracture_idx]],
+        "Point": ["Yield point", "UTS", "Fracture"],
     }
 )
-kp = key_points_df.set_index("Point")
-
-# Imprint point colors: lavender (yield), ochre (UTS peak), matte red (fracture = semantic failure)
 point_scale = alt.Scale(
-    domain=["Yield Point", "UTS", "Fracture"], range=[IMPRINT_PALETTE[1], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
+    domain=["Yield point", "UTS", "Fracture"], range=[IMPRINT_PALETTE[1], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
 )
 
-# Label positions — displaced away from crowded elastic zone near the y-axis
+# Labels, displaced from the crowded elastic zone, with leader lines to their points
 label_df = pd.DataFrame(
     {
-        "Strain": [0.09, kp.loc["UTS", "Strain"] + 0.02, kp.loc["Fracture", "Strain"] - 0.005],
-        "Stress": [
-            kp.loc["Yield Point", "Stress"] + 60,
-            kp.loc["UTS", "Stress"] + 30,
-            kp.loc["Fracture", "Stress"] + 35,
-        ],
-        "text": ["Yield Point\n(0.2% offset)", f"UTS ({uts} MPa)", "Fracture"],
-        "Point": ["Yield Point", "UTS", "Fracture"],
+        STRAIN: [0.26 * x_max, strain[uts_idx] + 0.1 * x_max, strain[fracture_idx] - 0.01 * x_max],
+        STRESS: [yield_stress + 0.27 * y_max, stress[uts_idx] + 0.05 * y_max, stress[fracture_idx] + 0.09 * y_max],
+        "text": ["Yield point\n(0.2% offset)", f"UTS ({stress[uts_idx]:.0f} MPa)", "Fracture"],
+        "Point": key_points_df["Point"],
     }
 )
-
-# Connector lines from displaced labels to their key points
 connector_df = pd.DataFrame(
     {
-        "Strain": [kp.loc["Yield Point", "Strain"], 0.085, kp.loc["UTS", "Strain"], kp.loc["UTS", "Strain"] + 0.017],
-        "Stress": [
-            kp.loc["Yield Point", "Stress"],
-            kp.loc["Yield Point", "Stress"] + 50,
-            kp.loc["UTS", "Stress"],
-            kp.loc["UTS", "Stress"] + 22,
-        ],
+        STRAIN: [strain[yield_idx], 0.25 * x_max, strain[uts_idx], strain[uts_idx] + 0.055 * x_max],
+        STRESS: [yield_stress, yield_stress + 0.23 * y_max, stress[uts_idx], stress[uts_idx] + 0.035 * y_max],
         "group": [0, 0, 1, 1],
     }
 )
 
-# Region labels and subtle vertical separators
+# 0.2 % offset line (parallel to the elastic slope) and the visible slope line of the modulus
+offset_top = 1.12 * yield_stress
+offset_df = pd.DataFrame({STRAIN: [OFFSET, OFFSET + offset_top / modulus], STRESS: [0.0, offset_top]})
+slope_top = 0.75 * yield_stress
+slope_df = pd.DataFrame({STRAIN: [0.0, slope_top / modulus], STRESS: [0.0, slope_top]})
+modulus_conn_df = pd.DataFrame(
+    {STRAIN: [0.5 * slope_top / modulus, 0.075 * x_max], STRESS: [0.5 * slope_top, 0.24 * y_max]}
+)
+modulus_label = pd.DataFrame({STRAIN: [0.08 * x_max], STRESS: [0.24 * y_max], "text": [f"E = {modulus:,.0f} MPa"]})
+offset_label = pd.DataFrame({STRAIN: [OFFSET + 0.03 * x_max], STRESS: [0.05 * y_max], "text": ["0.2% offset"]})
+
+# Region labels and separators
+region_y = 1.13 * y_max
 region_df = pd.DataFrame(
-    {"Strain": [0.005, 0.11, 0.30], "Stress": [440, 440, 440], "text": ["Elastic", "Strain Hardening", "Necking"]}
+    {
+        STRAIN: [harden_start / 2, (harden_start + strain[uts_idx]) / 2, (strain[uts_idx] + x_max) / 2],
+        STRESS: [region_y] * 3,
+        "text": ["Elastic", "Strain hardening", "Necking"],
+    }
 )
 region_sep_df = pd.DataFrame(
-    {"Strain": [0.02, 0.02, uts_strain, uts_strain], "Stress": [425, 455, 425, 455], "sep": [0, 0, 1, 1]}
+    {
+        STRAIN: [harden_start, harden_start, strain[uts_idx], strain[uts_idx]],
+        STRESS: [region_y - 0.04 * y_max, region_y + 0.04 * y_max] * 2,
+        "sep": [0, 0, 1, 1],
+    }
 )
 
-# Modulus annotation connector: slope midpoint → text label
-modulus_conn_df = pd.DataFrame(
-    {"Strain": [yield_strain * 0.5, 0.023], "Stress": [youngs_modulus * yield_strain * 0.5, 108]}
-)
+x_scale = alt.Scale(domain=[-0.015 * x_max, 1.04 * x_max], nice=False)
+y_scale = alt.Scale(domain=[-0.03 * y_max, 1.17 * y_max], nice=False)
+x_enc = alt.X(STRAIN.translate(ESCAPE), type="quantitative", scale=x_scale, title=STRAIN)
+y_enc = alt.Y(STRESS.translate(ESCAPE), type="quantitative", scale=y_scale, title=STRESS)
 
-# Shared axis scales
-x_scale = alt.Scale(domain=[-0.01, 0.38])
-y_scale = alt.Scale(domain=[-10, 460])
-
-# Title — 49 chars, under the 67-char baseline (no font-size scaling needed)
 title_str = "line-stress-strain · python · altair · anyplot.ai"
+nearest = alt.selection_point(nearest=True, on="pointerover", fields=[STRAIN], empty=False)
 
-# Nearest-point hover selection (enhances the interactive HTML experience)
-nearest = alt.selection_point(nearest=True, on="pointerover", fields=["Strain"], empty=False)
-
-# Chart layers
 curve = (
     alt.Chart(df)
-    .mark_line(strokeWidth=3, color=BRAND)
+    .mark_line(strokeWidth=3.5, color=BRAND)
     .encode(
-        x=alt.X("Strain:Q", scale=x_scale, title="Engineering Strain"),
-        y=alt.Y("Stress:Q", scale=y_scale, title="Engineering Stress (MPa)"),
-        tooltip=[alt.Tooltip("Strain:Q", format=".4f"), alt.Tooltip("Stress:Q", format=".1f", title="Stress (MPa)")],
+        x=x_enc,
+        y=y_enc,
+        tooltip=[
+            alt.Tooltip(STRAIN.translate(ESCAPE), title=STRAIN, format=".4f"),
+            alt.Tooltip(STRESS.translate(ESCAPE), title=STRESS, format=".1f"),
+        ],
     )
 )
-
-slope_line = (
-    alt.Chart(slope_df)
-    .mark_line(strokeWidth=2.5, strokeDash=[12, 4], color=BRAND)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale))
-)
-
+slope_line = alt.Chart(slope_df).mark_line(strokeWidth=3, strokeDash=[12, 4], color=BRAND).encode(x=x_enc, y=y_enc)
 offset_line = (
-    alt.Chart(offset_df)
-    .mark_line(strokeWidth=2, strokeDash=[8, 6], color=INK_SOFT)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale))
+    alt.Chart(offset_df).mark_line(strokeWidth=2.5, strokeDash=[8, 6], color=INK_SOFT).encode(x=x_enc, y=y_enc)
 )
-
 connectors = (
     alt.Chart(connector_df)
-    .mark_line(strokeWidth=1, strokeDash=[3, 3], color=INK_MUTED)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale), detail="group:N")
+    .mark_line(strokeWidth=1.2, strokeDash=[3, 3], color=INK_MUTED)
+    .encode(x=x_enc, y=y_enc, detail="group:N")
 )
-
 modulus_conn = (
-    alt.Chart(modulus_conn_df)
-    .mark_line(strokeWidth=1, strokeDash=[3, 3], color=BRAND)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale))
+    alt.Chart(modulus_conn_df).mark_line(strokeWidth=1.2, strokeDash=[3, 3], color=BRAND).encode(x=x_enc, y=y_enc)
 )
-
 points = (
     alt.Chart(key_points_df)
-    .mark_point(filled=True, size=450, stroke="white", strokeWidth=2.5)
+    .mark_point(filled=True, size=300, stroke=PAGE_BG, strokeWidth=2)
     .encode(
-        x=alt.X("Strain:Q", scale=x_scale),
-        y=alt.Y("Stress:Q", scale=y_scale),
+        x=x_enc,
+        y=y_enc,
         color=alt.Color("Point:N", scale=point_scale, legend=None),
-        opacity=alt.condition(nearest, alt.value(1.0), alt.value(0.85)),
+        opacity=alt.condition(nearest, alt.value(1.0), alt.value(0.9)),
         tooltip=[
             alt.Tooltip("Point:N"),
-            alt.Tooltip("Strain:Q", format=".4f"),
-            alt.Tooltip("Stress:Q", format=".1f", title="Stress (MPa)"),
+            alt.Tooltip(STRAIN.translate(ESCAPE), title=STRAIN, format=".4f"),
+            alt.Tooltip(STRESS.translate(ESCAPE), title=STRESS, format=".1f"),
         ],
     )
     .add_params(nearest)
 )
-
 point_labels = (
     alt.Chart(label_df)
-    .mark_text(fontSize=17, fontWeight="bold", lineBreak="\n")
-    .encode(
-        x=alt.X("Strain:Q", scale=x_scale),
-        y=alt.Y("Stress:Q", scale=y_scale),
-        text="text:N",
-        color=alt.Color("Point:N", scale=point_scale, legend=None),
-    )
+    .mark_text(fontSize=13, fontWeight="bold", lineBreak="\n")
+    .encode(x=x_enc, y=y_enc, text="text:N", color=alt.Color("Point:N", scale=point_scale, legend=None))
 )
-
 region_text = (
     alt.Chart(region_df)
-    .mark_text(fontSize=16, fontStyle="italic", fontWeight=500, color=INK_MUTED)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale), text="text:N")
+    .mark_text(fontSize=13, fontStyle="italic", fontWeight=500, color=INK_MUTED)
+    .encode(x=x_enc, y=y_enc, text="text:N")
 )
-
 region_seps = (
     alt.Chart(region_sep_df)
-    .mark_line(strokeWidth=0.8, strokeDash=[4, 3], color=INK_MUTED)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale), detail="sep:N")
+    .mark_line(strokeWidth=1, strokeDash=[4, 3], color=INK_MUTED)
+    .encode(x=x_enc, y=y_enc, detail="sep:N")
 )
-
-modulus_label = pd.DataFrame({"Strain": [0.025], "Stress": [100], "text": [f"E = {youngs_modulus:,} MPa"]})
 modulus_text = (
     alt.Chart(modulus_label)
-    .mark_text(fontSize=16, align="left", fontWeight="bold", color=BRAND)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale), text="text:N")
+    .mark_text(fontSize=13, align="left", dx=4, fontWeight="bold", color=BRAND)
+    .encode(x=x_enc, y=y_enc, text="text:N")
 )
-
-offset_label = pd.DataFrame({"Strain": [offset + 0.005], "Stress": [40], "text": ["0.2% offset"]})
 offset_text = (
     alt.Chart(offset_label)
-    .mark_text(fontSize=15, align="left", fontStyle="italic", color=INK_SOFT)
-    .encode(x=alt.X("Strain:Q", scale=x_scale), y=alt.Y("Stress:Q", scale=y_scale), text="text:N")
+    .mark_text(fontSize=12, align="left", fontStyle="italic", color=INK_SOFT)
+    .encode(x=x_enc, y=y_enc, text="text:N")
 )
 
-# Combine all layers
 chart = (
     alt.layer(
         curve,
@@ -236,24 +228,25 @@ chart = (
         offset_text,
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
         title=alt.Title(
             title_str,
             fontSize=16,
-            subtitle="Engineering stress-strain response: elastic, strain hardening, and necking regions",
+            subtitle="Engineering stress-strain response: elastic, strain hardening and necking regions",
             subtitleFontSize=12,
             subtitleColor=INK_MUTED,
             anchor="start",
             offset=12,
         ),
     )
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=11,
+        titleFontSize=13,
         labelColor=INK_SOFT,
         titleColor=INK,
         domainColor=INK_SOFT,
@@ -265,22 +258,16 @@ chart = (
     .interactive()
 )
 
-# Save PNG with canvas-size enforcement (3200 × 1800 landscape target)
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _bg_hex = PAGE_BG.lstrip("#")
-    _bg_rgb = (int(_bg_hex[0:2], 16), int(_bg_hex[2:4], 16), int(_bg_hex[4:6], 16))
-    _canvas = Image.new("RGB", (TW, TH), _bg_rgb)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
