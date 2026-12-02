@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -79,24 +79,29 @@ chart = pygal.XY(
     dots_size=10,
     show_x_guides=False,
     show_y_guides=True,
-    xrange=(0, len(groups) + 1),
+    xrange=(0.5, len(groups) + 0.5),
     range=(Y_MIN, Y_MAX),
     margin=40,
     margin_right=20,
 )
+chart.config.css = [
+    "file://style.css",
+    "file://graph.css",
+    f"inline:.serie-{len(groups)} .dot {{ fill: none !important; stroke: {INK}; stroke-width: 6; opacity: 1 }}",
+]
 
 # Beeswarm algorithm - spreads points horizontally to avoid overlap.
 # Collision thresholds are derived per-axis from the actual rendered dot
 # footprint (dots_size in px) against each axis's own data-unit-per-pixel
 # scale, so a 10px dot compares correctly whether it's a few hundredths of an
-# x-unit wide (category axis spans len(groups) + 1 units over ~2900 plot px)
+# x-unit wide (category axis spans len(groups) units over ~2900 plot px)
 # or ~0.6 y-units tall (value axis spans Y_MAX-Y_MIN over ~1270 plot px).
 PLOT_WIDTH_PX = 2900
 PLOT_HEIGHT_PX = 1270
 DOT_RADIUS_PX = 10
 SPACING_PX = 4
 
-x_unit_per_px = (len(groups) + 1) / PLOT_WIDTH_PX
+x_unit_per_px = len(groups) / PLOT_WIDTH_PX
 y_unit_per_px = (Y_MAX - Y_MIN) / PLOT_HEIGHT_PX
 min_dist_x = 2 * DOT_RADIUS_PX * x_unit_per_px + SPACING_PX * x_unit_per_px
 min_dist_y = 2 * DOT_RADIUS_PX * y_unit_per_px + SPACING_PX * y_unit_per_px
@@ -135,10 +140,11 @@ for cat_idx, category in enumerate(groups):
 
 # Group mean markers - subtle reference points per category (neutral anchor color)
 means_by_group = df.groupby(DEPARTMENT, sort=False)[SCORE].mean()
-chart.add("Group Mean", [(i + 1, float(m)) for i, m in enumerate(means_by_group)], dots_size=20)
+# Hollow rings (CSS below) leave the points beneath each mean readable
+chart.add("Group Mean", [(i + 1, float(m)) for i, m in enumerate(means_by_group)], dots_size=22)
 
 # x-axis category labels
-chart.x_labels = ["", *map(str, groups), ""]
+chart.x_labels = [{"value": i + 1, "label": str(g)} for i, g in enumerate(groups)]
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
