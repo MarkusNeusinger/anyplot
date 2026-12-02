@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -90,12 +90,14 @@ right_y = base_y - dx * head_wid
 
 colors = [ramp_color(SEQ_MARKS, s / max_speed) for s in speed]
 
-# Canvas: 3200x1800 landscape, toolbar off so the PNG keeps its full height
-W, H = 3200, 1800
+# Canvas: 2400x2400 square (equal axes), toolbar off so the PNG keeps its full height
+W, H = 2400, 2400
 pad = spacing * 1.2
 p = figure(
     width=W,
     height=H,
+    frame_width=1900,  # square frame + equal x/y spans = equal px per km on both axes
+    frame_height=1900,
     title="quiver-basic · python · bokeh · anyplot.ai",
     x_axis_label=X_POS,
     y_axis_label=Y_POS,
