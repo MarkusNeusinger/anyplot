@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:48Z'
-updated: '2026-12-02T14:44:10Z'
+updated: '2026-12-02T14:52:07Z'
 generated_by: claude-sonnet
-workflow_run: 46904510156
+workflow_run: 46906367245
 issue: 980
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,55 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
+  - 'Every span covers the whole plot area in its other direction: scale limits pinned
+    to the span extents with expand=[0, 0] make the vertical spans run full panel
+    height and the Target Range band full panel width in both renders'
   - 'Shows both span directions the spec names: two vertical spans (Recession Period,
-    Stimulus Response) and one full-width horizontal span (Target Range), all at alpha
-    0.22, so the green index line and the gridlines stay visible through every fill
-    in both themes'
-  - 'Spans are data-driven: one df with start/end/direction rows is turned into xmin/xmax/ymin/ymax
-    via np.where and drawn by a single geom_rect with fill and edge color mapped to
-    the region, keyed in a legend from scale_fill_manual'
-  - 'Non-semantic spans follow the canonical Imprint order (lavender #C475FD, blue
-    #4467A3), while the recession keeps the amber caution anchor, which matches the
-    style guide''s semantic exception'
+    Stimulus Response) and one horizontal span (Target Range) at alpha 0.22, so the
+    green index line and the gridlines stay visible through every fill, and the overlap
+    patches blend'
+  - 'Every label sits inside its own span: ''Recession 2008-2009'' and ''Stimulus
+    Response'' near the top of their vertical spans, ''Target Range'' centred in the
+    95-105 band where the line runs below it, readable on the fills in both themes'
+  - 'Spans are data-driven: one df of start/end/direction rows is turned into xmin/xmax/ymin/ymax
+    with np.where and drawn by a single geom_rect with fill and edge color mapped
+    to the region, keyed by scale_fill_manual with limits'
+  - 'Recession keeps the amber caution anchor while the other spans take Imprint positions
+    2 and 3 in order; the index line is #009E73'
   - Per-layer layer_tooltips() give each span its name and period and the line its
-    index value in the HTML export, which is native lets-plot interactivity
-  - 'Theme tokens reach every chrome element: page and panel background, title, axis
-    titles, ticks, axis lines, grid and legend box all flip correctly between #FAF8F1
-    and #1A1A17, and the in-span labels are readable on their fills in both themes'
-  - 'Span labels sit clear of the data: the vertical-span labels are above the series
-    peak, and the ''Target Range'' label is in a gap of the line'
+    index value in the HTML export, native lets-plot interactivity
   weaknesses:
-  - 'SC-02 (both): the vertical spans stop at about 65.6 and 126.8 while the panel
-    runs from about 62.5 to 130, and the horizontal span stops at the first and last
-    month while the x-axis extends past them, so no span covers the whole plot area
-    in its other direction (spec bullet C1) → make the spans reach the panel edges
-    (fix the axis limits to the span extents, or use -inf/inf bounds with expand=[0,0]).
-    Likely cause: ymin/ymax set to data min − 8 / max + 8 and xmin/xmax to the series
-    extent, with the default scale expansion added beyond them.'
-  - 'SC-02 (both): the ''Target Range'' label sits at y = 106.5, above the band''s
-    105 upper edge, outside its region (spec bullet C4: labels inside the span''s
-    region) → place it inside the 95–105 band (e.g. y ≈ 103). Likely cause: TY = df[END]
-    + 1.5 for horizontal spans.'
-  - 'Suggestion: a lighter grid (INK at low alpha) would let the span fills carry
-    more of the visual weight in the light render.'
+  - 'VQ-07 (both): the y gridlines are drawn in fully opaque INK (#1A1A17 light, #F0EFE8
+    dark), a high-contrast grid that competes with the line and the span fills, most
+    visibly on the dark page → the style guide''s grid token, INK at 15 % (rgba(26,26,23,0.15)
+    / rgba(240,239,232,0.15)). Likely cause: panel_grid_major_y=element_line(color=INK,
+    size=0.3).'
+  - 'Suggestion: the in-span labels at geom_text size 4 could be a step larger to
+    match the 10 pt tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "span-basic · python · letsplot · anyplot.ai" top-left; axis titles "Year" and "Economic Index (pts)" in dark ink; ticks 2006–2011 and 65–125 in soft ink; only left and bottom axis lines, no panel box; thin horizontal gridlines; legend "Highlighted Region" at right on an elevated off-white box with amber, lavender and blue swatches. All text readable.
-      Data: #009E73 line over 72 months: falls from about 106 to 74, then recovers to about 119. Amber vertical span Jan 2008 – Jun 2009 labelled "Recession 2008-2009", lavender span Jul 2009 – Jun 2010 labelled "Stimulus Response", blue horizontal band 95–105 labelled "Target Range" just above its top edge. Fills at alpha 0.22 with solid edges in the span color; the line and the gridlines stay visible through them; the overlaps blend. The vertical spans stop short of the panel top and bottom, and the horizontal span short of the left and right panel edges.
+      Chrome: bold dark title "span-basic · python · letsplot · anyplot.ai" top-left; axis titles "Year" and "Economic Index (pts)" in dark ink; tick labels 2006-2011 and 70-125 in soft ink; left and bottom axis lines only; horizontal gridlines in solid dark ink, thin but fairly strong; legend "Highlighted Region" at right on an elevated off-white box with amber, lavender and blue swatches. All text readable.
+      Data: #009E73 line over 72 months, falling from about 106 to 74 and recovering to about 119, drawn from the left panel edge to the right one. Amber vertical span Jan 2008 - Jun 2009 labelled "Recession 2008-2009" and lavender span Jul 2009 - Jun 2010 labelled "Stimulus Response", both running the full panel height; blue horizontal band 95-105 running the full panel width with "Target Range" centred inside it at about 2008.4, where the line is below the band. Fills at alpha 0.22 with solid edges in the span colors; line and gridlines visible through them; overlaps blend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and labels in light ink, ticks and legend text in light gray, legend box in the dark elevated fill; gridlines light and thin. No dark-on-dark text.
+      Chrome: title and axis titles in light ink, ticks and legend text in light gray, legend box in the dark elevated fill; gridlines in solid light ink, noticeably bright. No dark-on-dark text.
       Data: the same green line and the same amber, lavender and blue span colors as the light render; only the chrome flips. In-span labels are light ink on the darkened fills and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -68,15 +62,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set via theme (title 16, axis 12, ticks 10, legend 10);
-          all text readable in both themes
+        comment: Sizes set via theme (title 16, axis 12, ticks 10, legend 10); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Span labels clear of the line and of each other; the 'Target Range'
-          label sits in a gap of the series
+        comment: Labels clear of the line and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,7 +82,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Amber, lavender and blue are distinct under CVD; no red-green signal
+        comment: Amber, lavender and blue distinct under CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -102,14 +95,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Year'' and ''Economic Index (pts)'' are descriptive'
+        comment: '''Year'' and ''Economic Index (pts)'' are descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Line #009E73; non-semantic spans take Imprint positions 2 and 3
-          in order; recession takes the amber caution anchor; backgrounds correct'
+        passed: false
+        comment: 'Line #009E73, spans in amber anchor then Imprint 2 and 3, backgrounds
+          correct; gridlines in opaque INK instead of the 15 % grid token (defect
+          line)'
     design_excellence:
       score: 8
       max: 20
@@ -126,8 +120,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (left and bottom axis lines, y-only grid);
-          nothing beyond
+        comment: Spine rules met; nothing beyond, and the grid is heavier than the
+          style guide's
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,7 +130,7 @@ review:
         comment: Spans and labels as the spec's Notes allow; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,12 +142,11 @@ review:
           as the basic variant allows
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Alpha 0.22, vertical and horizontal spans present; C1 missed (spans
-          stop short of the panel edges) and C4 partly missed ('Target Range' label
-          outside its band), see defect lines
+        passed: true
+        comment: Alpha 0.22; vertical and horizontal spans each cover the full plot
+          area in the other direction (C1); every label inside its span (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -189,8 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Index values 74–119 and span bounds consistent; no Check values in
-          the spec
+        comment: Index 74-119 and span bounds consistent; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -242,11 +234,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with per-layer title and line content
+        comment: layer_tooltips() with per-layer title and line content in the HTML
+          export
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T14:40:34Z'
+  rendered_at: '2026-12-02T14:49:16Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -261,5 +254,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
-  - grid-styling
