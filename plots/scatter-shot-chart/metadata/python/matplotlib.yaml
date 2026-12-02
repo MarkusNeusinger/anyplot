@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:28:25Z'
-updated: '2026-12-01T23:58:39Z'
+updated: '2026-12-02T00:05:40Z'
 generated_by: claude-sonnet
-workflow_run: 46773840975
+workflow_run: 46774912816
 issue: 4416
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,50 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - 'Accurate NBA half court built from matplotlib patches: 23.75 ft arc meeting the
-    22 ft corner lines, 16 ft paint, free-throw circle, 4 ft restricted arc, backboard
-    and hoop, at a 1:1 aspect'
-  - 'Made and missed shots are told apart by both shape (diamond vs X) and color (#009E73
-    vs #AE3030), readable under CVD and in both themes'
+    22 ft corner lines, 16 ft paint, free-throw circle with dashed lower half, 4 ft
+    restricted arc, backboard and rim, at a 1:1 aspect'
+  - 'Outcome is encoded consistently for every shot type: green #009E73 for makes,
+    red #AE3030 for misses, with shape separating field goals (diamond/X) from free
+    throws (filled/open circle)'
   - A custom matplotlib.path.Path diamond marker and patheffects.withStroke halos
     are matplotlib-native craft
-  - 'Theme tokens are threaded through every element: the court lines, text and legend
-    frame flip, the data colors stay identical'
+  - 'Theme tokens are threaded through every element: court lines, text and legend
+    frame flip, data colors stay identical'
   weaknesses:
-  - 'SC-02 (both): made and missed free throws are both blue (#4467A3, filled vs open
-    circles), so the spec''s green-made / red-missed outcome colors do not hold for
-    the free-throw cluster (C4) → color free throws by outcome (#009E73 made, #AE3030
-    missed) and keep the circle shape for the shot type. Likely cause: C_FT used as
-    the color of both free-throw scatter calls.'
-  - 'SC-04 (both): the red/blue hexbin shading under the shots has no key, so a reader
-    cannot tell that red means a low and blue a high make rate → give it a key, for
-    example a small colorbar labelled ''FG% (hexbin)''. Likely cause: ax.hexbin drawn
-    without fig.colorbar or a legend entry.'
-  - 'VQ-02 (both): the shooting-summary line (''FG: 177/350 … | FT: 72%'') sits on
-    the half-court line, and its pipe separators cross the line and the center circle
-    → keep the text clear of the court (about +1.5 ft higher, or more top margin).
-    Likely cause: ax.text at y=43.0 with va=''top'', just above the half-court line
-    at 41.75.'
-  - 'Suggestion: a slightly lighter missed-shot alpha would let the made diamonds
-    lead even more in the dense corners.'
+  - 'Suggestion: tighten the empty band between the title and the shooting-summary
+    line so the court can grow a little.'
+  - 'Suggestion: a slightly higher alpha on the missed-shot X marks would lift them
+    on the dark background.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and court.
-      Chrome: Title 'scatter-shot-chart · python · matplotlib · anyplot.ai' in dark ink at top; grey summary line 'FG: 177/350 (50.6%) | 2PT: 51% | 3PT: 41% | FT: 72%' sitting on the half-court line, its pipe separators crossing that line; court lines in dark grey INK_SOFT; legend box below the baseline (Missed FG, Made FG, Made FT, Missed FT) in dark grey text. All readable.
-      Data: green #009E73 diamonds (made FG), red #AE3030 X marks (missed FG), a blue #4467A3 cluster of filled/open circles at the free-throw line; faint red/blue hexbin shading under the shots with no key; orange hoop. Shots pile up near the basket and fan out to the corners and beyond the arc.
+      Chrome: title 'scatter-shot-chart · python · matplotlib · anyplot.ai' in dark ink at the top; grey summary line 'FG: 177/350 (50.6%) | 2PT: 51% | 3PT: 41% | FT: 72%' sits above the court, clear of the half-court line; court lines in dark grey; single-row legend under the baseline (Missed FG, Made FG, Made FT, Missed FT). All readable.
+      Data: green #009E73 diamonds (made FG), red #AE3030 X marks (missed FG), a free-throw cluster of green filled and red open circles on the FT line; amber rim at the basket. Shots pile up near the basket and fan out to the corners and beyond the arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, summary line in muted light grey, court lines light grey, legend on a dark elevated box with light-grey text. No dark-on-dark text.
-      Data: the same green, red and blue hex values as the light render; the hexbin midpoint follows the dark page, so its cells read as faint dark red/navy tints.
+      Chrome: title in light ink, summary in muted light grey, court lines light grey, legend on a dark elevated box with light-grey text. No dark-on-dark text.
+      Data: the same green and red hex values as the light render; missed X marks read darker on the dark page but remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,16 +52,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, summary and legend 8 pt, all set explicitly; readable
-          in both themes, light ink on dark and dark ink on light.
+        comment: 'Title 12 pt, summary and legend 8 pt, set explicitly; readable in
+          both themes (dark ink on #FAF8F1, light ink on #1A1A17).'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The shooting-summary line sits on the half-court line, and its pipe
-          separators cross the line and the center circle (defect line). Shots piling
-          up near the basket are permitted by the spec.
+        comment: No text collides with text or court lines; the summary line sits
+          above the half-court line. Shots piling up near the basket and the stacked
+          free throws are permitted by the spec (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,15 +74,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Made and missed differ by shape (diamond vs X) as well as color,
-          so red-green is never the only signal.
+        comment: Made and missed differ by shape (diamond/filled circle vs X/open
+          circle) as well as color, so red-green is never the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 2400x2400 square canvas; the court fills most of it with a compact
-          legend below; nothing cut off.
+          legend under the baseline; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,9 +95,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Made #009E73, missed #AE3030 (semantic exception), free throws #4467A3;
-          hexbin uses imprint_div with the page as its field midpoint; backgrounds
-          #FAF8F1 / #1A1A17.'
+        comment: 'Made #009E73, missed #AE3030 (semantic exception for outcome), court
+          lines INK_SOFT, rim #BD8233; backgrounds #FAF8F1 / #1A1A17; data colors
+          identical in both renders.'
     design_excellence:
       score: 11
       max: 20
@@ -118,25 +107,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A custom diamond Path marker with page-colored edges, a halo stroke
-          on the title and summary text, and an elevated legend box: typography and
-          marker choices beyond the baseline.'
+        comment: 'A custom Path diamond with page-colored edges, halo strokes on title
+          and summary text, and an elevated legend box: typography and marker choices
+          beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Single-row legend placed under the baseline, out of the way of the
-          court; page-colored marker edges separate stacked shots.
+        comment: Single-row legend tucked under the baseline, page-colored marker
+          edges separating stacked shots.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: A shape-plus-color hierarchy (filled diamonds for makes, light X
-          for misses) lets the made-shot zones read first.
+        comment: Shape-plus-color hierarchy (solid diamonds for makes, lighter X for
+          misses) lets the made-shot zones read first; a compact shooting summary
+          sets context.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,12 +137,12 @@ review:
         comment: A shot chart on an NBA half court.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Court elements (C1), 1:1 aspect (C2) and the legend (C5) are present.
-          C4 is missed for free throws: made and missed free throws are both drawn
-          in blue, not green/red (defect line).'
+        passed: true
+        comment: Court elements (C1), 1:1 aspect (C2), shots at coordinates (C3),
+          green made / red missed for every shot type (C4) and a legend explaining
+          outcome and FG/FT shape (C5) are all present.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,11 +151,10 @@ review:
         comment: Shots sit at their court coordinates; no jitter or displacement.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct and the four legend entries match the markers,
-          but the red/blue hexbin shading has no key (defect line).
+        passed: true
+        comment: Title format correct; the four legend entries match the markers.
     data_quality:
       score: 15
       max: 15
@@ -188,10 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the court is 50 x 47 ft, the arc is 23.75 ft at the top
-          with 22 ft corners, the paint is 16 ft wide and the restricted arc is 4
-          ft. The summary shows FG 50.6%, 3PT 41% and FT 72%, all plausible for the
-          NBA. The spec has no Check values.'
+        comment: 'Checked in code and render: 50 x 47 ft court, 23.75 ft arc with
+          22 ft corners, 16 ft paint, FT line 15 ft from the backboard, 4 ft restricted
+          arc; FG 50.6%, 3PT 41%, FT 72% are NBA-plausible. The spec has no Check
+          values.'
     code_quality:
       score: 10
       max: 10
@@ -219,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Court geometry through patches; no fake UI.
+        comment: Court geometry through patches; no fake UI, nothing a shorter call
+          replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at a fixed canvas.
+        comment: Saves plot-{THEME}.png at a fixed 2400x2400 canvas, no bbox_inches='tight'.
     library_mastery:
       score: 7
       max: 10
@@ -235,20 +225,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: The court is drawn with patches.Arc/Rectangle/Circle via add_patch,
-          and the shots with one ax.scatter per category with labels collected by
-          ax.legend.
+        comment: Court drawn with patches.Arc/Rectangle/Circle via add_patch, shots
+          with one ax.scatter per category and labels collected by ax.legend.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: A custom matplotlib.path.Path marker, patheffects.withStroke halos,
-          and hexbin with reduce_C_function=np.mean.
+        comment: A custom matplotlib.path.Path marker and patheffects.withStroke halos.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T23:54:54Z'
+  rendered_at: '2026-12-02T00:02:12Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,13 +244,11 @@ impl_tags:
   - annotations
   - custom-legend
   - layer-composition
-  - custom-colormap
   patterns:
   - data-generation
   - explicit-figure
-  dataprep:
-  - binning
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
   - edge-highlighting
