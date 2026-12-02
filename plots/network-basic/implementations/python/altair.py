@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -31,11 +31,15 @@ TARGET = "target"  # role: extra
 
 # Data: replace this block with your own tables, for example
 # nodes = pd.read_csv("people.csv") and df = pd.read_csv("friendships.csv") (one row per edge)
-np.random.seed(42)
+np.random.seed(1)
 names = ["Alice", "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Ivy", "Jack"]
 names += ["Kate", "Leo", "Mia", "Noah", "Olivia", "Paul", "Quinn", "Ryan", "Sara", "Tom"]
 nodes = pd.DataFrame(
-    {NODE_ID: range(len(names)), NAME: names, COMMUNITY: [f"Group {'ABCD'[i // 5]}" for i in range(len(names))]}
+    {
+        NODE_ID: range(len(names)),
+        NAME: names,
+        COMMUNITY: [["Book club", "Climbing gym", "Choir", "Office"][i // 5] for i in range(len(names))],
+    }
 )
 # Friendships: four dense groups of five plus bridge edges between neighbouring groups
 within = [(0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4)]
@@ -87,42 +91,53 @@ positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.8 + 0.1
 # Degree from the edge list
 degree = np.bincount(np.concatenate([src, tgt]), minlength=n)
 
-# Label layout in pixel space (the view is wider than tall): start below each node, then push
-# apart labels that collide with other labels and with node markers, with a pull back to the base
-# offset and a cap on the drift so every label stays next to its own node
+# Label layout in pixel space (the view is wider than tall): each label takes the candidate slot
+# around its node that crosses the fewest edges, other labels and node markers
 VIEW_W, VIEW_H, DOMAIN_SPAN = 700, 340, 1.1
 px_scale = np.array([VIEW_W / DOMAIN_SPAN, VIEW_H / DOMAIN_SPAN])
 node_px = positions * px_scale
 node_radius_px = 4.0 + 1.6 * degree  # approximate marker radius in view pixels
-base_px_offset = np.tile(np.array([0.0, -20.0]), (n, 1))
-label_px_offset = base_px_offset.copy()
-min_label_dist_px = 52.0
-max_drift_px = 34.0
-for _ in range(60):
-    label_px = node_px + label_px_offset
-    disp = np.zeros((n, 2))
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = label_px[i] - label_px[j]
-            dist = max(np.linalg.norm(diff), 0.5)
-            if dist < min_label_dist_px:
-                push = (min_label_dist_px - dist) * 0.5 * (diff / dist)
-                disp[i] += push
-                disp[j] -= push
-        # keep labels clear of every node marker (own node included)
-        gap = label_px[i] - node_px
-        gap_dist = np.maximum(np.linalg.norm(gap, axis=1), 0.5)
-        clearance = node_radius_px + 10.0
-        close = gap_dist < clearance
-        if close.any():
-            disp[i] += ((clearance[close] - gap_dist[close])[:, None] * gap[close] / gap_dist[close, None]).sum(axis=0)
-    label_px_offset += disp
-    label_px_offset += (base_px_offset - label_px_offset) * 0.05
-    drift_norm = np.linalg.norm(label_px_offset, axis=1, keepdims=True)
-    too_far = drift_norm[:, 0] > max_drift_px
-    if too_far.any():
-        label_px_offset[too_far] = label_px_offset[too_far] / drift_norm[too_far] * max_drift_px
-label_pos = positions + label_px_offset / px_scale
+name_list = nodes[NAME].tolist()
+half_w = np.array([4.8 * len(name) + 3 for name in name_list])  # half label width in view pixels
+half_h = 9.0
+
+
+def box_hits(center, hw, segments):
+    """Count segments (rows of x0, y0, x1, y1) that pass through the box around center."""
+    t = np.linspace(0, 1, 25)[None, :]
+    px_ = segments[:, [0]] + t * (segments[:, [2]] - segments[:, [0]])
+    py_ = segments[:, [1]] + t * (segments[:, [3]] - segments[:, [1]])
+    inside = (np.abs(px_ - center[0]) < hw) & (np.abs(py_ - center[1]) < half_h)
+    return int(inside.any(axis=1).sum())
+
+
+edge_px = np.hstack([node_px[src], node_px[tgt]])
+slots = [(0, -1), (0, 1), (1, 0), (-1, 0), (1, -1), (-1, -1), (1, 1), (-1, 1)]
+label_px = np.zeros((n, 2))
+for i in np.argsort(-degree):
+    best_cost = None
+    for ring_scale in (1.0, 1.4):
+        for dx_slot, dy_slot in slots:
+            reach_x = dx_slot * (half_w[i] + node_radius_px[i] + 4) * ring_scale
+            reach_y = dy_slot * (half_h + node_radius_px[i] + 3) * ring_scale
+            center = node_px[i] + np.array([reach_x, reach_y])
+            cost = 4 * box_hits(center, half_w[i], edge_px) + 0.1 * ring_scale + 0.05 * abs(dx_slot)
+            for j in range(n):
+                if (
+                    j != i
+                    and abs(center[0] - node_px[j, 0]) < half_w[i] + node_radius_px[j]
+                    and (abs(center[1] - node_px[j, 1]) < half_h + node_radius_px[j])
+                ):
+                    cost += 10
+            for j in np.nonzero(label_px.any(axis=1))[0]:
+                if (
+                    abs(center[0] - label_px[j, 0]) < half_w[i] + half_w[j]
+                    and abs(center[1] - label_px[j, 1]) < 2 * half_h
+                ):
+                    cost += 10
+            if best_cost is None or cost < best_cost:
+                best_cost, label_px[i] = cost, center
+label_pos = label_px / px_scale
 
 nodes = nodes.assign(x=positions[:, 0], y=positions[:, 1], label_x=label_pos[:, 0], label_y=label_pos[:, 1])
 nodes = nodes.assign(degree=degree)
@@ -161,7 +176,14 @@ nodes_chart = (
             "degree",
             type="quantitative",
             scale=alt.Scale(domain=[degree.min(), degree.max()], range=[150, 450]),
-            legend=None,
+            title="Connections",
+            legend=alt.Legend(
+                symbolFillColor=INK_MUTED,
+                symbolStrokeColor=INK_MUTED,
+                symbolOpacity=0.8,
+                values=[2, 3, 4, 5],
+                format="d",
+            ),
         ),
         color=alt.Color(
             COMMUNITY_F,
@@ -169,7 +191,7 @@ nodes_chart = (
             title="Communities",
             sort=None,
             scale=alt.Scale(domain=groups, range=IMPRINT_PALETTE[: len(groups)]),
-            legend=alt.Legend(symbolSize=300),
+            legend=alt.Legend(symbolSize=300, symbolOpacity=1),
         ),
         tooltip=[
             alt.Tooltip(NAME_F, type="nominal", title=NAME),
@@ -207,8 +229,10 @@ chart = (
         strokeColor=INK_SOFT,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
+        labelFontSize=12,
+        titleFontSize=13,
+        padding=10,
+        labelLimit=300,
     )
 )
 
