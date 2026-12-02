@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -116,7 +116,7 @@ plot = (
         data=chord_labels,
         inherit_aes=False,
         color=INK,
-        size=5,
+        size=8,
         fontweight="bold",
         va="center",
     )
