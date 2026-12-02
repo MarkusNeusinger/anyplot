@@ -1,7 +1,7 @@
 """ anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -102,13 +102,11 @@ ax.text(
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 ax.set_xticks(centers, [f"{region}\n(${total:.0f}M)" for region, total in column_totals.items()])
-ax.tick_params(axis="x", labelsize=10, colors=INK, length=0, pad=6)
-for label in ax.get_xticklabels():
-    label.set_fontweight("bold")
+ax.tick_params(axis="x", labelsize=9, colors=INK, length=0, pad=6)
 ax.set_xlabel(REGION, fontsize=10, color=INK, labelpad=8)
 ax.set_ylabel(f"Share of total {REVENUE.split(' (')[0].lower()} within {REGION.lower()}", fontsize=10, color=INK)
 ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
-ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
+ax.tick_params(axis="y", labelsize=9, colors=INK_SOFT)
 
 # Legend below the chart, horizontal layout
 leg = ax.legend(
@@ -132,6 +130,6 @@ for side in ("top", "right", "bottom"):
     ax.spines[side].set_visible(False)
 ax.spines["left"].set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.08, right=0.97, top=0.86, bottom=0.32)
+fig.subplots_adjust(left=0.11, right=0.97, top=0.86, bottom=0.32)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
