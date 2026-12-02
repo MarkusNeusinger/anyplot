@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -16,7 +16,6 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.path import Path
 
 
@@ -28,10 +27,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic mapping: made=green (good), missed=red (bad), FT=blue
+# Imprint palette — semantic mapping: made=green (good), missed=red (bad)
 C_MADE = "#009E73"  # brand green — made shots (position 1)
 C_MISSED = "#AE3030"  # matte red — missed shots (semantic: bad/error, position 5)
-C_FT = "#4467A3"  # blue — free-throw distinct shot type (position 3)
 
 # Constants
 FREE_THROW = "free-throw"  # shot_type level shot from the free-throw line
@@ -155,23 +153,6 @@ made = df[MADE].to_numpy()
 shot_type = df[SHOT_TYPE].to_numpy()
 n_shots = len(df)
 
-# Imprint diverging colormap for efficiency underlay (centered near 50% FG)
-midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", [C_MISSED, midpoint, "#4467A3"])
-ax.hexbin(
-    x,
-    y,
-    C=made.astype(float),
-    gridsize=15,
-    cmap=imprint_div,
-    reduce_C_function=np.mean,
-    alpha=0.14,
-    extent=[-25, 25, -5, 42],
-    mincnt=2,
-    zorder=2,
-    linewidths=0,
-)
-
 # Custom diamond marker for made field goals
 diamond_verts = [(-0.5, 0), (0, 0.7), (0.5, 0), (0, -0.7), (-0.5, 0)]
 diamond_codes = [Path.MOVETO, Path.LINETO, Path.LINETO, Path.LINETO, Path.CLOSEPOLY]
@@ -208,27 +189,27 @@ ax.scatter(
     zorder=5,
     label="Made FG",
 )
-# Made free throws — blue filled circle
+# Made free throws — green filled circle (circle = free throw)
 ax.scatter(
     x[ft_made],
     y[ft_made],
     s=60,
     marker="o",
-    c=C_FT,
+    c=C_MADE,
     alpha=0.75,
     edgecolors=PAGE_BG,
     linewidth=0.5,
     zorder=5,
     label="Made FT",
 )
-# Missed free throws — blue open circle, clearly distinct from missed field goals
+# Missed free throws — red open circle, distinct from missed field goals
 ax.scatter(
     x[ft_missed],
     y[ft_missed],
     s=60,
     marker="o",
     c="none",
-    edgecolors=C_FT,
+    edgecolors=C_MISSED,
     linewidths=1.8,
     alpha=0.75,
     zorder=4,
@@ -237,7 +218,7 @@ ax.scatter(
 
 # Style
 ax.set_xlim(-27, 27)
-ax.set_ylim(-7, 44)
+ax.set_ylim(-7, 46)
 ax.set_aspect("equal")
 ax.axis("off")
 
@@ -278,12 +259,12 @@ ft_pct = made[fts].sum() / fts.sum() * 100 if fts.sum() > 0 else 0
 summary = f"FG: {makes}/{total} ({fg_pct:.1f}%)  |  2PT: {fg2:.0f}%  |  3PT: {fg3:.0f}%  |  FT: {ft_pct:.0f}%"
 ax.text(
     0,
-    43.0,
+    42.8,
     summary,
     fontsize=8,
     color=INK_MUTED,
     ha="center",
-    va="top",
+    va="bottom",
     path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
 )
 
