@@ -12,44 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 78
 review:
   strengths:
-  - 'Scientifically accurate titration chemistry: correct sigmoid shape, pH 7 equivalence
-    point, realistic HCl/NaOH system with proper calculations'
-  - 'Full spec compliance: equivalence point marker, scaled derivative curve, buffer
-    region shading, 0-14 pH axis, correct axis labels with units'
-  - Correct Imprint palette usage with alphabetical color mapping via scale_color_manual
-    - brand green for pH Curve, lavender for dpH/dV
-  - 'Excellent dark theme adaptation: all chrome tokens (INK, INK_SOFT, ELEVATED_BG,
-    PAGE_BG) flip correctly; data colors remain identical across both renders'
-  - lets_plot layer_tooltips() with formatted content (volume, pH) provides genuine
-    interactivity in HTML output - library-distinctive feature well-used
-  - Dual background region shading (acidic pink / basic blue) provides immediate chemical
-    context with region text labels
+  - 'Chemistry computed from the HCl/NaOH stoichiometry: pH 1.0 at 0 mL, 7.0 at 25
+    mL, ~12.5 at 50 mL'
+  - 'Theme tokens flip all chrome between #FAF8F1 and #1A1A17 with identical data
+    colors'
+  - layer_tooltips() with formatted volume and pH lines gives real hover inspection
+    in the HTML
   weaknesses:
-  - 'Acidic region label at (volume=44, pH=2.5) is completely hidden behind the legend
-    box. Legend is placed at [0.85, 0.15] (data coords ~42.5, 2.1) fully covering
-    the label. Fix: move Acidic label to x=8, y=1.5 (lower-left, clear of legend and
-    buffer region label).'
-  - Equivalence point geom_label box is visually heavy (large label_padding=0.4, fontface=bold,
-    nudge_x=8, nudge_y=1.8). A more refined approach would be a smaller annotation
-    with reduced padding or a leader line.
-  - 'RULE grid color uses solid hex (#E0DFDA light / #2E2E2B dark) rather than canonical
-    rgba(26,26,23,0.15). Results in grid lines slightly more prominent than intended
-    in the light render.'
+  - 'VQ-02 (both): the ''Acidic'' label at (44, 2.5) is completely covered by the
+    legend box placed at [0.85, 0.15] → no label under the legend. Likely cause: legend_position=[0.85,
+    0.15] inside the panel.'
+  - 'VQ-01 (dark): ''Basic'' and ''Buffer Region'' in #4467A3 at 60–70 % alpha read
+    dim against the dark slate tint → text in a theme ink token. Likely cause: geom_text
+    color=COLOR_BUFFER with alpha=0.6/0.7.'
+  - 'VQ-05 (both): region labels at geom_text size 8–10 (about 23–28 pt) and the equivalence
+    label at size 9 rival the 16 pt title → about size 4–5 (−4 to −5). Likely cause:
+    geom_text/geom_label size is in mm, not pt.'
+  - 'DE-02 (both): a dark box frame surrounds the panel and the acidic/basic rectangles
+    carry dark outlines, including a heavy line at pH 7 → no frame and no rect outlines.
+    Likely cause: panel_background=element_rect without size=0 and geom_rect without
+    size=0.'
+  - 'SC-02 (both): the pre-equivalence shading is labeled ''Buffer Region'', but a
+    strong acid/strong base titration has no buffer region (C4) → label it for what
+    it is, e.g. ''Gradual pH rise''. Likely cause: the geom_text label string.'
+  - 'SC-02 (both): the derivative is scaled onto the pH axis instead of a secondary
+    y axis with its own label (C3) → lets-plot has no secondary axis, so drop the
+    optional derivative or state its real peak value. Likely cause: dpH_scaled plotted
+    on the pH scale.'
+  - 'Suggestion: a lighter equivalence label (smaller padding, ink text) would let
+    the curve lead.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 - correct
-      Chrome: Title "titration-curve · python · letsplot · anyplot.ai" bold dark text, clearly readable (~75% plot width). Subtitle readable. X-axis label "Volume of NaOH added (mL)" and Y-axis label "pH" both bold and clearly visible. Tick labels (0-50 x, 0-14 y) readable in dark INK_SOFT color. Legend text ("dpH/dV (scaled)", "pH Curve") readable.
-      Data: Brand green (#009E73) S-shaped pH curve prominent. Dashed lavender (#C475FD) derivative curve visible at equivalence point spike (x=25 mL), near-invisible near y=0 baseline elsewhere. Acidic region pink tint, basic region blue tint. Buffer region (2-20 mL) blue shaded. Red dashed vertical line at x=25 with red diamond marker. Bold "Equivalence Point / 25 mL, pH 7.0" label box. "Basic" text label upper-right (visible). "Buffer Region" italic text (visible). "Acidic" label at (44, 2.5) HIDDEN behind legend box.
-      Legibility verdict: PASS (all visible text legible; "Acidic" label hidden by legend - VQ-02 issue)
+      Background: warm off-white #FAF8F1; the panel has a faint red tint below pH 7 and a faint blue-grey tint above it, each rectangle outlined in a dark grey line, inside a second dark box frame around the whole panel.
+      Chrome: bold title 'titration-curve · python · letsplot · anyplot.ai', subtitle 'Strong Acid–Base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH', bold axis titles 'Volume of NaOH added (mL)' and 'pH', ticks 0–50 by 5 and 0–14 by 2, y grid. Legend inside the panel at lower right on an elevated box: 'dpH/dV (scaled)' and 'pH Curve'. All text readable.
+      Data: brand-green #009E73 S-curve from pH 1 to ~12.5 with a near-vertical jump at 25 mL; lavender #C475FD dashed derivative with a spike at 25 mL; red dashed vertical line and diamond at (25, 7); red bold boxed label 'Equivalence Point / 25 mL, pH 7.0' above right of the point. Blue fill under the curve from 2 to 20 mL labeled 'Buffer Region' in italic blue; 'Basic' in blue at upper right; the 'Acidic' label is not visible, covered by the legend box.
+      Legibility verdict: PASS (the hidden 'Acidic' label is an overlap, not a legibility failure)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 - correct
-      Chrome: Title and subtitle in light-colored text (#F0EFE8), clearly readable. Axis labels in light ink. Tick labels in #B8B7B0 (INK_SOFT dark) - light gray, clearly legible against near-black background. No dark-on-dark failures. Legend text in light gray on dark elevated background (#242420) - readable. Equivalence point label box in #242420 with matte-red (#AE3030) bold text - readable.
-      Data: Data colors IDENTICAL to light render - brand green pH curve, lavender dashed derivative. Background region shading (acidic/basic) subtly visible. "Basic" label in blue (#4467A3) visible on dark background. "Buffer Region" label visible.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17 with dark maroon and slate tints and grey rectangle outlines.
+      Chrome: title, axis titles and ticks in light ink; legend on #242420 with light text; equivalence label red on a dark box, readable.
+      Data: the same green, lavender and red as in the light render. 'Basic' and 'Buffer Region' in #4467A3 at 60–70 % alpha read dim against the dark slate tint.
+      Legibility verdict: PASS (dim region labels, deducted under VQ-01)
   criteria_checklist:
     visual_quality:
       score: 26
@@ -60,89 +66,72 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Title, axis labels, tick labels,
-          legend, annotations all clearly readable in both themes. Minor deduction:
-          ''Acidic'' text label at (44, 2.5) is invisible (overlapped by legend box)
-          reducing completeness of labeled content.'
+        comment: Chrome readable in both themes; 'Basic' and 'Buffer Region' read
+          dim on the dark render (defect line)
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
-        passed: true
-        comment: '''Acidic'' region label at (volume=44, pH=2.5) is fully covered
-          by legend box (legend_position=[0.85, 0.15] places center at ~(42.5, 2.1)
-          data coords). Label invisible in both renders. Main content readable - only
-          one secondary label affected.'
+        passed: false
+        comment: The 'Acidic' label is completely covered by the legend box (defect
+          line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Main pH curve bold and prominent. Derivative spike at EP clearly
-          visible. Near-zero regions of derivative near x-axis baseline are intentionally
-          low. Slight deduction for near-invisible lavender line in 0-20 mL range
-          where dpH/dV ~0.
+        comment: Thick pH line, dashed derivative and diamond visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette correctly applied. Brand green and lavender are CVD-safe
-          pair. Good contrast throughout.
+        comment: Green vs lavender, solid vs dashed
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Well-proportioned layout. Plot fills canvas appropriately. Balanced
-          margins. No overflow or edge clipping detected. Canvas gate passed.
+        comment: Annotations at geom size 9–10 rival the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Volume of NaOH added (mL)' and Y-axis 'pH' are descriptive
-          with appropriate units/context.
+        comment: '''Volume of NaOH added (mL)'' and ''pH'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (pH Curve) = #009E73 brand green. Second series (dpH/dV)
-          = #C475FD lavender. Alphabetical mapping via scale_color_manual correct.
-          Backgrounds #FAF8F1 light / #1A1A17 dark correct. Chrome adapts in both
-          renders.'
+        comment: 'pH curve #009E73, derivative #C475FD; backgrounds correct in both
+          renders'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above defaults: dual background region shading, derivative curve
-          overlay, equivalence point annotation, buffer region, region text labels,
-          subtitle. Heavy EP label box and hidden Acidic label hold score below 6.'
+        comment: 'Subtitle and zone tints, offset by the boxed frame and heavy red
+          label: the baseline overall'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: 'Spines removed (axis_line=blank, panel_border=blank). Y-grid only
-          (major_x=blank). Margins set. Legend has elevated background. Minor: RULE
-          color uses solid hex instead of canonical rgba, making grid slightly more
-          prominent.'
+        passed: false
+        comment: A full box frame and dark outlines on the region rectangles break
+          the spine rule (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: pH curve dominates, equivalence point prominently
-          marked, acidic/basic shading provides chemistry context, derivative shows
-          EP location. Viewer guided through the titration story.'
+        comment: Acidic/basic zones around pH 7 frame the jump through neutrality
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -150,29 +139,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct S-shaped sigmoidal titration curve.
+        comment: S-shaped titration curve
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: 'EP vertical dashed line + annotation, derivative curve, buffer region
-          shading, pH 0-14 all present. Minor: spec requests secondary y-axis for
-          derivative; uses same-axis scaling (lets_plot constraint). Buffer region
-          concept applies loosely to strong acid/base system.'
+        passed: false
+        comment: Shading called 'Buffer Region' on a strong acid/strong base titration
+          (C4); derivative not on a secondary axis with its own label (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=volume (0-50 mL), Y=pH (0-14). All data visible across full range.
+        comment: Volume on x, pH 0–14 on y, all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'titration-curve · python · letsplot · anyplot.ai'. Legend
-          labels 'pH Curve' and 'dpH/dV (scaled)' correctly describe series.
+        comment: Mandated title; both lines keyed
     data_quality:
       score: 15
       max: 15
@@ -182,22 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full sigmoidal shape, buffer region, steep EP jump, derivative peak,
-          acidic/basic zones, EP annotation. Comprehensive coverage.
+        comment: Gentle slopes, vertical jump, derivative spike
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real chemistry: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH. Scientifically
-          neutral and credible.'
+        comment: 25 mL 0.1 M HCl with 0.1 M NaOH
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: pH computed from actual strong acid chemistry. EP at pH 7.0 correct.
-          Volume range 0-50 mL realistic.
+        comment: pH 1.0 at 0 mL, 7.0 at 25 mL, ~12.5 at 50 mL, checked in code and
+          render
     code_quality:
       score: 10
       max: 10
@@ -207,37 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean top-down: imports, tokens, data, plot layers, save. No functions
-          or classes.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data from mathematical chemistry formulas. No
-          random seed needed.
+        comment: Deterministic formula
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Wildcard import idiomatic for lets_plot. All imports used. Duplicate
-          ggsave import redundant but harmless.
+        comment: Wildcard import as the library prompt shows
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for multi-layer annotated plot. No fake UI
-          elements. Clean layer composition.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current API.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -245,18 +225,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good ggplot grammar: layered geoms, scale_color_manual, labs, theme
-          customization, explicit breaks. Idiomatic but not exhaustive of lets_plot
-          capabilities.'
+        comment: Color as an aesthetic with scale_color_manual, tooltips='none' on
+          decoration layers
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() with .title(), .format(), .line() formatting - lets_plot
-          distinctive feature. HTML output with real interactivity. geom_label with
-          label_r (rounded corners) also lets_plot-specific.
+        comment: layer_tooltips() with .format() and .line(), geom_label label_r
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16304
+    code: criterion_below
+    note: '#16304 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: concat-then-filter round trip of the curve frames
+      (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
