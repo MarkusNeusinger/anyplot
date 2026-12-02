@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-07-01
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -27,39 +27,59 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 EDGE_COLOR = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRIDGE_STROKE = "#DDCC77"  # amber accent for cross-community bridge nodes
 
-# Imprint categorical palette (first series is always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per community in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: a 50-node organisational network with three communities
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: extra
+SOURCE_TEAM = "Source team"  # role: nodes
+TARGET_TEAM = "Target team"  # role: extra
+NODE = "Node"  # role: extra
+TEAM = "Team"  # role: extra
+CONNECTIONS = "Connections"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 np.random.seed(42)
-
 community_sizes = [18, 17, 15]
 community_names = ["Engineering", "Marketing", "Sales"]
+bounds = np.cumsum([0, *community_sizes])
 
-nodes = []
-node_id = 0
-for comm_idx, size in enumerate(community_sizes):
-    for _ in range(size):
-        nodes.append({"id": node_id, "community": community_names[comm_idx]})
-        node_id += 1
-
-# Intra-community edges (dense) + inter-community bridges (sparse)
-intra_edges = []
-for start, end in [(0, 18), (18, 35), (35, 50)]:
+# Dense intra-community edges + sparse inter-community bridges
+edge_list = []
+for start, end in zip(bounds[:-1], bounds[1:], strict=True):
     for i in range(start, end):
         for j in range(i + 1, end):
             if np.random.random() < 0.3:
-                intra_edges.append((i, j))
+                edge_list.append((i, j))
+edge_list += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
+team_of_id = dict(zip(range(bounds[-1]), np.repeat(community_names, community_sizes), strict=True))
+df = pd.DataFrame(edge_list, columns=[SOURCE, TARGET])
+df[SOURCE_TEAM] = df[SOURCE].map(team_of_id)
+df[TARGET_TEAM] = df[TARGET].map(team_of_id)
 
-bridge_edges = [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-edges = intra_edges + bridge_edges
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+teams = (
+    pd.concat(
+        [
+            df[[SOURCE, SOURCE_TEAM]].set_axis([NODE, TEAM], axis=1),
+            df[[TARGET, TARGET_TEAM]].set_axis([NODE, TEAM], axis=1),
+        ]
+    )
+    .drop_duplicates(NODE)
+    .sort_values(NODE)
+)
+node_ids = teams[NODE].to_numpy()
+n = len(node_ids)
+index_of = {node: idx for idx, node in enumerate(node_ids)}
+src = df[SOURCE].map(index_of).to_numpy()
+tgt = df[TARGET].map(index_of).to_numpy()
 
 # Fruchterman-Reingold force-directed layout
-n = len(nodes)
 positions = np.random.rand(n, 2) * 2 - 1
 k = 0.5
 iterations = 200
-
 for iteration in range(iterations):
     displacement = np.zeros((n, 2))
     for i in range(n):
@@ -69,58 +89,56 @@ for iteration in range(iterations):
             repulsive = (k * k / dist) * (diff / dist)
             displacement[i] += repulsive
             displacement[j] -= repulsive
-    for src, tgt in edges:
-        diff = positions[src] - positions[tgt]
+    for s_i, t_i in zip(src, tgt, strict=True):
+        diff = positions[s_i] - positions[t_i]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive
-        displacement[tgt] += attractive
+        displacement[s_i] -= attractive
+        displacement[t_i] += attractive
     temperature = 1 - iteration / iterations
     for i in range(n):
         disp_norm = np.linalg.norm(displacement[i])
         if disp_norm > 0:
             positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
 
-# Normalize to 95% of canvas to maximize space utilization
+# Normalize to 95% of the view to maximize space utilization
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
 positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.95 + 0.025
 
-# Node-level summary
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
-
-# Bridge nodes have cross-community connections
-bridge_node_ids = set()
-for src, tgt in bridge_edges:
-    bridge_node_ids.add(src)
-    bridge_node_ids.add(tgt)
-
+# Node table: degree and bridge flag derived from the edge list
+degree = np.bincount(np.concatenate([src, tgt]), minlength=n)
+team_of = teams[TEAM].to_numpy()
+cross = team_of[src] != team_of[tgt]
+is_bridge = np.zeros(n, dtype=bool)
+is_bridge[src[cross]] = True
+is_bridge[tgt[cross]] = True
 node_df = pd.DataFrame(
     {
-        "id": [node["id"] for node in nodes],
+        NODE: node_ids,
         "x": positions[:, 0],
         "y": positions[:, 1],
-        "community": [node["community"] for node in nodes],
-        "degree": [degrees[node["id"]] for node in nodes],
-        "is_bridge": [node["id"] in bridge_node_ids for node in nodes],
+        TEAM: team_of,
+        CONNECTIONS: degree,
+        "is_bridge": is_bridge,
     }
 )
 
 # Edge segments (long-form, two rows per edge)
-edge_data = []
-for src, tgt in edges:
-    edge_data.append({"edge_id": f"{src}-{tgt}", "x": positions[src][0], "y": positions[src][1], "order": 0})
-    edge_data.append({"edge_id": f"{src}-{tgt}", "x": positions[tgt][0], "y": positions[tgt][1], "order": 1})
-edge_df = pd.DataFrame(edge_data)
+edge_df = pd.DataFrame(
+    {
+        "edge_id": np.repeat(np.arange(len(df)), 2),
+        "x": np.column_stack([positions[src, 0], positions[tgt, 0]]).ravel(),
+        "y": np.column_stack([positions[src, 1], positions[tgt, 1]]).ravel(),
+        "order": np.tile([0, 1], len(df)),
+    }
+)
 
 # Label only the four most-connected nodes to avoid clutter
-hub_df = node_df.nlargest(4, "degree").copy()
-hub_df["label"] = "Hub " + hub_df["id"].astype(str)
+hub_df = node_df.nlargest(4, CONNECTIONS).copy()
+hub_df["label"] = "Hub " + hub_df[NODE].astype(str)
 
-# Edges layer — slightly thicker, compensated with lower opacity
+# Edges layer: thin and light so the structure shows
 edges_chart = (
     alt.Chart(edge_df)
     .mark_line(strokeWidth=1.3, opacity=0.45)
@@ -133,7 +151,7 @@ edges_chart = (
     )
 )
 
-# Nodes layer — bridge nodes highlighted with amber stroke
+# Nodes layer: bridge nodes get an amber outline
 nodes_chart = (
     alt.Chart(node_df)
     .mark_circle(strokeWidth=1.8, opacity=0.95)
@@ -141,62 +159,77 @@ nodes_chart = (
         x=alt.X("x:Q", axis=None),
         y=alt.Y("y:Q", axis=None),
         size=alt.Size(
-            "degree:Q",
+            CONNECTIONS.translate(ESCAPE),
+            type="quantitative",
+            title=CONNECTIONS,
             scale=alt.Scale(range=[60, 400]),
-            legend=alt.Legend(title="Connections", titleFontSize=10, labelFontSize=10),
+            legend=alt.Legend(
+                titleFontSize=11,
+                labelFontSize=11,
+                values=np.unique(np.linspace(degree.min(), degree.max(), 5).round()).tolist(),
+            ),
         ),
         color=alt.Color(
-            "community:N",
-            scale=alt.Scale(domain=community_names, range=IMPRINT),
-            legend=alt.Legend(title="Team", titleFontSize=10, labelFontSize=10, symbolSize=100),
+            TEAM.translate(ESCAPE),
+            type="nominal",
+            title=TEAM,
+            sort=None,
+            scale=alt.Scale(range=IMPRINT_PALETTE),
+            legend=alt.Legend(titleFontSize=11, labelFontSize=11, symbolSize=100),
         ),
         stroke=alt.condition("datum.is_bridge", alt.value(BRIDGE_STROKE), alt.value(PAGE_BG)),
-        tooltip=[alt.Tooltip("community:N", title="Team"), alt.Tooltip("degree:Q", title="Connections")],
+        tooltip=[
+            alt.Tooltip(TEAM.translate(ESCAPE), type="nominal", title=TEAM),
+            alt.Tooltip(CONNECTIONS.translate(ESCAPE), type="quantitative", title=CONNECTIONS),
+        ],
     )
 )
 
-# Hub labels — separate layer per hub enables per-label dx/dy to fan out dense clusters
-_hub_offsets = {0: (-15, -18), 10: (15, -22), 14: (0, -18), 45: (0, -18)}
-hub_label_layers = []
-for hid in hub_df["id"].tolist():
-    dx_off, dy_off = _hub_offsets.get(hid, (0, -18))
-    hub_label_layers.append(
-        alt.Chart(hub_df[hub_df["id"] == hid])
-        .mark_text(fontSize=11, fontWeight="bold", color=INK, dx=dx_off, dy=dy_off)
-        .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N")
-    )
+# Hub labels: placed just outside the node, on the side facing away from its team's centroid (data units)
+team_centre = node_df.groupby(TEAM)[["x", "y"]].transform("mean")
+away = hub_df[["x", "y"]] - team_centre.loc[hub_df.index]
+away = away.div(np.hypot(away["x"], away["y"]), axis=0)
+hub_pos = hub_df.assign(x=hub_df["x"] + 0.045 * away["x"], y=hub_df["y"] + 0.06 * away["y"])
+hub_labels = (
+    alt.Chart(hub_pos)
+    .mark_text(fontSize=13, fontWeight="bold", color=INK)
+    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N")
+)
 
 chart = (
-    alt.layer(edges_chart, nodes_chart, *hub_label_layers)
+    alt.layer(edges_chart, nodes_chart, hub_labels)
     .properties(
-        width=620,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "network-force-directed · python · altair · anyplot.ai", fontSize=16, color=INK, anchor="start", offset=10
         ),
     )
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_legend(
-        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8, cornerRadius=4
+        fillColor=ELEVATED_BG,
+        strokeColor=INK_SOFT,
+        labelColor=INK_SOFT,
+        titleColor=INK,
+        symbolFillColor=INK_SOFT,
+        padding=8,
+        cornerRadius=4,
     )
 )
 
-# Save PNG and pad to exact 3200 × 1800 landscape target
+# Save PNG (3200 x 1800) and the interactive HTML
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
