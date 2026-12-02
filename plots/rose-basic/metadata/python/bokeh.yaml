@@ -2,57 +2,57 @@ library: bokeh
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:43:12Z'
-updated: '2026-07-25T10:27:05Z'
+updated: '2026-12-02T14:02:23Z'
 generated_by: claude-sonnet
-workflow_run: 30154035019
+workflow_run: 46896603313
 issue: 1003
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - Correct radius-proportional (not area-proportional) wedge encoding via bokeh's
-    native radius= parameter, matching the spec's explicit 'radius proportional to
-    value, not area' requirement.
-  - Single-hue Imprint green fill with fill_alpha graded by value creates a genuine
-    redundant encoding (radius + opacity both track magnitude), giving the chart a
-    clear focal point on the wet winter months.
-  - Circular ordering now correctly places January at 12 o'clock with the months proceeding
-    clockwise, matching the spec's 'start position typically at top for time data'
-    note.
-  - 'Title now matches the mandated format exactly: ''rose-basic · python · bokeh
-    · anyplot.ai''.'
-  - Genuine HoverTool interactivity (Month/Rainfall tooltip) rather than simulated
-    hover states, well-scoped to the HTML artifact per the fairness rules for interactive
-    libraries.
-  - 'Theme-adaptive chrome correctly wired: exact PAGE_BG/INK/INK_SOFT hexes for both
-    themes, subtle dashed radial gridlines, default axes fully hidden.'
-  - Square 2400×2400 canvas is the right format choice for a radially symmetric chart
-    and passes the canvas dimension gate exactly.
+  - Radius-proportional wedges via p.wedge with a column-driven radius from a ColumnDataSource,
+    starting at zero, Jan at 12 o'clock and the months clockwise
+  - Single Imprint green whose fill_alpha follows the value (saturation variation
+    the Notes allow), with page-colored separators telling neighboring wedges apart
+    in both themes
+  - HoverTool scoped to the wedge renderer with hover_fill_alpha/hover_line_color
+    styling gives month and rainfall read-outs in the HTML artifact
+  - Theme tokens threaded through every text and grid element; page color applied
+    to the document so both renders are clean edge to edge
+  - Square 2400×2400 canvas suits the radially symmetric chart
   weaknesses:
-  - Design excellence is solid but not exceptional — the alpha-graded fill is a nice
-    touch but the overall composition (concentric dashed rings, thin spoke dividers,
-    plain month/value labels) still reads as a fairly standard rose-chart treatment
-    rather than a highly distinctive one.
-  - Library Mastery is good but not maximal — the implementation uses figure/wedge/ColumnDataSource/HoverTool
-    idiomatically, but doesn't reach for any further bokeh-distinctive capability
-    (e.g. CustomJS interactivity, linked panning/selection, or a colorbar-driven continuous
-    encoding) beyond the single HoverTool.
+  - 'VQ-05 (both): the rose plus its labels fills only about the middle 75 % of the
+    2400×2400 canvas, leaving an empty band of ~270 px between the title and the Jan
+    label and ~250 px below Jul → widen the drawing by about 15 % by tightening the
+    data ranges to about ±1.42 (−0.18) and keeping labels clear of the edge. Likely
+    cause: x_range/y_range=(-1.6, 1.6).'
+  - 'SC-03 (both): the ring value labels read 23, 45, 68 and 90 mm, values a reader
+    cannot use as round ticks, and the rings are drawn as data-space lines on a frame
+    that is not square, so they are ellipses (~582 px tall vs ~601 px wide radius)
+    while bokeh''s wedges are circles, putting each ring ~3 % below the wedge radius
+    it labels vertically → rings at round values (20, 40, 60, 80 mm, max ring at 90
+    or 100) and true circles. Likely cause: rings at fractions 0.25–1.0 of max_val
+    and p.line circles without match_aspect=True on the figure.'
+  - 'Suggestion: draw the month labels and the scale labels each from one ColumnDataSource
+    with a single p.text glyph instead of a call per label.'
+  - 'Suggestion: set the ring value labels along one ring spoke (e.g. just right of
+    the 12 o''clock line) so each sits on its ring rather than in a detached column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Title "rose-basic · python · bokeh · anyplot.ai" centered at top in dark ink (#1A1A17), clearly legible and fully within canvas bounds. 12 month labels (Jan at 12 o'clock, proceeding clockwise through Feb, Mar, ... to Dec) ring the perimeter at 42pt, all readable and none clipped. Radial scale labels ("23 mm"/"45 mm"/"68 mm"/"90 mm") stacked vertically on the right in soft gray ink (#4A4A44), legible against the light background and not overlapping the "Mar"/"Feb" month labels. Subtle dashed concentric gridlines (alpha 0.22) and faint spoke dividers (alpha 0.18) are visible but not distracting.
-      Data: All 12 wedges filled with brand green #009E73, with fill_alpha graded by rainfall value — winter months (Dec/Jan/Nov, ~75-90mm) render fully saturated and largest, low-rainfall summer months (Jun/Jul, ~15-20mm) render pale and small. White (page-background-colored) borders cleanly separate adjacent wedges.
+      Background: warm off-white #FAF8F1 edge to edge, no frame lines.
+      Chrome: title 'rose-basic · python · bokeh · anyplot.ai' centered at top in dark ink; 12 month labels (Jan at 12 o'clock, clockwise) at 42pt around the rose; scale labels 23/45/68/90 mm in soft grey in a column right of the rings; dashed concentric rings and faint spokes through the wedge centers. All readable, nothing clipped.
+      Data: 12 equal-angle wedges in #009E73 with opacity graded by value — Dec/Jan/Nov dark and long, Jun/Jul pale slivers near the center — separated by thin page-colored lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Title and month labels render in light cream (#F0EFE8), clearly visible against the dark background — no dark-on-dark failures. Radial mm-scale labels use lighter gray (#B8B7B0), also legible. Gridlines and spoke dividers use the same light-ink color at the same low alpha values as the light render's dark-ink equivalents.
-      Data: Colors are visually identical to the light render — same brand green #009E73 with the same alpha gradation per month. Only chrome (background, text, gridline color) flips between themes, confirming theme-adaptive tokens are threaded through correctly.
+      Background: warm near-black #1A1A17 edge to edge, no frame lines.
+      Chrome: title and month labels in light cream, scale labels in light grey, rings and spokes light at low alpha — no dark-on-dark text.
+      Data: same #009E73 hue and alpha per wedge as light (low-alpha wedges blend toward the dark page, as single-color saturation variation does); separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,78 +61,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (50pt title, 42pt month labels, 34pt value
-          labels); readable in both themes, no clipping
+        comment: All sizes explicit (50pt title, 42pt month labels, 34pt scale labels)
+          per the bokeh prompt; every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value-scale labels sit clear of month labels; no text/data collisions
+        comment: No text collisions; scale labels sit clear of the Feb/Mar labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges clearly visible and well-differentiated via radius + alpha
+        comment: 12 wedges with page-colored separators, all visible incl. the small
+          Jul wedge
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast against both surfaces, single-hue encoding avoids red-green
-          issues
+        comment: Single hue, value also carried by radius; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 2400x2400 square canvas gate passed; good proportions, nothing cut
-          off
+        comment: Rose sits with an empty band (~270 px) between title and the Jan
+          label and another below Jul; x/y ranges of ±1.6 leave room the drawing could
+          use (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial mm-scale labels serve as the descriptive value axis; title
-          correct
+        comment: No axes by design; scale labels carry the unit (mm), title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; correct theme-adaptive #FAF8F1/#1A1A17 backgrounds,
-          both renders theme-correct'
+        comment: 'First (only) series #009E73 with value-graded alpha (single color,
+          varying saturation as the Notes allow); backgrounds #FAF8F1 / #1A1A17 edge
+          to edge, chrome theme-correct in both renders'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Alpha-graded single-hue fill deliberately ties visual weight to data
-          value
+        comment: 'Style-guide baseline: theme tokens, Imprint green, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Default axes hidden, custom low-alpha gridlines/dividers, generous
-          whitespace
+        passed: false
+        comment: 'Baseline: subtle dashed rings and faint spokes, axes hidden; scale
+          labels in a detached column off the right of the rings'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear winter-rainfall focal point via alpha gradation, now correctly
-          anchored with January at 12 o'clock
+        comment: Data choice tells a clear wet-winter / dry-summer story, reinforced
+          by the value-graded opacity that makes the winter wedges the focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,50 +141,57 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rose/coxcomb chart, radius-proportional not area-proportional
+        comment: Correct rose chart, single value per month, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: January now starts at 12 o'clock, consistent single-color scheme,
-          radial gridlines present
+        comment: Equal-angle wedges, Jan at top clockwise, labels at each wedge, radial
+          gridlines with value labels, single-color scheme with varying saturation,
+          thin separators
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Categorical months on angle, values on radius, all 12 categories
-          shown
+        comment: Radius proportional to value from zero; but the ring labels read
+          23/45/68/90 mm (non-round), and the rings are ellipses (data-space lines
+          on a non-square frame) while wedges are circles, so ring heights sit ~3%
+          off the wedge radii vertically (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the python language segment matching the mandated
-          format
+        comment: Title matches the mandated format; single series, no legend needed
+          (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows all 12 months, radial gridlines, and value-scale labels
+        comment: Full range from 15 to 90 mm, a dominant wedge and slivers, clear
+          seasonal cycle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible seasonal rainfall pattern, neutral subject matter
+        comment: 'Monthly rainfall with a Mediterranean-type winter maximum: real,
+          neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15-90mm monthly rainfall values are realistic
+        comment: 'Checked: 15-90 mm per month plausible for a winter-wet climate;
+          scale labels computed from max (90 mm) at quarter rings; no Check values
+          in spec'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +201,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed data, no randomness
+        comment: Deterministic fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,43 +219,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, genuine (not fake) interactivity
+        comment: Appropriate complexity, real hover (no fake UI)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern
+          the bokeh prompt mandates
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: figure/wedge/ColumnDataSource used idiomatically
+        comment: ColumnDataSource + p.wedge with column-driven radius/alpha is correct;
+          month labels and scale labels are 16 separate p.text calls instead of one
+          source-driven glyph, and match_aspect is not used
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Genuine HoverTool tooltip, well-scoped to the HTML artifact
+        passed: false
+        comment: HoverTool scoped to the wedge renderer with hover_fill_alpha/hover_line_color
+          hover styling — a bokeh-native interaction in the HTML artifact
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T13:58:42Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - polar-projection
   - hover-tooltips
+  - annotations
   - html-export
   patterns:
-  - data-generation
   - columndatasource
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling
