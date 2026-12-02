@@ -78,7 +78,9 @@ plot_df["ymin"] = plot_df["ymax"] - plot_df["pct_within"]
 plot_df["ycenter"] = (plot_df["ymin"] + plot_df["ymax"]) / 2
 
 # Value labels on the larger segments only
-plot_df["label"] = [f"${v:g}M" if h > LABEL_MIN_SHARE else "" for v, h in zip(plot_df[VALUE], plot_df["pct_within"])]
+plot_df["label"] = [
+    f"${v:g}M" if h > LABEL_MIN_SHARE else "" for v, h in zip(plot_df[VALUE], plot_df["pct_within"], strict=True)
+]
 label_df = plot_df[plot_df["label"] != ""].reset_index(drop=True)
 
 # Title fontsize scales down from the 12pt default since the descriptive
