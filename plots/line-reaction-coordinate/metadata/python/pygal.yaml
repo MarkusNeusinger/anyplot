@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: line-reaction-coordinate
 created: '2026-03-21T20:46:01Z'
-updated: '2026-12-02T00:41:49Z'
+updated: '2026-12-02T00:48:45Z'
 generated_by: claude-sonnet
-workflow_run: 46780180782
+workflow_run: 46781227649
 issue: 4409
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,41 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - 'Curve, levels and arrows sit at the data energies: peak exactly 120 kJ/mol under
-    the transition-state marker, Ea = 70 and ΔH = -30 computed from the table'
-  - Theme tokens threaded through Style and the injected SVG text, including grid
-    lines in INK_MUTED, so both renders read cleanly
-  - Per-point node dicts and custom y_labels dicts use pygal's own configuration;
-    interactive SVG exported as HTML
+    the transition-state marker, Ea = 70 and ΔH = −30 computed from the table'
+  - Theme tokens threaded through Style and the injected SVG text, so both renders
+    read cleanly
+  - Per-point node dicts, custom y_labels dicts and legend_at_bottom_columns use pygal's
+    own configuration; interactive SVG exported as HTML
   weaknesses:
-  - 'VQ-02 (both): the ''Products'' label sits directly on the lower ΔH arrowhead,
-    and the Ea top arrowhead hides under the transition-state marker → keep each label
-    and arrowhead clear by at least 10 px. Likely cause: Products text anchored at
-    pr_x - 30 next to dh_x, and the Ea arrow ending at the marker centre.'
-  - 'VQ-03 (both): legend swatches are tiny squares about a quarter of the 44 px legend
-    text height → swatches near the text height. Likely cause: pygal''s default legend_box_size
-    with legend_font_size=44.'
-  - 'VQ-07 (both): series 2–6 use Imprint positions 6, 4, 2, 3, 5 (cyan, ochre, lavender,
-    blue, red) with no semantic reason a reader can see → canonical order after #009E73
-    (#C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD). Likely cause: SERIES_COLORS hand-assigned
-    by role.'
-  - 'CQ-04 (code): lines 37–51 build the curve with a Gaussian, a smoothstep blend,
-    three box-filter convolutions and then lift the flattened peak back, and line
-    147 reassigns ea_x → one analytic blend (Gaussian into smoothstep to the product
-    level) without convolution or lift, and drop the duplicate. Likely cause: smoothing
-    added after the fact.'
+  - 'VQ-05 (both): an empty band of about 8 % of the canvas height sits below the
+    legend and the y range extends to about 5 kJ/mol below the 20 kJ/mol product level,
+    so the drawing does not use the lower canvas → shrink the bottom gap (about −120
+    px). Likely cause: margin_bottom=200 plus range=(product_energy * 0.25, …).'
   - 'Suggestion: the legend repeats Transition State, Reactants and Products already
-    labelled on the plot; listing only Ea and ΔH would shorten it.'
+    labelled on the plot; keying only the curve, Ea and ΔH would shorten it.'
   - 'Suggestion: an on-plot ''Ea''/''ΔH'' label beside each arrow would let the reader
     skip the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title, 'Potential Energy (kJ/mol)' and 'Reaction Coordinate' axis titles, y ticks 20/50/80/100/120 at 44 px in dark text, dotted INK_MUTED grid; all readable.
-      Data: #009E73 curve from 50 over a peak at exactly 120 to 20; lavender TS marker on the peak; blue reactant and red product markers; dashed grey level lines at 50 and 20; cyan Ea and ochre ΔH double-headed arrows; bold labels Transition State (‡), Reactants, Products; 3-column legend.
+      Chrome: mandated title, 'Potential Energy (kJ/mol)' and 'Reaction Coordinate' axis titles, y ticks 20/50/80/100/120 in dark ink, dotted muted y grid; all readable.
+      Data: #009E73 curve from 50 over a peak at exactly 120 to 20; ochre TS marker on the peak, red reactant and cyan product markers; dashed grey level lines at 50 and 20 plus a short TS-level guide; lavender Ea and blue ΔH double-headed arrows with tips on the levels; bold labels Transition State (‡), Reactants, Products clear of other marks; 3-column legend with 40 px swatches. Empty band under the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,50 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks/legend 44, annotations 46 bold; all text readable
+        comment: Title 66, ticks/legend 44, bold annotations 46; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Products'' label sits on the lower ΔH arrowhead; Ea top arrowhead
-          hides under the TS marker (defect line)'
+        passed: true
+        comment: Labels, arrowheads and markers all clear of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curve, markers and arrows clearly visible; legend swatches are tiny
-          squares about a quarter of the 44 px text height (defect line)
+        passed: true
+        comment: Curve, markers and arrows clearly visible; legend swatches at 40
+          px match the text
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, cyan, ochre, lavender, blue, red all distinct; no red-green
-          sole signal
+        comment: Green, lavender, blue, ochre, red, cyan distinct; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Drawing fills the 3200x1800 canvas; nothing cut off; legend in an
-          orderly 3-column block
+        passed: false
+        comment: Nothing cut off, but an empty band of about 8 % of the canvas height
+          sits below the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Potential Energy (kJ/mol)'' with units, ''Reaction Coordinate'''
+        comment: '''Potential Energy (kJ/mol)'' with units; ''Reaction Coordinate'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and #009E73 first series correct; grid in INK_MUTED
-          in both themes; series 2–6 take Imprint positions 6, 4, 2, 3, 5 out of canonical
-          order without semantic reason (defect line)'
+        passed: true
+        comment: '#009E73 first; Imprint positions 2–6 in canonical order; correct
+          theme backgrounds; muted chrome'
     design_excellence:
       score: 9
       max: 20
@@ -123,8 +109,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Grid chosen for this chart: y-guides only, at the chemically meaningful
-          levels 20/50/120 plus two between; no x guides'
+        comment: 'Grid chosen for this chart: y guides only, placed at the chemically
+          meaningful levels 20/50/120 plus two between, no x guides'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,27 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Reaction coordinate energy diagram as pygal.XY line
+        comment: Reaction coordinate energy diagram as a pygal.XY line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Direct labels for reactants/TS/products, Ea and ΔH double-headed
-          arrows labelled via the legend, dashed level lines, smooth curve (C1–C4)
+        comment: Direct labels for reactants, TS and products; Ea and ΔH double-headed
+          arrows keyed in the legend with values; dashed reactant/product level lines;
+          smooth curve (C1–C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curve peaks exactly at 120 kJ/mol under the transition-state marker;
-          reactant 50 and product 20 on their levels; x schematic as the spec allows
+        comment: Curve peaks exactly at 120 kJ/mol; reactant 50 and product 20 on
+          their levels; energy axis to scale, x schematic as the spec permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable with values
+        comment: Mandated title; legend entries readable and carry values
     data_quality:
       score: 15
       max: 15
@@ -170,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Barrier, transition state, exothermic enthalpy change, both levels
+        comment: Barrier, transition state, exothermic enthalpy change and both levels
           shown
       - id: DQ-02
         name: Realistic Context
@@ -183,10 +170,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked levels 50/120/20 kJ/mol on the axis, Ea = 70 and ΔH = -30
-          computed from the data
+        comment: 'Checked on the axis: reactants 50, TS 120, products 20 kJ/mol; Ea
+          = 70 and ΔH = −30 computed from the table, not typed'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -194,8 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; short SVG helpers above their first use, no
-          main/class
+        comment: Top-to-bottom script; short SVG helpers above first use, no main/class
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,18 +196,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Curve built by Gaussian + smoothstep + three box-filter passes +
-          peak lift; ea_x assigned twice where one analytic blend gives the same shape
-          (defect line)
+        passed: true
+        comment: One analytic Gaussian-into-smoothstep curve; no redundant code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -238,23 +222,21 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: 'Per-point value dicts with node radius ({''value'':..., ''node'':
-          {''r'': 22}}), custom y_labels dicts, SVG-native output exported as interactive
-          HTML'
+        comment: Per-point value dicts with node radius, custom y_labels dicts, legend_at_bottom_columns,
+          SVG output exported as interactive HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T00:38:18Z'
+  rendered_at: '2026-12-02T00:45:29Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
   - custom-legend
-  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - smoothing
+  - columns-config
+  dataprep: []
   styling:
   - publication-ready
