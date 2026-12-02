@@ -2,130 +2,132 @@ library: altair
 language: python
 specification_id: scatter-basic
 created: '2025-12-10T20:55:10Z'
-updated: '2026-06-25T01:37:19Z'
+updated: '2026-12-02T07:52:40Z'
 generated_by: claude-sonnet
-workflow_run: 28140478506
+workflow_run: 46835487113
 issue: 611
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Clean Imprint palette usage with brand green (#009E73) markers and white stroke
-    for definition
-  - Altair-native transform_regression() showcases declarative grammar — regression
-    computed inside the chart spec without pre-processing
-  - Informative subtitle (n=180, Pearson r=0.77) immediately communicates the correlation
-    story
-  - Very subtle grid (opacity=0.10) and disabled domain/tick lines produce a refined
-    look
-  - Full theme-adaptive chrome — all text, grid, and background tokens flip correctly
-    between light and dark renders
-  - Canvas sizing (width=620, height=320) and PIL padding logic correctly targets
-    the 3200×1800 canonical size
+  - 'Clean basic variant: one Imprint green (#009E73) series on x and y only, no regression
+    line, color channel or annotation — exactly what C5 asks for'
+  - autosize=fit with padding=10 fills the 3200x1800 canvas; title near the top edge
+    and axes reaching both sides
+  - Axis domains derived from the data with 5 % padding and readable round ticks
+  - Opacity 0.7 plus a page-colored outline lets piled-up regions read darker while
+    neighboring points stay distinct, in both themes
+  - 'Refined chrome: tick marks and axis domain removed in favor of a 10 %-opacity
+    grid, deliberate label and title padding'
+  - Escaped, typed field constants with explicit titles and formatted tooltips for
+    the Vega-Lite HTML
+  - Theme tokens flip all chrome correctly; data color identical in both renders
   weaknesses:
-  - DE-01 could be elevated further — the white marker stroke and regression line
-    are good touches but the overall composition stays close to a well-configured
-    default; consider sizing variation or a more intentional focal-point emphasis
-  - LM-02 has headroom — transform_regression is a strong Altair-specific feature
-    but adding a selection or parameter-driven highlight could push this to 5/5
+  - 'DQ-03 (both): np.clip(..., 30, 100) puts a floor at 30 %, so four low scorers
+    sit on an exact horizontal row at 30 (lower-left of the cloud) — a cut-off no
+    real exam distribution has → let low scores fall where the noise puts them (floor
+    at 0, or a smaller noise/higher intercept so none reach the clip); the 100 % ceiling
+    is a real cap and may stay. Likely cause: the lower bound 30 in np.clip on the
+    exam_scores line.'
+  - 'Suggestion: a slightly smaller marker (size ~150) would leave more of the dense
+    upper-right cluster''s individual points visible.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-basic · python · altair · anyplot.ai" in dark (#1A1A17) text, left-aligned, clearly readable. Subtitle "n = 180 · Pearson r = 0.77" in muted dark text, smaller but readable. X-axis label "Study Hours per Week" and Y-axis label "Exam Score (%)" both clearly visible in dark ink. Tick labels on both axes readable. Grid lines are very subtle (opacity=0.10), present on both axes.
-      Data: 180 scatter points in brand green (#009E73) with a thin warm-background stroke for definition. Opacity=0.7 shows overlapping points via transparency. Dashed regression line in INK_SOFT color (dark gray) overlaid on the scatter.
-      Legibility verdict: PASS — all text readable, no dark-on-light issues
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
+      Chrome: title 'scatter-basic · python · altair · anyplot.ai' left-aligned at the top in dark ink; y title 'Exam Score (%)' rotated, x title 'Study Hours per Week' centred below; tick labels 30–100 and 2–12 in soft dark grey; very faint grid on both axes, no tick marks or axis lines. All readable.
+      Data: 180 circles in #009E73 at opacity 0.7 with a thin off-white outline, forming a rising cloud from lower-left to upper-right; overlap in the upper-right reads darker; a few outliers (about 4.4 h / 86 %, 10 h / 43 %); a row of points at exactly 100 % and four at exactly 30 %. No regression line, no subtitle, no legend.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and subtitle rendered in light (#F0EFE8) text — clearly readable against dark surface. X-axis and Y-axis labels in light text, fully visible. Tick labels in light/muted tones, readable. Grid lines faint but visible against the dark background. Dashed regression line adapts to INK_SOFT dark-theme value (#B8B7B0 — light gray), visible.
-      Data: 180 scatter points still in brand green (#009E73) — colors are identical to light render. Opacity=0.7 preserved.
-      Legibility verdict: PASS — no dark-on-dark failures; all text is appropriately light-colored on the dark background
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels in light grey, grid faint but visible; no dark-on-dark text anywhere.
+      Data: the same #009E73 circles, identical to the light render (they read deeper on the dark surface through opacity), with dark outlines; same layout and positions.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis=12, ticks=10). Well-proportioned,
-          readable in both themes. Subtitle at 10px is compact but legible.
+        comment: 'Explicit sizes (title 16, axis titles 12, ticks 10); dark ink on
+          #FAF8F1 and light ink on #1A1A17, all text readable in both renders.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or marker overlaps. 180 points with opacity=0.7 handle point-on-point
-          overlap gracefully.
+        comment: No text collisions; point overlap in the dense upper-right is handled
+          by opacity 0.7 and a page-colored outline (permitted by C2).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: mark_circle(size=140, opacity=0.7) well-calibrated for 180 data points.
-          Markers prominent but not oversize.
+        comment: 180 points at size=200 are prominent without merging into a blob;
+          outline keeps neighbors distinct in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series in brand green — CVD-safe, good contrast on both warm-cream
-          and warm-black backgrounds.
+        comment: Single green series, good contrast on both surfaces; no color-only
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Plot centered on 3200x1800 with balanced padding.
-          Good proportions.
+        comment: 'autosize fit fills the 3200x1800 canvas: title near the top edge,
+          axes reaching both sides, balanced margins.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Study Hours per Week (X) and Exam Score (%) (Y) — descriptive with
-          units.
+        comment: '''Study Hours per Week'' and ''Exam Score (%)'' — descriptive, with
+          unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series uses #009E73 (Imprint position 1). Background
-          #FAF8F1 light / #1A1A17 dark. All chrome theme-adaptive.'
+        comment: 'Single series #009E73 (Imprint 1); backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default (4): brand green markers with white stroke, dashed
-          regression line, informative subtitle with statistics. Not at FiveThirtyEight
-          publication level but clearly thoughtful.'
+        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes,
+          left-anchored normal-weight title. Nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Refined: gridOpacity=0.10 (very subtle), domain=False, ticks=False,
-          no frame border (stroke=None). Multiple deliberate refinements visible.'
+        comment: 'Above baseline: tick marks and axis domain lines removed in favor
+          of a 10 %-opacity grid, deliberate labelPadding/titlePadding, and a page-colored
+          marker outline that separates overlapping points.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Regression line + Pearson r subtitle together create a clear narrative
-          about the positive correlation. Viewer immediately grasps the trend and
-          its strength.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the spec (correct for
+          the basic variant).
     spec_compliance:
       score: 15
       max: 15
@@ -135,30 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter plot using mark_circle().
+        comment: Basic scatter with mark_circle, x and y only — no extra channel,
+          line or annotation.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: transparency (opacity=0.7), descriptive
-          axis labels, grid lines, balanced point sizing.'
+        comment: Transparency ~0.7, axis labels, descriptive title, grid, balanced
+          point size; C1, C3, C4, C5 all hold.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Study Hours (independent), Y=Exam Score (dependent). All 180 points
-          visible.
+        comment: x→hours, y→score; domains taken from the data with 5 % padding; round
+          ticks 2–12 and 30–100.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'scatter-basic · python · altair · anyplot.ai'. No
-          legend needed (single series).
+        comment: Title 'scatter-basic · python · altair · anyplot.ai' matches the
+          format; single series needs no legend (N/A).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 180 points demonstrate positive correlation, scatter spread, outliers,
-          and the trend — full feature coverage for a basic scatter plot.
+        comment: Positive trend, spread, dense and sparse regions and a few outliers
+          (e.g. 4.4 h / 86 %, 10 h / 43 %) all visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours per week vs exam scores — realistic, neutral educational
-          scenario.
+        comment: Study hours vs exam score — neutral, plausible education scenario.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 1-12 hours/week and 30-100% scores are realistic ranges. r≈0.77 is
-          plausible for this domain.
+        comment: 1–12 h/week and scores up to 100 % are sensible, and r is about 0.77
+          (spec asks ~0.7); but the clip floor at 30 % creates an artificial row of
+          points at exactly 30 (defect line).
     code_quality:
       score: 10
       max: 10
@@ -191,64 +194,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save. No functions or classes.
+        comment: Imports → tokens → columns → data → plot → save, top to bottom, no
+          functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, sys, alt, np, pd, PIL.Image) are used.
+        comment: os, sys, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean declarative Altair code, appropriate complexity. PIL padding
-          follows canonical pattern from altair.md.
+        comment: Appropriate complexity; fit-to-canvas block is the library prompt's
+          mandated form.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair API
-          used throughout.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly uses Altair''s high-level API: mark_circle with encode,
-          alt.layer, configure_axis/view, alt.Title with anchor and subtitle.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: transform_regression() is distinctively declarative — computed inside
-          the chart spec without pre-processing. alt.layer() for composition. Strongly
-          Altair-idiomatic.
+        comment: Declarative Chart→mark_circle→encode with typed, escaped fields,
+          alt.Scale/alt.Axis per channel, alt.Title, configure_view/configure_axis,
+          autosize fit — idiomatic Vega-Lite grammar.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Tooltip encoding with readable titles and .1f formats gives a value
+          read-out in the Vega-Lite HTML; otherwise generic.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T07:49:07Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
+  - minimal-chrome
