@@ -2,130 +2,125 @@ library: plotly
 language: python
 specification_id: ecdf-basic
 created: '2025-12-23T13:02:50Z'
-updated: '2026-06-25T09:43:55Z'
+updated: '2026-12-02T08:54:48Z'
 generated_by: claude-sonnet
-workflow_run: 28160341179
+workflow_run: 46844815913
 issue: 976
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Lognormal distribution for HTTP latency is a technically accurate data choice
-    that produces a realistic and instructive ECDF shape
-  - P50/P90/P99 annotated crosshairs transform a basic ECDF into an actionable performance
-    analysis tool — directly reads SLA thresholds
-  - Full theme-adaptive chrome using all correct tokens (INK, INK_SOFT, GRID, PAGE_BG,
-    ELEVATED_BG); dark render passes the dark-on-dark readability check cleanly
-  - sys.path manipulation is a legitimate and well-commented fix for the plotly.py
-    filename-shadowing issue
-  - Compact, well-structured code with no unnecessary abstraction
+  - 'A pure basic ECDF: one go.Scatter step line with line.shape=''hv'', rising 1/n
+    at each of the 400 observations, with no reference lines, callouts or bands'
+  - The step array is prefixed with a (min, 0) point, so the curve visibly leaves
+    0 at the smallest observation and the autoranged x axis runs to the largest, where
+    the curve reaches 1.0
+  - Lognormal HTTP latency gives a realistic long right tail that shows the steep
+    crowded rise and the flat sparse tail the spec expects
+  - 'Full theme-token chrome: #FAF8F1 / #1A1A17 surfaces, INK titles and INK_SOFT
+    ticks, 15 % grid; both renders read cleanly'
+  - 'Plotly-native interactivity for the HTML: hovermode ''x unified'' with a hovertemplate
+    formatting the cumulative share as a percentage, theme-aware hoverlabel and trimmed
+    modebar'
+  - 'Adaptable data block: a LATENCY column constant and a tidy df, with the ECDF
+    derived from df below the block'
   weaknesses:
-  - P50 annotation ("P50 125 ms") placement at xanchor=left/yanchor=bottom at the
-    50% intersection point sits very close to the ECDF step line, causing minor visual
-    crowding — consider increasing yshift to 8-12 or xshift to 12-15 so the label
-    clears the step line
-  - Design excellence is solid but not at the top tier — adding a subtle shaded region
-    (e.g., fill between 0 and the ECDF line, or a shaded p90-p99 tail zone) could
-    elevate the storytelling and aesthetic sophistication further
+  - 'Suggestion: plotly.express px.ecdf(df, x=LATENCY, ecdfmode=''standard'') would
+    compute the step function natively instead of the sort/arange lines 40-44.'
+  - 'Suggestion: tightening the empty band between the title and the plot area (top
+    margin 80 px with title y=0.95) would give the curve a little more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct Imprint light surface
-      Chrome: Title "HTTP API Latency · ecdf-basic · python · plotly · anyplot.ai" centered, dark ink — clearly readable. Axis labels "Response Time (ms)" and "Cumulative Proportion of Requests" in dark ink. Tick labels in muted dark gray (INK_SOFT). Subtle grid lines (15% opacity) on both axes.
-      Data: Single ECDF step line in #009E73 (brand green); rises from 0 to ~100% left to right. Three dotted crosshair reference lines (P50 at 125ms/50%, P90 at 220ms/90%, P99 at 364ms/99%) in muted gray with text annotations.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light issues.
+      Background: warm off-white, matches #FAF8F1; 3200x1800 landscape canvas.
+      Chrome: centered title "HTTP API Latency · ecdf-basic · python · plotly · anyplot.ai" in dark ink at about 52 % of the width; axis titles "Response time (ms)" and "Cumulative proportion" in dark ink; tick labels 0.0-1.0 (step 0.1) and 100-500 ms in INK_SOFT gray; subtle 15 % grid on both axes; no spines. All readable.
+      Data: a single #009E73 step line (width 2.5, hv shape) starting at y=0 at the smallest latency (~35 ms), rising steeply between ~60 and ~180 ms, then a long flat-ish right tail up to ~520 ms where it reaches 1.0 at the right edge of the plot. No reference lines, annotations or legend.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct Imprint dark surface
-      Chrome: Title and axis labels rendered in light warm-cream text (INK dark variant #F0EFE8). Tick labels in muted light gray (INK_SOFT dark variant #B8B7B0). Grid lines faint on dark surface. All chrome correctly flipped for dark theme.
-      Data: ECDF step line remains identical #009E73 green — data color unchanged from light render. Percentile annotations and crosshairs render in muted light gray, readable against dark background.
-      Legibility verdict: PASS — all text clearly readable against dark background; no dark-on-dark failures; brand green #009E73 fully visible on dark surface.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title and axis titles in light cream ink, tick labels in light gray INK_SOFT, grid faint but visible; no dark-on-dark text anywhere.
+      Data: the step line is the identical #009E73 green as in the light render and stands out clearly on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis=12, ticks=10, annotations=10);
-          proportions balanced; both themes legible. Minor crowding of P50 annotation
-          near ECDF line.
+        comment: Title 16, axis titles 12, ticks 10 explicitly set; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor visual crowding where P50 annotation sits close to the ECDF
-          step line at the 50% intersection. All text readable.
+        comment: No text collisions; single line, nothing overlaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ECDF step line at width=2.5 is well-sized for 400 data points; sharp
-          and clear against both backgrounds.
+        comment: 2.5-width step line clearly visible against both backgrounds for
+          400 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series with brand green; percentile lines in muted gray; no
-          red-green sole-distinction encoding.
+        comment: Single series in brand green, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; margins appropriate; plot area well-utilized;
-          no clipping.
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off, balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Response Time (ms) and Cumulative Proportion of Requests — both descriptive
-          with units/context.
+        comment: '''Response time (ms)'' with unit and ''Cumulative proportion'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds #FAF8F1 (light) / #1A1A17 (dark);
-          all chrome tokens theme-adaptive; data color identical in both renders.'
+        comment: 'Line #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above generic defaults: real-world domain, lognormal distribution,
-          P50/P90/P99 crosshairs add analytical value. Clean Inter typography. Not
-          yet at FiveThirtyEight publication-ready level.'
+        comment: Style-guide baseline (theme tokens, explicit fonts), nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed (showline=False on both axes), subtle 15%-opacity
-          grid, explicit font family (Inter), theme-aware hover labels. Good refinement.
+        passed: false
+        comment: Spines off and subtle grid as the style guide requires, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: P50/P90/P99 annotated percentile crosshairs actively guide viewer
-          to key SLA-relevant percentiles. Lognormal shows realistic long right tail.
-          Viewer immediately sees where 90th and 99th percentiles fall.
+        passed: false
+        comment: Data displayed as asked; no hierarchy chosen beyond the Notes, correctly
+          for a basic variant
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ECDF step function using go.Scatter with shape=hv (horizontal-then-vertical);
-          cumulative proportion mapped to y-axis.
+        comment: Correct ECDF step function; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step function increasing by 1/n; y-axis 0-1 range; grid lines present;
-          distinct line style; percentile reference lines add value beyond spec.
+        comment: Steps of 1/n (C1, C2), y axis 0-1 labeled cumulative proportion (C3),
+          single distinct line with grid (C4) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: sorted latency values (continuous); Y: cumulative proportion
-          (0-1); all 400 data points represented.'
+        comment: x autoranged to the full data range (min to max), y 0-1.02; marks
+          at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows optional-prefix format correctly. No legend (single
-          series, showlegend=False) — appropriate.
+        comment: Title uses descriptive prefix + mandated format; single series needs
+          no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -167,23 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates full ECDF shape, long right tail from lognormal distribution,
-          and direct percentile reading at P50/P90/P99.
+        comment: Shows steep rise where values crowd, flat sparse tail, full 0 to
+          1 range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: HTTP API response latency is highly realistic, business-relevant
-          scenario. Lognormal distribution is the standard model for real-world latency.
-          Neutral topic.
+        comment: HTTP API latency, neutral and realistic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: P50~125ms, P90~220ms, P99~364ms — completely plausible for a web
-          service API. 400 requests realistic for a benchmark sample.
+        comment: 'Median ~120 ms, tail to ~520 ms: plausible API latencies; 400 obs
+          inside 50-500; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -193,63 +185,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> sys.path fix -> data -> ECDF -> shapes/annotations
-          -> layout -> save. No functions/classes.'
+        comment: Imports, data, plot, style, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, plotly.graph_objects — all used.
+        comment: os, sys, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean loop for percentile reference lines; sys.path manipulation
-          is necessary and commented; no over-engineering.
+        comment: Three-line closed-form ECDF; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Plotly
-          API.
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'add_trace/add_shape/add_annotation idiom; hovermode=x unified; hovertemplate
-          with <extra></extra>; update_layout pattern. Very idiomatic. Minor: px.ecdf()
-          would be even higher-level.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: line.shape=hv (native Plotly step rendering); hovermode=x unified
-          (synchronized hover); custom modeBar config in HTML export; theme-aware
-          hoverlabel — multiple Plotly-specific features used.
+        comment: 'go.Scatter with line.shape=''hv'' and update_layout: idiomatic baseline;
+          px.ecdf would be the higher-level route'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hovermode 'x unified' with a hovertemplate formatting the cumulative
+          share as %{y:.1%}
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-02T08:51:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - minimal-chrome
+  - grid-styling
