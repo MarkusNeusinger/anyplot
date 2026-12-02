@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 83/100 | Updated: 2026-06-21
@@ -30,12 +30,8 @@ from plotnine import (  # noqa: E402
     element_text,
     geom_line,
     geom_point,
-    geom_segment,
-    geom_text,
     ggplot,
     labs,
-    scale_color_identity,
-    scale_size_identity,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -43,6 +39,7 @@ from plotnine import (  # noqa: E402
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
@@ -50,10 +47,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 REGION_ALPHA = 0.18 if THEME == "light" else 0.13
 
 # Imprint palette — position 1 is always the first categorical series
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Constants
+OFFSET = 0.002  # the 0.2 % offset of the yield definition
 
+# Columns: set these to your table's column names
+STRAIN = "Engineering strain"  # role: strain
+STRESS = "Engineering stress (MPa)"  # role: stress_mpa
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
 youngs_modulus = 210000  # MPa
 yield_stress = 250  # MPa
 uts = 400  # MPa
@@ -64,7 +67,7 @@ necking_strain = 0.22
 elastic_strain = np.linspace(0, yield_stress / youngs_modulus, 40)
 elastic_stress = youngs_modulus * elastic_strain
 
-# Yield plateau (part of the plastic region — not a separate band per spec)
+# Yield plateau
 plateau_strain = np.linspace(elastic_strain[-1], 0.025, 15)
 plateau_stress = np.full_like(plateau_strain, yield_stress)
 
@@ -78,93 +81,136 @@ necking_stress = (
     uts - (uts - 320) * ((necking_strain_vals - necking_strain) / (fracture_strain - necking_strain)) ** 1.3
 )
 
-strain = np.concatenate([elastic_strain, plateau_strain[1:], hardening_strain[1:], necking_strain_vals[1:]])
-stress = np.concatenate([elastic_stress, plateau_stress[1:], hardening_stress[1:], necking_stress[1:]])
-df = pd.DataFrame({"strain": strain, "stress": stress})
-
-# 0.2% offset line
-offset = 0.002
-elastic_end = yield_stress / youngs_modulus  # ~0.00119
-offset_strain_end = (yield_stress + 50) / youngs_modulus + offset
-
-# Critical points
-yield_point_strain = elastic_end + offset
-yield_point_stress = yield_stress
-fracture_stress_pt = float(necking_stress[-1])
-
-df_points = pd.DataFrame(
+df = pd.DataFrame(
     {
-        "strain": [yield_point_strain, necking_strain, fracture_strain],
-        "stress": [yield_point_stress, uts, fracture_stress_pt],
-        "color": [IMPRINT[4]] * 3,
-        "size": [3.0, 3.0, 3.0],
+        STRAIN: np.concatenate([elastic_strain, plateau_strain[1:], hardening_strain[1:], necking_strain_vals[1:]]),
+        STRESS: np.concatenate([elastic_stress, plateau_stress[1:], hardening_stress[1:], necking_stress[1:]]),
     }
 )
 
-# Region labels: 3 regions per spec (elastic, strain hardening, necking)
-# Yield plateau is a critical point, not a separate shaded band
-df_regions = pd.DataFrame(
-    {
-        "strain": [elastic_end / 2, 0.13, 0.29],
-        "stress": [350, 335, 385],
-        "label": ["Elastic", "Strain\nHardening", "Necking"],
-    }
-)
+# Plot: reads only df and the constants above
+strain = df[STRAIN].to_numpy()
+stress = df[STRESS].to_numpy()
+
+# Elastic modulus from the first linear segment
+modulus = (stress[1] - stress[0]) / (strain[1] - strain[0])
+
+# Yield point: first crossing of the curve by the offset line, interpolated
+gap = modulus * (strain - OFFSET) - stress
+cross = int(np.argmax(gap >= 0))
+frac = -gap[cross - 1] / (gap[cross] - gap[cross - 1])
+yield_x = strain[cross - 1] + frac * (strain[cross] - strain[cross - 1])
+yield_y = stress[cross - 1] + frac * (stress[cross] - stress[cross - 1])
+elastic_end = yield_x - OFFSET
+
+# UTS at the highest stress, fracture at the last row
+uts_idx = int(np.nanargmax(stress))
+uts_x, uts_y = strain[uts_idx], stress[uts_idx]
+frac_x, frac_y = strain[-1], stress[-1]
+
+# Axis extents from the data
+x_lo, x_hi = float(np.nanmin(strain)), float(np.nanmax(strain)) * 1.09
+y_lo, y_hi = float(np.nanmin(stress)), float(np.nanmax(stress)) * 1.15
+
+# Offset construction line: parallel to the elastic slope, shifted by OFFSET along the strain axis
+offset_top = yield_y * 1.2
+offset_end_x = offset_top / modulus + OFFSET
+
+points = pd.DataFrame({STRAIN: [yield_x, uts_x, frac_x], STRESS: [yield_y, uts_y, frac_y]})
+
+
+def curve_at(x):
+    return float(np.interp(x, strain, stress))
+
 
 plot = (
     ggplot()
     # Three region shadings: elastic, plastic (strain hardening), necking
-    + annotate("rect", xmin=0, xmax=elastic_end, ymin=0, ymax=460, alpha=REGION_ALPHA, fill=IMPRINT[2])
-    + annotate("rect", xmin=elastic_end, xmax=necking_strain, ymin=0, ymax=460, alpha=REGION_ALPHA, fill=IMPRINT[3])
-    + annotate("rect", xmin=necking_strain, xmax=fracture_strain, ymin=0, ymax=460, alpha=REGION_ALPHA, fill=IMPRINT[4])
-    # Main stress-strain curve (Imprint position 1 — first categorical series)
-    + geom_line(df, aes(x="strain", y="stress"), color=IMPRINT[0], size=1.0)
+    + annotate("rect", xmin=x_lo, xmax=elastic_end, ymin=y_lo, ymax=y_hi, alpha=REGION_ALPHA, fill=IMPRINT_PALETTE[2])
+    + annotate("rect", xmin=elastic_end, xmax=uts_x, ymin=y_lo, ymax=y_hi, alpha=REGION_ALPHA, fill=IMPRINT_PALETTE[3])
+    + annotate("rect", xmin=uts_x, xmax=frac_x, ymin=y_lo, ymax=y_hi, alpha=REGION_ALPHA, fill=IMPRINT_PALETTE[4])
+    # Main stress-strain curve (Imprint position 1)
+    + geom_line(df, aes(x=STRAIN, y=STRESS), color=IMPRINT_PALETTE[0], size=1.2)
     # 0.2% offset construction line
-    + geom_segment(
-        aes(x=offset, xend=offset_strain_end, y=0, yend=yield_stress + 50),
-        color=IMPRINT[4],
-        size=0.6,
+    + annotate(
+        "segment",
+        x=OFFSET,
+        xend=offset_end_x,
+        y=y_lo,
+        yend=offset_top,
+        color=IMPRINT_PALETTE[4],
+        size=0.7,
         linetype="dashed",
     )
-    + annotate("text", x=0.011, y=52, label="0.2% offset", size=3.5, color=INK_SOFT, fontstyle="italic")
-    # Critical point markers
-    + geom_point(df_points, aes(x="strain", y="stress", color="color", size="size"))
-    + scale_color_identity()
-    + scale_size_identity()
-    # Critical point labels — individual positions for clarity near y-axis
     + annotate(
         "text",
-        x=yield_point_strain + 0.018,
-        y=yield_point_stress + 22,
-        label="Yield Point\n(0.2% offset)",
-        size=3.0,
+        x=x_hi * 0.03,
+        y=y_hi * 0.115,
+        label="0.2% offset",
+        size=5.0,
+        color=INK_SOFT,
+        fontstyle="italic",
+        ha="left",
+    )
+    # Critical point markers: yield, UTS, fracture
+    + geom_point(points, aes(x=STRAIN, y=STRESS), color=IMPRINT_PALETTE[4], size=3.5)
+    + annotate(
+        "text",
+        x=yield_x + x_hi * 0.03,
+        y=yield_y - y_hi * 0.1,
+        ha="left",
+        label="Yield point\n(0.2% offset)",
+        size=5.0,
         color=INK,
         fontweight="bold",
     )
-    + annotate("text", x=necking_strain, y=uts + 28, label="UTS", size=3.0, color=INK, fontweight="bold")
+    + annotate("text", x=uts_x, y=uts_y + y_hi * 0.06, label="UTS", size=5.0, color=INK, fontweight="bold")
     + annotate(
         "text",
-        x=fracture_strain - 0.012,
-        y=fracture_stress_pt + 28,
+        x=frac_x - x_hi * 0.035,
+        y=frac_y + y_hi * 0.06,
         label="Fracture",
-        size=3.0,
+        size=5.0,
         color=INK,
         fontweight="bold",
     )
-    # Region labels
-    + geom_text(df_regions, aes(x="strain", y="stress", label="label"), size=3.0, color=INK_SOFT, fontstyle="italic")
-    # Elastic modulus annotation
+    # Region labels, each at the part of the curve it names
     + annotate(
-        "text", x=0.028, y=145, label=f"E = {youngs_modulus // 1000} GPa", size=3.5, color=IMPRINT[2], fontweight="bold"
+        "text", x=x_hi * 0.01, y=y_hi * 0.76, ha="left", label="Elastic", size=5.0, color=INK_SOFT, fontstyle="italic"
     )
-    + labs(
-        x="Engineering Strain",
-        y="Engineering Stress (MPa)",
-        title="line-stress-strain · python · plotnine · anyplot.ai",
+    + annotate(
+        "text",
+        x=(elastic_end + uts_x) / 2,
+        y=curve_at((elastic_end + uts_x) / 2) - y_hi * 0.14,
+        label="Strain\nhardening",
+        size=5.0,
+        color=INK_SOFT,
+        fontstyle="italic",
     )
-    + scale_x_continuous(breaks=np.arange(0, 0.40, 0.05))
-    + scale_y_continuous(breaks=np.arange(0, 500, 50))
-    + coord_cartesian(xlim=(0, 0.38), ylim=(0, 460))
+    + annotate(
+        "text",
+        x=(uts_x + frac_x) / 2,
+        y=curve_at((uts_x + frac_x) / 2) + y_hi * 0.09,
+        label="Necking",
+        size=5.0,
+        color=INK_SOFT,
+        fontstyle="italic",
+    )
+    # Elastic modulus as text annotation
+    + annotate(
+        "text",
+        x=x_hi * 0.075,
+        y=y_hi * 0.32,
+        ha="left",
+        label=f"E = {modulus / 1000:.0f} GPa",
+        size=5.0,
+        color=IMPRINT_PALETTE[2],
+        fontweight="bold",
+    )
+    + labs(title="line-stress-strain · python · plotnine · anyplot.ai")
+    + scale_x_continuous(expand=(0, 0))
+    + scale_y_continuous(expand=(0, 0))
+    + coord_cartesian(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -177,7 +223,6 @@ plot = (
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
         axis_line=element_line(color=INK_SOFT),
     )
 )
