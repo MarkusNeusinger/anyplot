@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: ternary-basic
 created: '2025-12-24T09:50:39Z'
-updated: '2026-12-02T22:36:19Z'
+updated: '2026-12-02T22:43:17Z'
 generated_by: claude-sonnet
-workflow_run: 46985422033
+workflow_run: 46986852730
 issue: 1001
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,76 +12,63 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - Correct barycentric-to-Cartesian conversion in one vectorised to_xy helper, reused
+  - Correct barycentric-to-Cartesian conversion in one vectorised to_xy helper reused
     for points, grid and ticks, so every sample sits at its true composition
-  - 'Edge tick labels follow one consistent counter-clockwise convention: sand rises
-    toward the bottom-left vertex on the left edge, silt toward the right on the bottom
-    edge, clay toward the top on the right edge, each in the grid''s 20 % steps'
-  - Grid lines for all three components at 20 % steps, each set parallel to the side
-    opposite its vertex, kept subtle (INK at 15 % alpha) and lighter than the points
-  - Square 2400x2400 canvas suits the equilateral triangle, which fills the frame
-    with balanced margins
-  - 'Theme-adaptive text and grid in both renders; points identical #009E73 in light
-    and dark'
+  - Edge tick labels follow one consistent counter-clockwise convention in the grid's
+    20 % steps, now at a readable 8 pt
+  - Grid for all three components at 20 % steps, each set parallel to the side opposite
+    its vertex, subtle and lighter than the points
+  - 'Triangle frame in the INK_SOFT token, so only the data carries #009E73 and edge
+    points stay distinct'
+  - 'Theme-adaptive text, frame and grid in both renders; points identical #009E73
+    in light and dark'
   - Clean plotnine layered grammar with coord_fixed(ratio=1) keeping the triangle
-    equilateral, and a column-constant Data block that is easy to adapt
+    equilateral, and a column-constant Data block easy to adapt
   weaknesses:
-  - 'VQ-01 (both): the edge tick labels render at about 5 pt and the bold vertex labels
-    at 7 pt, below the style guide''s 8 pt tick-label and 10 pt axis-title references,
-    and read small beside the 13 pt title → tick labels about 8 pt (+3 pt), vertex
-    labels about 10 pt (+3 pt). Likely cause: geom_text(size=5) for tick_df and geom_text(size=7)
-    for vertex_labels.'
-  - 'VQ-07, VQ-03 (both): the triangle frame, a chrome element, is drawn in brand
-    green #009E73 at size 1.4, the same color as the points, so points on an edge
-    (the sample at about 55 % sand on the left edge, the zero-component samples on
-    the bottom edge) merge into the frame → draw the frame in a theme ink token (INK_SOFT)
-    so only the data carries #009E73. Likely cause: geom_polygon(color=BRAND, size=1.4).'
-  - 'Suggestion: a slightly lighter frame weight would let the gridded interior read
-    as the main field.'
+  - 'Suggestion: the Sand (%) and Silt (%) labels sit about 0.12 units below the base,
+    below the silt tick row; placing them a little closer to their vertices would
+    tie each name more directly to its corner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the whole 2400x2400 canvas — not pure white, not dark.
-      Chrome: Title "ternary-basic · python · plotnine · anyplot.ai" centered at the top in dark ink. Bold dark vertex labels "Clay (%)" above the apex, "Sand (%)" below-left, "Silt (%)" below-right. Small soft-gray tick labels 0-100 in 20 % steps along all three edges (sand on the left edge rising toward the bottom-left, silt on the bottom rising to the right, clay on the right rising to the top). Thin light-gray grid lines at 20 % for all three components inside the triangle. The triangle frame is a thick brand-green line. All text readable, though tick labels are small.
-      Data: 50 translucent #009E73 points with a slightly darker rim, clustered near each vertex (sand-, silt-, clay-rich soils) with a few mixed samples; edge points merge into the green frame.
+      Background: Warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: Title 'ternary-basic · python · plotnine · anyplot.ai' centered at top in dark ink. Bold dark vertex labels 'Clay (%)' above the apex, 'Sand (%)' below-left, 'Silt (%)' below-right. Soft-gray tick labels 0-100 in 20 % steps on all three edges (sand on the left edge rising toward bottom-left, silt on the bottom rising right, clay on the right rising to the top). Thin light-gray grid at 20 % for all three components. Triangle frame in dark soft ink (INK_SOFT). All text readable.
+      Data: 50 translucent #009E73 points clustered near each vertex with mixed samples between; edge points stand out against the gray frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — not pure black, not light.
-      Chrome: Title and vertex labels flip to light cream ink, tick labels to light gray, grid to a subtle light line at low alpha; no dark-on-dark text anywhere. Frame stays brand green.
-      Data: Points are the same #009E73 at the same positions as in the light render; only chrome flipped.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title and vertex labels in light cream ink, tick labels light gray, frame light gray, grid a subtle light line at low alpha; no dark-on-dark text.
+      Data: Same #009E73 points at the same positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes explicitly set and readable in both themes, but the edge
-          tick labels (geom_text size=5, about 5 pt) sit below the 8 pt tick-label
-          reference and the bold vertex labels (7 pt) below the 10 pt axis-title reference;
-          both read small beside the 13 pt title (defect line)
+        passed: true
+        comment: Title 13 pt, bold vertex labels 10 pt, edge tick labels 8 pt; all
+          at or above the style-guide references and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or points; the 0/100 pairs at the apex
-          and the two bottom corners sit apart
+          and bottom corners sit apart
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '50 points at size 4, alpha 0.8 suit the density, but points on an
-          edge merge into the 1.4-wide triangle frame drawn in the same #009E73 (defect
-          line)'
+        passed: true
+        comment: 50 points at size 4, alpha 0.8 suit the density; the INK_SOFT frame
+          keeps edge points distinct from the border
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a near-square drawing; the triangle fills it with
-          balanced margins holding the title and labels
+        comment: Square 2400x2400 canvas for the equilateral triangle; the drawing
+          fills it with balanced margins holding title, ticks and vertex labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,12 +91,11 @@ review:
           with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Points #009E73 and backgrounds #FAF8F1/#1A1A17 correct, text and
-          grid theme-adaptive, but the triangle frame (chrome) is drawn in brand green
-          instead of a theme ink token (defect line)'
+        passed: true
+        comment: 'Points #009E73, backgrounds #FAF8F1/#1A1A17, frame, grid and text
+          in theme ink tokens'
     design_excellence:
       score: 8
       max: 20
@@ -118,23 +104,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'The style-guide baseline: Imprint green, theme tokens, explicit
-          sizes, bold vertex labels over soft-ink ticks; nothing decided beyond it'
+        passed: false
+        comment: 'The style-guide baseline: Imprint green, theme tokens, bold vertex
+          labels over soft-ink ticks; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'theme_void with a subtle 15 % alpha grid: the baseline, nothing
           beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed, the three texture clusters left for the viewer to
-          find; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,22 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic ternary scatter, one color, no added channel or layer
+        comment: Basic ternary scatter, one color, no added channel or layer (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid at 20 % for all three components, each set parallel to the side
-          opposite its vertex (C3); vertices labelled (C1); edge tick labels at the
-          grid steps, one component per edge with its direction (C4)
+        comment: Grid every 20 % for all three components parallel to the opposite
+          side (C3); vertices labelled (C1); edge tick labels at the grid steps, one
+          component per edge with direction (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Barycentric conversion correct; every point at its composition, none
-          displaced (C2); edge scales readable at round 20 % steps
+          displaced (C2)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,23 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sand-, silt- and clay-rich clusters near each vertex plus mixed samples
-          spread the full triangle
+        comment: Sand-, silt- and clay-rich clusters plus mixed samples spread over
+          the triangle, some on edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soil texture (sand/silt/clay), a real, neutral scenario from the
-          spec's Applications
+        comment: Soil texture (sand/silt/clay), a real neutral scenario from the spec's
+          Applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Dirichlet rows scaled by 100 sum to 100 % (line 47-50);
-          to_xy normalises by the total; tick 0-100 runs match the vertex positions.
-          No check values in the spec'
+        comment: 'Checked: Dirichlet rows x100 sum to 100 % (lines 47-52); to_xy normalises
+          by the total; tick runs 0-100 match vertex positions. No check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -221,8 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Grid and ticks built with vectorised to_xy calls; no fake UI, nothing
-          an available call replaces
+        comment: Grid and ticks built with vectorised to_xy calls; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,9 +222,10 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Correct layered grammar (geom_polygon, geom_segment, geom_point,
-          geom_text with their own data) and coord_fixed; nothing beyond correct usage
+          geom_text each with its own data) and coord_fixed; nothing beyond correct
+          usage
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -250,16 +235,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T22:31:41Z'
+  rendered_at: '2026-12-02T22:40:03Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - layer-composition
   - annotations
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
+  - grid-styling
