@@ -2,47 +2,53 @@ library: pygal
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:31Z'
-updated: '2026-06-30T23:10:43Z'
+updated: '2026-12-02T10:33:58Z'
 generated_by: claude-sonnet
-workflow_run: 28480823048
+workflow_run: 46860212038
 issue: 945
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Delta annotations embedded in Y-axis category labels (e.g., '+24', '-3') provide
-    at-a-glance insight without cluttering the chart with separate annotation elements
-  - Sort by improvement descending creates a clear top-to-bottom narrative; Legal's
-    regression naturally falls to the bottom
-  - Semantically correct LOSS_COLOR (#AE3030) applied to regression connector, with
-    all improvement connectors using theme-adaptive neutral (INK_SOFT)
-  - Both PNG and interactive HTML generated, leveraging pygal's core differentiator
-  - 'Full theme-adaptive chrome: title, labels, ticks, connectors, and legend all
-    flip correctly between light (#FAF8F1) and dark (#1A1A17) surfaces'
+  - 'Idiomatic pygal.XY dumbbell: connectors as stroke-only series under dot-only
+    series, categorical y axis via dict y_labels'
+  - Rows sorted by improvement with the difference written into each category label,
+    so the change reads at a glance
+  - 'Theme tokens threaded through Style: chrome flips cleanly between #FAF8F1 and
+    #1A1A17 while dot colors stay identical'
+  - Per-point labels drive pygal's native tooltips in the interactive HTML output
+  - Column-name constants and a pandas DataFrame make the data block easy to swap
+    for a real table
   weaknesses:
-  - The LOSS_COLOR red connector on the Legal (-3) regression row is ambiguous at
-    rendered scale — 5px connector width and muted red may not visually pop against
-    neutral connectors; consider wider stroke (width=8) for the regression case
-  - No X-axis grid guides (show_x_guides=False) reduces value-reading precision for
-    a comparison chart where exact score differences matter — enable show_x_guides=True
-    with subtle foreground_subtle color
+  - 'SC-01 (both): the Legal row''s connector is drawn in Imprint red #AE3030 because
+    its change is negative, a derived color channel that highlights one row, which
+    the basic variant excludes (C5) → draw every connector in the neutral INK_SOFT.
+    Likely cause: colors=tuple(LOSS_COLOR if d < 0 else CONNECTOR for d in deltas).'
+  - 'VQ-05 (both): about 13 % of the canvas height (~230 px of 1800) stays empty below
+    the legend while the plot area ends at ~1330 px → let the plot area reach to just
+    above the legend (about −200 px of dead space). Likely cause: pygal''s bottom
+    layout for x_title plus legend_at_bottom reserving extra rows; tune margin_bottom/legend
+    spacing or the plot''s vertical padding.'
+  - 'Suggestion: subtle x guides at the 10-point ticks (foreground_subtle) would make
+    reading exact scores off the axis easier.'
+  - 'Suggestion: a small gap between the legend swatch and its text would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title "Employee Satisfaction · dumbbell-basic · python · pygal · anyplot.ai" in dark ink at ~75-80% plot width (expected for long mandated title). Y-axis category labels with embedded delta annotations (e.g., "Customer Support (+24)") in dark text. X-axis label "Satisfaction Score (out of 100)" readable. Y-axis title "Department" vertically rotated and readable. Tick labels (35, 40, 50, 60, 70, 80, 90) all visible. Legend at bottom: "Before policy change" / "After policy change" with matching swatches.
-      Data: Before-policy dots in brand green (#009E73); after-policy dots in lavender (#C475FD). Connector lines in neutral gray (INK_SOFT). Legal (-3) regression connector specified as LOSS_COLOR #AE3030 but may be ambiguous at render scale. Dots size=24 large and clearly visible.
-      Legibility verdict: PASS — all text readable against light background. No light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Employee Satisfaction · dumbbell-basic · python · pygal · anyplot.ai' in dark ink at ~83 % width; nine category labels with deltas ('Customer Support (+24)' ... 'Legal (-3)') at one uniform size; x ticks 40-90; x title 'Satisfaction Score (out of 100)'; rotated y title 'Department'; legend at bottom with green and lavender swatches. All readable.
+      Data: start dots #009E73, end dots #C475FD, thin gray connectors; the Legal connector is a short red segment. Sorted by improvement, Legal's reversal at the bottom. About 13 % of the canvas empty below the legend.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: All chrome elements correctly flipped to light text. Title, axis labels, tick labels, and legend text rendered in light-colored ink against the dark surface. No dark-on-dark failures observed.
-      Data: Data colors (green #009E73 and lavender #C475FD) visually identical to light render — only chrome flipped, consistent with Imprint palette rules. Brand green clearly visible on dark background.
-      Legibility verdict: PASS — all text readable against dark background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels, ticks, axis titles and legend text in light ink; no dark-on-dark text. Connectors light gray and visible.
+      Data: dot colors identical to the light render (#009E73 / #C475FD); brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -50,115 +56,113 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes. Title scaled to 63px for 70-char
-          length. Minor: ''Operations (+15)'' appears very slightly lighter in light
-          render, likely font-rendering artifact.'
+        comment: All text set explicitly (category and tick labels 44 px, title ~63
+          px) and uniform; readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements. Category labels
-          well-spaced.
+        comment: No text collides with text or data; dots of the Legal row sit close
+          but stay distinct.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dots at size=24 large and clearly visible for 9-category sparse data.
-          Connectors at width=5 appropriately subtle.
+        comment: Dots at dots_size=24 are prominent for 9 rows; connectors visible
+          but subtle in both themes; legend swatches match the dot fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) from Imprint palette, CVD-safe.
-          LOSS_COLOR not sole distinguishing signal.
+        comment: 'Green #009E73 vs lavender #C475FD are CVD-distinguishable; position
+          also tells start from end.'
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas 3200x1800 gate passed. Title proportions correct. Balanced
-          axis labels. Generous margins. No overflow or clipping.
+        passed: false
+        comment: About 13 % of the canvas height below the legend is empty (defect
+          line); otherwise the plot uses the canvas well, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score (out of 100)'' descriptive with units; ''Department''
-          clear. Title follows mandated format with optional descriptive prefix.'
+        comment: '''Satisfaction Score (out of 100)'' with unit, ''Department'' on
+          the category axis.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before-dots: #009E73 (Imprint position 1). After-dots: #C475FD (Imprint
-          position 2). Connectors: theme-adaptive INK_SOFT. LOSS_COLOR: #AE3030 (Imprint
-          position 5) for regression. Backgrounds correct.'
+        comment: 'Start dots #009E73 (Imprint 1), end dots #C475FD (Imprint 2); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default. Delta annotations in labels, intentional sort order,
-          semantic LOSS_COLOR, correct Imprint palette. Good design intent beyond
-          defaults.
+        comment: 'Style-guide baseline: theme tokens, explicit font sizes, Imprint
+          palette; nothing typographic beyond it.'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: No grid, minimal axis; baseline spine/grid rules met, nothing beyond.
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: No grid lines appropriate for sparse data. Minimal framing. Legend
-          at bottom with 2-column layout. Better than minimal but not exceptional.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Strong storytelling: sort by improvement top-to-bottom narrative,
-          delta labels for instant reading, semantic red on regression connector as
-          focal-point indicator.'
+        comment: The difference written into each category label ('Customer Support
+          (+24)') is a reading aid the implementation chose itself on top of the required
+          sort; the red Legal connector earns no credit (variant excludes it).
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Correct dumbbell chart: two dots per category connected by line,
-          horizontal orientation, categories on Y-axis.'
+        passed: false
+        comment: 'Correct horizontal dumbbell, but the Legal connector is colored
+          red by the sign of its change: a highlighted row the basic variant excludes
+          (defect line).'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, distinct colors for start/end, sorted by
-          difference, subtle connecting lines — all present.
+        comment: 'Horizontal layout, distinct start/end colors, sorted by difference,
+          thin subtle connectors, legend naming both dots: all Notes and A-good-version
+          bullets met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on Y-axis, scores on X-axis (35-95 range covers all data),
-          all 9 departments displayed.
+        comment: Departments on y, scores on x; every dot at its value; x range 35-95
+          covers 45-85.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Employee Satisfaction · dumbbell-basic · python · pygal ·
-          anyplot.ai' with optional descriptive prefix. Legend shows correct series
-          names with matching swatches.
+          anyplot.ai' in the mandated format with prefix; legend names Before/After
+          policy change.
     data_quality:
       score: 15
       max: 15
@@ -168,22 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Before/after dots, connecting lines, sort by delta, delta in labels,
-          LOSS_COLOR for regression, 9 categories (within 5-20 range). Complete coverage.
+        comment: 'Shows gaps of varying length, one near-coincident pair and one reversed
+          row: all aspects of a dumbbell.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before/after workplace policy — neutral, plausible,
-          widely recognizable. Named real departments.
+        comment: 'Employee satisfaction before/after a policy change across named
+          departments: neutral and plausible.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 45-85 out of 100. Improvements +6 to +24, one regression -3
-          — realistic satisfaction survey magnitudes.
+        comment: Scores 45-85 of 100 and changes -3 to +24 are realistic survey magnitudes;
+          no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -193,36 +197,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat, sequential script.
+        comment: Flat script Imports -> Data -> Plot -> Save, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data.
+        comment: Hardcoded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pathlib.Path (for sys.path fix), pygal, pygal.style.Style
-          — all used.
+        comment: os, pandas, pygal, Style all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: sys.path manipulation is a legitimate workaround for name collision,
-          correctly labeled. Title font-size scaling formula handles the long mandated
-          title. Dynamic delta-label generation clean.
+        comment: Compact; pandas sort/assign for the delta, one loop for both dot
+          series.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,23 +232,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY for scatter-based dumbbell is correct. y_labels with dict
-          format (label/value) for categorical Y-axis is idiomatic. Per-series stroke/dots_size
-          overrides used correctly.
+        comment: 'pygal.XY with dict y_labels for a categorical axis and per-series
+          stroke/show_dots/stroke_style overrides: the idiomatic pygal way to build
+          a dumbbell.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Generates both PNG and interactive HTML (pygal's main differentiator).
-          Interactive tooltips via per-point label property. legend_at_bottom_columns
-          leverages pygal's layout API.
+        comment: Per-point 'label' values feed pygal's native SVG tooltips in the
+          HTML output; nothing else pygal-specific.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T10:30:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
