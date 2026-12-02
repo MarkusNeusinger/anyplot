@@ -2,122 +2,122 @@ library: matplotlib
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:03:17Z'
-updated: '2026-06-30T21:35:28Z'
+updated: '2026-12-02T09:51:52Z'
 generated_by: claude-sonnet
-workflow_run: 28476371668
+workflow_run: 46854275962
 issue: 857
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - Semantic Imprint palette use (red/amber/green) with text label redundancy is exactly
-    right for a traffic-light gauge
-  - Large bold value display in matching zone color (ZONE_GOOD green for 72) is a
-    standout storytelling choice
-  - Zone labels with tangential rotation inside arcs is a sophisticated typography
-    technique
-  - Two-tone center cap (INK outer + PAGE_BG inner) adds professional finishing detail
-  - Clean normalized coordinate geometry with correct set_aspect equal ensures proportional
-    rendering at both themes
+  - Zone label inks chosen per arc (light on red and green, dark on amber) keep all
+    three labels readable in both themes
+  - Value readout colored by the zone it falls in ties the number to the dial
+  - Annular zones drawn with mpatches.Wedge(width=), separated by page-colored edges,
+    with tangentially rotated labels
+  - End labels 0 and 100 anchored beside their ticks and the value block placed clear
+    of the center cap
   weaknesses:
-  - 'Zone label text color uses color=PAGE_BG which in dark mode renders as near-black
-    (#1A1A17) on zone backgrounds — contrast on red zone (~2:1) and green zone (~3:1)
-    is below WCAG 2.1 AA. Fix: change color=PAGE_BG to color=#F0EFE8 for zone labels
-    so dark mode renders light text on all three zone arcs.'
+  - 'Suggestion: a slightly heavier zone label weight or size would balance the 8
+    pt Poor/Fair/Good labels against the 16 pt scale numbers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface.
-      Chrome: Title "gauge-basic · python · matplotlib · anyplot.ai" in dark ink (#1A1A17), clearly readable. Tick labels (0, 25, 50, 75, 100) in dark gray (INK_SOFT #4A4A44), well-sized. Zone labels "Poor", "Fair", "Good" in near-white (PAGE_BG #FAF8F1) with tangential rotation — all readable on colored zones.
-      Data: Three Imprint semantic zones: ZONE_BAD #AE3030 (0-30), ZONE_WARN #DDCC77 (30-70), ZONE_GOOD #009E73 (70-100). First/primary zone uses brand green #009E73 as "Good" (semantic exception: green=good is correct). Needle in black pointing to 72 (in Good zone). Value "72" in #009E73, "Current Sales" in INK_MUTED.
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: title 'gauge-basic · python · matplotlib · anyplot.ai' in dark ink near the top; bold dark-gray scale numbers 0/25/50/75/100 outside the arc, 0 and 100 beside their ticks; 'Current Sales' in muted gray under the value. All readable.
+      Data: large semicircular dial spanning about 88 % of the width: matte red #AE3030 0-30 'Poor' (light label), amber #DDCC77 30-70 'Fair' (dark label), brand green #009E73 70-100 'Good' (light label), page-colored gaps between zones; minor ticks every 5, major every 25; near-black needle with two-tone cap pointing just past 70 at 72; large bold green '72' centered below the cap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title in near-white (#F0EFE8), fully readable. Tick labels in light gray (INK_SOFT #B8B7B0), readable. "Current Sales" in light muted (#A8A79F), readable. Needle becomes near-white (INK = #F0EFE8 in dark mode). Zone labels use color=PAGE_BG which is #1A1A17 in dark mode — near-black text on colored zones. "Fair" on amber (~10:1 contrast) is excellent; "Good" on green (~3:1) and "Poor" on red (~2:1) have marginal contrast. Labels still discernible due to bold weight but below WCAG AA for red and green zones.
-      Data: Zone colors identical to light render — #AE3030, #DDCC77, #009E73 all unchanged. Value "72" in #009E73. Data color consistency confirmed.
-      Legibility verdict: PASS (minor weakness: zone label contrast on red/green arcs in dark mode is suboptimal due to color=PAGE_BG being near-black in dark theme)
+      Background: warm near-black #1A1A17.
+      Chrome: title near-white, scale numbers light gray, 'Current Sales' light muted gray; no dark-on-dark text.
+      Data: zone colors identical to the light render with the same per-zone label inks; needle, cap and major ticks flip to near-white; '72' in #009E73.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; minor deduction for zone label contrast
-          in dark mode (near-black PAGE_BG text on red/green arcs is below WCAG AA)
+        comment: 'All text has explicit sizes and reads in both themes: 16 pt bold
+          scale numbers, 56 pt value, 18 pt context label, 12 pt title; zone labels
+          use per-arc ink (light on red and green, dark on amber)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between any elements
+        comment: 'No collisions: 0 and 100 sit beside their ticks, the value block
+          sits clear below the center cap, zone labels inside their arcs'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All gauge elements clearly visible in both themes
+        comment: Needle, two-tone cap, major and minor ticks and the three zones are
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Zone text labels provide redundant encoding; amber middle zone helps
-          CVD users
+        comment: Red and green zones are separated by amber and carry Poor/Fair/Good
+          text, so color is not the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 appropriate; minor deduction for large bottom whitespace
-          margin
+        comment: 'Square canvas well used: the dial spans about 88 % of the width
+          and the value block sits under it; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format; Current Sales label is descriptive
+        comment: Mandated title; 'Current Sales' context label is reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic Imprint palette: #009E73 green for Good, #AE3030 red for
-          Poor, #DDCC77 amber for Fair. Correct backgrounds and theme chrome.'
+        comment: 'Semantic exception applied: #AE3030 bad, amber anchor #DDCC77 warning,
+          #009E73 good; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong professional design: semantic colors, tangential zone labels,
-          two-tone center cap, prominent value in matching zone color. Above defaults.'
+        comment: 'Beyond baseline: deliberate typographic hierarchy (56 pt bold value,
+          18 pt muted context, 16 pt bold scale, 8 pt tangential zone labels) and
+          contrast-aware per-zone label inks'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Excellent: axes off, no grid, inner fill, precise subplots_adjust,
-          zone gap via edgecolor. Minor deduction for dark-mode zone label contrast.'
+        comment: 'Beyond baseline: page-colored gaps between zone wedges, tangentially
+          rotated zone labels, end labels anchored beside their ticks, two-tone center
+          cap'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Strong storytelling: value display color matches containing zone,
-          reinforced by needle position and zone coloring. Marginal deduction for
-          no goal/target annotation.'
+        comment: The value number takes the color of the zone it falls in, tying the
+          readout to the dial as the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular gauge/speedometer chart
+        comment: Semi-circular gauge with a needle; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color zones, zone labels, needle, value display, min/max all present
+        comment: 'All Notes and A-good-version bullets met: semicircle with labeled
+          ends, even scale, needle at the value, red/amber/green zones changing at
+          30 and 70, prominent value centered below'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value 72 correctly positioned; thresholds 30/70 correct; tick positions
-          accurate
+        comment: 'Checked: needle at 72 sits just past the 70 zone boundary short
+          of the 75 tick; zones change exactly at 30 and 70; scale spread evenly 0-100'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly gauge-basic · python · matplotlib · anyplot.ai;
-          no legend needed, zones labeled directly
+        comment: Title matches the format; no legend needed, zones are labeled directly
     data_quality:
       score: 15
       max: 15
@@ -157,21 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all gauge aspects: three zones, needle, ticks (minor+major),
-          labels, value'
+        comment: Shows dial, scale with major/minor ticks, three threshold zones,
+          needle and value readout
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Current Sales=72 on 0-100 scale is a real, neutral business KPI scenario
+        comment: 'Current sales KPI against thresholds: neutral business scenario
+          from the spec example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 percentage scale correct; thresholds 30/70 follow business
-          conventions
+        comment: 'Checked: value 72, range 0-100, thresholds 30/70 from the spec example,
+          all reproduced on the dial and in the label'
     code_quality:
       score: 10
       max: 10
@@ -181,13 +183,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → geometry → plot → save'
+        comment: 'Linear: head, constants, columns, data, plot, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,15 +202,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean zone loop, normalized coordinates, sys.path workaround explained
+        comment: Zone loop and tick positions derived from the data; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, no bbox_inches=tight, current API
+        comment: Saves plot-{THEME}.png at 400 dpi with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -215,17 +218,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of mpatches.Wedge with width for annular arcs, ax.add_patch,
-          plt.Circle — appropriate matplotlib primitives for gauge
+        comment: 'Annular sectors via mpatches.Wedge(width=), ax.add_patch, plt.Circle
+          and equal aspect: idiomatic matplotlib primitives for a gauge'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: mpatches.Wedge width parameter for donut sectors, two-circle cap
-          technique, solid_capstyle=round on needle, tangential rotation via computed
-          angle
+        passed: false
+        comment: Wedge width for donut sectors and solid_capstyle='round' needle are
+          matplotlib-specific touches
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T09:48:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -234,8 +239,8 @@ impl_tags:
   - manual-ticks
   patterns:
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
-  - edge-highlighting
+  - publication-ready

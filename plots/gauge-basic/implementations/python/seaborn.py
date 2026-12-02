@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-30
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-02
 """
 
 import os
@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Circle, Wedge
 
 
@@ -30,33 +31,55 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint semantic anchors for CPU health zones (low usage = good, high = danger)
-ZONE_NORMAL = "#009E73"  # Imprint green — healthy CPU load
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+ZONE_NORMAL = IMPRINT_PALETTE[0]  # Imprint green — healthy CPU load
 ZONE_MODERATE = "#DDCC77"  # Imprint amber — elevated load, caution
 ZONE_HIGH = "#AE3030"  # Imprint red — high CPU, intervention needed
 
-# Data — production server CPU utilization
-value = 83
-min_value = 0
-max_value = 100
-thresholds = [40, 80]  # 0–40: Normal, 40–80: Moderate, 80–100: High
+# Columns: set these to your table's column names
+VALUE = "Value"  # role: value
+MIN_VALUE = "Minimum"  # role: min_value
+MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLDS = "Zone upper bound"  # role: thresholds
+ZONES = "Zone"  # role: extra
+METRIC = "Metric"  # role: extra
 
-# Historical readings for seaborn sparkline (minutes_ago=0 is current reading)
-history_minutes = list(range(10, -1, -1))
-history_cpu = [72, 68, 74, 79, 77, 82, 85, 81, 84, 86, 83]
-spark_df = pd.DataFrame({"minutes_ago": history_minutes, "cpu": history_cpu})
+# Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
+# One row per color zone; the last upper bound is the maximum, the others are the thresholds.
+df = pd.DataFrame(
+    {
+        ZONES: ["Normal", "Moderate", "High"],
+        THRESHOLDS: [40, 80, 100],
+        VALUE: [83] * 3,
+        MIN_VALUE: [0] * 3,
+        MAX_VALUE: [100] * 3,
+        METRIC: ["CPU Utilization"] * 3,
+    }
+)
+
+# Plot
+value = df[VALUE].iloc[0]
+min_value = df[MIN_VALUE].iloc[0]
+max_value = df[MAX_VALUE].iloc[0]
+metric = df[METRIC].iloc[0]
+zone_names = list(df[ZONES])
+thresholds = list(df[THRESHOLDS])[:-1]
 
 # Gauge geometry (unit-square axis coordinates)
-center = (0.5, 0.48)
-radius = 0.34  # reduced from 0.38 for better breathing room
-width = 0.14
+center = (0.5, 0.42)
+radius = 0.38
+width = 0.15
 start_angle = 180
 end_angle = 0
 angle_range = start_angle - end_angle
 value_range = max_value - min_value
 
-zone_boundaries = [min_value] + thresholds + [max_value]
-zone_names = ["Normal", "Moderate", "High"]
-zone_colors = [ZONE_NORMAL, ZONE_MODERATE, ZONE_HIGH]
+zone_boundaries = [min_value, *thresholds, max_value]
+n_zones = len(zone_boundaries) - 1
+# Good -> caution -> bad: the three semantic anchors, one step per zone (exact for three zones)
+zone_colors = LinearSegmentedColormap.from_list("zones", [ZONE_NORMAL, ZONE_MODERATE, ZONE_HIGH])(
+    np.linspace(0, 1, n_zones)
+)
 
 # Seaborn theme with Imprint chrome — applies globally to all axes
 sns.set_theme(
@@ -124,10 +147,10 @@ ax.add_patch(Circle(center, radius=0.045, facecolor=PAGE_BG, edgecolor="none", z
 ax.add_patch(Circle(center, radius=0.035, facecolor=INK, edgecolor="none", zorder=14))
 
 # Value display — bold reading centered below gauge
-ax.text(center[0], center[1] - 0.17, f"{value}%", ha="center", va="center", fontsize=32, fontweight="bold", color=INK)
+ax.text(center[0], center[1] - 0.18, f"{value:g}%", ha="center", va="center", fontsize=32, fontweight="bold", color=INK)
 
 # Context label — fontsize=11 for mobile legibility
-ax.text(center[0], center[1] - 0.26, "CPU Utilization", ha="center", va="center", fontsize=11, color=INK_MUTED)
+ax.text(center[0], center[1] - 0.27, metric, ha="center", va="center", fontsize=11, color=INK_MUTED)
 
 # Min / max scale endpoints
 for vlabel, x_off in [(min_value, -1), (max_value, 1)]:
@@ -136,18 +159,14 @@ for vlabel, x_off in [(min_value, -1), (max_value, 1)]:
     )
 
 # Zone labels on arc — white text with PAGE_BG stroke (theme-adaptive halo)
-zone_label_centers = [
-    (thresholds[0] - min_value) / 2 + min_value,
-    (thresholds[0] + thresholds[1]) / 2,
-    (thresholds[1] + max_value) / 2,
-]
+zone_label_centers = [(lo + hi) / 2 for lo, hi in zip(zone_boundaries[:-1], zone_boundaries[1:], strict=True)]
 for v_center, label in zip(zone_label_centers, zone_names, strict=True):
     angle = start_angle - (v_center - min_value) / value_range * angle_range
     rad = np.radians(angle)
     lx = center[0] + radius * np.cos(rad)
     ly = center[1] + radius * np.sin(rad)
     txt = ax.text(lx, ly, label, ha="center", va="center", fontsize=11, color="white", fontweight="bold", zorder=5)
-    txt.set_path_effects([pe.withStroke(linewidth=2, foreground=PAGE_BG)])
+    txt.set_path_effects([pe.withStroke(linewidth=2, foreground="#1A1A17")])
 
 # Title
 ax.set_title("gauge-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=16, color=INK)
@@ -158,32 +177,5 @@ ax.set_ylim(0, 1)
 ax.set_aspect("equal")
 ax.axis("off")
 
-# Reserve bottom 22% of figure for seaborn sparkline, then adjust
 plt.tight_layout()
-plt.subplots_adjust(bottom=0.22)
-
-# Seaborn lineplot sparkline — 10-minute CPU history (genuine sns.lineplot usage)
-ax_spark = fig.add_axes([0.12, 0.04, 0.76, 0.14], facecolor=PAGE_BG)
-sns.lineplot(data=spark_df, x="minutes_ago", y="cpu", ax=ax_spark, color=INK_SOFT, linewidth=1.5)
-# Highlight current reading with a red dot
-ax_spark.scatter([0], [value], color=ZONE_HIGH, s=22, zorder=5)
-# Zone threshold reference lines
-ax_spark.axhline(80, color=ZONE_HIGH, alpha=0.25, linewidth=0.7, linestyle="--")
-ax_spark.axhline(40, color=ZONE_MODERATE, alpha=0.25, linewidth=0.7, linestyle="--")
-# Reversed x-axis: oldest (10 min ago) on left, newest ("now") on right
-ax_spark.set_xlim(10.5, -0.5)
-ax_spark.set_ylim(0, 100)
-ax_spark.set_xticks([10, 5, 0])
-ax_spark.set_xticklabels(["10m", "5m", "now"], fontsize=6, color=INK_SOFT)
-ax_spark.set_yticks([40, 80])
-ax_spark.set_yticklabels(["40%", "80%"], fontsize=6, color=INK_SOFT)
-ax_spark.tick_params(axis="both", length=2, pad=1, colors=INK_SOFT)
-ax_spark.set_xlabel("")
-ax_spark.set_facecolor(PAGE_BG)
-ax_spark.yaxis.grid(True, alpha=0.12, linewidth=0.5, color=INK)
-for spine in ax_spark.spines.values():
-    spine.set_edgecolor(INK_SOFT)
-    spine.set_linewidth(0.4)
-    spine.set_alpha(0.4)
-
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
