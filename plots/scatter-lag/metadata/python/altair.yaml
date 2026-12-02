@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:11:36Z'
-updated: '2026-12-02T07:33:15Z'
+updated: '2026-12-02T07:41:59Z'
 generated_by: claude-sonnet
-workflow_run: 46832609213
+workflow_run: 46833753459
 issue: 5251
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,40 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - 'imprint_seq marks ramp with each theme''s own stops and interpolate=''rgb'':
-    green to deep blue to violet on light, olive to green to pale blue on dark'
-  - autosize fit with padding=10 fills the 3200x1800 canvas with the chart, title
-    and color bar
-  - Shared symmetric axis domain makes the dashed y = x line the true plot diagonal,
-    so the slope-below-1 OLS fit reads at a glance
-  - transform_regression keeps the fit inside the Vega-Lite pipeline; formatted tooltips
-    add value in the HTML view
-  - Column constants and escaped fields keep the file adaptable to a user's own series
+  - The y = x reference line is a light dashed INK_MUTED stroke under the points,
+    on a shared domain with 5% margin on each axis, so it runs along the plot's diagonal
+    in both themes (C2)
+  - Time-index coloring on the imprint_seq marks ramp with each theme's own stops
+    and interpolate="rgb", with a color bar titled 'Time index' (C4)
+  - Direct labels 'y = x' and 'OLS fit' at the upper end of each line key both lines
+    without a separate legend
+  - The r = 0.838 read-out is computed from the lagged pairs and sits in the empty
+    upper-left corner, clear of the points
+  - The 499 points use opacity 0.5 and a thin page-colored outline, so the dense center
+    stays readable without jitter (C3)
+  - 'Idiomatic Vega-Lite: layered composition, escaped fields with explicit type=
+    and title=, transform_regression, and formatted tooltips for the HTML view'
   weaknesses:
-  - 'SC-04 (both): the solid green OLS fit line and the dashed grey y = x reference
-    line carry no key or direct label, so a reader must guess which is the diagonal
-    → give each line a short direct label at its upper end (e.g. ''y = x'', ''OLS
-    fit'') or a legend entry. Likely cause: both layers are drawn with fixed colors
-    and no label layer or color encoding.'
+  - 'Suggestion: the label position recomputes the fit''s slope and intercept in closed
+    form (lines 74-75) next to transform_regression; the right end could be read from
+    the regression layer to keep a single source.'
   - 'Suggestion: in the dark render the earliest points (olive low end of the marks
-    ramp) recede at opacity 0.5; an opacity that rises toward the low end would keep
-    them at the key''s color.'
+    ramp) recede at opacity 0.5.'
   - 'Suggestion: the subtitle could state phi = 0.85 so the r read-out can be compared
     with the process parameter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold dark title 'scatter-lag · python · altair · anyplot.ai' top-left with grey subtitle 'AR(1) process | lag = 1 | n = 499'; axis titles y(t) and y(t + 1) in dark ink; ticks -6..6 in steps of 2 on both axes; framed color bar 'Time index' (0, 200, 400) at the right; bold 'r = 0.838' in the top-left corner. All readable.
-      Data: 499 translucent points with a thin page-colored edge, colored by time index on the light marks ramp (brand green #009E73 -> deep blue -> dark violet); a dashed grey y = x line runs corner to corner; a solid brand-green OLS fit line with slope below 1 crosses it at the origin.
+      Background: warm off-white #FAF8F1, landscape 3200x1800, chart fills the canvas.
+      Chrome: bold dark title "scatter-lag · python · altair · anyplot.ai", INK_SOFT subtitle "AR(1) process | lag = 1 | n = 499"; axis titles y(t) and y(t + 1), ticks -6..6 on both axes; subtle grid; color bar "Time index" 0-400 in a framed elevated box at right. All readable.
+      Data: 499 translucent points colored by time index from #009E73 through blue to dark purple; dashed grey y = x diagonal labelled "y = x" at its upper end; solid green OLS fit labelled "OLS fit"; bold "r = 0.838" top-left, clear of points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and the r annotation in near-white; subtitle, ticks and legend labels in light grey; legend frame on the elevated #242420 fill. No dark-on-dark text.
-      Data: same point positions and lines; the continuous ramp takes the dark marks stops (olive #6F7E20 -> brand green -> pale blue #CDD9FF), early points dimmer, late points bright; dashed reference line light grey; OLS line brand green, clearly visible.
+      Chrome: title, subtitle, axis titles, ticks, line labels and color-bar text all light; legend box on #242420 with light frame. No dark-on-dark text.
+      Data: same layout; time-index ramp uses the dark marks stops (olive #6F7E20 -> #009E73 -> #CDD9FF); fit line #009E73 identical to light; diagonal light grey dashed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,55 +58,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 16, subtitle 12, axis titles 12, ticks
-          10, legend 10, r annotation 12) at the style-guide reference sizes; readable
-          in both themes, title ~37% of width.
+        comment: All sizes set explicitly (title 16, subtitle 12, axis titles 12,
+          ticks 10, legend 10, r 12, line labels 11); everything readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the r annotation sits in the empty top-left corner;
-          legend title has padding inside its frame.
+        comment: No text collisions; the r read-out sits in the empty upper-left corner,
+          both line labels clear of the points; point overlap handled with opacity
+          0.5 and a page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 499 points at size 40 and opacity 0.5 with a thin page-colored edge,
-          matching the 300+ density row; fit line 2.5 px, dashed diagonal 1.5 px;
-          the color-bar gradient matches the marks.
+        comment: 499 points at size 40, opacity 0.5, readable dense center; color-bar
+          gradient matches the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp changes in lightness as well as hue; no red-green
-          signal.
+        comment: Sequential ramp varies in lightness; lines told apart by dash style
+          and direct labels, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills 3200x1800; title near the top edge, axes reach
-          the sides, legend sits next to the plot.
+        comment: autosize fit fills 3200x1800; title near the top, axes reach the
+          sides, color bar next to the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: y(t) and y(t + 1) state the lag order (C1); the synthetic series
-          has no unit.
+          has no unit (N/A)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops of each theme (light #009E73->#024582->#351E45,
-          dark #6F7E20->#009E73->#CDD9FF) with interpolate=rgb; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-correct.'
+        comment: 'imprint_seq marks stops per theme with interpolate=rgb; fit line
+          #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -113,27 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: an INK_SOFT subtitle carrying process, lag and
-          n under the bold title, and a bold r read-out, give a deliberate three-level
-          type hierarchy.'
+        comment: 'Beyond baseline: an INK_SOFT subtitle with process, lag and n under
+          the bold title, a bold r read-out and bold INK_SOFT line labels give a deliberate
+          type hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: a shared symmetric domain with 5% room so the diagonal
-          runs corner to corner, a tuned legend padding and offset, and a grid at
-          0.12 opacity with the axis domain removed.'
+        comment: 'Beyond baseline: shared domain with 5% room so the diagonal runs
+          corner to corner, direct labels placed at each line''s upper end, grid at
+          0.12 opacity, axis domain removed, tuned legend padding'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The heavy green OLS fit against the light dashed y = x diagonal is
-          a chosen focal contrast that shows the slope below 1, quantified by the
-          r read-out.
+        comment: The heavy green fit against the light dashed diagonal is a chosen
+          focal contrast that shows the slope below 1, quantified by r
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,30 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag plot: y(t) on x, y(t+k) on y, points unconnected.'
+        comment: Correct lag plot, y(t) on x, y(t+k) on y, points unconnected
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Configurable lag (LAG column), y = x diagonal drawn lighter and
-          dashed, time-index coloring with a labelled color bar, r annotation clear
-          of the points: C1-C4 all met.'
+        comment: 'Configurable lag via the LAG column, dashed y = x diagonal lighter
+          than the points, time-index coloring with a labelled color bar, r annotation
+          clear of the points: C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes -6 to 6 from the data with 5% room; no jitter; ticks at
-          round steps.
+        comment: Both axes -6 to 6 from the data, round ticks, no jitter
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct, color bar labelled 'Time index'; but the solid
-          green fit line and the dashed reference line have no key or direct label
-          (defect line).
+        passed: true
+        comment: Title format correct; color bar titled 'Time index'; both lines carry
+          direct labels 'y = x' and 'OLS fit'
     data_quality:
       score: 15
       max: 15
@@ -174,21 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong AR(1) band along the diagonal with outliers and temporal coloring.
+        comment: Strong AR(1) band along the diagonal with a few far points and temporal
+          coloring
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic AR(1) process, the example the spec's Data section names;
-          neutral.
+        comment: Synthetic AR(1) process, an example the spec's Data section names;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: r = 0.838 computed from the pairs (line 60) is consistent
-          with phi = 0.85; n = 499 = 500 - lag; subtitle lag matches LAG.'
+        comment: 'Checked: r = 0.838 computed from the pairs (line 60), consistent
+          with phi = 0.85; n = 499 = 500 - lag; fit slope below 1 visible against
+          the diagonal'
     code_quality:
       score: 10
       max: 10
@@ -198,32 +197,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, column constants, Data, Plot, Save; no functions.'
+        comment: 'Top to bottom: tokens, columns, Data, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42).
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Declarative layers; regression computed by transform_regression;
-          nothing written out that a call replaces.
+        comment: Fit computed by transform_regression; the closed-form slope/intercept
+          for the label position is a few lines (suggestion only)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; library fit-to-canvas block applied.
+        comment: Saves plot-{THEME}.png and .html; fit-to-canvas block applied
     library_mastery:
       score: 7
       max: 10
@@ -234,34 +233,34 @@ review:
         max: 5
         passed: true
         comment: Layer composition with +, escaped fields with explicit type= and
-          title=, transform_regression inside the Vega-Lite pipeline rather than numpy,
-          typed tooltips.
+          title=, transform_regression inside the Vega-Lite pipeline, typed tooltips
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Vega-Lite transform_regression computes the fit in the spec, and
-          tooltips with formatted y(t), y(t+1) and time index serve the HTML view.
+        comment: Vega-Lite transform_regression computes the fit in the spec; formatted
+          tooltips with y(t), y(t+1) and time index in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T07:28:55Z'
+  rendered_at: '2026-12-02T07:38:08Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - colorbar
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
+  - time-series
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
+  - custom-colormap
   - grid-styling

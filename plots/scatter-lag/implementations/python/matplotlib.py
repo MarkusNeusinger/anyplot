@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-24
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
@@ -13,6 +13,7 @@ sys.path.pop(0)
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
 
@@ -23,10 +24,20 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap for time index (single-polarity continuous)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential ramp (marks stops) for the time index
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
-# Data — synthetic AR(1) process with strong positive autocorrelation
+# Column constants
+VALUE = "Value"  # role: value
+LAG = "Lag order"  # role: lag
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
+# Synthetic AR(1) process with strong positive autocorrelation
 np.random.seed(42)
 n_observations = 500
 phi = 0.85
@@ -35,15 +46,15 @@ series = np.zeros(n_observations)
 series[0] = noise[0]
 for i in range(1, n_observations):
     series[i] = phi * series[i - 1] + noise[i]
-
-lag = 1
-y_t = series[:-lag]
-y_t_lag = series[lag:]
-time_index = np.arange(len(y_t))
-
-r_value = np.corrcoef(y_t, y_t_lag)[0, 1]
+df = pd.DataFrame({VALUE: series, LAG: 1})
 
 # Plot
+lag = int(min(df[LAG].iloc[0], len(df) // 2))
+y_t = df[VALUE].to_numpy()[:-lag]
+y_t_lag = df[VALUE].to_numpy()[lag:]
+time_index = np.arange(len(y_t))
+r_value = np.corrcoef(y_t, y_t_lag)[0, 1]
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -61,13 +72,13 @@ ax.plot(
     color=INK_SOFT,
     linewidth=1.5,
     linestyle="--",
-    alpha=0.5,
+    alpha=0.6,
     zorder=1,
 )
 
 # Colorbar
 cbar = fig.colorbar(scatter, ax=ax, pad=0.03, aspect=28)
-cbar.set_label("Time Index", fontsize=10, color=INK_SOFT)
+cbar.set_label("Time index", fontsize=10, color=INK_SOFT)
 cbar.ax.tick_params(labelsize=8, labelcolor=INK_SOFT, color=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.5)
@@ -88,8 +99,8 @@ ax.text(
 )
 
 # Style
-ax.set_xlabel("y(t)", fontsize=10, color=INK)
-ax.set_ylabel(f"y(t + {lag})", fontsize=10, color=INK)
+ax.set_xlabel(f"{VALUE} y(t)", fontsize=10, color=INK)
+ax.set_ylabel(f"{VALUE} y(t + {lag})", fontsize=10, color=INK)
 
 title = "scatter-lag · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
