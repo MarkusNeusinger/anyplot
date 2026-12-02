@@ -2,149 +2,135 @@ library: matplotlib
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:44:32Z'
-updated: '2026-07-25T14:25:40Z'
+updated: '2026-12-02T14:28:37Z'
 generated_by: claude-sonnet
-workflow_run: 30161047770
+workflow_run: 46901830720
 issue: 980
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Legend frame is now fully opaque (leg.get_frame().set_alpha(1.0)), fixing the
-    attempt-1 overlap where the price line washed out underneath it — both renders
-    now show clean separation between legend and data.
-  - Horizontal span alpha raised from 0.18 to 0.22, now inside the spec's recommended
-    0.2-0.3 range and consistent with the vertical span's alpha.
-  - New axvline edge markers at 2008/2010 give the time-based span a distinct visual
-    treatment from the threshold span, sharpening the visual hierarchy between the
-    two span types.
-  - Both span directions from the spec are implemented (vertical time-based recession
-    period, horizontal threshold-based risk zone), with in-span text labels as the
-    spec's optional enhancement.
-  - Span labels use ax.get_xaxis_transform() / ax.get_yaxis_transform() blended transforms
-    so they stay anchored to the span regardless of the data's value range, avoiding
-    overlap with the price line by construction.
-  - 'Correct Imprint palette application: brand green for the primary series, canonical
-    positions 2/3 for the two spans, identical data colors across light/dark, theme-correct
-    chrome throughout.'
-  - Clean, reproducible, KISS-structured code with no unused imports or over-engineering.
+  - Native ax.axvspan/ax.axhspan draw the vertical recession span (2008–2010) at full
+    height and the horizontal risk zone (70–95) at full width, both at alpha 0.22
+    inside the spec's 0.2–0.3 range, with the line and gridlines visible through the
+    fill in both themes.
+  - Span labels are anchored with matplotlib blended transforms (ax.get_xaxis_transform()/ax.get_yaxis_transform()),
+    so each label sits inside its own span and clear of the price line regardless
+    of the data range.
+  - Legend sits in the empty upper-right corner with an opaque theme-elevated frame,
+    clear of the price line in both renders.
+  - Typography differentiates the two span types (italic rotated label for the time
+    span, bold caps tag for the threshold span) and thin axvline edges mark the recession
+    boundaries, as the Notes allow.
+  - Theme tokens thread through title, labels, ticks, spines, grid and legend; Imprint
+    positions 1–3 are identical in both renders and the title follows the mandated
+    format.
+  - Spans are driven by rows of a tidy df through column constants, looped in table
+    order with one palette position each.
   weaknesses:
-  - 'Title is ''span-basic · matplotlib · anyplot.ai'' but the mandatory format is
-    ''{spec-id} · {language} · {library} · anyplot.ai'' — the ''python'' language
-    token is missing. Fix: ax.set_title("span-basic · python · matplotlib · anyplot.ai",
-    ...); the new string is still well under the 67-char baseline so no fontsize change
-    is needed.'
-  - Design excellence is solid but not yet exceptional — consider one more differentiator
-    (e.g. a short data-driven annotation calling out the trough value) to push Design
-    Excellence further above the 'good' tier.
-  - The 8pt italic vertical-span label is the smallest text element on the chart —
-    comfortably readable at full resolution but borderline at ~400px mobile width;
-    consider 9-10pt if headroom allows.
+  - 'Suggestion: the legend entries ''Recession Period'' and ''Risk Zone'' could be
+    taken from the span''s own label column so the legend and the in-span text never
+    disagree on other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Bold dark title "span-basic · matplotlib · anyplot.ai" centered at top (note: missing the mandatory "python" language token - see weaknesses). Axis labels "Year" / "Price Index" and tick labels render in dark ink, clearly legible against the cream background. Legend (upper-left) is now a fully opaque cream box with a solid border - the price line no longer shows through underneath it (fixed from attempt 1).
-      Data: Brand-green (#009E73) "Stock Price Index" line declining from ~124 (2004) through a lavender-shaded vertical span (2008-2010, Imprint position 2, #C475FD, now with subtle edge lines at the span boundaries) down to a blue-gray horizontal span (Imprint position 3, #4467A3, "Risk Zone", 70-95, alpha now 0.22). Italic rotated "2008-2010 Recession" label sits inside the vertical span above the line; bold "RISK ZONE" tag sits inside the horizontal span at the left, before the data starts. No overlap between labels and the price line.
+      Background: warm off-white, consistent with #FAF8F1 — not pure white.
+      Chrome: bold dark title "span-basic · python · matplotlib · anyplot.ai" centered at the top (~58% of width); axis titles "Year" and "Price Index" and the 8 pt tick labels in dark ink, all clearly readable. Subtle horizontal gridlines. Top/right spines removed. Opaque cream legend in the upper right (Stock Price Index, Recession Period, Risk Zone) sits in empty space clear of the line.
+      Data: brand-green #009E73 price line falls from ~132 (2004–2005) through a lavender vertical span (#C475FD, 2008–2010, full height, thin edge lines at both boundaries) into a blue-gray horizontal span (#4467A3, 70–95, full width). The overlap of the two spans forms a mixed patch. Italic rotated "2008–2010 Recession" label sits inside the vertical span above the line; bold "RISK ZONE" tag sits inside the horizontal span at the left, before the line enters it. Line and gridlines visible through both fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Title, axis labels, and tick labels render in light ink and are clearly readable - no dark-on-dark failures. Legend box is now a fully opaque dark-elevated fill (#242420-ish) with light text and a soft border - no data visible through it (fixed from attempt 1).
-      Data: Identical brand-green line to the light render. The vertical span reads as a muted plum and the horizontal span as a muted navy - expected alpha-compositing of the same underlying Imprint hexes on the dark surface, not a palette violation (positions 2/3 unchanged). Span edge lines and text labels are legible against the dark background.
+      Background: warm near-black, consistent with #1A1A17 — not pure black.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Gridlines subtle but visible. Legend frame is the dark elevated fill with light text and a soft border.
+      Data: identical green line and identical span hexes to the light render (the spans read as plum and navy because the same alpha-0.22 fills composite over the dark page). Both in-span labels in light ink are readable against their fills. Brand green clearly visible.
       Legibility verdict: PASS
-
-    Both renders viewed and checked for theme-adaptive chrome correctness. Both attempt-1 weaknesses (legend/data overlap, horizontal span alpha below spec range) are visibly resolved in this attempt. One new/carried compliance issue found on closer inspection: the title is missing the mandatory "python" language token required by the current title-format rule.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt bold, axis 10pt, ticks/legend/annotations
-          8pt); well-proportioned and readable in both themes. The 8pt italic span
-          annotation is the smallest element and borderline at mobile scale.
+        comment: All sizes set explicitly (title 12 pt bold, axis titles 10 pt, ticks/legend/span
+          labels 8 pt); readable in both themes, including the span labels on their
+          fills.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend frame is now fully opaque (set_alpha(1.0)) - the attempt-1
-          overlap where the price line washed out underneath it is fixed in both themes.
+        comment: Legend in empty upper-right space; span labels sit clear of the price
+          line; no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3pt line is prominent for this density; span alphas (0.22 each) keep
-          the underlying line visible through both shaded regions.
+        comment: 3-pt line is prominent for ~120 points; both spans distinct from
+          the page and translucent; legend swatches match the fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line, purple span, blue-gray span distinguished by hue and
-          alpha; no red-green-only encoding.
+        comment: Green, purple and blue-gray differ in hue and lightness; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a healthy majority of the 3200x1800 canvas, balanced margins,
-          nothing cut off.
+        comment: 3200x1800 canvas, plot fills it with balanced margins, nothing cut
+          off; title proportion fine.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Year'' / ''Price Index'' are descriptive; an index has no natural
-          unit to append.'
+        comment: '''Year'' and ''Price Index'' are descriptive; an index has no unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; spans use Imprint positions 2 (#C475FD) and
-          3 (#4467A3) in canonical order; backgrounds #FAF8F1/#1A1A17; chrome theme-correct
-          in both renders.'
+        comment: 'First series #009E73, spans Imprint positions 2 and 3 in order;
+          backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful multi-span composition with blended-transform label anchoring
-          and now-differentiated span edge treatment; above a configured default,
-          short of publication-grade polish.
+        passed: false
+        comment: 'Raised by one: deliberate typographic differentiation of the two
+          span types (italic rotated period label vs bold caps zone tag) beyond the
+          style-guide baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle y-grid, generous whitespace, opaque legend
-          frame, and new axvline edges at span boundaries - the attempt-1 refinement
-          gap (legend over data) is closed.
+        passed: false
+        comment: 'Raised by one: labels placed by blended transforms in the free space
+          of each span, legend parked in the one empty corner, thin boundary lines
+          on the time span.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point (the 2008-2010 collapse) reinforced by color contrast
-          between the two span types; viewer reads the story without needing further
-          annotation.
+        passed: false
+        comment: 'Default: the spans carry the story the spec prescribes; no further
+          hierarchy chosen.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,54 +138,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct span-plot pattern: line series with axvspan/axhspan overlays.'
+        comment: Line series with axvspan/axhspan overlays; no unasked layers (edge
+          lines and in-span labels are allowed by the Notes).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both directions covered, semi-transparent fill now at 0.22/0.22 (within
-          the spec's 0.2-0.3 range), optional in-span text labels present.
+        comment: Both directions, alpha 0.22, full-height/full-width spans (C1), visible
+          data through the fill (C2), unchanged series (C3), labels inside their spans
+          (C4), no extra layers (C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on X, price index on Y; axes show the full data range.
+        comment: Year on x, index on y; axes show all data; marks at their values.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Legend labels correct, but the title 'span-basic · matplotlib · anyplot.ai'
-          is missing the mandatory 'python' language token required by the current
-          title format rule.
+        passed: true
+        comment: Title 'span-basic · python · matplotlib · anyplot.ai'; legend names
+          line and both spans.
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows decline, recession dip, and post-crisis recovery/plateau; a
-          brief secondary rally or volatility cluster would round out coverage further.
+        comment: Vertical time span and horizontal threshold span, overlapping, over
+          a series that crosses both.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible finance scenario (recession period, risk threshold)
-          with no sensitive content.
+        comment: 'Neutral finance scenario: recession period and risk zone on a price
+          index.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Magnitude and shape of the crash/recovery are plausible for a generic
-          price index; not anchored to a specific real-world benchmark, which is fine
-          but keeps this shy of a perfect score.
+        comment: Index 70–132 with a ~35-point recession decline is plausible; no
+          Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -209,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes.
+        comment: Imports → tokens → constants → Data → Plot → Save; no functions or
+          classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,45 +208,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, matplotlib.pyplot, all used.
+        comment: os, matplotlib, numpy, pandas all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity.
+        comment: Appropriate complexity; no fake UI; no hand-rolled computation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches='tight', current API.
+        comment: Saves plot-{THEME}.png; current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct axvspan/axhspan usage plus get_xaxis_transform()/get_yaxis_transform()
-          blended transforms and axvline edge markers - solid, idiomatic matplotlib.
+        passed: false
+        comment: 'Raised by one: axvspan/axhspan with get_xaxis_transform()/get_yaxis_transform()
+          blended coordinates for span labels — idiomatic matplotlib.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Blended-transform label anchoring is matplotlib-specific and isn't
-          trivially replicated elsewhere, but the overall approach is still fairly
-          generic span usage.
+        comment: 'Raised by one: blended data/axes transforms are a matplotlib-specific
+          feature used for label placement.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T14:25:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   - explicit-figure
   dataprep:
   - cumulative-sum
