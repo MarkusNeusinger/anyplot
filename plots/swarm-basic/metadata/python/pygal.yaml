@@ -2,148 +2,123 @@ library: pygal
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:54:47Z'
-updated: '2026-07-26T07:28:06Z'
+updated: '2026-12-02T16:29:01Z'
 generated_by: claude-sonnet
-workflow_run: 30192192064
+workflow_run: 46924329919
 issue: 974
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Beeswarm collision algorithm now correctly derives per-axis pixel-to-data-unit
-    scale (x_unit_per_px / y_unit_per_px) from the actual plot pixel dimensions and
-    dot radius, fixing the exact units-mismatch bug flagged in the previous review
-    — independently re-rendered and confirmed to produce a genuine fanned swarm shape
-    with no dense overlapping columns.
-  - Performance-score data is now clamped to a plausible 0-100 range via np.clip,
-    resolving the previous 'values exceed 100' realism issue.
-  - Imprint palette applied correctly and identically across both themes (Engineering=#009E73
-    brand green through Operations=#BD8233 in canonical order); Group Mean markers
-    give a clear comparative focal point per the spec's suggestion.
-  - Canvas is exactly 3200x1800 with no clipped text at any edge; theme tokens (PAGE_BG/INK/INK_MUTED)
-    are threaded through consistently with no dark-on-dark or light-on-light failures.
-  - Deterministic data generation via np.random.seed(42); clean imports; correct plot-{theme}.png/.html
-    output contract for an interactive library; the non-obvious per-axis scaling derivation
-    is well-commented.
+  - 'Genuine beeswarm in both renders: each department''s points fan out sideways
+    only where values crowd (Operations widest around 72-76, Marketing around 78)
+    and narrow to single points in the tails, with clear space between neighboring
+    swarms.'
+  - Group means drawn as hollow ink rings through pygal's inline config.css, so the
+    observations beneath each mean stay readable while the marker stays subtle in
+    both themes.
+  - xrange=(0.5, n+0.5) with dict x_labels places the four swarms across the full
+    plot width without empty category slots.
+  - 'Theme tokens threaded through the pygal Style object, including guide_stroke_color/major_guide_stroke_color,
+    so the dashed y-grid and every label read on both #FAF8F1 and #1A1A17.'
+  - 'Imprint palette in canonical order from #009E73, identical across themes; flat,
+    seeded script with a tidy DataFrame, PNG plus interactive HTML with native tooltips.'
   weaknesses:
-  - 'PIPELINE ISSUE (not a code defect): the plot_images/plot-light.png and plot-dark.png
-    supplied to this review step were stale and do not reflect commit 8939f709e. They
-    show data points above 100, which is mathematically impossible under the current
-    code''s np.clip(np.random.normal(...), 0, 100) bound, and their y-axis range extends
-    past the script''s own computed range=(50,100). This proves the images were rendered
-    from a pre-fix version of the script (before this attempt''s np.clip addition
-    and beeswarm-scale fix), not the code actually in this PR. I independently re-rendered
-    plots/swarm-basic/implementations/python/pygal.py in a clean environment with
-    the exact pinned pygal==3.1.3 and confirmed: (a) values are correctly clamped
-    to 0-100, and (b) the beeswarm fix produces a genuine fanned distribution with
-    no unresolved overlap in both themes. The score and checklist below are based
-    on those freshly-verified renders, not the stale plot_images/ directory. Recommend
-    the pipeline re-render plot-light.png/plot-dark.png from the current commit —
-    and confirm impl-merge.yml does the same before GCS promotion — so stale pre-fix
-    imagery is never published as the production preview.'
-  - 'LM-02: still fairly generic pygal usage beyond the Style/XY basics and HTML export
-    — no additional pygal-distinctive feature (e.g. custom tooltip value formatting,
-    print_values) is showcased.'
-  - 'DE-01/DE-02: solid and clean, but no extra embellishment (e.g. varied dot sizing,
-    easing on the swarm silhouette) pushes it into the top design tier.'
+  - 'Suggestion: the legend repeats the four department names already on the x-axis;
+    a legend with only the Group Mean entry would free vertical space.'
+  - 'Suggestion: the Group Mean legend swatch is pygal''s filled square while the
+    marker is a hollow ring; a custom legend glyph is not available, but a label such
+    as ''Group Mean (ring)'' would make the link explicit.'
   image_description: |-
-    NOTE: The plot_images/plot-light.png and plot-dark.png supplied for this review were determined to be stale (see Weaknesses) — they show data values >100 which is impossible given the current script's np.clip(...,0,100) bound. The descriptions below are of images I independently re-rendered from the exact submitted code (plots/swarm-basic/implementations/python/pygal.py) using the pinned pygal==3.1.3, which is the accurate representation of what this PR's code actually produces.
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "swarm-basic · python · pygal · anyplot.ai" in dark ink, about half the width; y-axis title "Performance Score" and x-axis title "Department"; y ticks 50-100 every 10 and the four department labels the same size, all readable; subtle dashed horizontal grid; legend in two rows at the bottom (Engineering, Marketing, Sales, Operations, Group Mean). No clipping.
+      Data: four beeswarms spanning the plot width, Engineering #009E73, Marketing #C475FD, Sales #4467A3, Operations #BD8233; points of one size, spread sideways where values crowd and single in the tails; thin hollow ink rings mark the group means at ~80.5, ~75, ~77, ~71 with the points beneath them visible.
+      Legibility verdict: PASS
 
-    Light render (re-rendered plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the light chrome token.
-      Chrome: Title "swarm-basic · python · pygal · anyplot.ai" is dark and fully legible, ~58% of plot width; x_title "Department" and y_title "Performance Score" are dark and clear; y-axis tick labels (50-100) and x category labels (Engineering/Marketing/Sales/Operations) are dark and readable; subtle dashed horizontal gridlines are visible without dominating; bottom legend (4 category swatches + Group Mean) is fully legible in a clean two-row layout.
-      Data: First series (Engineering) is #009E73 brand green, followed by Marketing (purple #C475FD), Sales (blue #4467A3), Operations (brown/amber #BD8233) — matches canonical Imprint order. Large black Group Mean dots sit at each category's average. Points within each category now form a genuine fanned beeswarm shape — wide where the local point density is high (e.g. mid-70s to mid-80s band), narrowing toward the tails — with no unresolved dense overlapping column like the previous attempt.
-      Legibility verdict: PASS (all text readable; no clipping at any edge).
-
-    Dark render (re-rendered plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the dark chrome token.
-      Chrome: Title, axis titles, tick labels, and legend are all rendered in light ink and are clearly legible against the dark background — no dark-on-dark failures observed. Gridlines remain subtle but visible.
-      Data: Same four category colors as the light render, confirming Imprint palette identity across themes — only chrome (background, text, gridlines, Group Mean dot color which flips to a light ink tone) changed. Same well-fanned swarm shape as the light render, confirming the fix is theme-independent.
-      Legibility verdict: PASS (all text readable in dark mode; no dark-on-dark issues).
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend in light ink, all readable; dashed grid subtle but visible; no dark-on-dark text.
+      Data: the same four category colors and point positions as the light render; the mean rings flip to off-white ink and stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, tick labels, and legend all clearly readable
-          in both themes; explicit font sizes throughout the Style object.
+        comment: Explicit sizes (title 66, ticks 48, legend 44); every label readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Beeswarm collision-scale bug from the previous attempt is fixed;
-          points fan out based on local density with no unresolved dense stacking.
+        comment: Mean markers are hollow rings; points beneath them stay readable.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker size (10) and opacity (0.75) are well-suited to the 40-55
-          points/category density; a few points in the densest bands lightly touch
-          neighbors, which is expected/acceptable for a packed beeswarm.
+        comment: 10 px points at 0.75 opacity suit 40-55 points per group; legend
+          swatches visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette colors are distinct and CVD-safe; no red-green sole
-          encoding.
+        comment: Imprint colors distinct; categories also separated by position.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; no clipping; balanced margins; title proportion
-          expected for the mandated title length.
+        comment: 'xrange=(0.5, n+0.5): the four swarms span the plot width.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive: ''Department'' / ''Performance Score''.'
+        comment: '''Department'' and ''Performance Score'' are reader text.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical multi-series order, correct theme
-          backgrounds, identical data colors across themes.'
+        comment: 'Canonical Imprint order from #009E73; correct backgrounds; data
+          colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom palette, consistent typography, and now-correct swarm shape
-          read as polished; no extra embellishment beyond that.
+        comment: Style-guide baseline, nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle y-axis-only grid and generous margins; no additional spine/frame
-          refinement beyond pygal defaults.
+        comment: Spine and grid rules met, nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Group Mean markers plus a genuinely fanned swarm shape now tell the
-          distribution story the spec asks for.
+        comment: Data plus the Notes-allowed mean marker; no hierarchy chosen beyond
+          the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -153,29 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY chart with a corrected manual swarm layout is the right approach
-          for pygal (no native swarm type) and now executes correctly.
+        comment: Beeswarm; the mean marker is allowed by the Notes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Category axis, continuous value axis, color-by-category, mean markers,
-          and horizontal spread-to-avoid-overlap are all present and working.
+        comment: 'C1-C4 met: points at their values with minimal sideways spread,
+          one size, clear space between swarms, swarms plus mean only.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Department (categorical), Y = Performance Score (continuous),
-          all categories shown.
+        comment: Values at their y positions; sideways offsets are categorical swarm
+          layout (exempt); 50-100 axis fits the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match category
-          names.
+        comment: Mandated title; legend keys every category color and the mean marker.
     data_quality:
       score: 15
       max: 15
@@ -185,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Individual points, per-category color, mean markers, and now a clearly
-          visible full distribution shape are all present.
+        comment: Different centers, spreads and group sizes, dense cores and tail
+          outliers (Marketing ~51).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee performance scores by department is a plausible, neutral
-          scenario within the spec's suggested applications.
+        comment: Employee performance by named department; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values now clamped to a sensible 0-100 'Performance Score' band via
-          np.clip.
+        comment: Scores clipped to 0-100, observed ~51-100; no Check values in the
+          Notes.
     code_quality:
       score: 10
       max: 10
@@ -210,62 +182,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat procedural script.
+        comment: Flat Imports, Data, Plot, Save; no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) makes data generation deterministic.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pygal, pygal.style.Style — all used.
+        comment: os, numpy, pandas, pygal, Style all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The manual beeswarm collision loop now correctly derives per-axis
-          pixel-to-data-unit scale, fixing the previous units mismatch, with a clear
-          comment explaining the derivation.
+        comment: Beeswarm placement loop is needed; neither pygal nor numpy offers
+          a swarm call.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png + plot-{theme}.html output contract for
-          pygal.
+        comment: plot-{THEME}.png and plot-{THEME}.html.
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: pygal.XY with stroke=False and a fully customized Style object is
-          idiomatic given pygal has no native swarm chart type.
+        comment: pygal XY with stroke=False, a full Style, and dict x_labels at the
+          category positions.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Generates the interactive HTML export as expected but doesn't otherwise
-          showcase pygal-distinctive capabilities (e.g. custom tooltip/value formatting)
-          beyond standard Style/XY usage.
+        passed: true
+        comment: pygal config.css with an inline rule turns the Group Mean series
+          into hollow rings, plus a per-series dots_size override.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T16:21:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - html-export
+  - hover-tooltips
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
