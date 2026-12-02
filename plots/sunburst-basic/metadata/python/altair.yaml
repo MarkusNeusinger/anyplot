@@ -2,146 +2,133 @@ library: altair
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:57:14Z'
-updated: '2026-07-26T04:38:26Z'
+updated: '2026-12-02T15:51:26Z'
 generated_by: claude-sonnet
-workflow_run: 30187306416
+workflow_run: 46918059981
 issue: 821
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Fixes both weaknesses flagged in the prior 87/100 review: level_2 (Team) segments
-    now carry direct in-arc labels (Backend, Frontend, DevOps, Digital, Content, Support,
-    HR, SMB, Enterprise), and a focal-point callout now highlights the single largest
-    leaf segment (Engineering · API, $180K) with an outlined arc + connector label.'
-  - 'Creative technique: builds a true sunburst via 3 layered mark_arc rings with
-    manually computed cumulative theta/theta2 angles proportional to value, working
-    around Altair''s lack of a native sunburst mark.'
-  - 'Consistent branch-based color scheme: each department''s level_2/level_3 segments
-    use progressively lighter tints (25%/50%) of that department''s own brand color,
-    directly satisfying the spec''s ''consistent colors within each branch'' requirement.'
-  - 'Imprint palette correctly applied — Engineering uses brand green #009E73 as the
-    first series, held pixel-identical across light and dark renders.'
-  - New text_color_for_bg() luminance helper picks black vs. white ink per level_2
-    wedge so labels stay readable against both the light-tint and the theme-adaptive
-    background.
-  - Custom legend row is built left/right-balanced around x=0 so the donut itself
-    stays centered on the padded square canvas; canvas correctly padded to 2400x2400
-    with no clipping.
+  - Per-wedge label ink chosen by WCAG contrast keeps every department and team label
+    readable on its fill in both themes.
+  - Angles from one cumsum over the hierarchy-sorted leaves; parents aggregate min/max
+    of their children, so nesting is exact by construction.
+  - Branch-consistent tint ladder (100/75/50 %) of the Imprint hue per department,
+    with page-colored ring gaps and tapering strokes separating levels.
+  - 'Native Altair idioms: mark_arc with theta/theta2, polar mark_text via theta +
+    radius, native color legend, resolve_scale for independent color layers.'
+  - Rich tooltips (department, team, project, budget) in the HTML output for the unlabelled
+    outer ring.
   weaknesses:
-  - Level_1 (Department) in-arc labels use a hardcoded color='#ffffff' (mark_text
-    on chart_l1) instead of the new text_color_for_bg() contrast helper. On the Marketing
-    wedge (#C475FD, a light lavender) this yields an estimated WCAG contrast ratio
-    of ~2.9:1 for 12px bold white text — noticeably weaker than the other three department
-    wedges (blue ~5.7:1, green/ochre ~3.2:1) and below the 3:1 minimum for this text
-    size. Route level1_df through text_color_for_bg(hex_color) the same way level2_df['label_color']
-    already is.
-  - Level_3 (outermost ring) tints remain uniformly 50% lighter across all four branches,
-    which still slightly reduces at-a-glance separation between adjacent thin leaf
-    segments within the same department (most visible in dark mode) — minor, unchanged
-    from the prior review.
-  - The new text_color_for_bg() helper is a small function in an otherwise functions-free
-    procedural script (CQ-01 favors no functions/classes); acceptable given it is
-    reused for level_2 contrast, but worth inlining or noting as a deliberate KISS
-    exception if a future pass touches this file.
+  - 'CQ-04 (code): line 116 defines an ESCAPE str.maketrans table that is never used;
+    it has no effect on either render → delete it. Likely cause: a field-escaping
+    step that was dropped but its table left behind.'
+  - 'Suggestion: the outer project ring is labelled only on hover; the widest leaves
+    (API, Web App) have room for short in-arc labels.'
+  - 'Suggestion: the department legend sits flush left under the chart; centering
+    it under the rings would balance the bottom edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target — not pure white, not dark.
-      Chrome: Title "sunburst-basic · python · altair · anyplot.ai" in bold dark ink, centered at top, clearly readable. A new callout in the upper-right reads "Engineering · API ($180K)" in dark ink, connected by a leader line to an outlined wedge in the outer ring — the new focal-point emphasis. Legend row below the sunburst shows 4 color swatches (Engineering/Sales/Marketing/Operations) with dark-gray labels, all legible.
-      Data: Three concentric rings (Department → Team → Project). Innermost ring uses the four Imprint hues (Engineering=brand green #009E73, Sales=ochre, Marketing=lavender, Operations=blue) with bold white department-name labels overlaid. The Marketing (lavender) label reads noticeably lower-contrast than the other three — estimated ~2.9:1 vs. ~3.2–5.7:1 elsewhere — a legibility weak point, though the bold weight keeps it just barely readable. Middle ring now carries its own labels (Backend, Frontend, DevOps, Digital, Content, Support, HR, SMB, Enterprise) in black or white text chosen per-wedge for contrast — all clearly legible. Outer ring is unlabeled (expected per spec for minor segments) except for the black-outlined focal wedge (Engineering·Backend·API). Thin cream-colored strokes separate all wedges.
-      Legibility verdict: PASS overall — only the Marketing level_1 label is a soft/marginal-contrast outlier; everything else is clearly readable against the light background with no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "sunburst-basic · python · altair · anyplot.ai" centered at top; native boxed legend (Engineering, Sales, Marketing, Operations) at bottom-left with gray labels — all readable.
+      Data: three concentric rings (department → team → project) separated by page-colored gaps; Engineering #009E73 first, Sales ochre #BD8233, Marketing lavender #C475FD, Operations blue #4467A3, teams and projects as 75 %/50 % tints of their department hue. Department labels bold (dark ink on green/ochre/lavender, white on blue), team labels bold dark; every label inside its wedge. Outer ring unlabelled (hover tooltips).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target — not pure black, not light.
-      Chrome: Title and legend text render in light ink/gray tones, clearly visible against the dark background. The focal callout text and its outline switch to light ink/white stroke, still legible. Wedge separator strokes are now dark (matching PAGE_BG) instead of cream — correct theme-adaptive behavior.
-      Data: Data colors are identical to the light render — same brand green, ochre, lavender, blue for level_1, same lighter-tint progression for level_2/level_3. The same Marketing lavender/white-text contrast weakness is present here too (contrast ratio is independent of theme since it's white text on a fixed lavender fill). Level_2 labels remain readable via the per-wedge luminance-based text color. No dark-on-dark failures observed elsewhere — title, legend, and in-arc labels on the other three branches all read clearly against the near-black surface.
-      Legibility verdict: PASS overall — same isolated Marketing-label contrast caveat as the light render; no theme-adaptation (dark-on-dark) failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend frame elevated #242420 with light-gray labels — all readable, no dark-on-dark text (in-wedge labels sit on the light fills, not on the background).
+      Data: wedge colors identical to the light render; separators and ring gaps switch to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend, callout, and level_2 labels are readable in both themes.
-          Level_1 'Marketing' label uses hardcoded white text on lavender with weak
-          (~2.9:1) contrast.
+        comment: Title 16 px, department labels 12 px bold, team labels 10 px bold,
+          legend 12 px at scale 4; every label's ink is picked per fill by WCAG contrast
+          (dark on the green, lavender and ochre wedges, white on blue Operations)
+          and readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render; new level_2 labels and
-          focal callout fit without colliding with level_1 labels or the ring boundaries.
+        comment: Every department and team label sits inside its own wedge; no text
+          collides with another label, a ring gap or the legend.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 18 leaf wedges are visible and clearly separated by theme-matched
-          strokes; focal-point outline is crisp in both themes.
+        comment: All 18 leaf wedges visible, separated by page-colored strokes tapering
+          2/1.5/1 px; legend swatches match the department fills in both themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: CVD-safe hues and no red-green sole encoding, but white-on-lavender
-          level_1 label falls below the 3:1 minimum for its text size.
+        comment: Four distinct Imprint hues plus tints; no red-green sole encoding;
+          label contrast chosen per fill.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas correctly padded to 2400x2400, nothing cut off, balanced
-          legend and callout placement.
+        comment: Rings fill the square canvas with balanced margins; title and legend
+          fit, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a polar chart; title present and descriptive,
-          tooltips and callout carry $K units.
+        comment: No axes (polar layout, correctly omitted); mandated title present;
+          tooltips carry 'Budget (thousand USD)'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = brand green #009E73 as first series; both renders
-          theme-correct backgrounds and identical data colors.'
+        comment: 'Engineering = #009E73 first, then Imprint order; tints derived from
+          each branch hue; backgrounds #FAF8F1 / #1A1A17, chrome flips, data colors
+          identical across themes.'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Branch-consistent lightening scheme, per-wedge contrast-aware level_2
-          labels, and theme-matched strokes show real design intent beyond defaults.
+        comment: 'Beyond baseline: WCAG-contrast label ink per wedge, a three-step
+          tint ladder per branch (100/75/50 %), and an inner band sized to the longest
+          department name.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean rings, generous whitespace, balanced legend and callout; no
-          grid/spine clutter (n/a for polar chart).
+        comment: 'Beyond baseline: page-colored ring gaps make the hierarchy levels
+          read as separate bands, stroke weight tapers outward (2/1.5/1 px).'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Radial nesting + color lightening + new focal-point outline/callout
-          on the largest leaf now gives the chart a clear single headline data point,
-          addressing the prior review's gap.
+        comment: Departments, teams and projects sorted by total, largest first from
+          12 o'clock, so Engineering's dominance reads at once; no layer beyond what
+          the spec allows.
     spec_compliance:
       score: 15
       max: 15
@@ -151,28 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements a sunburst via layered arc rings.
+        comment: True three-level sunburst; no unasked layers (no callout, highlight
+          or reference element).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both level_1 and level_2 major segments now labeled directly; level_3
-          relies on hover as the spec allows for smaller segments.
+        comment: Consistent branch colors, major (department and team) segments labelled,
+          ring separation, children nested inside parents (C1–C5 all met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta/theta2 correctly computed proportional to value at every level;
-          child angles nest inside parent angles.
+        comment: theta/theta2 from the cumulative share of the grand total; parents
+          span exactly their children's angles.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match department
-          names.
+        comment: Title matches the mandated format; native department legend labels
+          match the inner ring.
     data_quality:
       score: 15
       max: 15
@@ -182,59 +170,61 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 3 hierarchy levels (18 leaf nodes) present; level_1 and level_2
-          now directly identifiable without hover.
+        comment: Three levels, 18 leaves, varied branch sizes and fan-outs (2 teams
+          × 2–3 projects) show all aspects of a sunburst.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Company budget breakdown by department/team/project is plausible
-          and neutral.
+        comment: Organizational budget by department/team/project — plausible, neutral,
+          named concretely (API, Web App, Tier 1 support).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (40-180, labeled Budget $K) are sensible for a budget domain.
+        comment: Budgets 40–180 thousand USD per project, 1,765 total — sensible for
+          a mid-size company; spec has no Check values.
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Procedural angle math is inherent to the no-native-sunburst workaround,
-          but a new text_color_for_bg() helper function was introduced.
+        comment: Imports → constants → Data → Plot → Save top to bottom; two short
+          helpers (mix_with_white, label_ink) above first use cost nothing.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded data, no randomness.
+        comment: Fully deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, altair, numpy, pandas, PIL.Image all used (sys needed for
-          the altair.py filename-shadowing guard).
+        comment: os, altair, numpy, pandas, PIL.Image all used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity for the problem; no fake UI or simulated interactivity.
+        comment: An unused ESCAPE translation table is dead code (defect line); the
+          rest is lean — cumsum replaces the predecessor's per-row angle loops.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current vl-convert-based API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current vl-convert
+          API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -242,30 +232,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered mark_arc + theta/theta2 encoding is the standard Vega-Lite/Altair
-          pattern for radial charts.
+        comment: 'Idiomatic: mark_arc with theta/theta2 on a shared fixed-domain scale,
+          layered charts with resolve_scale(color=''independent''), a native color
+          legend configured via configure_legend, scale=None for literal colors.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Multi-ring layering with a manually built overlay coordinate system
-          for labels/legend, plus the new outlined focal-point wedge, is a solid,
-          purpose-built workaround technique.
+        passed: false
+        comment: Polar mark_text positioned by theta encoding plus a radius parameter
+          (no hand-built x/y overlay), and multi-field tooltips per ring in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T15:47:44Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - polar-projection
   - layer-composition
-  - custom-legend
   - annotations
+  - hover-tooltips
+  - html-export
+  - polar-projection
   patterns:
   - data-generation
-  - groupby-aggregation
-  - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
   styling:
+  - custom-colormap
   - edge-highlighting
