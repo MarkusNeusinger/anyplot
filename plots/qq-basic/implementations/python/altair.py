@@ -1,7 +1,7 @@
 """ anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
@@ -31,8 +31,8 @@ BRAND = "#009E73"
 
 # Columns: set these to your table's column names
 TORQUE = "Torque (N·m)"  # role: sample
-THEORETICAL = "Theoretical Quantiles"  # role: extra
-SAMPLE_Q = "Sample Quantiles"  # role: extra
+THEORETICAL = "Theoretical Quantiles (N·m)"  # role: extra
+SAMPLE_Q = "Sample Quantiles (N·m)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("torque.csv")
 # Bolt torque QC readings (N·m) from two assembly-line stations: most bolts

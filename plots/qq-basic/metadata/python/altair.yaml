@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: qq-basic
 created: '2025-12-23T18:13:19Z'
-updated: '2026-12-02T11:51:30Z'
+updated: '2026-12-02T11:58:40Z'
 generated_by: claude-sonnet
-workflow_run: 46874345229
+workflow_run: 46875544522
 issue: 977
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Correct Q-Q computation: plotting positions (i−0.5)/n through norm.ppf, scaled
+  - 'Correct Q-Q computation: plotting positions (i-0.5)/n through norm.ppf, scaled
     by the sample mean and ddof=1 std, so y = x is the right reference'
-  - Fitted 800×450 chart with autosize fit fills the 3200×1800 canvas exactly, as
+  - Fitted 800x450 chart with autosize fit fills the 3200x1800 canvas exactly, as
     the altair prompt prescribes
   - 'Library-native interactivity: alt.selection_point on pointerover with nearest=True
     enlarges the hovered marker, plus formatted tooltips in the HTML'
@@ -26,27 +26,23 @@ review:
   - Bimodal two-station torque mixture produces a clear step away from the line, exactly
     the deviation a Q-Q plot exists to reveal
   weaknesses:
-  - 'VQ-06 (both): axis titles ''Theoretical Quantiles'' and ''Sample Quantiles''
-    carry no unit although the sample is torque in N·m → ''Theoretical Quantiles (N·m)''
-    and ''Sample Quantiles (N·m)''. Likely cause: alt.X/alt.Y title= set to the bare
-    THEORETICAL / SAMPLE_Q constants.'
   - 'Suggestion: the ''y = x'' label at 11 pt italic INK_SOFT is quiet; a slightly
     larger size would read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold near-black title 'Bolt Torque QC · qq-basic · python · altair · anyplot.ai' near the top edge; bold dark axis titles 'Theoretical Quantiles' (x) and 'Sample Quantiles' (y); grey tick labels 30–64 (x) and 30–65 (y); subtle dashed grid; dark dashed y = x line from (32,32) to (62.6,62.6) with an italic 'y = x' label at its upper end. The chart fills the canvas.
-      Data: 100 #009E73 semi-transparent dots with a thin page-colored outline; they sit above the line in the lower tail, cross it near 43, fall below it up to 52, then jump to a second cluster at 55–61 above the line.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold near-black title 'Bolt Torque QC · qq-basic · python · altair · anyplot.ai' centred at the top; bold dark axis titles 'Theoretical Quantiles (N·m)' (x) and 'Sample Quantiles (N·m)' (y); grey tick labels 30-64 (x) and 30-65 (y); subtle dashed grid; dark-grey dashed y = x line from about (32,32) to (62.6,62.6) with an italic 'y = x' label above its upper end.
+      Data: 100 #009E73 semi-transparent dots with a thin page-colored outline; above the line in the lower tail, crossing near 43-44, below it up to 52, then a jump to a second cluster at 55-61 above the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title and axis titles, light-grey ticks, faint dashed grid, light-grey dashed y = x line and label; no dark-on-dark text.
+      Chrome: light title and axis titles, light-grey tick labels, faint dashed grid, light-grey dashed y = x line and its label; no dark-on-dark text.
       Data: same #009E73 markers at identical positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,23 +50,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10 at scale 4 per the altair prompt;
-          all text readable in both themes
+        comment: Title 16, axis titles 12, ticks 10 at scale_factor 4 as the altair
+          prompt sets them; every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; 'y = x' label sits clear above the line's end;
-          marker overlap in the mid-quantiles is handled with opacity 0.65 and a page-colored
+        comment: No text collisions; the 'y = x' label sits clear above the line's
+          upper end; mid-quantile marker overlap handled with opacity 0.65 and a page-colored
           outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100 points at size 60 are prominent; reference line 2 px dashed,
-          distinct in both themes
+        comment: 100 points at size 60 are prominent; the 2 px dashed reference line
+          is distinct from the points in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,21 +78,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Fitted 800×450 chart fills the 3200×1800 canvas: title near the
-          top, axes reach toward the edges, margins hold only the text'
+        comment: Fitted 800x450 chart fills the 3200x1800 canvas; title, axes and
+          labels balanced, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: '''Theoretical Quantiles'' / ''Sample Quantiles'' are descriptive
-          but carry no unit for torque in N·m (defect line)'
+        comment: '''Theoretical Quantiles (N·m)'' / ''Sample Quantiles (N·m)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Markers #009E73 identical in both themes; backgrounds #FAF8F1 /
+        comment: 'Markers #009E73 identical in both renders; backgrounds #FAF8F1 /
           #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
@@ -106,25 +102,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Page-colored marker outline that separates overlapping points and
-          an italic direct 'y = x' label in INK_SOFT instead of a legend, a quiet
-          typographic hierarchy
+        passed: false
+        comment: Page-colored marker outline separating overlapping points and an
+          italic INK_SOFT direct 'y = x' label give a quiet typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: View stroke removed, dashed low-opacity grid, and the reference line
-          labelled at its end rather than keyed in a legend box
+          labelled at its end instead of a legend box
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The bimodal two-station torque mixture was chosen so the points break
-          off the y = x line in a clear step near 52 N·m, which gives the eye one
-          focal departure
+        passed: false
+        comment: The two-station bimodal torque mixture makes the points break off
+          the y = x line in one clear step near 52 N·m, a single focal departure
     spec_compliance:
       score: 15
       max: 15
@@ -141,23 +136,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reference line y = x clearly visible across the whole pattern (C2);
-          axis labels as the Notes ask (C3); one point per observation (C1); basic
-          variant (C4)
+        comment: One point per observation (C1); y = x reference line across the whole
+          pattern, distinct in both themes (C2); theoretical/sample quantile axis
+          labels with both tails inside (C3); basic variant (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = theoretical, y = sample quantiles at their computed values; both
-          tails inside the 30–65 / 30–64 axes; zero=False appropriate
+          tails inside the 30-64 / 30-65 axes; zero=False appropriate
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Bolt Torque QC · qq-basic · python · altair · anyplot.ai''; single
-          series needs no legend, reference line directly labelled'
+        comment: Title 'Bolt Torque QC · qq-basic · python · altair · anyplot.ai';
+          single series needs no legend; the reference line is directly labelled
     data_quality:
       score: 15
       max: 15
@@ -167,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mixture shows tail departures and a step/S-shaped deviation as well
-          as a stretch on the line
+        comment: Shows on-line stretch, tail departures and an S/step deviation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bolt torque QC from two assembly stations, neutral and plausible
+        comment: 'Bolt torque QC from two assembly stations: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n = 100 inside 30–500; torques 37–61 N·m plausible; plotting positions
-          (i−0.5)/n scaled by mean and ddof=1 std, checked in the code; no Check values
-          in the spec
+        comment: n = 100 within 30-500; torques 37-61 N·m plausible; plotting positions
+          (i-0.5)/n through norm.ppf scaled by mean and ddof=1 std checked in code;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → tokens → Data → Plot → Save; no functions
+        comment: Flat Imports -> tokens -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,27 +204,28 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Quantiles via norm.ppf; no fake UI; no hand-rolled algorithm
+        comment: Quantiles via norm.ppf; ESCAPE and the canvas block are what the
+          altair prompt prescribes; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: alt.layer of three marks with typed encodings, formatted alt.Tooltip,
           configure_* chaining and autosize fit as the library intends
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: alt.selection_point(on='pointerover', nearest=True) with alt.condition
@@ -238,7 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T11:48:11Z'
+  rendered_at: '2026-12-02T11:55:29Z'
 impl_tags:
   dependencies:
   - scipy
@@ -246,8 +241,8 @@ impl_tags:
   techniques:
   - layer-composition
   - hover-tooltips
-  - html-export
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep: []
