@@ -1,7 +1,7 @@
 """ anyplot.ai
 sudoku-basic: Basic Sudoku Grid
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -58,22 +58,6 @@ for box_row in range(BOX):
             }
         )
 
-# Cell numbers as annotations, row 0 at the top
-annotations = [
-    {
-        "x": col + 0.5,
-        "y": N - 1 - row + 0.5,
-        "text": str(value),
-        "font": {"size": 36, "color": INK, "family": "Arial Black"},
-        "showarrow": False,
-        "xanchor": "center",
-        "yanchor": "middle",
-    }
-    for row, line in enumerate(grid)
-    for col, value in enumerate(line)
-    if value != 0
-]
-
 # Thin lines for individual cell boundaries (skip multiples of BOX: those are box lines)
 thin_lines_x = []
 thin_lines_y = []
@@ -88,6 +72,26 @@ fig.add_trace(
         y=thin_lines_y,
         mode="lines",
         line={"color": INK, "width": 1.5},
+        hoverinfo="skip",
+        showlegend=False,
+    )
+)
+
+# Given digits as a text trace at the cell centres, row 0 at the top
+givens = [
+    (col + 0.5, N - 1 - row + 0.5, str(value))
+    for row, line in enumerate(grid)
+    for col, value in enumerate(line)
+    if value != 0
+]
+fig.add_trace(
+    go.Scatter(
+        x=[g[0] for g in givens],
+        y=[g[1] for g in givens],
+        mode="text",
+        text=[g[2] for g in givens],
+        textfont={"size": 36, "color": INK, "family": "Arial Black"},
+        textposition="middle center",
         hoverinfo="skip",
         showlegend=False,
     )
@@ -137,7 +141,6 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK_SOFT},
-    annotations=annotations,
     shapes=shapes,
     margin={"l": 60, "r": 60, "t": 80, "b": 60},
 )
