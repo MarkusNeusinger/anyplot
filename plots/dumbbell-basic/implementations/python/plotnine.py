@@ -1,7 +1,6 @@
-""" anyplot.ai
+"""anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-30
 """
 
 import os
@@ -38,58 +37,50 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — hybrid-v3 sort order
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Employee satisfaction scores before and after workplace policy changes
-categories_raw = ["Engineering", "Marketing", "Sales", "HR", "Finance", "Operations", "Customer Support", "Product"]
-before_scores_raw = [65, 58, 72, 45, 68, 52, 40, 75]
-after_scores_raw = [82, 71, 78, 73, 75, 68, 62, 88]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+BEFORE = "Before"  # role: start_value
+AFTER = "After"  # role: end_value
 
-differences_raw = [a - b for a, b in zip(after_scores_raw, before_scores_raw, strict=True)]
-sorted_data = sorted(
-    zip(categories_raw, before_scores_raw, after_scores_raw, differences_raw, strict=True), key=lambda x: x[3]
-)
-categories = [d[0] for d in sorted_data]
-before_scores = [d[1] for d in sorted_data]
-after_scores = [d[2] for d in sorted_data]
-differences = [d[3] for d in sorted_data]
-
-df_segments = pd.DataFrame(
+# Data: employee satisfaction before and after policy changes; replace with e.g. df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
     {
-        "category": categories,
-        "start": before_scores,
-        "end": after_scores,
-        "label_x": [(s + e) / 2 for s, e in zip(before_scores, after_scores, strict=True)],
-        "label": [f"+{d}" for d in differences],
+        DEPARTMENT: ["Engineering", "Marketing", "Sales", "HR", "Finance", "Operations", "Customer Support", "Product"],
+        BEFORE: [65, 58, 72, 45, 68, 52, 40, 75],
+        AFTER: [82, 71, 78, 73, 75, 68, 62, 88],
     }
 )
 
-df_points = pd.DataFrame(
-    {
-        "category": categories * 2,
-        "value": before_scores + after_scores,
-        "period": ["Before"] * len(categories) + ["After"] * len(categories),
-    }
+# Plot: reads only df and the constants above
+df_segments = df.assign(diff=df[AFTER] - df[BEFORE], label_x=(df[BEFORE] + df[AFTER]) / 2).sort_values(
+    "diff", kind="stable"
 )
+df_segments["label"] = df_segments["diff"].map(lambda d: f"{d:+.0f}")
+order = df_segments[DEPARTMENT].tolist()
+df_segments[DEPARTMENT] = pd.Categorical(df_segments[DEPARTMENT], categories=order, ordered=True)
 
-df_segments["category"] = pd.Categorical(df_segments["category"], categories=categories, ordered=True)
-df_points["category"] = pd.Categorical(df_points["category"], categories=categories, ordered=True)
-df_points["period"] = pd.Categorical(df_points["period"], categories=["Before", "After"], ordered=True)
+df_points = df_segments.melt(id_vars=DEPARTMENT, value_vars=[BEFORE, AFTER], var_name="period", value_name="value")
+df_points["period"] = pd.Categorical(df_points["period"], categories=[BEFORE, AFTER], ordered=True)
+
+axis_lo = int(df[[BEFORE, AFTER]].min().min() // 10 * 10 - 10)
+axis_hi = int(-(-df[[BEFORE, AFTER]].max().max() // 10) * 10 + 10)
 
 plot = (
     ggplot()
     + geom_segment(
-        aes(x="start", xend="end", y="category", yend="category"), data=df_segments, color=INK_SOFT, size=0.8, alpha=0.5
+        aes(x=BEFORE, xend=AFTER, y=DEPARTMENT, yend=DEPARTMENT), data=df_segments, color=INK_SOFT, size=0.8, alpha=0.5
     )
-    + geom_point(aes(x="value", y="category", color="period"), data=df_points, size=4.0)
-    + geom_text(aes(x="label_x", y="category", label="label"), data=df_segments, color=INK_MUTED, size=3.0, nudge_y=0.3)
-    + scale_color_manual(values={"Before": IMPRINT[0], "After": IMPRINT[1]})
-    + scale_x_continuous(limits=(30, 100), breaks=[30, 40, 50, 60, 70, 80, 90, 100])
+    + geom_point(aes(x="value", y=DEPARTMENT, color="period"), data=df_points, size=4.0)
+    + geom_text(aes(x="label_x", y=DEPARTMENT, label="label"), data=df_segments, color=INK_MUTED, size=6.5, nudge_y=0.3)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=[BEFORE, AFTER])
+    + scale_x_continuous(limits=(axis_lo, axis_hi), breaks=list(range(axis_lo, axis_hi + 1, 10)))
     + labs(
         x="Satisfaction Score",
-        y="Department",
-        title="Employee Satisfaction · dumbbell-basic · plotnine · anyplot.ai",
+        y=DEPARTMENT,
+        title="Employee Satisfaction · dumbbell-basic · python · plotnine · anyplot.ai",
         color="",
     )
     + theme_minimal()
@@ -104,6 +95,7 @@ plot = (
         axis_text=element_text(size=8, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(color=INK),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_position="right",
         panel_grid_major_x=element_line(color=INK, size=0.3, alpha=0.10),
