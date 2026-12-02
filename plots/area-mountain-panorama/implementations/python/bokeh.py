@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -30,6 +30,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+ROCK = "#20242C" if THEME == "light" else "#07090C"  # dark solid silhouette fill
 BRAND = "#009E73"  # Imprint palette position 1 — always first series
 
 # Atmospheric sky gradient endpoints per theme
@@ -121,30 +122,15 @@ df[FOCAL] = df[NAME] == anchor
 summit_rows = df[df[PEAKS]].reset_index(drop=True)
 x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
 y_floor = np.floor((df[ELEVATION].min() - 700) / 500) * 500
-y_top = np.ceil(summit_rows[ELEVATION].max() * 1.21 / 100) * 100
+y_top = np.ceil(summit_rows[ELEVATION].max() * 1.25 / 100) * 100
 
 # Anchor silhouette polygon at the y-floor
 poly_x = np.concatenate([[x_min], df[ANGLE], [x_max]])
 poly_y = np.concatenate([[y_floor], df[ELEVATION], [y_floor]])
 
-# 4 label tiers above the highest summit; the 3-previous penalty cycles them evenly
-LEVEL_TIERS = [summit_rows[ELEVATION].max() + 250 + 160 * k for k in range(4)]
-tier_assignments = []
-for i in range(len(summit_rows)):
-    prev_tier = tier_assignments[i - 1] if i > 0 else -1
-    prev2_tier = tier_assignments[i - 2] if i > 1 else -1
-    prev3_tier = tier_assignments[i - 3] if i > 2 else -1
-    scores = []
-    for t_idx in range(4):
-        penalty = 0
-        if t_idx == prev_tier:
-            penalty += 4
-        if t_idx == prev2_tier:
-            penalty += 2
-        if t_idx == prev3_tier:
-            penalty += 1
-        scores.append(penalty)
-    tier_assignments.append(int(np.argmin(scores)))
+# 4 label tiers above the highest summit, cycled west to east
+LEVEL_TIERS = [summit_rows[ELEVATION].max() + 250 + 200 * k for k in range(4)]
+tier_assignments = [i % 4 for i in range(len(summit_rows))]
 
 # Canvas — hard rule: 3200×1800 landscape
 W, H = 3200, 1800
@@ -180,8 +166,8 @@ for k in range(SKY_STEPS):
     color = _lerp_hex(SKY_HORIZON, SKY_TOP, t0)
     p.quad(top=[y1], bottom=[y0], left=[x_min], right=[x_max], color=color, line_color=None)
 
-# Mountain silhouette — Imprint palette position 1 (brand green, always first series)
-p.patch(poly_x, poly_y, fill_color=BRAND, line_color=BRAND, line_width=2)
+# Mountain silhouette — dark solid fill, Imprint brand green (position 1) as the ridgeline rim
+p.patch(poly_x, poly_y, fill_color=ROCK, line_color=BRAND, line_width=4)
 
 # Peak labels, leader lines, summit dots
 labels = []
@@ -195,7 +181,7 @@ for i, row in summit_rows.iterrows():
     leader_width = 3.0 if is_focal else 1.8
 
     p.line(
-        [ang, ang], [el + 25, label_y - 90], line_color=leader_color, line_alpha=leader_alpha, line_width=leader_width
+        [ang, ang], [el + 25, label_y - 60], line_color=leader_color, line_alpha=leader_alpha, line_width=leader_width
     )
 
     dot_size = 28 if is_focal else 20
@@ -204,10 +190,10 @@ for i, row in summit_rows.iterrows():
     labels.append(
         Label(
             x=ang,
-            y=label_y + 55,
+            y=label_y + 70,
             text=name,
             text_color=INK,
-            text_font_size="26pt" if is_focal else "21pt",
+            text_font_size="34pt" if is_focal else "30pt",
             text_font_style="bold" if is_focal else "normal",
             text_align="center",
             text_baseline="bottom",
@@ -216,27 +202,12 @@ for i, row in summit_rows.iterrows():
     labels.append(
         Label(
             x=ang,
-            y=label_y + 30,
+            y=label_y + 40,
             text=f"{el:,.0f} m",
             text_color=INK_SOFT,
-            text_font_size="18pt",
+            text_font_size="26pt",
             text_align="center",
             text_baseline="top",
-        )
-    )
-
-# Anchor-summit callout, placed under its apex
-for _, row in summit_rows[summit_rows[FOCAL]].iterrows():
-    labels.append(
-        Label(
-            x=row[ANGLE] + 1.5,
-            y=row[ELEVATION] + 60,
-            text=f"focal peak · {row[ELEVATION]:,.0f} m a.s.l.",
-            text_color=INK,
-            text_font_size="19pt",
-            text_font_style="italic",
-            text_align="left",
-            text_baseline="bottom",
         )
     )
 
