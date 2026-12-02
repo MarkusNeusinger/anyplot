@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-08-04
@@ -6,6 +6,7 @@ Quality: 93/100 | Updated: 2026-08-04
 
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -16,50 +17,58 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (first series always brand green)
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette: all eight positions, one per sector in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Market capitalization by sector and company (in $B)
-data = {
-    "Technology": [
-        {"value": 3400, "label": "Apple"},
-        {"value": 3100, "label": "Microsoft"},
-        {"value": 2900, "label": "Nvidia"},
-    ],
-    "Financials": [
-        {"value": 950, "label": "Berkshire Hathaway"},
-        {"value": 610, "label": "JPMorgan Chase"},
-        {"value": 560, "label": "Visa"},
-    ],
-    "Healthcare": [
-        {"value": 820, "label": "Eli Lilly"},
-        {"value": 480, "label": "UnitedHealth"},
-        {"value": 430, "label": "Johnson & Johnson"},
-    ],
-    "Energy": [
-        {"value": 470, "label": "ExxonMobil"},
-        {"value": 300, "label": "Chevron"},
-        {"value": 220, "label": "Shell"},
-    ],
-}
+# Columns: set these to your table's column names
+SECTOR = "Sector"  # role: category
+COMPANY = "Company"  # role: subcategory
+MARKET_CAP = "Market capitalization ($B)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("market_cap.csv")
+df = pd.DataFrame(
+    {
+        SECTOR: ["Technology"] * 3 + ["Financials"] * 3 + ["Healthcare"] * 3 + ["Energy"] * 3,
+        COMPANY: [
+            "Apple",
+            "Microsoft",
+            "Nvidia",
+            "Berkshire Hathaway",
+            "JPMorgan Chase",
+            "Visa",
+            "Eli Lilly",
+            "UnitedHealth",
+            "J&J",
+            "ExxonMobil",
+            "Chevron",
+            "Shell",
+        ],
+        MARKET_CAP: [3400, 3100, 2900, 950, 610, 560, 820, 480, 430, 470, 300, 220],
+    }
+)
 
 
+# Plot: reads only df and the constants above
 def _lighten(hex_color, t):
     """Blend hex_color toward white by fraction t (theme-independent)."""
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    return "#{:02X}{:02X}{:02X}".format(*(int(round(c + (255 - c) * t)) for c in (r, g, b)))
+    r, g, b = (round(int(hex_color[i : i + 2], 16) * (1 - t) + 255 * t) for i in (1, 3, 5))
+    return f"#{r:02X}{g:02X}{b:02X}"
 
 
 # Value-proportional shading within each sector: the largest company keeps
 # the full sector color, smaller ones lighten toward white, reinforcing the
-# size hierarchy beyond flat category coloring (spec calls for "nesting
-# depth or color shading intensity"). Applied identically in both themes so
-# data colors stay theme-independent.
-for sector_index, items in enumerate(data.values()):
-    sector_color = IMPRINT[sector_index]
-    max_value = max(item["value"] for item in items)
-    for item in items:
-        item["color"] = _lighten(sector_color, 0.35 * (1 - item["value"] / max_value))
+# size hierarchy beyond flat category coloring. Applied identically in both
+# themes so data colors stay theme-independent.
+sectors = {}
+for sector_index, (sector, group) in enumerate(df.groupby(SECTOR, sort=False)):
+    sector_color = IMPRINT_PALETTE[sector_index % len(IMPRINT_PALETTE)]
+    max_value = group[MARKET_CAP].max()
+    sectors[sector] = [
+        {"value": value, "label": company, "color": _lighten(sector_color, 0.35 * (1 - value / max_value))}
+        for company, value in group[[COMPANY, MARKET_CAP]].itertuples(index=False)
+    ]
+
+TITLE = "Market Capitalization by Sector · treemap-basic · python · pygal · anyplot.ai"
 
 # Custom style for 3200x1800 px canvas with theme-adaptive colors
 custom_style = Style(
@@ -68,9 +77,9 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
-    title_font_size=66,
-    label_font_size=56,
+    colors=IMPRINT_PALETTE,
+    title_font_size=round(66 * 67 / len(TITLE)),
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -86,16 +95,18 @@ chart = pygal.Treemap(
     width=3200,
     height=1800,
     style=custom_style,
-    title="Market Capitalization by Sector · treemap-basic · pygal · anyplot.ai",
+    title=TITLE,
     legend_at_bottom=True,
     legend_at_bottom_columns=4,
     print_values=True,
     print_labels=True,
+    # Captions sit on dimmed sector fills: theme ink keeps them readable in both themes
+    css=("file://style.css", "file://graph.css", f"inline:text.label, text.value {{fill: {INK} !important;}}"),
     value_formatter=lambda x: f"${x}B",
 )
 
 # Add data by sector
-for sector, items in data.items():
+for sector, items in sectors.items():
     chart.add(sector, items)
 
 # Save as PNG and HTML with theme suffix
