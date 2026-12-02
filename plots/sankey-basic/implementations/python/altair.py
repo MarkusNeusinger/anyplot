@@ -1,7 +1,7 @@
 """ anyplot.ai
 sankey-basic: Basic Sankey Diagram
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-25
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
@@ -18,238 +18,167 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Energy flow from sources to sectors
+# Imprint palette: all eight positions, one per source in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+SOURCE = "Energy source"  # role: source
+TARGET = "Sector"  # role: target
+VALUE = "Energy flow (units)"  # role: value
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
 flows = [
-    {"source": "Coal", "target": "Residential", "value": 20},
-    {"source": "Coal", "target": "Commercial", "value": 15},
-    {"source": "Coal", "target": "Industrial", "value": 45},
-    {"source": "Gas", "target": "Residential", "value": 35},
-    {"source": "Gas", "target": "Commercial", "value": 25},
-    {"source": "Gas", "target": "Industrial", "value": 30},
-    {"source": "Nuclear", "target": "Residential", "value": 15},
-    {"source": "Nuclear", "target": "Commercial", "value": 20},
-    {"source": "Nuclear", "target": "Industrial", "value": 15},
-    {"source": "Renewable", "target": "Residential", "value": 25},
-    {"source": "Renewable", "target": "Commercial", "value": 20},
-    {"source": "Renewable", "target": "Transport", "value": 10},
+    ("Coal", "Residential", 20),
+    ("Coal", "Commercial", 15),
+    ("Coal", "Industrial", 45),
+    ("Gas", "Residential", 35),
+    ("Gas", "Commercial", 25),
+    ("Gas", "Industrial", 30),
+    ("Nuclear", "Residential", 15),
+    ("Nuclear", "Commercial", 20),
+    ("Nuclear", "Industrial", 15),
+    ("Renewable", "Residential", 25),
+    ("Renewable", "Commercial", 20),
+    ("Renewable", "Transport", 10),
 ]
+df = pd.DataFrame(flows, columns=[SOURCE, TARGET, VALUE])
 
-df = pd.DataFrame(flows)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
-# Canvas: 620x320 inner view @ scale_factor=4.0 — vl-convert pads title/legend
-# outside this view, landing near the 3200x1800 target (see prompts/library/altair.md).
-width = 620
-height = 320
+# Layout space: a unit grid the scales stretch over the fitted view
+layout_w = 620
+layout_h = 320
 node_width = 18
 node_padding = 6
-fill_ratio = 0.84  # leaves headroom so the last node never brushes the canvas edge
+fill_ratio = 0.84  # leaves headroom so the last node never brushes the view edge
+margin = 8
+label_pad = 105  # room outside each node column for its label
+curve_points = 40
 
-# Compute node positions
-sources = df["source"].unique().tolist()
-targets = df["target"].unique().tolist()
+sources = df[SOURCE].unique().tolist()
+targets = df[TARGET].unique().tolist()
+source_totals = df.groupby(SOURCE, sort=False)[VALUE].sum().to_dict()
+target_totals = df.groupby(TARGET, sort=False)[VALUE].sum().to_dict()
+total_flow = df[VALUE].sum()
+available_height = layout_h - 2 * margin
 
-source_totals = df.groupby("source")["value"].sum().to_dict()
-target_totals = df.groupby("target")["value"].sum().to_dict()
-total_flow = df["value"].sum()
+# Stack each column of nodes top to bottom, vertically centered
+positions = {}
+for names, totals in ((sources, source_totals), (targets, target_totals)):
+    heights = {n: totals[n] / total_flow * available_height * fill_ratio for n in names}
+    stack_height = sum(heights.values()) + node_padding * (len(names) - 1)
+    y = margin + (available_height - stack_height) / 2
+    for n in names:
+        positions[n] = {"y": y, "height": heights[n]}
+        y += heights[n] + node_padding
 
-top_margin = 40
-bottom_margin = 34
-available_height = height - top_margin - bottom_margin
+source_colors = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in enumerate(sources)}
 
-# Position source nodes on left, vertically centered
-source_total_height = sum(source_totals.values()) / total_flow * available_height * fill_ratio
-source_total_with_padding = source_total_height + node_padding * (len(sources) - 1)
-start_y_sources = top_margin + (available_height - source_total_with_padding) / 2
-
-source_positions = {}
-current_y = start_y_sources
-for src in sources:
-    node_height = (source_totals[src] / total_flow) * available_height * fill_ratio
-    source_positions[src] = {"y": current_y, "height": node_height}
-    current_y += node_height + node_padding
-
-# Position target nodes on right, vertically centered
-target_total_height = sum(target_totals.values()) / total_flow * available_height * fill_ratio
-target_total_with_padding = target_total_height + node_padding * (len(targets) - 1)
-start_y_targets = top_margin + (available_height - target_total_with_padding) / 2
-
-target_positions = {}
-current_y = start_y_targets
-for tgt in targets:
-    node_height = (target_totals[tgt] / total_flow) * available_height * fill_ratio
-    target_positions[tgt] = {"y": current_y, "height": node_height}
-    current_y += node_height + node_padding
-
-# Imprint palette positions 1-4 for source colors — distinct, colorblind-safe
-source_colors = {
-    "Coal": "#009E73",  # Imprint #1 (brand green) — ALWAYS first series
-    "Gas": "#C475FD",  # Imprint #2 (lavender)
-    "Nuclear": "#4467A3",  # Imprint #3 (blue)
-    "Renewable": "#BD8233",  # Imprint #4 (ochre)
-}
-
-# Build node rectangles data
+# Node rectangles and labels; targets use the theme-adaptive neutral anchor
 nodes_data = []
-for src in sources:
-    pos = source_positions[src]
+for name in sources + targets:
+    is_source = name in source_totals
+    pos = positions[name]
     nodes_data.append(
         {
-            "name": src,
-            "x": 0,
+            "name": name,
+            "x": 0 if is_source else layout_w - node_width,
+            "x2": node_width if is_source else layout_w,
             "y": pos["y"],
-            "x2": node_width,
             "y2": pos["y"] + pos["height"],
-            "color": source_colors[src],
-            "label_x": node_width + 8,
+            "color": source_colors[name] if is_source else INK,
+            "label_x": -8 if is_source else layout_w + 8,
             "label_y": pos["y"] + pos["height"] / 2,
-            "total": source_totals[src],
-            "side": "source",
+            "total": source_totals[name] if is_source else target_totals[name],
+            "side": "source" if is_source else "target",
         }
     )
-
-for tgt in targets:
-    pos = target_positions[tgt]
-    nodes_data.append(
-        {
-            # Target nodes use the theme-adaptive neutral anchor, not a categorical
-            # color — they are aggregation/baseline blocks, not their own data series.
-            "name": tgt,
-            "x": width - node_width,
-            "y": pos["y"],
-            "x2": width,
-            "y2": pos["y"] + pos["height"],
-            "color": INK,
-            "label_x": width - node_width - 8,
-            "label_y": pos["y"] + pos["height"] / 2,
-            "total": target_totals[tgt],
-            "side": "target",
-        }
-    )
-
 nodes_df = pd.DataFrame(nodes_data)
 
-# Generate smoothstep S-curve polygon points for each flow band
-source_y_offsets = {src: source_positions[src]["y"] for src in sources}
-target_y_offsets = {tgt: target_positions[tgt]["y"] for tgt in targets}
+# Smoothstep S-curve polygon for each flow band
+source_offsets = {n: positions[n]["y"] for n in sources}
+target_offsets = {n: positions[n]["y"] for n in targets}
+x_start, x_end = node_width, layout_w - node_width
 
-all_flow_data = []
-num_curve_points = 40
-
+band_rows = []
 for _, row in df.iterrows():
-    src = row["source"]
-    tgt = row["target"]
-    val = row["value"]
+    src, tgt, val = row[SOURCE], row[TARGET], row[VALUE]
+    src_h = val / source_totals[src] * positions[src]["height"]
+    tgt_h = val / target_totals[tgt] * positions[tgt]["height"]
+    s_top, t_top = source_offsets[src], target_offsets[tgt]
+    source_offsets[src] += src_h
+    target_offsets[tgt] += tgt_h
 
-    src_height = (val / source_totals[src]) * source_positions[src]["height"]
-    tgt_height = (val / target_totals[tgt]) * target_positions[tgt]["height"]
-
-    src_y_top = source_y_offsets[src]
-    src_y_bottom = src_y_top + src_height
-    tgt_y_top = target_y_offsets[tgt]
-    tgt_y_bottom = tgt_y_top + tgt_height
-
-    source_y_offsets[src] += src_height
-    target_y_offsets[tgt] += tgt_height
-
-    x_start = node_width
-    x_end = width - node_width
-
-    top_points = []
-    for i in range(num_curve_points):
-        t = i / (num_curve_points - 1)
-        x = x_start + t * (x_end - x_start)
-        bezier_t = t * t * (3 - 2 * t)
-        y = src_y_top + bezier_t * (tgt_y_top - src_y_top)
-        top_points.append((x, y))
-
-    bottom_points = []
-    for i in range(num_curve_points - 1, -1, -1):
-        t = i / (num_curve_points - 1)
-        x = x_start + t * (x_end - x_start)
-        bezier_t = t * t * (3 - 2 * t)
-        y = src_y_bottom + bezier_t * (tgt_y_bottom - src_y_bottom)
-        bottom_points.append((x, y))
-
-    all_points = top_points + bottom_points
-    for pt_idx, (x, y) in enumerate(all_points):
-        all_flow_data.append(
-            {"flow_id": f"{src}-{tgt}", "source": src, "target": tgt, "value": val, "x": x, "y": y, "order": pt_idx}
+    ts = [i / (curve_points - 1) for i in range(curve_points)]
+    top = [(x_start + t * (x_end - x_start), s_top + t * t * (3 - 2 * t) * (t_top - s_top)) for t in ts]
+    bottom = [
+        (x_start + t * (x_end - x_start), s_top + src_h + t * t * (3 - 2 * t) * (t_top + tgt_h - s_top - src_h))
+        for t in reversed(ts)
+    ]
+    for order, (x, y) in enumerate(top + bottom):
+        band_rows.append(
+            {"flow_id": f"{src}-{tgt}", SOURCE: src, TARGET: tgt, VALUE: val, "x": x, "y": y, "order": order}
         )
+flows_df = pd.DataFrame(band_rows)
 
-flows_df = pd.DataFrame(all_flow_data)
+x_scale = alt.Scale(domain=[-label_pad, layout_w + label_pad])
+y_scale = alt.Scale(domain=[0, layout_h])
 
-# Flow polygons colored by source — symbolType="square" so the legend swatch
-# reads as a filled band rather than the line-mark default
+# Flow polygons colored by source; a square legend swatch reads as a filled band
 links_chart = (
     alt.Chart(flows_df)
     .mark_line(filled=True, opacity=0.55, strokeWidth=0)
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, width]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, height]), axis=None),
+        x=alt.X("x", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("y", type="quantitative", scale=y_scale, axis=None),
         color=alt.Color(
-            "source:N",
-            scale=alt.Scale(domain=list(source_colors.keys()), range=list(source_colors.values())),
-            legend=alt.Legend(
-                title="Energy Source",
-                titleFontSize=10,
-                labelFontSize=10,
-                orient="right",
-                symbolType="square",
-                symbolSize=120,
-            ),
+            SOURCE.translate(ESCAPE),
+            type="nominal",
+            title=SOURCE,
+            sort=None,
+            scale=alt.Scale(domain=sources, range=list(source_colors.values())),
+            legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="right", symbolType="square", symbolSize=120),
         ),
         detail="flow_id:N",
         order="order:Q",
     )
 )
 
-# Node rectangles
 nodes_chart = (
     alt.Chart(nodes_df)
     .mark_rect(stroke=INK_SOFT, strokeWidth=1.5)
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, width])),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, height])),
+        x=alt.X("x", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("y", type="quantitative", scale=y_scale, axis=None),
         x2="x2:Q",
         y2="y2:Q",
         color=alt.Color("color:N", scale=None),
         opacity=alt.condition(alt.datum.side == "target", alt.value(0.8), alt.value(1.0)),
-        tooltip=[alt.Tooltip("name:N", title="Node"), alt.Tooltip("total:Q", title="Total Flow (units)")],
+        tooltip=[alt.Tooltip("name:N", title="Node"), alt.Tooltip("total:Q", title=VALUE)],
     )
 )
 
-# Source labels (right of left nodes)
-source_labels_df = nodes_df[nodes_df["side"] == "source"]
-source_labels = (
-    alt.Chart(source_labels_df)
-    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="middle")
+# Labels sit outside the node columns: sources left of the left nodes, targets right of the right nodes
+label_layers = [
+    alt.Chart(nodes_df[nodes_df["side"] == side])
+    .mark_text(fontSize=12, fontWeight="bold", align=align, baseline="middle")
     .encode(
-        x=alt.X("label_x:Q", scale=alt.Scale(domain=[0, width])),
-        y=alt.Y("label_y:Q", scale=alt.Scale(domain=[0, height])),
+        x=alt.X("label_x", type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y("label_y", type="quantitative", scale=y_scale, axis=None),
         text="name:N",
         color=alt.value(INK),
     )
-)
+    for side, align in (("source", "right"), ("target", "left"))
+]
 
-# Target labels (left of right nodes)
-target_labels_df = nodes_df[nodes_df["side"] == "target"]
-target_labels = (
-    alt.Chart(target_labels_df)
-    .mark_text(fontSize=12, fontWeight="bold", align="right", baseline="middle")
-    .encode(
-        x=alt.X("label_x:Q", scale=alt.Scale(domain=[0, width])),
-        y=alt.Y("label_y:Q", scale=alt.Scale(domain=[0, height])),
-        text="name:N",
-        color=alt.value(INK),
-    )
-)
-
-# Compose all layers with theme-adaptive chrome
 chart = (
-    alt.layer(links_chart, nodes_chart, source_labels, target_labels)
+    alt.layer(links_chart, nodes_chart, *label_layers)
     .properties(
-        width=width,
-        height=height,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             text="sankey-basic · python · altair · anyplot.ai",
@@ -267,20 +196,16 @@ chart = (
     )
 )
 
-# Save outputs — PNG padded to the exact 3200x1800 target (see altair.md "Canvas")
+# Save: PNG fitted to the exact 3200x1800 canvas, never cropped
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
