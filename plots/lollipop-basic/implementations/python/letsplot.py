@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 83/100 | Updated: 2026-07-01
@@ -36,45 +36,56 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-RULE = "#D6D3C7" if THEME == "light" else "#3A3A34"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"
 
-# Data — Product sales by category, sorted ascending
-categories = ["Electronics", "Clothing", "Home/Garden", "Sports", "Books", "Toys", "Grocery", "Beauty"]
-values = [45200, 32800, 28500, 21300, 18900, 15600, 12400, 9800]
+# Column constants
+CATEGORY = "Product Category"  # role: category
+VALUE = "Sales ($)"  # role: value
+X_POS = "x_pos"  # role: extra
+Y_START = "y_start"  # role: extra
+VALUE_LABEL = "value_label"  # role: extra
+LABEL_Y = "label_y"  # role: extra
 
-df = pd.DataFrame({"category": categories, "value": values})
-df = df.sort_values("value", ascending=True).reset_index(drop=True)
-df["x_pos"] = range(len(df))
-df["y_start"] = 0
-df["value_label"] = df["value"].apply(lambda v: f"${v:,.0f}")
-df["label_y"] = df["value"] + max(values) * 0.028
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: ["Electronics", "Clothing", "Home/Garden", "Sports", "Books", "Toys", "Grocery", "Beauty"],
+        VALUE: [45200, 32800, 28500, 21300, 18900, 15600, 12400, 9800],
+    }
+)
 
-y_ceiling = max(values) * 1.20
+# Plot
+df = df.sort_values(VALUE, ascending=True).reset_index(drop=True)
+df[X_POS] = range(len(df))
+df[Y_START] = 0
+df[VALUE_LABEL] = df[VALUE].apply(lambda v: f"${v:,.0f}")
+df[LABEL_Y] = df[VALUE] + df[VALUE].max() * 0.085
+y_ceiling = df[VALUE].max() * 1.25
 
-# Plot — stems + stroked dots + value labels with interactive tooltips
+# Stems + stroked dots + value labels with interactive tooltips
 plot = (
     ggplot(df)
-    + geom_segment(mapping=aes(x="x_pos", xend="x_pos", y="y_start", yend="value"), size=1.5, color=BRAND)
+    + geom_segment(mapping=aes(x=X_POS, xend=X_POS, y=Y_START, yend=VALUE), size=1.5, color=BRAND)
     + geom_point(
-        mapping=aes(x="x_pos", y="value"),
+        mapping=aes(x=X_POS, y=VALUE),
         shape=21,
         size=10,
         fill=BRAND,
         color=INK_SOFT,
         stroke=0.8,
-        tooltips=layer_tooltips().line("@category").line("Sales|@value_label"),
+        tooltips=layer_tooltips().line(f"@{{{CATEGORY}}}").line(f"Sales|@{VALUE_LABEL}"),
     )
-    + geom_text(mapping=aes(x="x_pos", y="label_y", label="value_label"), color=INK_SOFT, size=3.5, hjust=0.5)
-    + scale_x_continuous(breaks=df["x_pos"].tolist(), labels=df["category"].tolist())
+    + geom_text(mapping=aes(x=X_POS, y=LABEL_Y, label=VALUE_LABEL), color=INK_SOFT, size=4, hjust=0.5)
+    + scale_x_continuous(breaks=df[X_POS].tolist(), labels=df[CATEGORY].tolist())
     + scale_y_continuous(limits=[0, y_ceiling])
-    + labs(x="Product Category", y="Sales ($)", title="lollipop-basic · python · letsplot · anyplot.ai")
+    + labs(x=CATEGORY, y=VALUE, title="lollipop-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_grid_major_y=element_line(color=RULE, size=0.3),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         panel_grid_major_x=element_blank(),
         axis_line_y=element_line(color=INK_SOFT, size=0.4),
