@@ -15,10 +15,8 @@ const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK     = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const TITLE   = "heatmap-stripes-climate · julia · makie · anyplot.ai"
 
-# Imprint diverging colormap: Imprint blue (cold) → neutral → Imprint red (warm)
-# Midpoint must contrast against background so near-zero anomaly stripes are visible
-const div_mid     = THEME == "light" ? colorant"#BDBBB4" : colorant"#6B6A63"
-const ANYPLOT_DIV = cgrad([colorant"#4467A3", div_mid, colorant"#AE3030"])
+# Imprint diverging ramp for fields (cells fill the plot): blue (cold) → page color → red (warm)
+const ANYPLOT_DIV_FIELDS = cgrad([colorant"#4467A3", PAGE_BG, colorant"#AE3030"])
 
 # Data: simulated global temperature anomalies 1850–2023
 const n_years = 174
@@ -49,7 +47,7 @@ hidespines!(ax)
 # Warming stripes: one vertical stripe per year (n_years × 1 heatmap)
 z = reshape(anomalies, n_years, 1)
 heatmap!(ax, 1:n_years, 1:1, z;
-    colormap   = ANYPLOT_DIV,
+    colormap   = ANYPLOT_DIV_FIELDS,
     colorrange = (-max_abs, max_abs),
 )
 xlims!(ax, 0.5, n_years + 0.5)
