@@ -1,24 +1,19 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-07-24
 """
 
+import math
 import os
-import sys
-
-
-# Prevent self-import: this file is named bokeh.py, which shadows the installed
-# bokeh package when its directory sits at the front of sys.path.
-_this_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
-
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, Label, LinearColorMapper, Title
+from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -30,87 +25,82 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint sequential ramp for marks (arrows sit on the page): (position, hex) stops, low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-# Continuous colormap — imprint_seq (single-polarity: wind speed magnitude)
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0) if p1 > p0 else 0.0
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-IMPRINT_SEQ256 = [_lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+# LinearColorMapper takes evenly spaced colors: sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
-# Data - counterclockwise vortex wind field: u = -y, v = x
-grid_size = 15
-axis_coords = np.linspace(-2, 2, grid_size)
-X, Y = np.meshgrid(axis_coords, axis_coords)
-x = X.flatten()
-y = Y.flatten()
+# Columns: set these to your table's column names
+X_POS = "East–West distance (km)"  # role: x
+Y_POS = "North–South distance (km)"  # role: y
+U_WIND = "Eastward wind (km/h)"  # role: u
+V_WIND = "Northward wind (km/h)"  # role: v
 
-u = -y.copy()
-v = x.copy()
+# Data: replace this block with your own table, for example df = pd.read_csv("wind_field.csv")
+# Counterclockwise vortex on a 15 x 15 grid: u = -y, v = x, scaled to a brisk-breeze peak
+grid = np.linspace(-2, 2, 15)
+gx, gy = np.meshgrid(grid, grid)
+df = pd.DataFrame({X_POS: gx.ravel(), Y_POS: gy.ravel(), U_WIND: -gy.ravel() * 10, V_WIND: gx.ravel() * 10})
 
-# Magnitude-proportional arrow lengths (length encodes wind speed)
-magnitude = np.sqrt(u**2 + v**2)
+# Plot: reads only df and the constants above
+x = df[X_POS].to_numpy()
+y = df[Y_POS].to_numpy()
+u = df[U_WIND].to_numpy()
+v = df[V_WIND].to_numpy()
+speed = np.hypot(u, v)
+max_speed = np.nanmax(speed)
 
-grid_spacing = 4.0 / (grid_size - 1)
-raw_max_mag = np.max(magnitude) if np.max(magnitude) > 0 else 1.0
+# One scale for the whole field: the longest arrow spans 65 % of the grid spacing
+spacing = np.diff(np.unique(x)).min()
+length = speed / max_speed * spacing * 0.65
+safe_speed = np.where(speed > 0, speed, 1.0)
+dx = u / safe_speed
+dy = v / safe_speed
 
-# Rescale the abstract rotation field into a realistic wind-speed range
-# (km/h) so the "Wind Speed" label/legend reads true — the raw u=-y, v=x
-# field only spans 0-2.8, which looks like still air for a field labeled wind.
-WIND_SPEED_MAX = 28.0  # km/h — brisk breeze, plausible peak for the label
-speed = magnitude * (WIND_SPEED_MAX / raw_max_mag)
-max_mag = WIND_SPEED_MAX
+# Arrow geometry: the tail sits on the grid point, the head is a filled triangle at the tip
+head_len = length * 0.30
+head_wid = length * 0.18
+tip_x = x + dx * length
+tip_y = y + dy * length
+base_x = tip_x - dx * head_len
+base_y = tip_y - dy * head_len
+left_x = base_x - dy * head_wid
+left_y = base_y + dx * head_wid
+right_x = base_x + dy * head_wid
+right_y = base_y - dx * head_wid
 
-scale = grid_spacing * 0.65 / raw_max_mag
-u_scaled = u * scale
-v_scaled = v * scale
+colors = [ramp_color(SEQ_MARKS, s / max_speed) for s in speed]
 
-# Arrow geometry — enforce minimum displayed length so near-origin arrows stay visible
-arrow_lengths = np.sqrt(u_scaled**2 + v_scaled**2)
-MIN_DISP = grid_spacing * 0.18
-display_lengths = np.maximum(arrow_lengths, MIN_DISP)
-
-# Unit direction vectors (default to pointing up for zero-magnitude vectors)
-near_zero = arrow_lengths < 1e-10
-safe_lengths = np.where(near_zero, 1.0, arrow_lengths)
-dx = np.where(near_zero, 0.0, u_scaled / safe_lengths)
-dy = np.where(near_zero, 1.0, v_scaled / safe_lengths)
-perp_x = -dy
-perp_y = dx
-
-head_len = display_lengths * 0.30
-head_wid = display_lengths * 0.35
-
-arrow_x_end = x + dx * display_lengths
-arrow_y_end = y + dy * display_lengths
-arrow_base_x = arrow_x_end - head_len * dx
-arrow_base_y = arrow_y_end - head_len * dy
-arrow_x1 = arrow_base_x + head_wid * perp_x
-arrow_y1 = arrow_base_y + head_wid * perp_y
-arrow_x2 = arrow_base_x - head_wid * perp_x
-arrow_y2 = arrow_base_y - head_wid * perp_y
-
-# Color by wind speed using the Imprint sequential colormap (green -> blue)
-speed_norm = speed / max_mag
-color_indices = (speed_norm * 255).astype(int).clip(0, 255)
-colors = [IMPRINT_SEQ256[i] for i in color_indices]
-
-# Canvas — 3200x1800 canonical landscape; toolbar disabled so the static PNG
-# isn't shrunk by bokeh's default toolbar strip (see bokeh.md "Canvas" rule).
+# Canvas: 3200x1800 landscape, toolbar off so the PNG keeps its full height
 W, H = 3200, 1800
+pad = spacing * 1.2
 p = figure(
     width=W,
     height=H,
     title="quiver-basic · python · bokeh · anyplot.ai",
-    x_axis_label="East–West Distance (km)",
-    y_axis_label="North–South Distance (km)",
-    x_range=(-2.5, 2.5),
-    y_range=(-2.5, 2.5),
+    x_axis_label=X_POS,
+    y_axis_label=Y_POS,
+    x_range=(np.nanmin(x) - pad, np.nanmax(x) + pad),
+    y_range=(np.nanmin(y) - pad, np.nanmax(y) + pad),
     background_fill_color=PAGE_BG,
     border_fill_color=PAGE_BG,
     toolbar_location=None,
@@ -119,112 +109,67 @@ p = figure(
     min_border_top=110,
     min_border_right=50,
 )
-
-# Subtitle
 p.add_layout(
     Title(
-        text="Counterclockwise vortex wind field — colour encodes wind speed",
-        text_font_size="18pt",
-        text_color=INK_SOFT,
+        text="Counterclockwise vortex wind field, color encodes wind speed", text_font_size="28pt", text_color=INK_SOFT
     ),
     "above",
 )
 
-# Theme-adaptive chrome — spines removed entirely for a clean look against the
-# dense arrow grid (Style guide "Spines: Alternative — remove all for grid-based plots")
+# Theme-adaptive chrome
 p.outline_line_color = None
-
 p.title.text_color = INK
-p.title.text_font_size = "28pt"
+p.title.text_font_size = "50pt"
 p.title.text_font_style = "normal"
+for axis in (p.xaxis, p.yaxis):
+    axis.axis_label_text_color = INK
+    axis.axis_label_text_font_size = "42pt"
+    axis.major_label_text_color = INK_SOFT
+    axis.major_label_text_font_size = "34pt"
+    axis.axis_line_color = None
+    axis.major_tick_line_color = None
+    axis.minor_tick_line_color = None
+for grid_lines in (p.xgrid, p.ygrid):
+    grid_lines.grid_line_color = INK
+    grid_lines.grid_line_alpha = 0.15
 
-p.xaxis.axis_label_text_color = INK
-p.yaxis.axis_label_text_color = INK
-p.xaxis.axis_label_text_font_size = "22pt"
-p.yaxis.axis_label_text_font_size = "22pt"
-p.xaxis.major_label_text_color = INK_SOFT
-p.yaxis.major_label_text_color = INK_SOFT
-p.xaxis.major_label_text_font_size = "18pt"
-p.yaxis.major_label_text_font_size = "18pt"
-p.xaxis.axis_line_color = None
-p.yaxis.axis_line_color = None
-p.xaxis.major_tick_line_color = None
-p.yaxis.major_tick_line_color = None
-p.xaxis.minor_tick_line_color = None
-p.yaxis.minor_tick_line_color = None
-
-p.xgrid.grid_line_color = INK
-p.ygrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.15
-p.ygrid.grid_line_alpha = 0.15
-
-# Arrow shafts (stop at arrowhead base to avoid shaft poking through head)
-segment_source = ColumnDataSource(data={"x0": x, "y0": y, "x1": arrow_base_x, "y1": arrow_base_y, "color": colors})
-p.segment(x0="x0", y0="y0", x1="x1", y1="y1", source=segment_source, line_width=4, line_color="color")
+# Arrow shafts stop at the head's base; round caps keep near-zero arrows visible as dots
+shafts = ColumnDataSource(data={"x0": x, "y0": y, "x1": base_x, "y1": base_y, "color": colors})
+p.segment(x0="x0", y0="y0", x1="x1", y1="y1", source=shafts, line_width=6, line_cap="round", line_color="color")
 
 # Arrowheads as filled triangles
-xs = [[arrow_x_end[i], arrow_x1[i], arrow_x2[i]] for i in range(len(x))]
-ys = [[arrow_y_end[i], arrow_y1[i], arrow_y2[i]] for i in range(len(y))]
-patch_source = ColumnDataSource(data={"xs": xs, "ys": ys, "color": colors})
-p.patches(xs="xs", ys="ys", source=patch_source, fill_color="color", line_color="color")
-
-# Vortex centre marker and annotation
-p.scatter([0], [0], marker="circle_dot", size=20, color=INK_MUTED, fill_alpha=0.85, line_color=INK_SOFT)
-p.add_layout(
-    Label(
-        x=0,
-        y=0,
-        text="vortex centre",
-        x_offset=20,
-        y_offset=10,
-        text_font_size="16pt",
-        text_color=INK_MUTED,
-        background_fill_color=None,
-        border_line_color=None,
-    )
+heads = ColumnDataSource(
+    data={
+        "xs": np.column_stack([tip_x, left_x, right_x]).tolist(),
+        "ys": np.column_stack([tip_y, left_y, right_y]).tolist(),
+        "color": colors,
+    }
 )
+p.patches(xs="xs", ys="ys", source=heads, fill_color="color", line_color="color", line_width=2)
 
-# Max-speed annotation — all four corners tie for the highest wind speed
-# (magnitude depends only on radius). Anchored at the bottom-right corner,
-# where the tangential flow (u=-y, v=x) points up-and-away from the margin
-# below the grid, so the label sits in clear space with no arrow overlap.
-p.add_layout(
-    Label(
-        x=2.0,
-        y=-2.0,
-        text=f"max {max_mag:.1f} km/h at corners",
-        x_offset=-90,
-        y_offset=-45,
-        text_font_size="16pt",
-        text_color=INK_MUTED,
-        background_fill_color=None,
-        border_line_color=None,
-    )
-)
-
-# ColorBar for wind speed legend
-color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0.0, high=float(max_mag))
+# Color bar names the quantity and its unit
+color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0.0, high=float(max_speed))
 color_bar = ColorBar(
     color_mapper=color_mapper,
     label_standoff=16,
-    location=(0, 0),
-    title="Wind Speed",
-    title_text_color=INK_SOFT,
-    title_text_font_size="18pt",
+    title="Wind speed (km/h)",
+    title_text_color=INK,
+    title_text_font_size="34pt",
+    title_text_font_style="normal",
     major_label_text_color=INK_SOFT,
-    major_label_text_font_size="16pt",
+    major_label_text_font_size="34pt",
     background_fill_color=ELEVATED_BG,
     border_line_color=INK_SOFT,
+    bar_line_color=None,
+    width=60,
+    padding=24,
 )
 p.add_layout(color_bar, "right")
 
-# Save interactive HTML
-output_file(f"plot-{THEME}.html", title="quiver-basic · bokeh · anyplot.ai")
+# Save interactive HTML, then screenshot it with headless Chrome
+output_file(f"plot-{THEME}.html", title="quiver-basic · python · bokeh · anyplot.ai")
 save(p)
 
-# Screenshot via Selenium headless Chrome — matches bokeh.md pattern
-# (bokeh.io.export_png probes /usr/bin/chromedriver via a snap shim that fails
-# in this environment; Selenium Manager resolves a working driver instead)
 opts = Options()
 for arg in (
     "--headless=new",
@@ -236,11 +181,15 @@ for arg in (
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-# CDP override forces an exact W×H viewport regardless of outer window chrome
+driver.set_window_size(W, H)
+driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly and paint the page in the theme color so no white edge shows
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
