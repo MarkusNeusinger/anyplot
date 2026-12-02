@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: ternary-basic
 created: '2025-12-24T09:50:30Z'
-updated: '2026-12-02T22:34:54Z'
+updated: '2026-12-02T22:41:41Z'
 generated_by: claude-sonnet
-workflow_run: 46985085527
+workflow_run: 46986593265
 issue: 1001
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,35 +12,30 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Shared x/y scales with equal unit length keep the triangle equilateral (base and
-    height measured at the sqrt(3)/2 ratio)
-  - Single brand-green series exactly as the basic variant asks, with faint 20% grid
-    in all three directions
+  - Shared x/y scales with equal unit length keep the triangle equilateral
+  - 'Each edge carries one component''s scale in 20% steps matching the grid: Sand
+    along the bottom, Clay up the left edge, Silt down the right edge toward its vertex'
+  - Single brand-green series exactly as the basic variant asks, with a faint 20%
+    grid in all three directions parallel to the opposite sides
   - Theme tokens threaded through every layer; both renders fully legible
   - Formatted Sand/Silt/Clay tooltips in the HTML output
   weaknesses:
-  - 'SC-02 (both): the right-edge tick labels (20-80, rising to the top) read the
-    Clay share, the same as the left edge, so Silt has no edge scale and the right
-    edge cannot be matched to the component it borders → label the right edge with
-    the Silt share (100 - pct at each tick, rising toward the Silt vertex). Likely
-    cause: the right-edge tick_rows entry uses label=str(pct) instead of str(100 -
-    pct).'
   - 'Suggestion: an edge caption naming the component each scale reads ("Sand %",
     "Silt %", "Clay %") would make the direction of each scale explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: dark bold title 'ternary-basic · python · altair · anyplot.ai'; bold dark vertex labels Clay (100%) top, Sand (100%) bottom-left, Silt (100%) bottom-right; charcoal triangle outline; faint grid at 20/40/60/80 in three directions; grey ticks and labels on all edges. All readable.
-      Data: 50 filled brand-green (#009E73) circles at opacity 0.8, spread through the interior; a few overlapping pairs.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: dark bold title 'ternary-basic · python · altair · anyplot.ai'; bold dark vertex labels Clay (100%) top, Sand (100%) bottom-left, Silt (100%) bottom-right; charcoal triangle outline; faint grid at 20/40/60/80 in three directions; grey outward ticks with labels: bottom 80-60-40-20 left to right (Sand), left edge 20-80 rising to the top (Clay), right edge 20-80 falling toward Silt. All readable.
+      Data: 50 filled brand-green (#009E73) circles at opacity 0.8 spread through the interior; a few overlapping pairs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and vertex labels in light ink, outline and ticks light grey, grid faint but visible. No dark-on-dark text.
-      Data: identical #009E73 points at the same positions.
+      Data: identical #009E73 points at the same positions as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,35 +47,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, vertex labels 13 bold, ticks 10); all text
-          readable in both themes
+        comment: Explicit sizes (title 16, vertex labels 13 bold, ticks 10 at scale
+          4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlaps in the clusters are permitted
-          and stay distinguishable at alpha 0.8
+        comment: No text collisions; the few overlapping point pairs stay distinguishable
+          at opacity 0.8 (permitted by the spec)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '50 points at size 130, opacity 0.8: prominent for sparse data; outline
-          and ticks visible in both themes'
+        comment: 50 points at size 130, opacity 0.8, prominent for sparse data; outline,
+          grid and ticks visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, high contrast on both surfaces
+        comment: Single brand-green series with high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Triangle fills the square canvas with its labels; nothing cut off;
-          fixed view keeps it equilateral
+        comment: Triangle with vertex and tick labels fills the square canvas; nothing
+          cut off; fixed view keeps it equilateral
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +89,7 @@ review:
         passed: true
         comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -102,22 +97,24 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, bold vertex labels; nothing
-          beyond it'
+        comment: 'Style-guide baseline: theme tokens, bold vertex labels, explicit
+          sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: 'Axes hidden, faint grid: the spine and grid rules met, nothing beyond'
+        comment: Edge ticks drawn outward along each edge's normal with labels on
+          the same normal, aligned to the 20% grid; grid at 0.15 opacity sits well
+          behind the points
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,11 +125,11 @@ review:
         comment: Correct ternary plot, single series, no unasked channel or layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Grid at 20%, vertex labels, distinct markers present; C4 missed:
-          both side edges label Clay, Silt has no edge scale (defect line)'
+        passed: true
+        comment: '20% grid in all three directions, vertex labels, distinct markers,
+          edge ticks: bottom reads Sand, left Clay, right Silt (C1-C5 met)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,8 +164,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dirichlet compositions sum to 100% by construction; checked tick
-          values 20-80 against the grid
+        comment: Dirichlet compositions sum to 100% by construction; checked edge
+          tick values 20-80 against the grid crossings on all three edges; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,7 +194,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Geometry needed: Altair has no ternary coordinate system'
+        comment: 'Geometry needed: Altair has no ternary coordinate system; PIL block
+          is the library prompt''s canvas fit'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -204,7 +203,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -213,24 +212,25 @@ review:
         max: 5
         passed: true
         comment: Declarative alt.layer of mark_rule/mark_line/mark_text/mark_point
-          with shared scales; nothing beyond the default
+          with shared scales; the default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Tooltips with formatted percentages; no distinctive feature beyond
-          them
+        comment: Tooltips with escaped field names and .1f formatting for every component
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T22:30:12Z'
+  rendered_at: '2026-12-02T22:38:40Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - manual-ticks
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -238,5 +238,6 @@ impl_tags:
   dataprep:
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - grid-styling

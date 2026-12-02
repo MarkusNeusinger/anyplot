@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 84/100 | Updated: 2026-12-02
 """
 
 import os
@@ -78,7 +78,7 @@ for pct in steps:
 grid_df = pd.DataFrame(grid_rows)
 
 # Edge ticks: bottom edge reads the first component (100 % at the left vertex),
-# left edge the third (rising to the top), right edge the second (rising to the top)
+# left edge the third (rising to the top), right edge the second (rising toward the bottom-right vertex)
 tick_rows = []
 for pct in steps:
     tx = pct / 100
@@ -106,7 +106,7 @@ for pct in steps:
             "y": sy,
             "x2": sx + dx,
             "y2": sy + dy,
-            "label": str(pct),
+            "label": str(100 - pct),
             "label_x": sx + dx * 2.5,
             "label_y": sy + dy * 2.5,
         }
