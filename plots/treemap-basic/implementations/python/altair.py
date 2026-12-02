@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -32,6 +32,8 @@ LAYOUT_W = 670  # layout box in view units, close to the aspect of the fitted vi
 LAYOUT_H = 390
 GUTTER_OUTER = 3.2  # gap between category groups, in view units
 GUTTER_INNER = 1.1  # gap between subcategory cells within a group
+SHADE_MAX = 0.22  # shading tint of the smallest cells
+LABEL_DARK, LABEL_LIGHT = "#1A1A17", "#FAF8F1"  # label inks, picked per fill so they hold in both themes
 LABEL_AREA_SHARE = 0.018  # cells smaller than this share of the layout get no label
 
 
@@ -73,6 +75,22 @@ def squarify(sizes, x, y, w, h):
             y, h = y + row_h, h - row_h
         sizes = sizes[len(row) :]
     return rects
+
+
+def _luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def label_ink(fill_hex, tint):
+    """Dark or light label ink, whichever contrasts more with the fill after the shading tint."""
+    shaded = "#" + "".join(f"{round(int(fill_hex[i : i + 2], 16) * (1 - tint) + 0x1A * tint):02x}" for i in (1, 3, 5))
+    lum = _luminance(shaded)
+    dark_contrast = (lum + 0.05) / (_luminance(LABEL_DARK) + 0.05)
+    light_contrast = (_luminance(LABEL_LIGHT) + 0.05) / (lum + 0.05)
+    return LABEL_DARK if dark_contrast >= light_contrast else LABEL_LIGHT
 
 
 # Columns: set these to your table's column names
@@ -138,6 +156,7 @@ for cat, (cx, cy, cw, ch) in zip(sorted_cats, cat_boxes_raw, strict=True):
                 VALUE: row[VALUE],
                 "display_value": f"${row[VALUE]}B",
                 "share_of_category": row[VALUE] / cat_total,
+                "label_color": label_ink(color_map[cat], SHADE_MAX * (1 - row[VALUE] / cat_total)),
                 "x": sx + gx,
                 "y": sy + gy,
                 "x2": sx + gx + dx,
@@ -219,15 +238,19 @@ shading = (
         x2="x2",
         y2="y2",
         opacity=alt.Opacity(
-            "share_of_category", type="quantitative", scale=alt.Scale(domain=[0, 1], range=[0.22, 0.0]), legend=None
+            "share_of_category",
+            type="quantitative",
+            scale=alt.Scale(domain=[0, 1], range=[SHADE_MAX, 0.0]),
+            legend=None,
         ),
     )
 )
 
 name_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=11, fontWeight="bold", color=INK, dy=-9)
+    .mark_text(fontSize=11, fontWeight="bold", dy=-9)
     .encode(
+        color=alt.Color("label_color", type="nominal", scale=None),
         x=alt.X("x_center", type="quantitative", scale=x_scale),
         y=alt.Y("y_center", type="quantitative", scale=y_scale),
         text=alt.Text(SUBCATEGORY.translate(ESCAPE), type="nominal"),
@@ -236,8 +259,9 @@ name_labels = (
 
 value_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=10, color=INK, dy=8)
+    .mark_text(fontSize=10, dy=8)
     .encode(
+        color=alt.Color("label_color", type="nominal", scale=None),
         x=alt.X("x_center", type="quantitative", scale=x_scale),
         y=alt.Y("y_center", type="quantitative", scale=y_scale),
         text=alt.Text("display_value", type="nominal"),
