@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -107,7 +107,7 @@ ax.spines["polar"].set_linewidth(1.0)
 # Style
 ax.set_title(
     "Website Traffic by Hour · polar-basic · python · seaborn · anyplot.ai",
-    fontsize=12,
+    fontsize=11,
     fontweight="medium",
     color=INK,
     pad=28,
