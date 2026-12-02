@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: ternary-basic
 created: 2025-12-17 11:55:23+00:00
-updated: '2026-12-02T22:31:00Z'
+updated: '2026-12-02T22:40:03Z'
 generated_by: claude-sonnet
-workflow_run: 46984306713
+workflow_run: 46985968673
 issue: 1001
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,43 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - Builds a true equilateral ternary frame in Bokeh from a short ternary_to_cartesian
-    transform, with equal x/y range spans on the square canvas so the triangle stays
-    equilateral and every point sits at its true composition
-  - Grid lines for all three components at 20% steps, generated in one loop, each
-    parallel to the side opposite its vertex and drawn lighter than the points; edge
-    tick labels in the same steps, each edge counting from 100 at its own vertex
+    transform, with equal x/y range spans on the square canvas so every point sits
+    at its true composition
+  - Grid lines for all three components at 20% steps from one loop, each parallel
+    to the side opposite its vertex and lighter than the points; edge tick labels
+    in the same steps, each edge counting from 100 at its own vertex
   - Uniform brand-green markers (size 22, alpha 0.9, page-colored outline) are prominent
     and distinct for 50 samples in both themes
   - HoverTool tooltips read the df's Sand/Silt/Clay columns by name with a 0.0% formatter
     for the HTML artifact
   - Theme tokens threaded through all chrome, and the page painted in the theme color
     so the dark render has no light edge line
+  - Vertex labels carry the percent unit ('Sand (%)'), aligned outward so they stay
+    clear of the corner ticks
   weaknesses:
-  - 'VQ-06 (both): vertex labels ''Sand'', ''Silt'', ''Clay'' and the 0–100 edge ticks
-    carry no unit, so the percent scale is implicit → name the unit once, e.g. ''Sand
-    (%)'' on the vertex labels. Likely cause: the vertex label text is the bare column
-    name.'
   - 'Suggestion: short tick marks on the edges, angled along the grid direction, would
     make it clearer which grid set each edge''s numbers belong to.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white edge.
-      Chrome: title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai' bold dark ink at ~80% width, fully visible; triangle outline in soft dark grey, 20% grid lines faint but visible inside the triangle; bold dark vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right); soft-grey edge tick labels 0-100 on all three edges, no collisions. All readable.
-      Data: 50 uniform #009E73 circles (size 22, alpha 0.9, page-colored outline) spread across the triangle, from near-pure Sand and Silt samples to balanced ones; no callouts or extra channels.
+      Chrome: title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai' bold dark ink at ~80% width, fully visible; triangle outline in soft dark grey, 20% grid lines faint but visible inside the triangle; bold dark vertex labels 'Clay (%)' (top, centered), 'Sand (%)' (bottom-left, left-aligned), 'Silt (%)' (bottom-right, right-aligned); soft-grey edge tick labels 0-100 on all three edges, no collisions. All readable.
+      Data: 50 uniform #009E73 circles (size 22, alpha 0.9, page-colored outline) spread across the triangle; no callouts or extra channels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; page painted in the theme color, so no light edge line.
-      Chrome: title and vertex labels in light ink, ticks and triangle outline in light soft grey, grid faint light grey; no dark-on-dark text anywhere.
+      Background: warm near-black #1A1A17; page painted in the theme color, no light edge line.
+      Chrome: title and vertex labels in light ink, ticks and triangle outline in light soft grey, grid faint; no dark-on-dark text anywhere.
       Data: the same #009E73 markers at the same positions as in the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,14 +63,14 @@ review:
         max: 6
         passed: true
         comment: No text collisions; tick labels sit clear of the triangle edges and
-          the vertex labels
+          the vertex labels, including the paired labels at each vertex
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '50 sparse points at a uniform size 22 with fill_alpha 0.9 and a
-          page-colored outline: prominent and distinct in both themes'
+        comment: '50 sparse points at size 22, fill_alpha 0.9, page-colored outline:
+          prominent and distinct in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,18 +87,18 @@ review:
           off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Vertex labels Sand/Silt/Clay are descriptive, but neither the labels
-          nor the 0-100 ticks carry the percent unit (defect line)
+        passed: true
+        comment: Vertex labels 'Sand (%)', 'Silt (%)', 'Clay (%)' name the components
+          and the percent unit of the 0-100 edge ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Single series in #009E73, identical across themes; backgrounds #FAF8F1/#1A1A17;
-          page painted in the theme color so no light edge line; chrome theme-correct'
+          page painted in the theme color; chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -117,8 +115,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Clean triangle with a subtle grid and hidden Cartesian axes, which
-          is the baseline for this plot type; nothing beyond it
+        comment: 'Clean triangle, subtle grid, hidden Cartesian axes: the baseline
+          for this plot type; nothing beyond it'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,8 +132,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary plot on an equilateral triangle; single set of points
-          with no extra channels or layers (C5)
+        comment: Correct ternary plot on an equilateral triangle; single set of points,
+          no extra channels or layers (C5)
       - id: SC-02
         name: Required Features
         score: 4
@@ -181,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: rows are Dirichlet draws scaled by 100, so every row sums
-          to 100 (line 41); the edge-tick formulas read each component correctly (e.g.
-          bottom edge 100 at the Sand vertex)'
+        comment: 'Checked: Dirichlet rows scaled by 100 sum to 100; edge-tick formulas
+          read each component correctly (bottom edge 100 at the Sand vertex, left
+          edge 100 at Clay, right edge 100 at Silt)'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> constants -> Data -> Plot -> Save top to bottom;
-          one short pure transform helper above its first use
+        comment: Imports -> tokens -> constants -> Data -> Plot -> Save; one short
+          pure transform helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,26 +235,24 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: HoverTool tooltips that read the df's columns by name with a 0.0%
-          formatter, written for the values the chart shows
+        comment: HoverTool tooltips that read the df's Sand/Silt/Clay columns by name
+          with a 0.0% formatter, written for the values the chart shows
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T22:26:54Z'
+  rendered_at: '2026-12-02T22:36:52Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - columndatasource
+  - iteration-over-groups
   dataprep:
-  - normalization
+  - coordinate-transform
   styling:
+  - alpha-blending
   - minimal-chrome
-  - grid-styling
-  - edge-highlighting
