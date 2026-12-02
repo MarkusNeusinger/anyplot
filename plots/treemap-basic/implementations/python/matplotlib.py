@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-04
@@ -9,6 +9,7 @@ import os
 
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+import pandas as pd
 from matplotlib.colors import to_hex, to_rgb
 from matplotlib.patches import Rectangle
 
@@ -20,35 +21,35 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette for categories
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per main category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Budget allocation by department and project. Operations has no
-# subcategory split (renders as one unsubdivided rectangle) to demonstrate
-# that the hierarchy nesting is optional, per the spec.
-data = [
-    ("Engineering", "Product Dev", 45),
-    ("Sales", "Enterprise", 35),
-    ("Marketing", "Digital", 30),
-    ("Engineering", "Infrastructure", 25),
-    ("Sales", "SMB", 25),
-    ("Marketing", "Events", 20),
-    ("Operations", None, 35),
-    ("Engineering", "QA", 15),
-    ("Sales", "Partners", 15),
-    ("HR", "Recruiting", 12),
-    ("HR", "Training", 8),
-]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+PROJECT = "Project"  # role: subcategory
+BUDGET = "Budget (million USD)"  # role: value
 
-# Extract sorted data
-categories = [d[0] for d in data]
-subcategories = [d[1] for d in data]
-values = [d[2] for d in data]
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+# Operations has no subcategory (renders as one unsubdivided rectangle): the hierarchy is optional.
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Engineering", "Sales", "Marketing", "Engineering", "Sales", "Marketing"]
+        + ["Operations", "Engineering", "Sales", "HR", "HR"],
+        PROJECT: ["Product Dev", "Enterprise", "Digital", "Infrastructure", "SMB", "Events"]
+        + [None, "QA", "Partners", "Recruiting", "Training"],
+        BUDGET: [45, 35, 30, 25, 25, 20, 35, 15, 15, 12, 8],
+    }
+)
 
-# Category to color mapping (canonical Imprint order)
-unique_categories = ["Engineering", "Sales", "Marketing", "Operations", "HR"]
-category_colors = {cat: IMPRINT[i % len(IMPRINT)] for i, cat in enumerate(unique_categories)}
-category_max = {cat: max(v for c, _, v in data if c == cat) for cat in unique_categories}
+# Plot: reads only df and the constants above
+categories = df[DEPARTMENT].tolist()
+subcategories = df[PROJECT].tolist()
+values = df[BUDGET].tolist()
+
+# Category to color mapping, in order of first appearance
+unique_categories = list(dict.fromkeys(categories))
+category_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(unique_categories)}
+category_max = df.groupby(DEPARTMENT)[BUDGET].max().to_dict()
 
 # Normalize values to fill a 160x90 area (matching figsize aspect ratio)
 total = sum(values)
@@ -117,9 +118,6 @@ ax.set_facecolor(PAGE_BG)
 # Draw rectangles with labels. Fill lightness is value-driven within each
 # category (largest item keeps the full-strength hue, smaller ones lighten
 # toward a soft tint) so area and shade reinforce the same magnitude signal.
-# The single largest rectangle overall gets a bold ink outline as a focal-point
-# callout, sharpening the visual hierarchy beyond area and shading alone.
-focal_idx = values.index(max(values))
 for rx, ry, rw, rh, idx in rects:
     cat = categories[idx]
     base_r, base_g, base_b = to_rgb(category_colors[cat])
@@ -127,10 +125,10 @@ for rx, ry, rw, rh, idx in rects:
     weight = values[idx] / category_max[cat]
     tint = to_hex(colorsys.hls_to_rgb(hue, min(0.92, lightness + (1 - weight) * 0.18), sat))
 
-    is_focal = idx == focal_idx
-    edge_color = INK if is_focal else PAGE_BG
-    edge_width = 3.5 if is_focal else 1.5
-    rect = Rectangle((rx, ry), rw, rh, facecolor=tint, edgecolor=edge_color, linewidth=edge_width)
+    # Label ink is chosen by the fill's luminance so it reads in both themes
+    lum = 0.2126 * to_rgb(tint)[0] + 0.7152 * to_rgb(tint)[1] + 0.0722 * to_rgb(tint)[2]
+    label_color = "#1A1A17" if lum > 0.3 else "#FAF8F1"
+    rect = Rectangle((rx, ry), rw, rh, facecolor=tint, edgecolor=PAGE_BG, linewidth=1.5)
     ax.add_patch(rect)
 
     # Add labels for all visible rectangles
@@ -138,9 +136,16 @@ for rx, ry, rw, rh, idx in rects:
     if area > 80:
         fontsize = min(9, max(6, round(area**0.35 * 0.5)))
 
-        label = f"{subcategories[idx] or cat}\n${values[idx]}M"
+        label = f"{cat if pd.isna(subcategories[idx]) else subcategories[idx]}\n${values[idx]}M"
         ax.text(
-            rx + rw / 2, ry + rh / 2, label, ha="center", va="center", fontsize=fontsize, fontweight="bold", color=INK
+            rx + rw / 2,
+            ry + rh / 2,
+            label,
+            ha="center",
+            va="center",
+            fontsize=fontsize,
+            fontweight="bold",
+            color=label_color,
         )
 
 # Set axis limits and remove axes
@@ -156,6 +161,8 @@ ax.set_title("treemap-basic · python · matplotlib · anyplot.ai", fontsize=12,
 legend_handles = [mpatches.Patch(color=category_colors[cat], label=cat) for cat in unique_categories]
 leg = ax.legend(
     handles=legend_handles,
+    title=DEPARTMENT,
+    title_fontsize=8,
     loc="upper center",
     fontsize=8,
     framealpha=0.95,
@@ -165,6 +172,7 @@ leg = ax.legend(
 )
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
+leg.get_title().set_color(INK_SOFT)
 for text in leg.get_texts():
     text.set_color(INK_SOFT)
 
