@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:13:17Z'
-updated: '2026-06-24T23:13:47Z'
+updated: '2026-12-02T07:44:27Z'
 generated_by: claude-sonnet
-workflow_run: 28134678321
+workflow_run: 46834193966
 issue: 5251
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,98 +15,85 @@ preview_html_dark: null
 quality_score: 88
 review:
   strengths:
-  - 'Full spec compliance: diagonal reference line (y=x), temporal color gradient,
-    per-facet r annotation, and multiple lag comparison all present and correct'
-  - 'Excellent data storytelling: three-lag faceted layout immediately shows autocorrelation
-    decay from Lag 1 (tight linear cluster) through Lag 7 (broadening scatter)'
-  - 'Correct continuous colormap: imprint_seq (#009E73→#4467A3) applied via scale_color_gradient
-    for the day-index temporal encoding — not a categorical palette on continuous
-    data'
-  - Both themes render cleanly with fully theme-adaptive chrome (backgrounds, text,
-    grid, strip headers, legend box all respond to ANYPLOT_THEME)
-  - 'Clean flat code: np.random.seed(42), pd.Categorical for ordered facet levels,
-    per-facet annotation DataFrame — idiomatic plotnine grammar-of-graphics patterns
-    throughout'
-  - Realistic AR(1) temperature data with phi=0.85 provides genuinely informative
-    autocorrelation structure across lags
+  - Lags 1, 3 and 7 as facet_wrap small multiples on one shared axis range, with r
+    per panel (0.81, 0.58, 0.28), make the decay of autocorrelation the reading order
+  - Explicit shared x/y limits keep the y = x line on each panel's diagonal, as the
+    spec's characteristic section asks
+  - scale_color_gradientn with stop values reproduces the imprint_seq marks ramp per
+    theme
+  - Lag pairs built vectorised with iloc slicing into one long DataFrame; column constants
+    keep the plot block readable
   weaknesses:
-  - r annotation font (geom_text size=3, ≈8.5pt) is at the lower boundary of readability
-    on the 3200×1800 canvas — increase to size=3.5 or 4 for safe legibility when scaled
-    to mobile widths
-  - alpha=0.45 is slightly below the recommended 0.5–0.7 range for 100–300 point density;
-    increase to 0.55 to improve point visibility without losing overplotting control
-  - 'Design Excellence has headroom: consider adding a subtle annotation or call-out
-    arrow highlighting the strong Lag 1 linear pattern as the visual focal point;
-    would elevate DE-03 from ''data displayed'' to ''story told'''
+  - 'Suggestion: the dashed y = x line in INK_SOFT is nearly as dark as the points
+    in the light render; a slightly softer tone would push it further back.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 — correct surface, clearly not pure white.
-      Chrome: Title "scatter-lag · python · plotnine · anyplot.ai" is bold dark text, easily readable. Axis labels "Temperature at Day t (°C)" and "Temperature at Day t+k (°C)" are dark, well-proportioned (10pt). Tick labels dark-gray, 8pt, clearly readable. Three facet strip headers ("Lag = 1 day", "Lag = 3 days", "Lag = 7 days") have elevated-bg boxes with a thin INK_SOFT border and bold dark labels. Dashed diagonal reference line styled in INK_SOFT (medium-dark gray). Per-panel r annotation text (upper-left, ~8pt) is readable at full resolution though small. Legend "Day" colorbar with INK-colored title and INK_SOFT tick labels on right side.
-      Data: Points colored via imprint_seq gradient: green (#009E73) at day 0 rising to blue (#4467A3) at day 299. Lag 1 panel shows tight linear cluster along y=x (high positive autocorrelation). Lag 3 panel shows wider elliptical scatter. Lag 7 panel shows the broadest scatter. alpha=0.45 allows overplot transparency. All data visible.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'scatter-lag · python · plotnine · anyplot.ai'; axis titles 'Temperature at day t (°C)' and 'Temperature at day t+k (°C)'; 8 pt ticks 10–30 on both axes; three bold facet strips 'Lag = 1 day', 'Lag = 3 days', 'Lag = 7 days' on an elevated surface; per-panel 'r = 0.81 / 0.58 / 0.28' at 8 pt upper left; 'Day' color bar 0–299 on the right. All readable.
+      Data: ~300 translucent points per panel, low days in brand green #009E73 through deep blue to dark violet (imprint_seq marks, light stops); dashed INK_SOFT y = x line running corner to corner on shared axes. Lag 1 a tight band, lag 3 wider, lag 7 a near-round cloud.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title is light-colored (#F0EFE8) text, clearly readable against dark background. Axis labels and tick labels use light-cream colors (INK and INK_SOFT dark-theme tokens). Facet strip headers show elevated dark-bg (#242420) boxes with light bold text. Dashed diagonal reference line appears in light gray (dark-mode INK_SOFT = #B8B7B0), clearly visible. Grid lines are subtle lighter-than-background lines. Legend "Day" colorbar has light text against elevated dark bg.
-      Data: Color gradient is identical to light render — green (#009E73) to blue (#4467A3) — only chrome flipped. All three lag panels show the same pattern. No dark-on-dark text failures detected.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, strip labels and r labels in light ink, all readable; strips and color bar on the #242420 elevated surface. No dark-on-dark text.
+      Data: same layout; the continuous ramp uses the dark marks stops (olive → brand green → pale blue), so late days read bright on the dark page; light-gray dashed diagonal.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes. r annotation
-          at geom_text size=3 (≈8.5pt) is at the lower boundary — visible at full
-          resolution but borderline for mobile scale.
+        comment: Title 12 pt, axis titles 10 pt, ticks, strips and the per-panel r
+          labels at 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: r labels sit in the empty upper-left of each panel, clear of the
+          points; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: alpha=0.45 slightly below 0.5 lower bound for 100–300 point density;
-          size=2.0 adequate. Points visible and gradient discernible.
+        comment: '297/293/297 points at size 2, alpha 0.55: dense center readable,
+          outliers visible; color bar visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential gradient is CVD-safe. Reference line uses neutral
-          dash — no red-green sole-signal issue.
+        comment: Sequential ramp varies in lightness as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas confirmed. Three facets fill the landscape width
-          well. Legend positioned to right, within canvas. No overflow or clipping.
+        comment: Three facets fill the 3200x1800 canvas, balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Temperature at Day t (°C)'', Y: ''Temperature at Day t+k (°C)''
-          — descriptive with units. Title in correct format.'
+        comment: '''Temperature at day t (°C)'' / ''Temperature at day t+k (°C)''
+          with units; strips state the lag'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'scale_color_gradient(low=''#009E73'', high=''#4467A3'') is the imprint_seq
-          cmap. Backgrounds #FAF8F1/#1A1A17 correct. Chrome theme-adaptive in both
-          renders.'
+        comment: 'imprint_seq marks stops per theme via scale_color_gradientn(values=...);
+          #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,25 +101,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: temporal gradient encoding, custom theme tokens,
-          styled strip headers. Not quite ''strong design'' (6) — visual hierarchy
-          could be sharpened with a focal-point annotation.'
+        comment: Bold facet strips on the elevated surface with a soft frame form
+          a clear second level between title and panels; r labels matched to tick
+          size
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: panel_border=element_blank, axis_ticks=element_blank, minor grid
-          removed, major grid subtle. theme_minimal base plus meaningful additions.
-          Good refinement.
+        comment: Strips and legend share the elevated surface, giving the small multiples
+          one consistent frame; otherwise baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Three-lag comparison directly shows autocorrelation decay — viewer
-          sees the story without analysis. Temporal color gradient adds a second dimension
-          of insight. r values provide quantitative anchoring.
+        comment: Lags 1/3/7 side by side on shared axes with r per panel make the
+          decay of autocorrelation (0.81 → 0.58 → 0.28) the reading order
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag scatter plot: y(t) on x-axis, y(t+k) on y-axis.'
+        comment: Lag scatter y(t) vs y(t+k); time coloring and r are offered by the
+          Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line, time-colored points, r annotation, configurable
-          lag values (1, 3, 7) via facets — all spec features present.
+        comment: y = x line, configurable LAGS, C1 lag stated, C2 shared limits put
+          the diagonal corner to corner, C3 unconnected translucent points, C4 sequential
+          ramp with 'Day' bar and r clear of points
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=temp_t (y at day t), Y=temp_t_lag (y at day t+k). All data points
-          rendered across the temperature range.
+        comment: Earlier value on x, later on y; one shared range for both axes; no
+          displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-lag · python · plotnine · anyplot.ai'' — exact
-          correct format. Legend: ''Day'' colorbar appropriate for continuous temporal
-          index.'
+        comment: Title 'scatter-lag · python · plotnine · anyplot.ai'; color bar titled
+          'Day'
     data_quality:
       score: 15
       max: 15
@@ -174,23 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three lags demonstrate autocorrelation at short, medium, and longer
-          timescales — shows the full range of the plot type's diagnostic capability.
+        comment: 'Strong band at lag 1, weaker at lag 3, near-cloud at lag 7: the
+          full diagnostic range'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AR(1) daily temperature readings with phi=0.85 — a realistic and
-          neutral domain that matches the spec example data suggestions.
+        comment: Daily temperatures, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range ~10–33°C is realistic for daily readings. 300 observations
-          within spec range. phi=0.85 produces a scientifically plausible autocorrelation
-          structure.
+        comment: '10–33 °C, 300 days; checked r against phi^k for the AR(1) with phi
+          0.85: 0.81 vs 0.85, 0.58 vs 0.61, 0.28 vs 0.32, computed from the data'
     code_quality:
       score: 10
       max: 10
@@ -200,36 +184,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat code: tokens → data → lag dataframe → annotation dataframe
-          → plot → save. No functions or classes.'
+        comment: Tokens → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic AR(1) simulation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names (os, numpy, pandas, plotnine symbols) are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Loop over lags for data construction is the
-          right pattern. No fake UI, no over-engineering.
+        comment: Vectorised lag pairs via iloc slicing, groupby for r
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400, width=8, height=4.5. Current
-          plotnine API used throughout.
+        comment: plot-{THEME}.png, current plotnine 0.15 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,29 +218,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: facet_wrap, geom_abline, scale_color_gradient, geom_text with separate
-          annotation DataFrame, pd.Categorical for ordered facet levels — all idiomatic
-          plotnine grammar-of-graphics patterns.
+        comment: Long-format data + facet_wrap, geom_abline, scale_color_gradientn
+          with stop values, separate annotation layer with inherit_aes=False
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: facet_wrap for small multiples is a distinctly plotnine/ggplot2 feature.
-          Ordered pd.Categorical for controlled facet ordering and per-facet geom_text
-          via a separate DataFrame with matching categorical levels are grammar-of-graphics-native
-          patterns not easily replicated in other libraries.
+        comment: 'Grammar-native small multiples: ordered Categorical drives facet
+          order and per-facet geom_text'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-02T07:40:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
+  - colorbar
   - annotations
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - time-series
   styling:
   - alpha-blending
   - custom-colormap
+  - grid-styling

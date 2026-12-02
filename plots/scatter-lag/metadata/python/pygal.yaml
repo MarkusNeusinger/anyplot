@@ -2,144 +2,130 @@ library: pygal
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:12:36Z'
-updated: '2026-06-24T23:12:17Z'
+updated: '2026-12-02T07:42:33Z'
 generated_by: claude-sonnet
-workflow_run: 28134765727
+workflow_run: 46833881690
 issue: 5251
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/pygal/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Temporal quartile coloring with progressive dot-size encoding (7→10) is excellent
-    data storytelling — temporal structure within the scatter is immediately legible
-  - 'Full spec compliance: diagonal reference line, time-index coloring, correlation
-    coefficient in title, configurable lag parameter'
-  - Imprint palette applied correctly with brand green (#009E73) as first series;
-    theme-adaptive chrome works correctly in both renders
-  - ±1σ spread envelope adds statistical context without competing with data points;
-    dashed line styles on reference layers are well-chosen
-  - 'Idiomatic pygal code: proper sys.path fix for filename collision, correct stroke/show_dots
-    per series, x_value_formatter and value_formatter set'
-  - 'Both light and dark renders pass readability checks — no dark-on-dark failures,
-    backgrounds correctly #FAF8F1 and #1A1A17'
+  - Both axes share the padded data range, so the y = x reference runs exactly along
+    the plot diagonal (C2)
+  - Lag order and r stated in the title and axis titles; lag is derived from the data
+    table and configurable
+  - Theme-correct chrome in both renders, including the grid from INK_MUTED via guide_stroke_color
+  - Per-point hour labels feed pygal's native tooltips in the interactive HTML
   weaknesses:
-  - ±1σ envelope lines use None as series name so they have no legend entry — viewer
-    must infer their meaning from the related y=x label. Consider labeling them or
-    combining into a shaded fill with a single legend entry.
-  - Minor overplotting in the central dense cluster (around 19–21°C) is partially
-    mitigated by opacity=0.45, but the center remains visually dense; slightly smaller
-    dots (size 6–8 range) with lower opacity (~0.35) could improve individual point
-    legibility there.
-  - Pygal renders a full bounding box (all 4 spines) by default — no top/right spine
-    removal is possible without SVG post-processing; this is a library constraint
-    but noted as a visual refinement gap.
+  - 'VQ-05 (both): the ±1σ envelope lines run outside the plot area — the upper one
+    up to the canvas top edge beside the title, the lower one below the x axis into
+    the tick-label band → keep both inside the axes box. Likely cause: upper_env/lower_env
+    endpoints at ref_start±sigma and ref_end±sigma lie outside range/xrange; clip
+    the endpoints to the [ref_start, ref_end] square.'
+  - 'VQ-07, SC-02 (both): the time index is coloured as four quartiles in the unordered
+    categorical palette (green, lavender, blue, ochre), hiding their order → ordered
+    steps of the imprint_seq marks ramp in time order (C4: sequential colouring keyed
+    as time). Likely cause: IMPRINT_PALETTE positions 1–4 assigned to the quartile
+    series.'
+  - 'Suggestion: drop the redundant dot-size step per quartile (7→10) so size does
+    not compete with colour as a time cue.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white
-      Chrome: Title "Lag Plot (k=1, r=0.75) · scatter-lag · python · pygal · anyplot.ai" in dark ink, clearly readable. X-axis label "y(t) — Temperature (°C)" and Y-axis label "y(t+1) — Temp. (°C)" clearly visible. Tick labels (17.0–24.0) readable. Legend at bottom (4 columns) readable: Hours 1–100, Hours 101–200, Hours 201–300, Hours 301–399, y = x (±1σ).
-      Data: ~400 scatter points in 4 temporal quartile groups — Q1 brand green #009E73, Q2 lavender #C475FD, Q3 blue #4467A3, Q4 ochre #BD8233. Two dashed gray envelope lines (±1σ) and a longer-dashed reference diagonal (y=x). First series is #009E73 (brand green). Points have opacity=0.45, some central overplotting.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'Lag Plot (k=1, r=0.75) · scatter-lag · python · pygal · anyplot.ai' in dark ink, axis titles 'y(t) — Temperature (°C)' / 'y(t+1) — Temperature (°C)', ticks 17.0–24.0 and a single-row bottom legend (Hours 1–100, 101–199, 200–299, 300–399, y = x (±1σ)) all readable; muted dotted grid
+      Data: ~400 unconnected points in four time quartiles — #009E73 first, then #C475FD, #4467A3, #BD8233 — a positive diagonal band; dashed grey y = x line and two dotted ±1σ lines, which run past the plot area to the top edge and below the x axis
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black
-      Chrome: Title in light off-white text, clearly visible. Axis labels, tick labels, and legend entries all appear in light text against the dark background. No dark-on-dark failures observed.
-      Data: Data colors are visually identical to light render — same Q1 green, Q2 lavender, Q3 blue, Q4 ochre. Reference lines appear in lighter gray appropriate for dark theme (INK_MUTED dark token #A8A79F). Grid lines visible and subtle.
-      Legibility verdict: PASS — all text clearly readable against the warm near-black background. No black-on-black failures.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid lines muted grey and visible; no dark-on-dark text
+      Data: categorical colours identical to the light render; reference lines in the light grey tokens
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Legend
-          text at bottom slightly small but legible. Font sizes correctly set per
-          pygal native-pixel guidelines.
+        comment: Title 66 px, axis titles and 44 px ticks and legend readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data overlap. Some scatter overplotting in the
-          central dense cluster (19–21°C range) mitigated by opacity=0.45 but center
-          remains visually dense.
+        comment: No text collisions; the dense centre stays readable with opacity
+          0.45
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All 4 quartile series visible. Reference diagonal and ±1σ envelope
-          clearly distinguishable via dashed line styles. Marker sizes 7–10 appropriate
-          for 400 points; opacity could be slightly lower for better individual point
-          resolution in dense center.
+        comment: Markers 7–10 px suit 400 points; legend swatches visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette — CVD-optimized. 4 series across distinct hue families
-          (green/purple/blue/ochre).
+        comment: Imprint hues green/lavender/blue/ochre are CVD-distinct; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas 3200×1800 confirmed (canvas gate passed). Good proportions.
-          Legend at bottom with 4 columns works well. Margins adequate.
+        passed: false
+        comment: Canvas well used, single-row legend fits; the ±1σ envelope lines
+          run outside the plot area (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels descriptive with units. Title uses descriptive prefix
-          with lag parameter and r-value.
+        comment: Axis titles name y(t) and y(t+1) with the variable and °C, stating
+          the lag
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73 (brand green). Canonical Imprint palette order
-          for Q1–Q4. Structural layers use theme-adaptive muted tokens. Backgrounds
-          #FAF8F1 light / #1A1A17 dark. Data colors identical across themes.'
+        passed: false
+        comment: Backgrounds and chrome theme-correct, grid from INK_MUTED; but ordered
+          time quartiles use the unordered categorical palette (defect line)
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Thoughtful design: temporal quartile coloring, progressive size
-          encoding (7→10), ±1σ envelope, reference diagonal. Intentional hierarchy
-          with structural layers muted behind data. Above default.'
+        comment: 'Style-guide baseline: theme tokens, Imprint colours, explicit sizes;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: true
+        comment: 'Baseline: muted dotted grid; pygal''s full axis frame; nothing beyond'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Grid lines subtle. Whitespace adequate. Dashed stroke styles on reference
-          layers are refined. However, pygal renders full box frame (all 4 spines)
-          by default with no easy removal path — minor visual refinement gap.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Clear focal point: the diagonal cluster showing positive autocorrelation.
-          Temporal color evolution reveals stationarity (mixing of colors throughout
-          the plot). Correlation coefficient quantifies the visual pattern. ±1σ envelope
-          contextualizes the spread. Above default.'
+        comment: 'Raised one: the ±1σ envelope around y = x frames the expected spread,
+          and r in the title quantifies the band'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,29 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: XY scatter lag plot — y(t) vs y(t+1).'
+        comment: 'Correct lag scatter: y(t) vs y(t+k) on pygal.XY'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Diagonal reference line ✓, points colored by time index ✓, correlation
-          coefficient in title ✓, configurable lag parameter ✓.
+        passed: false
+        comment: y = x line, configurable lag, r annotation present; the time-index
+          colouring breaks C4 (sequential colormap with a time key) (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=y(t), Y=y(t+1) correctly mapped. Synthetic AR(1) temperature data,
-          n=400 within spec range.
+        comment: x = y(t), y = y(t+1); both axes share the padded data range, so y
+          = x runs along the diagonal; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Lag Plot (k=1, r=0.75) · scatter-lag · python · pygal ·
-          anyplot.ai'' — matches required format with descriptive prefix. Legend labels
-          match series.'
+        comment: Title format correct with descriptive prefix; legend entries label
+          quartiles and the reference line
     data_quality:
       score: 15
       max: 15
@@ -179,22 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Temporal quartile coloring, size encoding, ±1σ envelope, reference
-          diagonal, correlation quantification — full feature coverage.
+        comment: AR(1) series shows the diagonal band the plot type diagnoses
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic AR(1) hourly temperature process, φ=0.78, mean 20°C — plausible
-          and neutral.
+        comment: Hourly temperature AR(1) around 20 °C, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature 17–24°C realistic. 400 observations appropriate. r=0.75
-          clearly demonstrates autocorrelation.
+        comment: Values 16–25 °C plausible; r = 0.75 matches phi = 0.78 (checked in
+          the code)
     code_quality:
       score: 10
       max: 10
@@ -204,56 +187,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes. Linear, readable structure.
+        comment: Top to bottom, no functions; formatter lambdas are passed to the
+          API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, numpy, pygal, pygal.style.Style — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized. sys.path fix is a necessary workaround with comment.
+        comment: Quartile groups built in one loop; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct pygal.XY() for scatter. Style object properly configured.
-          stroke/show_dots per series correctly differentiated. x_value_formatter
-          and value_formatter set.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Interactive HTML output alongside PNG (pygal's key differentiator).
-          Custom stroke_style with dasharray for reference layers. Legend at bottom
-          with column control. sys.path fix for pygal filename conflict — library-specific
-          challenge addressed.
+        comment: 'Raised one: per-point dicts with a label for pygal tooltips, per-series
+          stroke/show_dots/stroke_style'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Raised one: pygal stroke_style dasharray layers and hour labels
+          in the interactive HTML tooltips'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-02T07:38:32Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -262,3 +248,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - publication-ready
