@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -27,7 +27,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor
 
 # Pitch-specific surface colors (not chrome: the pitch is the data canvas)
-PITCH_BG = "#3a7d44" if THEME == "light" else "#1e4d2b"
+PITCH_BG = "#24512e" if THEME == "light" else "#1e4d2b"
 PITCH_LINE = "#FAF8F1" if THEME == "light" else "#e0e0e0"
 
 # Constants
@@ -161,7 +161,7 @@ for i, (event, rows) in enumerate(df.groupby(EVENT_TYPE, sort=False)):
     alpha = np.where(rows[OUTCOME].astype(str) == SUCCESS, bright, faded)
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     for (_, row), a in zip(rows.iterrows(), alpha, strict=True):
-        if pd.notna(row[END_X]):
+        if pd.notna(row[[X, Y, END_X, END_Y]]).all():
             arrow = ax.annotate(
                 "",
                 xy=(row[END_X], row[END_Y]),

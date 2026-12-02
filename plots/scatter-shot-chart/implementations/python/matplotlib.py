@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-21
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -15,6 +15,7 @@ import matplotlib.patches as patches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.path import Path
 
@@ -31,6 +32,18 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 C_MADE = "#009E73"  # brand green — made shots (position 1)
 C_MISSED = "#AE3030"  # matte red — missed shots (semantic: bad/error, position 5)
 C_FT = "#4467A3"  # blue — free-throw distinct shot type (position 3)
+
+# Constants
+FREE_THROW = "free-throw"  # shot_type level shot from the free-throw line
+TWO_POINTER = "2-pointer"
+THREE_POINTER = "3-pointer"
+COURT_LW = 2.0
+
+# Columns
+X = "Court x (ft from basket)"  # role: x
+Y = "Court y (ft from basket)"  # role: y
+MADE = "Shot made"  # role: made
+SHOT_TYPE = "Shot type"  # role: shot_type
 
 # Data
 np.random.seed(42)
@@ -86,15 +99,19 @@ made = np.random.random(n_shots) < make_prob
 # Shot type based on distance from basket
 three_pt_dist = np.where(np.abs(x) >= 22, 22.0, 23.75)
 shot_type = np.array(
-    ["3-pointer" if d >= t else "2-pointer" for d, t in zip(distance, three_pt_dist, strict=False)], dtype=object
+    [THREE_POINTER if d >= t else TWO_POINTER for d, t in zip(distance, three_pt_dist, strict=False)], dtype=object
 )
-shot_type[-n_ft:] = "free-throw"
+shot_type[-n_ft:] = FREE_THROW
 
-# Plot — square canvas (1:1 aspect for undistorted court)
+df = pd.DataFrame({X: x, Y: y, MADE: made, SHOT_TYPE: shot_type})
+
+# Plot
+
+# Square canvas (1:1 aspect for undistorted court)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-lw = 2.0
+lw = COURT_LW
 
 # Court geometry — theme-adaptive line color
 court_patches = [
@@ -132,6 +149,12 @@ ax.add_patch(
 # Half-court line
 ax.plot([-25, 25], [41.75, 41.75], color=INK_SOFT, linewidth=lw)
 
+x = df[X].to_numpy()
+y = df[Y].to_numpy()
+made = df[MADE].to_numpy()
+shot_type = df[SHOT_TYPE].to_numpy()
+n_shots = len(df)
+
 # Imprint diverging colormap for efficiency underlay (centered near 50% FG)
 midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"
 imprint_div = LinearSegmentedColormap.from_list("imprint_div", [C_MISSED, midpoint, "#4467A3"])
@@ -155,10 +178,10 @@ diamond_codes = [Path.MOVETO, Path.LINETO, Path.LINETO, Path.LINETO, Path.CLOSEP
 diamond_marker = Path(diamond_verts, diamond_codes)
 
 # Shot masks
-field_made = made & (shot_type != "free-throw")
-field_missed = ~made & (shot_type != "free-throw")
-ft_made = made & (shot_type == "free-throw")
-ft_missed = ~made & (shot_type == "free-throw")
+field_made = made & (shot_type != FREE_THROW)
+field_missed = ~made & (shot_type != FREE_THROW)
+ft_made = made & (shot_type == FREE_THROW)
+ft_missed = ~made & (shot_type == FREE_THROW)
 
 # Missed field goals — red X
 ax.scatter(
@@ -246,9 +269,9 @@ plt.setp(legend.get_texts(), color=INK_SOFT)
 total = n_shots
 makes = int(made.sum())
 fg_pct = makes / total * 100
-twos = shot_type == "2-pointer"
-threes = shot_type == "3-pointer"
-fts = shot_type == "free-throw"
+twos = shot_type == TWO_POINTER
+threes = shot_type == THREE_POINTER
+fts = shot_type == FREE_THROW
 fg2 = made[twos].sum() / twos.sum() * 100 if twos.sum() > 0 else 0
 fg3 = made[threes].sum() / threes.sum() * 100 if threes.sum() > 0 else 0
 ft_pct = made[fts].sum() / fts.sum() * 100 if fts.sum() > 0 else 0
