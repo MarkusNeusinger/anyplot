@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 86/100 | Created: 2026-06-25
@@ -24,12 +24,12 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_path,
     geom_raster,
-    geom_text,
     ggplot,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -37,42 +37,63 @@ from plotnine import (
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Atmospheric pressure field: two-cell anticyclone system over a regional domain
-np.random.seed(42)
-lon = np.linspace(-10, 10, 150)
-lat = np.linspace(-8, 8, 150)
-Lon, Lat = np.meshgrid(lon, lat)
+# Imprint sequential ramp for fields (colored cells fill the plot)
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+LINE_COLOR = "#FFFDF6" if THEME == "light" else "#F0EFE8"
 
-pressure = (
-    1013.0
-    + 12.0 * np.exp(-((Lon - 3) ** 2 + (Lat - 2) ** 2) / 8)
-    + 7.0 * np.exp(-((Lon + 5) ** 2 + (Lat + 3) ** 2) / 10)
-    - 5.0 * np.exp(-((Lon - 1) ** 2 + (Lat + 5) ** 2) / 4)
+# Constants
+LEVEL_STEP = 2.0  # hPa between neighbouring isolines
+LABEL_EVERY = 2  # every n-th isoline carries its value
+
+# Columns: set these to your table's column names
+LONGITUDE = "Longitude (°E)"  # role: x
+LATITUDE = "Latitude (°N)"  # role: y
+PRESSURE = "Pressure (hPa)"  # role: z
+
+# Data: replace this block with your own table, for example df = pd.read_csv("pressure.csv")
+lon, lat = np.meshgrid(np.linspace(-10, 10, 100), np.linspace(-8, 8, 100))
+df = pd.DataFrame(
+    {
+        LONGITUDE: lon.ravel(),
+        LATITUDE: lat.ravel(),
+        PRESSURE: (
+            1013.0
+            + 12.0 * np.exp(-((lon - 3) ** 2 + (lat - 2) ** 2) / 8)
+            + 7.0 * np.exp(-((lon + 5) ** 2 + (lat + 3) ** 2) / 10)
+            - 5.0 * np.exp(-((lon - 1) ** 2 + (lat + 5) ** 2) / 4)
+        ).ravel(),
+    }
 )
 
-raster_df = pd.DataFrame({"lon": Lon.ravel(), "lat": Lat.ravel(), "hpa": pressure.ravel()})
+# Plot: reads only df and the constants above
+grid = df.pivot_table(index=LATITUDE, columns=LONGITUDE, values=PRESSURE)
+xs, ys, zs = grid.columns.to_numpy(), grid.index.to_numpy(), grid.to_numpy()
 
-# Extract isoline segments via contourpy (plotnine 0.15 lacks geom_contour)
-p_levels = np.linspace(pressure.min(), pressure.max(), 12)
-generator = contourpy.contour_generator(x=Lon, y=Lat, z=pressure)
-segments = [
-    (np.asarray(seg), gid)
-    for gid, seg in enumerate(s for lvl in p_levels for s in generator.lines(lvl))
-    if np.asarray(seg).shape[0] >= 2
-]
-line_df = pd.concat(
-    [pd.DataFrame({"lon": seg[:, 0], "lat": seg[:, 1], "group": gid}) for seg, gid in segments], ignore_index=True
-)
-
-# Pressure-centre labels: primary high (lon=3, lat=2), secondary high (lon=-5, lat=-3),
-# and low-pressure trough (lon=1, lat=-5)
-label_df = pd.DataFrame({"lon": [3.0, -5.0, 1.0], "lat": [2.5, -3.0, -5.5], "label": ["H", "H", "L"]})
+# Isolines at evenly stepped levels (plotnine has no geom_contour)
+levels = np.arange(np.ceil(np.nanmin(zs) / LEVEL_STEP) * LEVEL_STEP, np.nanmax(zs), LEVEL_STEP)
+generator = contourpy.contour_generator(x=xs, y=ys, z=zs)
+paths, labels = [], []
+for k, level in enumerate(levels):
+    lines = [np.asarray(s) for s in generator.lines(level) if len(s) >= 2]
+    paths += [pd.DataFrame({LONGITUDE: s[:, 0], LATITUDE: s[:, 1], "group": f"{k}-{j}"}) for j, s in enumerate(lines)]
+    # Label every n-th level on its longest line, at a spot that moves along the lines level by level
+    if k % LABEL_EVERY == 0 and lines:
+        longest = max(lines, key=len)
+        at = longest[int(len(longest) * (0.25 + 0.5 * ((k // LABEL_EVERY) % 3) / 2))]
+        labels.append({LONGITUDE: at[0], LATITUDE: at[1], "label": f"{level:.0f}"})
+path_df = pd.concat(paths, ignore_index=True)
+label_df = pd.DataFrame(labels)
 
 anyplot_theme = theme(
     figure_size=(8, 4.5),
@@ -85,21 +106,29 @@ anyplot_theme = theme(
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
     plot_title=element_text(color=INK, size=12),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=10),
-    legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
 )
 
 plot = (
     ggplot()
-    + geom_raster(raster_df, aes(x="lon", y="lat", fill="hpa"))
-    + geom_path(line_df, aes(x="lon", y="lat", group="group"), color="#FFFDF6", size=0.5, alpha=0.65)
-    + geom_text(label_df, aes(x="lon", y="lat", label="label"), color=INK, size=5)
-    + scale_fill_gradient(low="#009E73", high="#4467A3", name="Pressure\n(hPa)")
+    + geom_raster(df, aes(x=LONGITUDE, y=LATITUDE, fill=PRESSURE))
+    + geom_path(path_df, aes(x=LONGITUDE, y=LATITUDE, group="group"), color=LINE_COLOR, size=0.7, alpha=0.85)
+    + geom_label(
+        label_df,
+        aes(x=LONGITUDE, y=LATITUDE, label="label"),
+        color=INK,
+        fill=ELEVATED_BG,
+        size=7,
+        label_size=0,
+        alpha=0.9,
+    )
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS])
     + scale_x_continuous(expand=(0, 0))
     + scale_y_continuous(expand=(0, 0))
-    + labs(x="Longitude (°E)", y="Latitude (°N)", title="contour-basic · python · plotnine · anyplot.ai")
+    + labs(title="contour-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
 )
