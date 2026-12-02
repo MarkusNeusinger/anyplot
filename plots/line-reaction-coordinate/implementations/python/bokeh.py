@@ -1,10 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-24
 """
 
-import io
 import os
 import sys
 import time
@@ -15,10 +14,10 @@ from pathlib import Path
 sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.dirname(os.path.abspath(__file__))]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Arrow, ColumnDataSource, Label, NormalHead, Span
 from bokeh.plotting import figure
-from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -31,43 +30,46 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions used for annotation arrows
-BRAND = "#009E73"  # Imprint position 1 — main energy curve
-EA_COLOR = "#BD8233"  # Imprint position 4 — activation energy arrow
-DH_COLOR = "#4467A3"  # Imprint position 3 — enthalpy change arrow
+# Imprint palette (canonical order)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # main energy curve
+DH_COLOR = IMPRINT_PALETTE[2]  # enthalpy change arrow
+EA_COLOR = IMPRINT_PALETTE[3]  # activation energy arrow
 
-# Data
-reactant_energy = 50.0
-transition_energy = 120.0
-product_energy = 20.0
+# Column constants
+REACTION_COORDINATE = "Reaction Coordinate"  # role: reaction_coordinate
+ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 
-reaction_coord = np.linspace(0, 1, 400)
-
-peak_center = 0.45
-peak_width = 0.12
-gaussian_peak = (transition_energy - reactant_energy) * np.exp(
-    -((reaction_coord - peak_center) ** 2) / (2 * peak_width**2)
-)
-
-sigmoid = 1 / (1 + np.exp(30 * (reaction_coord - 0.55)))
-baseline = reactant_energy * sigmoid + product_energy * (1 - sigmoid)
-
-energy = baseline + gaussian_peak
-
-source = ColumnDataSource(data={"x": reaction_coord, "y": energy})
-
-# Title — 54 chars, under the 67-char baseline so no font scaling needed
-TITLE = "line-reaction-coordinate · python · bokeh · anyplot.ai"
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
+coordinate = np.linspace(0, 1, 400)
+shape = np.exp(-((coordinate - 0.45) ** 2) / (2 * 0.12**2))
+sigmoid = 1 / (1 + np.exp(30 * (coordinate - 0.55)))
+levels = 50.0 * sigmoid + 20.0 * (1 - sigmoid)
+top = np.argmax(levels + 70.0 * shape)
+barrier = (70.0 + (120.0 - levels[top] - 70.0 * shape[top]) / shape[top]) * shape  # peak lands on 120 kJ/mol
+df = pd.DataFrame({REACTION_COORDINATE: coordinate, ENERGY: levels + barrier})
 
 # Plot
+TITLE = "line-reaction-coordinate · python · bokeh · anyplot.ai"
+x_min, x_max = df[REACTION_COORDINATE].min(), df[REACTION_COORDINATE].max()
+x_span = x_max - x_min
+reactant_energy = df[ENERGY].iloc[0]
+product_energy = df[ENERGY].iloc[-1]
+peak_row = df.loc[df[ENERGY].idxmax()]
+peak_x, transition_energy = peak_row[REACTION_COORDINATE], peak_row[ENERGY]
+activation_energy = transition_energy - reactant_energy
+enthalpy_change = product_energy - reactant_energy
+
+source = ColumnDataSource(df)
 p = figure(
     width=3200,
     height=1800,
     title=TITLE,
-    x_axis_label="Reaction Coordinate",
-    y_axis_label="Potential Energy (kJ/mol)",
-    x_range=(-0.08, 1.15),
-    y_range=(-5, 155),
+    x_axis_label=REACTION_COORDINATE,
+    y_axis_label=ENERGY,
+    x_range=(x_min - 0.08 * x_span, x_max + 0.15 * x_span),
+    y_range=(-0.04 * transition_energy, 1.29 * transition_energy),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -75,19 +77,16 @@ p = figure(
     min_border_right=60,
 )
 
-# Area fill under the energy curve — slightly stronger in dark mode for visibility
+# Area fill under the energy curve, slightly stronger in dark mode for visibility
 fill_alpha = 0.08 if THEME == "light" else 0.14
-p.varea(x="x", y1=0, y2="y", source=source, fill_color=BRAND, fill_alpha=fill_alpha)
+p.varea(x=REACTION_COORDINATE, y1=0, y2=ENERGY, source=source, fill_color=BRAND, fill_alpha=fill_alpha)
 
 # Main energy curve
-p.line("x", "y", source=source, line_width=6, color=BRAND)
+p.line(REACTION_COORDINATE, ENERGY, source=source, line_width=6, color=BRAND)
 
 # Transition state emphasis
-ts_idx = int(np.argmax(energy))
-ts_x_val = float(reaction_coord[ts_idx])
-ts_y_val = float(energy[ts_idx])
-p.scatter([ts_x_val], [ts_y_val], size=34, color=BRAND, alpha=0.18, line_color=None)
-p.scatter([ts_x_val], [ts_y_val], size=18, color=BRAND, alpha=0.9, line_color=PAGE_BG, line_width=2)
+p.scatter([peak_x], [transition_energy], size=34, color=BRAND, alpha=0.18, line_color=None)
+p.scatter([peak_x], [transition_energy], size=18, color=BRAND, alpha=0.9, line_color=PAGE_BG, line_width=2)
 
 # Horizontal dashed reference lines at reactant and product levels
 p.add_layout(Span(location=reactant_energy, dimension="width", line_color=INK_SOFT, line_width=2, line_dash="dashed"))
@@ -95,86 +94,38 @@ p.add_layout(Span(location=product_energy, dimension="width", line_color=INK_SOF
 
 # State labels
 state_kwargs = {"text_font_size": "28pt", "text_color": INK, "text_font_style": "bold"}
-p.add_layout(Label(x=0.0, y=reactant_energy, text="Reactants", x_offset=-10, y_offset=14, **state_kwargs))
-p.add_layout(Label(x=0.88, y=product_energy, text="Products", x_offset=-10, y_offset=14, **state_kwargs))
+p.add_layout(Label(x=x_min, y=reactant_energy, text="Reactants", x_offset=-10, y_offset=14, **state_kwargs))
 p.add_layout(
-    Label(x=peak_center, y=transition_energy, text="Transition State", x_offset=-120, y_offset=16, **state_kwargs)
+    Label(x=x_min + 0.88 * x_span, y=product_energy, text="Products", x_offset=-10, y_offset=14, **state_kwargs)
 )
+p.add_layout(Label(x=peak_x, y=transition_energy, text="Transition State", x_offset=-120, y_offset=16, **state_kwargs))
 
-# Activation energy (Eₐ) double-headed arrows
-ea_x = 0.18
+# Double-headed arrows: activation energy (Ea) and enthalpy change (ΔH)
 head_size = 20
-p.add_layout(
-    Arrow(
-        end=NormalHead(size=head_size, fill_color=EA_COLOR, line_color=EA_COLOR),
-        x_start=ea_x,
-        y_start=reactant_energy,
-        x_end=ea_x,
-        y_end=transition_energy,
-        line_color=EA_COLOR,
-        line_width=3,
+ea_x = x_min + 0.18 * x_span
+dh_x = x_min + 0.85 * x_span
+arrows = [
+    (ea_x, reactant_energy, transition_energy, EA_COLOR, f"Ea = {activation_energy:.0f} kJ/mol"),
+    (dh_x, product_energy, reactant_energy, DH_COLOR, f"ΔH = {enthalpy_change:.0f} kJ/mol".replace("-", "−")),
+]
+for x_arrow, y_low, y_high, color, text in arrows:
+    for y_from, y_to in ((y_low, y_high), (y_high, y_low)):
+        head = NormalHead(size=head_size, fill_color=color, line_color=color)
+        p.add_layout(
+            Arrow(end=head, x_start=x_arrow, y_start=y_from, x_end=x_arrow, y_end=y_to, line_color=color, line_width=3)
+        )
+    p.add_layout(
+        Label(
+            x=x_arrow,
+            y=(y_low + y_high) / 2,
+            text=text,
+            text_font_size="24pt",
+            text_color=color,
+            text_font_style="bold",
+            x_offset=14,
+            y_offset=-10,
+        )
     )
-)
-p.add_layout(
-    Arrow(
-        end=NormalHead(size=head_size, fill_color=EA_COLOR, line_color=EA_COLOR),
-        x_start=ea_x,
-        y_start=transition_energy,
-        x_end=ea_x,
-        y_end=reactant_energy,
-        line_color=EA_COLOR,
-        line_width=3,
-    )
-)
-p.add_layout(
-    Label(
-        x=ea_x,
-        y=(reactant_energy + transition_energy) / 2,
-        text="Ea = 70 kJ/mol",
-        text_font_size="24pt",
-        text_color=EA_COLOR,
-        text_font_style="bold",
-        x_offset=14,
-        y_offset=-10,
-    )
-)
-
-# Enthalpy change (ΔH) double-headed arrows
-dh_x = 0.85
-p.add_layout(
-    Arrow(
-        end=NormalHead(size=head_size, fill_color=DH_COLOR, line_color=DH_COLOR),
-        x_start=dh_x,
-        y_start=product_energy,
-        x_end=dh_x,
-        y_end=reactant_energy,
-        line_color=DH_COLOR,
-        line_width=3,
-    )
-)
-p.add_layout(
-    Arrow(
-        end=NormalHead(size=head_size, fill_color=DH_COLOR, line_color=DH_COLOR),
-        x_start=dh_x,
-        y_start=reactant_energy,
-        x_end=dh_x,
-        y_end=product_energy,
-        line_color=DH_COLOR,
-        line_width=3,
-    )
-)
-p.add_layout(
-    Label(
-        x=dh_x,
-        y=(reactant_energy + product_energy) / 2,
-        text="ΔH = −30 kJ/mol",
-        text_font_size="24pt",
-        text_color=DH_COLOR,
-        text_font_style="bold",
-        x_offset=14,
-        y_offset=-10,
-    )
-)
 
 # Theme-adaptive chrome
 p.title.text_font_size = "50pt"
@@ -210,9 +161,7 @@ p.outline_line_color = None
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome (Selenium 4 / Selenium Manager).
-# Chrome's internal UI overhead shrinks the viewport below --window-size by ~139 px.
-# Use a taller window (H + 200 buffer) so the viewport is >= H, then crop to exact dims.
+# Screenshot with headless Chrome (Selenium Manager resolves the driver)
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -220,16 +169,21 @@ for arg in (
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{H + 200}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
-    "--force-device-scale-factor=1",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, H + 200)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Headless --window-size sets the outer window; pin the viewport exactly via CDP
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme's page color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw = driver.get_screenshot_as_png()
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-img = Image.open(io.BytesIO(raw)).crop((0, 0, W, H))
-img.save(f"plot-{THEME}.png")
