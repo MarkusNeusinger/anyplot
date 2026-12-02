@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-06-30
@@ -9,46 +9,61 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette zone colors (semantic: bad → warning → good)
-ZONE_BAD = "#AE3030"  # Imprint matte red — bad / below threshold
-ZONE_WARN = "#DDCC77"  # Imprint amber — caution
-ZONE_GOOD = "#009E73"  # Imprint brand green — target achieved
+ZONE_COLORS = ["#AE3030", "#DDCC77", "#009E73"]
 
-# Data — Sales performance gauge
-value = 72
-min_value = 0
-max_value = 100
-thresholds = [30, 70]
+# Column constants
+VALUE = "value"  # role: value
+MIN_VALUE = "min_value"  # role: min_value
+MAX_VALUE = "max_value"  # role: max_value
+THRESHOLDS = "thresholds"  # role: thresholds
+METRIC = "Current Sales"  # role: extra
 
-# Geometry: semi-circle from left (-π/2) to right (+π/2)
-boundaries = np.array([min_value] + thresholds + [max_value], dtype=float)
-boundary_angles = -np.pi / 2 + (boundaries - min_value) / (max_value - min_value) * np.pi
-needle_angle = -np.pi / 2 + (value - min_value) / (max_value - min_value) * np.pi
+# Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
+df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLDS: [30, 70]})
 
-# Zone arcs — tooltip makes the HTML export genuinely informative
+# Plot
+row = df.iloc[0]
+value, lo, hi = float(row[VALUE]), float(row[MIN_VALUE]), float(row[MAX_VALUE])
+thresholds = sorted(float(t) for t in df[THRESHOLDS].dropna())
+
+
+def to_angle(v):
+    """Map a value on the scale to an angle: -π/2 at the minimum, +π/2 at the maximum."""
+    return -np.pi / 2 + (np.asarray(v, dtype=float) - lo) / (hi - lo) * np.pi
+
+
+# Pixel geometry of the view (the view is 580 px wide; units are view pixels)
+R_OUT, R_IN = 255, 160
+X_HALF = 290
+Y_BOTTOM, Y_TOP = -283.5, 278.5
+x_scale = alt.Scale(domain=[-X_HALF, X_HALF])
+y_scale = alt.Scale(domain=[Y_BOTTOM, Y_TOP])
+
+# Zone arcs, one per interval between consecutive boundaries
+bounds = [lo, *thresholds, hi]
+n_zones = len(bounds) - 1
+zone_idx = np.rint(np.linspace(0, len(ZONE_COLORS) - 1, n_zones)).astype(int)
 zones_df = pd.DataFrame(
     {
-        "startAngle": boundary_angles[:-1],
-        "endAngle": boundary_angles[1:],
-        "color": [ZONE_BAD, ZONE_WARN, ZONE_GOOD],
-        "zone": ["Low (0–30)", "Medium (30–70)", "High (70–100)"],
+        "startAngle": to_angle(bounds[:-1]),
+        "endAngle": to_angle(bounds[1:]),
+        "color": [ZONE_COLORS[i] for i in zone_idx],
+        "zone": [f"{a:g}–{b:g}" for a, b in zip(bounds[:-1], bounds[1:], strict=True)],
     }
 )
-
 gauge_arcs = (
     alt.Chart(zones_df)
-    .mark_arc(innerRadius=175, outerRadius=285, cornerRadius=6, stroke=PAGE_BG, strokeWidth=4)
+    .mark_arc(innerRadius=R_IN, outerRadius=R_OUT, cornerRadius=6, stroke=PAGE_BG, strokeWidth=4)
     .encode(
         theta=alt.Theta("startAngle:Q", scale=None),
         theta2="endAngle:Q",
@@ -57,101 +72,77 @@ gauge_arcs = (
     )
 )
 
-# Needle
-needle_length = 230
+# Needle and two-tone hub
+needle_angle = float(to_angle(value))
+needle_len = R_IN - 12
 needle_df = pd.DataFrame(
-    [{"x": 0.0, "y": 0.0, "x2": needle_length * np.sin(needle_angle), "y2": needle_length * np.cos(needle_angle)}]
+    [{"x": 0.0, "y": 0.0, "x2": needle_len * np.sin(needle_angle), "y2": needle_len * np.cos(needle_angle)}]
 )
 needle = (
     alt.Chart(needle_df)
-    .mark_rule(color=INK, strokeWidth=8, strokeCap="round")
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-340, 340]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-220, 370]), axis=None),
-        x2="x2:Q",
-        y2="y2:Q",
-    )
+    .mark_rule(color=INK, strokeWidth=7, strokeCap="round")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), x2="x2:Q", y2="y2:Q")
+)
+hub_df = pd.DataFrame([{"x": 0.0, "y": 0.0}])
+hub_outer = (
+    alt.Chart(hub_df)
+    .mark_circle(size=1500, color=INK)
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None))
+)
+hub_inner = (
+    alt.Chart(hub_df)
+    .mark_circle(size=300, color=PAGE_BG)
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None))
 )
 
-# Center hub (two-tone for definition)
-hub_df = pd.DataFrame([{"x": 0, "y": 0}])
-hub_outer = alt.Chart(hub_df).mark_circle(size=1800, color=INK).encode(x="x:Q", y="y:Q")
-hub_inner = alt.Chart(hub_df).mark_circle(size=350, color=PAGE_BG).encode(x="x:Q", y="y:Q")
-
-# Prominent value label — colored to match the zone it falls in
-value_label_df = pd.DataFrame([{"x": 0, "y": -100, "text": f"{value}"}])
+# Prominent value label, colored like the zone the value falls in
+value_color = ZONE_COLORS[zone_idx[np.searchsorted(thresholds, value, side="right")]]
+value_df = pd.DataFrame([{"x": 0.0, "y": -125.0, "text": f"{value:g}"}])
 value_label = (
-    alt.Chart(value_label_df)
-    .mark_text(fontSize=60, fontWeight="bold", color=ZONE_GOOD, baseline="middle")
-    .encode(x="x:Q", y="y:Q", text="text:N")
+    alt.Chart(value_df)
+    .mark_text(fontSize=64, fontWeight="bold", color=value_color, baseline="middle")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
+)
+metric_df = pd.DataFrame([{"x": 0.0, "y": -200.0, "text": METRIC}])
+metric_label = (
+    alt.Chart(metric_df)
+    .mark_text(fontSize=20, color=INK_MUTED, baseline="middle")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
-# Context label
-context_label_df = pd.DataFrame([{"x": 0, "y": -168, "text": "Current Sales"}])
-context_label = (
-    alt.Chart(context_label_df)
-    .mark_text(fontSize=16, color=INK_MUTED, baseline="middle")
-    .encode(x="x:Q", y="y:Q", text="text:N")
-)
-
-# Min/max range labels at arc ends
-range_label_radius = 235
-range_labels_df = pd.DataFrame(
-    [
-        {"x": range_label_radius * np.sin(boundary_angles[0]), "y": -32, "text": str(min_value)},
-        {"x": range_label_radius * np.sin(boundary_angles[-1]), "y": -32, "text": str(max_value)},
-    ]
-)
+# Range labels under the arc ends, threshold labels just outside the arc
+r_mid = (R_OUT + R_IN) / 2
+range_df = pd.DataFrame({"x": [-r_mid, r_mid], "y": [-40.0, -40.0], "text": [f"{lo:g}", f"{hi:g}"]})
 range_labels = (
-    alt.Chart(range_labels_df)
-    .mark_text(fontSize=16, color=INK_SOFT, fontWeight="bold")
-    .encode(x="x:Q", y="y:Q", text="text:N")
+    alt.Chart(range_df)
+    .mark_text(fontSize=20, color=INK_SOFT, fontWeight="bold")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
-
-# Threshold labels just above the arc boundary edges
-threshold_angles = -np.pi / 2 + (np.array(thresholds, dtype=float) - min_value) / (max_value - min_value) * np.pi
-threshold_label_radius = 318
-threshold_labels_df = pd.DataFrame(
-    {
-        "x": threshold_label_radius * np.sin(threshold_angles),
-        "y": threshold_label_radius * np.cos(threshold_angles),
-        "text": [str(t) for t in thresholds],
-    }
+t_angles = to_angle(thresholds)
+t_radius = R_OUT + 22
+threshold_df = pd.DataFrame(
+    {"x": t_radius * np.sin(t_angles), "y": t_radius * np.cos(t_angles), "text": [f"{t:g}" for t in thresholds]}
 )
 threshold_labels = (
-    alt.Chart(threshold_labels_df)
-    .mark_text(fontSize=16, color=INK_SOFT, fontWeight="bold", dy=-8)
-    .encode(x="x:Q", y="y:Q", text="text:N")
+    alt.Chart(threshold_df)
+    .mark_text(fontSize=20, color=INK_SOFT, fontWeight="bold")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
-# Compose all layers — square canvas suits a semi-circular gauge
 chart = (
-    alt.layer(gauge_arcs, needle, hub_outer, hub_inner, threshold_labels, range_labels, value_label, context_label)
+    alt.layer(gauge_arcs, needle, hub_outer, hub_inner, threshold_labels, range_labels, value_label, metric_label)
     .properties(
-        width=500,
-        height=460,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
-            "gauge-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK, fontWeight="normal"
+            "gauge-basic · python · altair · anyplot.ai", fontSize=20, anchor="middle", color=INK, fontWeight="normal"
         ),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
 )
 
-# Save PNG, then pad to exact 2400×2400 target
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-TW, TH = 2400, 2400
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
