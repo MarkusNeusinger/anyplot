@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-24
@@ -15,6 +15,7 @@ if sys.path and sys.path[0] == _script_dir:
     sys.path.pop(0)
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -27,43 +28,59 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint sequential colormap (brand green → blue) for continuous time index
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — synthetic AR(1) temperature process with strong autocorrelation
+# Imprint sequential ramp for marks (colored points on the page) — continuous time index
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
+
+# Columns: set these to your table's column names
+VALUE = "Temperature (°C)"  # role: value
+LAG_COL = "Lag order"  # role: lag
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
 np.random.seed(42)
-n_points = 500
+n_points = 501
 phi = 0.85
 noise = np.random.normal(0, 1, n_points)
 temperature = np.zeros(n_points)
 temperature[0] = 20.0
 for i in range(1, n_points):
     temperature[i] = phi * temperature[i - 1] + (1 - phi) * 20.0 + noise[i]
+df = pd.DataFrame({VALUE: temperature, LAG_COL: 1})
 
-lag = 1
-y_t = temperature[:-lag]
-y_t_lag = temperature[lag:]
+# Plot: reads only df and the constants above
+LAG = int(np.clip(round(df[LAG_COL].iloc[0]), 1, len(df) // 2))
+series = df[VALUE].to_numpy()
+y_t = series[:-LAG]
+y_t_lag = series[LAG:]
 time_index = np.arange(len(y_t))
 
+# Pairs with both values present feed the statistics; a missing value leaves its mark out
+valid = ~(np.isnan(y_t) | np.isnan(y_t_lag))
+
 # Correlation coefficient
-correlation = np.corrcoef(y_t, y_t_lag)[0, 1]
+correlation = np.corrcoef(y_t[valid], y_t_lag[valid])[0, 1]
 
 # Regression line through the data
-slope, intercept = np.polyfit(y_t, y_t_lag, 1)
-x_fit = np.array([y_t.min(), y_t.max()])
+slope, intercept = np.polyfit(y_t[valid], y_t_lag[valid], 1)
+x_fit = np.array([np.nanmin(y_t), np.nanmax(y_t)])
 y_fit = slope * x_fit + intercept
 
 # Diagonal reference line bounds
-data_min = min(y_t.min(), y_t_lag.min())
-data_max = max(y_t.max(), y_t_lag.max())
+data_min = min(np.nanmin(y_t), np.nanmin(y_t_lag))
+data_max = max(np.nanmax(y_t), np.nanmax(y_t_lag))
 padding = (data_max - data_min) * 0.05
 line_min = data_min - padding
 line_max = data_max + padding
 
-# Plot
 fig = go.Figure()
 
-# Scatter points colored by time index using Imprint sequential colormap
+# Scatter points colored by time index using the Imprint sequential ramp
 fig.add_trace(
     go.Scatter(
         x=y_t,
@@ -72,7 +89,7 @@ fig.add_trace(
         marker={
             "size": 9,
             "color": time_index,
-            "colorscale": imprint_seq,
+            "colorscale": SEQ_MARKS,
             "colorbar": {
                 "title": {"text": "Time Index", "font": {"size": 12, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
@@ -87,7 +104,9 @@ fig.add_trace(
             "line": {"width": 0.3, "color": "rgba(255,255,255,0.4)"},
         },
         hovertemplate=(
-            "<b>Time %{customdata}</b><br>Temp at t: %{x:.1f} °C<br>Temp at t+1: %{y:.1f} °C<extra></extra>"
+            "<b>Time %{customdata}</b><br>Temp at t: %{x:.1f} °C<br>Temp at t+"
+            + str(LAG)
+            + ": %{y:.1f} °C<extra></extra>"
         ),
         customdata=time_index,
     )
@@ -112,7 +131,7 @@ fig.add_trace(
         x=x_fit,
         y=y_fit,
         mode="lines",
-        line={"color": "#4467A3", "width": 2.5},
+        line={"color": IMPRINT_PALETTE[2], "width": 2.5},
         showlegend=False,
         hoverinfo="skip",
         name="trend",
@@ -129,7 +148,7 @@ fig.update_layout(
         "y": 0.97,
     },
     xaxis={
-        "title": {"text": "Temperature (°C) at time t", "font": {"size": 12, "color": INK}},
+        "title": {"text": f"{VALUE} at time t", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": RULE,
@@ -140,7 +159,7 @@ fig.update_layout(
         "linecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": f"Temperature (°C) at time t+{lag}", "font": {"size": 12, "color": INK}},
+        "title": {"text": f"{VALUE} at time t+{LAG}", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": RULE,
@@ -154,19 +173,21 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     showlegend=False,
-    margin={"l": 110, "r": 150, "t": 120, "b": 110},
+    margin={"l": 110, "r": 150, "t": 90, "b": 90},
 )
 
 # Subtitle annotation
 fig.add_annotation(
-    text="AR(1) process  |  lag = 1  |  500 observations",
+    text=f"lag = {LAG}  |  {len(y_t)} pairs of observations",
     xref="paper",
     yref="paper",
     x=0.5,
-    y=1.07,
+    y=1.0,
+    yshift=14,
     showarrow=False,
-    font={"size": 10, "color": INK_MUTED},
+    font={"size": 12, "color": INK_MUTED},
     xanchor="center",
+    yanchor="bottom",
 )
 
 # Correlation coefficient annotation
