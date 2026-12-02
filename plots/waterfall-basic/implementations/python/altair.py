@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -88,6 +88,17 @@ labels = [
     .mark_text(**style)
     .encode(x=alt.X("step", type="nominal", sort=None), y=alt.Y("mid", type="quantitative"), text="label")
     for name, style in label_style.items()
+]
+
+# Running total of each change bar, just outside the bar's end: below a loss, above a gain
+steps["running"] = [f"${v:,.0f}" for v in running]
+running_style = {"positive": {"baseline": "bottom", "dy": -4}, "negative": {"baseline": "top", "dy": 4}}
+labels += [
+    alt.Chart(steps)
+    .transform_filter(alt.datum.kind == name)
+    .mark_text(fontSize=13, color=INK, **style)
+    .encode(x=alt.X("step", type="nominal", sort=None), y=alt.Y("level", type="quantitative"), text="running")
+    for name, style in running_style.items()
 ]
 
 # Dashed connectors carry each running level to the next bar
