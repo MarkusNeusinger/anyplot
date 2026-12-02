@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -33,11 +33,11 @@ df = pd.DataFrame(
             "Apple",
             "Microsoft",
             "Nvidia",
-            "Berkshire Hathaway",
-            "JPMorgan Chase",
+            "Berkshire",
+            "JPMorgan",
             "Visa",
             "Eli Lilly",
-            "UnitedHealth",
+            "UNH",
             "J&J",
             "ExxonMobil",
             "Chevron",
@@ -86,7 +86,9 @@ custom_style = Style(
     # Treemap per-cell captions are CSS class text.label, styled by
     # value_label_font_size (not label_font_size, which only affects axis
     # text and has no effect on treemaps).
-    value_label_font_size=20,
+    value_label_font_size=34,
+    # Opaque fills keep each sector color identical on both page backgrounds
+    opacity="1",
     stroke_width=2.5,
 )
 
