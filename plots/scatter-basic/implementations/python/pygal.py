@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-basic: Basic Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -36,7 +36,7 @@ EXAM_SCORE = "Exam Score (%)"  # role: y
 np.random.seed(42)
 n = 180
 hours = np.random.uniform(1.5, 13.5, n)
-scores = np.clip(hours * 4.8 + np.random.normal(0, 6.5, n) + 26, 20, 100)
+scores = np.clip(hours * 4.8 + np.random.normal(0, 15, n) + 26, 0, 100)
 df = pd.DataFrame({STUDY_HOURS: hours, EXAM_SCORE: scores})
 
 # Plot
