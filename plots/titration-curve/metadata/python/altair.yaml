@@ -2,65 +2,49 @@ library: altair
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:13:02Z'
-updated: '2026-06-24T11:58:41Z'
+updated: '2026-12-02T01:23:17Z'
 generated_by: claude-sonnet
-workflow_run: 28094850184
+workflow_run: 46785907818
 issue: 4407
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Dual y-axis implemented correctly with Altair's resolve_scale(y="independent")
-    — technically demanding in a declarative grammar and executed cleanly
-  - 'Imprint palette applied correctly: #009E73 for primary pH curve, #C475FD (position
-    2) for derivative, #AE3030 (position 5) used semantically for equivalence point
-    annotation'
-  - 'Complete theme adaptation: PAGE_BG, INK, INK_SOFT tokens threaded through every
-    axis, legend, and title element in both renders — dark render is fully readable
-    with no dark-on-dark failures'
-  - 'Scientific accuracy: HCl + NaOH 0.1 M system with correct equivalence point at
-    pH 7 / 25 mL; derivative computed via np.gradient and clipped at 25 pH/mL to expose
-    regional gradients'
-  - Equivalence point marked with three redundant cues (vertical dashed line, diamond
-    marker, text annotation) plus a pH 7 horizontal reference line — excellent focal
-    point for data storytelling
-  - 'Color-coded right axis (label and ticks in #C475FD) connects derivative axis
-    to its curve — a polished UX touch'
-  - Legend uses a clever Altair-specific ghost-line workaround (ph=-100 invisible
-    lines) to create mark_line legend swatches — idiomatic for this library
-  - Code is clean KISS structure with sys.path fix for the filename-shadowing issue
-    handled unobtrusively at the top
+  - 'Dual y-axis built the Altair way: alt.layer with resolve_scale(y=''independent''),
+    and the right axis title, ticks and labels tinted in the derivative''s #C475FD'
+  - One shared color and strokeDash scale via transform_calculate gives both curves
+    a native legend whose swatches match the marks (solid pH, dashed derivative),
+    placed in the empty upper-left quadrant
+  - 'Scientifically exact data: 0.1 M HCl / 0.1 M NaOH, start pH 1.0, equivalence
+    at 25 mL and pH 7.0, end pH 12.5, computed vectorized; the equivalence point is
+    taken from the derivative maximum'
+  - 'The equivalence point is the clear focal point: red diamond, a dashed vertical
+    line through the jump, and a bold volume/pH label'
+  - Theme tokens carried through every chrome element in both renders; tooltips and
+    .interactive() zoom in the HTML output
   weaknesses:
-  - 'DE-01 capped at 6/8: design is clearly above defaults (subtitle, color-coded
-    axes, styled legend) but hasn''t reached publication-ready / FiveThirtyEight polish
-    — the inner chart area is somewhat plain white space between the S-curve and the
-    derivative spike'
-  - 'DE-02: horizontal grid uses gridOpacity=0.15 with INK color — in the dark render
-    this produces faint but visible white stripes; the overall refinement is good
-    but not ''every detail polished'' territory'
-  - 'DE-03: visual hierarchy is effective (thick green primary vs thin dashed purple
-    secondary) but the data storytelling could be stronger — the buffer region is
-    absent (defensible for HCl/NaOH system) but an annotation noting the absence or
-    explaining the steep jump would add narrative value'
+  - 'Suggestion: give the equivalence line slightly more weight, or draw it above
+    the derivative layer, so it shows beside the derivative spike, which hides most
+    of it.'
+  - 'Suggestion: the pH 7 reference line duplicates the equivalence diamond''s position;
+    it could be dropped to lighten the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "titration-curve · python · altair · anyplot.ai" in bold dark ink, fully readable. Subtitle "HCl (0.1 M, 25 mL) titrated with NaOH (0.1 M) · Strong Acid / Strong Base" in INK_SOFT below. Left y-axis label "pH" and x-axis label "Volume of NaOH added (mL)" in bold dark text. Right y-axis label "dpH/dV (pH/mL, clipped at 25)" rotated vertically in #C475FD (lavender), clearly readable. Tick labels on all axes in INK_SOFT, proportional and readable. Subtle horizontal grid lines (y-axis only). L-shaped axis frame visible.
-      Data: Primary titration curve in #009E73 (brand green), thick (strokeWidth=3), smooth S-shaped sigmoid from pH ~1 to pH ~13. Derivative curve in #C475FD (lavender), thin dashed, showing a sharp spike at 25 mL (the equivalence point peak). Equivalence point: matte red (#AE3030) vertical dashed line at 25 mL spanning full pH range, diamond marker at (25, 7.0), and text annotation "Equivalence Point / 25 mL, pH 7.0" in red. Horizontal reference dashed line at pH 7 in INK_MUTED.
-      Legend: Top-right, within chart area, elevated background (#FFFDF6), rounded corners, showing "pH (titration curve)" (green line) and "dpH/dV (derivative)" (lavender dashed line).
-      Legibility verdict: PASS — all text readable at full resolution, no overflow, no clipping observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'titration-curve · python · altair · anyplot.ai' at top left, grey subtitle 'HCl (0.1 M, 25 mL) titrated with NaOH (0.1 M) · Strong Acid / Strong Base'; left axis 'pH' 0-14, bottom axis 'Volume of NaOH added (mL)' 0-50, right axis 'dpH/dV (pH/mL), clipped at 25' 0-24 in lavender; subtle horizontal grid; L-shaped dark axis lines; legend box at upper left with a solid green 'pH' swatch and a dashed lavender 'dpH/dV (pH/mL)' swatch. All text dark and readable.
+      Data: thick #009E73 S-curve from pH 1.0 rising gently, jumping near-vertically at 25 mL, leveling at about 12.5; #C475FD dashed derivative flat near 0 with one narrow spike at 25 mL clipped at the top; grey dashed pH 7 reference line; red #AE3030 dashed vertical line at 25 mL (mostly behind the spike), red diamond at (25, 7), bold red label 'Equivalence point / 25 mL, pH 7.0' right of the jump.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and subtitle in light/off-white (#F0EFE8), fully visible against dark background. Left y-axis label "pH" and x-axis label "Volume of NaOH added (mL)" in light text. Right y-axis label in #C475FD (lavender), readable. Tick labels in #B8B7B0 (INK_SOFT dark), clearly visible. Horizontal grid lines subtle. L-shaped axis frame in medium-gray (#B8B7B0).
-      Data: Primary curve identical #009E73 green. Derivative curve identical #C475FD lavender dashed. Equivalence point elements unchanged (#AE3030). Data colors are 100% identical to light render — only chrome (background, text, legend frame, grid) has flipped.
-      Legend: Dark elevated background (#242420), light label text, same swatches.
-      Legibility verdict: PASS — no dark-on-dark failures. Title, axis labels, tick labels all clearly light-colored on dark background. No readability regressions.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels light grey, legend box on #242420 with light labels and the same solid/dashed swatches, right axis in lavender; no dark-on-dark text; the red equivalence label stays readable.
+      Data: the same #009E73 curve, #C475FD derivative and #AE3030 equivalence marks as the light render; only the chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -71,89 +55,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (labelFontSize=10, titleFontSize=12,
-          fontSize=16 title, subtitle=11). Both renders fully readable. No overflow.
-          Axis labels balanced given semantic necessity of longer right axis label.
+        comment: Title 16, subtitle 11, axis titles 12, tick and legend labels 10
+          (the library prompt's sizes); every text element readable in both themes,
+          including the bold red equivalence label on the dark page.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text. Equivalence point annotation placed at (25.8,
-          3.5) clear of all other elements. Legend floats in upper-right without touching
-          data curves.
+        comment: 'No text collides: legend in the empty upper-left quadrant, equivalence
+          annotation in empty space right of the jump. The derivative spike sharing
+          x=25 with the pH jump is inherent to the plot type.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Primary line strokeWidth=3 prominent. Derivative line strokeWidth=2
-          dashed, clearly distinct. Diamond marker size=200 well-visible at equivalence
-          point.
+        comment: pH line 3 px and dashed derivative 2 px clearly visible; the legend
+          swatches match the marks (solid green pH, dashed lavender derivative) via
+          the shared strokeDash scale.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are perceptually distinct
-          under all CVD simulations. Matte red annotation (#AE3030) not sole distinguishing
-          signal — shape (diamond) + line (dashed vertical) provide redundant encoding.
+        comment: Green vs lavender is CVD-safe, and the derivative is also told apart
+          by its dash and its own colored axis.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Plot fills ~60-70% of 3200×1800 canvas (padded), margins balanced.
-          Canvas gate: no /tmp/anyplot-canvas-gate.txt — gate passed. No content cut
-          off.'
+        comment: Fills the 3200x1800 canvas; title, both axes and legend fit with
+          balanced margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Volume of NaOH added (mL)'' with units. Left Y: ''pH'' (appropriate
-          brevity for well-known quantity). Right Y: ''dpH/dV (pH/mL, clipped at 25)''
-          with units and clip info.'
+        comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (pH/mL), clipped
+          at 25'': descriptive, with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Second series #C475FD (Imprint
-          position 2). Equivalence point #AE3030 (Imprint position 5, semantic red
-          for special annotation). Light bg #FAF8F1, dark bg #1A1A17. Data colors
-          identical across both renders. Chrome flips correctly.'
+        comment: 'pH curve #009E73, derivative #C475FD (Imprint 2), equivalence marks
+          #AE3030; backgrounds #FAF8F1 / #1A1A17; data colors identical in both renders.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: custom Imprint palette, color-coded right axis, styled
-          legend (fillColor, strokeColor, cornerRadius), subtitle, diamond marker.
-          Clearly above library defaults. Not yet FiveThirtyEight-level — inner chart
-          area is relatively plain.'
+        passed: false
+        comment: 'Beyond baseline: chemistry subtitle under the title; secondary axis
+          title, labels and ticks tinted in the derivative color so the axis reads
+          as that curve''s own; bold red equivalence label as a typographic accent.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Good refinement: L-shaped frame (no top/right spines), horizontal-only
-          grid at opacity 0.15, configure_view strokeWidth=0 removes view border,
-          legend styled. Some detail gaps remain (dark render grid slightly visible).'
+        passed: false
+        comment: 'Beyond baseline: legend placed in the empty upper-left quadrant,
+          annotation in the empty lower right of the jump, no domain line on the right
+          axis so the secondary axis stays light.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Visual hierarchy is effective: thick primary (pH) vs thin dashed
-          secondary (derivative). Equivalence point is the clear focal point with
-          three redundant visual cues. Subtitle provides chemical context. Could add
-          narrative annotation about the steep pH jump or note why buffer region is
-          absent.'
+        passed: false
+        comment: Equivalence point made the focal point (red diamond on the pH 7 crossing,
+          plus the annotation); the derivative is kept subordinate.
     spec_compliance:
       score: 15
       max: 15
@@ -163,34 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct titration curve: smooth S-shaped pH curve with dual-axis
-          derivative overlay.'
+        comment: Correct titration curve with a dpH/dV overlay on a secondary axis.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Equivalence point: vertical dashed line + diamond marker + text
-          annotation (volume and pH shown). Derivative curve as secondary y-axis.
-          Y-axis spans 0-14. X-axis labeled correctly. Buffer region shading absent
-          but inapplicable for strong acid/strong base system (spec parenthetical:
-          ''typically for weak acid/base titrations''); strong acid system used per
-          spec feature #4.'
+        comment: Vertical dashed equivalence line with a volume/pH annotation (C2),
+          derivative on a labelled secondary axis (C3), y axis 0-14 (C5), axis labels
+          as the Notes ask, no buffer shading for strong acid/strong base (permitted
+          by C4/C6).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = volume_ml (0-50 mL), left Y = ph (0-14), right Y = dph_dv (0-25
-          clipped). All data visible.
+        comment: Volume on x (0-50 mL, nice=False), pH on the left y (0-14), derivative
+          on the right y; monotone interpolation does not overshoot; marks at their
+          computed values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exactly: ''titration-curve · python · altair · anyplot.ai''.
-          Legend shows ''pH (titration curve)'' and ''dpH/dV (derivative)'' with correct
-          colors.'
+        comment: Title 'titration-curve · python · altair · anyplot.ai'; legend entries
+          'pH' and 'dpH/dV (pH/mL)' match the two series.
     data_quality:
       score: 15
       max: 15
@@ -200,24 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All key titration curve aspects shown: S-shaped sigmoid, steep jump
-          at equivalence, derivative peak at EP, full pH scale 0-14, horizontal reference
-          at pH 7.'
+        comment: S-curve with gentle slopes, a near-vertical jump, a derivative spike
+          at the equivalence volume, and the full pH scale.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real chemistry: 0.1 M HCl (25 mL) + 0.1 M NaOH. Standard analytical
-          chemistry scenario, neutral scientific domain.'
+        comment: '25 mL of 0.1 M HCl titrated with 0.1 M NaOH: a real teaching-lab
+          scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Equivalence at pH 7 correct for strong acid/base. Volume 0-50 mL
-          spans full titration. pH calculated correctly from moles, total volume,
-          and excess acid/base.
+        comment: 'Checked: start pH 1.00 (0.1 M HCl), equivalence at 25 mL and pH
+          7.0, end pH about 12.5 at 50 mL (14 + log10(2.5e-3/75) = 12.52); every value
+          falls out of the computation.'
     code_quality:
       score: 10
       max: 10
@@ -227,57 +198,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → sys.path fix → data generation → chart objects → layer
-          → save. No functions or classes.
+        comment: Imports -> theme tokens -> data -> chart layers -> save; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: mathematical titration formula, no random elements.'
+        comment: Deterministic computation, no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os (THEME), sys (path fix), altair, numpy, pandas, PIL — all used.
+        comment: os, sys, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Altair declarative style. Ghost-line legend workaround is an
-          established Altair pattern, not over-engineering. No fake functionality.
+        comment: pH computed vectorized with np.where, derivative with np.gradient,
+          legend from one shared scale.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses Altair 6.2.2 API
-          correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Altair: alt.layer(), resolve_scale(y=''independent''), alt.Title()
-          with subtitle, alt.Axis() per-axis customization, alt.Legend() styling,
-          proper Q encoding types, monotone interpolation, clip=True for derivative.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: resolve_scale(y='independent') for dual-axis in a layered chart is
-          distinctly Altair's grammar-of-graphics approach to dual-axis; the ghost-line
-          legend via color encoding at ph=-100 is an Altair-specific pattern; .interactive()
-          for HTML output. Most couldn't be replicated without Altair's declarative
-          model.
+        passed: false
+        comment: 'Idiomatic: alt.layer with resolve_scale(y=''independent''), transform_calculate
+          giving both layers one shared color/strokeDash scale and one native legend,
+          monotone interpolation, autosize fit.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: A dual axis built from resolve_scale in the layer grammar, plus .interactive()
+          with tooltips in the HTML output.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-02T01:19:57Z'
 impl_tags:
   dependencies:
   - pillow
@@ -285,11 +256,12 @@ impl_tags:
   - twin-axes
   - annotations
   - layer-composition
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - derivative
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
