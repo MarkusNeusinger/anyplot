@@ -12,130 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Full spec compliance: regression line, R² annotation, Ea/R extraction, and secondary
-    temperature axis all implemented correctly'
-  - 95% confidence interval band (varea) is a professional scientific addition demonstrating
-    statistical rigor
-  - 'Excellent use of Bokeh-distinctive features: HoverTool, varea(), FixedTicker,
-    NumeralTickFormatter, secondary LinearAxis'
-  - Both renders correctly invert all chrome tokens while preserving identical Imprint
-    data colors
-  - Physics-realistic synthetic data (75 kJ/mol, 300–600 K) from proper Arrhenius
-    model with reproducible noise seed (seed=42)
-  - Flat, readable code with correct sys.path guard preventing bokeh.py module shadowing
+  - Native secondary LinearAxis with FixedTicker at the inverse temperatures
+  - Points in brand green drawn on top of the line, outlined in page color, identical
+    in both themes
+  - HoverTool scoped to the scatter renderer
+  - Realistic Arrhenius data with seeded noise; fitted Ea 74.6 kJ/mol from linregress
   weaknesses:
-  - 'Regression line uses Imprint palette position 3 (#4467A3 / blue) instead of canonical
-    position 2 (#C475FD / lavender) — skips ordinal order for a 2-series chart; fix
-    by changing LINE_COLOR to #C475FD or adding a semantic-exception justification'
-  - Annotation box anchor (x=inv_T[8], y=ln_k[6]+3.5) places the box in mild proximity
-    to the regression line; shifting the anchor slightly higher or right would increase
-    visual separation
-  - Top-axis temperature tick labels are implemented via a hidden LinearAxis (font
-    size 0pt) plus separate Label annotations — redundant approach; use FixedTicker
-    labels dict or CustomJSTickFormatter to render temperature values natively on
-    the axis
+  - 'VQ-07 (both): the regression line, the second series, is drawn in Imprint position
+    3 #4467A3 → position 2 #C475FD. Likely cause: LINE_COLOR = "#4467A3".'
+  - 'VQ-01 (both): the temperature labels 600–300 are drawn at 28 pt, below the 34
+    pt tick reference, beside 34 pt bottom tick labels → 34 pt as axis tick labels.
+    Likely cause: Label(text_font_size="28pt") loop.'
+  - 'SC-02 (both): the temperatures float inside the plot area about 80 px below the
+    top axis instead of being tick labels of the secondary axis (spec bullet on secondary
+    x-axis tick labels) → put them on the top LinearAxis. Likely cause: top_ax.major_label_text_font_size
+    = "0pt" plus the Label annotation loop.'
+  - 'SC-02 (both): the parameter box states "Slope = -8970.0 K" and Ea but never ties
+    the slope to -Ea/R as the spec''s annotation bullet asks → label it as the slope
+    equal to −Eₐ/R. Likely cause: eq_text.'
+  - 'CQ-04 (code): lines 163–204 hide the top axis labels at 0 pt and redraw them
+    as five Label annotations → LinearAxis(major_label_overrides={1/T: "T"}). Likely
+    cause: the hand-built label loop.'
+  - 'Suggestion: give the parameter Label some padding; its text runs up against the
+    box border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "line-arrhenius · python · bokeh · anyplot.ai" centered in bold dark ink (#1A1A17); bottom x-axis label "1/T (K⁻¹)" and y-axis label "ln(k)" in dark ink; tick labels in secondary dark (#4A4A44); secondary top axis shows "Temperature (K)" with tick values 600, 500, 400, 350, 300 — all clearly readable
-      Data: 13 green (#009E73) circular markers with white stroke edge; blue (#4467A3) linear regression line; subtle blue confidence interval band (varea); annotation box showing Ea=74.6 kJ/mol, Slope=-8970.0 K, R²=0.9995 on elevated off-white (#FFFDF6) background; legend at bottom-left
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background; no light-on-light issues
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title; top axis titled "Temperature (K)" with its tick labels hidden; temperatures 600, 500, 400, 350, 300 drawn as smaller floating labels inside the plot about 80 px below the top axis line; bottom axis "1/T (K⁻¹)" ticks 0.0017, 0.0020, 0.0025, 0.0029, 0.0033; y axis "ln(k)"; all text readable
+      Data: 13 #009E73 points over a blue #4467A3 regression line with faint band; boxed annotation Ea = 74.6 kJ/mol, Slope = -8970.0 K, R² = 0.9995; legend bottom-left
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, tick labels, and legend text flip to near-white tones (#F0EFE8 / #B8B7B0); annotation box background switches to dark elevated (#242420) with light text; grid lines subtle on dark surface — all readable
-      Data: Identical Imprint colors to light render — green markers (#009E73) and blue regression line (#4467A3) unchanged; confidence band maintains same subtle fill; no dark-on-dark failures observed
-      Legibility verdict: PASS — all text clearly readable against the dark background; no "dark-on-dark" failures; brand green #009E73 remains visible and distinct
+      Background: warm near-black #1A1A17
+      Chrome: all text flips to light ink, panels to dark elevated fill; no dark-on-dark text
+      Data: same #009E73 points and #4467A3 line as light
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'Font sizes explicitly set (50pt title, 42pt axis labels, 34pt ticks,
-          30pt annotation). All text readable in both themes. Minor: annotation text
-          at 30pt slightly subordinate in hierarchy.'
+        passed: false
+        comment: Temperature labels drawn at 28 pt, below the 34 pt tick reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text collisions. Annotation box has mild proximity to
-          regression line at x≈0.00190 but does not occlude data points.
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 13 sparse data points with size=22 Bokeh units; prominent markers
-          clearly layered above regression line. Confidence band visible but appropriately
-          subtle.
+        comment: 13 sparse points at size 22 with page-colored outline, drawn on top
+          of the line; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) + Blue (#4467A3) are CVD-safe; no red-green pairing
-          as sole signal.
+        comment: Green points vs lavender line, CVD-distinguishable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800, toolbar_location=None, min_border_* set per library
-          guide. Title at ~43 chars fills ~50% width — appropriate, no overflow or
-          clipping.
+        comment: 3200x1800, nothing clipped, data spans the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"1/T (K⁻¹)", "ln(k)", "Temperature (K)" are descriptive with correct
-          units.'
+        comment: 1/T (K⁻¹), ln(k), Temperature (K)
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Data points use Imprint position 1 (#009E73 ✓). Regression line
-          uses position 3 (#4467A3), skipping position 2 (#C475FD) — minor canonical
-          order deviation. Backgrounds correct (#FAF8F1 light / #1A1A17 dark ✓).'
+        comment: 'Regression line uses Imprint position 3 #4467A3, skipping position
+          2 (defect line)'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Above default (4). 95% CI band is professional scientific touch;
-          parameter annotation adds analytical depth; secondary temperature axis bridges
-          abstract 1/T to intuitive K values.
+        passed: false
+        comment: Theme-matched elevated panels for legend and parameter box with matched
+          border alpha; bold axis titles over softer tick ink
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Above default (2). outline_line_alpha=0 for L-shaped frame; grid
-          at 15% alpha; elevated legend background; generous min_border whitespace.
+        passed: false
+        comment: Spine/grid baseline; temperature labels float inside the plot detached
+          from their axis
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Above default (2). Ea annotation answers primary scientific question;
-          confidence band communicates uncertainty; dual-axis design serves the reader
-          well.
+        passed: false
+        comment: Subtle 95 % band conveys fit uncertainty beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,28 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: scatter on ln(k) vs 1/T with linear regression
-          overlay.'
+        comment: 'Arrhenius plot: ln(k) vs 1/T with regression line'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Linear regression ✓, R² displayed ✓, Ea/R slope annotation ✓, secondary
-          temperature axis ✓.
+        passed: false
+        comment: C3 partly missed (slope not tied to -Ea/R) and C4 partly missed (temperatures
+          are floating labels inside the plot, not tick labels of the secondary axis)
+          — defect lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = 1/T (K⁻¹), Y = ln(k); all 13 data points spanning 300–600 K visible.
+        comment: Bottom ticks at rounded 1/T values, labels exact
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is "line-arrhenius · python · bokeh · anyplot.ai" ✓; legend
-          labels descriptive and matching rendered content ✓.
+        comment: Canonical title; legend entries match marks
     data_quality:
       score: 15
       max: 15
@@ -174,24 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter data, linear fit, 95% CI band, kinetic parameter annotation,
-          secondary axis — full coverage.
+        comment: Points, fit, R², Ea, secondary temperature axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First-order decomposition at 300–600 K with Ea=75 kJ/mol is physically
-          realistic and neutral.
+        comment: First-order decomposition, Ea 75 kJ/mol, A 1e12 s⁻¹, 300–600 K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300–600 K range, A=1e12, Ea=75 kJ/mol, R²=0.9995 — all consistent
-          with real Arrhenius kinetics.
+        comment: Fitted Ea 74.6 kJ/mol vs generating 75; slope −8970 K = −Ea/R
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -199,54 +185,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) used for noise generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols are used; sys.path guard is correct and necessary.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Well-structured, no fake UI elements; Selenium screenshot matches
-          library guide pattern.
+        passed: false
+        comment: Hidden top-axis labels (0 pt) plus five Label annotations replace
+          major_label_overrides (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html (output_file/save) and plot-{THEME}.png (Selenium)
-          correctly.
+        comment: plot-{THEME}.html and .png via Selenium
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: 'ColumnDataSource for all renderers, figure(), add_layout(), add_tools()
-          — idiomatic. Minor: top-axis label workaround (font=0pt + Label annotations)
-          is roundabout; a FixedTicker labels dict would be cleaner.'
+        passed: false
+        comment: Idiomatic figure/ColumnDataSource, but tick labels hand-built from
+          Label annotations instead of the axis
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: varea() for CI band, HoverTool with per-renderer targeting, secondary
-          LinearAxis with FixedTicker, NumeralTickFormatter — strong use of Bokeh-specific
-          capabilities.
+        passed: false
+        comment: varea band, targeted HoverTool, secondary LinearAxis, NumeralTickFormatter
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16287
+    code: regression
+    note: '#16287 was kept because the review found it worse than the live version
+      here: Bottom-axis ticks moved from round 1/T values to the exact inverse temperatures
+      while keeping 4-decimal labels, so 0.0022 and 0.0027 label positions 0.002222
+      and 0.002667 (bottom 1/T axis tick labels,. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - scipy
