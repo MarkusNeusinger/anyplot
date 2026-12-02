@@ -1,12 +1,13 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-30
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-02
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -24,8 +25,22 @@ AMBER = "#DDCC77"  # semantic anchor — focal peak (Matterhorn) spotlight
 # Sky fill — Imprint cyan (light) / Imprint blue (dark) for atmospheric mood per spec
 SKY_FILL = "rgba(42,188,205,0.12)" if THEME == "light" else "rgba(68,103,163,0.22)"
 
-# Data — Wallis (Valais) panorama: peaks ordered along a 0–180° angular sweep
-peaks = [
+# Constants
+FOCAL_PEAK = "Matterhorn"  # the anchor summit that gets the amber spotlight
+Y_FLOOR = 2500  # lower bound of the elevation axis in m, so the ridgeline sits in the upper part
+Y_HEADROOM = 1400  # m above the highest summit kept free for the label tiers
+LABEL_GAP = 150  # m between the highest summit and the lowest label bottom
+TIER_STEP = 170  # m between two label tiers
+TIER_ORDER = [0, 3, 1, 4, 2, 5]  # interleave low/high tiers so neighbouring labels never collide
+
+# Columns: set these to your table's column names
+ANGLE = "Viewing angle (°)"  # role: angle_deg
+ELEVATION = "Elevation (m)"  # role: elevation_m
+PEAK = "Peak"  # role: name
+
+# Data: replace this block with your own table, for example df = pd.read_csv("skyline.csv")
+# One row per ridgeline vertex; summit rows carry the peak name, the other rows are flanks and saddles.
+summits = [
     ("Weisshorn", 8, 4506),
     ("Zinalrothorn", 20, 4221),
     ("Ober Gabelhorn", 31, 4063),
@@ -43,74 +58,41 @@ peaks = [
     ("Täschhorn", 162, 4491),
     ("Dom", 174, 4545),
 ]
-
-# Build piecewise-linear ridgeline: peaks connected by angular V-shaped saddles
-# No smoothing — each segment is straight to produce the alpine angular silhouette
+# Piecewise-linear ridgeline: summits joined by straight, asymmetric flanks and V-shaped saddles
 np.random.seed(42)
-
-# Accumulate (x, y) control points for the full ridgeline
-ridge_x = [-3.0]
-ridge_y = [3250.0]
-
-for i, (_, ang, el) in enumerate(peaks):
-    # Approach flank: one intermediate point on the way up to the summit
-    if len(ridge_x) > 1:
-        prev_x = ridge_x[-1]
-        prev_y = ridge_y[-1]
-        # Steep asymmetric approach — put the inflection point close to the summit
+rows = [(-3.0, 3250.0, None)]
+for i, (name, ang, el) in enumerate(summits):
+    if i > 0:
+        prev_x, prev_y = rows[-1][0], rows[-1][1]
         frac = np.random.uniform(0.65, 0.85)
-        mid_x = prev_x + (ang - prev_x) * frac
-        mid_y = prev_y + (el - prev_y) * np.random.uniform(0.15, 0.40)
-        ridge_x.append(float(mid_x))
-        ridge_y.append(float(mid_y))
-
-    # Summit apex
-    ridge_x.append(float(ang))
-    ridge_y.append(float(el))
-
-    if i < len(peaks) - 1:
-        next_ang = peaks[i + 1][1]
-        next_el = peaks[i + 1][2]
-        # Saddle (col) between this peak and the next — sharp V bottom
+        rows.append((prev_x + (ang - prev_x) * frac, prev_y + (el - prev_y) * np.random.uniform(0.15, 0.40), None))
+    rows.append((float(ang), float(el), name))
+    if i < len(summits) - 1:
+        next_ang, next_el = summits[i + 1][1], summits[i + 1][2]
         col_ang = (ang + next_ang) / 2 + np.random.uniform(-1.5, 1.5)
-        col_drop = np.random.uniform(420, 820)
-        col_el = min(el, next_el) - col_drop
-        # Descent: straight to col
-        ridge_x.append(float(col_ang))
-        ridge_y.append(float(col_el))
+        col_el = min(el, next_el) - np.random.uniform(420, 820)
+        rows.append((float(col_ang), float(col_el), None))
+rows.append((184.0, 3350.0, None))
+df = pd.DataFrame(rows, columns=[ANGLE, ELEVATION, PEAK])
 
-ridge_x.append(184.0)
-ridge_y.append(3350.0)
+# Plot: reads only df and the constants above
+peaks = df[df[PEAK].notna()].reset_index(drop=True)
+top_summit = df[ELEVATION].max()
+y_top = top_summit + Y_HEADROOM
+x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
+label_y = [top_summit + LABEL_GAP + TIER_STEP * TIER_ORDER[i % len(TIER_ORDER)] for i in range(len(peaks))]
 
-ridge_x = np.array(ridge_x)
-ridge_y = np.array(ridge_y)
+# Silhouette polygon down to the axis floor, sky polygon up to the axis top
+poly_x = np.concatenate([[x_min], df[ANGLE], [x_max]])
+poly_y = np.concatenate([[Y_FLOOR], df[ELEVATION], [Y_FLOOR]])
+sky_y = np.concatenate([[y_top], df[ELEVATION], [y_top]])
 
-Y_FLOOR = 2500
-Y_TOP = 5650
-
-# Anchor the silhouette polygon at the lower edge of the visible y-range
-poly_x = np.concatenate([[ridge_x[0]], ridge_x, [ridge_x[-1]]])
-poly_y = np.concatenate([[Y_FLOOR], ridge_y, [Y_FLOOR]])
-
-# Sky polygon above the ridgeline (fills from ridgeline to Y_TOP)
-sky_x = np.concatenate([[ridge_x[0]], ridge_x, [ridge_x[-1]]])
-sky_y = np.concatenate([[Y_TOP], ridge_y, [Y_TOP]])
-
-# Assign label tiers — 6 tiers with interleaved (0,3,1,4,2,5) pattern so that
-# consecutive peaks always land 280-420 m apart vertically, avoiding overlap
-# even when peaks are only 8-10° apart horizontally.
-LABEL_TIERS = [4800, 4940, 5080, 5220, 5360, 5500]
-TIER_ORDER = [0, 3, 1, 4, 2, 5]  # interleave low/high for max vertical spread
-
-label_tiers = [LABEL_TIERS[TIER_ORDER[i % len(TIER_ORDER)]] for i in range(len(peaks))]
-
-# Plot
 fig = go.Figure()
 
-# Sky fill behind silhouette — Imprint palette atmospheric tint per spec
+# Sky fill behind the silhouette — Imprint palette atmospheric tint
 fig.add_trace(
     go.Scatter(
-        x=sky_x,
+        x=poly_x,
         y=sky_y,
         mode="lines",
         line={"color": "rgba(0,0,0,0)", "width": 0},
@@ -137,51 +119,45 @@ fig.add_trace(
 
 # Leader lines + peak markers + labels
 annotations = []
-for i, (name, ang, el) in enumerate(peaks):
-    label_y = label_tiers[i]
-    is_focal = name == "Matterhorn"
+for i, row in peaks.iterrows():
+    name, ang, el = row[PEAK], row[ANGLE], row[ELEVATION]
+    is_focal = name == FOCAL_PEAK
 
-    # Leader line (thin, theme-adaptive)
     fig.add_trace(
         go.Scatter(
             x=[ang, ang],
-            y=[el + 25, label_y - 60],
+            y=[el + 25, label_y[i] - 15],
             mode="lines",
             line={"color": INK_SOFT, "width": 1},
             hoverinfo="skip",
             showlegend=False,
         )
     )
-
-    # Summit dot — Matterhorn gets amber focal treatment for visual distinction
-    dot_color = AMBER if is_focal else INK_SOFT
-    dot_size = 12 if is_focal else 6
     fig.add_trace(
         go.Scatter(
             x=[ang],
             y=[el],
             mode="markers",
-            marker={"size": dot_size, "color": dot_color, "line": {"width": 0}},
+            marker={"size": 12 if is_focal else 6, "color": AMBER if is_focal else INK_SOFT, "line": {"width": 0}},
             hoverinfo="skip",
             showlegend=False,
         )
     )
 
-    # Label: name on top, elevation below — compact fonts to prevent truncation
-    name_size = 11 if is_focal else 8
-    weight = "700" if is_focal else "600"
+    # Label: name on top, elevation in meters below
     annotations.append(
         {
             "x": ang,
-            "y": label_y,
+            "y": label_y[i],
             "text": (
-                f"<span style='font-size:{name_size}px;font-weight:{weight};color:{INK}'>{name}</span><br>"
-                f"<span style='font-size:8px;color:{INK_MUTED}'>{el:,} m</span>"
+                f"<span style='font-size:{12 if is_focal else 10}px;font-weight:{700 if is_focal else 600};"
+                f"color:{INK}'>{name}</span><br>"
+                f"<span style='font-size:9px;color:{INK_MUTED}'>{el:,.0f} m</span>"
             ),
             "showarrow": False,
             "align": "center",
             "xanchor": "center",
-            "yanchor": "middle",
+            "yanchor": "bottom",
         }
     )
 
@@ -189,10 +165,10 @@ for i, (name, ang, el) in enumerate(peaks):
 annotations.append(
     {
         "x": 0.5,
-        "y": 1.07,
+        "y": 1.09,
         "xref": "paper",
         "yref": "paper",
-        "text": f"<span style='color:{INK_SOFT}'>Wallis panorama — sixteen 4 000 m peaks of the Pennine Alps</span>",
+        "text": f"<span style='color:{INK_SOFT}'>Wallis panorama — {len(peaks)} peaks of the Pennine Alps</span>",
         "showarrow": False,
         "font": {"size": 15},
         "xanchor": "center",
@@ -213,7 +189,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     xaxis={
-        "range": [-3, 184],
+        "range": [x_min, x_max],
         "showgrid": False,
         "showticklabels": False,
         "ticks": "",
@@ -222,9 +198,9 @@ fig.update_layout(
         "fixedrange": True,
     },
     yaxis={
-        "title": {"text": "Elevation (m)", "font": {"size": 16, "color": INK}},
+        "title": {"text": ELEVATION, "font": {"size": 16, "color": INK}},
         "tickfont": {"size": 14, "color": INK_SOFT},
-        "tickvals": [2500, 3000, 3500, 4000, 4500, 5000],
+        "tickvals": np.arange(Y_FLOOR, y_top - 500, 500),
         "ticksuffix": "  ",
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
@@ -232,9 +208,9 @@ fig.update_layout(
         "zeroline": False,
         "showline": False,
         "ticks": "",
-        "range": [Y_FLOOR, Y_TOP],
+        "range": [Y_FLOOR, y_top],
     },
-    margin={"l": 100, "r": 60, "t": 130, "b": 50},
+    margin={"l": 100, "r": 60, "t": 110, "b": 50},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
