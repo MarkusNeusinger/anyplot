@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T10:01:35Z'
-updated: '2026-12-02T23:02:19Z'
+updated: '2026-12-02T23:12:19Z'
 generated_by: claude-sonnet
-workflow_run: 46989420640
+workflow_run: 46991016998
 issue: 1012
 language_version: 3.14.10
 library_version: 4.11.0
@@ -15,44 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud
 quality_score: 85
 review:
   strengths:
-  - Hand-built spiral layout via geom_text with rotation-aware collision boxes places
-    all 26 words with no word touching another and none cut off at the edge
+  - Spiral layout via geom_text with rotation-aware collision boxes places all 26
+    words with no word touching another and none cut off at the edge
   - 'Python, the most frequent term, is the largest word and carries brand green #009E73;
-    the remaining words cycle the Imprint palette and stay identical between light
-    and dark'
-  - Idiomatic lets-plot identity scales (scale_size_identity, scale_alpha_identity)
-    and the angle aesthetic drive size, fade and vertical words straight from columns
+    the other words cycle the Imprint palette at full opacity and stay identical between
+    light and dark'
+  - Idiomatic lets-plot identity scale (scale_size_identity) and the angle aesthetic
+    drive size and vertical words straight from columns
   - layer_tooltips() shows each word with its frequency on hover in the HTML output
-  - 'Square canvas with theme_void and theme-token chrome: title readable in both
-    themes, cloud fills the canvas with balanced margins'
   weaknesses:
-  - 'VQ-04 (both): the frequency-driven alpha fade (0.55 at the lowest frequency)
-    blends the smallest words into the page, about 1.7:1 contrast for Haskell and
-    Perl on #1A1A17 and Elixir and Lua on #FAF8F1 → at least 3:1 for every word, e.g.
-    alpha 1.0 or a floor near 0.85. Likely cause: alphas = [0.55 + 0.45 * ...] with
-    scale_alpha_identity().'
-  - 'CQ-04 (code): the spiral placement and collision loop (new lines 147-196) writes
+  - 'CQ-04 (code): the spiral placement and collision loop (lines 144-193) writes
     out the layout that wordcloud.WordCloud(...).generate_from_frequencies() computes,
     whose layout_ gives each word''s font size, position and orientation → take positions,
     sizes and orientations from WordCloud.layout_ and draw them with geom_text. Likely
     cause: the hand-rolled while loop over t.'
-  - 'Suggestion: tighten the collision padding (1.6) so the cloud reads denser around
-    the focal words.'
+  - 'Suggestion: tighten the collision padding (1.6) so the cloud reads denser and
+    the empty bands above and below it shrink.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas.
       Chrome: title 'wordcloud-basic · python · letsplot · anyplot.ai' centered at the top in dark ink, fully readable; no axes, ticks, grid or legend (theme_void).
-      Data: 26 bold programming-language words in a spiral cloud filling about 80% of the canvas; Python (largest, center) in #009E73, JavaScript lavender, Java blue, TypeScript ochre, SQL red, HTML cyan, CSS rose, Rust lime, then the cycle repeats; Shell, Rust, Haskell, GraphQL are vertical. No word touches another, none clipped. Low-frequency words are faded by alpha, Elixir, Lua and Dart are pale against the page.
-      Legibility verdict: PASS (the faded small words are readable but low-contrast)
+      Data: 26 bold programming-language words in a spiral cloud; Python (largest, center) in #009E73, JavaScript lavender, Java blue, TypeScript ochre, SQL red, HTML cyan, CSS rose, Rust lime, then the cycle repeats; Shell, Rust, Haskell, GraphQL vertical. All words at full opacity, no word touches another, none clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink #F0EFE8, fully readable; no dark-on-dark chrome.
-      Data: identical layout, sizes, rotations and Imprint hues to the light render; only the background and title flip. Faded low-frequency words (Haskell, Perl, Kotlin, Lua) read dim on the dark page but remain legible.
-      Legibility verdict: PASS (low-contrast faded small words noted under VQ-04)
+      Data: identical layout, sizes, rotations and Imprint hues to the light render; only background and title flip. Smallest words (Elixir, Lua, Haskell) remain clearly readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,7 +53,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16 pt, words 6.5-14 mm bold); every
+        comment: Font sizes set explicitly (title 16, words 6.5-14 mm bold); every
           word and the title readable at full size in both themes
       - id: VQ-02
         name: No Overlap
@@ -73,16 +66,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 26 words, all placed and visible; size range runs from Python down
+        comment: All 26 words placed and visible, size range runs from Python down
           to Elixir
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Frequency-driven alpha fade (0.55-1.0) drops the low-frequency words
-          to roughly 1.7:1 contrast against the page (Haskell, Perl, Lua on dark;
-          Elixir, Lua, Dart on light) (defect line)
+        passed: true
+        comment: All words at full opacity; Imprint hues read clearly against both
+          pages, color is decorative only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,40 +87,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (theme_void, correct for a word cloud); title present
+        comment: N/A for axes (theme_void is correct for a word cloud); mandated title
+          present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Words cycle the Imprint palette in canonical order, first/largest
-          word Python in #009E73; colors identical in both themes; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Words cycle the Imprint palette in canonical order, largest word
+          Python in #009E73; hues identical in both themes; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Bold face throughout and a 0.6 power curve on the size mapping chosen
-          to keep the size steps distinct; a step above the baseline
+        passed: false
+        comment: Bold face and a 0.6 power curve on the size mapping; otherwise the
+          style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The three focal words stay horizontal while every fifth later word
-          turns vertical, giving rhythm without crowding the center
+          turns vertical, a rotation rhythm chosen for this cloud beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The largest terms sit at the spiral's center and the alpha fade pushes
-          small terms back, so the eye lands on Python/JavaScript/Java first
+        passed: false
+        comment: Largest terms sit at the spiral's center and stay horizontal, so
+          the eye lands on Python, JavaScript and Java first
     spec_compliance:
       score: 15
       max: 15
@@ -146,15 +139,15 @@ review:
         max: 4
         passed: true
         comment: C1 size grows with frequency; C2 layout-placed, no axes, no touching;
-          C3 proper nouns/acronyms in usual case, one form per term; C4 decorative
-          color, readable; C5 basic words only
+          C3 one form per term, proper nouns and acronyms in usual case; C4 decorative
+          color; C5 words only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type (exempt); frequency mapped to size correctly,
-          all 26 words shown
+        comment: Layout-positioned type (exempt from displacement); frequency mapped
+          to size correctly, all 26 words shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -214,7 +207,7 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Lines of the hand-written spiral placement and collision loop reimplement
+        comment: The hand-written spiral placement and collision loop reimplements
           what wordcloud.WordCloud(...).generate_from_frequencies() and its layout_
           compute (defect line)
       - id: CQ-05
@@ -232,20 +225,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics mapping with scale_size_identity / scale_alpha_identity,
-          the angle aesthetic on geom_text, theme_void
+        passed: false
+        comment: Grammar-of-graphics mapping with scale_size_identity, the angle aesthetic
+          on geom_text and theme_void
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with the word as title and the frequency line, a
-          lets-plot-specific hover feature
+        passed: false
+        comment: layer_tooltips() with the word as title and a frequency line, a lets-plot-specific
+          hover feature in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T22:58:44Z'
+  rendered_at: '2026-12-02T23:09:12Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,9 +247,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
