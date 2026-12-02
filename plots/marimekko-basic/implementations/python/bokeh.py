@@ -1,21 +1,14 @@
 """ anyplot.ai
 marimekko-basic: Basic Marimekko Chart
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-07-24
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-02
 """
 
 import os
-import sys
-
-
-# Prevent self-import: this file is named bokeh.py, which shadows the installed
-# bokeh package when its directory sits at the front of sys.path.
-_this_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
-
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, LabelSet
 from bokeh.plotting import figure
@@ -30,65 +23,79 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (positions 1-4)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per y category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Market share across regions with varying market sizes
-regions = ["North America", "Europe", "Asia Pacific", "Latin America"]
-products = ["Electronics", "Apparel", "Home & Garden", "Food & Beverage"]
+# Constants
+MIN_LABEL_HEIGHT = 0.12  # a segment taller than this share of its bar carries a value label
+MIN_LABEL_WIDTH = 0.08  # a bar wider than this share of the grand total carries value labels
+BAR_GAP = 0.02  # gap between bars, as a share of the grand total
 
-market_data = {
-    "North America": {"Electronics": 120, "Apparel": 80, "Home & Garden": 60, "Food & Beverage": 140},
-    "Europe": {"Electronics": 90, "Apparel": 110, "Home & Garden": 50, "Food & Beverage": 100},
-    "Asia Pacific": {"Electronics": 200, "Apparel": 150, "Home & Garden": 80, "Food & Beverage": 170},
-    "Latin America": {"Electronics": 40, "Apparel": 35, "Home & Garden": 25, "Food & Beverage": 50},
-}
 
-# Calculate totals for each region (determines bar width)
-region_totals = {region: sum(market_data[region].values()) for region in regions}
-total_all = sum(region_totals.values())
-leading_region = max(regions, key=lambda r: region_totals[r])
+def label_color(fill):
+    """White or near-black ink, whichever has more WCAG contrast on a hex fill."""
+    chans = [int(fill[k : k + 2], 16) / 255 for k in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in chans]
+    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return "white" if 1.05 / (lum + 0.05) > (lum + 0.05) / 0.06 else "#1A1A17"
 
-# Calculate normalized widths (proportional to region total)
-bar_gap = 0.02
-total_width = 1.0 - (len(regions) - 1) * bar_gap
-widths = {region: (region_totals[region] / total_all) * total_width for region in regions}
 
-# Build rectangle data for each segment (bottom-up stacking within each bar)
-rect_x, rect_y, rect_widths, rect_heights = [], [], [], []
-rect_colors, rect_products, rect_regions, rect_values, rect_percentages = [], [], [], [], []
+# Columns: set these to your table's column names
+REGION = "Region"  # role: x_category
+PRODUCT = "Product line"  # role: y_category
+REVENUE = "Revenue (billion USD)"  # role: value
 
-current_x = 0.0
-for region in regions:
-    bar_width = widths[region]
-    bar_center_x = current_x + bar_width / 2
-    current_y = 0.0
-    region_total = region_totals[region]
+# Data: replace this block with your own table, for example df = pd.read_csv("revenue.csv")
+df = pd.DataFrame(
+    {
+        REGION: ["North America"] * 4 + ["Europe"] * 4 + ["Asia Pacific"] * 4 + ["Latin America"] * 4,
+        PRODUCT: ["Electronics", "Apparel", "Home & Garden", "Food & Beverage"] * 4,
+        REVENUE: [120, 80, 60, 140, 90, 110, 50, 100, 200, 150, 80, 170, 40, 35, 25, 50],
+    }
+)
 
-    for i, product in enumerate(products):
-        value = market_data[region][product]
-        height = value / region_total
 
-        rect_x.append(bar_center_x)
-        rect_y.append(current_y + height / 2)
-        rect_widths.append(bar_width * 0.98)
-        rect_heights.append(height)
-        rect_colors.append(IMPRINT[i])
-        rect_products.append(product)
-        rect_regions.append(region)
-        rect_values.append(value)
-        rect_percentages.append(f"{height * 100:.1f}%")
+# Plot: reads only df and the constants above
+regions = list(df[REGION].unique())
+products = list(df[PRODUCT].unique())
+table = df.pivot_table(index=REGION, columns=PRODUCT, values=REVENUE, sort=False).reindex(
+    index=regions, columns=products
+)
+totals = table.sum(axis=1)
+usable = 1.0 - (len(regions) - 1) * BAR_GAP
+bar_widths = totals / totals.sum() * usable
+bar_lefts = bar_widths.cumsum() - bar_widths + BAR_GAP * pd.Series(range(len(regions)), index=regions)
 
-        current_y += height
+shares = table.div(totals, axis=0)
+tops = shares.cumsum(axis=1)
 
-    current_x += bar_width + bar_gap
+segments = pd.DataFrame(
+    [
+        {
+            "region": region,
+            "product": product,
+            "value": table.loc[region, product],
+            "share": shares.loc[region, product],
+            "x": bar_lefts[region] + bar_widths[region] / 2,
+            "y": tops.loc[region, product] - shares.loc[region, product] / 2,
+            "width": bar_widths[region],
+            "height": shares.loc[region, product],
+            "fill": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        }
+        for region in regions
+        for i, product in enumerate(products)
+    ]
+)
+segments["percentage"] = [f"{share * 100:.1f}%" for share in segments["share"]]
+segments["text"] = [f"${value:.0f}B" for value in segments["value"]]
+segments["text_color"] = segments["fill"].map(label_color)
 
-# Plot — extra headroom above (legend) and below (region labels) the [0, 1]
-# stacked-share band keeps both off the bar body, unlike a bar-body overlay.
+# Extra headroom above (legend) and below (region labels) the [0, 1] share band
+# keeps both off the bar bodies.
 p = figure(
     width=3200,
     height=1800,
-    title="marimekko-basic · bokeh · anyplot.ai",
+    title="marimekko-basic · python · bokeh · anyplot.ai",
     x_range=(-0.02, 1.02),
     y_range=(-0.24, 1.30),
     tools="",
@@ -99,93 +106,64 @@ p = figure(
     min_border_right=40,
 )
 
-# One renderer per product (rather than a single factor-colored renderer) so
-# bokeh builds a real, auto-placed Legend from legend_label= instead of a
-# manual quad+text stand-in.
+# One renderer per y category so bokeh builds the legend from legend_label=
 rect_renderers = []
-for i, product in enumerate(products):
-    idx = [j for j, prod in enumerate(rect_products) if prod == product]
-    product_source = ColumnDataSource(
-        data={
-            "x": [rect_x[j] for j in idx],
-            "y": [rect_y[j] for j in idx],
-            "width": [rect_widths[j] for j in idx],
-            "height": [rect_heights[j] for j in idx],
-            "region": [rect_regions[j] for j in idx],
-            "product": [product] * len(idx),
-            "value": [rect_values[j] for j in idx],
-            "percentage": [rect_percentages[j] for j in idx],
-        }
+for product in products:
+    rows = segments[segments["product"] == product]
+    rect_renderers.append(
+        p.rect(
+            x="x",
+            y="y",
+            width="width",
+            height="height",
+            fill_color="fill",
+            source=ColumnDataSource(rows),
+            line_color=PAGE_BG,
+            line_width=3,
+            legend_label=str(product),
+        )
     )
-    renderer = p.rect(
-        x="x",
-        y="y",
-        width="width",
-        height="height",
-        color=IMPRINT[i],
-        source=product_source,
-        line_color=PAGE_BG,
-        line_width=3,
-        legend_label=product,
-    )
-    rect_renderers.append(renderer)
 
-hover = HoverTool(
-    renderers=rect_renderers,
-    tooltips=[("Region", "@region"), ("Product", "@product"), ("Value", "$@value B"), ("Share", "@percentage")],
+p.add_tools(
+    HoverTool(
+        renderers=rect_renderers,
+        tooltips=[(REGION, "@region"), (PRODUCT, "@product"), (REVENUE, "@value"), ("Share of bar", "@percentage")],
+    )
 )
-p.add_tools(hover)
 
-# Value labels on larger segments
-label_x, label_y, label_text = [], [], []
-for i in range(len(rect_x)):
-    if rect_heights[i] > 0.12 and rect_widths[i] > 0.08:
-        label_x.append(rect_x[i])
-        label_y.append(rect_y[i])
-        label_text.append(f"${rect_values[i]}B")
-
-label_source = ColumnDataSource(data={"x": label_x, "y": label_y, "text": label_text})
+# Value labels on segments large enough to hold them, ink chosen per fill
+labelled = segments[(segments["height"] > MIN_LABEL_HEIGHT) & (segments["width"] > MIN_LABEL_WIDTH)]
 p.add_layout(
     LabelSet(
         x="x",
         y="y",
         text="text",
-        source=label_source,
+        text_color="text_color",
+        source=ColumnDataSource(labelled),
         text_align="center",
         text_baseline="middle",
-        text_color="white",
         text_font_size="28pt",
         text_font_style="bold",
     )
 )
 
-# Region labels below each bar — the leading region gets a star + bold weight
-# as a focal point calling out the dominant market (data storytelling).
-current_x = 0.0
+# Category names with totals, centered under each variable-width bar
 for region in regions:
-    bar_width = widths[region]
-    is_leader = region == leading_region
-    text = f"{'★ ' if is_leader else ''}{region}\n(${region_totals[region]}B)"
     p.add_layout(
         Label(
-            x=current_x + bar_width / 2,
+            x=bar_lefts[region] + bar_widths[region] / 2,
             y=-0.04,
-            text=text,
+            text=f"{region}\n(${totals[region]:.0f}B)",
             text_align="center",
             text_baseline="top",
             text_color=INK,
             text_font_size="34pt",
-            text_font_style="bold" if is_leader else "normal",
         )
     )
-    current_x += bar_width + bar_gap
 
 # Style
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-# Match (not None) the frame outline to the page background — bokeh's headless
-# Chrome screenshot renders a faint default outline even with outline_line_color
-# unset, so blending it into the surface is the reliable way to hide it.
 p.outline_line_color = PAGE_BG
 
 p.title.text_font_size = "50pt"
@@ -197,9 +175,10 @@ p.yaxis.visible = False
 p.xgrid.visible = False
 p.ygrid.visible = False
 
-# Auto-generated legend (from legend_label= above), pinned in the headroom
-# band above the bars so it never overlaps the data — fixes the previous
-# manual legend sitting on top of the Asia Pacific bar.
+# Legend pinned in the headroom band above the bars
+p.legend.title = PRODUCT
+p.legend.title_text_font_size = "34pt"
+p.legend.title_text_color = INK
 p.legend.location = "top_center"
 p.legend.orientation = "horizontal"
 p.legend.click_policy = "hide"
@@ -207,15 +186,14 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
-p.legend.glyph_height = 34
-p.legend.glyph_width = 34
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 p.legend.spacing = 24
 p.legend.margin = 20
 p.legend.padding = 16
 
-# Save — the interactive HTML is a required catalog artifact, and the PNG is
-# screenshotted with headless Chrome rather than bokeh.io.export_png, which
-# depends on a chromedriver snap shim unavailable in this environment.
+# Save: interactive HTML, then a headless Chrome screenshot for the PNG
 output_file(f"plot-{THEME}.html")
 save(p)
 
@@ -233,11 +211,11 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-# Headless Chrome's --window-size sets the OUTER window, which still reserves
-# a phantom title-bar height even headless — pin the viewport exactly via CDP
-# so the screenshot lands on the canonical 3200x1800 pixel target.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
