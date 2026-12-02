@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 swarm-basic: Basic Swarm Plot
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: pending | Updated: 2026-07-26
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-02
 """
 
 import os
