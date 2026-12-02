@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -176,6 +176,8 @@ ax2.set_xticks(1000 / temp_ticks)
 ax2.set_xticklabels([f"{t:g} K" for t in temp_ticks], fontsize=8)
 ax2.set_xlabel(TEMPERATURE, fontsize=9, labelpad=10, color=INK)
 ax2.spines["right"].set_visible(False)
+ax2.spines["left"].set_visible(False)
+ax2.spines["bottom"].set_visible(False)
 ax2.spines["top"].set_linewidth(0.7)
 ax2.spines["top"].set_color(INK_SOFT)
 ax2.tick_params(axis="x", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
