@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-25
@@ -20,20 +20,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette positions 1-3 for the three Venn circles
-IMPRINT_GREEN = "#009E73"  # position 1 — Overhyped
-IMPRINT_LAVENDER = "#C475FD"  # position 2 — Actually Useful
-IMPRINT_BLUE = "#4467A3"  # position 3 — Secretly Loved
-
-# Seaborn scatter palette: Imprint positions 4-5 + semantic anchors for overlap-depth hue
-# Distinct from circle fill colors (positions 1-3) to avoid visual ambiguity
-DEPTH_PALETTE = {
-    "outside": INK_MUTED,  # semantic muted anchor: other/rest
-    "1 circle": INK_SOFT,  # secondary chrome: baseline items
-    "2 circles": "#BD8233",  # Imprint ochre (position 4): bridging items
-    "3 circles": "#AE3030",  # Imprint matte red (position 5): convergence hot-spot
-}
-OVERLAP_ORDER = ["outside", "1 circle", "2 circles", "3 circles"]
+# Imprint palette: circles take positions 1-3, overlap depth positions 4-5
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="white",
@@ -49,70 +37,94 @@ sns.set_theme(
     },
 )
 
-# Data — tech & pop-culture taxonomy across three editorial lenses
-circles = [
-    {"name": "Overhyped", "color": IMPRINT_GREEN, "center": (0.00, 0.55)},
-    {"name": "Actually Useful", "color": IMPRINT_LAVENDER, "center": (-0.476, -0.275)},
-    {"name": "Secretly Loved", "color": IMPRINT_BLUE, "center": (0.476, -0.275)},
-]
-
-zone_items = {
-    "A": ["NFTs", "Metaverse", "Web3"],
-    "B": ["Spreadsheets", "Calculators"],
-    "C": ["Karaoke", "Bob Ross"],
-    "AB": ["Crypto", "ChatGPT"],
-    "AC": ["TikTok", "Pumpkin Spice"],
-    "BC": ["Google Maps", "Dolly Parton", "IKEA Meatballs"],
-    "ABC": ["Sourdough"],
-    "outside": ["Jury Duty"],
-}
-
-zone_centroids = {
-    "A": (0.00, 1.05),
+# Constants — the standard symmetric three-circle layout and its zone vocabulary
+RADIUS = 0.85
+CIRCLE_CENTERS = [(0.00, 0.55), (-0.476, -0.275), (0.476, -0.275)]
+OUTSIDE = "outside"
+ZONE_CENTERS = {
+    "A": (0.00, 0.98),
     "B": (-1.00, -0.62),
     "C": (1.00, -0.62),
-    "AB": (-0.55, 0.32),
-    "AC": (0.55, 0.32),
+    "AB": (-0.58, 0.32),
+    "AC": (0.58, 0.32),
     "BC": (0.00, -0.65),
     "ABC": (0.00, 0.05),
-    "outside": (-1.95, 1.30),
+    OUTSIDE: (-1.95, 1.30),
+}
+ITEM_SPACING = 0.25  # vertical gap between labels stacked in one zone
+LABEL_OFFSET = 0.07  # label sits just above its dot
+DEPTH_LABELS = ["no circle", "1 circle", "2 circles", "3 circles"]
+DEPTH_SIZES = {"no circle": 55, "1 circle": 75, "2 circles": 110, "3 circles": 160}
+DEPTH_PALETTE = {
+    DEPTH_LABELS[0]: INK_MUTED,  # semantic muted anchor: other/rest
+    DEPTH_LABELS[1]: INK_SOFT,  # secondary chrome: baseline items
+    DEPTH_LABELS[2]: IMPRINT_PALETTE[3],  # ochre: bridging items
+    DEPTH_LABELS[3]: IMPRINT_PALETTE[4],  # matte red: convergence hot-spot
 }
 
-zone_to_overlap = {
-    "outside": "outside",
-    "A": "1 circle",
-    "B": "1 circle",
-    "C": "1 circle",
-    "AB": "2 circles",
-    "AC": "2 circles",
-    "BC": "2 circles",
-    "ABC": "3 circles",
-}
+# Columns: set these to your table's column names
+LABEL = "Item"  # role: label
+ZONE = "Zone"  # role: zone
+CIRCLE = "Circle"  # role: name
+X = "x"  # role: extra
+Y = "y"  # role: extra
+DEPTH = "Overlap depth"  # role: extra
 
-# Long-form DataFrame: each row = one labeled item with x, y, and overlap category
-rows = []
-spacing = 0.20
-for zone, labels in zone_items.items():
-    cx, cy = zone_centroids[zone]
-    n = len(labels)
-    start_y = cy + (n - 1) * spacing / 2
-    for i, label in enumerate(labels):
-        rows.append({"label": label, "x": cx, "y": start_y - i * spacing, "overlap": zone_to_overlap[zone]})
-items_df = pd.DataFrame(rows)
+# Data: replace this block with your own table. Rows with a circle name define the circles in
+# order (their zone is A, B, C); rows with an item label place that item in one of the zones.
+df = pd.DataFrame(
+    [
+        (None, "A", "Overhyped"),
+        (None, "B", "Actually Useful"),
+        (None, "C", "Secretly Loved"),
+        ("NFTs", "A", None),
+        ("Metaverse", "A", None),
+        ("Web3", "A", None),
+        ("Spreadsheets", "B", None),
+        ("Calculators", "B", None),
+        ("Karaoke", "C", None),
+        ("Bob Ross", "C", None),
+        ("Crypto", "AB", None),
+        ("ChatGPT", "AB", None),
+        ("TikTok", "AC", None),
+        ("Pumpkin Spice", "AC", None),
+        ("Google Maps", "BC", None),
+        ("Dolly Parton", "BC", None),
+        ("IKEA Meatballs", "BC", None),
+        ("Sourdough", "ABC", None),
+        ("Jury Duty", OUTSIDE, None),
+    ],
+    columns=[LABEL, ZONE, CIRCLE],
+)
 
-# Plot — square canvas for the symmetric Venn layout (2400×2400 px)
+# Plot: reads only df and the constants above
+circles = df[df[CIRCLE].notna()].reset_index(drop=True)
+items = df[df[LABEL].notna()].copy()
+
+# Stack the labels of each zone around the zone's center; depth = number of circles in the zone
+n_in_zone = items.groupby(ZONE)[LABEL].transform("count")
+rank_in_zone = items.groupby(ZONE).cumcount()
+items[X] = items[ZONE].map(lambda z: ZONE_CENTERS.get(z, ZONE_CENTERS[OUTSIDE])[0])
+items[Y] = (
+    items[ZONE].map(lambda z: ZONE_CENTERS.get(z, ZONE_CENTERS[OUTSIDE])[1])
+    + (n_in_zone - 1) * ITEM_SPACING / 2
+    - rank_in_zone * ITEM_SPACING
+)
+items[DEPTH] = items[ZONE].map(lambda z: DEPTH_LABELS[len(z) if z in ZONE_CENTERS and z != OUTSIDE else 0])
+
+# Square canvas for the symmetric Venn layout (2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
 
-r = 0.85
-for c in circles:
-    ax.add_patch(Circle(c["center"], radius=r, facecolor=c["color"], alpha=0.18, edgecolor=c["color"], linewidth=1.0))
+for i, center in enumerate(CIRCLE_CENTERS[: len(circles)]):
+    color = IMPRINT_PALETTE[i]
+    ax.add_patch(Circle(center, radius=RADIUS, facecolor=color, alpha=0.18, edgecolor=color, linewidth=1.0))
 
 # Subtle dashed highlight on the triple-overlap convergence zone
 ax.add_patch(
     Circle(
-        zone_centroids["ABC"],
+        ZONE_CENTERS["ABC"],
         radius=0.13,
         facecolor=INK,
         alpha=0.05,
@@ -123,17 +135,16 @@ ax.add_patch(
 )
 
 # Seaborn hue+size scatter: overlap depth drives both marker color and size
-# This makes seaborn's categorical hue encoding the central visual layer
 sns.scatterplot(
-    data=items_df,
-    x="x",
-    y="y",
-    hue="overlap",
-    size="overlap",
-    sizes={"outside": 55, "1 circle": 75, "2 circles": 110, "3 circles": 160},
+    data=items,
+    x=X,
+    y=Y,
+    hue=DEPTH,
+    size=DEPTH,
+    sizes=DEPTH_SIZES,
     palette=DEPTH_PALETTE,
-    hue_order=OVERLAP_ORDER,
-    size_order=OVERLAP_ORDER,
+    hue_order=DEPTH_LABELS,
+    size_order=DEPTH_LABELS,
     alpha=0.80,
     edgecolor="none",
     legend="full",
@@ -151,10 +162,10 @@ for h, lbl in zip(handles, labels, strict=False):
 ax.legend(
     h_dedup,
     l_dedup,
-    title="Overlap depth",
+    title=DEPTH,
     loc="upper right",
-    fontsize=7,
-    title_fontsize=7,
+    fontsize=9,
+    title_fontsize=9,
     framealpha=1.0,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
@@ -162,50 +173,25 @@ ax.legend(
 )
 ax.get_legend().get_frame().set_linewidth(0.5)
 
-# Category labels positioned outside each circle on its far side
-ax.text(
-    0,
-    0.55 + r + 0.06,
-    circles[0]["name"],
-    ha="center",
-    va="bottom",
-    fontsize=12,
-    fontweight="bold",
-    color=circles[0]["color"],
-    clip_on=False,
-)
-ax.text(
-    -1.40,
-    -0.275 - 0.80,
-    circles[1]["name"],
-    ha="right",
-    va="top",
-    fontsize=12,
-    fontweight="bold",
-    color=circles[1]["color"],
-    clip_on=False,
-)
-ax.text(
-    1.40,
-    -0.275 - 0.80,
-    circles[2]["name"],
-    ha="left",
-    va="top",
-    fontsize=12,
-    fontweight="bold",
-    color=circles[2]["color"],
-    clip_on=False,
-)
+# Category labels on each circle's outer side, away from the diagram's center
+label_style = {"fontsize": 12, "fontweight": "bold", "clip_on": False}
+for i, row in circles.iloc[: len(CIRCLE_CENTERS)].iterrows():
+    cx, cy = CIRCLE_CENTERS[i]
+    color = IMPRINT_PALETTE[i]
+    if i == 0:
+        ax.text(cx, cy + RADIUS + 0.12, row[CIRCLE], ha="center", va="bottom", color=color, **label_style)
+    else:
+        side = 1 if cx > 0 else -1
+        ax.text(side * 1.45, cy - 0.75, row[CIRCLE], ha="center", va="top", color=color, **label_style)
 
 # Item labels placed slightly above their dot markers
-label_offset = 0.07
-for _, row in items_df.iterrows():
-    is_triple = row["overlap"] == "3 circles"
-    is_outside = row["overlap"] == "outside"
+for _, row in items.iterrows():
+    is_triple = row[DEPTH] == DEPTH_LABELS[3]
+    is_outside = row[DEPTH] == DEPTH_LABELS[0]
     ax.text(
-        row["x"],
-        row["y"] + label_offset,
-        row["label"],
+        row[X],
+        row[Y] + LABEL_OFFSET,
+        row[LABEL],
         ha="center",
         va="bottom",
         fontsize=11 if is_triple else 10,
@@ -215,9 +201,10 @@ for _, row in items_df.iterrows():
         clip_on=False,
     )
 
-# Parenthetical hint for the outside cluster
+# Parenthetical hint above the outside cluster
+out_x, out_y = ZONE_CENTERS[OUTSIDE]
 ax.text(
-    -1.95, 1.55, "(outside all)", ha="center", va="bottom", fontsize=8, color=INK_MUTED, style="italic", clip_on=False
+    out_x, out_y + 0.25, "(none of the above)", ha="center", va="bottom", fontsize=9, color=INK_MUTED, style="italic"
 )
 
 # Mandated title and editorial subtitle
@@ -234,8 +221,8 @@ fig.text(
     style="italic",
 )
 
-ax.set_xlim(-2.35, 2.35)
-ax.set_ylim(-1.50, 1.85)
+ax.set_xlim(-2.15, 2.15)
+ax.set_ylim(-1.40, 1.80)
 ax.axis("off")
 
 # Save — bbox_inches omitted (defaults to None) to preserve the exact 2400×2400 canvas
