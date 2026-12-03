@@ -1,7 +1,7 @@
 """ anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-27
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -56,6 +56,7 @@ IONIZATION_ENERGY = 0.0  # a bound level approaches 0 eV, the ionization limit
 HC_EV_NM = 1239.84  # h*c in eV·nm, turns an energy gap into a wavelength
 X_LEFT, X_RIGHT = 0.15, 0.78  # schematic horizontal extent of every level line
 X_LABEL = 0.84  # schematic x of the level labels on the right
+X_MIN = 0.10  # left edge of the panel, just before the level lines
 X_MAX = 1.08  # right edge of the panel, just past the level labels
 LABEL_PT = 8  # point size of every annotation text, the size of the tick labels
 X_ARROW_FIRST, X_ARROW_LAST = 0.28, 0.70  # schematic span of the arrow columns
@@ -69,7 +70,7 @@ SERIES_STYLE = [
 # Columns: set these to your table's column names
 LEVEL = "Level n"  # role: level
 ENERGY = "Energy (eV)"  # role: energy
-TO_LEVEL = "To level"  # role: transitions
+TO_LEVEL = "To level"  # role: transition_to
 SERIES = "Series"  # role: extra
 LINE_NAME = "Line"  # role: extra
 
@@ -197,7 +198,7 @@ plot = (
     # Series group labels above the diagram (inline legend, series-matched color)
     + geom_text(data=series_info, mapping=aes(x="x", y="y", label="label", color=SERIES), size=LABEL_PT + 1)
     + scale_color_manual(values=SERIES_COLORS, limits=list(SERIES_COLORS))
-    + scale_x_continuous(limits=(0.0, X_MAX), expand=(0, 0))
+    + scale_x_continuous(limits=(X_MIN, X_MAX), expand=(0, 0))
     + scale_y_continuous(name=ENERGY, breaks=y_breaks, labels=y_labels)
     + coord_cartesian(ylim=(levels["vis"].min() - 0.25, ion_vis + 0.52))
     + labs(title=title, subtitle="Hydrogen Atom Emission Spectrum  —  Lyman (UV) & Balmer (Visible) Series", x="")
