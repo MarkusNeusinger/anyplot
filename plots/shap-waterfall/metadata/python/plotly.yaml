@@ -2,123 +2,122 @@ library: plotly
 language: python
 specification_id: shap-waterfall
 created: '2026-05-07T12:01:40Z'
-updated: '2026-05-07T12:07:55Z'
+updated: '2026-12-03T14:48:57Z'
 generated_by: claude-sonnet
-workflow_run: 25494187391
+workflow_run: 47129647047
 issue: 5237
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Idiomatic go.Waterfall usage with correct measure parameter (absolute/relative/total)
-    — all waterfall mechanics handled natively by Plotly
-  - 'Semantic Okabe-Ito encoding: brand green for anchor bars, vermillion for positive
-    SHAP, blue for negative — intuitive and colorblind-safe'
-  - 'Excellent data quality: realistic credit risk scenario with plausible values,
-    both positive and negative contributions, correct cumulative ordering'
-  - 'Full theme adaptation with correct backgrounds (#FAF8F1 light / #1A1A17 dark)
-    and all chrome tokens properly applied in both renders'
-  - Code is concise and fully deterministic — no random numbers needed
+  - go.Waterfall with measure absolute/relative/total does the cumulative chain natively;
+    increasing/decreasing/totals carry the red/blue/green encoding
+  - Brand-green base and prediction bars bookend the red/blue contributions, labeled
+    E[f(x)] = 0.35 and f(x) = 0.72 at the ends of the chain
+  - Value axis range derived from the cumulative chain, and signed value labels placed
+    outside every segment, readable down to the 0.03 sliver
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - Canvas contract met at 3200x1800 with fonts at the plotly references
   weaknesses:
-  - Title uses descriptive prefix "Credit Default Risk ·" before the spec-id, deviating
-    from required format shap-waterfall · plotly · anyplot.ai
-  - Title font is 26px vs. recommended 28px for pixel-based libraries
+  - 'Suggestion: a heavier connector line (width about 1.5) would make the cumulative
+    flow easier to trace between the closely packed rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title "Credit Default Risk · shap-waterfall · plotly · anyplot.ai" in dark ink, clearly readable. Feature names (y-axis tick labels) in dark ink, all readable. X-axis label "SHAP Value (impact on predicted default probability)" in dark ink. Tick labels visible and clear.
-      Data: Base value bar (E[f(x)] = 0.35) in brand green (#009E73) at bottom; 9 feature bars in vermillion (#D55E00) for positive SHAP and blue (#0072B2) for negative; final prediction bar (f(x) = 0.72) in brand green at top. Dotted connector lines visible between segments. Value labels (+0.180, +0.150, etc.) outside each bar.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'Credit Default Risk · shap-waterfall · python · plotly · anyplot.ai' centred in dark ink; feature names on the y axis in INK_SOFT; x axis 'SHAP value (impact on predicted default probability)' with ticks 0-0.8; subtle vertical grid, no y grid. All readable.
+      Data: bottom bar E[f(x)] = 0.35 and top bar f(x) = 0.72 in brand green #009E73; nine contributions in Imprint red #AE3030 (positive) and blue #4467A3 (negative), ordered by |SHAP| with Debt-to-Income Ratio +0.180 on top; signed labels outside each bar; short dotted connectors between steps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct dark surface
-      Chrome: Title, feature labels, axis label, and tick labels all rendered in light/cream text — clearly readable against dark background. No dark-on-dark issues detected anywhere.
-      Data: Colors identical to light render — green anchor bars, vermillion positive bars, blue negative bars. Connector lines visible. Value labels legible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title and values in light ink, feature tick labels in light grey; no dark-on-dark text anywhere; grid subtle but visible.
+      Data: colors identical to the light render (green anchors, red positive, blue negative); value labels light and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=26px, axis=22px, ticks=18px,
-          data labels=17px); all readable in both themes. Title is 26px vs recommended
-          28px.
+        comment: Title 16, axis title 12, ticks and value labels 10 (the plotly references),
+          all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Negative labels position left, positive right; no collisions between
-          adjacent rows.
+        comment: Positive labels sit right of their bars, negative labels left; no
+          text collides with text or bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar widths clearly convey magnitude; connector lines visible; all
-          elements distinguishable.
+        comment: Eleven thick bars, clearly visible down to the 0.03 segment; dotted
+          connectors visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Vermillion/blue distinction is CVD-safe; green anchors clearly separate.
+        comment: 'Red #AE3030 vs blue #4467A3 differ strongly in lightness and hue;
+          sign is also given by the +/- labels'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills ~70% of canvas with balanced margins; nothing cut off.
+        comment: 3200x1800 canvas; the drawing spans the width with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis fully descriptive with context.
+        comment: Value axis titled 'SHAP value (impact on predicted default probability)';
+          categorical feature axis needs no title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Okabe-Ito positions 1/2/3 used semantically; backgrounds #FAF8F1/#1A1A17;
-          theme chrome correct.'
+        comment: 'Imprint red/blue for positive/negative, brand green #009E73 for
+          base and prediction; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Intentional semantic color system, clean typography; above default
-          but not FiveThirtyEight-level.
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: No top/right spines; dotted connectors; y-grid off, x-grid subtle;
-          generous margins.
+        comment: Spine and grid rules met (y grid off, subtle x grid); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Green anchors bookend chart; magnitude ordering makes largest contributors
-          immediately visible; color encodes direction clearly.
+        comment: Base and prediction bars in brand green bookend the red/blue contributions,
+          a hierarchy the Notes do not prescribe, so the start and end of the chain
+          read first
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -126,27 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal waterfall using go.Waterfall.
+        comment: Horizontal SHAP waterfall
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: ordered by magnitude, cumulative stacking, semantic
-          colors, base/final labels, numeric values, connector lines.'
+        comment: 'All Notes and C1-C5 met: |SHAP| ordering with largest on top, cumulative
+          chain, red positive / blue negative, labeled E[f(x)] and f(x) bars at the
+          chain ends, signed value beside every segment, dotted connectors'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features on y-axis, SHAP values on x-axis; all data visible.
+        comment: Features on y, SHAP on x; axis range derived from the chain with
+          a 12 % pad; bars start at zero for base and prediction
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title has 'Credit Default Risk ·' prefix before spec-id; required
-          format is shap-waterfall · plotly · anyplot.ai.
+        passed: true
+        comment: Title 'Credit Default Risk · shap-waterfall · python · plotly · anyplot.ai';
+          no legend needed (N/A), colors keyed by signed labels
     data_quality:
       score: 15
       max: 15
@@ -156,22 +157,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both positive and negative SHAP values, magnitude ordering, base
-          and final anchors.
+        comment: Positive and negative contributions, a chain that doubles back, base
+          and final anchors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Credit risk model for high-risk applicant is canonical, neutral SHAP
-          use case matching spec applications.
+        comment: Credit default model explanation for one applicant, a canonical neutral
+          SHAP use case with plausible feature names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base rate 35%, prediction 72%, features 0.03-0.18 — all plausible
-          for credit default model.
+        comment: 'Checked: base 0.35 plus the nine SHAP values (sum +0.37) equals
+          0.72 as drawn; contributions 0.03-0.18 plausible for a probability'
     code_quality:
       score: 10
       max: 10
@@ -181,54 +182,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens → data → figure → layout → save.'
+        comment: 'Flat script: tokens, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. np.argsort for ordering is concise.
+        comment: Appropriate complexity; ordering via argsort, waterfall math left
+          to go.Waterfall
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Waterfall with measure array, orientation='h', textposition='outside',
-          connector styling — idiomatic Plotly pattern.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: go.Waterfall is Plotly-native (cumulative stacking, connector lines,
-          totals/absolute/relative distinction); HTML export adds interactive hover.
+        comment: 'go.Waterfall with measure absolute/relative/total, increasing/decreasing/totals
+          styling and cliponaxis=False: the library does the cumulative math'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Native Waterfall trace with its connector and per-step hover in the
+          HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T14:45:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
   patterns: []
-  dataprep: []
-  styling: []
+  dataprep:
+  - cumulative-sum
+  styling:
+  - grid-styling
