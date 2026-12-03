@@ -1,7 +1,7 @@
 """anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-08
+Quality: pending | Updated: 2026-06-08
 """
 
 import os
