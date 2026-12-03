@@ -26,7 +26,9 @@ REPO_ROOT = Path(__file__).parent.parent.parent.parent.parent
 SCRIPT = REPO_ROOT / "automation" / "scripts" / "adapt_record.py"
 MIRROR = REPO_ROOT / "automation" / "scripts" / "adaptability_check.py"
 FIXTURE = REPO_ROOT / "tests" / "unit" / "core" / "fixtures" / "adaptability" / "bar_grouped_matplotlib.py"
-CATALOGUE = REPO_ROOT / "plots" / "bar-grouped" / "implementations" / "python" / "matplotlib.py"
+UNCONVERTED = FIXTURE.parent / "design" / "bar-grouped" / "matplotlib.py"
+"""The catalogue's bar-grouped file before its conversion: the live file is regenerated, and its conversion turned the
+unconverted side of these tests red."""
 SPEC = REPO_ROOT / "plots" / "bar-grouped" / "specification.md"
 SOURCE = '"""anyplot.ai\nbar-grouped: Grouped Bar Chart\nQuality: pending | Created: 2026-10-23\n"""\n\nimport os\n'
 STATIC_PASS = {
@@ -150,7 +152,7 @@ class TestSharedCopies:
     def test_code_sha256_matches_core_smoke_run(self):
         """The staged smoke runs carry core.smoke_run's hash; a drift would make every one stale."""
         smoke_run = pytest.importorskip("core.smoke_run", reason="core.smoke_run arrives with PR 2 part B")
-        for text in (SOURCE, CATALOGUE.read_text(encoding="utf-8"), "x = 1\n", ""):
+        for text in (SOURCE, UNCONVERTED.read_text(encoding="utf-8"), "x = 1\n", ""):
             assert ar.code_sha256(text) == smoke_run.code_sha256(text)
 
     def test_rule_order_is_the_checkers(self):
@@ -523,7 +525,7 @@ class TestWithTheMirror:
     """The mirror's real --out file is what the record builder reads."""
 
     @pytest.mark.parametrize(
-        ("source", "exit_code", "status", "why"), [(FIXTURE, 0, "pass", "-"), (CATALOGUE, 1, "fail", "static_fail")]
+        ("source", "exit_code", "status", "why"), [(FIXTURE, 0, "pass", "-"), (UNCONVERTED, 1, "fail", "static_fail")]
     )
     def test_a_converted_and_an_unconverted_file(self, tmp_path, source, exit_code, status, why):
         src = tmp_path / "matplotlib.py"  # the checker infers the library from the stem
