@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 89/100 | Updated: 2026-09-27
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -31,54 +31,60 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — position 1 always the brand green
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — e-commerce order outcomes by product category.
-# Categories are ordered by return rate, worst offender first — the story is
-# "where do returns hurt most", so the eye lands on Apparel before Books.
-orders_by_category = {
-    "Apparel": {"Kept": 780, "Exchanged": 120, "Refunded": 300},
-    "Electronics": {"Kept": 650, "Exchanged": 70, "Refunded": 180},
-    "Home & Garden": {"Kept": 410, "Exchanged": 20, "Refunded": 70},
-    "Toys": {"Kept": 320, "Exchanged": 5, "Refunded": 25},
-    "Books": {"Kept": 240, "Exchanged": 2, "Refunded": 8},
-}
-category_order = list(orders_by_category)
-outcome_order = ["Kept", "Exchanged", "Refunded"]
+# Columns: set these to your table's column names
+CATEGORY = "Product category"  # role: x_category
+OUTCOME = "Outcome"  # role: fill_category
+ORDERS = "Orders"  # role: count
 
+# Data: replace this block with your own table, for example df = pd.read_csv("orders.csv")
+# E-commerce order outcomes by product category, worst return rate first, so
+# the story "where do returns hurt most" lands on Apparel before Books.
 df = pd.DataFrame(
-    [
-        {"category": category, "outcome": outcome, "orders": count}
-        for category, counts in orders_by_category.items()
-        for outcome, count in counts.items()
-    ]
+    {
+        CATEGORY: ["Apparel"] * 3 + ["Electronics"] * 3 + ["Home & Garden"] * 3 + ["Toys"] * 3 + ["Books"] * 3,
+        OUTCOME: ["Kept", "Exchanged", "Refunded"] * 5,
+        ORDERS: [780, 120, 300, 650, 70, 180, 410, 20, 70, 320, 5, 25, 240, 2, 8],
+    }
 )
 
+# Plot: reads only df and the constants above
+category_order = df[CATEGORY].unique().tolist()
+outcome_order = df[OUTCOME].unique().tolist()
+
+# Derived columns
+TOTAL, XMIN, XMAX, XCENTER = "total", "xmin", "xmax", "xcenter"
+YMIN, YMAX, YLABEL, LABEL = "ymin", "ymax", "ylabel", "label"
+
 # Marginal totals and bar widths (width ∝ order volume per category)
-totals = df.groupby("category", sort=False)["orders"].sum().reindex(category_order).reset_index()
-totals.columns = ["category", "total"]
-grand_total = totals["total"].sum()
-totals["width"] = totals["total"] / grand_total
-totals["xmax"] = totals["width"].cumsum()
-totals["xmin"] = totals["xmax"] - totals["width"]
-totals["xcenter"] = (totals["xmin"] + totals["xmax"]) / 2
+totals = df.groupby(CATEGORY, sort=False)[ORDERS].sum().reindex(category_order).rename(TOTAL).reset_index()
+totals["width"] = totals[TOTAL] / totals[TOTAL].sum()
+totals[XMAX] = totals["width"].cumsum()
+totals[XMIN] = totals[XMAX] - totals["width"]
+totals[XCENTER] = (totals[XMIN] + totals[XMAX]) / 2
 
-# Merge widths into main dataframe
-df = df.merge(totals[["category", "total", "xmin", "xmax", "xcenter"]], on="category")
-df["prop"] = df["orders"] / df["total"]
-
-# Sort and compute cumulative y positions (conditional proportions)
-df["category"] = pd.Categorical(df["category"], categories=category_order, ordered=True)
-df["outcome"] = pd.Categorical(df["outcome"], categories=outcome_order, ordered=True)
-df = df.sort_values(["category", "outcome"]).reset_index(drop=True)
-df["ymax"] = df.groupby("category", observed=True)["prop"].cumsum()
-df["ymin"] = df["ymax"] - df["prop"]
-df["ylabel"] = (df["ymin"] + df["ymax"]) / 2
-df["label"] = df["prop"].apply(lambda p: f"{p:.0%}" if p >= 0.06 else "")
+# Conditional proportions, stacked in the data's outcome order
+df = df.merge(totals[[CATEGORY, TOTAL, XMIN, XMAX, XCENTER]], on=CATEGORY)
+df["prop"] = df[ORDERS] / df[TOTAL]
+df[CATEGORY] = pd.Categorical(df[CATEGORY], categories=category_order, ordered=True)
+df[OUTCOME] = pd.Categorical(df[OUTCOME], categories=outcome_order, ordered=True)
+df = df.sort_values([CATEGORY, OUTCOME]).reset_index(drop=True)
+df[YMAX] = df.groupby(CATEGORY, observed=True)["prop"].cumsum()
+df[YMIN] = df[YMAX] - df["prop"]
+df[YLABEL] = (df[YMIN] + df[YMAX]) / 2
+df[LABEL] = df["prop"].apply(lambda p: f"{p:.0%}" if p >= 0.06 else "")
 
 # X-axis: one tick per category, centered under each variable-width bar
-x_breaks = totals["xcenter"].tolist()
-x_labels = [f"{c}\n(n={t:,})" for c, t in zip(totals["category"], totals["total"], strict=True)]
+x_breaks = totals[XCENTER].tolist()
+x_labels = [f"{c}\n(n={t:,})" for c, t in zip(totals[CATEGORY], totals[TOTAL], strict=True)]
+
+# Outcome -> Imprint slot: the first outcome keeps the mandatory brand green; a
+# "Refunded" outcome is the genuine dollar loss so it borrows the semantic-red
+# anchor (slot 5) instead of the next ordinal slot, making the costliest
+# segment jump out in every category.
+SEMANTIC = {"Refunded": IMPRINT_PALETTE[4]}
+fill_values = {o: SEMANTIC.get(o, IMPRINT_PALETTE[i]) for i, o in enumerate(outcome_order)}
 
 anyplot_theme = theme(
     figure_size=(8, 4.5),
@@ -93,30 +99,23 @@ anyplot_theme = theme(
     axis_text=element_text(color=INK_SOFT, size=8),
     axis_ticks=element_line(color=INK_SOFT),
     plot_title=element_text(color=INK, size=10, weight="bold"),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=8),
-    legend_key=element_rect(fill=ELEVATED_BG),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
 )
 
-# Outcome -> Imprint slot: Kept keeps the mandatory brand green; Refunded is
-# the genuine dollar loss so it borrows the semantic-red anchor (slot 5)
-# instead of the next ordinal slot, making the costliest segment the one
-# that visually jumps out in every category.
-fill_values = {"Kept": IMPRINT[0], "Exchanged": IMPRINT[1], "Refunded": IMPRINT[4]}
-
-# Plot
 plot = (
     ggplot(df)
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="outcome"), color=PAGE_BG, size=0.5)
-    + geom_text(aes(x="xcenter", y="ylabel", label="label"), color="white", size=2.8, fontweight="bold")
-    + scale_fill_manual(values=fill_values, name="Outcome", limits=outcome_order)
+    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=OUTCOME), color=PAGE_BG, size=0.5)
+    + geom_text(aes(x=XCENTER, y=YLABEL, label=LABEL), color="white", size=7, fontweight="bold")
+    + scale_fill_manual(values=fill_values, name=OUTCOME, limits=outcome_order)
     + scale_x_continuous(breaks=x_breaks, labels=x_labels, limits=(0, 1), expand=(0, 0))
     + scale_y_continuous(
         breaks=[0, 0.25, 0.5, 0.75, 1.0], labels=["0%", "25%", "50%", "75%", "100%"], limits=(0, 1), expand=(0, 0)
     )
     + labs(
-        x="Product Category  (bar width ∝ order volume)",
+        x=f"{CATEGORY} (bar width ∝ order volume)",
         y="Share of Orders",
         title="Product Returns by Category · bar-spine · python · plotnine · anyplot.ai",
     )

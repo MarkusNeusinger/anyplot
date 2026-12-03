@@ -2,63 +2,50 @@ library: plotnine
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:27:31Z'
-updated: '2026-09-27T03:24:35Z'
+updated: '2026-12-03T06:48:51Z'
 generated_by: claude-sonnet
-workflow_run: 36290574399
+workflow_run: 47052126544
 issue: 5249
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - 'Correctly implements spine-plot mechanics that plotnine has no native geom for:
-    bar widths proportional to marginal frequency via geom_rect with cumulative xmin/xmax,
-    segment heights normalized to 100% via per-category cumulative proportions.'
-  - 'The previous review''s two required fixes are both cleanly resolved: the decorative
-    full rectangular panel_border is gone in favor of an L-shaped bottom+left axis_line,
-    and the title fontsize (11pt -> 10pt) now leaves comfortable margin instead of
-    nearly hitting the overflow ceiling.'
-  - 'Thoughtful semantic color mapping: Kept keeps the mandatory brand-green slot,
-    Refunded intentionally borrows the semantic-red Imprint slot (documented in-code
-    as the ''genuine dollar loss'' exception) instead of the next ordinal slot, and
-    categories are pre-sorted worst-return-rate-first for a clear ''where do returns
-    hurt most'' narrative.'
-  - Percentage labels are suppressed below a 6% threshold, avoiding clutter in thin
-    segments while still labeling every meaningfully sized band.
-  - Theme-adaptive chrome (backgrounds, ink tokens, legend fill) is correctly threaded
-    through and holds up identically in both renders.
+  - 'Spine geometry built cleanly with geom_rect from cumulative marginal widths and
+    conditional proportions: widths proportional to order volume, bars adjacent, every
+    bar 0-100%'
+  - Category labels with (n=...) sublabels sit centered under each variable-width
+    bar via breaks at the bar centers
+  - Theme tokens threaded through all chrome; categorical fills identical in both
+    renders, separators flip with the page color
+  - Percentage labels only in segments of at least 6%, leaving permitted thin slivers
+    unlabeled
   weaknesses:
-  - The thinnest segments (Toys' Exchanged ~1.4%, Books' Exchanged ~0.8% and Refunded
-    ~3.2%) are barely-visible slivers -- correctly left unlabeled under the 6% threshold,
-    but a subtle minimum-visible-width treatment would keep the smallest categories
-    from nearly vanishing.
-  - geom_rect + geom_text manual construction is necessarily low-level since plotnine
-    has no native spine/mosaic geom, so Library Mastery is capped by the library's
-    own limitations rather than the implementation's choices -- no further action
-    expected here.
-  - 'Design Excellence is solid but still fairly restrained: only a two-layer composition
-    (rects + labels) with no additional refinement like within-bar total annotations
-    or a secondary visual cue for the marginal totals beyond the ''(n=...)'' tick
-    sublabels.'
+  - 'VQ-01 (both): white percentage labels on the lavender #C475FD Exchanged segments
+    (''10%'', ''8%'') read at about 2.7:1 contrast → dark ink (INK #1A1A17) on the
+    lavender fill, white kept on green and red. Likely cause: geom_text(color="white")
+    for every segment.'
+  - 'Suggestion: a slightly larger gap between the plot and the legend would balance
+    the right margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 -- not pure white.
-      Chrome: Bold dark title "Product Returns by Category · bar-spine · python · plotnine · anyplot.ai" sits comfortably inside the canvas (no clipping, healthy margin after the fontsize fix). Dark-ink axis titles ("Product Category (bar width ∝ order volume)", "Share of Orders") and soft-ink tick labels/percent axis labels are all clearly legible. Only an L-shaped bottom+left axis line remains -- no decorative panel border.
-      Data: Five variable-width bars (Apparel -> Electronics -> Home & Garden -> Toys -> Books, widths proportional to order volume) stack green Kept (#009E73), lavender Exchanged, and matte-red Refunded segments to 100%. White percentage labels appear in every segment >=6% of its bar. First series is confirmed #009E73.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Product Returns by Category · bar-spine · python · plotnine · anyplot.ai' fits with margin; dark axis titles 'Product category (bar width ∝ order volume)' and 'Share of Orders'; soft-ink tick labels 0%-100% and category labels with (n=...) sublabels centered under each bar; frameless legend 'Outcome' on the elevated surface. All readable.
+      Data: five adjacent variable-width bars (Apparel 1,200, Electronics 900, Home & Garden 500, Toys 350, Books 250) stacked to 100% in green Kept #009E73, lavender Exchanged, matte-red Refunded; white bold percentage labels in segments >= 6%, separated by page-colored hairlines. First series is #009E73.
+      Legibility verdict: PASS (white labels on lavender are the weakest contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 -- not pure black.
-      Chrome: Title, axis titles, and tick labels render in light ink and are clearly visible against the dark surface; no dark-on-dark failures observed. Legend sits on the elevated dark panel (#242420) with light text, fully readable. Same L-shaped axis-line-only chrome as the light render.
-      Data: Green/lavender/red segment colors and percentage values are pixel-identical to the light render -- only background, ink, and separator-stroke colors flipped, as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, clearly visible; legend on the #242420 elevated panel with light text. No dark-on-dark text.
+      Data: segment colors identical to the light render; hairline separators now dark (page color); percentage labels white as before.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,51 +53,51 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title now
-          fits with margin after the 11pt->10pt fix
+        comment: Explicit sizes, readable in both themes; white percentage labels
+          on the lavender Exchanged fill read at about 2.7:1 (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements in either render
+        comment: No text collides with other text or with segment borders in either
+          render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Most segments clearly visible; sub-6% slivers (Toys/Books Exchanged)
-          are honestly thin given the real proportions
+        comment: All segments visible; Toys/Books Exchanged slivers are thin by the
+          data and permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three-hue CVD-safe Imprint palette, redundant encoding via percentage
-          labels and legend
+        comment: Green / lavender / red differ in lightness and hue; percentage labels
+          and legend back the color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Decorative panel_border removed for an L-shaped axis line; title
-          no longer near the overflow ceiling; balanced margins
+        comment: Spine fills the canvas, legend right, nothing cut off; 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels are descriptive with context (bar width proportionality,
-          share of orders)
+        comment: Descriptive axis titles, x title explains the width encoding, y in
+          percent
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; Refunded uses the documented semantic-red
-          finance-loss exception; both backgrounds theme-correct'
+        comment: 'Kept = #009E73; Refunded on the matte-red Imprint anchor as a loss
+          (semantic exception); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -118,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate semantic color choice and category ordering, but overall
-          composition remains fairly restrained
+        comment: Semantic red for the costly outcome and (n=...) sublabels under each
+          variable-width bar give a considered hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Full rectangular panel border replaced with an L-shaped axis line
-          per the style guide's anti-chartjunk rule; grid already off
+        comment: Page-colored hairline separators between segments and bars, frameless
+          legend on the elevated surface, grid omitted for a 100% chart
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Categories pre-sorted worst-return-rate-first; semantic red on Refunded
-          draws the eye to the loss
+        comment: Categories ordered by return rate (Apparel worst first) and the red
+          Refunded band forms a falling staircase that guides the eye
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine plot: variable-width, fully-stacked-to-100% bars'
+        comment: 'Correct spine plot: variable-width bars stacked to 100%'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Width proportional to marginal frequency, adjacent bars, legend,
-          and optional percentage labels all present
+        comment: Width proportional to marginal count, no gaps, 100% bars, distinct
+          colors + legend, labels centered under bars, optional percentage labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=category with width=marginal total, y=conditional proportion, correctly
-          mapped
+        comment: x spans 0-1 of all observations, y 0-100% untruncated, marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; legend
-          labels match the outcome categories
+        comment: Title 'Product Returns by Category · bar-spine · python · plotnine
+          · anyplot.ai'; legend 'Outcome' with Kept/Exchanged/Refunded
     data_quality:
       score: 15
       max: 15
@@ -174,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide spread of conditional distributions across categories, from
-          Apparel's high refund rate to Books' near-zero
+        comment: Five widths from 1,200 to 250 orders, conditional shares varying
+          strongly across bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic e-commerce order-outcome scenario
+        comment: Neutral e-commerce order outcomes with real product categories
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Return-rate proportions align with plausible real-world e-commerce
-          patterns (apparel highest, books lowest)
+        comment: 'Return rates 4-35% plausible; checked labels: Apparel 780/1200=65%,
+          Electronics 180/900=20%, Toys 25/350=7%'
     code_quality:
       score: 10
       max: 10
@@ -198,33 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> transform -> plot -> save, no functions/classes
+        comment: Linear imports -> data -> derive -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness involved
+        comment: Deterministic hardcoded counts
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used plotnine symbols and pandas are imported
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for building a spine plot from geom_rect primitives
+        comment: Cumulative-sum rect geometry is the needed computation; nothing an
+          available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save() with correct dpi/width/height
+        comment: plot.save('plot-{THEME}.png', dpi=400, 8x4.5 in)
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -232,17 +220,18 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: geom_rect + geom_text is the correct grammar-of-graphics technique
-          since plotnine lacks a native spine/mosaic geom, but is inherently low-level
-          rather than high-level API usage
+        comment: geom_rect + geom_text grammar with scale_fill_manual(limits=...)
+          and theme(); standard, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Manual mosaic-style construction plus the semantic color-slot exception
-          are distinctive but modest in scope
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T06:45:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,11 +239,9 @@ impl_tags:
   - manual-ticks
   - layer-composition
   patterns:
-  - data-generation
   - groupby-aggregation
   dataprep:
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
   - edge-highlighting
-  - minimal-chrome

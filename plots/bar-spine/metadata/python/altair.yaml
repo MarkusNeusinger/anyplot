@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:47:46Z'
-updated: '2026-09-27T03:24:06Z'
+updated: '2026-12-03T06:46:45Z'
 generated_by: claude-sonnet
-workflow_run: 36290477339
+workflow_run: 47051845928
 issue: 5249
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/altair/plot-dark.png
@@ -15,40 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine
 quality_score: 88
 review:
   strengths:
-  - Subtitle delivers genuine data storytelling ("Comfort with technology collapses
-    sharply past age 55") that is actually supported by the data ordering (51% ->
-    10% Very Comfortable from 18-24 to 65+).
-  - Percentage-label text color is chosen per-category for contrast against each fixed
-    Imprint fill (LABEL_TEXT_COLOR dict) rather than one hardcoded color -- legible
-    white-on-green/blue and dark-on-purple/amber in both themes.
-  - Bar widths are correctly proportional to marginal age-group totals and segments
-    correctly normalize to 100% height, with bars adjacent (only a thin PAGE_BG-colored
-    separator stroke) -- matches the spine-plot definition precisely.
-  - Custom Vega-Lite labelExpr axis technique centers each age-group tick label at
-    the true bar midpoint despite the irregular variable-width geometry.
-  - Light and dark renders use identical Imprint data colors for all four categories
-    and correctly swap only chrome tokens (background, ink, grid).
+  - 'Correct spine geometry from pandas: widths from marginal totals, heights from
+    row-normalized shares, bars adjacent with page-colored hairline separators'
+  - Vega labelExpr places each age-group label at its variable-width bar midpoint
+  - Percentage label ink chosen per Imprint fill, readable in both themes; small segments
+    under 10 % left unlabeled
+  - Subtitle states a finding the data supports and sets the reading of the chart
+  - autosize fit makes the chart fill the 3200x1800 canvas; theme tokens threaded
+    through configure_axis/legend/title
+  - HTML tooltips with category, proportion and count
   weaknesses:
-  - Aesthetic sophistication is solid but not exceptional -- beyond the contrast-aware
-    segment labels and subtitle, the chart relies on fairly standard bar/legend chrome
-    with no distinguishing visual flourish.
-  - Y-axis gridlines (gridOpacity=0.10) are barely visible at final scale in both
-    renders -- could be nudged up slightly (e.g. 0.15) for better guide value without
-    becoming heavy.
-  - There is noticeable dead space between the rightmost bar and the legend box at
-    this canvas width -- tightening legend padding/offset would use the space more
-    intentionally.
+  - 'VQ-07 (both): the fill categories are an ordered comfort scale with a neutral
+    midpoint (Very comfortable, Comfortable, Neutral, Uncomfortable) drawn in four
+    unrelated categorical hues (green, lavender, blue, ochre) → ordered steps of the
+    imprint_div marks ramp in their natural order, grey midpoint for Neutral, brand
+    green #009E73 on the comfortable pole and matte red #AE3030 on the uncomfortable
+    pole, with the render theme''s stops. Likely cause: the color scale range is the
+    categorical IMPRINT_PALETTE.'
+  - 'Suggestion: label ink per fill could be derived from the fill position for any
+    palette rather than a parallel list.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), correct light-theme token -- not pure white.
-      Chrome: Title "Technology Comfort by Age Group · bar-spine · python · altair · anyplot.ai" in bold dark ink, subtitle "Comfort with technology collapses sharply past age 55" in softer dark-grey ink, both fully visible with no clipping. Axis titles ("Age Group", "Proportion of Respondents") and tick labels (0%-100%, six age-group categories) render in dark/soft-dark ink, clearly legible against the light background. Legend box ("Technology Comfort") sits at the right with a near-white fill and soft border, all four category labels readable.
-      Data: Six variable-width, adjacent bars (18-24 narrowest through 35-44 widest back down to 65+ narrow), each stacked into four segments colored Very Comfortable=#009E73 (green, first series correct), Comfortable=purple, Neutral=blue, Uncomfortable=amber. Percentage labels inside segments >=10% use white text on green/blue and dark text on purple/amber, all readable.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold title 'Technology Comfort by Age Group · bar-spine · python · altair · anyplot.ai' (~70 % width) with soft subtitle; y-axis 'Proportion within each age group' 0-100 %, x-axis 'Age group' with six labels centered under each bar; legend 'Technology comfort' at right in an elevated box. All dark text, readable.
+      Data: six adjacent variable-width bars (35-44 widest, 18-24 narrowest, 65+ narrow), each stacked Very comfortable #009E73, Comfortable #C475FD, Neutral #4467A3, Uncomfortable #BD8233; bold percentage labels white on green/blue, dark on lavender/ochre; segments under 10 % unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), correct dark-theme token -- not pure black.
-      Chrome: Same title and subtitle text, now rendered in light ink / soft light-grey, fully legible against the dark background. Axis titles and tick labels use light/soft-light ink, clearly visible, no dark-on-dark failures anywhere (ticks, axis titles, legend text all confirmed legible). Legend box uses a dark elevated fill with light text and soft border, readable.
-      Data: Identical four Imprint colors and identical proportions/segment layout to the light render -- confirmed pixel-for-pixel color parity (green #009E73, purple, blue, amber unchanged). Only chrome (background, text ink, grid, legend fill) flipped between themes, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks in light ink; legend box dark elevated fill with light text. No dark-on-dark text.
+      Data: identical four fill colors and geometry as the light render; separators now page-dark hairlines; label ink unchanged and readable on each fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,52 +53,54 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; fully readable in both themes; minor risk
-          of tick labels feeling small when scaled to ~400px.
+        comment: All font sizes set explicitly; title, subtitle, axis titles, ticks,
+          legend and segment labels read clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, segments, or legend.
+        comment: No text collides with other text or with segment edges; every percentage
+          label sits inside its segment.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large filled segments with clear contrast-aware labels; no overplotting
-          concerns for this chart type.
+        comment: Large filled rectangles; legend swatches match the fills in both
+          themes; labels only on segments of at least 10 %.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used, no red-green-only signal, per-segment label
-          color chosen for contrast.
+        comment: Four well separated hues, no red-green pair as the sole signal, per-fill
+          label ink for contrast.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp gate file); proportions balanced, nothing
-          cut off.
+        comment: Chart fills the 3200x1800 canvas via autosize fit; balanced axis
+          titles; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles (Age Group, Proportion of Respondents) with
-          percent formatting.
+        comment: Descriptive axis titles with a percent-formatted proportion axis.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order; correct light/dark
-          backgrounds; theme-correct in both renders.'
+        comment: Backgrounds and chrome theme-correct in both renders, but the ordered
+          comfort scale (Very comfortable > Comfortable > Neutral > Uncomfortable)
+          is drawn in four unrelated categorical hues instead of ordered steps of
+          an Imprint ramp (defect line).
     design_excellence:
       score: 12
       max: 20
@@ -111,23 +109,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Contrast-aware labels and subtitle show real thought, but overall
-          chrome is fairly standard bar/legend styling.
+        passed: true
+        comment: 'Beyond the baseline: a title/subtitle hierarchy whose subtitle states
+          the finding, and label ink chosen per fill for contrast.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Spines removed, grid very subtle (arguably too subtle), generous
-          whitespace overall but legend padding leaves dead space.
+        passed: true
+        comment: Hairline page-colored separators between adjacent bars, x grid off
+          with ticks at bar midpoints, x scale fitted exactly to 0-1.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle explicitly states the trend and the color/segment hierarchy
-          supports it, but no additional emphasis (e.g. highlighting the 65+ bar).
+        comment: The subtitle 'Comfort with technology collapses sharply past age
+          55' sets a focal reading the data supports (51 % -> 10 % very comfortable).
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine plot: variable-width bars, normalized stacked segments.'
+        comment: 'Correct spine plot: variable-width adjacent bars, each normalized
+          to 100 %.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Variable width, 100% normalization, adjacent bars, centered labels,
-          percentage labels, legend -- all present.
+        comment: 'All Notes and ''A good version shows'' bullets met: proportional
+          widths, full-height bars, no gaps, one color per fill category with legend,
+          centered x labels, percentage labels in large segments.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = age group with proportional width, Y = conditional proportion,
-          correctly mapped.
+        comment: Bar widths = marginal share, segment heights = conditional share,
+          proportion axis 0-100 % untruncated.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match fill categories.
+        comment: Title follows the mandated format with a descriptive prefix; legend
+          title and entries are reader text.
     data_quality:
       score: 15
       max: 15
@@ -168,20 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows marginal width, conditional stacking, normalization, and percentage
-          labels.
+        comment: Shows widely varying bar widths, shifting conditional proportions
+          and labelled/unlabelled segments.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Technology comfort by age group is plausible and neutral.
+        comment: 'Technology comfort by age group survey: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts in the hundreds per cell, sensible survey-scale magnitudes.
+        comment: 'Counts in the hundreds per cell; checked 18-24: 280/550 = 51 % and
+          65+: 60/580 = 10 % match the labels.'
     code_quality:
       score: 10
       max: 10
@@ -191,32 +192,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat script structure.
+        comment: Flat top-to-bottom script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no randomness.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, altair, pandas, PIL.Image -- all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the geometry required; no fake UI.
+        comment: Geometry computed with pandas cumsum/div; appropriate complexity,
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current altair API; canvas pad-to-target
-          applied.
+        comment: Saves plot-{THEME}.png and .html with the current API.
     library_mastery:
       score: 7
       max: 10
@@ -226,28 +227,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic alt.Chart/mark_rect/layer composition with Axis/Legend/Title
-          param objects.
+        comment: Idiomatic layered alt.Chart with mark_rect x/x2/y/y2 encodings, mark_text
+          layer and configure_* theming.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Uses Vega-Lite labelExpr for midpoint tick labeling -- a genuinely
-          altair-specific technique -- but otherwise fairly standard layering.
+        passed: true
+        comment: Vega expression labelExpr puts category labels at the variable bar
+          midpoints; identity color scale (scale=None) for label ink; rich HTML tooltips.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T06:43:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
+  - columns-config
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
-  - edge-highlighting
+  - publication-ready
