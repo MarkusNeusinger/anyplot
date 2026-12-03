@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -25,7 +25,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per component in order
+# Imprint palette: Imprint positions 1-4 colour the four components in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
@@ -62,7 +62,7 @@ source = ColumnDataSource(components)
 # Title and panel heights add up to the 3200x1800 canvas; the bottom panel also holds the date axis
 W, H = 3200, 1800
 panel_names = ["Original", "Trend", "Seasonal", "Residual"]
-heights = [450, 420, 420, H - 450 - 420 - 420]
+heights = [440, 400, 400, H - 440 - 400 - 400]
 title = "timeseries-decomposition · python · bokeh · anyplot.ai"
 panel_titles = [f"Original Series · {title}", "Trend Component", "Seasonal Component", "Residual Component"]
 
@@ -78,10 +78,10 @@ for i, (name, panel_title, height) in enumerate(zip(panel_names, panel_titles, h
         y_axis_label=PASSENGERS,
         x_axis_label=DATE if is_last else None,
         toolbar_location=None,
-        min_border_left=180,
+        min_border_left=210,
         min_border_right=60,
         min_border_top=20,
-        min_border_bottom=110 if is_last else 20,
+        min_border_bottom=170 if is_last else 20,
         x_range=shared_x,
     )
     p.line(DATE, name, source=source, line_width=4, color=IMPRINT_PALETTE[i])
@@ -94,12 +94,12 @@ for i, (name, panel_title, height) in enumerate(zip(panel_names, panel_titles, h
     p.title.text_font_style = "bold"
     p.xaxis.axis_label_text_color = INK
     p.yaxis.axis_label_text_color = INK
-    p.xaxis.axis_label_text_font_size = "24pt"
-    p.yaxis.axis_label_text_font_size = "22pt"
+    p.xaxis.axis_label_text_font_size = "32pt"
+    p.yaxis.axis_label_text_font_size = "24pt"
     p.xaxis.major_label_text_color = INK_SOFT
     p.yaxis.major_label_text_color = INK_SOFT
-    p.xaxis.major_label_text_font_size = "22pt"
-    p.yaxis.major_label_text_font_size = "22pt"
+    p.xaxis.major_label_text_font_size = "30pt"
+    p.yaxis.major_label_text_font_size = "30pt"
     p.xaxis.axis_line_color = INK_SOFT
     p.yaxis.axis_line_color = INK_SOFT
     p.xaxis.major_tick_line_color = INK_SOFT
