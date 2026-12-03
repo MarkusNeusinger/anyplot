@@ -2,123 +2,106 @@ library: letsplot
 language: python
 specification_id: line-yield-curve
 created: '2026-03-14T22:15:13Z'
-updated: '2026-06-10T01:07:31Z'
+updated: '2026-12-03T08:13:13Z'
 generated_by: claude-sonnet
-workflow_run: 27245197539
+workflow_run: 47063252674
 issue: 4664
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/letsplot/plot-dark.html
-quality_score: 74
+quality_score: 84
 review:
   strengths:
-  - Historically grounded U.S. Treasury curves for Jan 2018, Aug 2019 and Mar 2021
-    show normal, inverted and steep shapes on one axis
-  - Numeric maturity_years axis keeps true time spacing between maturities (C1)
-  - Imprint palette in canonical order with full theme-adaptive chrome in both renders
-  - layer_tooltips() with .line() chains gives native lets-plot hover detail (date,
-    maturity, yield) in the HTML output
+  - 'Native log10 maturity axis with breaks and labels taken from the data: all 11
+    maturities labelled horizontally at their true time positions'
+  - Inversion is derived from the data (yields at or above the 10Y yield) and shaded
+    only over 1M-2Y with an outline-free geom_ribbon, plus an INK_SOFT annotation
+    readable in both themes
+  - Real U.S. Treasury snapshots for a normal, an inverted and a steep curve, named
+    by regime in the legend
+  - layer_tooltips() gives date, maturity and yield on hover in the HTML output
+  - Theme tokens threaded through all chrome; L-shaped axes and a y-only grid
   weaknesses:
-  - 'VQ-01, VQ-02, SC-02 (both): only 7 of the 11 maturities carry a tick label (1M,
-    3M, 3Y and 7Y points have none, C2), and because ''6M'' and ''1Y'' touch at the
-    bunched short end lets-plot rotates every x tick label 90 degrees → all 11 maturity
-    labels, horizontal and clear of each other, e.g. a log x-axis with breaks=maturity_years
-    and labels=maturities. Likely cause: linear scale_x_continuous with the hand-picked
-    tick_positions list.'
-  - 'SC-03 (both): the inversion ribbon spans 1M through 10Y, so it also shades 3Y-7Y
-    where the Aug 2019 yields (1.44-1.48 %) sit below its 10Y yield (1.52 %), which
-    is not inversion, and its dark outline adds an unlabelled 1.52 % line → shade
-    only the maturities whose yield exceeds the 10Y yield (1M-2Y) and drop the outline.
-    Likely cause: inv_mat = range(9) without a y_upper > y_lower filter; geom_ribbon''s
-    default outline color.'
-  - 'VQ-01, VQ-02 (both): the ''Inversion Region'' annotation (#AE3030 italic, size
-    4) touches the 1M Aug 2019 marker (text at 2.15 % vs point at 2.09 %), and in
-    the dark render the dark red reads dim on #1A1A17 → clear the marker by about
-    0.1 percentage points and use a theme-adaptive text color in dark. Likely cause:
-    geom_text y=2.15 and the fixed color=''#AE3030''.'
-  - 'DE-02 (both): all four panel spines are drawn as a full rectangular frame where
-    nothing requires it → L-shaped (left and bottom only) or none. Likely cause: axis_line=element_line(color=INK_SOFT)
-    applied to the panel frame under theme_minimal(); set the top/right lines to element_blank().'
-  - 'CQ-04 (code): lines 42-67 append three near-identical dicts per maturity in a
-    loop (26 lines) → one pd.DataFrame({...}) built from maturities * 3, maturity_years
-    * 3, the concatenated yield lists and the repeated dates. Likely cause: row-by-row
-    construction.'
-  - 'Suggestion: give the legend keys the ELEVATED_BG fill (legend_key=element_rect(fill=ELEVATED_BG))
-    so no page-colored squares sit inside the legend frame.'
+  - 'VQ-07 (both): the y grid is drawn in solid INK_SOFT (#4A4A44 / #B8B7B0) at full
+    opacity → the style guide''s grid token, INK at 15 % (rgba(26,26,23,0.15) light,
+    rgba(240,239,232,0.15) dark). Likely cause: panel_grid_major_y=element_line(color=INK_SOFT,
+    size=0.2).'
+  - 'Suggestion: legend_key=element_rect(fill=ELEVATED_BG) draws lets-plot''s default
+    dark stroke, so each legend key sits in its own box; add size=0 (or color=ELEVATED_BG)
+    to drop the frames.'
+  - 'Suggestion: the 1M markers sit on the y-axis line because the x scale has no
+    left padding; a small expand on scale_x_log10 would free them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: bold title 'line-yield-curve · python · letsplot · anyplot.ai' top-left, legend on an elevated off-white frame at top, axis titles 'Maturity' and 'Yield (%)' and y ticks 0-3 in dark ink; x tick labels 6M,1Y,2Y,5Y,10Y,20Y,30Y rotated 90 degrees with 6M and 1Y touching; full four-sided panel frame; thin horizontal grid only
-      Data: Jan 2018 in #009E73, Aug 2019 in #C475FD, Mar 2021 in #4467A3, lines size 1.0 with points; #AE3030 ribbon (alpha 0.18) from 1M to 10Y between the Aug 2019 curve and a dark 1.52 % outline line; italic red 'Inversion Region' label touching the 1M purple point
-      Legibility verdict: PASS (all text readable; tick-label crowding noted)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold dark title 'line-yield-curve · python · letsplot · anyplot.ai' top left; legend centred under it on an #FFFDF6 box (each key in a thin dark frame); 'Yield (%)' y title with ticks 0-3 every 0.5; 'Maturity' x title with horizontal ticks 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y on a log axis; L-shaped axis lines; thin grey horizontal grid. All text dark and readable.
+      Data: three line+point curves — Jan 2018 (Normal) in #009E73 rising 1.28->2.96 %, Aug 2019 (Inverted) in #C475FD falling from 2.09 % to a 1.44 % trough at 5Y then rising to 1.97 %, Mar 2021 (Steep) in #4467A3 from 0.03 % to 2.35 %. A translucent red ribbon fills from the 1.52 % 10Y yield up to the Aug 2019 curve over 1M-2Y, labelled by an italic grey 'Inversion: short yields above the 10Y yield'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, no dark-on-dark text; legend on #242420 frame with darker key squares; ribbon outline shows as a grey line at 1.52 %
-      Data: series colors identical to the light render; ribbon reads as a dark maroon tint; the #AE3030 annotation is readable but dim against the background
-      Legibility verdict: PASS (dim red annotation noted)
+      Background: warm near-black #1A1A17.
+      Chrome: title in near-white, axis titles light, ticks and legend text light grey #B8B7B0; legend box #242420; grid light grey lines. No dark-on-dark text.
+      Data: the three curve colors are identical to the light render; the red ribbon reads as a dark maroon at alpha 0.25 behind the curves; annotation light grey and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes set explicitly (title 16, axis titles 12, ticks/legend
-          10); readable in both themes, but the x tick labels are rotated 90 degrees
-          and the dark-red 'Inversion Region' annotation reads dim on the dark background
-          (defect lines)
+        passed: true
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks and legend
+          10, annotation 4 mm); every label horizontal and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''6M'' and ''1Y'' x tick labels touch at the bunched short end,
-          and the ''Inversion Region'' annotation touches the 1M Aug 2019 marker (defect
-          lines)'
+        passed: true
+        comment: All 11 maturity labels clear of each other on the log axis; the annotation
+          sits clear of the shading and the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at size 1.0 and points at 3.5 are clearly visible for 33 sparse
-          points in both themes; legend glyphs match the marks
+        comment: 33 points at size 3.5 with alpha 0.85 on 1.0 lines; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue Imprint series are CVD-distinguishable;
-          no red-green sole signal
+        comment: Green, lilac and blue differ in hue and lightness; the red shading
+          sits translucent behind the curves
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title spans about 56 % of the width; legend at
-          top, balanced margins, nothing clipped
+        comment: The panel fills the landscape canvas; legend centred under the title;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Maturity'' and ''Yield (%)'' with unit'
+        comment: '''Yield (%)'' with unit, ''Maturity'' labelled by maturity ticks'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73, then #C475FD and #4467A3 in canonical order;
-          inversion shading in the #AE3030 semantic anchor; backgrounds #FAF8F1 /
-          #1A1A17 with theme-adaptive chrome'
+        passed: false
+        comment: 'Imprint palette in canonical order, first series #009E73, backgrounds
+          correct; but the grid uses solid INK_SOFT instead of the 15 % grid token
+          (defect line)'
     design_excellence:
-      score: 6
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -126,24 +109,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline typography and palette; nothing decided beyond
-          it
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
-        max: 6
-        passed: true
-        comment: All four panel spines form a full frame where nothing requires it
-          (defect line), below the L-shaped baseline
-      - id: DE-03
-        name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The inversion shading is what the Notes prescribe; no further hierarchy
-          chosen
+        comment: 'L-shaped axes, y-only grid, outline-free ribbon: the baseline and
+          nothing beyond'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Legend entries name the regime of each curve (Normal, Inverted, Steep),
+          a reading aid the implementation chose itself beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-curve yield curve line chart on a numeric maturity axis
+        comment: Multi-curve yield curve with lines and points
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Three curves, legend with dates, inversion shading and annotation
-          present; C2 missed: only 7 of 11 maturities carry a tick label (1M, 3M,
-          3Y, 7Y unlabelled) (defect line)'
+        passed: true
+        comment: Log maturity axis (C1), all 11 maturity tick labels at their positions
+          (C2), three curves with dated legend (C3), inversion shaded 1M-2Y plus annotation
+          (C4), percent axis with y-only grid (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x=maturity_years, y=yield_pct, color=date, all 33 points at their
-          values; the inversion ribbon also shades 3Y-7Y where the Aug 2019 curve
-          is below its 10Y yield (defect line)
+        passed: true
+        comment: Points at their maturities and yields; the ribbon covers only maturities
+          whose yield is at or above the 10Y yield; y ticks every 0.5 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-yield-curve · python · letsplot · anyplot.ai'; legend
-          labels give each date
+        comment: Mandated title; legend gives each date; the shading is explained
+          by its annotation
     data_quality:
       score: 15
       max: 15
@@ -184,25 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, inverted and steep curves show the three term-structure shapes,
-          with a crossing
+        comment: Normal, inverted and steep curves, crossing each other
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real U.S. Treasury snapshots (Jan 2018, Aug 2019, Mar 2021), neutral
-          financial data
+        comment: U.S. Treasury snapshots of Jan 2018, Aug 2019, Mar 2021
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 10Y yields 2.66 / 1.52 / 1.62 % and the 2019 1M>10Y inversion
-          against the historical record; sensible ranges 0.03-2.96 %. No 'Check values:'
-          in the spec
+        comment: Checked 10Y 2.66 / 1.52 / 1.62 % and the Aug 2019 1M (2.09 %) above
+          10Y against the historical record; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -210,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data, plot, save; no functions or classes'
+        comment: 'Top to bottom: tokens, columns, data, inversion loop at top level,
+          plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,49 +204,49 @@ review:
         comment: os, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 42-67 build the long frame with a loop of three near-identical
-          dict appends where one pd.DataFrame dict literal does it (defect line)
+        passed: true
+        comment: One DataFrame literal; inversion found from the data with groupby
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html with current
-          API
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering with ggsize/ggsave and theme(); default
-          level
+        comment: Per-layer data in one ggplot, scale_x_log10 with breaks and labels
+          taken from the data
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() with .line() chains gives native lets-plot hover
-          detail in the HTML output
+        comment: layer_tooltips() with .line() chains for native lets-plot hover in
+          the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-96f4a9ab01
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T08:08:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
