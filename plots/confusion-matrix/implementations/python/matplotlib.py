@@ -1,7 +1,7 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-20
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -21,27 +21,29 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential colormap runs from position 1 to position 3
+# Imprint palette; the sequential colormap uses the Imprint fields stops
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
-CLASS_NAME = "Class Name"  # role: class_names
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 iris = load_iris()
-X_train, X_test, y_train, y_test = train_test_split(iris.data, iris.target, test_size=0.3, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(iris.data[:, :2], iris.target, test_size=0.3, random_state=42)
 clf = RandomForestClassifier(random_state=42).fit(X_train, y_train)
-df = pd.DataFrame({TRUE_LABEL: y_test, PREDICTED_LABEL: clf.predict(X_test), CLASS_NAME: iris.target_names[y_test]})
+df = pd.DataFrame({TRUE_LABEL: iris.target_names[y_test], PREDICTED_LABEL: iris.target_names[clf.predict(X_test)]})
 
 # Plot: reads only df and the constants above
-codes = sorted(set(df[TRUE_LABEL]) | set(df[PREDICTED_LABEL]))
-names = dict(zip(df[TRUE_LABEL], df[CLASS_NAME], strict=True))
-classes = [str(names.get(code, code)) for code in codes]
+classes = sorted(set(df[TRUE_LABEL].dropna()) | set(df[PREDICTED_LABEL].dropna()))
 n_classes = len(classes)
-matrix = pd.crosstab(df[TRUE_LABEL], df[PREDICTED_LABEL]).reindex(index=codes, columns=codes, fill_value=0)
+matrix = pd.crosstab(df[TRUE_LABEL], df[PREDICTED_LABEL]).reindex(index=classes, columns=classes, fill_value=0)
 counts = matrix.to_numpy()
 row_share = counts / np.maximum(counts.sum(axis=1, keepdims=True), 1) * 100
 
@@ -50,7 +52,7 @@ title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.2, right=0.85, top=0.9, bottom=0.18)
+fig.subplots_adjust(left=0.22, right=0.87, top=0.92, bottom=0.14)
 
 im = ax.imshow(counts, cmap=imprint_seq, vmin=0, aspect="equal")
 
