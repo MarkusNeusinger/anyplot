@@ -1,7 +1,7 @@
 """ anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 85/100 | Created: 2026-09-10
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 77/100 | Updated: 2026-12-03
 """
 
 import os
@@ -30,152 +30,140 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 
+# Constants
 # Camera: orthographic projection at elevation 30 deg / azimuth 45 deg, per spec.
 # plotnine has no 3D grammar, so the mesh is projected to 2D screen coordinates
 # ourselves (the same technique any static 3D renderer uses under the hood),
-# then drawn with plotnine's own geom_path / geom_segment / geom_text.
+# then drawn with plotnine's own geom_segment / geom_text.
 elev = np.radians(30)
 azim = np.radians(45)
-
 view_dir = np.array([np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), np.sin(elev)])
-world_up = np.array([0.0, 0.0, 1.0])
-right_axis = np.cross(view_dir, world_up)
+right_axis = np.cross(view_dir, [0.0, 0.0, 1.0])
 right_axis /= np.linalg.norm(right_axis)
 up_axis = np.cross(right_axis, view_dir)
-
-Z_LIFT = 1.8  # visual height exaggeration so the shallow membrane displacement reads clearly
+Z_LIFT = 1.8  # visual height exaggeration so the shallow displacement reads clearly
 
 
 def project(x, y, z):
+    """Orthographic screen coordinates (right, up) of world points."""
     px = x * right_axis[0] + y * right_axis[1] + z * Z_LIFT * right_axis[2]
     py = x * up_axis[0] + y * up_axis[1] + z * Z_LIFT * up_axis[2]
     return px, py
 
 
 def depth(x, y, z):
-    """Distance along the camera's view direction — larger means closer to
-    the viewer, so it doubles as a painter's-algorithm draw-order key and as
-    the source for depth-based alpha (approximates hidden-line suppression
-    since plotnine has no real depth buffer)."""
+    """Distance along the view direction: larger means closer to the viewer.
+    Drives the painter's-algorithm draw order and the depth-based alpha."""
     return x * view_dir[0] + y * view_dir[1] + z * Z_LIFT * view_dir[2]
 
 
-# Data — circular drumhead vibration mode: displacement z = sin(sqrt(x^2 + y^2))
-grid_n = 21  # kept modest (20-22) so depth-faded lines stay legible, not a tangle
-x_vals = np.linspace(-6, 6, grid_n)
-y_vals = np.linspace(-6, 6, grid_n)
-grid_x, grid_y = np.meshgrid(x_vals, y_vals)
-grid_z = np.sin(np.sqrt(grid_x**2 + grid_y**2))
+# Columns: set these to your table's column names
+X = "X (cm)"  # role: x
+Y = "Y (cm)"  # role: y
+Z = "Z (mm)"  # role: z
+# Screen-space columns derived below the Data block
+SX = "sx"  # role: extra
+SY = "sy"  # role: extra
+SX_END = "sx_end"  # role: extra
+SY_END = "sy_end"  # role: extra
+DEPTH = "depth"  # role: extra
+LABEL = "label"  # role: extra
 
-z_min, z_max = float(grid_z.min()), float(grid_z.max())
-floor_z = z_min - 0.3
-ceil_z = z_max + 0.3
+# Data: replace this block with your own table, for example df = pd.read_csv("surface.csv")
+# Circular drumhead vibration mode on a 21x21 grid: z = sin(sqrt(x^2 + y^2)), one row per grid point
+grid_axis = np.linspace(-6, 6, 21)
+mesh_x, mesh_y = np.meshgrid(grid_axis, grid_axis)
+df = pd.DataFrame({X: mesh_x.ravel(), Y: mesh_y.ravel(), Z: np.sin(np.hypot(mesh_x, mesh_y)).ravel()})
+
+# Plot: reads only df and the constants above
+x_vals = np.sort(df[X].unique())
+y_vals = np.sort(df[Y].unique())
+grid_x, grid_y = np.meshgrid(x_vals, y_vals)
+grid_z = df.pivot(index=Y, columns=X, values=Z).to_numpy()
+x_lo, x_hi = x_vals.min(), x_vals.max()
+y_lo, y_hi = y_vals.min(), y_vals.max()
+span = max(x_hi - x_lo, y_hi - y_lo)
+z_lo, z_hi = np.floor(np.nanmin(grid_z)), np.ceil(np.nanmax(grid_z))
+floor_z = np.nanmin(grid_z) - 0.3
+ceil_z = np.nanmax(grid_z) + 0.3
 
 grid_px, grid_py = project(grid_x, grid_y, grid_z)
 grid_depth = depth(grid_x, grid_y, grid_z)
 
-# Wireframe mesh as individual edges (not whole rows/columns) so each edge can
-# carry its own depth-based alpha: far-side edges fade low, near-side edges
-# stay opaque, which reads as an approximate hidden-line-suppressed surface
-# instead of a flat tangle of fully superimposed lines.
-edges = []
-for i in range(grid_n):
-    for j in range(grid_n - 1):
-        edges.append(
-            {
-                "px": grid_px[i, j],
-                "py": grid_py[i, j],
-                "pxend": grid_px[i, j + 1],
-                "pyend": grid_py[i, j + 1],
-                "edge_depth": (grid_depth[i, j] + grid_depth[i, j + 1]) / 2,
-            }
-        )
-for j in range(grid_n):
-    for i in range(grid_n - 1):
-        edges.append(
-            {
-                "px": grid_px[i, j],
-                "py": grid_py[i, j],
-                "pxend": grid_px[i + 1, j],
-                "pyend": grid_py[i + 1, j],
-                "edge_depth": (grid_depth[i, j] + grid_depth[i + 1, j]) / 2,
-            }
-        )
-# Sort back-to-front so later (nearer, higher-alpha) edges paint over earlier
-# (farther, lower-alpha) ones — plotnine draws geom_segment rows in data order.
-mesh_edges = pd.DataFrame(edges).sort_values("edge_depth", ignore_index=True)
-
-# Axis box: three edges meeting at the (x=6, y=-6) corner. This corner sits off
-# the camera's azimuth-45 view axis (unlike the diagonally opposite (-6, -6)
-# corner, which projects to dead screen-center and would drag the axis frame
-# straight through the densest part of the mesh), so the frame reads as a
-# distinct side reference instead of cutting through the data.
-axis_lines = pd.DataFrame(
-    {
-        "x": [6, 6, 6],
-        "y": [-6, -6, -6],
-        "z": [floor_z, floor_z, floor_z],
-        "xend": [-6, 6, 6],
-        "yend": [-6, 6, -6],
-        "zend": [floor_z, floor_z, ceil_z],
-    }
-)
-axis_lines["px"], axis_lines["py"] = project(axis_lines["x"], axis_lines["y"], axis_lines["z"])
-axis_lines["pxend"], axis_lines["pyend"] = project(axis_lines["xend"], axis_lines["yend"], axis_lines["zend"])
-
-x_breaks = np.array([-6, -3, 0, 3, 6])
-y_breaks = np.array([-6, -3, 0, 3, 6])
-z_breaks = np.array([-1, 0, 1])
-
-ticks = pd.concat(
+# Wireframe mesh as individual edges (rows and columns of the grid), so each
+# edge carries its own depth-based alpha: far-side edges fade, near-side edges
+# stay opaque, approximating hidden-line suppression without a depth buffer.
+edge_slices = [
+    ((slice(None), slice(None, -1)), (slice(None), slice(1, None))),
+    ((slice(None, -1), slice(None)), (slice(1, None), slice(None))),
+]
+mesh_edges = pd.concat(
     [
-        pd.DataFrame({"x": x_breaks, "y": -9.6, "z": floor_z, "label": [f"{v:g}" for v in x_breaks]}),
-        pd.DataFrame({"x": 9.6, "y": y_breaks, "z": floor_z, "label": [f"{v:g}" for v in y_breaks]}),
+        pd.DataFrame(
+            {
+                SX: grid_px[a].ravel(),
+                SY: grid_py[a].ravel(),
+                SX_END: grid_px[b].ravel(),
+                SY_END: grid_py[b].ravel(),
+                DEPTH: (grid_depth[a] + grid_depth[b]).ravel() / 2,
+            }
+        )
+        for a, b in edge_slices
     ],
     ignore_index=True,
 )
-ticks["px"], ticks["py"] = project(ticks["x"], ticks["y"], ticks["z"])
+# Back-to-front, so nearer (higher-alpha) edges paint over farther ones.
+mesh_edges = mesh_edges.sort_values(DEPTH, ignore_index=True)
 
-# Z ticks sit on the vertical axis line itself. A short leader segment (tick
-# mark) connects each label back to the axis line so it reads as belonging to
-# the Z axis rather than as a stray fourth axis (previously offset -13 with
-# no connector, leaving the labels visually stranded).
-Z_TICK_LEADER = 1.2
-Z_TICK_LABEL_GAP = 0.6
-z_axis_px, z_axis_py = project(6, -6, z_breaks)
-z_ticks = pd.DataFrame(
-    {"px": z_axis_px - Z_TICK_LEADER - Z_TICK_LABEL_GAP, "py": z_axis_py, "label": [f"{v:g}" for v in z_breaks]}
-)
-z_tick_leaders = pd.DataFrame(
-    {"px": z_axis_px, "py": z_axis_py, "pxend": z_axis_px - Z_TICK_LEADER, "pyend": z_axis_py}
-)
+# Axis box: three edges meeting at the (x_hi, y_lo) corner. This corner sits off
+# the camera's azimuth-45 view axis (unlike the opposite corner, which projects
+# to dead screen-center and would drag the frame through the densest part of
+# the mesh), so the frame reads as a side reference instead of cutting the data.
+corner_end = [(x_lo, y_lo, floor_z), (x_hi, y_hi, floor_z), (x_hi, y_lo, ceil_z)]
+axis_start = project(np.full(3, x_hi), np.full(3, y_lo), np.full(3, floor_z))
+axis_end = project(*(np.array(corner_end).T))
+axis_lines = pd.DataFrame({SX: axis_start[0], SY: axis_start[1], SX_END: axis_end[0], SY_END: axis_end[1]})
 
-axis_labels = pd.DataFrame(
+# Tick labels of X and Y sit beside the floor edges, pushed out from the mesh
+x_ticks = np.linspace(x_lo, x_hi, 5)
+y_ticks = np.linspace(y_lo, y_hi, 5)
+tick_px_x, tick_py_x = project(x_ticks, np.full(5, y_lo - 0.1 * span), np.full(5, floor_z))
+tick_px_y, tick_py_y = project(np.full(5, x_hi + 0.1 * span), y_ticks, np.full(5, floor_z))
+ticks = pd.DataFrame(
     {
-        "x": [-9.4, 6, 6],
-        "y": [-6, 9.4, -6],
-        "z": [floor_z, floor_z, ceil_z + 1.0],
-        "label": ["X (cm)", "Y (cm)", "Z (mm)"],
+        SX: np.concatenate([tick_px_x, tick_px_y]),
+        SY: np.concatenate([tick_py_x, tick_py_y]),
+        LABEL: [f"{v:g}" for v in np.concatenate([x_ticks, y_ticks])],
     }
 )
-axis_labels["px"], axis_labels["py"] = project(axis_labels["x"], axis_labels["y"], axis_labels["z"])
 
-# Plot
+# Z ticks sit on the vertical axis line itself; a short leader segment (tick
+# mark) connects each label back to the axis so it reads as part of the Z axis.
+z_ticks_at = np.linspace(z_lo, z_hi, 3)
+z_axis_px, z_axis_py = project(x_hi, y_lo, z_ticks_at)
+leader = 0.1 * span
+z_ticks = pd.DataFrame({SX: z_axis_px - leader - 0.06 * span, SY: z_axis_py, LABEL: [f"{v:g}" for v in z_ticks_at]})
+z_tick_leaders = pd.DataFrame({SX: z_axis_px, SY: z_axis_py, SX_END: z_axis_px - leader, SY_END: z_axis_py})
+
+axis_label_px, axis_label_py = project(
+    np.array([x_lo - 0.16 * span, x_hi + 0.3 * span, x_hi]),
+    np.array([y_lo - 0.12 * span, (y_lo + y_hi) / 2, y_lo]),
+    np.array([floor_z, floor_z, ceil_z + 1.0]),
+)
+axis_labels = pd.DataFrame({SX: axis_label_px, SY: axis_label_py, LABEL: [X, Y, Z]})
+
+segment = aes(x=SX, y=SY, xend=SX_END, yend=SY_END)
 plot = (
     ggplot()
     + geom_segment(
-        aes(x="px", y="py", xend="pxend", yend="pyend", alpha="edge_depth"),
-        mesh_edges,
-        color=BRAND,
-        size=0.3,
-        show_legend=False,
+        aes(x=SX, y=SY, xend=SX_END, yend=SY_END, alpha=DEPTH), mesh_edges, color=BRAND, size=0.3, show_legend=False
     )
-    + scale_alpha_continuous(range=(0.08, 0.85))
-    + geom_segment(aes(x="px", y="py", xend="pxend", yend="pyend"), axis_lines, color=INK_SOFT, size=0.6)
-    + geom_segment(aes(x="px", y="py", xend="pxend", yend="pyend"), z_tick_leaders, color=INK_SOFT, size=0.6)
-    + geom_text(aes("px", "py", label="label"), ticks, color=INK_SOFT, size=3.3)
-    + geom_text(aes("px", "py", label="label"), z_ticks, color=INK_SOFT, size=3.3, ha="right")
-    + geom_text(aes("px", "py", label="label"), axis_labels, color=INK, size=3.6, fontweight="bold")
+    + scale_alpha_continuous(range=(0.2, 0.85))
+    + geom_segment(segment, axis_lines, color=INK_SOFT, size=0.6)
+    + geom_segment(segment, z_tick_leaders, color=INK_SOFT, size=0.6)
+    + geom_text(aes(SX, SY, label=LABEL), ticks, color=INK_SOFT, size=4.2)
+    + geom_text(aes(SX, SY, label=LABEL), z_ticks, color=INK_SOFT, size=4.2, ha="right")
+    + geom_text(aes(SX, SY, label=LABEL), axis_labels, color=INK, size=5, fontweight="bold")
     + labs(title="wireframe-3d-basic · python · plotnine · anyplot.ai")
     + coord_fixed(ratio=1)
     + theme_void(base_size=7)
