@@ -2,132 +2,141 @@ library: bokeh
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:50:38Z'
-updated: '2026-08-18T14:52:38Z'
+updated: '2026-12-03T05:53:53Z'
 generated_by: claude-sonnet
-workflow_run: 32149850160
+workflow_run: 47044627527
 issue: 2008
-language_version: 3.13.15
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 81
 review:
   strengths:
-  - Distinctive flow-ribbon technique (low-alpha bokeh patches spanning the gaps between
-    bars) turns the 100% stacked bar into a continuity visualization, immediately
-    surfacing quarter-over-quarter share trends without any extra annotation text
-  - Theme-adaptive per-segment label coloring (white text on the brand-green Apple
-    segment, INK-token text on the lighter segments) keeps every percentage label
-    legible in both light and dark renders
-  - 'Correct canonical Imprint palette order (#009E73, #C475FD, #4467A3, #BD8233)
-    with identical data colors and theme-correct chrome across both renders'
-  - Legend relocated to a dedicated right-hand column via add_layout, avoiding collision
-    with the rightmost Q1 2025 bar that an in-frame top_right legend would have caused
-  - Realistic, seasonally-plausible smartphone market-share data — Apple's share peaks
-    in Q4 2024, consistent with real-world holiday iPhone sales cycles
+  - 'Correct 100% stacked construction: pandas pivot_table → row-normalised percent
+    → cumsum gives tops/bottoms, so every bar runs 0–100 with segments abutting exactly;
+    y_range pinned to (0, 100)'
+  - 'Components (Apple, Samsung, Xiaomi, Others) keep the same order and Imprint colors
+    (#009E73, #C475FD, #4467A3, #BD8233) in every bar, with a titled legend (''Brand'')
+    in a dedicated right column via add_layout, clear of the Q1 2025 bar'
+  - Low-alpha flow ribbons in the inter-bar gaps trace each component's boundaries
+    from quarter to quarter, making it easy to follow one brand across the categories
+  - PAGE_BG-colored 3 px segment separators and a LabelSet fed from a ColumnDataSource
+    give clean, data-driven percentage labels, hidden below the MIN_LABEL_SHARE threshold
+  - Theme-correct chrome in both renders, and the page itself is painted PAGE_BG so
+    the dark render has no light edge at the canvas border
   weaknesses:
-  - Title omits the required 'python' language token — reads 'bar-stacked-percent
-    · bokeh · anyplot.ai' instead of 'bar-stacked-percent · python · bokeh · anyplot.ai'
-  - Legend retains a visible border box (p.legend.border_line_color set) — the style
-    guide's decoration-removal checklist calls for removing box frames around legends
-  - Y-axis grid alpha (0.10) sits slightly below the style guide's recommended 15-25%
-    subtle-grid range; not a legibility problem but worth nudging up for consistency
+  - 'VQ-01 (dark): the Samsung and Others percentage labels are drawn in near-white
+    INK (#F0EFE8) on the mid-light lilac #C475FD and ochre #BD8233 fills, about 2.5:1
+    and 2.8:1 contrast, so 10 of the 20 labels read faint → a label color that follows
+    the fill, not the theme: dark #1A1A17 on lilac and ochre (about 6:1 and 5:1) and
+    white on green and blue, identical in both renders. Likely cause: text_color=''white''
+    if i == 0 else INK (line 145) switches with the theme instead of with the fill.'
+  - 'VQ-05 (both): the legend panel and its ''Samsung'' label end about 13 px from
+    the right canvas edge while the left margin is ~180 px, so the legend looks jammed
+    against the border → at least ~40 px clear of the right edge (+27 px). Likely
+    cause: min_border_right=120 is consumed by the legend column added with add_layout(...,
+    ''right'').'
+  - 'DQ-03 (both): real brand names carry shares that disagree with published 2024
+    smartphone shipments (Apple drawn at 28% in Q1 2024 and Samsung at 22–26%, where
+    Apple was roughly 17–20% and Samsung about 20% in Q1 2024) → shares close to the
+    published quarterly figures, or invented brand names. Likely cause: the hand-typed
+    shares dict (lines 49–54).'
+  - 'Suggestion: a HoverTool on the bar renderers showing brand, quarter and share
+    would use the ''value'' column already in each ColumnDataSource.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "bar-stacked-percent · bokeh · anyplot.ai" top-left, italic dark axis labels ("Quarter", "Market Share (%)"), dark-gray tick labels on both axes, subtle near-invisible y-axis gridlines. All fully visible, nothing clipped at any canvas edge.
-      Data: Five quarterly bars (Q1 2024 - Q1 2025), each stacked to 100% with four segments — Apple (brand green #009E73, bottom), Samsung (lavender #C475FD), Xiaomi (blue #4467A3), Others (ochre #BD8233, top) — matching Imprint canonical order 1-4. White percentage labels on the green segment, dark labels on the lighter segments. Faint low-alpha "flow ribbons" bridge each component's segment boundary across the gaps between adjacent bars, visually tracing the share trend over time. Legend sits in a dedicated column to the right of the plot, clear of all bars.
-      Legibility verdict: PASS — every title, axis, tick, legend, and data-label element reads clearly against the light surface.
+      Background: warm off-white #FAF8F1 (sampled), page painted the same color to the canvas edges.
+      Chrome: bold dark title "bar-stacked-percent · python · bokeh · anyplot.ai" top-left (~55% of width), italic dark axis titles "Quarter" and "Market Share (%)", soft-gray tick labels Q1 2024–Q1 2025 and 0–100, subtle horizontal grid, no x-grid, no outline. Legend in its own right-hand column on an elevated #FFFDF6 panel with italic title "Brand" and four swatches; it sits about 13 px from the right edge. Nothing clipped.
+      Data: five full-height 0–100 bars, four segments each in the same order bottom→top: Apple #009E73, Samsung #C475FD, Xiaomi #4467A3, Others #BD8233, separated by 3 px page-colored lines. Low-alpha tinted flow ribbons fill the gaps between bars along each brand's boundaries. Bold percentage labels: white on green, dark on lilac/blue/ochre; all 20 labels match the shares (e.g. Q4 2024 Apple 31%).
+      Legibility verdict: PASS (dark labels on the blue Xiaomi fill are the lowest-contrast at about 3:1 but readable).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and axis labels render in light off-white ink, tick labels in a lighter soft gray, gridlines are barely visible dark-on-dark just as intended (subtle, not absent). No dark-on-dark text failures — everything that was dark text in the light render correctly flipped to light text here.
-      Data: Identical data colors to the light render — Apple green, Samsung lavender, Xiaomi blue, Others ochre are pixel-identical hues. Percentage labels use the same per-segment white/INK logic, and since INK flips to a light tone in dark mode, the previously dark labels (Samsung/Xiaomi/Others) are now light-colored and still legible against their mid-tone fills, exactly like the always-white Apple label.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures in either render; only the chrome tokens flipped, all data colors held constant.
+      Background: warm near-black #1A1A17 (sampled at the edges too, no light border line).
+      Chrome: title and axis titles in light #F0EFE8, ticks and legend labels in #B8B7B0, grid subtle; legend panel #242420. No dark-on-dark text.
+      Data: categorical colors identical to the light render; ribbons now dark tints; separators dark. Percentage labels all near-white: fine on green and blue, but faint on the lilac Samsung (~2.5:1) and ochre Others (~2.8:1) fills.
+      Legibility verdict: PASS for chrome; segment labels on lilac/ochre read faint (VQ-01 deduction).
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: All sizes explicit (title 50pt, axis 42pt, ticks/legend 34pt, data
-          labels 30pt bold); readable and well-proportioned in both themes
+        passed: false
+        comment: All sizes explicit and at the bokeh references; in the dark render
+          the near-white labels on lilac and ochre fills read faint (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend moved to a dedicated right column, no collision with the Q1
-          2025 bar; no text/data collisions anywhere
+        comment: No collisions; legend in its own column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar width (0.6) and 4-series stacking are clearly visible and appropriately
-          sized for 5 categories
+        comment: Wide bars, visible separators, legend swatches match the fills in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-segment label color (white on brand green, INK token elsewhere)
-          keeps contrast high on every fill in both themes
+        comment: Imprint colors distinguishable, labels carry the values, no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Balanced margins, plot fills the majority of the canvas, legend integrated
-          close to the plot in its own column
+        comment: Good canvas use, but the legend is jammed ~13 px from the right edge
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Market Share (%)'' — descriptive, with units on
-          the percentage axis'
+        comment: '''Quarter'' and ''Market Share (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; positions 2-4 in canonical Imprint order;
-          backgrounds and chrome theme-correct in both renders'
+        comment: 'Imprint positions 1–4 in canonical order, #009E73 first, theme backgrounds
+          correct in both renders including the canvas edge'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Distinctive flow-ribbon technique adds real design thought beyond
-          a stock stacked bar; legend border box slightly undercuts the otherwise
-          strong polish
+        comment: Bold in-segment labels with fill-aware white on green, titled legend
+          on an elevated panel, a clear title/axis/tick hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-grid, no x-grid, generous whitespace, white segment dividers;
-          legend still carries a border box the decoration checklist would remove
+        comment: Page-colored 3 px segment separators and borderless legend column;
+          y-grid only
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Flow ribbons trace each component's share across quarters, surfacing
-          the Apple Q4 seasonal peak and other trends without any extra annotation
+        comment: Flow ribbons between bars guide the eye along each brand's share
+          over time (e.g. Apple's Q4 jump)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 100% stacked bar chart, y-range fixed 0-100
+        comment: 100% stacked vertical bars
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct harmonious colors, clear legend, in-segment percentage labels,
-          consistent component order across all bars
+        comment: Consistent order (C3), distinct colors + legend (C4), full-length
+          bars (C1), 0–100 axis (C2), percentage labels inside segments (C5; their
+          dark-theme contrast is scored in VQ-01)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=quarter category, Y=percentage share, all data visible
+        comment: Bars from 0 to 100, segments at their cumulative shares, readable
+          ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Legend labels correct, but title omits the required 'python' language
-          token
+        passed: true
+        comment: Mandated title format; legend titled 'Brand' with readable entries
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -165,21 +175,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four components show real variation across quarters, not flat/uniform
+        comment: 5 categories × 4 components, shares shift visibly between quarters
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, comprehensible business scenario: smartphone brand market
-          share by quarter'
+        comment: Smartphone market share by quarter, neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Values and the Q4 Apple seasonal peak are consistent with real-world
-          smartphone market dynamics
+        passed: false
+        comment: 'Checked: rows sum to 100 and labels match; but real brand shares
+          disagree with published 2024 figures (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -189,67 +198,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes (sys.path
-          shim is required boilerplate for the bokeh.py filename collision)
+        comment: Imports → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: pandas, bokeh io/models/plotting, selenium webdriver — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity for the flow-ribbon
-          technique
+        comment: pivot_table/div/cumsum for stacking; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via the documented Selenium screenshot pattern
-          and plot-{THEME}.html via output_file/save
+        comment: plot-{THEME}.png and .html, current bokeh 3 API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, figure(), vbar, FixedTicker, LabelSet, add_layout
-          for legend — all idiomatic bokeh patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: p.patch() flow ribbons combined with a numeric x-range + FixedTicker/major_label_overrides
-          is a distinctly bokeh-flavored technique
+        comment: ColumnDataSource-driven vbar with top/bottom, LabelSet fed from a
+          CDS, legend_label auto-legend relocated with add_layout
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Toolbar off and no hover; nothing distinctly bokeh beyond the mandated
+          pipeline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T05:49:20Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - manual-ticks
-  - custom-legend
   - annotations
   - html-export
+  - layer-composition
+  - patches
+  - manual-ticks
   patterns:
-  - columndatasource
+  - data-generation
   - iteration-over-groups
+  - columndatasource
   dataprep:
   - normalization
   - cumulative-sum
+  - long-to-wide
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

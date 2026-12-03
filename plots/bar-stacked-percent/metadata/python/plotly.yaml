@@ -2,104 +2,107 @@ library: plotly
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:49:52Z'
-updated: '2026-08-18T14:58:14Z'
+updated: '2026-12-03T05:54:26Z'
 generated_by: claude-sonnet
-workflow_run: 32149641373
+workflow_run: 47044916130
 issue: 2008
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Both attempt-1 weaknesses were cleanly fixed: percentages are now computed from
-    raw per-region shipment counts (raw_shipments -> v / sum(values) * 100), and the
-    legend''s bordered box frame is gone (borderwidth=0)'
-  - Adaptive contrast_text_color() helper picks white or ink label text based on segment-background
-    luminance, keeping inside-bar percentage labels legible on green/lavender/muted
-    fills in both themes
-  - Percentage labels are suppressed below a 6% threshold, avoiding cramped or overlapping
-    text in the thin 'Other' segment
-  - Categories are sorted ascending by iOS share and paired with a descriptive, factually-accurate
-    subtitle, giving the chart a clear left-to-right narrative
-  - '''Other'' correctly uses the theme-adaptive Imprint muted anchor as a semantic
-    remainder bucket instead of consuming another ordinal palette slot'
-  - Theme-adaptive chrome (backgrounds, gridlines, ink tokens, font sizes) matches
-    the style guide's Visual Sizing Defaults and Theme-adaptive Chrome tables exactly
+  - Shares are computed from raw per-region totals with pivot_table + div, so every
+    bar reaches exactly 100% and the labels match the segments
+  - In-bar percentage labels pick ink or white by WCAG contrast against their own
+    fill and stay readable in both themes; slivers under 6% stay unlabeled
+  - '''Other'' sits on the theme-adaptive muted anchor as a remainder bucket, with
+    iOS on #009E73 and Android on Imprint #2'
+  - Regions ordered by rising iOS share and a subtitle computed from the data give
+    the chart a clear reading order
+  - Native plotly title.subtitle and 'x unified' hover with a custom hovertemplate
+    in the HTML output
   weaknesses:
-  - Distinctive plotly-specific features remain modest (mostly go.Bar + barmode='stack'
-    + hovertemplate); could lean further into library-unique capabilities (e.g., pattern
-    fills, custom shapes, animation frames) for extra Library Mastery credit
-  - Overall composition is still a fairly conventional 100%-stacked-bar layout; further
-    visual-hierarchy or emphasis techniques (e.g., highlighting one region) could
-    push Design Excellence higher
+  - 'DQ-03 (both): the iOS shares contradict the real market — North America shows
+    25 % (100 of 400 million) and Europe 22 %, while iOS holds roughly half of North
+    American and about a third of European smartphone shipments → North America near
+    50–55 % (about +25 to +30 points) and Europe near 30–35 % (about +10), keeping
+    Africa and Asia low. Likely cause: the raw_shipments values (North America iOS
+    100 vs Android 288, Europe iOS 44 vs Android 150).'
+  - 'Suggestion: plotly''s layout barnorm=''percent'' normalizes the stack natively;
+    the pandas share table would then only feed the labels and subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches the spec.
-      Chrome: Title "bar-stacked-percent · python · plotly · anyplot.ai" in dark ink, centered, with a lighter-gray narrative subtitle below it. X-axis "Region" and Y-axis "Market Share (%)" labels are dark and clearly readable; tick labels (0-100% by 20%, region names) are medium-gray and legible. A subtle horizontal gridline sits at each 20% tick. Legend is a horizontal strip below the x-axis title with swatches for Other (gray), Android (lavender), iOS (green) — now without a bordered box frame (borderwidth=0), fixing the attempt-1 weakness.
-      Data: Five bars (Africa, Asia, South America, Europe, North America), each stacked to 100%: green iOS segment at bottom (8-25%), lavender Android segment in the middle (72-88%), thin gray "Other" segment on top (2-4%). First series iOS is Imprint brand green #009E73; Android uses Imprint slot 2 (lavender); "Other" uses the muted semantic anchor. Percentage labels are printed inside the iOS and Android segments in high-contrast text; the Other segment (below the 6% label threshold) has no label, avoiding clutter. Percentages are now computed from raw per-region shipment counts rather than hardcoded, fixing the other attempt-1 weakness.
-      Legibility verdict: PASS — all title, axis, tick, and legend text reads clearly against the light surface; no light-on-light text found.
+      Background: warm off-white #FAF8F1 across paper and plot area.
+      Chrome: title "bar-stacked-percent · python · plotly · anyplot.ai" in dark ink, centered, with a grey subtitle "Android leads every region — iOS share climbs from 8% in Africa to 25% in North America". Y-axis "Market Share (%)" with 0%-100% ticks every 20%, x-axis "Region" with Africa, Asia, South America, Europe, North America; subtle horizontal grid; dark left and bottom axis lines. Horizontal legend below in an elevated box: Other, Android, iOS. All readable.
+      Data: five full-height bars, iOS green #009E73 at the bottom (8, 15, 18, 22, 25%), Android lavender #C475FD in the middle (88, 83, 78, 75, 72%), a thin muted grey "Other" cap (2-4%, unlabeled). Segments separated by page-colored strokes; dark labels inside segments.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches the spec.
-      Chrome: Same title and subtitle now rendered in off-white / light-gray ink against the dark surface. Axis titles are light and axis tick labels are a lighter gray, both clearly visible. Gridlines are faint light lines at 15% opacity. Legend is border-free here too, swatches and text legible against the dark surface.
-      Data: Colors are identical to the light render — iOS is the same brand green #009E73, Android the same lavender, confirming only chrome (not data hues) flips between themes. The muted "Other" swatch itself is intentionally theme-adaptive per the style guide's semantic-anchor rule (it's not one of the 8 fixed categorical positions), so its slightly different tone between renders is expected, not a defect.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text (title, subtitle, axis labels, tick labels, legend, in-bar percentage labels) remains clearly readable against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle, axis titles and ticks in light grey, faint grid, light axis lines; legend box on #242420 with light text. No dark-on-dark text.
+      Data: iOS green and Android lavender identical to the light render; "Other" uses the lighter muted anchor #A8A79F as designed; segment separators now dark (page color); in-bar labels dark ink on green/lavender, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit theme-adaptive font sizes match style-guide defaults; readable
-          in both renders
+        comment: Explicit sizes at the plotly baseline (title 16, subtitle 11, axis
+          titles 12, ticks 10, in-bar labels 13); every text reads in both themes,
+          in-bar labels pick ink or white by WCAG contrast against their fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; small 'Other' segment label correctly suppressed
+        comment: No collisions; the 2-4% 'Other' slivers stay unlabeled below the
+          6% threshold
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars have contrasting page-bg edge strokes separating stacked segments
+        comment: Five wide bars, segments separated by page-colored strokes; legend
+          swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adaptive contrast_text_color() ensures readable in-segment labels;
-          not red-green reliant
+        comment: Green / lavender / muted grey differ strongly in lightness and hue;
+          no red-green signal; labels carry values
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, title comfortably fits, nothing clipped
+        comment: 3200x1800 landscape, title+subtitle centered, bars fill the plot
+          width, legend centered below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Region'' and ''Market Share (%)'' are descriptive with units'
+        comment: '''Market Share (%)'' with unit, ''Region'' for the categories'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for Android, muted anchor
-          for ''Other'', correct theme backgrounds'
+        comment: 'First series iOS #009E73, Android Imprint #2 #C475FD, ''Other''
+          on the theme-adaptive muted anchor (style guide: other/rest); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom palette, adaptive text contrast, and page-bg segment strokes
-          show intentional polish, but overall composition is a fairly standard stacked
-          bar
+        comment: Two-tier title/subtitle hierarchy in INK/INK_SOFT and contrast-picked
+          in-bar label ink go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Legend border frame removed as requested; subtle grid, generous margins
+        comment: Page-colored 2 px segment separators, x-grid off with y-grid only,
+          a 6% label threshold that keeps slivers clean
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Ascending sort by iOS share plus a narrative subtitle creates a clear
-          focal point and reading order
+        comment: Regions ordered by rising iOS share plus a subtitle computed from
+          the data give a clear left-to-right reading
     spec_compliance:
       score: 15
       max: 15
@@ -132,30 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 100% stacked bar via barmode='stack' with segments summing
-          to 100
+        comment: 100% stacked bar via barmode='stack' on normalized shares
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Percentages now computed from raw per-region shipment values, matching
-          the spec's normalization description
+        comment: C1 full-length bars, C2 0-100% axis, C3 same component order, C4
+          one color per component + legend, C5 in-segment labels matching shares —
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, percentage share on y, all data represented
+        comment: Regions on x, share on y from 0 to 100%, readable ticks every 20%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels (iOS, Android, Other)
-          match components
+        comment: Mandated title; legend entries iOS / Android / Other in stack order
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -163,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normalization step is now explicit in code, not just baked into hardcoded
-          percentages
+        comment: Five categories, three components, shares computed from unequal raw
+          totals, varying segment sizes including slivers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Smartphone OS market share by region is plausible and neutral
+        comment: 'Smartphone shipments by OS and region: real, neutral business scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Computed percentages exactly match the displayed segment labels for
-          all five regions
+        passed: false
+        comment: 'Checked labels against code (Africa 4/50=8%, NA 100/400=25%, Europe
+          44/200=22%): internally consistent, but the North America and Europe iOS
+          shares are far below the real ones (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -187,59 +190,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script; two small color-contrast helper functions
-          are the only exception
+        comment: Top to bottom; two short color-contrast helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded raw data, no randomness
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os (stdlib) and plotly.graph_objects, both used
+        comment: os, pandas, plotly.graph_objects — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: pivot_table + div normalize in two lines; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current write_image/write_html
-          API
+        comment: write_image plot-{THEME}.png at 800x450x4 and write_html plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic go.Figure/go.Bar with barmode='stack'
+        comment: go.Bar traces with barmode='stack', textposition='inside' — standard
+          pattern, shares normalized in pandas rather than via barnorm
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Uses title subtitle dict, hovertemplate with unified hover, and insidetextanchor,
-          but overall stays close to common patterns
+        comment: Native title.subtitle and 'x unified' hover with a hovertemplate
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T05:50:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
+  - long-to-wide
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - edge-highlighting
+  - grid-styling
