@@ -2,122 +2,121 @@ library: altair
 language: python
 specification_id: violin-split
 created: '2025-12-26T10:05:27Z'
-updated: '2026-05-08T16:55:05Z'
-generated_by: claude-haiku
-workflow_run: 25567890324
+updated: '2026-12-03T17:06:21Z'
+generated_by: claude-sonnet
+workflow_run: 47157095254
 issue: 1949
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-dark.html
-quality_score: 61
+quality_score: 85
 review:
   strengths:
-  - Split built natively with transform_density and a signed-density calculate
-  - Control/Treatment in Imprint positions 1-2 with alpha 0.75
+  - 'Whole split violin built natively in Vega-Lite: transform_density per department
+    and group, joinaggregate peak scaling, horizontal mark_area with x/x2 meeting
+    at a shared center line'
+  - Quartiles computed in-chart with transform_aggregate q1/median/q3, drawn as INK
+    IQR rules and page-filled diamond medians inside the half they describe, readable
+    on both fills in both themes
+  - Single shared value axis for all four departments, not forced to zero, at exactly
+    3200x1800 via autosize fit
+  - Theme tokens threaded through axes, title and an elevated framed legend; Imprint
+    positions 1-2 identical in both renders
+  - HTML output keeps Vega-Lite interactivity alongside the PNG
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): facet headers Engineering/HR/Marketing/Sales render near-black
-    on #1A1A17 and cannot be read → light text from the INK token. Likely cause: alt.Header
-    without labelColor.'
-  - 'VQ-05 (both): saved canvas is 4896x1515 instead of 3200x1800 → landscape view
-    near 620x320 at scale_factor 4 and pad to 3200x1800. Likely cause: width=320 per
-    facet ×4 with spacing=50 at scale_factor=3.'
-  - 'SC-04 (both): title ''violin-split · altair · anyplot.ai'' lacks the language
-    segment → ''violin-split · python · altair · anyplot.ai''. Likely cause: the alt.Title
-    string.'
-  - 'SC-02, VQ-03 (both): Control IQR rule and median sit right of the center line
-    on the purple Treatment half in every facet; same-hue rules blend into their fill
-    → markers inside their own half, in a contrasting ink. Likely cause: xOffset around
-    view center with independent x scales; color=group scale.'
-  - 'SC-02 (both): halves trail as hairlines to 30 far beyond their data (e.g. Engineering/Sales
-    treatment) → end each half near its own range. Likely cause: transform_density
-    extent=[30, 100] for all groups.'
-  - 'VQ-02 (both): legend title ''Group'' and label ''Treatment'' touch the legend
-    frame → at least 6 px padding. Likely cause: alt.Legend without padding.'
-  - 'CQ-04 (code): quartiles via pandas groupby (lines 59-66) merged back and re-aggregated
-    with min()/max() (line 114) → transform_aggregate with q1/median/q3 ops. Likely
-    cause: hand-rolled quantile step.'
-  - 'Suggestion: drop the vertical grid lines of the hidden density axis.'
+  - 'SC-02 (both): every half trails as a hairline down to 30 (e.g. Engineering and
+    HR Treatment below about 55, HR Control below about 45) and is cut flat at 100,
+    far beyond most groups'' own data → end each half near its own min–max. Likely
+    cause: transform_density without a per-group extent, so Vega samples every group
+    over the global data range [30, 100]; filter the density samples outside each
+    group''s own range (for example a joinaggregate of min/max per group carried via
+    a lookup, or dropping samples below a small fraction of the group''s peak).'
+  - 'Suggestion: a direct label of the median value beside each diamond could aid
+    reading exact scores.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4896x1515 (wide strip).
-      Chrome: title 'violin-split · altair · anyplot.ai', facet headers, y-axis 'Score (%)' 30-100 in 5-point ticks, legend 'Group' at right with text touching the frame. All text readable.
-      Data: four split violins, Control #009E73 left, Treatment #C475FD right, meeting at center; IQR rules and white diamond medians, both groups' markers right of center on the purple half; hairline tails down to 30.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'violin-split · python · altair · anyplot.ai' bold dark, y-axis 'Score (%)' 30-100 in 10-point ticks, x category labels Engineering/Marketing/Sales/HR without ticks or domain, subtle horizontal grid, framed elevated legend 'Group' at right. All text readable.
+      Data: four split violins, Control #009E73 left, Treatment #C475FD right of a shared center line at alpha 0.75; near-black IQR rules with page-filled diamond medians inside each half; all halves trail as hairlines to 30 and are flat at 100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title and ticks light; facet headers Engineering/HR/Marketing/Sales are near-black on the dark background and nearly invisible.
-      Data: identical colors to the light render.
-      Legibility verdict: FAIL (facet headers dark-on-dark)
+      Chrome: title, axis title, tick and category labels in light ink; legend frame #242420 with light text; no dark-on-dark text.
+      Data: categorical colors identical to the light render; IQR rules and diamond outlines flip to light ink, diamond faces to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 13
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Facet headers render near-black on #1A1A17 in the dark render and
-          cannot be read (defect line)'
+        passed: true
+        comment: Explicit sizes (title 18, axis title 13, ticks 11, legend 12/13);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend title and 'Treatment' touch the legend frame (defect line)
+        passed: true
+        comment: No text collisions; legend padded 10 px inside its frame
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Control quartile markers sit on the Treatment half in every facet;
-          same-hue IQR rules blend into their fill (defect line)
+        passed: true
+        comment: Halves at alpha 0.75; INK IQR rules and page-filled diamond medians
+          stand out on both fills in both themes; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair CVD-safe
+        comment: Green/purple pair CVD-safe; quartile markers in neutral ink
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Saved canvas 4896x1515 instead of 3200x1800 (defect line)
+        passed: true
+        comment: 3200x1800 via autosize fit; single shared view uses the canvas well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Score (%)'' with unit'
+        comment: '''Score (%)'' with unit; category axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark render chrome is wrong-theme: facet headers dark-on-dark (defect
-          line)'
+        passed: true
+        comment: 'Control #009E73, Treatment #C475FD; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: 'Beyond baseline: neutral ink quartile markers with page-colored
+          diamond faces that invert per theme, framed elevated legend with clear title
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: 'Beyond baseline: x domain, ticks and vertical grid removed so categories
+          read as labels only; horizontal grid only'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +124,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,27 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct split violin
+        comment: Correct split violin, one violin per category with two half densities
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'C4 missed: quartile markers on the wrong half; C5 missed: tails
-          trail to 30 via shared extent (defect lines)'
+        comment: 'C1-C4 met; C5 missed: halves trail as hairlines to the global data
+          minimum of 30 (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping
+        comment: Marks at data values; shared value axis not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title lacks the language segment: ''violin-split · altair · anyplot.ai''
-          (defect line)'
+        passed: true
+        comment: Title 'violin-split · python · altair · anyplot.ai'; legend 'Group'
+          names Control/Treatment
     data_quality:
       score: 15
       max: 15
@@ -163,21 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All aspects shown
+        comment: Four categories with differing shifts and spreads show the comparison
+          fully
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral test-score scenario
+        comment: Neutral control vs treatment test-score scenario across departments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible scores and effects
+        comment: Scores 30-100 %, effects of 5-13 points plausible; quartiles computed
+          by Vega aggregate
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,49 +198,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Quartiles via pandas + merge + min() re-aggregation where q1/median/q3
-          aggregate ops exist (defect line)
+        passed: true
+        comment: Quartiles via transform_aggregate q1/median/q3; density via transform_density
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Standard density/layer/facet idioms
+        comment: 'Above default: whole pipeline in Vega-Lite transforms (density,
+          joinaggregate, calculate, aggregate) on one layered chart with shared data'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: 'Above default: horizontal area with x/x2 and Vega expressions (indexof,
+          labelExpr) to place halves on a quantitative category axis'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T17:02:31Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
   - layer-composition
-  - custom-legend
+  - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - kde
   styling:
-  - publication-ready
   - alpha-blending
+  - grid-styling
