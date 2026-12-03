@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-08-05
@@ -10,6 +10,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
+from scipy import stats
 
 
 # Theme tokens (Imprint palette, see prompts/default-style-guide.md)
@@ -17,57 +18,63 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
-ACCENT = "#C475FD"  # Imprint palette position 2 — regression line + CI band
 
-# Data - Temperature vs Energy Consumption
+# Imprint palette: position 1 for the points, position 2 for the regression line and CI band
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+CONFIDENCE = 0.95  # level of the confidence band around the fitted line
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (°F)"  # role: x
+ENERGY = "Energy (kWh)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 np.random.seed(42)
-n = 100
-temperature = np.random.uniform(45, 95, n)  # Fahrenheit
-noise = np.random.normal(0, 12, n)
-energy_consumption = 0.65 * temperature + 800 + noise  # kWh
+n_obs = 100
+temperature = np.random.uniform(45, 95, n_obs)
+noise = np.random.normal(0, 12, n_obs)
+df = pd.DataFrame({TEMPERATURE: temperature, ENERGY: 0.65 * temperature + 800 + noise})
 
-# Closed-form OLS — drives the 95% CI band and the equation/R² annotation
-x_mean = np.mean(temperature)
-y_mean = np.mean(energy_consumption)
-ss_xx = np.sum((temperature - x_mean) ** 2)
-ss_xy = np.sum((temperature - x_mean) * (energy_consumption - y_mean))
-slope = ss_xy / ss_xx
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+X_FIELD, Y_FIELD = TEMPERATURE.translate(ESCAPE), ENERGY.translate(ESCAPE)
+
+# Closed-form OLS drives the confidence band and the equation / R² annotation
+n = len(df)
+x_mean, y_mean = df[TEMPERATURE].mean(), df[ENERGY].mean()
+ss_xx = ((df[TEMPERATURE] - x_mean) ** 2).sum()
+slope = ((df[TEMPERATURE] - x_mean) * (df[ENERGY] - y_mean)).sum() / ss_xx
 intercept = y_mean - slope * x_mean
+ss_res = ((df[ENERGY] - (slope * df[TEMPERATURE] + intercept)) ** 2).sum()
+r_squared = 1 - ss_res / ((df[ENERGY] - y_mean) ** 2).sum()
 
-y_pred = slope * temperature + intercept
-ss_res = np.sum((energy_consumption - y_pred) ** 2)
-ss_tot = np.sum((energy_consumption - y_mean) ** 2)
-r_squared = 1 - (ss_res / ss_tot)
-
-x_line = np.linspace(temperature.min(), temperature.max(), 150)
+x_line = np.linspace(df[TEMPERATURE].min(), df[TEMPERATURE].max(), 150)
 y_line = slope * x_line + intercept
-mse = ss_res / (n - 2)
-se_line = np.sqrt(mse * (1 / n + (x_line - x_mean) ** 2 / ss_xx))
-t_val = 1.984  # t-critical for 95% CI, df=98
-y_upper = y_line + t_val * se_line
-y_lower = y_line - t_val * se_line
-
-df_scatter = pd.DataFrame({"Temperature (°F)": temperature, "Energy (kWh)": energy_consumption})
-df_band = pd.DataFrame({"Temperature (°F)": x_line, "y_lower": y_lower, "y_upper": y_upper, "series": "95% CI"})
-
-equation_text = f"y = {slope:.2f}x + {intercept:.1f}"
-r2_text = f"R² = {r_squared:.3f}"
-annotation_df = pd.DataFrame({"equation": [equation_text], "r2": [r2_text]})
+se_line = np.sqrt(ss_res / (n - 2) * (1 / n + (x_line - x_mean) ** 2 / ss_xx))
+t_crit = stats.t.ppf(0.5 + CONFIDENCE / 2, n - 2)
+band_label = f"{CONFIDENCE:.0%} CI"
+df_band = pd.DataFrame(
+    {TEMPERATURE: x_line, "lower": y_line - t_crit * se_line, "upper": y_line + t_crit * se_line, "series": band_label}
+)
+annotation_df = pd.DataFrame({"equation": [f"y = {slope:.2f}x + {intercept:.1f}"], "r2": [f"R² = {r_squared:.3f}"]})
 
 # Shared color scale so the CI band and regression line report into one merged legend
-overlay_scale = alt.Scale(domain=["95% CI", "Regression Line"], range=[ACCENT, ACCENT])
+overlay_scale = alt.Scale(domain=[band_label, "Regression Line"], range=[IMPRINT_PALETTE[1]] * 2)
 overlay_legend = alt.Legend(title=None, labelFontSize=10, orient="top-right")
 
 # Layers
 scatter = (
-    alt.Chart(df_scatter)
+    alt.Chart(df)
     .mark_point(size=100, opacity=0.65, filled=True)
     .encode(
-        x=alt.X("Temperature (°F):Q", scale=alt.Scale(zero=False)),
-        y=alt.Y("Energy (kWh):Q", scale=alt.Scale(zero=False)),
-        color=alt.value(BRAND),
-        tooltip=[alt.Tooltip("Temperature (°F):Q", format=".1f"), alt.Tooltip("Energy (kWh):Q", format=".1f")],
+        x=alt.X(X_FIELD, type="quantitative", title=TEMPERATURE, scale=alt.Scale(zero=False)),
+        y=alt.Y(Y_FIELD, type="quantitative", title=ENERGY, scale=alt.Scale(zero=False)),
+        color=alt.value(IMPRINT_PALETTE[0]),
+        tooltip=[
+            alt.Tooltip(X_FIELD, type="quantitative", title=TEMPERATURE, format=".1f"),
+            alt.Tooltip(Y_FIELD, type="quantitative", title=ENERGY, format=".1f"),
+        ],
     )
 )
 
@@ -75,22 +82,22 @@ band = (
     alt.Chart(df_band)
     .mark_area(opacity=0.18)
     .encode(
-        x="Temperature (°F):Q",
-        y=alt.Y("y_lower:Q", title="Energy (kWh)"),
-        y2="y_upper:Q",
+        x=alt.X(X_FIELD, type="quantitative", title=TEMPERATURE),
+        y=alt.Y("lower:Q", title=ENERGY),
+        y2="upper:Q",
         color=alt.Color("series:N", scale=overlay_scale, legend=overlay_legend),
     )
 )
 
 # Regression line fit natively via Altair's declarative regression transform
 regression_line = (
-    alt.Chart(df_scatter)
-    .transform_regression("Temperature (°F)", "Energy (kWh)", method="linear")
+    alt.Chart(df)
+    .transform_regression(TEMPERATURE.translate(ESCAPE), ENERGY.translate(ESCAPE), method="linear")
     .transform_calculate(series="'Regression Line'")
     .mark_line(strokeWidth=3)
     .encode(
-        x="Temperature (°F):Q",
-        y="Energy (kWh):Q",
+        x=alt.X(X_FIELD, type="quantitative", title=TEMPERATURE),
+        y=alt.Y(Y_FIELD, type="quantitative", title=ENERGY),
         color=alt.Color("series:N", scale=overlay_scale, legend=overlay_legend),
     )
 )
@@ -100,27 +107,27 @@ annotation_eq = (
     .mark_text(align="left", baseline="top", fontSize=13, fontWeight="bold", dx=12, dy=12)
     .encode(x=alt.value(0), y=alt.value(0), text="equation:N", color=alt.value(INK))
 )
-
 annotation_r2 = (
     alt.Chart(annotation_df)
     .mark_text(align="left", baseline="top", fontSize=13, fontWeight="bold", dx=12, dy=32)
     .encode(x=alt.value(0), y=alt.value(0), text="r2:N", color=alt.value(INK))
 )
 
-# Title — mandated format, length-scaled fontsize (see prompts/plot-generator.md)
+# Title: mandated format, length-scaled fontsize (see prompts/plot-generator.md)
 title_str = "scatter-regression-linear · python · altair · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title_str) if len(title_str) > 67 else 1.0))
 
 chart = (
     alt.layer(band, regression_line, scatter, annotation_eq, annotation_r2)
     .properties(
-        width=620,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title(title_str, fontSize=title_fontsize, anchor="start"),
         background=PAGE_BG,
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=10,
         titleFontSize=12,
@@ -140,15 +147,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
