@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -85,7 +85,7 @@ def project(p):
 
 cols = [X, Y, Z]
 lo = df[cols].min().to_numpy()
-span = (df[cols].max() - df[cols].min()).to_numpy()
+span = np.where(df[cols].nunique() > 1, df[cols].max() - df[cols].min(), 1.0)  # a constant axis keeps unit width
 unit = (df[cols].to_numpy() - lo) / span - 0.5  # every axis scaled to the same box side
 
 u, v = project(unit)
@@ -117,18 +117,35 @@ for axis, start in ((0, front), (1, front), (2, left)):
 
 centre_u, centre_v = project(np.zeros((1, 3)))
 labels = []
+ticks = []
 for axis, (a, b) in enumerate(axis_ends):
-    for frac, tick_pos in ((0.0, a), (1.0, b), (0.5, (a + b) / 2)):
-        pu, pv = project(tick_pos[None, :])
-        du, dv = pu[0] - centre_u[0], pv[0] - centre_v[0]
-        if frac != 0.5:  # end ticks step off along their own axis, so shared corners do not collide
-            ou, ov = project((b if frac == 0.0 else a)[None, :])
-            du, dv = pu[0] - ou[0], pv[0] - ov[0]
-        norm = math.hypot(du, dv) or 1.0
-        push = (0.2 if axis < 2 else 0.12) if frac == 0.5 else 0.07
-        text = cols[axis].replace(" (", "\n(") if frac == 0.5 else f"{lo[axis] + (frac) * span[axis]:.0f}"
-        labels.append({"u": pu[0] + du / norm * push, "v": pv[0] + dv / norm * push, "text": text, "big": frac == 0.5})
+    # Axis title: centred on the edge, pushed away from the box centre
+    mid_u, mid_v = project(((a + b) / 2)[None, :])
+    du, dv = mid_u[0] - centre_u[0], mid_v[0] - centre_v[0]
+    norm = math.hypot(du, dv) or 1.0
+    push = 0.2 if axis < 2 else 0.12
+    text = cols[axis].replace(" (", "\n(")
+    labels.append({"u": mid_u[0] + du / norm * push, "v": mid_v[0] + dv / norm * push, "text": text, "big": True})
+
+    # Round interior ticks: short marks leaving the axis edge outward, with their value beyond the mark
+    outward = np.zeros(3)
+    for other in range(3):
+        if other != axis:
+            outward[other] = np.sign(a[other])
+    outward /= np.linalg.norm(outward)
+    raw_step = span[axis] / 4
+    magnitude = 10 ** math.floor(math.log10(raw_step))
+    step = min((m for m in (1, 2, 5, 10) if m * magnitude >= raw_step)) * magnitude
+    for value in np.arange(math.ceil(lo[axis] / step), math.floor((lo[axis] + span[axis]) / step) + 1) * step:
+        point = a.copy()
+        point[axis] = (value - lo[axis]) / span[axis] - 0.5
+        (tu,), (tv,) = project(point[None, :])
+        (eu,), (ev,) = project((point + 0.03 * outward)[None, :])
+        (lu,), (lv,) = project((point + 0.075 * outward)[None, :])
+        ticks.append({"u": tu, "v": tv, "ue": eu, "ve": ev})
+        labels.append({"u": lu, "v": lv, "text": f"{value:.0f}", "big": False})
 labels = pd.DataFrame(labels)
+ticks = pd.DataFrame(ticks)
 axes = pd.DataFrame(
     {
         "u": [project(a[None, :])[0][0] for a, b in axis_ends],
@@ -153,6 +170,7 @@ plot = (
     ggplot()
     + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=box, color=GRID, size=0.6)
     + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=axes, color=INK_SOFT, size=1.0)
+    + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=ticks, color=INK_SOFT, size=0.8)
     + geom_path(aes(x="u", y="v", color="t"), data=path, size=1.1, alpha=0.9)
     + geom_text(aes(x="u", y="v", label="text"), data=labels[labels["big"]], color=INK, size=5.5, family="sans-serif")
     + geom_text(
