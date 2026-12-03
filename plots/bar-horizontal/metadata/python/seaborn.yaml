@@ -12,50 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horiz
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Genuine improvement over Attempt 1: the flat gray/green two-tone highlight is
-    now a graduated three-tier rank ramp (sns.light_palette(BRAND, reverse=True))
-    — India full brand green, China a medium tint, US a light tint, directly addressing
-    the prior review''s DE-01/DE-03 feedback'
-  - Exact 3200x1800 canvas, no clipping on any edge, canvas dimension gate passed
-  - 'Data color (#009E73 on the #1 bar) is pixel-identical between light and dark
-    renders; only chrome (backgrounds, ticks, gridlines) adapts to theme'
-  - Value labels ('{value}M') placed cleanly at each bar end via ax.bar_label with
-    sensible padding, no overlap with bars or tick labels
-  - Bolded y-tick label on the top-ranked country reinforces the color-based emphasis
-    without relying on color alone (good CVD-safe redundant encoding)
-  - Clean, deterministic, KISS-structured script — real, neutral UN population data,
-    only used imports, no bbox_inches='tight', no fake interactivity
+  - Bars sorted by value from a zero baseline, with value labels via ax.bar_label
+    at each bar end, clear of each other
+  - 'Full brand green #009E73 on the top bar is identical in both themes; chrome and
+    the muted rest bars flip with theme tokens'
+  - Bold, ink-colored tick label on the top country gives a non-color cue for the
+    focal bar
+  - 'Idiomatic seaborn 0.13: hue=''Country'' with a palette dict and legend=False,
+    order=, sns.despine'
   weaknesses:
-  - Code comment claims 'Rank ascending so the largest bar lands at the top of the
-    horizontal axis' but the rendered order actually places the largest bar (India)
-    at the bottom and the smallest (Mexico) at the top — the comment is factually
-    wrong about the resulting layout; either fix the comment to describe the actual
-    (bottom-heavy) layout or flip the sort direction so the leaderboard convention
-    (largest on top) matches the stated intent
-  - Design excellence, while improved, is still a single-hue (green) ramp plus flat
-    gray for the remaining 7 bars — the three-tier rank distinction and the 'everyone
-    else' group have no further visual gradation (e.g. a very subtle value-linked
-    shading across all 10 bars, or a thin baseline/reference line) that could deepen
-    the storytelling further
-  - Library Mastery beyond sns.light_palette for the rank ramp is still limited to
-    the standard barplot+despine+bar_label toolkit — no further seaborn-distinctive
-    statistical features (e.g. errorbar/estimator options) are demonstrated, though
-    this simple single-value-per-category spec may not call for them
+  - 'VQ-07 (both): China and the United States are drawn in sns.light_palette tints
+    of #009E73 (about #5BAD95 and #A3CFC2), hexes outside the Imprint palette → #009E73
+    as the one accent on the highlighted bar(s) and the muted token on the rest, as
+    the spec''s Notes allow. Likely cause: sns.light_palette(BRAND, n_colors=TOP_N
+    + 1, reverse=True).'
+  - 'Suggestion: the comment ''Rank ascending so the largest bar lands at the top''
+    contradicts the render, where the largest bar sits at the bottom; fix the comment
+    or the order.'
+  - 'Suggestion: the values match UN estimates for about 2022 (India 1417M, China
+    1412M); the UN''s 2024 estimates are about 1451M and 1419M, so either update the
+    numbers or the year in the title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Most Populous Countries (2024) · bar-horizontal · python · seaborn · anyplot.ai" at top. X-axis labeled "Population (millions)", y-axis labeled "Country", both in dark ink. Ten country tick labels in soft dark gray, all clearly readable. Subtle vertical gridlines (alpha ~0.15). Top/right spines removed.
-      Data: Ten horizontal bars, sorted ascending top-to-bottom (Mexico 128M at top ... India 1417M at bottom). Seven lower-ranked bars (Mexico through Indonesia) are a flat muted gray. The top 3 (US, China, India) form a graduated brand-green tint ramp: US is the lightest tint, China a medium tint, India (the #1 country) the full Imprint brand green (#009E73), with its y-tick label bolded. Each bar ends with a "{value}M" data label in dark ink, cleanly spaced with no overlap. Bars have a thin edge stroke matching the page background for separation.
-      Legibility verdict: PASS — every title, axis label, tick label, and value label is clearly legible against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Most Populous Countries (2024) · bar-horizontal · python · seaborn · anyplot.ai' across ~78% of the width; axis titles 'Country' and 'Population (millions)' in dark ink; soft-dark tick labels; subtle vertical grid; top/right spines removed. All readable.
+      Data: ten horizontal bars sorted ascending, Mexico (128M) at the top to India (1417M) at the bottom. India in full #009E73 with a bold tick label, China a medium green tint, United States a pale green tint, the other seven in muted grey #6B6A63. '{value}M' labels at every bar end in dark ink.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/soft-light gray, clearly legible against the dark surface. Gridlines remain subtle but visible. No dark-on-dark failures observed — no black-on-black text anywhere.
-      Data: Identical layout and values to the light render. The seven non-highlighted bars flip to a light gray (theme-adaptive chrome), while the graduated green ramp on US/China/India is unchanged — India's bar is the same #009E73 brand green as in the light render, confirming only chrome (not data color) adapts to theme. Value labels and the bolded India tick label remain clearly readable.
-      Legibility verdict: PASS — all text is readable in the dark theme; brand green remains vivid and distinguishable from both the dark background and the muted gray bars.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; grid subtle but visible; no dark-on-dark text.
+      Data: same layout (India at the bottom); India's #009E73 and the two green tints are identical to the light render; the rest bars flip to the dark muted token #A8A79F; value labels in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -63,74 +54,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes
+        comment: Title 10 pt bold, axis titles 10 pt, ticks 8 pt, value labels 9 pt,
+          all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, ticks, or bars
+        comment: 'No collisions: value labels clear of bar ends and of each other,
+          including the near-equal India/China pair'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 well-spaced bars, appropriate sizing for the category count
+        comment: Ten thick bars with even gaps, well sized for the category count
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Emphasis uses brightness/intensity ramp, not red-green as sole signal;
-          bolded label as redundant cue
+        comment: Emphasis by lightness plus a bold tick label; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, canvas gate passed, no clipping
+        comment: 3200x1800 canvas, gate passed, chart fills the canvas with nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Population (millions)'' includes units, ''Country'' is clear'
+        comment: '''Population (millions)'' with unit, ''Country'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: '#009E73 on rank-1 bar, pixel-identical across themes; backgrounds
-          match #FAF8F1/#1A1A17'
+        passed: false
+        comment: 'Backgrounds correct and #009E73 on the top bar in both themes, but
+          China and the US use sns.light_palette tints of brand green, hexes outside
+          Imprint (defect line)'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Graduated brand-green rank ramp (light_palette) plus edge-highlighted
-          bars — more sophisticated than a flat two-tone split, though still a single-hue
-          palette
+        comment: Bold, ink-colored tick label on the top country adds a typographic
+          focal cue beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle x-axis grid, generous whitespace — solid but
-          standard refinements
+        comment: Page-colored bar edges, value-axis-only grid, 12% x headroom so end
+          labels never crowd the frame
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Three-tier graduated hierarchy (rank 1/2/3 tint ramp vs. muted rest)
-          plus bolded top label gives a clear, graduated focal point
+        comment: Focal point on India (full brand green + bold label) with a stepped
+          emphasis on the top three; the Notes already allow highlighting, so only
+          the graduation goes beyond
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar orientation
+        comment: Horizontal bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted bars, value labels at bar ends, highlighted bars per spec
-          notes
+        comment: Consistent bar heights, sorted by value, single color with highlighted
+          bars, value labels at bar ends; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Country on y-axis (categorical), Population on x-axis (numeric),
-          all 10 categories shown
+        comment: Country on y, population on x from a zero baseline, all 10 categories
+          shown, axis not truncated
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed (per-bar
-          recolor, not a labeled series)
+        comment: Title in the mandated format with a descriptive prefix; no legend
+          needed (N/A, single series)
     data_quality:
       score: 15
       max: 15
@@ -171,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sorting, value labels, and rank-highlight features all demonstrated;
-          10 categories within the 5-20 recommendation
+        comment: Ranking with a dominant pair and a long tail, sorting and value labels
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral UN population estimates
+        comment: Real, neutral country population data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic population figures (128M-1417M)
+        comment: Values in the right range for the countries (128M-1417M); no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,35 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded dataset
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, pandas, seaborn — all used
+        comment: os, matplotlib.pyplot, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI (stale comment noted separately
-          in weaknesses, not a functional defect)
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current 0.14+ hue+dodge=False
-          pattern
+        comment: Saves plot-{THEME}.png with facecolor, no bbox_inches='tight'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -230,17 +223,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-level sns.barplot with order=, hue=+dodge=False per-bar coloring,
-          sns.despine(), ax.bar_label()
+        comment: Axes-level sns.barplot with order=, hue= plus a palette dict and
+          legend=False (the 0.13 per-bar color idiom), ax.bar_label over containers,
+          sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: sns.light_palette(BRAND, reverse=True) to generate a brand-anchored
-          tint ramp is a genuine seaborn-specific technique, addressing prior review
-          feedback
+        comment: No seaborn-distinctive feature beyond what the library prompt shows;
+          the light_palette tints are the VQ-07 defect, not a credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16907
+    code: no_visible_improvement
+    note: '#16907 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
