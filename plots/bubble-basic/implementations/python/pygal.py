@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 88/100 | Created: 2026-09-27
@@ -14,6 +14,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -26,130 +27,72 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 _r, _g, _b = int(INK_MUTED[1:3], 16), int(INK_MUTED[3:5], 16), int(INK_MUTED[5:7], 16)
 GRID = f"rgba({_r}, {_g}, {_b}, 0.35)"  # lighter, theme-adaptive gridlines (pygal defaults to a hardcoded black)
 
-# Data — Transit coverage vs congestion, bubble = vehicle registrations per 1,000 residents
-np.random.seed(42)
-n_cities = 50
+# Imprint palette: all eight positions; a basic bubble chart uses the first for every bubble
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Uniform spread across the coverage range to avoid clustering. The low-coverage
-# band is widened further (5-45 vs. the previous 8-40) to thin out the densest
-# overlap region in the top-left of the chart, where transit coverage is low and
-# congestion is high.
-transit_coverage = np.concatenate(
-    [np.random.uniform(5, 45, 15), np.random.uniform(45, 70, 20), np.random.uniform(70, 95, 15)]
-)
-np.random.shuffle(transit_coverage)
+# Constants
+N_TIERS = 7  # pygal has no per-point size, so bubbles are grouped into this many size tiers
 
-congestion_index = np.clip(85 - transit_coverage * 0.65 + np.random.normal(0, 9, n_cities), 15, 95)
-vehicle_registrations = np.clip(200 + congestion_index * 4 + np.random.normal(0, 60, n_cities), 150, 700)
+# Columns: set these to your table's column names
+COVERAGE = "Public Transit Coverage (%)"  # role: x
+CONGESTION = "Traffic Congestion Index (0–100 scale)"  # role: y
+VEHICLES = "Vehicle registrations (per 1,000 residents)"  # role: size
 
-# Area-scaled bubble sizing via 7 tiers (pygal has no per-point size API).
-# Quantile-based bin edges (rather than equal-width) keep tiers evenly
-# populated, so no single tier absorbs most of the dense mid-chart cluster.
-vr_min, vr_max = vehicle_registrations.min(), vehicle_registrations.max()
+# Data: replace this block with your own table, for example df = pd.read_csv("cities.csv")
+rng = np.random.default_rng(42)
+coverage = np.concatenate([rng.uniform(5, 45, 15), rng.uniform(45, 70, 20), rng.uniform(70, 95, 15)])
+rng.shuffle(coverage)
+congestion = np.clip(85 - coverage * 0.65 + rng.normal(0, 9, len(coverage)), 15, 95)
+vehicles = np.clip(200 + congestion * 4 + rng.normal(0, 60, len(coverage)), 150, 700)
+df = pd.DataFrame({COVERAGE: coverage.round(1), CONGESTION: congestion.round(1), VEHICLES: vehicles.round(0)})
 
-n_tiers = 7
-bin_edges_vr = np.quantile(vehicle_registrations, np.linspace(0, 1, n_tiers + 1))
-tier_bins = np.clip(np.digitize(vehicle_registrations, bin_edges_vr[1:-1]), 0, n_tiers - 1)
+# Plot: reads only df and the constants above
+# Area-scaled bubble sizing via quantile tiers, so every tier is populated and
+# the dense middle of the chart is not absorbed by one tier.
+size_min, size_max = df[VEHICLES].min(), df[VEHICLES].max()
+bin_edges = np.nanquantile(df[VEHICLES], np.linspace(0, 1, N_TIERS + 1))
+tier = np.clip(np.digitize(df[VEHICLES], bin_edges[1:-1]), 0, N_TIERS - 1)
 
-# sqrt of each tier's actual midpoint value (not tier index) for accurate area scaling.
-# Widened range (18-130, up from 20-120) so adjacent tiers stay visually separable
-# as nested rings when bubbles overlap in the dense low-coverage cluster.
-tier_mid_norm = [((bin_edges_vr[t] + bin_edges_vr[t + 1]) / 2 - vr_min) / (vr_max - vr_min) for t in range(n_tiers)]
-tier_sizes = [int(18 + 112 * norm**0.5) for norm in tier_mid_norm]
+# Radius grows with the square root of the tier's midpoint value, so dot area is proportional to it.
+mid_norm = [((bin_edges[t] + bin_edges[t + 1]) / 2 - size_min) / (size_max - size_min) for t in range(N_TIERS)]
+tier_radius = [int(10 + 50 * norm**0.5) for norm in mid_norm]
 
-# Imprint sequential colormap (imprint_seq): #009E73 (brand green) → #4467A3 (blue), equidistant stops
-tier_colors = tuple(
-    "#{:02X}{:02X}{:02X}".format(
-        round(0x00 + (0x44 - 0x00) * i / (n_tiers - 1)),
-        round(0x9E + (0x67 - 0x9E) * i / (n_tiers - 1)),
-        round(0x73 + (0xA3 - 0x73) * i / (n_tiers - 1)),
-    )
-    for i in range(n_tiers)
-)
+# The size legend: one entry per tier, labeled in the size variable's units
+tier_labels = [f"{bin_edges[t]:.0f}–{bin_edges[t + 1]:.0f} vehicles/1,000" for t in range(N_TIERS)]
 
-# ANYPLOT_AMBER marks the focal city (6th color in the series cycle)
-ANYPLOT_AMBER = "#DDCC77"
-style_colors = tier_colors + (ANYPLOT_AMBER,)
-
-# Tier labels serve as the size legend (vehicle-registration quantile ranges).
-# The small->large ordering itself is explained once in the x-axis title
-# below, instead of repeating a descriptor word in every one of the 7 legend
-# entries — spelling it out per-entry overflowed the 4-column legend layout.
-tier_labels = [f"{bin_edges_vr[t]:.0f}–{bin_edges_vr[t + 1]:.0f} vehicles/1,000" for t in range(n_tiers)]
-
-# Focal city: highest congestion despite the data spread — visual anchor for data storytelling
-focal_idx = int(np.argmax(congestion_index))
-focal_tier = int(tier_bins[focal_idx])
-
-# Group cities by vehicle-registration tier, excluding focal city
-tier_data = {t: [] for t in range(n_tiers)}
-for i in range(n_cities):
-    if i == focal_idx:
-        continue
-    t = int(tier_bins[i])
-    tier_data[t].append({"value": (round(float(transit_coverage[i]), 1), round(float(congestion_index[i]), 1))})
-
-# `label` metadata (only set here, on the single focal point) drives pygal's
-# `print_labels` static text overlay — the on-canvas annotation naming the
-# hotspot's exact metrics. Every other point omits `label` so the overlay
-# stays limited to this one bubble instead of cluttering all 50.
-focal_point_data = [
-    {
-        "value": (round(float(transit_coverage[focal_idx]), 1), round(float(congestion_index[focal_idx]), 1)),
-        "label": (
-            f"★ Congestion Hotspot: {transit_coverage[focal_idx]:.0f}% coverage, "
-            f"{congestion_index[focal_idx]:.0f} congestion index"
-        ),
-    }
-]
-
-# Style — theme-adaptive, anyplot sizing
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=style_colors,
+    colors=tuple(IMPRINT_PALETTE[0] for _ in range(N_TIERS)),
     guide_stroke_color=GRID,
     major_guide_stroke_color=GRID,
-    # `dot_opacity` (not `opacity`) governs the static fill/stroke alpha of XY
-    # scatter dots — pygal's `.dot` CSS rule cascades after `.reactive`, so
-    # `opacity` alone left bubbles fully solid in the previous pass despite the
-    # spec's alpha-transparency requirement. `opacity_hover` still applies via
-    # `.reactive.active` since `.dot` has no active-state fill-opacity rule.
-    # Lowered further (0.58 -> 0.48) so individual bubbles stay traceable in the
-    # densest low-coverage cluster, where several tiers still overlap.
-    dot_opacity=0.48,
+    # `dot_opacity` (not `opacity`) governs the static fill alpha of XY dots:
+    # pygal's `.dot` CSS rule cascades after `.reactive`.
+    dot_opacity=0.55,
     opacity=0.70,
     opacity_hover=0.95,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    # `value_label_font_size` (not `value_font_size`) governs the `.text-overlay
-    # text.label` CSS rule that print_labels renders into — a separate style
-    # token pygal defaults to 10px regardless of the other font sizes above.
-    # Left unset, the hotspot annotation fell back to that 10px default no
-    # matter how large title/label/legend were configured.
-    value_label_font_size=40,
     tooltip_font_size=36,
     title_font_family="Helvetica Neue, Helvetica, Arial, sans-serif",
     label_font_family="Helvetica Neue, Helvetica, Arial, sans-serif",
     major_label_font_family="Helvetica Neue, Helvetica, Arial, sans-serif",
     legend_font_family="Helvetica Neue, Helvetica, Arial, sans-serif",
-    value_label_font_family="Helvetica Neue, Helvetica, Arial, sans-serif",
 )
 
-# Plot
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title="bubble-basic · python · pygal · anyplot.ai",
-    x_title="Public Transit Coverage (%)  —  bubble size ↔ vehicle registrations",
-    y_title="Traffic Congestion Index (0–100 scale)",
+    x_title=f"{COVERAGE}  —  bubble area ↔ vehicle registrations",
+    y_title=CONGESTION,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=4,
@@ -167,31 +110,23 @@ chart = pygal.XY(
     tooltip_border_radius=8,
     tooltip_fancy_mode=True,
     print_values=False,
-    print_labels=True,
     truncate_legend=30,
     spacing=30,
 )
 
-# Thin page-background "halo" ring around every bubble keeps overlapping dots
-# individually traceable instead of melting into one blob. graph.css's default
-# `.dot` rule ties stroke to the fill color, and its per-series `.text-overlay
-# .color-N text` rule hardcodes black for the print_labels annotation — both
-# need an override at matching (or higher) CSS specificity, scoped to this
-# chart's own id-selector, appended last so source order wins any tie.
+# Thin page-colored outline around every bubble keeps overlapping dots individually
+# traceable; graph.css's default `.dot` rule ties the stroke to the fill color, so it
+# needs an `!important` override (inline css is not templated with the chart id).
 chart.css = (
     "file://style.css",
     "file://graph.css",
-    # stroke-width bumped 3px -> 6px: a thicker halo ring stays a visible
-    # boundary even in the densest overlap zone (low transit coverage).
-    f"inline:#chart-{chart.uuid} .dot {{ stroke: {PAGE_BG}; stroke-width: 6px; stroke-opacity: 1; }}",
-    f"inline:#chart-{chart.uuid} .text-overlay text.label {{ fill: {INK}; }}",
+    f"inline:.dot {{ stroke: {PAGE_BG} !important; stroke-width: 6px !important; stroke-opacity: 1 !important; }}",
 )
 
-for t in range(n_tiers):
-    chart.add(tier_labels[t], tier_data[t] if tier_data[t] else [], dots_size=tier_sizes[t])
-
-# Focal city rendered last in ANYPLOT_AMBER — stands out as a visual anchor
-chart.add("★ Congestion Hotspot", focal_point_data, dots_size=tier_sizes[focal_tier] + 8)
+for t in range(N_TIERS):
+    members = df[tier == t]
+    points = [{"value": (float(x), float(y))} for x, y in zip(members[COVERAGE], members[CONGESTION], strict=True)]
+    chart.add(tier_labels[t], points, dots_size=tier_radius[t])
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
