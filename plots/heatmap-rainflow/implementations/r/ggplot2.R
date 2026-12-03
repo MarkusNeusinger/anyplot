@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-03
+#' Quality: 84/100 | Updated: 2026-12-03
 
 library(ggplot2)
 library(dplyr)
@@ -32,10 +32,10 @@ mean_centers <- seq(-40, 140, length.out = n_bins)
 
 df <- expand.grid(amp_mpa = amp_centers, mean_mpa = mean_centers) %>%
   mutate(
-    # Steeper amplitude decay + tighter Gaussian → concentrated hot-spot with
-    # large zero-count regions at high amplitude and extreme mean values
+    # Steeper amplitude decay + tighter Gaussian → concentrated hot-spot; noise is
+    # multiplicative, so the expected count alone decides where bins fall to zero
     raw        = 3000 * exp(-amp_mpa / 15) * exp(-0.5 * ((mean_mpa - 60) / 25)^2),
-    count      = as.integer(pmax(0, round(raw + abs(rnorm(n(), 0, raw * 0.1 + 5))))),
+    count      = as.integer(round(raw * exp(rnorm(n(), 0, 0.25)))),
     count_plot = if_else(count == 0L, NA_real_, as.double(count))
   ) %>%
   select(-raw)
@@ -56,7 +56,12 @@ p <- ggplot(df, aes(x = mean_mpa, y = amp_mpa, fill = count_plot)) +
     na.value       = PAGE_BG,
     name           = "Cycle Count",
     trans          = "sqrt",
-    labels         = scales::comma,
+    # low breaks as well, so the lower part of the bar, where most bins sit, is readable
+    breaks         = function(lims) {
+      b <- c(10, 100, pretty(lims, n = 4))
+      sort(unique(b[b >= lims[1] & b <= lims[2]]))
+    },
+    labels        = scales::comma,
     guide          = guide_colorbar(
       barheight      = unit(10, "lines"),
       title.position = "top"
