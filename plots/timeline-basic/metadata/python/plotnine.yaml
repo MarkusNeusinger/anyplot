@@ -2,108 +2,97 @@ library: plotnine
 language: python
 specification_id: timeline-basic
 created: '2025-12-29T22:49:17Z'
-updated: '2026-05-11T05:46:39Z'
-generated_by: claude-haiku
-workflow_run: 25652440454
+updated: '2026-12-03T15:43:11Z'
+generated_by: claude-sonnet
+workflow_run: 47140584743
 issue: 2443
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 84
 review:
   strengths:
-  - Markers at their exact dates with labels alternating above and below on connectors;
-    no label collisions
-  - Theme tokens threaded through all chrome; both renders readable
-  - Plausible, neutral software-project milestone data with uneven spacing
+  - Markers sit at their exact dates on a single horizontal axis, with labels alternating
+    above and below on connectors and staggered in two tiers so no neighbouring labels
+    collide
+  - scale_x_datetime with date_breaks='3 months' and date_labels='%b %Y' gives month-year
+    ticks suited to a one-year timeline
+  - 'Imprint palette in data order via scale_color_manual(limits=groups), so Planning
+    gets #009E73 and the legend follows the project''s phase order'
+  - Theme tokens threaded through all chrome; both renders fully readable on the 3200x1800
+    canvas
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800×2700 instead of 3200×1800 → 3200×1800 (−1600
-    × −900 px). Likely cause: figure_size=(16, 9) saved with dpi=300 instead of (8,
-    4.5) at dpi=400.'
-  - 'VQ-07 (both): the legend lists the phases alphabetically with Development (#C475FD)
-    first and Planning (#009E73) second, so the first categorical entry is not the
-    brand green and the order is not the project''s → data order, first entry #009E73.
-    Likely cause: scale_color_manual(values=category_colors) without limits=df[''category''].unique().tolist().'
-  - 'SC-04 (both): the title ''timeline-basic · plotnine · anyplot.ai'' lacks the
-    language segment → ''timeline-basic · python · plotnine · anyplot.ai''. Likely
-    cause: the labs(title=...) string.'
-  - 'VQ-01 (both): the event labels render at about 70 % of the tick label size (about
-    5.5 pt equivalent on the 16-in figure, below the 8 pt reference) → about the tick
-    size (+5 in geom_text units at this figure size). Likely cause: geom_text(size=11)
-    next to 16 pt ticks.'
-  - 'Suggestion: monthly ticks would suit a one-year timeline better than four quarterly
-    ISO dates.'
+  - 'Suggestion: the empty band between the lowest labels and the date ticks could
+    be tightened slightly by taking the y limits closer to the outer label tier.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct
-      Chrome: title 'timeline-basic · plotnine · anyplot.ai' (no language segment), x-axis title 'Project Timeline 2024', quarterly ISO ticks 2024-01-01..2025-01-01, faint vertical grid, framed legend 'Phase' at the bottom in alphabetical order (Development, Planning, Release, Testing); all text readable, event labels small relative to the ticks
-      Data: dark-grey axis line, 12 markers alternating above/below on grey connectors; Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233; single-line event labels alternate above/below. Canvas 4800x2700
+      Background: warm off-white #FAF8F1, correct; canvas 3200x1800
+      Chrome: title 'timeline-basic · python · plotnine · anyplot.ai' centred in dark ink; x-axis title 'Date'; quarterly ticks Jan 2024 .. Jan 2025 in soft ink; faint vertical grid; frameless 'Phase' legend at the bottom on an elevated panel (Planning, Development, Testing, Release); all text readable
+      Data: dark-grey timeline axis, 12 markers on grey connectors alternating above/below in two stem tiers; Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233; event labels at the marker ends, no collisions
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: all text in light ink, readable; no dark-on-dark
-      Data: colors identical to the light render
+      Chrome: title, axis title, ticks and legend in light ink, all readable; no dark-on-dark; legend panel #242420
+      Data: marker colors identical to the light render; axis line and connectors in light soft ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis title and ticks readable; event labels at geom_text size
-          11 render at about 70 % of the tick size, below the reference (defect line)
+        passed: true
+        comment: Title 12 pt, axis title 10 pt, ticks and event labels about 8 pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Single-line labels alternate above/below; no collisions
+        comment: Labels alternate above/below on two staggered tiers; no collisions,
+          including the close Performance Tuning / Release Candidate pair
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 markers at size 5 with connectors clearly visible; legend glyphs
-          visible
+        comment: 12 markers at size 4 with thin connectors, clearly visible; legend
+          glyphs visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues plus direct labels; no red-green sole
-          signal
+        comment: Four distinct Imprint hues, every event also labelled directly
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not one of the two canonical sizes (defect line);
-          also wide empty bands above and below the labels
+        passed: true
+        comment: 3200x1800 canvas; the timeline fills the width and the labels use
+          the vertical space
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Timeline 2024'' and ISO quarter ticks are descriptive
-          and unambiguous'
+        comment: '''Date'' axis with month-year ticks; no value axis by design'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Colors are Imprint hues and backgrounds correct, but the legend is
-          alphabetical with Development (#C475FD) first and Planning green second
-          (defect line)
+        passed: true
+        comment: 'Imprint in data order, Planning #009E73 first; backgrounds #FAF8F1
+          / #1A1A17; colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -115,10 +104,11 @@ review:
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; nothing beyond
+        comment: Two-tier stem staggering chosen so neighbouring labels sit at different
+          heights; frameless legend on an elevated panel
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +117,7 @@ review:
         comment: Events displayed chronologically; no hierarchy chosen beyond the
           Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,28 +126,27 @@ review:
         max: 5
         passed: true
         comment: Horizontal event timeline with markers, connectors and labels; category
-          color is allowed by the Notes
+          color is allowed by the Notes; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal, alternating labels (C2), quarterly ISO date ticks (C3),
-          category legend (C4), basic scope (C5)
+        comment: C1 markers at dates, C2 alternating connected labels, C3 'Mon YYYY'
+          quarterly ticks, C4 phase legend, C5 basic scope
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers sit at their exact dates on one time axis (C1); all 12 events
-          shown
+        comment: Markers at their exact dates; only label offsets vary, which C6 permits
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title 'timeline-basic · plotnine · anyplot.ai' lacks the language
-          segment (defect line); legend labels match
+        passed: true
+        comment: Title 'timeline-basic · python · plotnine · anyplot.ai'; legend 'Phase'
+          with readable entries
     data_quality:
       score: 15
       max: 15
@@ -179,8 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 12 events over 2024 at plausible intervals; no Check values in the
-          spec
+        comment: 12 events over 2024 at plausible intervals; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -190,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,24 +197,24 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Standard grammar layering and scale_color_manual with a dict; mandated
-          patterns only
+        passed: true
+        comment: Grammar layering with per-layer data= subsets and scale_x_datetime(date_breaks='3
+          months', date_labels='%b %Y') for the date axis
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,15 +223,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T15:39:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  patterns:
-  - data-generation
+  - layer-composition
+  patterns: []
   dataprep:
   - time-series
   styling:
+  - minimal-chrome
   - grid-styling
