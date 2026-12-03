@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -15,7 +15,6 @@ from plotnine import (
     element_text,
     geom_label,
     geom_segment,
-    geom_text,
     ggplot,
     guide_legend,
     guides,
@@ -158,12 +157,13 @@ edges["y1"] = y1 - ey * t_end
 side = np.sign(shift).replace(0, 1.0)
 ox = nx * side
 oy = ny * side
-flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
 lone = count == 1
-ox = ox.where(~(lone & flip), -ox)
-oy = oy.where(~(lone & flip), -oy)
 outer = lone | (shift.abs() >= shift.abs().groupby(pair_key).transform("max") - 1e-9)
 LABEL_GAP = 0.012
+# A lone service labels on its right or upper side
+flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
+ox = ox.where(~(lone & flip), -ox)
+oy = oy.where(~(lone & flip), -oy)
 edges["lx"] = (edges["x0"] + edges["x1"]) / 2 + np.where(outer, ox * LABEL_GAP, 0)
 edges["ly"] = (edges["y0"] + edges["y1"]) / 2 + np.where(outer, oy * LABEL_GAP, 0)
 edges["outer"] = outer
@@ -172,7 +172,7 @@ edges["va"] = np.select([oy > 0.3, oy < -0.3], ["bottom", "top"], "center")
 edges["text"] = edges[ROUTE] + " | " + edges[DEPARTURE] + "→" + edges[ARRIVAL]
 
 x_pad = (nodes["x"].max() - nodes["x"].min()) * 0.09
-y_pad = (nodes["y"].max() - nodes["y"].min()) * 0.1
+y_pad = (nodes["y"].max() - nodes["y"].min()) * 0.05
 
 plot = (
     ggplot()
@@ -213,7 +213,7 @@ plot = (
         figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
+        plot_title=element_text(size=12, ha="center", weight="bold", color=INK, margin={"t": 10, "b": 4}),
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
@@ -223,8 +223,17 @@ plot = (
 )
 
 for (ha, va), group in edges[edges["outer"]].groupby(["ha", "va"]):
-    plot += geom_text(
-        data=group, mapping=aes(x="lx", y="ly", label="text"), size=5.6, color=INK, ha=ha, va=va, show_legend=False
+    plot += geom_label(
+        data=group,
+        mapping=aes(x="lx", y="ly", label="text"),
+        size=5.6,
+        color=INK,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.12,
+        ha=ha,
+        va=va,
+        show_legend=False,
     )
 
 # Save
