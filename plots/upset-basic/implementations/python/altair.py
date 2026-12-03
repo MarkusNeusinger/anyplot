@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -115,14 +115,31 @@ COL_W = 31
 MAIN_W = COL_W * n_cols
 SET_W = 120
 TITLE_EXTENT = 16  # the rotated count-axis title sits outside the axis extent and shifts the top panel right
-AXIS_EXTENT = 78  # the same left extent for the count axis and the set names keeps both panels aligned
+AXIS_EXTENT = 40  # the same left extent for the count axis and the set names keeps both panels aligned
 
 x_col = alt.X(f"{INTERSECTION}:O", axis=None, scale=alt.Scale(paddingInner=0.3, paddingOuter=0.15))
 row_scale = alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=True, nice=False)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(t):
+    (p0, c0), (p1, c1) = next(pair for pair in zip(SEQ_MARKS, SEQ_MARKS[1:], strict=False) if t <= pair[1][0])
+    f = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - f) + int(c1[i : i + 2], 16) * f):02X}" for i in (1, 3, 5)
+    )
+
+
+degrees = sorted(combo_counts[DEGREE].unique().tolist())
+degree_range = [ramp_color(i / max(len(degrees) - 1, 1)) for i in range(len(degrees))]
 degree_color = alt.Color(
     f"{DEGREE}:O",
     title=DEGREE,
-    scale=alt.Scale(domain=sorted(combo_counts[DEGREE].unique().tolist()), range=IMPRINT_PALETTE),
+    scale=alt.Scale(domain=degrees, range=degree_range),
     legend=alt.Legend(orient="right", symbolSize=140, labelFontSize=11, titleFontSize=12, offset=4),
 )
 axis_style = {
