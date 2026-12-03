@@ -114,7 +114,7 @@ anyplot_theme = theme(
 plot = (
     ggplot(stack, aes(x=QUARTER, y=SHARE, fill=COMPANY))
     + geom_bar(stat="identity", position=position_fill(), width=0.7)
-    + geom_text(aes(y="label_y", label="label", color="label_color"), position="identity", size=4.5, show_legend=False)
+    + geom_text(aes(y="label_y", label="label", color="label_color"), position="identity", size=6.5, show_legend=False)
     + scale_fill_manual(values=colors)
     + scale_color_identity()
     + scale_y_continuous(labels=percent_format())

@@ -2,59 +2,54 @@ library: altair
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:02Z'
-updated: '2026-08-18T17:03:03Z'
+updated: '2026-12-03T06:10:27Z'
 generated_by: claude-sonnet
-workflow_run: 32161791767
+workflow_run: 47047172296
 issue: 1948
-language_version: 3.13.15
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Revenue vs Expenses now correlates at +0.61 and Revenue vs Employees at +0.58
-    -- the latent-factor model (scale/profitability/leverage factors) directly fixes
-    the attempt-1 DQ-03 finding (previously -0.64 and 0.04, both implausible for real
-    firms) and every pairing in the matrix now reads as economically sensible.
-  - Legend title/label font sizes bumped to 13/12 (from 11/10 in attempt 1), directly
-    addressing the prior 'legend text on the small side' weakness -- clearly legible
-    at the 2400x2400 canvas.
-  - 'Theme-adaptive imprint_div diverging colormap: range=[''#AE3030'', PAGE_BG, ''#4467A3'']
-    with domainMid=0, matching the style guide''s exact recipe; the r=1.00 diagonal
-    cells render identical #4467A3 in both light and dark renders -- only the midpoint
-    and chrome flip.'
-  - 'Genuine data storytelling: cells with |r| > 0.6 (Revenue-Expenses 0.61, Profit-Market
-    Cap 0.66) get a thicker ink-colored stroke plus contrast-flipped text, creating
-    a clear focal point beyond a flat data dump.'
-  - 'Distinctive, idiomatic Altair usage: alt.condition() drives per-cell conditional
-    stroke/strokeWidth/text-color from a single Vega-Lite predicate (alt.datum.Correlation
-    > 0.6), a declarative pattern not easily replicated in matplotlib/seaborn.'
-  - 'Clean KISS structure: np.random.seed(42), no functions/classes, guarded PNG canvas
-    check that raises loudly on overshoot and pads (never crops) to exactly 2400x2400.'
+  - 'Imprint imprint_div built exactly as the library prompt asks: range [''#AE3030'',
+    PAGE_BG, ''#4467A3''] with domainMid=0, fixed domain [-1, 1] and interpolate=''rgb'',
+    so the cells stay on the red-page-blue ramp and the color bar shows its midpoint
+    at 0 in both themes.'
+  - Square 8x8 cells (width=height=600) with the same variable order on both axes
+    via sort=labels; rotated x labels are never truncated.
+  - 'Cell value text switches with theme and cell darkness: dark ink on pale cells
+    in light, light ink on every cell in dark, so all 36 values read in the dark render.'
+  - Shared base encode() reused by the mark_rect and mark_text layers, with alt.condition()
+    predicates driving stroke, strokeWidth and text color declaratively.
+  - HTML output carries a tooltip with both variable names and the correlation at
+    3 decimals.
   weaknesses:
-  - X-axis tick labels (fontSize=11) are noticeably smaller than the bold 13pt axis
-    titles -- readable but could be bumped 1-2pt for better balance on the 2400x2400
-    canvas.
-  - 'Design excellence is solid but not maximal: only the |r|>0.6 threshold drives
-    visual hierarchy -- a secondary emphasis tier (e.g. subtly muting near-zero cells)
-    could sharpen the storytelling further.'
-  - 'LM-02: alt.condition() is a nice distinctive touch but the chart otherwise uses
-    fairly standard mark_rect + mark_text layering; a more Altair-unique feature (e.g.
-    interactive selection binding for the HTML view) would push this further.'
+  - 'VQ-01 (light): the light page-colored text on the Revenue/Expenses 0.61 and Profit/Market
+    Cap 0.66 cells sits on a mid blue of about #8BA0C1, roughly 2.5:1 contrast, while
+    dark ink would reach about 6:1 → dark ink on these cells (the text color should
+    follow cell lightness, flipping only near |r| ≥ about 0.8 in light). Likely cause:
+    the text color condition reuses the STRONG = 0.6 outline threshold instead of
+    a lightness threshold.'
+  - 'Suggestion: the |r| > 0.6 outline also frames all eight diagonal 1.00 cells,
+    so the staircase of heavy frames outweighs the two genuinely strong off-diagonal
+    pairs; excluding the diagonal from the predicate would let the focal pairs lead.'
+  - 'Suggestion: the example data holds only weak negative correlations (-0.23, -0.20),
+    so the red half of the color bar is barely used.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white -- matches target.
-      Chrome: Bold dark title "heatmap-correlation · python · altair · anyplot.ai" centered at top, clearly readable. Bold "Financial Metrics" axis titles on both X (rotated -40 deg tick labels) and Y axes; tick labels in soft ink gray. Thin light stroke separates cells. "Correlation" legend with vertical gradient bar top-right on an elevated cream swatch, dark bold title and labels. All text is clearly legible against the light background -- no light-on-light issues.
-      Data: Lower-triangular 8x8 correlation matrix (Revenue, Profit, Expenses, Employees, Market Cap, Debt, Assets, R&D Spend). Diagonal cells are solid blue (#4467A3, r=1.00). Positive correlations trend cream -> teal -> blue with magnitude; the two negative cells (Profit-Debt -0.23, Market Cap-Debt -0.20) render as light tan/orange. Cells with |r| > 0.6 (Revenue-Expenses 0.61, Profit-Market Cap 0.66) get a thicker dark outline and white text for emphasis; other cells use dark ink text. Every cell is annotated with its correlation value to 2 decimals.
+      Background: Warm off-white #FAF8F1 across canvas and plot view; not pure white.
+      Chrome: Bold dark title "heatmap-correlation · python · altair · anyplot.ai" centered at top (~60% width). Bold "Financial Metrics" axis titles on both axes; tick labels in soft ink gray, x labels rotated -40 degrees, none truncated. Thin INK_SOFT view frame. "Correlation" legend top right on an elevated cream box with a vertical red-white-blue gradient labelled 1, 0, -1. All text readable.
+      Data: Lower-triangle 8x8 matrix (Revenue, Profit, Expenses, Employees, Market Cap, Debt, Assets, R&D Spend) with square cells, upper triangle masked. Diagonal 1.00 cells solid #4467A3 with light text; positives in pale-to-mid blue, the two negatives (Profit-Debt -0.23, Market Cap-Debt -0.20) pale pink, 0.03 near page color. Cells with |r| > 0.6 (diagonal, 0.61, 0.66) carry a thick dark outline. Values annotated to 2 decimals in bold dark ink, light text on the outlined cells; the 0.61/0.66 light text on mid blue is the weakest contrast in the chart. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black -- matches target.
-      Chrome: Title, axis titles, and tick labels all render in light ink (#F0EFE8 / #B8B7B0), clearly readable against the dark background -- no dark-on-dark failures on title, axis labels, ticks, or legend.
-      Data: Diagonal blue is pixel-identical to the light render (#4467A3 at r=1.00) -- data colors hold across themes as required. The diverging midpoint anchors to the dark background instead of the light one (per the style guide's theme-adaptive imprint_div midpoint), so the overall gradient reads darker, but the two endpoint hues (#AE3030 red, #4467A3 blue) are unchanged. Strong-correlation cells keep their thicker outline and contrast-aware text coloring.
+      Background: Warm near-black #1A1A17; not pure black.
+      Chrome: Title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0), all readable; legend on a #242420 elevated box with light title and labels. No dark-on-dark text.
+      Data: Same layout; the diverging ramp uses the dark page as midpoint, so near-zero cells read dark and the diagonal #4467A3 is identical to the light render. Negatives read as dark maroon. Outlines on strong cells flip to light ink. Every cell value is in light ink and readable, including on the diagonal blue and the 0.61/0.66 cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,77 +61,74 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (legend bumped to titleFontSize=13/labelFontSize=12,
-          up from attempt 1's 11/10); readable in both themes; title fits. Tick labels
-          (11pt) slightly small relative to bold 13pt axis titles.
+        comment: Font sizes set explicitly (title 16, axes 13, ticks/cells 12); all
+          readable in both themes, but light text on the 0.61/0.66 mid-blue cells
+          in light is about 2.5:1 (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between rotated tick labels, cell text, axis titles, or
-          legend in either render.
+        comment: No collisions between cell values, rotated labels, axis titles or
+          legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cell fills clearly visible; strong-correlation cells get thicker
-          outline + contrast-flipped text; annotation text well-sized (fontSize=12).
+        comment: Square cells with thin page-colored gaps; values bold and sized to
+          the cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red-blue scale avoids red-green-only encoding; contrast-aware
-          text color per cell background.
+        comment: Red-blue diverging ramp, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced proportions, masked triangle reads intentionally, nothing
-          cut off, canvas dimension gate passed (2400x2400 exact).
+        comment: Square matrix fills the 2400x2400 canvas with the legend beside it;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Financial Metrics' axis titles on both axes; units n/a
-          for categorical axis.
+        comment: '''Financial Metrics'' on both axes, ''Correlation'' legend title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div diverging scale (#AE3030 / theme-adaptive PAGE_BG midpoint
-          / #4467A3); r=1.00 diagonal renders identical #4467A3 in both themes; backgrounds
-          match #FAF8F1/#1A1A17; chrome theme-correct in both renders.'
+        comment: 'imprint_div fields ramp (#AE3030 / page / #4467A3) blended in sRGB,
+          theme-correct midpoint and backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above default: theme-adaptive diverging palette, contrast-aware
-          annotation text, intentional strong-correlation outline hierarchy.'
+        comment: 'Beyond baseline: legend on the elevated surface with matching frame,
+          bold cell values in a deliberate type hierarchy against soft-ink ticks'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled, subtle inter-cell stroke, legend styled to match elevated
-          surface -- good but not maximal refinement.
+        comment: Page-colored 1 px cell gaps separating cells, gradient length/thickness
+          tuned to the matrix
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Strong-correlation cells (|r|>0.6) get a bold outline and inverted
-          text color, creating a clear focal point beyond a flat data dump.
+        comment: '|r| > 0.6 outline tier creates a focal layer, diluted because it
+          also frames the whole diagonal'
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation-matrix heatmap.
+        comment: Correlation matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging colormap centered at zero, 2-decimal cell annotations,
-          symmetric matrix with names on both axes, masked upper triangle, fixed -1..1
-          colorbar domain -- all present.
+        comment: Diverging ramp centered at 0, 2-decimal annotations, same names/order
+          on both axes, masked upper triangle, fixed -1..1 color bar; C1 square cells,
+          C3 midpoint visible, C4 text switches, C5 mix all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Variable 1/2 correctly sorted identically on both axes; all lower-triangle
-          data visible.
+        comment: Rows and columns sorted by the same variable list; all lower-triangle
+          values shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'heatmap-correlation · python · altair · anyplot.ai'
-          exactly; legend labeled 'Correlation' with correct gradient.
+        comment: Title exact; legend 'Correlation' with -1/0/1 ticks
     data_quality:
       score: 15
       max: 15
@@ -178,25 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows diagonal=1.00, strong positive (0.61, 0.66), moderate, weak,
-          and negative (-0.23, -0.20) correlations -- full range of matrix behavior
-          represented.
+        comment: Diagonal, strong (0.61, 0.66), moderate, near-zero (0.03) and negative
+          values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral business scenario (financial metrics correlation) matching
-          the spec's own ML/feature-analysis use case.
+        comment: Neutral company financial metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed from attempt 1: latent-factor model now produces economically
-          plausible pairings throughout -- Revenue-Expenses +0.61 and Revenue-Employees
-          +0.58 (both scale with firm size, as real companies show), Profit-Market
-          Cap +0.66, Profit-Debt -0.23. No implausible pairings remain.'
+        comment: Correlations from a latent-factor covariance, all in [-1, 1], economically
+          plausible pairings
     code_quality:
       score: 10
       max: 10
@@ -206,64 +193,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> chart -> save flow, no functions/classes.
+        comment: Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image all used (PIL for canvas padding).
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no over-engineering, no fake UI/interactivity.
+        comment: No fake UI, no hand-rolled computation an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png and plot-{THEME}.html, current Altair 6
-          API.
+        comment: plot-{THEME}.png and .html, current Altair API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Shared base encode() reused across mark_rect + mark_text layers;
-          alt.Axis/alt.Legend/alt.Scale configured declaratively.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: alt.condition() drives per-cell conditional stroke/strokeWidth/text-color
-          from a Vega-Lite predicate -- a declarative pattern distinctive to Altair/Vega-Lite.
+        comment: Shared base chart layered with +, declarative alt.Scale(domainMid,
+          interpolate), alt.Axis/alt.Legend config
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: alt.condition() Vega-Lite predicates drive stroke, strokeWidth and
+          text color per cell; tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T06:06:49Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
+  - wide-to-long
   dataprep:
   - correlation-matrix
-  - normalization
   styling:
   - custom-colormap
   - edge-highlighting
+  - publication-ready

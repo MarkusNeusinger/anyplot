@@ -2,140 +2,136 @@ library: bokeh
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:13Z'
-updated: '2026-08-18T17:05:37Z'
+updated: '2026-12-03T06:13:10Z'
 generated_by: claude-sonnet
-workflow_run: 32161609024
+workflow_run: 47047463101
 issue: 1948
-language_version: 3.13.15
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'All three weaknesses flagged in Attempt 1 are fixed cleanly: the dead `np.random.seed(42)`
-    call is gone, the white/ink text-color threshold is tightened from 0.55 to 0.45
-    for safer contrast on mid-saturation cells, and the two strongest off-diagonal
-    correlations (GDP/Stock Index 0.85, Unemployment/Consumer Conf. -0.82) now get
-    a bold outline that gives the viewer a clear focal point'
-  - Fixed -1..1 colorbar range with a hand-built 256-stop Imprint diverging ramp (matte-red
-    -> theme-adaptive midpoint -> blue), exactly matching the spec's diverging-colormap
-    requirement
-  - Upper triangle masked via np.triu/np.where(nan) to remove redundant mirrored cells,
-    per the spec's notes
-  - Per-cell adaptive annotation text color keeps all 2-decimal labels legible across
-    the full color range in both themes, including near-zero cells that blend close
-    to the theme-adaptive midpoint
-  - Data colors are pixel-identical between plot-light.png and plot-dark.png; only
-    chrome flips per theme, and both renders pass the theme-readability checklist
-    with no dark-on-dark or light-on-light failures
-  - 'Idiomatic, non-generic bokeh usage: ColumnDataSource-driven rect glyphs with
-    per-glyph line_color/line_width fields, LinearColorMapper + ColorBar, LabelSet,
-    and a real themed HTML hover tooltip card'
-  - Realistic, internally-consistent economic-indicator correlation matrix (e.g. GDP
-    vs Unemployment -0.72, GDP vs Stock Index 0.85, Unemployment vs Consumer Confidence
-    -0.82)
-  - min_border_* reservations and a disabled toolbar keep the title, rotated tick
-    labels, and colorbar title fully inside the 2400x2400 frame with no clipping
+  - 'Field-driven rect glyphs from one ColumnDataSource: fill through a LinearColorMapper
+    transform dict, outline color and width as per-glyph columns, so the whole matrix
+    is one renderer'
+  - imprint_div fields ramp with the page color as midpoint, mapped to a fixed -1..1
+    ColorBar with the 0 tick visible, so sign and strength read from color in both
+    themes
+  - Lower triangle via np.tril/np.nonzero masks the redundant mirrored cells, and
+    the labelled DataFrame makes the data block replaceable with a user's own matrix
+  - Bold outline on the two strongest off-diagonal correlations (GDP x Stock Index
+    0.85, Unemployment x Consumer Conf. -0.82) gives the matrix a focal point the
+    spec does not prescribe
+  - Page-colored gaps between square cells and no axis lines, ticks or grid keep the
+    tiled matrix clean
+  - Themed HTML hover card (ELEVATED_BG, INK/INK_SOFT) with @y x @x and the value
+    for inspection in the HTML artifact
+  - Page background painted before the screenshot, so both renders have a clean canvas
+    edge with no stray white line
   weaknesses:
-  - The bold-outline highlight on the two strongest correlations is a good storytelling
-    cue but is unlabeled — a small legend note (e.g. 'strongest relationships outlined')
-    would make the intent explicit rather than left for the viewer to infer
-  - Both axis titles read identically ('Economic Indicators') which is correct for
-    a symmetric matrix but adds no extra information beyond the tick labels themselves
+  - 'VQ-01 (light): white bold value labels on the mid-saturated cells (0.55, 0.58,
+    0.62, 0.65, -0.48, -0.55) sit at about 2.4-2.9:1 against their light-blue and
+    light-red fills and read faint, while dark ink would reach about 6-7:1 → switch
+    to INK on those fills so the text follows the fill''s lightness (at least 4.5:1).
+    Likely cause: TEXT_FLIP = 0.45 picks white by |r| instead of by the cell''s lightness
+    in the light theme.'
+  - 'Suggestion: build the 256-stop ramp with the library prompt''s ramp_color(DIV_FIELDS,
+    k / 255) pattern instead of the two-segment _lerp_hex comprehension.'
+  - 'Suggestion: a short caption noting that outlined cells are the two strongest
+    relationships would make the highlight''s meaning explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "heatmap-correlation · python · bokeh · anyplot.ai" centered at top, fully visible with no clipping. Italic dark "Economic Indicators" axis labels on both axes; dark-gray tick labels for the 8 variable names (GDP, Unemployment, Inflation, Interest Rate, Stock Index, Consumer Conf., Housing, Exports), x-ticks rotated ~45°. Colorbar on the right labeled "Correlation", ticked from -1 to 1, chrome text legible.
-      Data: Lower-triangle correlation matrix (upper triangle masked/blank) with a diverging matte-red-to-blue ramp centered at the near-white midpoint. Diagonal = 1.00 in solid blue. Every cell is annotated to 2 decimal places with per-cell adaptive text color (white on saturated cells >0.45 magnitude, dark ink on near-zero cells). The two strongest off-diagonal correlations — GDP/Stock Index (0.85) and Unemployment/Consumer Conf. (-0.82) — are outlined with a bold dark border, clearly distinguishing them from the other cells' thin near-background borders.
-      Legibility verdict: PASS — all title, axis, tick, colorbar, and cell-annotation text is clearly readable against the light background; no light-on-light failures observed.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, clean edge.
+      Chrome: bold dark title "heatmap-correlation · python · bokeh · anyplot.ai" centered at top; italic dark "Economic Indicators" axis titles on both axes; dark-grey tick labels for the 8 indicators, x labels rotated 45 degrees, none truncated; color bar on the right from -1 to 1 with a 0 tick, titled "Correlation". All readable.
+      Data: lower-triangle matrix of square cells with page-colored gaps, imprint_div fields ramp (matte red #AE3030 -> page -> blue #4467A3), diagonal 1.00 in solid blue. Every cell carries a bold 2-decimal value; white on saturated cells, dark ink on near-zero ones. White on the mid-saturated cells (0.55, 0.58, 0.62, -0.48) is low contrast but legible. GDP x Stock Index (0.85) and Unemployment x Consumer Conf. (-0.82) carry a bold dark outline.
+      Legibility verdict: PASS (with the low-contrast mid-cell labels noted under VQ-01)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, tick labels, and colorbar chrome all flip to light/off-white text and remain fully readable — no leftover white boxes or stray light-theme chrome anywhere.
-      Data: The diverging red/blue cell colors and correlation values are pixel-identical to the light render; only chrome flipped, as required. Per-cell adaptive text color continues to work correctly near the theme-adaptive midpoint (now near-black) — no dark-on-dark failures observed on any of the 36 visible cells. The same two strongest-correlation cells are outlined, now with a light-colored bold border that stands out against the dark surface.
-      Legibility verdict: PASS — all title, axis, tick, colorbar, and cell-annotation text is clearly readable against the dark background; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, clean canvas edge, no stray light frame.
+      Chrome: title, axis titles, tick labels and color-bar labels flip to light ink and are fully readable; no dark-on-dark text.
+      Data: same matrix with the dark fields stops (midpoint = #1A1A17), so near-zero cells recede into the page and saturated cells stand out; all value labels light and readable on every cell. The two strongest cells carry a light outline.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicit (50/42/34/28pt); text-color threshold tightened
-          to 0.45 fixes prior mid-saturation contrast issue; readable in both themes
+        comment: All sizes explicit (50/42/34/28 pt) and readable in both themes;
+          white value labels on mid-saturated light-theme cells sit at about 2.4-2.9:1
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, axis labels, ticks, cell text, or colorbar
+        comment: No text collisions; values centered in their cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8x8 matrix cells sized to fill the plot area cleanly; highlighted
-          cells clearly stand out
+        comment: Cells fill the plot area; outlines on the two strongest cells clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue is not color alone — every cell is redundantly
-          labeled with its numeric value, so CVD users are not dependent on hue
+        comment: Red-blue diverging ramp is CVD-safe and every cell carries its value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas gate passed; balanced margins via min_border_*
-          reservations; nothing cut off
+        comment: Square 2400x2400 canvas, matrix and color bar use it well, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Economic Indicators' axis labels; title matches mandated
-          format
+        comment: Both axes titled 'Economic Indicators'; correlation is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Diverging colormap built from imprint_div endpoints (#AE3030 <->
-          theme-adaptive midpoint <-> #4467A3); backgrounds #FAF8F1/#1A1A17; both
-          renders theme-correct'
+        comment: 'imprint_div fields stops (page midpoint) per theme; #FAF8F1 / #1A1A17
+          backgrounds; both renders theme-correct with clean canvas edges'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom 256-stop diverging ramp, per-cell adaptive text color, themed
-          HTML hover card — clearly above defaults
+        comment: Bold cell values as the typographic focus, themed HTML hover card,
+          page-colored cell gaps
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored gaps (0.95 cells) separate the tiles without a grid;
+          axis lines and ticks removed
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Spines/tick marks removed, no grid clutter, generous whitespace from
-          masked triangle
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Bold outline on the two strongest off-diagonal correlations gives
-          the viewer a clear focal point — directly fixes Attempt 1's flagged weakness
+        comment: Bold outline on the two strongest off-diagonal correlations, a focal
+          point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -145,27 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation-matrix heatmap
+        comment: Correlation-matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging colormap centered at zero, 2-decimal cell annotations,
-          masked upper triangle, fixed -1..1 colorbar range
+        comment: Diverging ramp centered at 0, 2-decimal values, same names on both
+          axes, upper triangle masked, color bar fixed to -1..1; C1, C3, C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Variable names correctly mapped to both axes; symmetric matrix data
-          shown
+        comment: Categorical ranges in the same order on both axes (y reversed so
+          the diagonal runs top-left to bottom-right); color bar ticks every 0.2
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar correctly labeled 'Correlation'
+        comment: Mandated title; color bar titled 'Correlation'
     data_quality:
       score: 15
       max: 15
@@ -175,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows strong positive, strong negative, and near-zero correlations
-          across the matrix
+        comment: Strong positive (0.85), strong negative (-0.82), weak and near-zero
+          (-0.08, 0.12) correlations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible economic-indicator scenario
+        comment: Neutral macroeconomic indicators
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation values within [-1, 1] and economically sensible relationships
-          (e.g. GDP vs Unemployment negative)
+        comment: 'Checked: matrix symmetric, unit diagonal, values in [-1, 1], signs
+          plausible (GDP vs Unemployment negative, GDP vs Stock Index positive); no
+          Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,54 +196,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save script, no functions/classes;
-          dead np.random.seed removed
+        comment: Imports -> data -> plot -> save at top level; one 4-line _lerp_hex
+          helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded correlation matrix
+        comment: Deterministic hard-coded matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, bokeh, and selenium (for headless screenshot export)
-          — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the theme-adaptive ramp and highlight
-          logic, no fake UI
+        comment: Vectorized lower-triangle selection; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via output_file/save
-          + Selenium screenshot
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expert use of ColumnDataSource, categorical ranges, LinearColorMapper,
-          ColorBar, HoverTool, and LabelSet
+        comment: ColumnDataSource with field-driven fill transform, line_color and
+          line_width columns, categorical FactorRanges, LabelSet from the same source
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom-styled HTML hover tooltip card and per-glyph field-driven
-          border highlighting are bokeh-distinctive touches
+        passed: false
+        comment: HTML-templated HoverTool card with @field substitution
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T06:09:20Z'
 impl_tags:
   dependencies:
   - selenium
@@ -256,9 +252,9 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - matrix-construction
   - columndatasource
   dataprep: []
   styling:
   - custom-colormap
   - edge-highlighting
+  - minimal-chrome
