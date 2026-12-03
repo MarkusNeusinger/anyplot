@@ -2,63 +2,47 @@ library: seaborn
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:41:49Z'
-updated: '2026-08-11T07:06:40Z'
+updated: '2026-12-03T01:36:31Z'
 generated_by: claude-sonnet
-workflow_run: 31467080748
+workflow_run: 47012147094
 issue: 2033
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - 'Perfect Imprint palette compliance in both renders: bars use brand green #009E73
-    (position 1), the cumulative-share line uses lavender #C475FD (position 2, canonical
-    order), and plot backgrounds match #FAF8F1 (light) / #1A1A17 (dark) exactly with
-    fully theme-adaptive chrome (title, axis labels, ticks, grid, legend box all flip
-    correctly, verified via edge crops).'
-  - 'Genuine data storytelling: the Pareto overlay (cumulative-share line + 80% reference
-    line) turns a bare count plot into an insight — ''the top 3 languages already
-    cover ~66% of responses, 5 cross the 80% Pareto threshold'' — directly leveraging
-    the spec''s ''optional percentage annotations'' note rather than just displaying
-    raw counts.'
-  - 'Idiomatic, library-mastery-grade seaborn usage: sns.countplot() performs the
-    automatic frequency counting that is seaborn''s signature feature for this exact
-    spec (matplotlib has no direct equivalent), and the cumulative-share connector
-    is drawn with sns.pointplot(order=..., errorbar=None) rather than a generic matplotlib
-    .plot() call, keeping the categorical positioning seaborn-native end to end.'
-  - 'Clean, reproducible, KISS code: np.random.seed(42), no functions/classes, only
-    used imports, count labels placed with a collision-avoidance heuristic relative
-    to the cumulative line.'
-  - No edge clipping or text overlap in either theme; canvas is exactly 3200x1800
-    with balanced margins; text remains legible even at the 400px mobile-width render.
+  - sns.countplot(data=df, x=LANGUAGE, order=order, color=BRAND) does the counting
+    itself from the raw responses, with the order taken from value_counts for a descending
+    sort
+  - Count and share of all observations stacked above each bar through one ax.bar_label
+    call on the countplot's container; every percentage matches its bar's share of
+    the 500 responses
+  - Count axis from zero with an integer tick locator and just enough headroom for
+    the two-line labels
+  - 'Theme tokens threaded through sns.set_theme rc: chrome flips cleanly while the
+    bars stay #009E73 in both renders'
   weaknesses:
-  - Cumulative-share pointplot markers (markersize=4) are small for only 8 sparse
-    categories — per the data-density heuristic, sparse data (<50 points) should get
-    more prominent markers; bump to ~8-10 for better visibility at both desktop and
-    mobile scale.
-  - 'Minor visual-refinement nit: the twin axis''s right spine is kept at full INK_SOFT
-    weight while the primary axis''s matching spine was removed — a slightly dimmed
-    (lower-alpha) spine on ax2 would fully match the L-shaped-frame minimal-chrome
-    convention used elsewhere in the chart.'
+  - 'Suggestion: a slightly softer bar edge (INK_SOFT or the page color) would make
+    the white outlines less stark on the dark surface'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "count-basic · python · seaborn · anyplot.ai" in dark ink, fully visible with generous top margin (no clipping, confirmed via edge crop). X-axis "Programming Language" and left Y-axis "Response Count" in dark ink, both fully readable. Right Y-axis "Cumulative Share" label and 0-100% tick labels sit with a wide margin from the canvas edge (confirmed via right-edge crop) — not clipped. Subtle y-axis gridlines visible but not competing with data. Legend box (center-right, elevated cream fill, soft ink-soft border) cleanly separated from bars and line, no overlap.
-      Data: 8 bars in brand green #009E73, sorted descending (Python 140 → Ruby 24), with count labels above each bar. Cumulative-share line in lavender #C475FD with circular markers, connecting left-to-right, crossing a dashed 80% reference line between C++ and Rust.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'count-basic · python · seaborn · anyplot.ai' in dark ink, centred; x-axis title 'Preferred language', y-axis title 'Count', tick labels in INK_SOFT, all clearly readable. Subtle horizontal grid; top and right spines removed.
+      Data: eight #009E73 bars sorted descending (Python 140, JavaScript 101, Java 86, Go 43, C++ 42, Rust 33, TypeScript 31, Ruby 24), each with a two-line label 'count / percent' above it (28 %, 20 %, 17 %, 9 %, 8 %, 7 %, 6 %, 5 %). Count axis 0-160 with whole-number ticks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light ink (#F0EFE8/#B8B7B0), clearly legible against the dark surface — no dark-on-dark failures anywhere (title, both y-axes, x-axis category labels, legend text all confirmed readable via direct inspection and edge crops).
-      Data: Bars remain the identical brand green #009E73 and the cumulative line remains the identical lavender #C475FD as the light render — only chrome (background, text, grid, legend fill) flipped, confirming palette fidelity across themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and bar labels in light ink, tick labels in light grey; all readable, no dark-on-dark text. Grid subtle but visible.
+      Data: bars the identical #009E73 as in the light render, with white edges; same labels and order.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,75 +50,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks/legend
-          8pt); well-proportioned, no overflow; readable in both themes and at 400px
-          mobile scale
+        comment: Title 12 pt, axis titles 10 pt, ticks and bar labels 8 pt, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between count labels, legend, bars, or the cumulative-share
-          line/markers
+        comment: The two-line count/percent labels sit clear above each bar and of
+          each other; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible; pointplot markers (size 4) are a bit small
-          for only 8 sparse categories per the density heuristic
+        comment: Eight wide bars clearly visible; per-bar labels fit their slots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe and high-contrast, no red-green
-          reliance
+        comment: Single green series with strong contrast on both surfaces; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced portion of the 3200x1800 canvas; legend
-          sits near the data; nothing cut off
+        comment: The axes fill the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels: ''Response Count'', ''Programming Language'',
-          ''Cumulative Share'' with % formatting'
+        comment: '''Preferred language'' and ''Count'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series #C475FD (canonical position
-          2); theme-correct backgrounds and chrome in both renders'
+        comment: 'All bars #009E73; #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome
+          in both renders'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful Pareto overlay design, clearly above library defaults
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: 'Spines mostly removed, subtle grid, generous whitespace, styled
-          legend; minor: twin-axis right spine kept at full weight'
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: 80% Pareto reference line creates a clear, immediate focal point/insight
-          beyond raw counts
+        comment: Descending order and labels the Notes allow; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +124,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical-bar count plot, sorted descending as spec recommends
+        comment: Vertical count plot, one color, no unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Descending sort, count labels, and optional percentage annotation
-          (cumulative share) all present
+        comment: Descending sort, count labels above bars, per-bar percentages, even
+          bar width and gaps (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=category, Y=count, all 8 categories visible
+        comment: Zero baseline, untruncated count axis with whole-number ticks (integer
+          locator), headroom for labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend labels ('Responses',
-          'Cumulative Share') match the data series
+        comment: Mandated title; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,22 +154,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range of frequencies shown (140 down to 24), clear variation
-          across categories
+        comment: Dominant category, middle band and long tail all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, comprehensible scenario: survey of preferred programming
-          languages'
+        comment: Neutral, plausible survey of preferred programming languages
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weights and resulting counts are plausible relative proportions for
-          a language-preference survey
+        comment: 'Checked: counts sum to 500; percentages 28/20/17/9/8/7/6/5 % match
+          counts/500'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +177,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes
+        comment: Imports -> theme -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,51 +189,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; complexity is justified by the Pareto-overlay
-          design
+        comment: 'Lean: bar_label with a label list replaces any manual annotation
+          loop'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, bbox_inches left at default, current API
+        comment: Saves plot-{THEME}.png, bbox_inches default
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: sns.countplot + sns.pointplot with order=/errorbar=None, sns.set_theme
-          for global rc styling
+        comment: Correct sns.countplot(data=df, x=..., order=...) usage; the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: sns.countplot's auto-counting is the library's signature feature
-          for this exact spec; pointplot used for the connector instead of raw matplotlib
-          .plot() keeps categorical positioning seaborn-native
+        comment: Generic usage beyond the countplot the spec calls for
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T01:33:04Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - twin-axes
-  - annotations
-  - custom-legend
+  techniques: []
   patterns:
   - data-generation
   - explicit-figure
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - grid-styling
-  - alpha-blending

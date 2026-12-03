@@ -12,119 +12,103 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horiz
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were directly addressed: axis_line/axis_ticks
-    now removed (DE-02), a subtitle adds a data-storytelling layer (DE-03), and custom
-    layer_tooltips() add a lets-plot-distinctive interactive touch (LM-02)'
-  - 'Correct Imprint palette usage: brand green (#009E73) for all bars, position-3
-    blue (#4467A3) highlighting the leader — identical across both renders, only chrome
-    flips'
-  - Theme-adaptive chrome fully threaded (PAGE_BG, INK, INK_SOFT) — both renders pass
-    the readability check with no dark-on-dark or light-on-light text
-  - Canvas matches the 3200x1800 landscape target exactly (ggsize(800,450) + scale=4),
-    no clipping of title, ticks, or value labels
-  - Title now occupies a more balanced ~55-60% of plot width vs. attempt 1's ~45%
+  - 'Correct Imprint use: #009E73 bars with the leader in #4467A3, identical in both
+    renders'
+  - Theme tokens threaded through all chrome; both renders pass the readability check
+  - Sorted ranking with value labels at the bar ends, clear of each other
+  - layer_tooltips() with custom lines for lets-plot-native hover detail in the HTML
+    export
   weaknesses:
-  - Still a fairly conventional ranked bar chart at its core — DE-01/DE-02 have room
-    for one more distinctive visual touch (e.g. a subtle reference line/annotation
-    for the survey average, or a more custom bar treatment) to push aesthetic sophistication
-    further
-  - 'LM-02: tooltip customization is a good lets-plot-specific step, but could be
-    pushed further (e.g. richer tooltip formatting, or another lets-plot-only capability)
-    to fully differentiate from the plotnine/ggplot2 twins'
+  - 'Suggestion: a subtitle stating the leader''s margin would give the accent bar
+    its point'
+  - 'Suggestion: the 75 tick label sits right at the canvas edge; a little right margin
+    would give it breathing room'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "bar-horizontal · python · letsplot · anyplot.ai" and subtitle "JavaScript leads adoption, used by more than 5x as many developers as Rust" in dark ink / soft-dark gray at top-left, fully visible and not clipped. Axis titles ("Developers Using Language (%)" / "Programming Language") and tick labels clearly legible. Subtle vertical gridlines only, no y gridlines, no axis ticks marks, no axis line (spines removed).
-      Data: 10 horizontal bars, one per programming language, sorted so the largest value (JavaScript, 65.4%) is at the top and the smallest (Rust, 11.8%) at the bottom. All bars use brand green #009E73 except the top bar (JavaScript), which uses the Imprint position-3 blue #4467A3 to highlight the leader. Value labels (e.g. "65.4%") sit just past each bar's end in soft gray text, with no overlap on bars or other labels.
-      Legibility verdict: PASS — all text reads clearly against the light surface, no light-on-light issues.
+      Background: Warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: Title "bar-horizontal · python · letsplot · anyplot.ai" in dark ink, no subtitle; axis titles "Developers Using Language (%)" and "Programming Language" and tick labels (0-75 by 5, language names) clearly readable. Subtle vertical gridlines only, no axis lines or ticks.
+      Data: 10 horizontal bars sorted ascending bottom to top (Rust 11.8% to JavaScript 65.4%), all #009E73 except the JavaScript bar in #4467A3; value labels just past each bar end in soft gray, no collisions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, subtitle, axis titles, and tick labels now rendered in light ink / soft-light gray, clearly legible against the dark background. Gridlines remain subtle but visible. No dark-on-dark text found anywhere (title, subtitle, axis text, tick labels, value labels all read clearly).
-      Data: Same 10 bars in the same order and proportions as the light render. Bar colors are pixel-identical to the light render — brand green #009E73 for all bars except the JavaScript leader bar in #4467A3. Only the chrome (background/text/grid) has flipped for dark mode, confirming palette-position consistency across themes.
-      Legibility verdict: PASS — all text reads clearly against the dark surface, no dark-on-dark failures observed.
+      Background: Warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: Same title, axis titles and ticks in light ink / soft light gray, all clearly readable; gridlines subtle but visible. No dark-on-dark text.
+      Data: Same bars, order and colors as the light render; value labels in light gray, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; readable in both themes
+        comment: Explicit sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between value labels, bars, or axis text in either
-          render
+        comment: No collisions between labels, bars or axis text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar width (0.65) and count (10) well-suited for readability; no data-density
-          issues
+        comment: 10 bars at width 0.65, prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue pairing has adequate contrast and is CVD-safe; not a red-green
-          sole signal
+        comment: Green/blue accent pair CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; no clipping or overflow; title proportion
-          improved to ~55-60% width
+        comment: 3200x1800; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles descriptive with units (%)
+        comment: Descriptive axis titles with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, highlight uses Imprint position 3 #4467A3;
-          theme-correct backgrounds in both renders; data colors identical across
-          themes'
+        comment: '#009E73 bars, #4467A3 accent, identical across themes; correct backgrounds'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Subtitle callout, single-highlight leader, and removed spines/ticks
-          lift this above generic defaults, but it's still a fairly conventional ranked
-          bar chart
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: axis_line/axis_ticks now correctly removed (fixed from attempt 1),
-          grid subtle, whitespace generous
+        comment: Value labels in soft ink with a clear gap past the bar ends and an
+          axis extended to leave them room
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Sorted ranking, highlighted leader, and explanatory subtitle create
-          a clear focal point and guided read
+        passed: false
+        comment: Sort and leader highlight are what the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +118,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal bar chart from a zero baseline
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Single-color bars with highlighted leader, sorted order, value labels
-          at bar ends, consistent bar heights, adequate spacing
+        comment: 'C1-C5 all shown: zero baseline, even bars sorted by value, horizontal
+          full labels, one color plus accent, readable end labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=value, y=category, all 10 categories shown
+        comment: x=value from 0, y=category, all 10 shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed given single-highlight
-          design
+        comment: Mandated title format; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -164,20 +147,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers categories, values, sorting, labeling, and highlighting aspects
-          of the plot type
+        comment: Ranking, unequal lengths, value labels, accent bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral programming-language usage survey data
+        comment: Plausible, neutral language-usage survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages (11.8-65.4%) with sensible 0-75 axis range
+        comment: 'No Check values; checked: values 11.8-65.4% plausible, labels match
+          data, axis 0-75 from zero'
     code_quality:
       score: 10
       max: 10
@@ -187,50 +170,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only pandas and lets_plot, both used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise, no fake UI or unnecessary complexity
+        comment: Concise, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current ggsave API
+        comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Proper ggplot-grammar composition, scale_fill_manual, theme() customization
+        comment: Standard grammar composition, nothing beyond the mandates
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom layer_tooltips() surfaced through HTML export showcases a
-          lets-plot-specific interactive touch (fixed from attempt 1's generic-usage
-          weakness)
+        passed: false
+        comment: Custom layer_tooltips() for the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16917
+    code: no_defect_improvement
+    note: '#16917 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
