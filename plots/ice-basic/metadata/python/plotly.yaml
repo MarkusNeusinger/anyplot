@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: ice-basic
 created: '2026-05-07T16:48:06Z'
-updated: '2026-12-03T03:34:49Z'
+updated: '2026-12-03T03:42:58Z'
 generated_by: claude-sonnet
-workflow_run: 47027746783
+workflow_run: 47028880876
 issue: 5238
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,40 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'All five Notes layers handled as the spec allows: 120 semi-transparent ICE lines,
     a bold opaque PDP, a rug of the observed square footage and color by house age
     with a named colorbar'
-  - Continuous coloring uses imprint_seq with the theme's marks stops in each render
-    (olive -> green -> pale blue on dark), so lines stay visible against both pages
+  - PDP drawn in the theme-adaptive INK token (the style guide's neutral anchor),
+    off the house-age ramp, so it stands apart from every ICE line in both themes
+  - Continuous coloring uses imprint_seq with the theme's marks stops in each render,
+    so lines stay visible against both pages
   - Theme tokens threaded through title, axes, ticks, grid, legend and colorbar; both
     renders pass the legibility check
   - Real GradientBoostingRegressor ICE computation gives the expected tree-model steps;
     seeded and reproducible
-  - Data block ends in one tidy long DataFrame with column-role constants; the plot
-    reads only df
   weaknesses:
-  - 'SC-02 (both): the PDP line is #009E73, the same color the house-age ramp gives
-    the youngest houses (light stop 0, dark stop 0.21), so C4''s ''partial dependence
-    line stays distinct from every line color'' is not met; in the dark render the
-    PDP blends with the green ~10-yr lines → a PDP color that is not on the ramp,
-    e.g. the INK token. Likely cause: line color=BRAND on the PDP trace while SEQ_MARKS
-    passes through #009E73.'
-  - 'Suggestion: draw the ICE lines with px.line(df, line_group=HOUSE) instead of
-    a per-house go.Scatter loop.'
+  - 'Suggestion: draw the ICE lines with px.line(df, x=FEATURE, y=PREDICTION, line_group=HOUSE)
+    instead of a per-house go.Scatter loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'ice-basic · python · plotly · anyplot.ai' centered in dark ink; x-axis 'Square Footage (sq ft)' ticks 1000-3500, y-axis 'Predicted Sale Price (USD)' ticks $200,000-$700,000; subtle grid; boxed legend top-left 'Partial Dependence (PDP)'; boxed colorbar 'House Age (yrs)' at right (10-40). All text readable.
-      Data: 120 semi-transparent ICE lines colored by house age on the imprint_seq light marks ramp (#009E73 green -> #024582 deep blue -> #351E45 violet), stepped like a tree model; bold opaque #009E73 PDP on top; dark-gray rug ticks for observed square footage along the bottom.
+      Data: 120 semi-transparent ICE lines colored by house age on the imprint_seq light marks ramp (#009E73 green -> #024582 deep blue -> #351E45 violet), stepped like a tree model; bold opaque near-black INK PDP on top; dark-gray rug ticks for observed square footage along the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same layout; title and axis titles in light ink, ticks/legend/colorbar text in light soft ink, boxes on #242420 with light borders; no dark-on-dark text.
-      Data: ICE lines on the dark marks ramp (#6F7E20 olive -> #009E73 green -> #CDD9FF pale blue), as the continuous ramp should flip; PDP stays #009E73 bold and opaque, but blends somewhat with the green ~10-yr lines; light-gray rug ticks.
+      Data: ICE lines on the dark marks ramp (#6F7E20 olive -> #009E73 green -> #CDD9FF pale blue), as the continuous ramp should flip; PDP in the light INK #F0EFE8, bold and opaque, clearly standing out from the translucent lines; light-gray rug ticks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,14 +58,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Legend and colorbar sit clear of the line bundle; no text collisions
+        comment: Legend top-left and colorbar at right sit clear of the line bundle;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 120 lines at width 1 / alpha 0.30 suit the density; PDP at width
-          4 stands out by weight; rug ticks visible in both themes
+          4 in the ink token stands out by weight and color; rug ticks visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -125,7 +121,7 @@ review:
         comment: Data displayed with the Notes' layers; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,11 +133,11 @@ review:
           a second feature, all allowed by the Notes; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C5 met; C4 missed: the PDP''s #009E73 is also a color on
-          the house-age ramp (defect line)'
+        passed: true
+        comment: 'C1, C2, C4, C5 met: PDP drawn in the INK token, off the house-age
+          ramp, so it stays distinct from every line color'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -178,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices $160k-$720k for 800-3500 sq ft are plausible; no Check values
-          in the spec
+        comment: Prices about $160k-$720k for 800-3500 sq ft are plausible; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -225,7 +221,7 @@ review:
         max: 5
         passed: false
         comment: go.Figure/go.Scatter traces with tickformat and a scale-only colorbar
-          trace; per-house trace loop rather than a higher-level form; default
+          trace; per-house trace loop; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,7 +232,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T03:31:35Z'
+  rendered_at: '2026-12-03T03:40:10Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -247,9 +243,10 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
-  - groupby-aggregation
+  - explicit-figure
   dataprep:
-  - normalization
+  - regression
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - publication-ready
