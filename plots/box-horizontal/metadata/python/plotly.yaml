@@ -2,51 +2,49 @@ library: plotly
 language: python
 specification_id: box-horizontal
 created: '2025-12-30T09:30:13Z'
-updated: '2026-05-12T01:04:16Z'
-generated_by: claude-haiku
-workflow_run: 25706580455
+updated: '2026-12-03T10:25:03Z'
+generated_by: claude-sonnet
+workflow_run: 47084606178
 issue: 2548
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/plotly/plot-dark.html
-quality_score: 75
+quality_score: 83
 review:
   strengths:
-  - Services sorted by median for easy comparison
-  - Theme tokens applied to all chrome; both renders theme-correct
-  - Native go.Box with orientation='h' computes quartiles, whiskers and outliers
-  - Both axes titled, with units on the value axis
+  - Services sorted by median response time, so medians step up monotonically from
+    Cache Lookup to File Storage along the shared value axis
+  - Boxes, whiskers and median lines outlined in the theme's INK_SOFT token, so every
+    median line contrasts with its colored fill in both themes
+  - Native go.Box with orientation='h' computes quartiles, 1.5 IQR whiskers and outlier
+    points from the raw values
+  - Custom hovertemplate gives per-point service and millisecond values in the HTML
+    output
+  - Theme tokens threaded through title, axis titles, ticks, axis lines and grid;
+    both renders theme-correct on the canonical 3200x1800 canvas
   weaknesses:
-  - 'VQ-05 (both): renders are 4800x2700, not a canonical canvas → 3200x1800 (-1600
-    x -900). Likely cause: write_image(width=1600, height=900, scale=3) instead of
-    width=800, height=450, scale=4.'
-  - 'SC-02, VQ-03 (both): the median line is drawn in the box''s own color at opacity
-    0.7 and disappears into the fill in both themes → a contrasting median line, e.g.
-    INK_SOFT box outline. Likely cause: line=dict(color=IMPRINT[i]) with opacity=0.7.'
-  - 'SC-04 (both): title ''box-horizontal · plotly · anyplot.ai'' lacks the language
-    segment → ''box-horizontal · python · plotly · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'Suggestion: the heavy zero line at x=0 draws attention from the boxes; a softer
-    zeroline would keep the focus on the distributions.'
+  - 'Suggestion: response times drawn from a right-skewed (log-normal) distribution
+    would read more like real latency data than symmetric normals clipped at 5 ms.'
+  - 'Suggestion: the Cache Lookup box is very narrow on the shared 0-500 ms axis;
+    a slightly taller box width would let its median line read more easily.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'box-horizontal · plotly · anyplot.ai', axis titles 'Service Type' and 'Response Time (ms)', ticks 0-500; all dark and readable; strong zero line at x=0
-      Data: six horizontal boxes at opacity 0.7 sorted by median (Cache Lookup #009E73 bottom ... File Storage #2ABCCD top); whiskers and outliers in the box color; median lines invisible because they share the fill color
+      Background: warm off-white #FAF8F1 across paper and plot area
+      Chrome: title 'box-horizontal · python · plotly · anyplot.ai' centered in near-black; axis titles 'Service type' and 'Response time (ms)', ticks 0-500 and the six service names in dark grey; all readable; subtle vertical grid, faint zero line
+      Data: six horizontal boxes sorted by median (Cache Lookup #009E73 at the bottom, then Authentication #C475FD, Message Queue #4467A3, API Gateway #BD8233, Database Query #AE3030, File Storage #2ABCCD); boxes, whiskers and median lines outlined in INK_SOFT so every median is visible; outliers as colored dots with dark outline beyond the whiskers
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text light and readable; no dark-on-dark
-      Data: same hues, darkened by the 0.7 opacity over the dark page; median lines still invisible
+      Chrome: title, axis titles, tick and category labels in light ink; no dark-on-dark text; grid subtle but visible
+      Data: identical box fill colors to the light render; outlines, whiskers and median lines flip to light grey #B8B7B0 and stay visible on every fill; outlier dots visible
       Legibility verdict: PASS
-      Canvas: 4800x2700, off the canonical sizes
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,44 +52,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28 px, axis titles 22 px, ticks 18 px; readable in both themes
+        comment: Title 18 px, axis titles 14 px, ticks 12 px, above the plotly references;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; outlier dots touching whisker caps are data marks
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Median lines drawn in the box's own color at opacity 0.7 vanish into
-          the fill (defect line)
+        passed: true
+        comment: Boxes, INK_SOFT median lines, whiskers and 7 px outlier dots visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues; categories labelled on the axis
+        comment: Categories are labelled on the axis; color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Renders are 4800x2700, not a canonical canvas (defect line)
+        passed: true
+        comment: 3200x1800 canvas, plot fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axes titled: ''Service Type'', ''Response Time (ms)'''
+        comment: '''Service type'' and ''Response time (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint hues, first series #009E73, correct backgrounds'
+        comment: 'Imprint canonical order, first box #009E73, correct backgrounds
+          in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -100,23 +100,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline typography and palette; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Spine and grid rules met (vertical grid only); no refinement beyond
-          the baseline
+        passed: true
+        comment: Spine and grid rules met; no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Median sorting is what the Notes suggest; no further hierarchy chosen
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -124,28 +123,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal box plot, no unasked additions
+        comment: Horizontal box plot, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Median line not visible against the box fill in either theme (defect
-          line)
+        passed: true
+        comment: Median line, quartile box, 1.5 IQR whiskers and outliers; C1-C4 all
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Services on y, response time on x, outliers at their values; axis
-          not forced to zero
+        comment: Services on y, response time on x; outliers at their values; axis
+          autoranged from the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title 'box-horizontal · plotly · anyplot.ai' lacks the language segment
-          (defect line)
+        passed: true
+        comment: Mandated title; legend correctly hidden since categories are on the
+          axis
     data_quality:
       score: 15
       max: 15
@@ -155,19 +154,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six services with different spreads and outlier counts
+        comment: Six services with different spreads, medians and outlier counts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Service response times: plausible, neutral'
+        comment: 'Service response times: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Latencies 5-500 ms are sensible
+        comment: Latencies 5-505 ms are sensible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -177,7 +176,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: 'Flat script: imports, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,7 +194,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; native box statistics
       - id: CQ-05
         name: Output & API
         score: 1
@@ -203,25 +202,25 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: go.Box per service with orientation='h'
+        passed: true
+        comment: 'go.Box per service with orientation=''h'': the library default pattern'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Custom hovertemplate only; nothing distinctive beyond the library
-          prompt
+        passed: true
+        comment: Custom hovertemplate for per-point inspection in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T10:20:58Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -230,5 +229,9 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - sorting
+  - groupby-aggregation
+  styling:
+  - theme-tokens
+  - alpha-blending
