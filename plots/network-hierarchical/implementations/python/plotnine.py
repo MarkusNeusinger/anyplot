@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -126,7 +126,7 @@ edge_df = pd.DataFrame(
 
 # Labels clear of every edge: root above, leaves below, inner nodes to the right
 dy = 0.05 * max_depth
-dx = 0.03 * x_span
+dx = 0.022 * x_span
 root_df = node_df[node_df["label"] == root].assign(ly=lambda d: d["y"] + dy)
 leaf_df = node_df[node_df["leaf"]].assign(ly=lambda d: d["y"] - dy)
 inner_df = node_df[~node_df["leaf"] & (node_df["label"] != root)].assign(lx=lambda d: d["x"] + dx)
@@ -137,9 +137,9 @@ plot = (
         data=edge_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=INK_SOFT, size=0.5, alpha=0.7
     )
     + geom_point(data=node_df, mapping=aes(x="x", y="y", color="level", size="size"), alpha=0.95, stroke=0.4)
-    + geom_text(data=root_df, mapping=aes(x="x", y="ly", label="label"), size=4.2, va="bottom", color=INK)
-    + geom_text(data=leaf_df, mapping=aes(x="x", y="ly", label="label"), size=4.2, va="top", color=INK)
-    + geom_text(data=inner_df, mapping=aes(x="lx", y="y", label="label"), size=4.2, ha="left", color=INK)
+    + geom_text(data=root_df, mapping=aes(x="x", y="ly", label="label"), size=7, va="bottom", color=INK)
+    + geom_text(data=leaf_df, mapping=aes(x="x", y="ly", label="label"), size=7, va="top", color=INK)
+    + geom_text(data=inner_df, mapping=aes(x="lx", y="y", label="label"), size=7, ha="left", color=INK)
     + scale_color_manual(values=level_colors, limits=level_names)
     + scale_size_identity()
     + scale_x_continuous(expand=(0.04, 0))
