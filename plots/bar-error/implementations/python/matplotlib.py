@@ -58,6 +58,16 @@ ax.errorbar(x, values, yerr=errors, fmt="none", ecolor=INK_SOFT, elinewidth=2.2,
 
 # Control baseline reference — lets every variant be read as a lift over Control
 ax.axhline(control_value, color=INK_MUTED, linestyle="--", linewidth=1, alpha=0.6, zorder=1)
+ax.set_xlim(-0.5, len(categories) - 0.5 + 0.8)
+ax.text(
+    len(categories) - 0.5 + 0.05,
+    control_value,
+    f"{categories[0]} baseline",
+    ha="left",
+    va="bottom",
+    fontsize=8,
+    color=INK_MUTED,
+)
 
 # Value labels above each error cap
 label_gap = np.nanmax(upper) * 0.025
