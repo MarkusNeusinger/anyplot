@@ -2,136 +2,131 @@ library: pygal
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:56Z'
-updated: '2026-08-18T12:55:56Z'
+updated: '2026-12-03T05:37:51Z'
 generated_by: claude-sonnet
-workflow_run: 32138615529
+workflow_run: 47043239598
 issue: 2009
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/pygal/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Correctly applies the Imprint style guide's sentiment-polarity semantic exception
-    (positive→#009E73 brand green, negative→#AE3030 matte red) instead of default
-    canonical ordering, exactly matching the documented use case
-  - Zero baseline is visually clear via the axis line at x=0, and bars are sorted
-    by value so satisfied/dissatisfied departments group naturally at top/bottom
-  - Inline value labels with a custom +/- formatter add a redundant encoding channel
-    beyond color and bar direction, reinforcing colorblind-safe readability
-  - Theme-adaptive tokens (PAGE_BG, INK, INK_SOFT, INK_MUTED) are threaded through
-    the whole Style object and both plot-light.png and plot-dark.png render correctly
-    with no dark-on-dark or light-on-light failures
-  - Data shows a realistic, neutral customer-satisfaction survey scenario with a wide,
-    plausible spread of positive and negative scores (-45 to +72) within the -100/+100
-    scale
-  - Clean, deterministic, KISS-structured code with explicit font sizing throughout
-    and no unused imports
+  - 'Sentiment-polarity semantic pair: positive bars in brand green #009E73, negative
+    bars in matte red #AE3030, identical in both renders'
+  - Bars sorted by value from +72 at the top to -45 at the bottom, starting at a visible
+    zero axis line, with a symmetric -100..+100 axis derived from the data
+  - Per-series value_colors give dark ink on green and light ink on red, so every
+    signed in-bar value reads in both themes
+  - Uniform 44 px tick and category labels, a labelled 0 tick, and an x-axis title
+    that states the -100..+100 scale
+  - Theme tokens threaded through the pygal Style, including guide_stroke_color, so
+    grid and text adapt to the dark page
+  - 'Follows the adaptable-code zones: column constants, a tidy df, lists built below
+    the data block'
   weaknesses:
-  - Category row labels (label_font_size=56) are visibly larger than the numeric X-axis
-    tick labels (major_label_font_size=44) — about 27% bigger with no semantic reason
-    (no rotation, not exceptionally long text) — reduce label_font_size toward ~46-48
-    to bring the two axes into closer visual balance.
-  - x_title 'Satisfaction Score' is descriptive but carries no explicit unit/scale
-    cue (e.g. 'Satisfaction Score (-100 to +100)') — the tick range does communicate
-    scale, but an explicit qualifier would remove any ambiguity.
-  - Distinctive pygal features are used lightly (value_formatter, print_values_position,
-    legend_at_bottom_columns) but nothing that leverages a truly pygal-unique capability
-    beyond what most interactive charting libraries could replicate.
-  - Data storytelling relies on sort order + color + in-bar labels alone; no annotation
-    or callout highlights the standout departments (e.g. 'Customer Support' as the
-    strongest, 'Return Process' as the weakest).
+  - 'DE-02 (both): the grid is also drawn on the category axis, a dotted line through
+    every category row, though the style guide asks bar charts for a value-axis grid
+    only → keep only the vertical value guides. Likely cause: pygal HorizontalBar
+    draws the category guides unless show_x_guides/show_y_guides are swapped for its
+    rotated axes.'
+  - 'Suggestion: the two legend entries sit far apart (one at the left edge, one mid-width);
+    legend_at_bottom_columns=2 spread across the plot width — a tighter legend would
+    read as one key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Customer Satisfaction Survey · bar-diverging · python · pygal · anyplot.ai" in dark ink, fully visible, not clipped at any edge. X-axis tick labels (-100..+100) and category row labels (Customer Support, Response Time, ..., Return Process) render in dark/soft-dark ink, all clearly legible against the light background. Grid is a subtle dotted vertical rule per x-tick. Legend ("Satisfied" / "Dissatisfied") sits centered below the plot in two columns, close to the chart, not isolated.
-      Data: 10 horizontal bars diverge from a visible zero baseline. Positive bars (Customer Support +72 down to Price Value +31) render in brand green #009E73; negative bars (Mobile App -12 down to Return Process -45) render in matte red #AE3030. In-bar value labels use a +/- formatted number. Bars are sorted by value, grouping satisfied and dissatisfied departments together.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no overlaps.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Customer Satisfaction Survey · bar-diverging · python · pygal · anyplot.ai' in dark ink, ~83% of width, not clipped. Category labels (Customer Support ... Return Process) and x tick labels -100..+100 including 0, all at the same size, dark ink. X-axis title 'Satisfaction score (-100 to +100)'. Dotted grid in muted ink on both axes. Legend 'Satisfied'/'Dissatisfied' below the plot.
+      Data: 10 horizontal bars from the zero axis line; 6 positive in #009E73 (+72 top to +31), 4 negative in #AE3030 (-12 to -45 at the bottom). In-bar signed values: dark ink on green, light ink on red.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis ticks, category labels, and legend, all re-rendered in light ink (title/labels near-white, secondary text light gray) — fully legible against the dark background. Grid dots are faint and theme-adapted (light, low-opacity) rather than the light render's dark dots.
-      Data: Same two data colors as the light render — #009E73 green for positive bars, #AE3030 red for negative bars — confirming the categorical data colors stay constant across themes while only chrome flips. In-bar value labels remain legible.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/axis/tick/legend text is clearly visible against the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels, tick labels, axis title and legend in light ink, all readable; grid dotted in light muted ink, subtle but visible; zero line visible. No dark-on-dark text.
+      Data: identical green/red bar colors to the light render; value labels dark on green, light on red, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
+        comment: All sizes set explicitly (title 60, ticks and category labels 44,
+          value labels 36); every text readable in both themes, value labels use dark
+          ink on green and light ink on red
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; category
-          row labels run visibly larger than the numeric axis ticks (56 vs 44) with
-          no semantic reason
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
+        comment: No text collisions; value labels sit inside their bars
         passed: true
-        comment: No overlapping text or data elements
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
+        comment: 10 thick bars, prominent; legend squares small but visible in both
+          themes
         passed: true
-        comment: Sparse data (10 bars) rendered with prominent, thick bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
+        comment: Green/red is backed up by bar side and signed value labels, not color
+          alone
         passed: true
-        comment: Green/red is redundantly encoded by bar direction from baseline and
-          explicit +/- value labels, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
+        comment: Plot fills the canvas, nothing cut off, category and tick labels
+          balanced at 44
         passed: true
-        comment: Balanced margins, no cutoff, legend close to plot
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
+        comment: x-axis title 'Satisfaction score (-100 to +100)' states the scale;
+          category labels self-explanatory
         passed: true
-        comment: '''Satisfaction Score'' is descriptive but lacks an explicit unit/scale
-          qualifier'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
+        comment: 'Positive #009E73, negative #AE3030 (sentiment-polarity semantic
+          pair); backgrounds #FAF8F1 / #1A1A17; grid themed via INK_MUTED'
         passed: true
-        comment: 'First series #009E73; red used correctly under the documented sentiment-polarity
-          semantic exception; both renders theme-correct'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
+        comment: 'Raised one: per-series value-label ink (value_colors) chosen so
+          labels read on each bar color in both themes'
         passed: true
-        comment: Thoughtful semantic color choice, custom typography sizing, clearly
-          above raw pygal defaults
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, well-placed legend
+        comment: Style-guide baseline; grid also drawn on the category axis (defect
+          line)
+        passed: false
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
+        comment: 'Raised one: signed in-bar values make the magnitude ranking readable
+          at a glance beyond the required sort'
         passed: true
-        comment: Sorting plus color and in-bar labels create hierarchy, but no explicit
-          callout of the standout categories
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +135,29 @@ review:
         name: Plot Type
         score: 5
         max: 5
+        comment: Correct horizontal diverging bar chart
         passed: true
-        comment: Correct diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
+        comment: Contrasting colors, zero baseline (axis line at 0 across the bar
+          span), horizontal orientation, sorted bars; C1-C4 all met
         passed: true
-        comment: Contrasting colors, zero baseline indicator, horizontal orientation,
-          sorted bars — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
+        comment: Value on x, categories on y, symmetric -100..+100 axis from the data's
+          max magnitude, zero tick labelled
         passed: true
-        comment: Value on X, category on Y, all data visible within range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
+        comment: Title format correct with descriptive prefix; legend 'Satisfied'/'Dissatisfied'
+          explains both colors
         passed: true
-        comment: Title format correct with descriptive prefix; legend labels match
-          semantic meaning
     data_quality:
       score: 15
       max: 15
@@ -170,20 +166,22 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
+        comment: Positive and negative values over a wide magnitude spread, short
+          bar near zero
         passed: true
-        comment: Shows both positive and negative values across a wide range of magnitudes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
+        comment: Neutral, plausible customer-satisfaction survey
         passed: true
-        comment: Neutral, realistic customer-satisfaction survey scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
+        comment: Scores between -45 and +72 on a -100..+100 scale are plausible; no
+          Check values in the spec
         passed: true
-        comment: Values plausible on a -100/+100 satisfaction scale
     code_quality:
       score: 10
       max: 10
@@ -192,57 +190,62 @@ review:
         name: KISS Structure
         score: 3
         max: 3
+        comment: Imports -> constants -> data -> plot -> save, no functions
         passed: true
-        comment: Linear imports → data → plot → save, no functions/classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        comment: Deterministic hard-coded data
         passed: true
-        comment: Fully deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
+        comment: os, sys, numpy, pandas, pygal, Style all used
         passed: true
-        comment: Only os, sys, pygal, Style — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
+        comment: Appropriate; positive/negative split into two series for the legend
         passed: true
-        comment: Clean split of positive/negative series for correct legend semantics,
-          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html via current API
+        passed: true
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
+        comment: 'Raised one: HorizontalBar with Style tokens, df built into plain
+          lists below the data block, range= for a symmetric axis'
         passed: true
-        comment: Idiomatic pygal.HorizontalBar with Style object, x_labels, add()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses value_formatter, print_values_position, legend_at_bottom_columns
-          — some library-specific config, but nothing uniquely pygal
+        comment: 'Raised one: per-series value_colors with print_values_position=''center'',
+          plus pygal''s native HTML tooltips'
+        passed: false
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T05:34:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns:
-  - data-generation
+  - html-export
+  - hover-tooltips
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready
+  - grid-styling
