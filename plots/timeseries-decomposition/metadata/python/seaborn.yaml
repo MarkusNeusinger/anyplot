@@ -2,65 +2,54 @@ library: seaborn
 language: python
 specification_id: timeseries-decomposition
 created: '2025-12-31T10:54:58Z'
-updated: '2026-05-14T22:39:44Z'
-generated_by: claude-haiku
-workflow_run: 25889520996
+updated: '2026-12-03T15:45:37Z'
+generated_by: claude-sonnet
+workflow_run: 47141087954
 issue: 2992
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 82
 review:
   strengths:
-  - Theme chrome threaded through sns.set_theme rc tokens; no dark-on-dark text, data
-    colors identical in both themes
-  - Four panels share one date axis and each keeps its own y scale
-  - 'Imprint palette in canonical order with #009E73 on the original series'
-  - Comfortable text sizes at the style guide's proportions
+  - Decomposition comes from statsmodels seasonal_decompose (additive, period 12),
+    so trend and residual stop short of the edges as the method leaves them unestimated,
+    and the trend rises smoothly without seasonal oscillation
+  - Tidy long-form DataFrame of the four components fed to sns.lineplot with data=,
+    x=, y= column names; theme chrome set once through sns.set_theme rc tokens
+  - Four stacked panels on one shared date axis (sharex=True), each on its own fitted
+    y scale, with left-aligned component titles
+  - 'Imprint palette in canonical order with #009E73 on the original series; identical
+    data colors and fully readable chrome in both themes'
+  - Exact 3200x1800 canvas from figsize=(8, 4.5) at dpi=400 with tight_layout and
+    no bbox_inches trimming
   weaknesses:
-  - 'VQ-02 (both): adjacent y-labels collide on the left edge — ''Original (kWh)''
-    runs into ''Trend (kWh)'' and ''Seasonal (kWh)'' overlaps ''Residual (kWh)'' →
-    each label within its own panel''s height. Likely cause: 20 pt y-labels on panels
-    squeezed by hspace=0.25 with tight_layout.'
-  - 'VQ-05 (both): canvas is 4747x2695 instead of 3200x1800 → figsize=(8, 4.5), dpi=400
-    without bbox_inches=''tight''. Likely cause: figsize=(16, 9), dpi=300 and bbox_inches=''tight''
-    in savefig.'
-  - 'SC-04 (both): title ''timeseries-decomposition · seaborn · anyplot.ai'' lacks
-    the language segment → ''timeseries-decomposition · python · seaborn · anyplot.ai''.
-    Likely cause: the suptitle string.'
-  - 'SC-02 (both): C4 partly missed — the trend dips by about 200 kWh around 2023-08
-    to 2023-10 and climbs back because partial edge windows pick up the seasonal swing
-    → a monotonically rising trend (or one that stops short of the edges, which C6
-    permits). Likely cause: rolling(window=period, center=True, min_periods=1).'
-  - 'CQ-04 (code): lines 75–78 hand-roll a decomposition that statsmodels.tsa.seasonal.seasonal_decompose
-    computes, lines 88–133 repeat one panel block four times, and INK_MUTED/RULE (lines
-    21–22) are never used → seasonal_decompose plus one loop over the components,
-    delete the unused tokens. Likely cause: copy-paste panel construction.'
-  - 'LM-01 (code): sns.lineplot receives bare index and array vectors (x=df.index,
-    y=df[''consumption'']) instead of a tidy DataFrame with data=, x=, y= column names,
-    and spine/tick colors are set per axis although the theme rc already sets them
-    → build a long df of components and pass data=. Likely cause: vector-style lineplot
-    calls.'
-  - 'Suggestion: a shared ''kWh'' unit label would remove the repeated component names
-    from the y-labels.'
+  - 'Suggestion: fig.align_ylabels(axes) would line up the four ''kWh'' y-labels,
+    which now sit at different distances from their axes because the tick labels differ
+    in width.'
+  - 'Suggestion: sns.relplot(data=long_df, kind=''line'', row=''Component'', facet_kws={''sharey'':
+    False}) would draw the stacked panels as one figure-level seaborn grid instead
+    of a matplotlib subplot loop.'
+  - 'Suggestion: a third y tick in the Original panel (5000, 6250, 7500 or similar)
+    would make values easier to read off its 4,400-8,900 kWh range.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 4747x2695 instead of 3200x1800.
-      Chrome: suptitle 'timeseries-decomposition · seaborn · anyplot.ai' (no language segment); left-aligned panel titles Original / Trend / Seasonal / Residual; y-labels '<Component> (kWh)' that run into each other: 'Original (kWh)' touches 'Trend (kWh)' and 'Seasonal (kWh)' overlaps 'Residual (kWh)'; x-axis 'Date' with year ticks 2016-2024. Text sizes are comfortable; grid faint in every panel.
-      Data: Original #009E73, Trend #C475FD (with a dip-and-recover hook in the last ~6 months), Seasonal #4467A3 (12-month twin-peaked cycle repeating 8x), Residual #BD8233 (irregular +/-300); dashed zero lines in seasonal and residual.
-      Legibility verdict: FAIL (y-label collisions on the left edge)
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: suptitle 'timeseries-decomposition · python · seaborn · anyplot.ai' centred at the top; left-aligned panel titles Original / Trend / Seasonal / Residual; each panel's y-label 'kWh'; x-axis 'Date' with year ticks 2016-2024 on the bottom panel only. Dark ink text, INK_SOFT ticks and spines, faint grid in every panel. No text overlaps.
+      Data: Original #009E73 (rising series with yearly twin peaks, ~4,400-8,900 kWh), Trend #C475FD (smooth rise ~5,550 to ~7,800, mid-2016 to mid-2023), Seasonal #4467A3 (12-month pattern repeating 8 times, about -1,300 to +1,200), Residual #BD8233 (irregular +/-270, mid-2016 to mid-2023); dashed zero lines in seasonal and residual panels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, same 4747x2695 canvas.
-      Chrome: light ink title and labels, INK_SOFT ticks and spines; no dark-on-dark text; the same y-label collisions.
+      Background: warm near-black #1A1A17, same canvas.
+      Chrome: light ink title, panel titles and axis labels, light-grey ticks and spines; grid faint but visible; no dark-on-dark text.
       Data: identical hues and lines to the light render; brand green clearly visible.
-      Legibility verdict: FAIL (y-label collisions on the left edge)
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,38 +57,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the style guide's proportions; readable in both
-          themes
+        comment: Explicit sizes (12/10/9/8 pt) at the style guide's proportions; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: Adjacent y-labels collide in both renders (defect line)
+        passed: true
+        comment: No text collisions; panel titles, y-labels and ticks all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines clearly visible on both surfaces
+        comment: 1.6 lw lines clearly visible for 96 monthly points on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, panels separated by position
+        comment: Imprint hues, components separated by panel position, not by color
+          alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4747x2695 instead of 3200x1800 (defect line)
+        passed: true
+        comment: 3200x1800 canvas, panels fill the width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Component names with kWh units, 'Date' on x
+        comment: '''kWh'' unit on every panel, ''Date'' on x'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -130,7 +120,7 @@ review:
         passed: false
         comment: Components in the Notes' order, no hierarchy beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,22 +131,23 @@ review:
         comment: Four stacked decomposition panels
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 partly missed: trend hook at the right edge (defect line)'
+        passed: true
+        comment: 'C1-C5 all met: order and labels, shared x, own y scales, smooth
+          trend and repeating season, light grid in every panel'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared date axis, own y scale per panel
+        comment: Shared date axis, each y axis fitted to its component
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' segment (defect line); legend N/A
+        passed: true
+        comment: Mandated title format; legend N/A (one series per panel, titled)
     data_quality:
       score: 15
       max: 15
@@ -166,21 +157,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, repeating seasonal cycle and irregular residual all visible
+        comment: Rising trend, repeating seasonal cycle and irregular residual all
+          visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly electricity consumption, neutral
+        comment: Monthly electricity consumption with heating and cooling peaks, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 96 months, 4,400-8,900 kWh; no Check values in the spec
+        comment: 96 months, 4,400-8,900 kWh, plausible; spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -188,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,29 +195,28 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-rolled decomposition, four copy-pasted panel blocks, unused
-          INK_MUTED/RULE tokens (defect line)
+        passed: true
+        comment: statsmodels seasonal_decompose call and one loop over the panels;
+          nothing written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
-      score: 3
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: sns.lineplot fed bare index/array vectors instead of data=df with
-          columns; per-panel styling repeated by hand rather than set once through
-          the theme (defect line)
+        comment: 'Default: tidy data= with column names as the library prompt mandates;
+          axes-level loop rather than a figure-level grid'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,16 +225,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T15:41:57Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - statsmodels
   techniques:
   - subplots
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
-  - rolling-window
   - time-series
+  - interpolation
   styling:
   - grid-styling
