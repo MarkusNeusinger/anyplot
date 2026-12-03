@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -89,7 +89,6 @@ fig.add_trace(
             "size": 5,
             "color": shown[SHARPE],
             "colorscale": IMPRINT_SEQ,
-            "opacity": 0.65,
             "colorbar": {
                 "title": {"text": SHARPE, "font": {"size": 12, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
