@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:26Z'
-updated: '2026-12-03T05:34:06Z'
+updated: '2026-12-03T05:41:09Z'
 generated_by: claude-sonnet
-workflow_run: 47042684478
+workflow_run: 47043696524
 issue: 2009
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,44 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'autosize=fit with padding=10 fills the 3200x1800 canvas: title near the top edge,
-    axes reaching both sides'
+  - 'autosize=fit with padding=10 fills the 3200x1800 canvas exactly: title near the
+    top, axes reaching both sides, no empty frame'
   - 'Sentiment semantic exception applied correctly: Positive #009E73, Negative #AE3030,
-    with the side of the zero rule as a redundant cue'
-  - Symmetric value axis derived from the data (max |score| x 1.3), zero rule in INK_SOFT
-    across the full span, bars sorted by value
-  - Magnitude-scaled opacity makes the extreme departments the focal points
-  - 'Genuine altair interactivity in the HTML: selection_point hover highlight and
-    tooltips'
+    with the side of the zero rule as a redundant direction cue'
+  - Symmetric untruncated value axis derived from the data (max |score| x 1.3), INK_SOFT
+    zero rule across the full span, bars sorted by value via EncodingSortField
+  - Magnitude-scaled opacity (0.55-1.0) makes the extreme departments Logistics and
+    Customer Service the focal points
+  - Legend now padded (padding=8) with stroke-free swatches that match the bars, on
+    the elevated legend fill in both themes
+  - 'Genuine altair interactivity in the HTML: selection_point hover driving a conditional
+    strokeWidth, plus tooltips'
   weaknesses:
-  - 'VQ-02 (both): the legend has no inner padding, so the title ''Sentiment'' and
-    both swatches sit on the frame''s left edge and ''Negative'' touches its right
-    edge → about 6-8 px of padding between frame and content. Likely cause: configure_legend
-    without padding.'
-  - 'VQ-03 (both): legend swatches carry a heavy INK outline (dark in light, near-white
-    in dark) that the bars, drawn with strokeWidth 0, do not have, so the key does
-    not match the marks → swatches without the outline, like the bars. Likely cause:
-    stroke=alt.value(INK) on the bar encoding leaks into the legend symbols.'
   - 'Suggestion: drop the horizontal gridlines on the categorical axis and keep only
     the vertical value grid.'
+  - 'Suggestion: a slightly heavier legend title would balance it against the bold
+    axis title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, filling the whole 3200x1800 canvas.
-      Chrome: bold centered title "bar-diverging · python · altair · anyplot.ai" near the top in dark ink; x-axis title "Net Satisfaction Score" bold, ticks -60..60 in INK_SOFT; 12 department labels on the y-axis, all readable; no view frame (left and bottom axis lines only); subtle gridlines; "Sentiment" legend box in the lower-right empty quadrant on the elevated cream fill.
-      Data: 12 horizontal bars sorted by value, Logistics (-45) at the top to Customer Service (+42) at the bottom; negatives in #AE3030 red, positives in #009E73 green, opacity rising with magnitude (Finance and HR palest); dark INK_SOFT zero rule across the full height.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold centered title "bar-diverging · python · altair · anyplot.ai" in dark ink; bold x-axis title "Net Satisfaction Score"; ticks -60..60 in INK_SOFT; 12 department labels on the y-axis (Logistics at top to Customer Service at bottom), all readable; left and bottom axis lines only, subtle gridlines; "Sentiment" legend in the empty lower-right quadrant on the elevated cream fill with comfortable inner padding and plain (unoutlined) swatches.
+      Data: 12 horizontal bars from a zero baseline; negatives in #AE3030 red, positives in #009E73 green, opacity rising with magnitude (Finance and HR palest); dark INK_SOFT zero rule across the full height of the bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks and department labels in light ink, all readable; no dark-on-dark text; gridlines faint but visible; legend on the #242420 elevated fill with light border.
-      Data: same #009E73 / #AE3030 categorical colors and ordering as light; the low-opacity near-zero bars blend toward the dark page and read darker, still clearly visible; zero rule in light gray.
+      Chrome: title, axis title, ticks and department labels in light ink, all readable; no dark-on-dark text; gridlines faint but visible; legend on the #242420 elevated fill with a light border, padded, swatches without outline.
+      Data: same #009E73 / #AE3030 categorical colors and order as the light render; the low-opacity near-zero bars blend toward the dark page and read darker but remain clearly visible; zero rule in light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +54,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks and legend 10 (x4 scale) all set explicitly
-          and readable in both themes; tick label sizes balanced
+        comment: Title 16, axis title 12, ticks and legend 10 (x4 scale) set explicitly;
+          readable in both themes, tick sizes balanced
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend title 'Sentiment' and swatches sit on the legend frame's left
-          edge and 'Negative' touches its right edge (defect line); no text-data collisions
+        comment: No text collisions; legend content padded off its frame
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All 12 bars visible in both themes; legend swatches carry a heavy
-          INK outline the bars do not have (defect line)
+        comment: All 12 bars visible in both themes; legend swatches match the stroke-free
+          bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,14 +81,13 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; title near the top, axes
-          reach the sides, margins hold only labels
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Net Satisfaction Score'' is descriptive; y title omitted for self-explanatory
+        comment: '''Net Satisfaction Score'' descriptive; y title omitted for self-explanatory
           department names'
       - id: VQ-07
         name: Palette Compliance
@@ -124,8 +119,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: Opacity rising with |score| makes the extreme departments (Logistics,
-          Customer Service) the focal points, a hierarchy beyond the Notes
+        comment: Opacity rising with |score| makes the extreme departments the focal
+          points, a hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,7 +137,7 @@ review:
         max: 4
         passed: true
         comment: Contrasting colors, horizontal orientation, zero rule across the
-          full span, bars sorted by value; C1-C4 met
+          full span, sorted by value; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -171,13 +166,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Employee/department net satisfaction survey, neutral
+        comment: Department net satisfaction survey, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores -45..+42 on a net-score scale; no Check values in the spec
+        comment: Scores -45..+42 on a net-score scale; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,7 +209,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, mandated fit block
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -226,24 +221,27 @@ review:
           theming
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: selection_point hover param driving a conditional strokeWidth, plus
-          tooltip, in the HTML export
+          tooltips, in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T05:30:18Z'
+  rendered_at: '2026-12-03T05:38:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
-  patterns: []
-  dataprep: []
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep:
+  - sorting
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
