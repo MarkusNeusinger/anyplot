@@ -101,6 +101,13 @@ def test_a_minimal_program_passes() -> None:
         ("library(readr)", "banned-import"),
         ('library("httr")', "banned-import"),
         ("library(ggplot2, character.only = TRUE)", "banned-import"),
+        # systemfonts: the font lookup and glyph outlines only, never a download, a registration or the package attached
+        ('x <- systemfonts::get_from_google_fonts("Roboto")', "banned-import"),
+        ('x <- systemfonts::require_font("Roboto")', "banned-import"),
+        ('systemfonts::register_font("x", "x.ttf")', "banned-import"),
+        ('x <- systemfonts::font_info(path = "x.ttf")', "banned-import"),
+        ("library(systemfonts)", "banned-import"),
+        ('x <- systemfonts:::match_fonts("Sans")', "banned-import"),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
@@ -149,6 +156,9 @@ def test_refused(body: str, rule: str) -> None:
         "x <- utils::head(d, 3)",
         'x <- tools::toTitleCase("a title")',
         "g <- gridExtra::arrangeGrob(p, q)",
+        'font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")',
+        'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
+        "o <- systemfonts::glyph_outline(i, path = font$path, index = font$index, size = 100)",
         "x <- Sys.time()",
         'x <- format(Sys.Date(), "%Y")',
         "x <- !TRUE",
@@ -508,16 +518,13 @@ KNOWN_FINDINGS: dict[str, frozenset[str]] = {
     "map-projections": frozenset({"banned-import"}),
     "maze-circular": frozenset({"banned-statement"}),
     "qrcode-basic": frozenset({"banned-import", "url-literal"}),
-    "sequence-logo-basic": frozenset({"banned-import"}),
     "violin-swarm": frozenset({"banned-call"}),
 }
 """The ggplot2 files the SECURITY profile flags, each for a real reason (6 files on 2026-10-29, after the owner's
 narrowing of the denied-name rule): four map specs install or load geodata packages (`maps`, `requireNamespace`,
 `install.packages`, a download URL), qrcode-basic loads the qrcode package and encodes a URL, and maze-circular
 assigns with `<<-`. violin-swarm (#14253, 2026-11-24) calls the function it is handed (`swarm_offsets` calls its
-parameter `half_width_at`), the higher-order call the profile refuses whatever the function does. sequence-logo-basic
-draws its letters from glyph outlines through `systemfonts`, a package the renderer installs and the generator may use,
-but which the profile does not admit. A regeneration may take a file off the list (flowmap-origin-destination's of 2026-11-09, #12862,
+parameter `half_width_at`), the higher-order call the profile refuses whatever the function does. A regeneration may take a file off the list (flowmap-origin-destination's of 2026-11-09, #12862,
 dropped `maps`); a file on it for another rule, or one not on it, is a false refusal until shown otherwise. The 7
 flow files that name a column `source` and the 2 dataset-package files pass SECURITY."""
 COMMENT = re.compile(r"(?:^|(?<=\s))#.*$", re.MULTILINE)

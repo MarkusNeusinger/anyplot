@@ -59,10 +59,13 @@ SECURITY rules (rule ids in parentheses):
   `LIBRARY_ALLOWLIST` or a dataset package (`DATASET_PACKAGES`, gapminder and
   palmerpenguins, which ADAPTATION refuses instead), by name or as a string, and no other
   argument (`character.only`).
-  `pkg::name` takes a package of that list or `utils` and `tools`, with per-package rules
-  (`NAMESPACE_FUNCTIONS`: `utils::head`, `tools::toTitleCase`,
+  `pkg::name` takes a package of that list or `utils`, `tools` and `systemfonts`, with
+  per-package rules (`NAMESPACE_FUNCTIONS`: `utils::head`, `tools::toTitleCase`,
   `gridExtra::arrangeGrob` only, owner decision of 2026-10-29; `ragg::agg_png` only as the
-  protected save's device), and its name passes the denied-name rule; `:::` is refused.
+  protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`
+  only, the font lookup and glyph outlines a plot that draws letters as shapes needs, and
+  none of the package's font downloads or registrations), and its name passes the
+  denied-name rule; `:::` is refused.
 * **Callees and functions** (`banned-call`): a call names its function. Refused callees
   (review of 2026-10-29, after measuring the catalogue): a string (`"system"("id")`, which
   R's parser turns into a call of `system`), a parenthesised value, a function literal
@@ -210,9 +213,12 @@ NAMESPACE_FUNCTIONS: dict[str, frozenset[str]] = {
     "tools": frozenset({"toTitleCase"}),
     "gridExtra": frozenset({"arrangeGrob"}),
     "ragg": frozenset({"agg_png"}),
+    "systemfonts": frozenset({"match_fonts", "glyph_info", "glyph_outline"}),
 }
 """`pkg::name` of these packages takes only these names; every other package of `NAMESPACES` takes any name that
-the denied-name rule passes. `ragg::agg_png` only as the protected save's device."""
+the denied-name rule passes. `ragg::agg_png` only as the protected save's device. `systemfonts` (installed with ragg)
+only for the font lookup and the glyph outlines of a plot that draws letters as shapes; `library(systemfonts)` stays
+refused, so no other function of the package (font downloads, registrations) can be reached."""
 NAMESPACES = LIBRARY_ALLOWLIST | frozenset(NAMESPACE_FUNCTIONS)
 LOGGED_PACKAGES = NAMESPACES | frozenset(
     {
