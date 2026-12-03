@@ -2,56 +2,50 @@ library: matplotlib
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:54:27Z'
-updated: '2026-08-18T08:48:49Z'
+updated: '2026-12-03T04:52:38Z'
 generated_by: claude-sonnet
-workflow_run: 32116956597
+workflow_run: 47037695957
 issue: 2017
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - Grouped box plot correctly implements every required statistical element (median
-    line, IQR box, 1.5×IQR whiskers, genuine outliers, and distinct mean markers)
-    with consistent box widths across all four departments
-  - Mean-diamond and outlier-flier marker sizes now sit in the reviewer-recommended
-    range (meanprops markersize=7, flierprops markersize=6.5), directly fixing the
-    mobile-legibility gap flagged in attempt 1 (previously 3.5/4)
-  - Extra y-axis headroom (ylim 0–122) keeps the top-right legend clear of tall whiskers/fliers,
-    resolving the crowding risk noted in attempt 1's third weakness
-  - New bold tick label on the top-performing department (Support) adds an explicit
-    focal point on top of the existing median-sorted ordering, sharpening the data
-    storytelling per the repair feedback
-  - 'Full theme-adaptive chrome across both renders — identical Imprint data colors
-    (#009E73 / #C475FD / #4467A3) in light and dark, only chrome (background, text,
-    grid, legend frame) flips'
-  - 'Clean, KISS-structured code: seeded RNG (np.random.seed(42)), only used imports,
-    modern non-deprecated boxplot API (patch_artist, tick positioning via set_xticks/set_xticklabels)'
+  - Native ax.boxplot with positions and widths per experience level, so each level
+    keeps one color across all departments and every box has the same width
+  - Full matplotlib prop-dict styling (medianprops, flierprops, whiskerprops, capprops)
+    threaded through theme tokens, so medians stay visible on the fills in both themes
+  - Departments ordered by overall median, best to worst, with the top department's
+    tick bolded as a focal point
+  - Identical Imprint colors in both renders, with only the chrome flipping
   weaknesses:
-  - 'Design Excellence still trails top marks: beyond the new bold tick label, typography
-    and color treatment remain close to the mandated theme-token defaults — a secondary
-    refinement (e.g. a light delta annotation between top and bottom department, or
-    refined legend framing) would push DE-01/DE-02 higher'
-  - LM-02 distinctive-features usage remains fairly generic — the manual grouped-box
-    positioning and patch coloring approach would port to another library with only
-    minor syntax changes; a matplotlib-unique touch (e.g. a notched-box or violin
-    overlay) would raise this score
+  - 'SC-03 (both): the value axis runs to 130 on a 0-100 score scale, so a 120 tick
+    and about 25 % of empty plot height show scores no one can reach → top limit at
+    about 105 (−25), with the legend placed outside the data area (for example loc=''upper
+    left'', bbox_to_anchor=(1.01, 1)) so it still clears the whiskers at 100. Likely
+    cause: ax.set_ylim(..., df[SCORE].max() * 1.3).'
+  - 'SC-04 (both): the white diamond mean markers have no key; the legend names only
+    the box colors, so a reader cannot tell what the diamond marks next to the median
+    line → a ''Mean'' legend entry (a Line2D handle with marker ''D''), or drop showmeans.
+    Likely cause: legend handles built only from the Rectangle proxies.'
+  - 'Suggestion: pass bp[''boxes''][0] of each boxplot call as the legend handle instead
+    of building Rectangle proxies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "box-grouped . python . matplotlib . anyplot.ai" renders in dark ink at medium weight, clearly visible at top center, comfortably under 90% of plot width. "Department" (x-axis) and "Performance Score (0-100)" (y-axis) labels are dark ink and fully readable. Tick labels (department names, y-axis 0-120) are legible soft-grey ink; the "Support" tick label (top-performing department) is bolded as an explicit focal point. Subtle horizontal gridlines only, not competing with data. Legend "Experience Level" (Junior/Mid-Level/Senior) sits top-right in a light elevated box with dark-ink text, fully within canvas bounds and clear of the tallest whiskers.
-      Data: Four department groups (Support, Marketing, Engineering, Sales -- sorted by descending median), each with 3 side-by-side boxes. First series (Junior) is Imprint green #009E73, second (Mid-Level) is lavender #C475FD, third (Senior) is blue #4467A3 -- matches Imprint palette positions 1-3 in canonical order. Median lines are dark, mean markers are now clearly visible white diamonds with dark edges (markersize=7, up from 3.5), outlier points are visibly sized colored circles (markersize=6.5) -- e.g. lavender dot near 100 in Engineering/Mid-Level, blue dot near 65 in Engineering/Senior, lavender dot near 35 in Sales/Mid-Level.
-      Legibility verdict: PASS -- all text is clearly readable against the light background; no light-on-light issues; markers are now visibly larger and readable at a glance.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'box-grouped · python · matplotlib · anyplot.ai' in dark ink at about half the width; axis titles 'Department' and 'Performance Score (0-100)' dark; ticks in soft grey, 'Support' bolded; y ticks 20-120, axis from about 15 to 130; subtle y-only grid; legend 'Experience Level' top right on an elevated box.
+      Data: four department clusters (Support, Marketing, Engineering, Sales, sorted by median) of three boxes each — Junior #009E73, Mid-Level #C475FD, Senior #4467A3 — dark median lines, white mean diamonds with dark edges, colored fliers (Engineering Mid-Level at 100, Engineering Senior at 65, Sales Mid-Level at 35). The legend sits clear of all whiskers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title and axis labels render in light off-white ink, tick labels in a softer light grey (with "Support" bolded, matching the light render) -- all clearly legible against the dark surface. Median lines switch to white for contrast against the darker box fills. Legend box uses a dark elevated fill with light text, fully visible and readable, still clear of the tallest whisker.
-      Data: Same three series colors as the light render -- #009E73 (Junior), #C475FD (Mid-Level), #4467A3 (Senior) -- confirmed identical hues/positions across both themes; only chrome (background, text, grid, legend frame, median-line color) flips. Mean-diamond and outlier markers are the same larger size as the light render and remain clearly visible against both the box fills and the dark page background.
-      Legibility verdict: PASS -- no dark-on-dark failures observed; all title, axis, tick, and legend text is clearly visible against the near-black background; brand green #009E73 reads well on both surfaces.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks and legend text in light grey; no dark-on-dark text; grid subtle.
+      Data: the same three Imprint colors as the light render; median lines flip to light ink and stay visible on the fills; mean diamonds dark-filled with light edges; fliers visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,55 +56,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title scales with title length, 10pt
-          axis labels, 8pt ticks/legend); readable in both themes, title well-proportioned
-          (~55% width)
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all explicitly
+          set; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions; legend does not overlap any
-          box, whisker, or outlier
+        comment: No text collision; the legend sits in headroom clear of every whisker
+          and flier
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Mean-diamond (markersize=7) and flier (markersize=6.5) markers now
-          match the recommended range from attempt 1's feedback and are clearly visible
-          against both box fills and background in both renders
+        comment: Boxes, median lines, whiskers, fliers (6.5) and mean diamonds (7)
+          clearly visible in both themes; legend swatches match the box fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; explicit INK_SOFT edge stroke on all boxes mitigates
-          the lower-contrast lavender/blue fills against the cream background
+        comment: Green, lavender and blue fills with an INK_SOFT edge stroke; no red-green
+          pair, good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses a large, balanced share of the canvas; margins even;
-          extra ylim headroom keeps the legend clear of tall whiskers; nothing cut
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Department" and "Performance Score (0-100)" are descriptive with
-          an explicit scale/unit'
+        comment: '''Department'' and ''Performance Score (0-100)'' are reader text
+          with the scale'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, positions 2-3 follow canonical Imprint
-          order; backgrounds and chrome are theme-correct in both renders'
+        comment: 'Junior #009E73, Mid-Level #C475FD, Senior #4467A3 in canonical Imprint
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17 with theme
+          chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -118,27 +110,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured beyond bare defaults (alpha-blended fills, edge stroking,
-          mean/median distinction, bolded focal tick label), but still reads as a
-          well-configured library default rather than a standout flourish
+        comment: Style-guide baseline (theme tokens, Imprint, explicit sizes, alpha
+          fills with soft edges); nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-only grid, L-shaped spines, generous whitespace, and now
-          tuned ylim headroom so the legend never crowds the data -- a genuine incremental
-          polish step over attempt 1
+        passed: false
+        comment: Spine and grid rules met (L spines, subtle y-only grid); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Departments sorted best-to-worst by median plus a bolded top-department
-          tick label now gives an explicit visual-hierarchy focal point, directly
-          addressing attempt 1's feedback
+        passed: false
+        comment: 'Departments sorted by overall median, best to worst, with the top
+          department''s tick bolded: a hierarchy the implementation chose itself'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -146,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot with all subtypes (median, IQR box, whiskers,
-          outliers)
+        comment: Correct grouped box plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side boxes with distinct colors, clear subcategory legend,
-          consistent box widths, median/quartile/whisker/outlier all present
+        comment: 'All Notes and A-good-version bullets met: side-by-side boxes, distinct
+          colors with legend, equal widths, axis not forced to zero, 1.5*IQR whiskers
+          and outliers'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Categories on x-axis, values on y-axis, all data visible
+        comment: Axis runs to 130 on a 0-100 score scale, showing an unreachable 120
+          tick (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels (Junior/Mid-Level/Senior)
-          match the data
+        comment: Title in the mandated format; the white mean diamonds have no legend
+          key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -177,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows varying spreads/variance by group plus genuine outliers in
-          several groups
+        comment: Shows varying spreads and medians, unequal whiskers and outliers
+          beyond the whiskers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world business scenario (employee performance by department/experience)
+        comment: Neutral, plausible employee performance scores by department and
+          experience level
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 performance-score scale with plausible seniority progression
-          and realistic overlap/variance
+        comment: 0-100 scores with plausible seniority progression; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,45 +204,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy -- all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual position math is necessary for grouped boxplot in matplotlib,
-          kept concise and readable
+        comment: Position math is the necessary minimum for grouped boxes in matplotlib;
+          nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no deprecated boxplot API usage
+        comment: Saves plot-{THEME}.png at 400 dpi, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Thorough, idiomatic use of ax.boxplot customization (flierprops,
-          medianprops, meanprops, whiskerprops, capprops, boxprops) -- the correct
-          low-level approach since matplotlib has no built-in grouped-boxplot API
+        comment: Native ax.boxplot with positions/widths and the full prop-dict family
+          (flierprops, medianprops, meanprops, whiskerprops, capprops, boxprops) plus
+          patch_artist recoloring of the returned boxes
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: showmeans/meanprops diamond-vs-median distinction and manual per-group
-          positioning are matplotlib-specific touches, but the overall approach isn't
-          uniquely irreplicable elsewhere
+        comment: No matplotlib feature beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T04:49:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - custom-legend
   patterns:
   - data-generation
@@ -260,5 +251,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
