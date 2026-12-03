@@ -2,60 +2,42 @@ library: letsplot
 language: python
 specification_id: histogram-overlapping
 created: '2025-12-25T21:49:16Z'
-updated: '2026-08-18T11:07:53Z'
+updated: '2026-12-03T05:25:26Z'
 generated_by: claude-sonnet
-workflow_run: 32128604936
+workflow_run: 47041568789
 issue: 2010
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fully resolved: title now reads "histogram-overlapping
-    · python · letsplot · anyplot.ai" and both the four-sided panel_border and the
-    bordered legend_background box are removed (pixel-level check confirms no border
-    stroke color remains at the legend edge, only a clean fill-to-fill transition)'
-  - Correctly aligned bin edges across both groups via shared binwidth=20 and boundary=bin_start,
-    so bars are directly, honestly comparable as required by the spec
-  - Mean-line callouts (dashed vlines + labeled annotations, hjust-aligned away from
-    the lines so they never collide) create a clear analytical focal point and quantify
-    the group difference directly in the subtitle
-  - Custom layer_tooltips with formatted lines (@group, response time, count) is a
-    genuine lets-plot-specific touch that adds real value in the interactive HTML
-    export
-  - 'First categorical series is #009E73 (Control), second is #C475FD (Treatment)
-    — correct Imprint palette order, identical data colors across both themes, only
-    chrome flips'
-  - Realistic, neutral A/B-test scenario (response times, n=200/group) with plausible
-    value ranges, reproducible via np.random.seed(42)
-  - All font sizes explicitly set (theme + annotation), clean minimal chrome (subtle
-    y-only gridlines, thin axis line, no panel border), both renders fully legible
-    with no clipping at any canvas edge
+  - Overlapping histograms from a shared zero baseline with position='identity', aligned
+    bins via a shared binwidth and boundary
+  - Semi-transparent fills (alpha 0.55) with page-colored bar outlines keep both groups
+    and the blended overlap readable in both themes
+  - Theme tokens threaded through every chrome element; Imprint colors identical across
+    light and dark
+  - Dashed mean lines with color-matched callouts and a quantified subtitle give the
+    comparison a clear focal point
+  - lets-plot layer_tooltips() with custom lines for the interactive HTML export
   weaknesses:
-  - One outlier bin near x=150 sits isolated by a wide empty gap before the main distribution
-    resumes around x=220, breaking the visual flow slightly — not incorrect (plausible
-    3.75-SD outlier), but a minor polish opportunity
-  - X-axis extends to 700 while the rightmost populated bins end around 680, leaving
-    a modest sliver of unused space on the right edge
-  - Mean-line annotations and the custom tooltip content are solid but transferable
-    ggplot2-style techniques rather than something unique to lets-plot beyond the
-    interactivity itself — Library Mastery has room to lean further into lets-plot-distinctive
-    features
+  - 'Suggestion: the callout labels at 3.2 mm (about 9 pt) could go up slightly to
+    sit closer to the 10 pt tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (verified via pixel sample: RGB 250,248,241 in the panel area). No pure-white or dark regions.
-      Chrome: Title "histogram-overlapping · python · letsplot · anyplot.ai" and subtitle "Intervention shifts the mean left by 61 ms" render in dark ink, fully visible with no clipping at the top or side edges. Axis titles "Response Time (ms)" / "Count" and all tick labels are clearly readable in dark/soft-dark ink. Legend ("Condition": Control/Treatment swatches) sits in a soft elevated-background box with NO visible border stroke (confirmed by pixel scan — clean fill-to-fill transition, not a bordered box). No four-sided panel border around the plot area (panel_border=element_blank() confirmed visually). Only subtle horizontal gridlines are present.
-      Data: First series (Control) is #009E73 green, second (Treatment) is #C475FD purple, alpha=0.55 so the overlap region blends into a distinguishable teal. Dashed mean-reference lines (green at 447 ms, purple at 386 ms) with labeled callouts sit cleanly above the bars and stop short of the legend box — no overlap with any other element.
+      Background: warm off-white #FAF8F1 across plot and panel.
+      Chrome: title 'histogram-overlapping · python · letsplot · anyplot.ai' and subtitle 'Intervention shifts the mean left by 61 ms' in dark ink; axis titles 'Response Time (ms)' / 'Count' and ticks (150-700, 0-35) readable; subtle horizontal grid; frameless elevated legend 'Condition' at the top.
+      Data: Control #009E73 and Treatment #C475FD histograms at alpha 0.55 with 20 ms aligned bins from a common zero baseline; overlap blends to teal; dashed mean lines at 447 ms (green) and 386 ms (purple) with bold color-matched callouts on opposite sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17. No pure-black or light regions.
-      Chrome: Same title/subtitle in light ink (#F0EFE8 / #B8B7B0-equivalent), fully legible — no dark-on-dark failures anywhere (title, axis labels, tick labels, legend text, annotation callouts all clearly visible against the dark background). No panel border and no bordered legend box, matching the light render's chrome treatment (theme-adaptive, not just color-inverted).
-      Data: Data colors are pixel-identical to the light render (#009E73 / #C475FD, same alpha=0.55) — only chrome (background, text, grid, legend fill) flips between themes, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend on a slightly elevated dark box.
+      Data: same #009E73 / #C475FD fills and alpha as the light render; bar outlines switch to the dark page color; mean lines and callouts identical and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,74 +49,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via theme(); readable at full size
-          and mobile-scale in both themes; title fits without clipping
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks 10, callouts
+          3.2 mm bold); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions — mean-line callouts stop cleanly below the legend
-          box, verified via pixel crop
+        comment: 'No collisions: the two mean callouts sit on opposite sides of their
+          lines, below the legend box and above the tallest bar'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar density and alpha appropriate for n=200/group; mean lines clearly
-          visible as reference
+        comment: Bars at alpha 0.55 with page-colored outlines keep both groups and
+          the overlap region visible; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-safe, not red-green; alpha blending keeps
-          overlap region distinguishable
+        comment: Green/purple pair is CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No canvas-gate failure; plot fills the canvas well, no cut-off content
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Response Time (ms)" has units; "Count" is appropriate for a histogram
-          y-axis'
+        comment: '''Response Time (ms)'' with units and ''Count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (Imprint order); backgrounds
-          theme-correct in both renders'
+        comment: 'Control #009E73, Treatment #C475FD in Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Mean-line callouts and custom tooltips show real intent; minor polish
-          gap from the isolated outlier bin and unused right-edge axis space
+        comment: 'Beyond baseline: color-matched bold callouts typed as ''Group  NNN
+          ms'' and a soft subtitle that quantifies the shift form a clear typographic
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: panel_border and legend border both removed this attempt (pixel-verified);
-          subtle y-only grid, thin axis line
+        comment: Bars separated by thin page-colored outlines, frameless elevated
+          legend placed on top, y-only grid chosen for reading counts
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Dashed mean lines + labeled callouts + quantified subtitle create
-          a clear focal point on the group shift
+        comment: Dashed mean lines with labelled values plus the subtitle 'Intervention
+          shifts the mean left by 61 ms' give a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct overlapping-histogram chart type
+        comment: Overlapping histograms with position='identity' from a shared zero
+          baseline (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fills (alpha=0.55), distinct contrasting colors,
-          legend, aligned bin edges, matching bin widths/counts — all present
+        comment: Semi-transparent fills (C2), distinct colors with legend (C3), aligned
+          bin edges via shared binwidth and boundary (C4), matching bin width
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=response_time, y=count via geom_histogram, both groups fully shown
+        comment: x = response time, y = count, bars from zero, all data shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly includes the python language segment; legend
-          labels (Control/Treatment) match the data
+        comment: Title 'histogram-overlapping · python · letsplot · anyplot.ai'; legend
+          'Condition' with Control/Treatment
     data_quality:
       score: 15
       max: 15
@@ -174,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows overlap, transparency, aligned bins, and adds mean-reference
-          lines
+        comment: Partial overlap, different centers and spread, visible blended overlap
+          region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral A/B-test response-time scenario, plausible framing
+        comment: Neutral A/B-test response-time scenario, Control vs Treatment
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=200/group within recommended range, response times in a sensible
-          ms range
+        comment: n=200 per group, inside the 30-500 range; response times 150-680
+          ms plausible; means 447 and 386 ms computed from data
     code_quality:
       score: 10
       max: 10
@@ -198,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,15 +199,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; binning done by geom_histogram
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via current ggsave API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,26 +216,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: position="identity" + boundary alignment + scale_fill_manual — idiomatic
-          ggplot-style lets-plot usage
+        comment: 'Idiomatic ggplot grammar: geom_histogram with binwidth + boundary
+          and position=''identity'', scale_fill_manual, theme() tokens'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom layer_tooltips is a genuine lets-plot-specific touch; mean-line
-          annotations are transferable ggplot2-style technique rather than library-unique
+        passed: false
+        comment: layer_tooltips() with custom lines and ^x/^y formatting for the HTML
+          export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T05:22:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - grid-styling
