@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:18:49Z'
-updated: '2026-12-03T10:21:17Z'
+updated: '2026-12-03T22:35:03Z'
 generated_by: claude-sonnet
-workflow_run: 47084106950
+workflow_run: 47217664756
 issue: 3417
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, INK/INK_SOFT chrome threaded
@@ -22,19 +22,23 @@ review:
     in pixel space so each head follows its shaft
   - Variable names in bold with a page-colored halo, placed per side and, for a steep
     right-hand arrow, above-left of its tip, so every name is attributable to its
-    arrow and clear of the score cloud
+    arrow
   - Axis domains and the single common loading factor derived from the data; PCA and
     standardization via sklearn, 73.0% / 22.9% computed, not typed
   - 'Native Altair interactivity: .interactive() zoom/pan and tooltips with species
     and PC coordinates in the HTML'
   weaknesses:
+  - 'VQ-02 (both): the ''Petal Width'' name is drawn over a virginica score point
+    at about (1.87, 0.40), which the halo partly hides → name clear of score points
+    (about +8 px vertical clearance at that tip). Likely cause: the close-tip push
+    of ±7 px moves the label into the virginica cloud instead of away from it.'
   - 'Suggestion: the optional unit circle the Notes mention could give the loading
     lengths a reference.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas via autosize fit
-      Chrome: bold INK title 'biplot-pca · python · altair · anyplot.ai' centered; axis titles 'PC1 (73.0% of variance)' / 'PC2 (22.9% of variance)'; ticks -4..4 and -3..3 at 0.5 steps in INK_SOFT; framed 'Species' legend on #FFFDF6 at right; subtle grid; view framed in INK_SOFT - all readable
-      Data: setosa #009E73 cluster on the left, versicolor #C475FD and virginica #4467A3 overlapping on the right; four INK_SOFT arrows from an origin cross with rotated triangle heads; bold names Sepal Width (upper left of its tip), Sepal Length (above its tip, clear of the virginica points), Petal Width and Petal Length (right of their tips)
+      Chrome: bold INK title 'biplot-pca · python · altair · anyplot.ai' centered; axis titles 'PC1 (73.0% of variance)' / 'PC2 (22.9% of variance)'; ticks -4..4 and -3..3 at 0.5 steps in INK_SOFT; framed 'Species' legend at right; subtle grid - all readable
+      Data: setosa #009E73 cluster on the left, versicolor #C475FD and virginica #4467A3 overlapping on the right; four dark-gray arrows from an origin cross with rotated triangle heads; bold names Sepal Width (above-left of its tip), Sepal Length (above its tip), Petal Width and Petal Length (right of their tips; Petal Width partly over a virginica point)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -44,7 +48,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -53,14 +57,14 @@ review:
         max: 8
         passed: true
         comment: 'Title 16, axis titles 12, ticks 10, legend 12/10, variable names
-          10 bold: all set explicitly and readable in both themes'
+          10 bold: set explicitly and readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'No text collisions: every variable name clear of score points and
-          other labels in both themes'
+        passed: false
+        comment: '''Petal Width'' name sits over a virginica point near (1.87, 0.4),
+          partly hiding it (defect line); no text-on-text collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: Autosize fit fills the 3200x1800 canvas with balanced margins; nothing
-          overflows
+          overflows or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,21 +101,21 @@ review:
         comment: '#009E73, #C475FD, #4467A3 in Imprint order; #FAF8F1 / #1A1A17 backgrounds;
           chrome flips, data colors identical'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: halo-backed bold variable names, soft-ink arrows
           kept subordinate to the colored scores, origin cross'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'Beyond baseline: labels aligned away from the origin per side, close
           tips pushed apart vertically, symmetric domains derived from scores and
           label positions'
@@ -137,7 +141,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2, scores colored by species with legend, arrows from origin,
+        comment: PC1 vs PC2, scores colored by species with legend, arrows from origin
           each named at its tip, one common loading factor 2.5, variance in axis labels
           (C1-C5 met); optional unit circle not drawn
       - id: SC-03
@@ -163,21 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Group separation, versicolor/virginica overlap, correlated petal
-          arrows and the distinct sepal-width arrow
+        comment: Three groups, one separated and two overlapping; arrows of different
+          length and direction, two nearly parallel (petal) and one opposed in PC2
+          (sepal width)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris measurements: real, neutral, canonical for PCA'
+        comment: 'Iris dataset, the spec''s own example: real and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: standardized Iris PCA gives 73.0% / 22.9% explained variance,
-          as the axis labels show; computed by sklearn'
+        comment: Standardized PCA gives 73.0% / 22.9%, the known values for standardized
+          Iris, read off the axis titles and computed by sklearn; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> data -> plot -> save, no functions or classes
+        comment: Imports, data, plot, save top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic Iris data, random_state=42
+        comment: 'Deterministic: bundled Iris data, PCA random_state=42'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,37 +211,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: PCA and scaling via sklearn; no hand-rolled algorithm a call replaces
+        comment: PCA and scaling via sklearn; no hand-rolled algorithm or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, pad-only to 3200x1800, Altair 6
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Layered composition, detail/order encodings for line segments, angle
-          encoding with scale=None, transform_filter with Vega expressions, escaped
-          fields with explicit types
+        passed: true
+        comment: 'Layered charts, transform_filter per label side, autosize fit, configure_*
+          chrome: idiomatic declarative Altair'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Native .interactive() zoom/pan and tooltips with species and PC coordinates
-          in the HTML
+        passed: true
+        comment: Angle encoding with scale=None to rotate triangle arrowheads, Vega
+          expression filters, .interactive() pan/zoom and tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T10:17:46Z'
+  rendered_at: '2026-12-03T22:31:52Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -247,10 +252,9 @@ impl_tags:
   - html-export
   patterns:
   - dataset-loading
-  - iteration-over-groups
   dataprep:
   - pca
   - normalization
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling

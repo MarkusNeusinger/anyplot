@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T14:04:14Z'
-updated: '2026-11-22T07:37:07Z'
+updated: '2026-12-03T22:39:59Z'
 generated_by: claude-sonnet
-workflow_run: 44998293535
+workflow_run: 47218085163
 issue: 3417
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,42 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Loading arrows built from bokeh's Arrow + VeeHead annotation models with one common
-    scale factor, labels at each tip in bold with a page-colored halo
-  - Axis titles carry the explained variance of each component (73.0% / 22.9%)
-  - Theme tokens threaded through every chrome element; both renders readable
-  - Groups drawn from an eight-position Imprint list with a legend titled from the
-    column constant
-  - Standalone HTML output keeps bokeh's interactive pan/zoom in the detail view
+  - Loading arrows built from bokeh's Arrow + VeeHead annotation models, all scaled
+    by one common factor so they sit alongside the scores
+  - Axis titles carry each component's explained variance (73.0% / 22.9%), matching
+    the known values for standardized Iris
+  - Theme tokens threaded through every chrome element; both renders are readable
+    with no dark-on-dark text
+  - Near-parallel arrow labels spread apart vertically so each name stays attributable
+    to its own tip
+  - Standalone HTML output keeps bokeh's pan/zoom for the detail view
   weaknesses:
-  - 'VQ-02 (both): the ''Petal width (cm)'' label and its 0.75-alpha page-colored
-    box cover about three virginica points near PC1 1.9-2.5, PC2 0.4 → keep the label
-    clear of the score points or make its box fully transparent so no point is hidden.
-    Likely cause: Label background_fill_alpha=0.75 at the arrow tip inside the virginica
-    cluster.'
-  - 'VQ-03 (both): the legend glyphs are small dots of about 6 px beside 24 px score
-    markers → glyphs at about the marker size (+18 px). Likely cause: default p.legend.glyph_width/glyph_height
-    and no label_height increase.'
-  - 'Suggestion: a dotted unit circle would help read loading magnitudes, as the Notes
-    suggest for correlation scaling.'
+  - 'VQ-02 (both): the bold ''Petal width (cm)'' label is drawn across two virginica
+    score points near PC1 1.9 and 2.3, PC2 0.4 → place the label where no score point
+    lies under its text (0 points covered, −2). Likely cause: the Label sits at the
+    arrow tip with only a 30 px outward offset inside the virginica cluster.'
+  - 'Suggestion: a dotted unit circle scaled with the loadings would help read loading
+    magnitudes, as the Notes suggest for correlation scaling.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'biplot-pca · python · bokeh · anyplot.ai' bold top-left; axis titles 'PC1 (73.0% of variance)' and 'PC2 (22.9% of variance)' in dark ink; dark-grey tick labels; subtle grid; dashed origin lines; legend 'Species' top-left on an elevated box. All readable.
-      Data: 150 points in #009E73 (setosa), #C475FD (versicolor), #4467A3 (virginica); four dark-grey arrows from the origin labelled in bold at their tips (Sepal width up-left, Sepal length, Petal width, Petal length to the right). 'Petal width (cm)' label sits over a few virginica points. Legend glyphs are tiny dots.
+      Background: warm off-white #FAF8F1 across canvas and plot area, correct.
+      Chrome: bold title 'biplot-pca · python · bokeh · anyplot.ai' top-left; italic axis titles 'PC1 (73.0% of variance)' and 'PC2 (22.9% of variance)' in dark ink; dark-grey tick labels; very subtle grid; faint dashed origin crosshair; legend 'Species' top-left on an elevated off-white box with visible circle glyphs. All readable.
+      Data: 150 points in #009E73 (setosa, left cluster), #C475FD (versicolor) and #4467A3 (virginica, right); four dark-grey arrows with vee heads from the origin, labelled in bold at their tips: Sepal width (cm) up-left, Sepal length (cm), Petal width (cm) and Petal length (cm) to the right. The 'Petal width (cm)' text crosses two virginica points, which stay visible through it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and arrow labels in light ink, tick labels light grey, legend box dark elevated; no dark-on-dark text.
-      Data: identical group colors to light; arrows flip to light grey and stay visible; brand green clearly visible.
+      Chrome: title, axis titles and arrow labels in light ink, tick labels light grey, legend box dark elevated with light labels; no dark-on-dark text.
+      Data: group colors identical to the light render; arrows flip to light grey and stay clearly visible; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,48 +54,49 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, axis titles 42pt, ticks 34pt, legend and arrow labels
-          30pt; all readable in both themes
+          30pt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: The 'Petal width (cm)' label and its 0.75-alpha halo sit on top of
-          several virginica points (defect line)
+        comment: The bold 'Petal width (cm)' label is drawn across two virginica points
+          near PC1 1.9 and 2.3, PC2 0.4 (defect line); points stay visible through
+          the text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
+        passed: true
         comment: 150 points at size 24, alpha 0.7 suit the density; legend glyphs
-          are tiny dots far smaller than the markers (defect line)
+          enlarged to readable circles close to marker size
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, violet and blue are separable by lightness and hue; no red-green
+        comment: Green, violet and blue separate by hue and lightness; no red-green
           sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; balanced margins, nothing cut off, title ~40% of
-          width
+        comment: 3200x1800 canvas, plot fills it with balanced margins; nothing cut
+          off, title about 40% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'PC1 (73.0% of variance)' / 'PC2 (22.9% of variance)'
+        comment: Axis titles 'PC1 (73.0% of variance)' and 'PC2 (22.9% of variance)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Groups in Imprint order #009E73, #C475FD, #4467A3 from an eight-position
-          list; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Groups in Imprint order #009E73, #C475FD, #4467A3; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -107,21 +106,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline with clear type hierarchy; nothing decided beyond
-          it
+        comment: Style-guide baseline with a clear type hierarchy (bold title, bold
+          arrow labels); nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Bold arrow labels with a page-colored halo keep them readable over
-          the scores, a choice beyond the grid/spine baseline
+        comment: 'Arrow labels spread apart vertically when near-parallel arrows would
+          stack them, and a faint dashed origin crosshair anchors the arrows: placement
+          chosen for this chart'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        comment: Data displayed with the arrows over the clusters; no focal point
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'PCA biplot: scores as points, loadings as arrows'
+        comment: 'PCA biplot: scores as points, loadings as arrows from the origin'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'All Notes and C1-C5 met: PC1 vs PC2, group colors with legend, origin
-          arrows, variable labels at tips, variance in axis titles'
+          arrows, variable labels at tips, variance in axis titles (unit circle optional)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Scores at their PC coordinates; ranges cover scores and arrow tips
+        comment: Scores at their PC coordinates; ranges cover scores and arrow tips;
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'biplot-pca · python · bokeh · anyplot.ai'; legend titled 'Species'
-          with species names
+          with the species names
     data_quality:
       score: 15
       max: 15
@@ -161,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups with separation and overlap, four loadings incl. a near-orthogonal
-          sepal-width arrow
+        comment: Three groups with separation and overlap; four loadings including
+          a near-orthogonal sepal-width arrow and two near-parallel petal arrows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris measurements, neutral real botanical data
+        comment: Iris measurements, neutral real botanical data with readable feature
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: standardized PCA explains 73.0% and 22.9% (the known 72.96/22.85
-          for scaled Iris); one common loading factor'
+          for scaled Iris); one common loading factor for all arrows'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script with column constants, Data and Plot blocks; no functions
+        comment: 'Linear script: column constants, Data block, Plot block, Save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; PCA and scaling via sklearn
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -219,19 +223,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: figure() with ColumnDataSource per group, legend_label, Arrow/VeeHead
-          and Label annotations via add_layout
+        comment: 'figure() with one ColumnDataSource per group and legend_label, Arrow
+          + VeeHead annotation models and Label via add_layout: bokeh''s native annotation
+          route for arrows'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Arrow + VeeHead annotation models and standalone HTML output; nothing
-          further distinctive
+        comment: Arrow/VeeHead annotation models and standalone HTML with pan/zoom;
+          nothing further distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T07:33:28Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T22:36:55Z'
 impl_tags:
   dependencies:
   - sklearn
