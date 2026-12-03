@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-22
@@ -21,7 +21,12 @@ GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = [[0.0, "#009E73"], [1.0, "#4467A3"]]  # Imprint sequential scale for the Sharpe ratio
+# Imprint sequential ramp (marks stops, per theme) for the Sharpe ratio colored points
+IMPRINT_SEQ = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Constants
 RISK_FREE_RATE = 0.03  # annual return of the risk-free asset
