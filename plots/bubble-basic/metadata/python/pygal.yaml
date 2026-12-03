@@ -2,139 +2,139 @@ library: pygal
 language: python
 specification_id: bubble-basic
 created: 2025-12-14 11:08:57+00:00
-updated: '2026-09-27T02:57:27Z'
+updated: '2026-12-03T06:38:05Z'
 generated_by: claude-sonnet
-workflow_run: 36289269061
+workflow_run: 47050668695
 issue: 755
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 81
 review:
   strengths:
-  - 'Correct area-based bubble sizing: tier radii are derived from sqrt(value) rather
-    than value directly, so visual area scales proportionally with the underlying
-    vehicle-registration metric'
-  - Page-background halo stroke around every dot keeps individual overlapping bubbles
-    traceable despite heavy overplotting — a well-justified workaround for pygal's
-    lack of a per-point alpha/stroke API
-  - 'Imprint sequential colormap (#009E73 -> #4467A3) correctly used for the continuous
-    size dimension, with the amber accent reserved only for the single focal-point
-    highlight instead of polluting the categorical palette'
-  - 'Strong data storytelling: the congestion-hotspot city is called out with a print_labels
-    annotation that sits cleanly clear of the title and other bubbles in both renders'
-  - Quantile-based (not equal-width) tier binning keeps all 7 legend entries populated
-    instead of one tier absorbing the dense mid-chart cluster
-  - Theme tokens (background, ink, grid) are correctly threaded through the Style
-    object; both renders pass the light/dark legibility checklist with no dark-on-dark
-    or light-on-light failures
-  - Clean, reproducible, single-pass script (seeded RNG, no unused imports, no functions/classes)
-    appropriate for the KISS structure criterion
+  - Bubble fill at dot_opacity 0.55 with a page-colored 6 px outline keeps overlapping
+    bubbles individually traceable in both themes while every bubble stays at its
+    (x, y) value
+  - 'Basic variant kept clean: one Imprint green for all bubbles, no color scale,
+    highlight or annotation layer'
+  - Quantile-based size tiers via np.nanquantile / np.digitize keep all seven tiers
+    populated, worked around pygal's per-series dots_size
+  - Theme tokens threaded through the Style object (including grid colors); both renders
+    pass the legibility checks with consistent tick sizes
+  - Tidy df with named column constants feeds the plot, and the HTML output carries
+    pygal's fancy tooltips
   weaknesses:
-  - Despite the halo-ring mitigation, the 40-60% transit-coverage band still stacks
-    6-8 overlapping bubbles on top of each other, making individual points hard to
-    trace in that cluster — consider a stronger stroke/opacity contrast or slight
-    y-jitter to further separate that region
-  - dot_opacity=0.48 sits marginally below the specification's recommended alpha range
-    of ~0.5-0.7 for overlap handling; harmless visually but worth nudging into range
-  - The vehicle-registrations size column spans ~150-700, above the specification's
-    illustrative 10-100 range for the bubble-size column — not a functional problem
-    since it is correctly area-scaled and realistic, but a literal spec deviation
-    worth noting
+  - 'SC-02, VQ-03 (both): the size legend shows seven identical squares, so it does
+    not show how bubble size maps to vehicle registrations → reference bubbles drawn
+    like the data marks (round, sized like their tier, same fill, alpha and outline)
+    per C4. Likely cause: pygal''s legend_box_size draws one fixed-size square per
+    series; draw the legend bubbles in the chart instead (for example a small XY series
+    of reference dots with their tier dots_size outside the data region, or a secondary
+    chart region) rather than relying on the series legend.'
+  - 'SC-02 (both): bubble area is not proportional to the size value — radius = 10
+    + 50·sqrt((v − min)/(max − min)) gives the top tier (~531) about 4.1× the area
+    of the bottom tier (~248) for a value ratio of 2.1 → radius proportional to sqrt(value)
+    (r = r_max·sqrt(v / v_max)), so twice the value is twice the area (C1). Likely
+    cause: the min-offset normalization and the +10 floor in tier_radius (line 57–58).'
+  - 'Suggestion: drop the ''— bubble area ↔ vehicle registrations'' tail from the
+    x-axis title once the size legend shows reference bubbles; the legend then explains
+    the size channel on its own.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white and not dark.
-      Chrome: Title "bubble-basic · python · pygal · anyplot.ai" in dark ink, fully visible, comfortably above the tallest bubble. X-axis title "Public Transit Coverage (%) — bubble size ↔ vehicle registrations" and y-axis title "Traffic Congestion Index (0-100 scale)" both dark, readable, similarly sized. Tick labels ("10%"..."90%", "20"..."90") dark and legible against the light background. Subtle dashed gridlines visible without dominating. 4-column legend at the bottom lists all 7 vehicle-registration tiers plus the "Congestion Hotspot" entry, all text dark and crisp.
-      Data: 50 bubbles in a sequential green-to-blue-gray gradient (first/lowest tier = brand green #009E73, highest tier = blue #4467A3), each with a light halo stroke separating overlapping bubbles. The single amber/tan focal bubble (highest congestion) stands out clearly with a "★ Congestion Hotspot: 12% coverage, 95 congestion index" annotation placed to its right, not overlapping the title or other bubbles. Data show a clear inverse relationship between coverage and congestion, with bubble size (vehicle registrations) increasing toward the upper-left congested/low-coverage cities.
-      Legibility verdict: PASS — all chrome text and annotation text is clearly readable against the light background.
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Title "bubble-basic · python · pygal · anyplot.ai" dark and centered; y title "Traffic Congestion Index (0–100 scale)" on two rotated lines; x title "Public Transit Coverage (%) — bubble area ↔ vehicle registrations"; ticks 10%–90% and 20–80 dark, same size on both axes; subtle dashed grid; 4-column bottom legend with seven tier ranges "200–297 … 495–567 vehicles/1,000", each with an identical green square.
+      Data: 50 bubbles all in #009E73 at ~0.55 alpha with a page-colored outline, sizes in seven tiers (small ~10 px to ~60 px radius), clear inverse trend from top-left (low coverage, high congestion, larger bubbles) to bottom-right. Light overlaps only; each bubble distinguishable. Nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black and not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink, fully legible against the dark background. Gridlines remain subtle. Legend text at the bottom is light-colored and crisp against the dark background — no dark-on-dark failures observed anywhere (title, axis labels, ticks, legend, and the hotspot annotation are all light-on-dark).
-      Data: Identical bubble colors and positions to the light render (green-to-blue sequential gradient, same amber focal bubble) — only the halo-stroke color flips to the dark background tone, confirming chrome-only theme adaptation of the data encoding.
-      Legibility verdict: PASS — all chrome and annotation text is clearly readable against the dark background; no dark-on-dark or contrast issues found.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Same title, axis titles, ticks and legend text in light ink, all readable; grid subtle; no dark-on-dark text.
+      Data: Same #009E73 bubbles at the same positions and sizes (they read darker over the dark page through the alpha), outlines flip to the dark page color; categorical color identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles, axis labels, ticks, and legend text readable in both
-          themes
+        comment: Title, axis titles, ticks and legend set explicitly (66/44 px) and
+          readable in both themes; x and y tick labels at the same size
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Text does not overlap; dense bubble cluster around 40-60% coverage
-          is hard to fully disentangle despite halo mitigation
+        comment: No text collides with text or bubbles; bubble overlap is light and
+          handled by alpha 0.55 plus a page-colored outline (C2 permits it)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Halo strokes and opacity tuning keep most bubbles traceable; densest
-          cluster still partially occludes individual points
+        passed: false
+        comment: Bubbles of every tier visible in both themes, but the size legend
+          shows seven identical squares instead of reference bubbles of the tier sizes
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient, no red-green-only signal, adequate
-          contrast
+        comment: Single brand green, no color-only signal, good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed, no clipping, balanced proportions
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing spills
+          past the plot area or the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units and encoding explanation
+        comment: Descriptive axis titles with units (%, 0–100 scale); size variable
+          named in the x title and legend
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First tier = #009E73, correct imprint_seq interpolation, correct
-          theme backgrounds in both renders'
+        comment: 'All bubbles #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom sequential palette, halo-ring workaround, deliberate amber
-          accent for the focal point
+        passed: false
+        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, clean bottom legend; dense cluster
-          slightly undercuts refinement
+        passed: false
+        comment: Subtle theme-adaptive grid and page-colored outlines meet the rules;
+          no refinement beyond them
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Congestion-hotspot annotation creates a clear focal point, though
-          overall clutter in the dense region dilutes the narrative
+        passed: false
+        comment: Data displayed without a chosen hierarchy; the inverse trend reads
+          on its own
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,27 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct XY bubble chart
+        comment: Correct XY bubble chart, x/y/size only, one color, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Area-scaled bubbles, alpha transparency, size legend all present
+        passed: false
+        comment: Alpha, outline and a size legend present, but C4 (legend reference
+          bubbles drawn like the marks) and C1 (area proportional to value) are missed
+          (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=transit coverage, y=congestion index, size=vehicle registrations,
-          full data range shown
+        comment: x = transit coverage, y = congestion, size = vehicle registrations;
+          marks at their values, axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match tier ranges and
-          hotspot
+        comment: Title in mandated format; legend entries are readable tier ranges
+          with units
     data_quality:
       score: 15
       max: 15
@@ -172,21 +174,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three dimensions (x, y, size) shown, plus bonus color encoding
-          and annotation
+        comment: Shows position on two axes plus size over 50 points with some natural
+          overlap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral urban-transit/congestion dataset
+        comment: Plausible, neutral urban-transit scenario with readable column names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible domain values; size column range differs from the spec's
-          illustrative 10-100 suggestion but remains realistic and correctly area-scaled
+        comment: Coverage 5–95 %, congestion 15–85, 200–567 vehicles per 1,000 residents
+          are sensible; no check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,64 +198,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Imports → Data → Plot → Save at top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, numpy, pygal used
+        comment: os, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Justified complexity for pygal's per-point size/alpha limitations;
-          no fake UI
+        comment: Compact tiering via np.nanquantile / np.digitize; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via current pygal API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with pygal 3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Style object, XY chart, css injection for a documented pygal CSS-specificity
-          gap
+        passed: false
+        comment: pygal.XY with per-series dots_size tiers, dict values, Style tokens
+          (dot_opacity), x_value_formatter — idiomatic beyond the prompt's baseline
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: print_labels annotation, per-series dots_size tiers, tooltip config,
-          bottom multi-column legend
+        passed: false
+        comment: tooltip_fancy_mode hover read-out in the HTML and chart.css inline
+          override of the .dot stroke
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T06:34:03Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  - normalization
   styling:
   - alpha-blending
-  - custom-colormap
   - edge-highlighting
+  - grid-styling
