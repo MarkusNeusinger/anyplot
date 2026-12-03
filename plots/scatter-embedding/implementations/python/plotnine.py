@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-08-11
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -35,28 +35,38 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (canonical order, first series always brand green)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: single-cell RNA-seq-style clustering scenario (bioinformatics application)
+# Constants
+PERPLEXITY = 30  # t-SNE key parameter named in the subtitle
+
+# Columns: set these to your table's column names
+DIM_1 = "t-SNE Dimension 1"  # role: x
+DIM_2 = "t-SNE Dimension 2"  # role: y
+CLUSTER = "Cluster"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# (single-cell RNA-seq-style clustering scenario, bioinformatics application)
 np.random.seed(42)
 cell_types = ["T cells", "B cells", "Monocytes", "NK cells", "Dendritic cells", "Neutrophils"]
 n_clusters = len(cell_types)
 X, y = make_blobs(n_samples=1200, centers=n_clusters, cluster_std=1.2, random_state=42)
 
-tsne = TSNE(n_components=2, perplexity=30, random_state=42)
+tsne = TSNE(n_components=2, perplexity=PERPLEXITY, random_state=42)
 embedding = tsne.fit_transform(X)
 
 df = pd.DataFrame(
     {
-        "tsne_1": embedding[:, 0],
-        "tsne_2": embedding[:, 1],
-        "Cluster": pd.Categorical([cell_types[i] for i in y], categories=cell_types),
+        DIM_1: embedding[:, 0],
+        DIM_2: embedding[:, 1],
+        CLUSTER: pd.Categorical([cell_types[i] for i in y], categories=cell_types),
     }
 )
 
-centroids = df.groupby("Cluster", observed=True)[["tsne_1", "tsne_2"]].mean().reset_index()
+# Plot: reads only df and the constants above
+groups = df[CLUSTER].dropna().unique().tolist()
+centroids = df.groupby(CLUSTER, observed=True)[[DIM_1, DIM_2]].mean().reset_index()
 
-# Plot
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -71,20 +81,20 @@ anyplot_theme = theme(
     axis_ticks=element_blank(),
     plot_title=element_text(color=INK, size=12),
     plot_subtitle=element_text(color=INK_SOFT, size=8),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
-    legend_title=element_text(color=INK, size=9),
-    legend_key=element_rect(fill=PAGE_BG),
+    legend_title=element_text(color=INK, size=9, margin={"b": 6, "l": 6}),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_margin=10,
 )
 
 plot = (
-    ggplot(df, aes(x="tsne_1", y="tsne_2", color="Cluster"))
+    ggplot(df, aes(x=DIM_1, y=DIM_2, color=CLUSTER))
     + geom_point(size=1.6, alpha=0.7)
     + stat_ellipse(level=0.68, type="t", size=0.5, alpha=0.6, linetype="dashed", show_legend=False)
     + geom_label(
         data=centroids,
-        mapping=aes(x="tsne_1", y="tsne_2", label="Cluster"),
+        mapping=aes(x=DIM_1, y=DIM_2, label=CLUSTER),
         inherit_aes=False,
         size=3.0,
         color=INK,
@@ -93,13 +103,13 @@ plot = (
         fontweight="bold",
         show_legend=False,
     )
-    + scale_color_manual(values=IMPRINT)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
     + coord_fixed(ratio=1)
     + labs(
         title="scatter-embedding · python · plotnine · anyplot.ai",
-        subtitle="t-SNE (perplexity=30) · 1200 cells · 6 clusters",
-        x="t-SNE Dimension 1",
-        y="t-SNE Dimension 2",
+        subtitle=f"t-SNE (perplexity={PERPLEXITY}) · {len(df)} cells · {len(groups)} clusters",
+        x=DIM_1,
+        y=DIM_2,
     )
     + anyplot_theme
 )
