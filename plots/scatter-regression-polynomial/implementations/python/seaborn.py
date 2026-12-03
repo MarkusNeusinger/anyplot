@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-08-11
@@ -21,32 +21,37 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND = "#009E73"  # Imprint palette position 1 — first series
-ACCENT = "#C475FD"  # Imprint palette position 2 — polynomial curve
+# Imprint palette: first series BRAND, second the polynomial curve
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+ACCENT = IMPRINT_PALETTE[1]
 
-# Data: Environmental energy efficiency scenario
+# Columns: set these to your table's column names
+BUILDING_AGE = "Building Age (years)"  # role: x
+EFFICIENCY = "Energy Efficiency Score"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("buildings.csv")
+# Building age vs energy efficiency: a quadratic relationship that peaks at ~12 years
 np.random.seed(42)
 n_points = 90
-# Building age (years) vs energy efficiency score
-x = np.linspace(0, 25, n_points)
-# Quadratic relationship: efficiency peaks at ~12 years, then declines
-# y = -0.4x² + 9.6x + 65 + noise (peaks around 80-85 at x≈12, declines to ~45 at x=25)
-y = -0.4 * x**2 + 9.6 * x + 65 + np.random.randn(n_points) * 4
+age = np.linspace(0, 25, n_points)
+df = pd.DataFrame({BUILDING_AGE: age, EFFICIENCY: -0.4 * age**2 + 9.6 * age + 65 + np.random.randn(n_points) * 4})
 
-# Prepare data for seaborn
-df = pd.DataFrame({"Building Age (years)": x, "Energy Efficiency Score": y})
+# Plot: reads only df and the constants above
+complete = df[[BUILDING_AGE, EFFICIENCY]].dropna()  # a missing value drops its row from the fit
+x = complete[BUILDING_AGE].to_numpy()
+y = complete[EFFICIENCY].to_numpy()
 
-# Coefficients + R² for the annotation (seaborn's regplot fits internally for
-# the drawn curve/band, but doesn't expose the fitted params — recompute here)
+# Coefficients + R² for the annotation (regplot fits internally for the drawn
+# curve/band but does not expose the fitted params, so recompute here)
 coeffs = np.polyfit(x, y, 2)
 poly = np.poly1d(coeffs)
-y_pred = poly(x)
-ss_res = np.sum((y - y_pred) ** 2)
+ss_res = np.sum((y - poly(x)) ** 2)
 ss_tot = np.sum((y - np.mean(y)) ** 2)
 r2 = 1 - (ss_res / ss_tot)
 a, b, c = coeffs
 
-# Vertex of the fitted parabola — the "diminishing returns" peak the spec calls out
+# Vertex of the fitted parabola: the "diminishing returns" peak the spec calls out
 x_peak = -b / (2 * a)
 y_peak = poly(x_peak)
 
@@ -75,8 +80,8 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 # a single statistically-aware call, rather than hand-rolling numpy fill_between.
 sns.regplot(
     data=df,
-    x="Building Age (years)",
-    y="Energy Efficiency Score",
+    x=BUILDING_AGE,
+    y=EFFICIENCY,
     order=2,
     ci=95,
     ax=ax,
@@ -109,7 +114,9 @@ ax.plot([x_peak], [y_peak], marker="o", markersize=7, markerfacecolor="none", ma
 ax.annotate(
     "Peak efficiency",
     xy=(x_peak, y_peak),
-    xytext=(x_peak + 2.5, y_peak - 8),
+    xytext=(0, -90),
+    ha="center",
+    textcoords="offset points",
     fontsize=8,
     color=INK_SOFT,
     arrowprops={"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.8},
@@ -131,8 +138,8 @@ ax.annotate(
 )
 
 # Labels and title
-ax.set_xlabel("Building Age (years)", fontsize=10, color=INK)
-ax.set_ylabel("Energy Efficiency Score", fontsize=10, color=INK)
+ax.set_xlabel(BUILDING_AGE, fontsize=10, color=INK)
+ax.set_ylabel(EFFICIENCY, fontsize=10, color=INK)
 ax.set_title(
     "scatter-regression-polynomial · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK
 )
