@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-28
@@ -93,10 +93,10 @@ level_x0, level_x1 = -1.5, 1.5
 arrow_spacing = 0.55
 series_names = list(df[SERIES].unique())
 x_cursor = {series_names[0]: -3.5}
-x_next = 3.2
+x_next = 4.0
 for name in series_names[1:]:
     x_cursor[name] = x_next
-    x_next += (df[SERIES] == name).sum() * arrow_spacing + 0.3
+    x_next += (df[SERIES] == name).sum() * arrow_spacing + 0.9
 x_min = x_cursor[series_names[0]] - 1.5
 x_max = x_next + 0.9
 
@@ -151,7 +151,7 @@ p.add_tools(
 # Faint level guides under the arrow columns, so each arrow starts and ends on its level;
 # the stretch under the level labels stays free
 guide_left = (x_cursor[series_names[0]] - 0.3, level_x0)
-guide_right = (level_x1 + 1.5, x_next - 0.4)
+guide_right = (level_x1 + 2.3, x_next - 0.4)
 for gx0, gx1 in (guide_left, guide_right):
     p.segment(
         x0=[gx0] * len(levels),
@@ -170,7 +170,7 @@ for n, e, vy in zip(levels["n"], levels["energy"], levels["vy"], strict=True):
             x=level_x1 + 0.15,
             y=vy,
             text=f"n={n}  ({e:.2f} eV)",
-            text_font_size="22pt",
+            text_font_size="32pt",
             text_color=INK_SOFT,
             text_baseline="middle",
         )
@@ -183,7 +183,7 @@ p.add_layout(
         x=level_x1 + 0.15,
         y=0.03 * span,
         text=f"Ionization ({IONIZATION_ENERGY:g} eV)",
-        text_font_size="22pt",
+        text_font_size="32pt",
         text_color=INK_MUTED,
     )
 )
@@ -191,7 +191,6 @@ p.add_layout(
 # Transition arrows colored by spectral region, labeled with their wavelength
 for series_name, group in df.groupby(SERIES, sort=False):
     x_start = x_cursor[series_name]
-    on_left = series_name == series_names[0]
     first_color = None
     for i, row in enumerate(group.itertuples(index=False)):
         wavelength = row[4]
@@ -215,7 +214,7 @@ for series_name, group in df.groupby(SERIES, sort=False):
                 x=x_pos,
                 y=(y_from + y_to) / 2,
                 text=f"{row[3]} {wavelength:g} nm",
-                text_font_size="20pt",
+                text_font_size="30pt",
                 text_color=color,
                 text_align="center",
                 text_baseline="bottom",
@@ -229,7 +228,7 @@ for series_name, group in df.groupby(SERIES, sort=False):
             x=centre,
             y=0.157 * span,
             text=f"{series_name} series",
-            text_font_size="26pt",
+            text_font_size="30pt",
             text_font_style="bold",
             text_color=first_color,
             text_align="center",
