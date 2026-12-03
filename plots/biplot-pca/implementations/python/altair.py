@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -33,7 +33,7 @@ VIEW_W, VIEW_H = 640, 340  # approximate plotting area, used only to rotate the 
 TARGET = (3200, 1800)
 
 # Columns: set these to your table's column names
-FEATURES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  # role: features
+FEATURES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  # role: feature_
 SPECIES = "Species"  # role: labels
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")

@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-22
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -42,6 +42,10 @@ values = [
 ]
 # 90% interval half-widths: estimates get tighter in recent years
 halves = [np.linspace(4, 2.5, n), np.linspace(3, 2, n), np.linspace(2.5, 1.5, n), np.linspace(2, 1, n)]
+# Shares of a whole: rescale every quarter to total exactly 100 %, bands scaled with it
+scale = 100 / np.sum(values, axis=0)
+values = [v * scale for v in values]
+halves = [h * scale for h in halves]
 df = pd.DataFrame(
     {
         QUARTER: quarters,
