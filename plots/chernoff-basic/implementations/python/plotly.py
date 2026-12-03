@@ -1,7 +1,7 @@
 """ anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -24,7 +24,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 FACE_FEATURES = ["Face width", "Face height", "Eye size", "Mouth curvature"]  # one per variable, in order
-FACE_FILL_ALPHA = 0.6
 
 # Columns: set these to your table's column names
 OBSERVATION = "Observation"  # role: observation_id
@@ -45,17 +44,28 @@ df.insert(0, OBSERVATION, [f"Flower {p + 1}" for p in picks])
 
 
 # Plot: reads only df and the constants above
-def rgba(hex_color, alpha):
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    return f"rgba({r},{g},{b},{alpha})"
-
-
 def ellipse(x, y, rx, ry):
+    """Closed ellipse outline as x/y lists, ended by None so traces can chain several shapes."""
     t = np.linspace(0, 2 * np.pi, 48)
-    return (
-        "M "
-        + " L ".join(f"{a:.4f},{b:.4f}" for a, b in zip(x + rx * np.cos(t), y + ry * np.sin(t), strict=False))
-        + " Z"
+    return list(x + rx * np.cos(t)) + [None], list(y + ry * np.sin(t)) + [None]
+
+
+def add_shape_trace(fig, parts, fill, line_color, line_width, name=None):
+    """One trace holding many shapes: parts is a list of (xs, ys) outlines."""
+    xs = [v for part in parts for v in part[0]]
+    ys = [v for part in parts for v in part[1]]
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            mode="lines",
+            fill="toself" if fill else None,
+            fillcolor=fill,
+            line={"color": line_color, "width": line_width},
+            name=name,
+            showlegend=name is not None,
+            hoverinfo="skip",
+        )
     )
 
 
@@ -70,20 +80,12 @@ n_rows = len(groups)
 n_cols = max(len(rows) for _, rows in groups)
 cell_w, cell_h, radius = 2.3, 2.6, 1.0
 
-shapes = []
 fig = go.Figure()
+eyes, pupils, noses, strokes = [], [], [], []
 for r, (species, rows) in enumerate(groups):
     color = IMPRINT_PALETTE[r % len(IMPRINT_PALETTE)]
     cy = (n_rows - 1 - r) * cell_h + cell_h / 2
-    fig.add_trace(
-        go.Scatter(
-            x=[None],
-            y=[None],
-            mode="markers",
-            marker={"size": 14, "color": rgba(color, FACE_FILL_ALPHA), "line": {"color": INK_SOFT, "width": 1.5}},
-            name=str(species),
-        )
-    )
+    faces = []
     fig.add_annotation(
         x=-0.15, y=cy, text=f"<b>{species}</b>", showarrow=False, font={"size": 11, "color": INK}, xanchor="right"
     )
@@ -96,63 +98,25 @@ for r, (species, rows) in enumerate(groups):
         eye_ry = eye_rx * 0.7
         eye_dx, eye_y = face_w * 0.38, cy + face_h * 0.22
 
-        shapes.append(
-            {
-                "type": "path",
-                "path": ellipse(cx, cy, face_w, face_h),
-                "fillcolor": rgba(color, FACE_FILL_ALPHA),
-                "line": {"color": INK_SOFT, "width": 1.5},
-            }
-        )
+        faces.append(ellipse(cx, cy, face_w, face_h))
         for side in (-1, 1):
-            shapes.append(
-                {
-                    "type": "path",
-                    "path": ellipse(cx + side * eye_dx, eye_y, eye_rx, eye_ry),
-                    "fillcolor": ELEVATED_BG,
-                    "line": {"color": INK_SOFT, "width": 1.5},
-                }
-            )
-            shapes.append(
-                {
-                    "type": "path",
-                    "path": ellipse(cx + side * eye_dx, eye_y, eye_ry * 0.5, eye_ry * 0.5),
-                    "fillcolor": INK,
-                    "line": {"color": INK, "width": 0.5},
-                }
-            )
+            eyes.append(ellipse(cx + side * eye_dx, eye_y, eye_rx, eye_ry))
+            pupils.append(ellipse(cx + side * eye_dx, eye_y, eye_ry * 0.5, eye_ry * 0.5))
             brow_y = eye_y + eye_ry + face_h * 0.1
-            shapes.append(
-                {
-                    "type": "line",
-                    "x0": cx + side * eye_dx - eye_rx,
-                    "y0": brow_y,
-                    "x1": cx + side * eye_dx + eye_rx,
-                    "y1": brow_y,
-                    "line": {"color": INK, "width": 2},
-                }
-            )
+            strokes.append(([cx + side * eye_dx - eye_rx, cx + side * eye_dx + eye_rx, None], [brow_y, brow_y, None]))
 
         nose_h, nose_w = face_h * 0.15, face_w * 0.1
-        shapes.append(
-            {
-                "type": "path",
-                "path": f"M {cx},{cy + nose_h / 2} L {cx - nose_w},{cy - nose_h / 2} L {cx + nose_w},{cy - nose_h / 2} Z",
-                "fillcolor": INK_SOFT,
-                "line": {"color": INK_SOFT, "width": 0.5},
-            }
+        noses.append(
+            (
+                [cx, cx - nose_w, cx + nose_w, cx, None],
+                [cy + nose_h / 2, cy - nose_h / 2, cy - nose_h / 2, cy + nose_h / 2, None],
+            )
         )
 
         mouth_x = np.linspace(cx - face_w * 0.5, cx + face_w * 0.5, 20)
         bow = 1 - ((mouth_x - cx) / (face_w * 0.5)) ** 2  # positive depth = smile, negative = frown
         mouth_y = cy - face_h * 0.4 + (mouth_n - 0.5) * 0.6 * bow
-        shapes.append(
-            {
-                "type": "path",
-                "path": "M " + " L ".join(f"{a:.4f},{b:.4f}" for a, b in zip(mouth_x, mouth_y, strict=False)),
-                "line": {"color": INK, "width": 2},
-            }
-        )
+        strokes.append((list(mouth_x) + [None], list(mouth_y) + [None]))
 
         fig.add_annotation(
             x=cx,
@@ -161,6 +125,12 @@ for r, (species, rows) in enumerate(groups):
             showarrow=False,
             font={"size": 9, "color": INK_SOFT},
         )
+    add_shape_trace(fig, faces, color, INK_SOFT, 1.5, name=str(species))
+
+add_shape_trace(fig, eyes, ELEVATED_BG, INK_SOFT, 1.5)
+add_shape_trace(fig, pupils, INK, INK, 0.5)
+add_shape_trace(fig, noses, INK_SOFT, INK_SOFT, 0.5)
+add_shape_trace(fig, strokes, None, INK, 2)
 
 mapping_text = "<b>Feature key</b><br>" + "<br>".join(
     f"{f}: {v}" for f, v in zip(FACE_FEATURES, VARIABLES, strict=False)
@@ -193,7 +163,6 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    shapes=shapes,
     xaxis={"range": [-1.6, n_cols * cell_w], "visible": False, "constrain": "domain"},
     yaxis={"range": [0, n_rows * cell_h], "visible": False, "scaleanchor": "x", "scaleratio": 1, "constrain": "domain"},
     paper_bgcolor=PAGE_BG,
