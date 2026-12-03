@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -142,16 +142,25 @@ for i, name in enumerate(clusters):
 
 # Centroid annotations — label each cluster at its centre
 centroids = df.groupby(CLUSTER, sort=False, observed=True)[[X, Y]].mean()
+px_per_x = (W - 230) / (x_hi - x_lo + 2 * x_pad)
+px_per_y = (H - 300) / (y_hi - y_lo + 2 * y_pad)
 for i, name in enumerate(clusters):
+    # A label whose box would touch a close neighbour's box moves away from it:
+    # the upper centroid's box sits above its centroid, the lower one's below.
+    dx_px = (centroids[X] - centroids.loc[name, X]) * px_per_x
+    dy_px = (centroids[Y] - centroids.loc[name, Y]) * px_per_y
+    near = (dx_px.abs() < 650) & (dy_px.abs() < 100) & (centroids.index != name)
+    side = 0 if not near.any() else (1 if dy_px[near].mean() < 0 else -1)
     p.add_layout(
         Label(
             x=float(centroids.loc[name, X]),
             y=float(centroids.loc[name, Y]),
+            y_offset=side * 8,
             text=name,
             text_font_size="26pt",
             text_color=INK,
             text_align="center",
-            text_baseline="middle",
+            text_baseline={1: "bottom", 0: "middle", -1: "top"}[side],
             background_fill_color=ELEVATED_BG,
             background_fill_alpha=0.80,
             border_line_color=IMPRINT_PALETTE[i],
