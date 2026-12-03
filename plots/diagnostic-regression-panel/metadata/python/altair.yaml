@@ -2,64 +2,52 @@ library: altair
 language: python
 specification_id: diagnostic-regression-panel
 created: '2026-05-13T16:09:06Z'
-updated: '2026-05-13T16:26:33Z'
+updated: '2026-12-03T11:20:04Z'
 generated_by: claude-sonnet
-workflow_run: 25810486190
+workflow_run: 47093389882
 issue: 5242
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/altair/plot-dark.html
-quality_score: 74
+quality_score: 85
 review:
   strengths:
-  - Real OLS diagnostics (studentized residuals, hat values, Cook's distance) with
-    planted outliers flagged in every panel
-  - LOWESS smoothers in panels 1 and 3 and a mirrored Cook's contour with detail-encoded
-    branches
-  - Theme tokens throughout; both renders readable
+  - Real OLS influence diagnostics from statsmodels (internally studentized residuals,
+    hat values, Cook's distance) with three planted outliers that show in every panel
+  - Both Cook's distance levels drawn, mirrored, told apart by an encoded strokeDash
+    scale and labelled D = 0.5 / D = 1.0
+  - Clean type hierarchy and $k-formatted fitted axes; theme tokens threaded through
+    all chrome so both renders read cleanly
+  - Canvas lands exactly on 3200×1800 with the 2x2 grid filling it
+  - Tooltips with observation index in the HTML output
   weaknesses:
-  - 'VQ-05 (both): the saved canvas is 5073×3144, not one of the canonical sizes →
-    3200×1800 (−1873 × −1344). Likely cause: scale_factor=3.0 on oversized views with
-    no pad-to-target step.'
-  - 'VQ-02 (both): the fitted-value tick labels of Residuals vs Fitted and Scale–Location
-    run together (''120,000160,000200,000…''), and the Q-Q ticks ''−3.0'' and ''−2.6''
-    touch → ticks at least one label width apart (about 5 per axis). Likely cause:
-    default tick count on a zero-based fitted-value scale at this width.'
-  - 'SC-02 (both): only the D = 0.5 Cook''s contour enters the leverage panel; D =
-    1.0 never shows, so the contours are not identifiable as two levels → extend the
-    leverage domain until the D = 1.0 contour enters the residual range. Likely cause:
-    the leverage axis ends at about 0.08.'
-  - 'SC-04 (both): the title reads ''diagnostic-regression-panel · altair · anyplot.ai''
-    without the language → ''diagnostic-regression-panel · python · altair · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'VQ-06 (both): ''Fitted Values'' and ''Residuals'' carry no unit for a house-price
-    model → ''Fitted price ($)'' and ''Residual ($)''. Likely cause: the axis title
-    strings.'
-  - 'CQ-01 (code): no column constants for the roles fitted, residuals, std_residuals,
-    leverage, cooks_d and no # Data / # Plot block markers → one string constant per
-    role above a marked Data block. Likely cause: column names typed where used.'
-  - 'Suggestion: set zero=False on the fitted-value scales so the points fill the
-    panel width.'
-  - 'Suggestion: larger, bolder outlier labels in INK instead of INK_MUTED would read
-    more clearly.'
+  - 'SC-03 (both): the fitted-value x-axes of Residuals vs Fitted and Scale–Location
+    start at $0k while the fitted values span about $140k–$490k, leaving the left
+    ~28 % of both panels empty → a domain fitted to the data (no forced zero). Likely
+    cause: the default zero=True of the quantitative scale in points() for the FITTED
+    axis.'
+  - 'Suggestion: format the Residual ($) ticks like the fitted axis (''$~s'') so both
+    money axes read alike.'
+  - 'Suggestion: align the four panel titles on one left edge per column; ''Scale–Location''
+    starts further right than ''Residuals vs Fitted''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1.
-      Chrome: Title 'diagnostic-regression-panel · altair · anyplot.ai' in dark ink; four bold panel titles; dark axis titles, grey tick labels, subtle grid, thin frame around each view. Readable, but the fitted-value tick labels in panels 1 and 3 run together ('120,000160,000200,000…') and the Q-Q '−3.0'/'−2.6' ticks touch.
-      Data: #009E73 points (size 70, opacity 0.6); purple #C475FD LOWESS in panels 1 and 3; dashed zero and Q-Q fit lines; only the D=0.5 Cook's contour visible, mirrored, tagged 'D=0.5' at the panel edge; grey labels 12, 47, 88 in every panel. x axes of panels 1 and 3 start at 0, leaving the left fifth empty.
-      Legibility verdict: PASS (tick crowding noted)
+      Background: Warm off-white #FAF8F1, 3200x1800.
+      Chrome: Title 'diagnostic-regression-panel · python · altair · anyplot.ai' centred in dark ink; four bold panel titles (Residuals vs Fitted, Normal Q–Q, Scale–Location, Residuals vs Leverage); bold dark axis titles with units, grey tick labels, faint grid, thin view frames. All readable.
+      Data: #009E73 translucent points in all four panels; #C475FD LOWESS curves in panels 1 and 3 following their points; dashed grey zero lines and Q-Q reference line; mirrored dashed D = 0.5 and dotted D = 1.0 Cook's contours at the right of the leverage panel, labelled at the edge; bold labels 12, 47, 88 beside their points in every panel. Fitted-value axes begin at $0k, leaving the left part of panels 1 and 3 empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Light title, panel and axis titles, grey ticks; no dark-on-dark text. Same tick crowding.
-      Data: Point and smoother colors identical to light; reference lines and contour in light grey dashes.
+      Chrome: Title, panel and axis titles in light ink, ticks in light grey; no dark-on-dark text.
+      Data: Point green and smoother purple identical to the light render; reference lines and contours in light grey dashes; outlier labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,68 +55,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, readable in both themes
+        comment: Explicit sizes (axis labels 10, titles 11, panel titles 12, title
+          16); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Fitted-value tick labels run together in panels 1 and 3, Q-Q '−3.0'
-          and '−2.6' touch (defect line)
+        comment: No text collisions; tick labels well spaced, outlier labels clear
+          of their points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points visible at size 70 / opacity 0.6
+        comment: 150 points at size 22 / opacity 0.65, smoothers and contours clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple, CVD-safe
+        comment: Green points vs purple smoothers, grey reference lines; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5073×3144, not a canonical size (defect line)
+        passed: true
+        comment: 3200×1800 canvas, the 2x2 grid fills it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Fitted Values and Residuals lack the price unit (defect line)
+        comment: 'Descriptive titles with units: Fitted price ($), Residual ($), √|Standardized
+          residual|, Leverage'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second; correct backgrounds'
+        comment: '#009E73 points, #C475FD second-position smoothers; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: Clear three-level type hierarchy (16 title, 12 bold panel titles,
+          11 bold axis titles) and bold INK outlier labels; $k-formatted fitted ticks
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Baseline: subtle grid, thin view frame'
+        comment: Symmetric residual domain around zero in the leverage panel, contour
+          level labels tucked at the right edge, 2-decimal leverage ticks and chosen
+          tick counts
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Outlier labels as the Notes require
+        comment: Outlier labels as the Notes require; no further focal hierarchy
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,26 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct four-panel diagnostic display
+        comment: Correct four-panel regression diagnostic display
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Only the D = 0.5 contour enters the leverage panel; D = 1.0 never
-          shows (C4) (defect line)
+        comment: 'All Notes items present: zero line + LOWESS, Q-Q with reference
+          line, scale-location with LOWESS, mirrored D = 0.5 and D = 1.0 contours
+          labelled by level, top-3 Cook''s D labelled in every panel'
       - id: SC-03
         name: Data Mapping
+        score: 2
+        max: 3
+        passed: false
+        comment: Fitted-value x-axes start at $0k while fitted values begin near $140k
+          (defect line)
+      - id: SC-04
+        name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values
-      - id: SC-04
-        name: Title & Legend
-        score: 2
-        max: 3
-        passed: true
-        comment: Title lacks the language segment 'python' (defect line)
+        comment: Title in the mandated format; single series, no legend needed; contour
+          levels directly labelled
     data_quality:
       score: 15
       max: 15
@@ -165,36 +163,39 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Planted outliers exercise every panel
+        comment: 'Three planted outliers exercise every panel: tails in Q-Q, peaks
+          in scale-location, high standardized residuals in leverage'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Housing price OLS, neutral
+        comment: Housing price OLS on size, bedrooms and age — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic price and leverage ranges
+        comment: 'Checked: prices $140k–$490k, residuals ±160k, leverage up to ~0.05,
+          n_params=4 from hat-value sum; contours computed from sqrt(D·p·(1−h)/h)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'No column constants and no # Data / # Plot block markers (defect
-          line)'
+        comment: Top to bottom; field/panel_title/labels/smoother/points/guide are
+          short single-mark helpers reused across panels, each panel composed at the
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed 42
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,13 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Library calls for probplot, lowess, OLSInfluence
+        comment: statsmodels influence, probplot and lowess used; the PIL pad block
+          is the library prompt's own
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html
+        comment: plot-{THEME}.png at 3200×1800 + plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -221,30 +223,37 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: alt.concat, layer with +, configure_* theming
+        passed: false
+        comment: alt.concat(columns=2), + layering, configure_view/axis/concat theming,
+          field escaping for spaced column names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: detail encoding for contour branches, tooltips
+        comment: strokeDash encoded by contour level with a custom dash range plus
+          detail for branches; d3 format '$~s' axis; tooltips in HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T11:16:08Z'
 impl_tags:
   dependencies:
-  - scipy
   - statsmodels
+  - scipy
+  - pillow
   techniques:
+  - subplots
   - layer-composition
-  - hover-tooltips
-  - html-export
   - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - regression
+  - lowess
+  - quantiles
   styling:
   - alpha-blending
+  - publication-ready
