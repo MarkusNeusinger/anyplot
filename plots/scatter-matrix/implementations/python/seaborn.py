@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-20
@@ -101,9 +101,9 @@ g.figure.set_size_inches(6, 6)
 g.figure.set_dpi(400)
 
 for ax in g.axes.flatten():
-    ax.tick_params(axis="both", labelsize=5.5, length=2, pad=1)
-    ax.set_xlabel(ax.get_xlabel(), fontsize=7)
-    ax.set_ylabel(ax.get_ylabel(), fontsize=7)
+    ax.tick_params(axis="both", labelsize=7, length=2, pad=1)
+    ax.set_xlabel(ax.get_xlabel(), fontsize=9)
+    ax.set_ylabel(ax.get_ylabel(), fontsize=9)
     ax.xaxis.set_major_locator(plt.MaxNLocator(3))
     ax.yaxis.set_major_locator(plt.MaxNLocator(3))
 
