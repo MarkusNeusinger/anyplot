@@ -1,25 +1,22 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: bokeh 3.9.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-11
 """
 
 import os
-import sys
 import time
 from pathlib import Path
 
-
-sys.path = [p for p in sys.path if "implementations" not in p]  # noqa: E402
-
-import numpy as np  # noqa: E402
-from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import ColumnDataSource, Label, Range1d, Title  # noqa: E402
-from bokeh.plotting import figure  # noqa: E402
-from selenium import webdriver  # noqa: E402
-from selenium.webdriver.chrome.options import Options  # noqa: E402
-from sklearn.datasets import make_blobs  # noqa: E402
-from sklearn.manifold import TSNE  # noqa: E402
+import numpy as np
+import pandas as pd
+from bokeh.io import output_file, save
+from bokeh.models import ColumnDataSource, Label, Range1d, Title
+from bokeh.plotting import figure
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+from sklearn.datasets import make_blobs
+from sklearn.manifold import TSNE
 
 
 # Theme tokens
@@ -30,8 +27,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical categorical order, first series always brand green
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
-CLUSTER_NAMES = [
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+PERPLEXITY = 30
+
+# Columns: set these to your table's column names
+X = "t-SNE 1"  # role: x
+Y = "t-SNE 2"  # role: y
+CLUSTER = "Cluster"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# Synthetic high-dimensional document embeddings reduced via t-SNE. Cluster centers
+# and spreads are varied (rather than uniform) to mimic the ambiguity real embeddings
+# show: Data Engineering is nudged close to Machine Learning so the two overlap
+# slightly, and cluster_std differs per group.
+cluster_names = [
     "Machine Learning",
     "Data Engineering",
     "Natural Language Processing",
@@ -39,29 +50,27 @@ CLUSTER_NAMES = [
     "Distributed Systems",
     "Bioinformatics",
 ]
-
-# Data — synthetic high-dimensional document embeddings reduced via t-SNE.
-# Cluster centers and spreads are varied (rather than uniform) to mimic the
-# ambiguity real embeddings show: Data Engineering is nudged close to Machine
-# Learning so the two overlap slightly, and cluster_std differs per group.
 np.random.seed(42)
 n_features = 20
 centers = np.random.uniform(-10, 10, size=(6, n_features))
 centers[1] = centers[0] + np.random.normal(scale=1.5, size=n_features)
 cluster_std = [2.5, 3.2, 2.1, 2.9, 1.9, 3.5]
-X, labels = make_blobs(n_samples=900, n_features=n_features, centers=centers, cluster_std=cluster_std)
-tsne = TSNE(n_components=2, perplexity=30, random_state=42, max_iter=1000)
-embedding = tsne.fit_transform(X)
+features, cluster_ids = make_blobs(n_samples=900, n_features=n_features, centers=centers, cluster_std=cluster_std)
+embedding = TSNE(n_components=2, perplexity=PERPLEXITY, random_state=42, max_iter=1000).fit_transform(features)
+df = pd.DataFrame(
+    {X: embedding[:, 0], Y: embedding[:, 1], CLUSTER: pd.Categorical.from_codes(cluster_ids, cluster_names)}
+).sort_values(CLUSTER, kind="stable")
 
-# Fit axes to the 2nd-98th percentile of the data rather than the raw min/max —
-# a handful of t-SNE stragglers otherwise inflate the range and leave large
-# empty margins on one side of the canvas (VQ-05 in the previous review).
-x_lo, x_hi = np.percentile(embedding[:, 0], [2, 98])
-y_lo, y_hi = np.percentile(embedding[:, 1], [2, 98])
+# Plot: reads only df and the constants above
+# Fit axes to the 2nd-98th percentile rather than the raw min/max — a handful of
+# t-SNE stragglers otherwise inflate the range and leave empty margins.
+x_lo, x_hi = np.nanpercentile(df[X], [2, 98])
+y_lo, y_hi = np.nanpercentile(df[Y], [2, 98])
 x_pad = (x_hi - x_lo) * 0.10
 y_pad = (y_hi - y_lo) * 0.10
+clusters = list(df[CLUSTER].astype(str).unique())
 
-# Plot — canonical 3200x1800 landscape canvas (Step 0 contract)
+# Canonical 3200x1800 landscape canvas
 W, H = 3200, 1800
 p = figure(
     width=W,
@@ -70,7 +79,7 @@ p = figure(
     x_range=Range1d(x_lo - x_pad, x_hi + x_pad),
     y_range=Range1d(y_lo - y_pad, y_hi + y_pad),
     tools="pan,wheel_zoom,box_zoom,reset,hover",
-    tooltips=[("Cluster", "@cluster")],
+    tooltips=[(CLUSTER, f"@{{{CLUSTER}}}")],
     toolbar_location=None,  # default toolbar shrinks the saved PNG below `height=`
     min_border_bottom=160,
     min_border_left=180,
@@ -79,7 +88,10 @@ p = figure(
 )
 
 p.add_layout(
-    Title(text="t-SNE (perplexity=30)", text_font_size="30pt", text_color=INK_SOFT, text_font_style="italic"), "above"
+    Title(
+        text=f"t-SNE (perplexity={PERPLEXITY})", text_font_size="30pt", text_color=INK_SOFT, text_font_style="italic"
+    ),
+    "above",
 )
 
 # Chrome
@@ -91,8 +103,8 @@ p.title.text_color = INK
 p.title.text_font_size = "50pt"
 p.title.text_font_style = "bold"
 
-p.xaxis.axis_label = "t-SNE 1"
-p.yaxis.axis_label = "t-SNE 2"
+p.xaxis.axis_label = X
+p.yaxis.axis_label = Y
 p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
@@ -115,16 +127,12 @@ p.xgrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_alpha = 0.15
 
 # One scatter call per cluster so Bokeh assigns legend entries
-for i, (name, color) in enumerate(zip(CLUSTER_NAMES, IMPRINT, strict=False)):
-    mask = labels == i
-    source = ColumnDataSource(
-        data={"x": embedding[mask, 0], "y": embedding[mask, 1], "cluster": [name] * int(mask.sum())}
-    )
+for i, name in enumerate(clusters):
     p.scatter(
-        x="x",
-        y="y",
-        source=source,
-        color=color,
+        x=X,
+        y=Y,
+        source=ColumnDataSource(df[df[CLUSTER] == name]),
+        color=IMPRINT_PALETTE[i],
         size=14,
         alpha=0.40,
         line_color=PAGE_BG,
@@ -132,27 +140,26 @@ for i, (name, color) in enumerate(zip(CLUSTER_NAMES, IMPRINT, strict=False)):
         legend_label=name,
     )
 
-# Centroid annotations — label each cluster at its centre for storytelling
-for i, (name, color) in enumerate(zip(CLUSTER_NAMES, IMPRINT, strict=False)):
-    mask = labels == i
-    cx = float(embedding[mask, 0].mean())
-    cy = float(embedding[mask, 1].mean())
-    centroid_label = Label(
-        x=cx,
-        y=cy,
-        text=name,
-        text_font_size="26pt",
-        text_color=INK,
-        text_align="center",
-        text_baseline="middle",
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.80,
-        border_line_color=color,
-        border_line_width=2,
-        border_line_alpha=0.7,
-        padding=8,
+# Centroid annotations — label each cluster at its centre
+centroids = df.groupby(CLUSTER, sort=False, observed=True)[[X, Y]].mean()
+for i, name in enumerate(clusters):
+    p.add_layout(
+        Label(
+            x=float(centroids.loc[name, X]),
+            y=float(centroids.loc[name, Y]),
+            text=name,
+            text_font_size="26pt",
+            text_color=INK,
+            text_align="center",
+            text_baseline="middle",
+            background_fill_color=ELEVATED_BG,
+            background_fill_alpha=0.80,
+            border_line_color=IMPRINT_PALETTE[i],
+            border_line_width=2,
+            border_line_alpha=0.7,
+            padding=8,
+        )
     )
-    p.add_layout(centroid_label)
 
 # Style legend
 p.legend.background_fill_color = ELEVATED_BG
@@ -186,6 +193,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
