@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 93/100 | Updated: 2026-08-18
@@ -13,9 +13,8 @@ import pygal
 from pygal.style import Style
 
 
-# pygal drops its internal layout state after render() unless this is set —
-# the QA-crunch annotation below needs chart.view/chart.margin_box afterwards
-# to place the callout at the exact pixel position of the widened Testing band.
+# pygal drops its layout state (chart.view, chart.margin_box) after render()
+# unless this is set; the callout below needs both to place itself.
 os.environ["PYGAL_KEEP_STATE"] = "1"
 
 # Theme tokens
@@ -24,16 +23,28 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030")
+# Imprint palette: all eight positions, one per stage in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: 90-day Kanban board for a software delivery team
+# Constants
+LABEL_STEP = 15  # one date label per this many days
+LEADER_RISE = 434  # px from the anchor up to the callout box
+LEADER_SHIFT = 150  # px from the anchor left to the callout box
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative Item Count"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# 90-day Kanban board for a software delivery team, stages in workflow order
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-01-02", periods=n_days, freq="D")
+stage_names = ["Backlog", "Analysis", "Development", "Testing", "Done"]
 
-# Daily new items entering the backlog (1–3 per day)
-daily_new = np.random.randint(1, 4, n_days)
-backlog_entered = np.cumsum(daily_new).astype(float)
+# Daily new items entering the backlog (1-3 per day)
+backlog_entered = np.cumsum(np.random.randint(1, 4, n_days)).astype(float)
 
 # Each stage has a lag from the previous stage boundary. Testing capacity
 # tightens during a mid-period bottleneck (QA understaffed vs. dev throughput),
@@ -62,7 +73,6 @@ analysis_entered = np.zeros(n_days)
 dev_entered = np.zeros(n_days)
 testing_entered = np.zeros(n_days)
 done = np.zeros(n_days)
-
 for d in range(n_days):
     if d - analysis_lag >= 0:
         analysis_entered[d] = backlog_entered[d - analysis_lag]
@@ -74,48 +84,64 @@ for d in range(n_days):
     if d - done_lag >= 0:
         done[d] = testing_entered[d - done_lag]
 
-# Band widths (WIP per stage) — stacked bottom-to-top: Done → Backlog
-done_band = done
-testing_band = testing_entered - done
-dev_band = dev_entered - testing_entered
-analysis_band = analysis_entered - dev_entered
-backlog_band = backlog_entered - analysis_entered
+df = pd.concat(
+    [
+        pd.DataFrame({DATE: dates, STAGE: name, COUNT: counts})
+        for name, counts in zip(
+            stage_names, [backlog_entered, analysis_entered, dev_entered, testing_entered, done], strict=True
+        )
+    ],
+    ignore_index=True,
+)
 
-# X-axis labels — show every 15th day
-all_labels = [d.strftime("%b %d") for d in dates]
-major_labels = [d.strftime("%b %d") for d in dates[::15]]
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, sort=False)
+stages = list(table.columns)  # workflow order: earliest stage first
 
-# Style
+# Band width (WIP) per stage = its cumulative count minus the next stage's
+bands = table - table.shift(-1, axis=1)
+bands[stages[-1]] = table[stages[-1]]
+
+# The bottleneck is the stage whose band swells most against its usual width
+inner = bands[stages[:-1]]  # the last stage only accumulates, it holds no WIP
+bottleneck = str((inner.max() / inner.median()).idxmax())  # peak far above its usual width
+peak_day = int(np.argmax(bands[bottleneck].to_numpy()))
+next_stage = stages[stages.index(bottleneck) + 1]
+
+all_labels = [d.strftime("%b %d") for d in table.index]
+major_labels = all_labels[::LABEL_STEP]
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=3,
 )
 
-# Chart
 chart = pygal.StackedLine(
     style=custom_style,
     fill=True,
     width=3200,
     height=1800,
     title="area-cumulative-flow · python · pygal · anyplot.ai",
-    x_title="Date",
-    y_title="Cumulative Item Count",
+    x_title=DATE,
+    y_title=COUNT,
     show_minor_x_labels=False,
     x_label_rotation=30,
     margin=80,
     show_dots=False,
     legend_at_bottom=True,
-    legend_at_bottom_columns=5,
+    legend_at_bottom_columns=len(stages),
     legend_box_size=32,
     spacing=24,
 )
@@ -123,49 +149,44 @@ chart = pygal.StackedLine(
 chart.x_labels = all_labels
 chart.x_labels_major = major_labels
 
-# Add series from bottom (Done) to top (Backlog) — workflow order reversed.
-# Testing (the QA-bottleneck stage) gets a bolder boundary stroke than the
-# other bands: an intentional visual hierarchy that draws the eye straight
-# to the widening band instead of leaving every stage equally weighted.
-chart.add("Done", done_band.tolist())
-chart.add("Testing", testing_band.tolist(), stroke_style={"width": 6})
-chart.add("Development", dev_band.tolist())
-chart.add("Analysis", analysis_band.tolist())
-chart.add("Backlog", backlog_band.tolist())
+# Series go in from the bottom (latest stage) to the top (earliest stage).
+# The bottleneck stage gets a bolder boundary stroke, so the eye goes straight
+# to the widening band.
+for stage in reversed(stages):
+    if stage == bottleneck:
+        chart.add(stage, bands[stage].tolist(), stroke_style={"width": 6})
+    else:
+        chart.add(stage, bands[stage].tolist())
 
-# Render once, keeping pygal's internal view/margin state (see
-# PYGAL_KEEP_STATE above) so the QA-crunch callout below can be placed at
-# the exact pixel position of the Testing band's widest point.
+# Render once; pygal keeps its layout state (chart.view, chart.margin_box) so
+# the callout below can sit at the pixel position of the widest point.
 svg = chart.render()
 svg_text = svg.decode("utf-8") if isinstance(svg, bytes) else svg
 
-# Annotate the QA-capacity crunch: the day the Testing band is widest.
-peak_day = int(np.argmax(testing_band))
-anchor_value = (done[peak_day] + testing_entered[peak_day]) / 2
-anchor_xf = peak_day / (n_days - 1)
+# Callout: the bottleneck band at its widest day
+anchor_value = (table[bottleneck].iloc[peak_day] + table[next_stage].iloc[peak_day]) / 2
+anchor_xf = peak_day / (len(table) - 1)
 anchor_x = chart.margin_box.left + chart.view.x(anchor_xf)
 anchor_y = chart.margin_box.top + chart.view.y(anchor_value)
 
-# Callout box sits in the empty canvas above the pre-crunch ramp-up (offsets
-# tuned for this fixed-seed dataset so the box and its leader line never
-# cross into the filled bands).
+# The box sits in the empty canvas above the ramp-up, clear of the bands
 box_w, box_h = 520, 118
-box_right = anchor_x - 150
+box_right = anchor_x - LEADER_SHIFT
 box_left = box_right - box_w
-box_bottom = anchor_y - 434
+box_bottom = anchor_y - LEADER_RISE
 box_top = box_bottom - box_h
 text_x = (box_left + box_right) / 2
 text_y = box_top + box_h / 2 + 13
 
 annotation = f"""
-<g class="qa-crunch-annotation">
+<g class="bottleneck-annotation">
   <line x1="{box_right - 20:.1f}" y1="{box_bottom:.1f}" x2="{anchor_x:.1f}" y2="{anchor_y:.1f}"
         stroke="{INK_MUTED}" stroke-width="3" stroke-dasharray="10,8" />
   <circle cx="{anchor_x:.1f}" cy="{anchor_y:.1f}" r="9" fill="{INK}" stroke="{PAGE_BG}" stroke-width="3" />
   <rect x="{box_left:.1f}" y="{box_top:.1f}" width="{box_w}" height="{box_h}" rx="14"
         fill="{PAGE_BG}" fill-opacity="0.94" stroke="{INK_MUTED}" stroke-width="2" />
   <text x="{text_x:.1f}" y="{text_y:.1f}" text-anchor="middle" font-weight="bold" font-size="38"
-        font-family='Consolas, "Liberation Mono", Menlo, Courier, monospace' fill="{INK}">QA capacity crunch</text>
+        font-family='Consolas, "Liberation Mono", Menlo, Courier, monospace' fill="{INK}">{bottleneck} bottleneck</text>
 </g>
 """
 svg_text = svg_text.replace("</svg>", annotation + "</svg>", 1)
