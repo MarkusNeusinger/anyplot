@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 81
 review:
   strengths:
   - 'Basic bullet chart with exactly the three layers plus the allowed value label:
@@ -20,28 +20,29 @@ review:
   - Band shades flip per theme and keep a steady progression from poor to good in
     both renders
   - All metrics rescaled to their top band so the four bullets share one zero-based
-    linear axis, with the metric's units in its label
-  - Value label placed past whichever is longer, bar or target marker, so it never
-    collides
+    linear axis, with each metric's unit in its row label
   - layer_tooltips() with metric, actual, target and achievement lines in the HTML
     output
   weaknesses:
   - 'DE-02 (both): a frame on all four sides of the panel where the bullet chart needs
-    none → left and bottom only, or none. Likely cause: theme_minimal() panel border
-    kept; set panel_border=element_blank().'
+    none → no frame (or left and bottom only). Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 draws lets-plot''s default stroke.'
+  - 'Suggestion: when the target marker lies past the bar, the value label sits beside
+    the marker and can read as the target value; placing it at the bar end would tie
+    it to the measure.'
   - 'Suggestion: the value label could carry the metric''s unit (e.g. $275K) so it
     reads without the row label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, a thin frame around all four sides of the panel.
-      Chrome: bold dark title 'bullet-basic · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Q4 2024 Dashboard — Actual vs. Target Performance', x-axis 'Performance (% of top band)' with ticks 0-110, bold dark metric labels (Revenue ($K), Profit Margin (%), Satisfaction (1-5), New Customers). Thin vertical grid visible only between the bullets. All readable.
-      Data: four stacked bullets; grayscale bands dark (#585858) to the poor limit, medium (#989898) to satisfactory, light (#D0D0D0) to 100; a narrower #009E73 measure bar per bullet; a thick-ish near-black target marker; bold ink value labels 275, 38, 3.8, 42 past the bar or marker. New Customers passes its target, the other three fall short.
+      Background: warm off-white #FAF8F1, a thin dark frame drawn on all four sides of the panel.
+      Chrome: bold dark title 'bullet-basic · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Q4 2024 Dashboard — Actual vs. Target Performance', x-axis title 'Performance (% of top band)' with ticks 0-110, bold dark metric labels (Revenue ($K), Profit Margin (%), Satisfaction (1-5), New Customers). Thin vertical grid visible between bullets. All readable.
+      Data: four stacked bullets; grayscale bands dark (#585858) to the poor limit, mid (#989898) to satisfactory, light (#D0D0D0) to 100; a narrower #009E73 measure bar per bullet; near-black target marker; bold ink value labels 275, 38, 3.8, 42. New Customers passes its target, the other three fall short.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, metric labels in light ink, subtitle and ticks in INK_SOFT; no dark-on-dark text.
-      Data: measure bars the same #009E73 as the light render; bands flipped to light-gray (#707068) for poor, #565650 satisfactory, #3C3C38 good, each distinct from its neighbors and from the page; target markers and value labels in light ink, clearly visible.
+      Background: warm near-black #1A1A17, a grey frame on all four sides of the panel.
+      Chrome: title and metric labels in light ink, subtitle and ticks in INK_SOFT; no dark-on-dark text.
+      Data: measure bars the same #009E73 as the light render; bands flipped (#707068 poor, #565650 satisfactory, #3C3C38 good), each distinct from neighbors and page; target markers and value labels in light ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,52 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 16, subtitle 11, axis title 12, ticks 10,
-          value labels size 4); every text readable in both themes, value labels in
-          INK over the bands
+        comment: Every size set (title 16, subtitle 11, axis title 12, ticks 10, value
+          labels size 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels sit past the bar end or the target marker, whichever
-          is longer; no collisions
+        comment: Value labels sit past the bar end or target marker, whichever is
+          longer; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, target markers and three band shades all clearly visible in
+        comment: Bars, target markers and the three band shades clearly visible in
           both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One measure color plus grayscale bands; no hue carries meaning, CVD-safe
+        comment: One measure hue plus grayscale bands; no hue carries meaning; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the four bullets fill the plot area; right margin 100-112
-          holds the value labels
+        comment: 3200x1800; the four bullets fill the panel, the 100-112 margin holds
+          the value labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Performance (% of top band)'' states what the normalized axis
-          means; metric names carry their units'
+        comment: '''Performance (% of top band)'' explains the normalized axis; metric
+          labels carry their units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Measure bar #009E73, grayscale bands, #FAF8F1 / #1A1A17 backgrounds,
-          theme-adaptive ink in both renders'
+        comment: 'Measure bar #009E73, grayscale bands with per-theme stops, #FAF8F1
+          / #1A1A17 backgrounds, theme-adaptive ink'
     design_excellence:
-      score: 7
+      score: 6
       max: 20
       items:
       - id: DE-01
@@ -106,20 +106,20 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: bold metric labels and a context subtitle,
+        comment: 'Style-guide baseline: bold metric labels and a context subtitle;
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 0
         max: 6
         passed: false
-        comment: A frame on all four sides of the panel where the plot type needs
+        comment: A frame on all four sides of the panel where the bullet chart needs
           none (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -137,23 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 narrower bar from zero, C2 thin contrasting target, C3 steady
-          grayscale progression per theme, C4 stacked with labels on a common scale,
-          C5 one bar color; horizontal; value labels
+        comment: C1 narrower bar from zero, C2 contrasting perpendicular target, C3
+          steady grayscale progression per theme, C4 stacked with labels on one common
+          scale, C5 one bar color, no extra layers; horizontal; value labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each metric rescaled to its top band so all share one zero-based
-          linear axis; bars, bands and targets at their values
+          linear axis; bands, bars and targets at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; no legend needed (single measure color,
-          bands permitted without key)
+          bands permitted without key per C6)
     data_quality:
       score: 15
       max: 15
@@ -170,15 +170,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Q4 KPI dashboard: revenue, profit margin, satisfaction, new customers;
-          neutral'
+        comment: Q4 KPI dashboard (revenue, profit margin, satisfaction, new customers);
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible KPI values; checked the bar ends against actual/top (e.g.
-          275/350 = 78.6, 42/50 = 84); no Check values in the spec
+        comment: 'Checked bar ends against actual/top: 275/350=78.6, 38/50=76, 3.8/5=76,
+          42/50=84; targets 300/350=85.7, 40/50=80; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -223,18 +223,23 @@ review:
         max: 5
         passed: true
         comment: Layered geom_rect/geom_segment/geom_text with scale_fill_manual and
-          theme(); standard grammar
+          theme(); standard grammar, default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: layer_tooltips() with labelled .line() entries (actual, target, achievement)
           in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-27T21:24:02Z'
+  last_kept:
+    pr: 17579
+    code: no_defect_improvement
+    note: '#17579 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
