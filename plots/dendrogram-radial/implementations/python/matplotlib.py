@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -102,7 +102,7 @@ for j, th in enumerate(leaf_theta):
         label_r * np.cos(th),
         label_r * np.sin(th),
         df[SPECIES].iloc[leaves[j]],
-        fontsize=6.5,
+        fontsize=8,
         color=INK_SOFT,
         rotation=np.degrees(th) - (0 if on_right else 180),
         rotation_mode="anchor",

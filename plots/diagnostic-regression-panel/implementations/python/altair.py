@@ -1,252 +1,220 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 74/100 | Created: 2026-05-13
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
 
-
-# Workaround for import conflict: remove script directory from path
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-if _script_dir in sys.path:
-    sys.path.remove(_script_dir)
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from scipy.stats import probplot  # noqa: E402
-from statsmodels.nonparametric.smoothers_lowess import lowess  # noqa: E402
-from statsmodels.regression.linear_model import OLS  # noqa: E402
-from statsmodels.stats.outliers_influence import OLSInfluence  # noqa: E402
-from statsmodels.tools import add_constant  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from PIL import Image
+from scipy.stats import probplot
+from statsmodels.nonparametric.smoothers_lowess import lowess
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint palette: position 1 for the points, position 2 for the smoothers
 BRAND = "#009E73"
 ACCENT = "#C475FD"
 
-# Data — housing price prediction scenario
+# Constants
+N_LABELED = 3  # most influential observations named in every panel
+
+# Column names
+OBS = "Observation"
+FITTED = "Fitted price ($)"  # role: fitted
+RESIDUAL = "Residual ($)"  # role: residuals
+STD_RESID = "Standardized residual"  # role: std_residuals
+SQRT_ABS = "√|Standardized residual|"
+LEVERAGE = "Leverage"  # role: leverage
+COOKS_D = "Cook's distance"  # role: cooks_d
+LABEL = "Label"
+
+# Data: housing prices fitted by OLS on size, bedrooms and age, with three planted outliers
 np.random.seed(42)
 n = 150
 sqft = np.random.uniform(800, 3500, n)
 bedrooms = np.random.randint(1, 6, n).astype(float)
 age_yr = np.random.uniform(0, 50, n)
-X = add_constant(np.column_stack([sqft, bedrooms, age_yr]))
+X = sm.add_constant(np.column_stack([sqft, bedrooms, age_yr]))
 price = X @ np.array([50000.0, 120.0, 8000.0, -800.0]) + np.random.normal(0, 25000, n)
+price[[12, 47, 88]] += [180000, -150000, 120000]
 
-# Introduce a few influential outliers
-price[12] += 180000
-price[47] -= 150000
-price[88] += 120000
-
-model = OLS(price, X).fit()
-influence = OLSInfluence(model)
-
-fitted = np.asarray(model.fittedvalues)
-residuals = np.asarray(model.resid)
-std_resid = np.asarray(influence.resid_studentized_internal)
-leverage_vals = np.asarray(influence.hat_matrix_diag)
-cooks_d_vals = np.asarray(influence.cooks_distance[0])
-p_params = X.shape[1]
-
-top3 = set(np.argsort(cooks_d_vals)[-3:])
-
-# LOWESS smoothers for subplot 1 and 3
-smooth1 = lowess(residuals, fitted, frac=0.4)
-smooth3 = lowess(np.sqrt(np.abs(std_resid)), fitted, frac=0.4)
-
-# Main DataFrame
-df_main = pd.DataFrame(
+influence = sm.OLS(price, X).fit().get_influence()
+df = pd.DataFrame(
     {
-        "fitted": fitted,
-        "residuals": residuals,
-        "std_resid": std_resid,
-        "sqrt_abs_sr": np.sqrt(np.abs(std_resid)),
-        "leverage": leverage_vals,
-        "cooks_d": cooks_d_vals,
-        "obs": np.arange(n),
-        "label": [str(i) if i in top3 else "" for i in range(n)],
+        FITTED: np.asarray(influence.results.fittedvalues),
+        RESIDUAL: np.asarray(influence.resid),
+        STD_RESID: np.asarray(influence.resid_studentized_internal),
+        LEVERAGE: np.asarray(influence.hat_matrix_diag),
+        COOKS_D: np.asarray(influence.cooks_distance[0]),
     }
 )
 
-# Q-Q plot data
-sort_order = np.argsort(std_resid)
-(theoretical_q, sample_q), (slope, intercept, _) = probplot(std_resid, fit=True)
-extreme_qq_pos = set(np.argsort(np.abs(sample_q))[-3:])
-qq_df = pd.DataFrame(
-    {
-        "theoretical": theoretical_q,
-        "sample": sample_q,
-        "label": [str(sort_order[i]) if i in extreme_qq_pos else "" for i in range(n)],
-    }
-)
-qq_ref_df = pd.DataFrame(
-    {
-        "theoretical": [theoretical_q[0], theoretical_q[-1]],
-        "sample": [intercept + slope * theoretical_q[0], intercept + slope * theoretical_q[-1]],
-    }
-)
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
-# LOWESS DataFrames
-loess1_df = pd.DataFrame({"fitted": smooth1[:, 0], "smoothed": smooth1[:, 1]})
-loess3_df = pd.DataFrame({"fitted": smooth3[:, 0], "smoothed": smooth3[:, 1]})
 
-# Cook's distance contour data for subplot 4
-h_vals = np.linspace(0.002, max(leverage_vals) * 1.5, 500)
-sr_max = max(np.abs(std_resid)) * 1.15
-contour_rows = []
-for D in [0.5, 1.0]:
-    sr_curve = np.sqrt(D * p_params * (1 - h_vals) / h_vals)
-    for branch, sr_vals in [("pos", sr_curve), ("neg", -sr_curve)]:
-        for h, sr in zip(h_vals, sr_vals, strict=True):
-            if abs(sr) <= sr_max:
-                contour_rows.append({"leverage": h, "std_resid": sr, "level": f"D={D}", "branch": f"{D}_{branch}"})
-contour_df = (
-    pd.DataFrame(contour_rows) if contour_rows else pd.DataFrame(columns=["leverage", "std_resid", "level", "branch"])
-)
+def field(column):
+    return column.translate(ESCAPE)
 
-zero_df = pd.DataFrame({"y": [0.0]})
-W, H = 740, 395
 
-# ── Chart 1: Residuals vs Fitted ──
-c1_pts = (
-    alt.Chart(df_main)
-    .mark_circle(color=BRAND, opacity=0.6, size=70)
-    .encode(
-        x=alt.X("fitted:Q", title="Fitted Values"),
-        y=alt.Y("residuals:Q", title="Residuals"),
-        tooltip=["obs:Q", alt.Tooltip("residuals:Q", format=".0f")],
-    )
-)
-c1_ref = alt.Chart(zero_df).mark_rule(color=INK_SOFT, strokeDash=[6, 3], strokeWidth=1.5).encode(y="y:Q")
-c1_loess = alt.Chart(loess1_df).mark_line(color=ACCENT, strokeWidth=2.5).encode(x="fitted:Q", y="smoothed:Q")
-c1_lbl = (
-    alt.Chart(df_main[df_main["label"] != ""])
-    .mark_text(color=INK_MUTED, fontSize=14, dx=8, dy=-8)
-    .encode(x="fitted:Q", y="residuals:Q", text="label:N")
-)
-chart1 = (c1_pts + c1_ref + c1_loess + c1_lbl).properties(
-    width=W, height=H, title=alt.TitleParams(text="Residuals vs Fitted", fontSize=20, color=INK, anchor="start")
-)
+df[SQRT_ABS] = np.sqrt(df[STD_RESID].abs())
+df[LABEL] = np.where(df[COOKS_D].rank(ascending=False) <= N_LABELED, df.index.astype(str), "")
+df[OBS] = df.index
 
-# ── Chart 2: Normal Q-Q ──
-c2_pts = (
-    alt.Chart(qq_df)
-    .mark_circle(color=BRAND, opacity=0.6, size=70)
-    .encode(
-        x=alt.X("theoretical:Q", title="Theoretical Quantiles"), y=alt.Y("sample:Q", title="Standardized Residuals")
-    )
-)
-c2_ref = (
-    alt.Chart(qq_ref_df)
-    .mark_line(color=INK_SOFT, strokeDash=[6, 3], strokeWidth=1.5)
-    .encode(x="theoretical:Q", y="sample:Q")
-)
-c2_lbl = (
-    alt.Chart(qq_df[qq_df["label"] != ""])
-    .mark_text(color=INK_MUTED, fontSize=14, dx=8, dy=-8)
-    .encode(x="theoretical:Q", y="sample:Q", text="label:N")
-)
-chart2 = (c2_pts + c2_ref + c2_lbl).properties(
-    width=W, height=H, title=alt.TitleParams(text="Normal Q–Q", fontSize=20, color=INK, anchor="start")
-)
+# Derived layers: Q-Q quantiles, LOWESS curves, Cook's distance contours
+ordered = df.sort_values(STD_RESID)
+(theoretical, sample), (slope, intercept, _) = probplot(ordered[STD_RESID], fit=True)
+THEORETICAL = "Theoretical quantile"
+qq = pd.DataFrame({THEORETICAL: theoretical, STD_RESID: sample, LABEL: ordered[LABEL].to_numpy()})
+qq_line = pd.DataFrame({THEORETICAL: theoretical[[0, -1]], STD_RESID: intercept + slope * theoretical[[0, -1]]})
 
-# ── Chart 3: Scale-Location ──
-c3_pts = (
-    alt.Chart(df_main)
-    .mark_circle(color=BRAND, opacity=0.6, size=70)
-    .encode(
-        x=alt.X("fitted:Q", title="Fitted Values"),
-        y=alt.Y("sqrt_abs_sr:Q", title="√|Standardized Residuals|"),
-        tooltip=["obs:Q", alt.Tooltip("sqrt_abs_sr:Q", format=".3f")],
-    )
-)
-c3_loess = alt.Chart(loess3_df).mark_line(color=ACCENT, strokeWidth=2.5).encode(x="fitted:Q", y="smoothed:Q")
-c3_lbl = (
-    alt.Chart(df_main[df_main["label"] != ""])
-    .mark_text(color=INK_MUTED, fontSize=14, dx=8, dy=-8)
-    .encode(x="fitted:Q", y="sqrt_abs_sr:Q", text="label:N")
-)
-chart3 = (c3_pts + c3_loess + c3_lbl).properties(
-    width=W, height=H, title=alt.TitleParams(text="Scale–Location", fontSize=20, color=INK, anchor="start")
-)
+smooth_resid = lowess(df[RESIDUAL], df[FITTED], frac=0.4)
+smooth_scale = lowess(df[SQRT_ABS], df[FITTED], frac=0.4)
+loess_resid = pd.DataFrame({FITTED: smooth_resid[:, 0], RESIDUAL: smooth_resid[:, 1]})
+loess_scale = pd.DataFrame({FITTED: smooth_scale[:, 0], SQRT_ABS: smooth_scale[:, 1]})
 
-# ── Chart 4: Residuals vs Leverage ──
-c4_pts = (
-    alt.Chart(df_main)
-    .mark_circle(color=BRAND, opacity=0.6, size=70)
-    .encode(
-        x=alt.X("leverage:Q", title="Leverage"),
-        y=alt.Y("std_resid:Q", title="Standardized Residuals"),
-        tooltip=[
-            "obs:Q",
-            alt.Tooltip("leverage:Q", format=".3f"),
-            alt.Tooltip("cooks_d:Q", format=".3f", title="Cook's D"),
-        ],
-    )
-)
-c4_ref = alt.Chart(zero_df).mark_rule(color=INK_SOFT, strokeDash=[6, 3], strokeWidth=1.5).encode(y="y:Q")
-c4_lbl = (
-    alt.Chart(df_main[df_main["label"] != ""])
-    .mark_text(color=INK_MUTED, fontSize=14, dx=8, dy=-8)
-    .encode(x="leverage:Q", y="std_resid:Q", text="label:N")
-)
+n_params = round(df[LEVERAGE].sum())  # the hat values sum to the number of model parameters
+lev_max = df[LEVERAGE].max() * 2.1
+resid_max = df[STD_RESID].abs().max() * 1.17
+h = np.linspace(lev_max / 500, lev_max, 500)
+contours = []
+for level in (0.5, 1.0):
+    curve = np.sqrt(level * n_params * (1 - h) / h)
+    for sign in (1, -1):
+        part = pd.DataFrame({LEVERAGE: h, STD_RESID: sign * curve, "Branch": f"{level}{sign}", "Level": f"D = {level}"})
+        contours.append(part[part[STD_RESID].abs() <= resid_max])
+contours = pd.concat(contours)
+contour_labels = contours[contours[STD_RESID] > 0].groupby("Level").tail(1)
 
-if len(contour_df) > 0:
-    contour_05_df = contour_df[contour_df["level"] == "D=0.5"]
-    contour_10_df = contour_df[contour_df["level"] == "D=1.0"]
-    c4_c05 = (
-        alt.Chart(contour_05_df)
-        .mark_line(color=INK_SOFT, strokeWidth=1.5, strokeDash=[6, 3], opacity=0.8)
-        .encode(x="leverage:Q", y="std_resid:Q", detail="branch:N")
-    )
-    c4_c10 = (
-        alt.Chart(contour_10_df)
-        .mark_line(color=INK_MUTED, strokeWidth=1.5, strokeDash=[3, 2], opacity=0.8)
-        .encode(x="leverage:Q", y="std_resid:Q", detail="branch:N")
-    )
-    # Text labels at the end of positive contour branches
-    contour_label_rows = []
-    for D, df_c in [(0.5, contour_05_df), (1.0, contour_10_df)]:
-        pos = df_c[df_c["branch"] == f"{D}_pos"]
-        if len(pos) > 0:
-            row = pos.iloc[-1]
-            contour_label_rows.append({"leverage": row["leverage"], "std_resid": row["std_resid"], "label": f"D={D}"})
-    if contour_label_rows:
-        c4_clabels = (
-            alt.Chart(pd.DataFrame(contour_label_rows))
-            .mark_text(color=INK_SOFT, fontSize=13, dx=4, dy=-6)
-            .encode(x="leverage:Q", y="std_resid:Q", text="label:N")
+W, H = 340, 150
+POINTS = {"color": BRAND, "opacity": 0.65, "size": 22}
+TEXT = {"color": INK, "fontSize": 10, "fontWeight": "bold", "dx": 5, "dy": -6}
+labeled = df[df[LABEL] != ""]
+fit_axis = alt.Axis(format="$~s", tickCount=5)
+
+
+def panel_title(text):
+    return alt.TitleParams(text=text, fontSize=12, color=INK, anchor="start")
+
+
+def labels(data, x, y):
+    return (
+        alt.Chart(data)
+        .mark_text(**TEXT)
+        .encode(
+            x=alt.X(field(x), type="quantitative"),
+            y=alt.Y(field(y), type="quantitative"),
+            text=alt.Text(field(LABEL), type="nominal"),
         )
-        chart4_layers = c4_pts + c4_ref + c4_c05 + c4_c10 + c4_clabels + c4_lbl
-    else:
-        chart4_layers = c4_pts + c4_ref + c4_c05 + c4_c10 + c4_lbl
-else:
-    chart4_layers = c4_pts + c4_ref + c4_lbl
+    )
 
-chart4 = chart4_layers.properties(
-    width=W, height=H, title=alt.TitleParams(text="Residuals vs Leverage", fontSize=20, color=INK, anchor="start")
+
+def smoother(data, y):
+    return (
+        alt.Chart(data)
+        .mark_line(color=ACCENT, strokeWidth=1.6)
+        .encode(x=alt.X(field(FITTED), type="quantitative"), y=alt.Y(field(y), type="quantitative"))
+    )
+
+
+def points(data, x, y, x_axis=alt.Axis(), x_scale=alt.Undefined, y_scale=alt.Undefined):
+    return (
+        alt.Chart(data)
+        .mark_circle(**POINTS)
+        .encode(
+            x=alt.X(field(x), type="quantitative", title=x, axis=x_axis, scale=x_scale),
+            y=alt.Y(field(y), type="quantitative", title=y, scale=y_scale),
+            tooltip=[
+                alt.Tooltip(field(OBS), type="quantitative"),
+                alt.Tooltip(field(y), type="quantitative", format=".3f"),
+            ],
+        )
+    )
+
+
+def guide(data, y):
+    return (
+        alt.Chart(data)
+        .mark_rule(color=INK_SOFT, strokeDash=[5, 3], strokeWidth=1)
+        .encode(y=alt.Y(field(y), type="quantitative"))
+    )
+
+
+zero = pd.DataFrame({RESIDUAL: [0.0], STD_RESID: [0.0]})
+
+chart_resid = (
+    points(df, FITTED, RESIDUAL, fit_axis)
+    + guide(zero, RESIDUAL)
+    + smoother(loess_resid, RESIDUAL)
+    + labels(labeled, FITTED, RESIDUAL)
+).properties(width=W, height=H, title=panel_title("Residuals vs Fitted"))
+
+chart_qq = (
+    points(qq, THEORETICAL, STD_RESID)
+    + alt.Chart(qq_line)
+    .mark_line(color=INK_SOFT, strokeDash=[5, 3], strokeWidth=1)
+    .encode(x=alt.X(field(THEORETICAL), type="quantitative"), y=alt.Y(field(STD_RESID), type="quantitative"))
+    + labels(qq[qq[LABEL] != ""], THEORETICAL, STD_RESID)
+).properties(width=W, height=H, title=panel_title("Normal Q–Q"))
+
+chart_scale = (
+    points(df, FITTED, SQRT_ABS, fit_axis) + smoother(loess_scale, SQRT_ABS) + labels(labeled, FITTED, SQRT_ABS)
+).properties(width=W, height=H, title=panel_title("Scale–Location"))
+
+lev_scale = alt.Scale(domain=[0, lev_max], nice=False)
+resid_scale = alt.Scale(domain=[-resid_max, resid_max], nice=False)
+contour_lines = (
+    alt.Chart(contours)
+    .mark_line(color=INK_SOFT, strokeWidth=1, opacity=0.9)
+    .encode(
+        x=alt.X(field(LEVERAGE), type="quantitative"),
+        y=alt.Y(field(STD_RESID), type="quantitative"),
+        detail=alt.Detail("Branch", type="nominal"),
+        strokeDash=alt.StrokeDash("Level", type="nominal", legend=None, scale=alt.Scale(range=[[5, 3], [1, 2]])),
+    )
 )
+contour_text = (
+    alt.Chart(contour_labels)
+    .mark_text(color=INK_SOFT, fontSize=9, align="right", dx=-4, dy=10)
+    .encode(
+        x=alt.X(field(LEVERAGE), type="quantitative"),
+        y=alt.Y(field(STD_RESID), type="quantitative"),
+        text=alt.Text("Level", type="nominal"),
+    )
+)
+chart_leverage = (
+    points(df, LEVERAGE, STD_RESID, alt.Axis(format=".2f", tickCount=6), lev_scale, resid_scale)
+    + guide(zero, STD_RESID)
+    + contour_lines
+    + contour_text
+    + labels(labeled, LEVERAGE, STD_RESID)
+).properties(width=W, height=H, title=panel_title("Residuals vs Leverage"))
 
-# ── Compose 2×2 panel ──
 panel = (
-    alt.concat(chart1, chart2, chart3, chart4, columns=2)
+    alt.concat(chart_resid, chart_qq, chart_scale, chart_leverage, columns=2)
     .properties(
         title=alt.TitleParams(
-            text="diagnostic-regression-panel · altair · anyplot.ai", fontSize=26, color=INK, anchor="middle", offset=14
+            text="diagnostic-regression-panel · python · altair · anyplot.ai",
+            fontSize=16,
+            color=INK,
+            anchor="middle",
+            offset=8,
         ),
         background=PAGE_BG,
+        padding=10,
     )
     .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0.5)
-    .configure_concat(spacing=50)
+    .configure_concat(spacing=22)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -254,18 +222,20 @@ panel = (
         gridOpacity=0.10,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=16,
-        titleFontSize=18,
-    )
-    .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=14,
-        titleFontSize=15,
+        labelFontSize=10,
+        titleFontSize=11,
     )
 )
 
-panel.save(f"plot-{THEME}.png", scale_factor=3.0)
+# Save
+panel.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 3200, 1800
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    # A compound chart ignores autosize: scale an overshoot down as a whole, centre on the target canvas
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 panel.save(f"plot-{THEME}.html")
