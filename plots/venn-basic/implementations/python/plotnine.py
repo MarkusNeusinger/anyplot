@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -99,7 +99,7 @@ centres = centres - centres.mean(axis=0)
 
 x_lo, x_hi = (centres[:, 0] - radius).min(), (centres[:, 0] + radius).max()
 y_lo, y_hi = (centres[:, 1] - radius).min(), (centres[:, 1] + radius).max()
-span = max(x_hi - x_lo, y_hi - y_lo) * 1.6
+span = max(x_hi - x_lo, y_hi - y_lo) * 1.3
 x_mid, y_mid = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2 - span * 0.02
 xlim = (x_mid - span / 2, x_mid + span / 2)
 ylim = (y_mid - span / 2, y_mid + span / 2)
@@ -126,11 +126,11 @@ for inside, count in regions:
     count_rows.append({"x": gx.flat[best], "y": gy.flat[best], "label": str(count)})
 count_df = pd.DataFrame(count_rows)
 
-# Set names sit outside their circle, pushed away from the centre of the whole figure
+# Set names sit directly above their circle, or below it for a circle in the lower half
 name_rows = []
 for k, name in enumerate(names):
-    away = centres[k] / (np.linalg.norm(centres[k]) or 1.0)
-    pos = centres[k] + away * (radius[k] + span * 0.1)
+    above = 1.0 if centres[k, 1] >= 0 else -1.0
+    pos = centres[k] + np.array([0.0, above * (radius[k] + span * 0.05)])
     name_rows.append({"x": pos[0], "y": pos[1], "label": name.replace(" ", "\n", 1)})
 name_df = pd.DataFrame(name_rows)
 
