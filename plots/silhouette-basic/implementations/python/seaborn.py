@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 silhouette-basic: Silhouette Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -48,6 +48,9 @@ FREQUENCY = "Purchases per year"  # role: extra
 RECENCY = "Days since last purchase"  # role: extra
 CLUSTER = "Cluster"  # role: cluster_labels
 FEATURES = [SPENDING, FREQUENCY, RECENCY]
+SCORE = "Silhouette Coefficient"  # role: silhouette_values
+POSITION = "Row"
+GROUP = "Cluster name"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("customers.csv")
 np.random.seed(42)
@@ -77,31 +80,43 @@ left = min(0.0, np.nanmin(silhouette_vals)) - 0.15
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
+rows = []  # one row per sample: its sorted score and its position along the stacked axis
 y_lower = gap
-for i, cluster in enumerate(clusters):
+for cluster in clusters:
     vals = np.sort(silhouette_vals[(complete[CLUSTER] == cluster).to_numpy()])
-    y_positions = np.arange(y_lower, y_lower + len(vals))
-
-    ax.barh(
-        y_positions,
-        vals,
-        height=1.0,
-        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-        edgecolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-        alpha=0.85,
-        label=f"Cluster {cluster}",
+    rows.append(
+        pd.DataFrame({SCORE: vals, POSITION: np.arange(y_lower, y_lower + len(vals)), GROUP: f"Cluster {cluster}"})
     )
+    y_lower += len(vals) + gap
+bars = pd.concat(rows, ignore_index=True)
+
+sns.barplot(
+    data=bars,
+    x=SCORE,
+    y=POSITION,
+    hue=GROUP,
+    palette=IMPRINT_PALETTE[: len(clusters)],
+    orient="h",
+    native_scale=True,
+    width=1.0,
+    dodge=False,
+    errorbar=None,
+    saturation=1.0,
+    linewidth=0,
+    ax=ax,
+)
+for cluster in clusters:
+    block = bars[bars[GROUP] == f"Cluster {cluster}"]
     ax.text(
         left + 0.02,
-        y_positions.mean(),
-        f"C{cluster}\n{np.nanmean(vals):.2f}",
+        block[POSITION].mean(),
+        f"C{cluster}\n{block[SCORE].mean():.2f}",
         fontsize=8,
         fontweight="medium",
-        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        color=INK,
         va="center",
         ha="left",
     )
-    y_lower = y_positions[-1] + 1 + gap
 
 # Average silhouette line
 ax.axvline(avg_score, color=INK_SOFT, linestyle="--", linewidth=1.5, label=f"Average: {avg_score:.3f}")
@@ -109,7 +124,7 @@ ax.axvline(avg_score, color=INK_SOFT, linestyle="--", linewidth=1.5, label=f"Ave
 # Style
 ax.set_xlim(left, 1.0)
 ax.set_ylim(0, y_lower)
-ax.set_xlabel("Silhouette Coefficient", fontsize=10, color=INK)
+ax.set_xlabel(SCORE, fontsize=10, color=INK)
 ax.set_ylabel("Samples (grouped by cluster)", fontsize=10, color=INK)
 ax.set_title("silhouette-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
