@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: bokeh 3.9.2 | Python 3.13.15
 Quality: 91/100 | Updated: 2026-08-18
@@ -14,6 +14,7 @@ from pathlib import Path
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if not (p and os.path.abspath(p) == _this_dir)]
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Span
 from bokeh.plotting import figure
@@ -28,63 +29,57 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND_POS = "#009E73"  # Imprint position 1 — brand green, positive / promoter
-BRAND_NEG = "#AE3030"  # Imprint position 5 — semantic anchor for negative / detractor
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND_POS = IMPRINT_PALETTE[0]  # brand green — positive / promoter
+BRAND_NEG = IMPRINT_PALETTE[4]  # semantic anchor for negative / detractor
 
-# Data — Customer satisfaction survey responses (Net Promoter Score style)
-categories = [
-    "Product Quality",
-    "Customer Service",
-    "Delivery Speed",
-    "Website Experience",
-    "Price Value",
-    "Return Policy",
-    "Mobile App",
-    "Warranty Service",
-    "Tech Support",
-    "Packaging",
-]
+# Columns: set these to your table's column names
+CATEGORY = "Category"  # role: category
+VALUE = "Net Satisfaction Score"  # role: value
 
-# Net satisfaction scores: positive = more promoters, negative = more detractors
-values = [45, 32, -15, 28, -8, 52, -22, 18, -35, 12]
-
-# Sort by value for pattern recognition
-sorted_data = sorted(zip(categories, values, strict=True), key=lambda x: x[1])
-categories_sorted = [item[0] for item in sorted_data]
-values_sorted = [item[1] for item in sorted_data]
-
-colors = [BRAND_POS if v >= 0 else BRAND_NEG for v in values_sorted]
-value_fmt = [f"+{v}" if v >= 0 else str(v) for v in values_sorted]
-
-source = ColumnDataSource(
-    data={"category": categories_sorted, "value": values_sorted, "color": colors, "value_fmt": value_fmt}
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Product Quality",
+            "Customer Service",
+            "Delivery Speed",
+            "Website Experience",
+            "Price Value",
+            "Return Policy",
+            "Mobile App",
+            "Warranty Service",
+            "Tech Support",
+            "Packaging",
+        ],
+        VALUE: [45, 32, -15, 28, -8, 52, -22, 18, -35, 12],
+    }
 )
+
+# Plot: reads only df and the constants above
+# Sort by value; bokeh draws the first category at the bottom, so the largest ends on top
+table = df.sort_values(VALUE, kind="stable").reset_index(drop=True)
+table["color"] = [BRAND_POS if v >= 0 else BRAND_NEG for v in table[VALUE]]
+table["value_fmt"] = [f"{v:+g}" for v in table[VALUE]]
+source = ColumnDataSource(table)
 
 # Positive/negative value labels need opposite text alignment — split by sign
-label_pos_src = ColumnDataSource(
-    data={
-        "category": [c for c, v in zip(categories_sorted, values_sorted, strict=True) if v >= 0],
-        "value": [v for v in values_sorted if v >= 0],
-        "text": [f"+{v}" for v in values_sorted if v >= 0],
-    }
-)
-label_neg_src = ColumnDataSource(
-    data={
-        "category": [c for c, v in zip(categories_sorted, values_sorted, strict=True) if v < 0],
-        "value": [v for v in values_sorted if v < 0],
-        "text": [str(v) for v in values_sorted if v < 0],
-    }
-)
+label_pos_src = ColumnDataSource(table[table[VALUE] >= 0])
+label_neg_src = ColumnDataSource(table[table[VALUE] < 0])
 
-# Plot — 3200×1800 landscape canvas per hard contract
+# Bars start at zero, so the value axis keeps zero inside and leaves room for the labels
+x_low = min(table[VALUE].min(), 0) * 1.5
+x_high = max(table[VALUE].max(), 0) * 1.25
+
+# 3200×1800 landscape canvas per hard contract
 p = figure(
     width=3200,
     height=1800,
-    y_range=categories_sorted,
-    x_range=(-52, 65),
-    title="bar-diverging · bokeh · anyplot.ai",
-    x_axis_label="Net Satisfaction Score",
-    y_axis_label="Category",
+    y_range=list(table[CATEGORY]),
+    x_range=(x_low, x_high),
+    title="bar-diverging · python · bokeh · anyplot.ai",
+    x_axis_label=VALUE,
+    y_axis_label=CATEGORY,
     toolbar_location=None,  # prevents toolbar from shrinking canvas height
     min_border_bottom=160,  # room for 34pt x-ticks + 42pt x-axis label
     min_border_left=440,  # room for categorical y-axis labels + 42pt axis label
@@ -94,18 +89,18 @@ p = figure(
 
 # Horizontal bars diverging from zero (better for long category labels)
 bars = p.hbar(
-    y="category", right="value", left=0, height=0.62, color="color", source=source, line_color=PAGE_BG, line_width=1.5
+    y=CATEGORY, right=VALUE, left=0, height=0.62, color="color", source=source, line_color=PAGE_BG, line_width=1.5
 )
 
 # HoverTool for interactive HTML exploration — distinctive Bokeh feature
-hover = HoverTool(renderers=[bars], tooltips=[("Category", "@category"), ("Net score", "@value_fmt")])
+hover = HoverTool(renderers=[bars], tooltips=[(CATEGORY, f"@{{{CATEGORY}}}"), (VALUE, "@value_fmt")])
 p.add_tools(hover)
 
 # Value labels at bar ends, aligned away from the zero baseline
 pos_labels = LabelSet(
-    x="value",
-    y="category",
-    text="text",
+    x=VALUE,
+    y=CATEGORY,
+    text="value_fmt",
     source=label_pos_src,
     text_font_size="24pt",
     text_color=INK_SOFT,
@@ -116,9 +111,9 @@ pos_labels = LabelSet(
 p.add_layout(pos_labels)
 
 neg_labels = LabelSet(
-    x="value",
-    y="category",
-    text="text",
+    x=VALUE,
+    y=CATEGORY,
+    text="value_fmt",
     source=label_neg_src,
     text_font_size="24pt",
     text_color=INK_SOFT,
@@ -180,6 +175,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
