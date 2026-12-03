@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: parliament-basic
 created: '2025-12-30T00:04:08Z'
-updated: '2026-11-22T06:01:33Z'
+updated: '2026-12-03T13:48:19Z'
 generated_by: claude-sonnet
-workflow_run: 44991121376
+workflow_run: 47117439595
 issue: 2499
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,33 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Seats sorted by angle and assigned by cumsum slices, so each party is one contiguous
-    wedge across all 12 arcs with the stepped boundaries the spec expects
-  - 'Majority marker is a short radial tick outside the outer arc at the boundary
-    between seat 211 and 212, labelled ''Majority: 211'', clear of all seat marks'
-  - scaleanchor/scaleratio keep the chamber a true half circle; theme tokens flip
-    only chrome while the Imprint seat colors stay identical
+  - Seat layout computed per arc in proportion to its radius, with each party taking
+    one contiguous block from left to right; dot counts match seat counts exactly
+  - scaleanchor/scaleratio keep the semicircle a true half circle, and legend itemsizing='constant'
+    keeps the swatches at a readable size
+  - Theme tokens threaded through title, legend, majority label and centre total;
+    both renders read cleanly
+  - Majority tick placed radially outside the outer arc between seats 211 and 212,
+    labelled and clear of all seats
   - Per-party hovertemplate gives party and seat count in the HTML view
   weaknesses:
-  - 'DQ-02 (both): the first party is named ''Progressive Alliance'', an ideological-family
-    label the spec''s Notes exclude → a neutral noun plus a group word such as ''Meadow
-    Alliance''. Likely cause: the PARTY list in the DataFrame.'
-  - 'Suggestion: the semicircle fills only about 60 % of the canvas width; slightly
-    wider x-range tuning or larger markers could use more of the frame.'
+  - 'Suggestion: the semicircle spans about 60 % of the canvas width; a slightly larger
+    radius or marker size could use more of the frame.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'parliament-basic · python · plotly · anyplot.ai' in dark ink, centred, about 50 % of the width; 'Majority: 211' label above a short dashed radial tick outside the top of the outer arc; '420 seats' (420 bold) in the hollow centre; framed two-row legend below on #FFFDF6 with 'Party (seats)' entries and 'Majority line (211)'. All dark text clearly readable.
-      Data: 420 equal dots in 12 concentric arcs forming a half circle; contiguous wedges left to right: Progressive Alliance #009E73 (145), Civic Union #C475FD (118), Harbor Union #4467A3 (52), Lantern Party #BD8233 (48), Reform Coalition #AE3030 (35), Independent Group #2ABCCD (22). Stepped block boundaries. No axes or grid.
+      Chrome: title 'parliament-basic · python · plotly · anyplot.ai' in dark ink, centred; 'Majority: 211' label and dashed radial tick above the arc in INK_SOFT; '420 seats' total in the centre; framed legend below on the elevated surface, two rows. All readable.
+      Data: 420 equal dots in 12 concentric arcs: Meadow Alliance #009E73 (145, left), Civic Union #C475FD (118), Harbor Union #4467A3 (52), Lantern Party #BD8233 (48), Reform Coalition #AE3030 (35), Independent Group #2ABCCD (22, right); contiguous blocks with stepped boundaries.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, centre total and legend text in light ink (#F0EFE8 / #B8B7B0); legend frame #242420 with light border; majority tick and label light grey. No dark-on-dark text.
-      Data: seat colors identical to the light render; only chrome flipped. Brand green clearly visible.
+      Chrome: title and centre total in light ink, majority label, tick and legend text in light INK_SOFT, legend frame on #242420; no dark-on-dark text.
+      Data: party colours identical to the light render; all blocks distinct against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,42 +49,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 px, legend 11 px, majority label 12 px, total 18 px, all
-          set explicitly; readable in both themes
+        comment: Title 20, legend 11, majority label 12, centre total 18 set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; majority tick and label sit outside the outer
-          arc, clear of seats
+        comment: No text collisions; majority tick and label sit above the outer arc,
+          clear of every seat
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 420 equal dots at size 11 fill 12 tight arcs; legend swatches visible
+        comment: 420 equal dots at size 11 fill 12 arcs cleanly; legend swatches visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors distinct; red and green blocks are not neighbours
-          and are named in the legend
+        comment: Imprint colours distinct; red and green blocks are not neighbours
+          and each is named in the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; half circle centred, legend below in a frame, nothing
+        comment: 3200x1800 canvas; half circle centred, framed legend below, nothing
           overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: layout-only chart with no axes; title is the mandated one'
+        comment: 'N/A: layout-only chart without axes; title is the mandated one'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -109,7 +108,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine/grid rules met (no axes); nothing beyond
+        comment: No axes or grid as the spec asks; framed legend is the library prompt's
+          default; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,7 +134,7 @@ review:
         max: 4
         passed: true
         comment: Arcs left to right, one dot per seat, legend with counts, majority
-          marker at seat 211/212 boundary and labelled (C1-C5 met)
+          marker at the 211/212 boundary and labelled (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -150,7 +150,7 @@ review:
         comment: Title 'parliament-basic · python · plotly · anyplot.ai'; legend entries
           'Party (seats)'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,11 +162,11 @@ review:
           stepped boundaries
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Fictional chamber, but 'Progressive Alliance' carries an ideological-family
-          label (defect line)
+        passed: true
+        comment: Fictional chamber; Meadow Alliance, Civic Union, Harbor Union, Lantern
+          Party etc. carry no ideological-family label
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -183,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised layout, cumsum slices; appropriate complexity
+        comment: Vectorised arc layout, cumsum slices; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and .html with current API
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
       score: 6
       max: 10
@@ -217,23 +217,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: graph_objects traces per party, scaleanchor/scaleratio for a true
-          circle, legend itemsizing constant
+        comment: graph_objects trace per party, scaleanchor/scaleratio for a true
+          circle, legend itemsizing='constant'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-party hovertemplate for the HTML view; nothing else distinctive
+        comment: Per-party hovertemplate and clickable legend in the HTML view; nothing
+          else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-22T05:58:08Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T13:44:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
