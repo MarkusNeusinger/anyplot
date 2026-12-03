@@ -73,47 +73,46 @@ motif_df <- motif_df %>%
   group_by(position) %>%
   mutate(
     y_bottom = cumsum(lag(height, default = 0)),
-    y_top    = cumsum(height),
-    y_mid    = (y_bottom + y_top) / 2,
-    # Scale text size proportional to bar height; ~14 maps bits to mm units
-    # while keeping character width within the 0.9-unit bar slot (~13mm)
-    letter_size = pmax(2.0, height * 14)
+    y_top    = cumsum(height)
   ) %>%
   ungroup()
+
+# Glyph outlines: real letter shapes from the system font, stretched per stack slot
+font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")
+glyph_shapes <- do.call(rbind, lapply(c("A", "C", "G", "T"), function(l) {
+  idx <- systemfonts::glyph_info(l, path = font$path, index = font$index, size = 100)$index
+  o   <- systemfonts::glyph_outline(idx, path = font$path, index = font$index, size = 100)
+  data.frame(
+    letter  = l,
+    pt      = seq_along(o$x),
+    contour = o$contour,
+    gx      = (o$x - min(o$x)) / (max(o$x) - min(o$x)),
+    gy      = (o$y - min(o$y)) / (max(o$y) - min(o$y))
+  )
+}))
+
+# One polygon per letter, scaled to fill its bar slot (width x frequency * IC)
+glyph_df <- inner_join(motif_df, glyph_shapes, by = "letter", relationship = "many-to-many") %>%
+  arrange(position, letter, pt) %>%
+  mutate(
+    x   = position - 0.45 + gx * 0.9,
+    y   = y_bottom + gy * height,
+    grp = paste(position, letter)
+  )
 
 # Title — 46 chars < 67 baseline so no size shrinkage needed
 title_str <- "sequence-logo-basic · r · ggplot2 · anyplot.ai"
 
 # Plot
-p <- ggplot(motif_df) +
-  geom_rect(
-    aes(
-      xmin = position - 0.45,
-      xmax = position + 0.45,
-      ymin = y_bottom,
-      ymax = y_top,
-      fill = letter
-    ),
+p <- ggplot(glyph_df) +
+  geom_polygon(
+    aes(x = x, y = y, group = grp, subgroup = contour, fill = letter),
     color = NA
-  ) +
-  # Overlay letter glyphs — skips letters too small to read
-  geom_text(
-    data = dplyr::filter(motif_df, height > 0.04),
-    aes(
-      x     = position,
-      y     = y_mid,
-      label = letter,
-      size  = letter_size
-    ),
-    color       = "white",
-    fontface    = "bold",
-    show.legend = FALSE
   ) +
   scale_fill_manual(
     values = DNA_COLORS,
     name   = "Nucleotide"
   ) +
-  scale_size_identity(guide = "none") +
   scale_x_continuous(
     breaks = 1:12,
     expand = c(0.025, 0)
