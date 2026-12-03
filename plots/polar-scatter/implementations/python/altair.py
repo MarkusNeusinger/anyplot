@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 74/100 | Updated: 2026-05-09
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
@@ -18,164 +19,178 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (positions 1, 2, 3 for three categories)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Synthetic wind measurements with prevailing directions
+# Constants
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # one name per 45° of bearing
+ANGULAR_STEP = 360 // len(COMPASS)  # degrees between spokes and angle labels
+RING_COUNT = 4  # radial gridlines
+
+# Columns: set these to your table's column names
+THETA = "Wind direction (°)"  # role: theta
+RADIUS = "Wind speed (m/s)"  # role: radius
+CATEGORY = "Time of day"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
 np.random.seed(42)
 n_points = 120
-
-# Create realistic wind data with prevailing directions (NW and SE)
-angles_nw = np.random.normal(315, 25, n_points // 3)  # NW winds
-angles_se = np.random.normal(135, 30, n_points // 3)  # SE winds
-angles_other = np.random.uniform(0, 360, n_points - 2 * (n_points // 3))  # Other directions
-angles_deg = np.concatenate([angles_nw, angles_se, angles_other]) % 360
-
-# Wind speeds (m/s) - higher speeds for prevailing directions
+n_third = n_points // 3
+angles_nw = np.random.normal(315, 25, n_third)  # north-westerly winds
+angles_se = np.random.normal(135, 30, n_third)  # south-easterly winds
+angles_other = np.random.uniform(0, 360, n_points - 2 * n_third)
 speeds = np.zeros(n_points)
-speeds[: n_points // 3] = np.random.gamma(4, 2.5, n_points // 3)  # NW - stronger
-speeds[n_points // 3 : 2 * n_points // 3] = np.random.gamma(3, 2, n_points // 3)  # SE - moderate
-speeds[2 * n_points // 3 :] = np.random.gamma(2, 1.5, n_points - 2 * (n_points // 3))  # Other - weaker
-speeds = np.clip(speeds, 1, 20)
-
-# Time of day categories
-time_of_day = np.array(
-    ["Morning"] * (n_points // 3) + ["Afternoon"] * (n_points // 3) + ["Evening"] * (n_points - 2 * (n_points // 3))
+speeds[:n_third] = np.random.gamma(4, 2.5, n_third)  # NW: stronger
+speeds[n_third : 2 * n_third] = np.random.gamma(3, 2, n_third)  # SE: moderate
+speeds[2 * n_third :] = np.random.gamma(2, 1.5, n_points - 2 * n_third)  # other: weaker
+df = pd.DataFrame(
+    {
+        THETA: np.concatenate([angles_nw, angles_se, angles_other]) % 360,
+        RADIUS: np.clip(speeds, 1, 20),
+        CATEGORY: ["Morning"] * n_third + ["Afternoon"] * n_third + ["Evening"] * (n_points - 2 * n_third),
+    }
 )
 
-# Convert polar to Cartesian for Altair (doesn't have native polar support)
-angles_rad = np.deg2rad(angles_deg)
-x = speeds * np.cos(angles_rad)
-y = speeds * np.sin(angles_rad)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
-df = pd.DataFrame({"x": x, "y": y, "speed": speeds, "direction": angles_deg, "time_of_day": time_of_day})
+# Polar to Cartesian: theta is a compass bearing, 0° at north, increasing clockwise
+bearing = np.deg2rad(df[THETA].to_numpy())
+points_df = df.assign(x=df[RADIUS].to_numpy() * np.sin(bearing), y=df[RADIUS].to_numpy() * np.cos(bearing))
 
-# Create polar gridlines (circles)
-max_radius = 20
-radii = [5, 10, 15, 20]
-circle_points = []
-for r in radii:
-    theta = np.linspace(0, 2 * np.pi, 100)
-    for i, t in enumerate(theta):
-        circle_points.append({"x": r * np.cos(t), "y": r * np.sin(t), "radius": r, "order": i})
-circles_df = pd.DataFrame(circle_points)
+# Ring spacing: the smallest "nice" step that fits RING_COUNT rings around the largest value
+raw_step = df[RADIUS].max() / RING_COUNT
+magnitude = 10 ** np.floor(np.log10(raw_step))
+step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
+radii = step * np.arange(1, RING_COUNT + 1)
+rim = radii[-1]
+extent = rim * 1.3
 
-# Create angular gridlines (spokes)
-spoke_angles = [0, 45, 90, 135, 180, 225, 270, 315]
-spoke_points = []
-for angle in spoke_angles:
-    rad = np.deg2rad(angle)
-    spoke_points.append({"x": 0, "y": 0, "angle": angle, "group": angle, "order": 0})
-    spoke_points.append(
-        {"x": max_radius * np.cos(rad), "y": max_radius * np.sin(rad), "angle": angle, "group": angle, "order": 1}
-    )
-spokes_df = pd.DataFrame(spoke_points)
+ring_angles = np.linspace(0, 2 * np.pi, 181)
+rings_df = pd.DataFrame(
+    [
+        {"x": r * np.sin(t), "y": r * np.cos(t), "ring": float(r), "order": i}
+        for r in radii
+        for i, t in enumerate(ring_angles)
+    ]
+)
 
-# Create angle labels
-label_offset = max_radius * 1.12
-angle_labels = []
-direction_names = {
-    0: "E (0°)",
-    45: "NE (45°)",
-    90: "N (90°)",
-    135: "NW (135°)",
-    180: "W (180°)",
-    225: "SW (225°)",
-    270: "S (270°)",
-    315: "SE (315°)",
-}
-for angle, name in direction_names.items():
-    rad = np.deg2rad(angle)
-    angle_labels.append({"x": label_offset * np.cos(rad), "y": label_offset * np.sin(rad), "label": name})
-labels_df = pd.DataFrame(angle_labels)
+spoke_bearings = np.arange(0, 360, ANGULAR_STEP)
+spokes_df = pd.DataFrame(
+    [
+        {"x": s * rim * np.sin(np.deg2rad(b)), "y": s * rim * np.cos(np.deg2rad(b)), "spoke": int(b), "order": k}
+        for b in spoke_bearings
+        for k, s in enumerate((0, 1))
+    ]
+)
 
-# Create radius labels
-radius_labels = [{"x": r + 0.5, "y": 0.5, "label": f"{r} m/s"} for r in radii]
-radius_labels_df = pd.DataFrame(radius_labels)
+angle_labels_df = pd.DataFrame(
+    {
+        "x": 1.13 * rim * np.sin(np.deg2rad(spoke_bearings)),
+        "y": 1.13 * rim * np.cos(np.deg2rad(spoke_bearings)),
+        "label": [f"{COMPASS[i]} ({b}°)" for i, b in enumerate(spoke_bearings)],
+    }
+)
+label_bearing = np.deg2rad(ANGULAR_STEP * 1.5)  # a ray between two spokes, clear of the compass labels
+radius_labels_df = pd.DataFrame(
+    {"x": radii * np.sin(label_bearing), "y": radii * np.cos(label_bearing), "label": [f"{r:g}" for r in radii]}
+)
 
-# Circular gridlines
-grid_circles = (
-    alt.Chart(circles_df)
-    .mark_line(strokeWidth=1, opacity=0.10)
+VIEW = 470  # square view so the rings stay circles; title and legend add the rest
+domain = alt.Scale(domain=[-extent, extent])
+grid_rings = (
+    alt.Chart(rings_df)
+    .mark_line(strokeWidth=1.2, opacity=0.35, color=INK_SOFT)
     .encode(
-        x=alt.X("x:Q", axis=None),
-        y=alt.Y("y:Q", axis=None),
-        detail="radius:N",
+        x=alt.X("x:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain),
+        detail="ring:N",
         order="order:Q",
-        color=alt.value(INK_SOFT),
     )
 )
-
-# Radial spokes
 grid_spokes = (
     alt.Chart(spokes_df)
-    .mark_line(strokeWidth=1, opacity=0.10)
+    .mark_line(strokeWidth=1.2, opacity=0.35, color=INK_SOFT)
     .encode(
-        x=alt.X("x:Q", axis=None),
-        y=alt.Y("y:Q", axis=None),
-        detail="group:N",
+        x=alt.X("x:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain),
+        detail="spoke:N",
         order="order:Q",
-        color=alt.value(INK_SOFT),
     )
 )
-
-# Angle labels
 angle_text = (
-    alt.Chart(labels_df)
-    .mark_text(fontSize=18, fontWeight="bold")
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N", color=alt.value(INK_SOFT))
+    alt.Chart(angle_labels_df)
+    .mark_text(fontSize=14, fontWeight="bold", color=INK_SOFT)
+    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain), text="label:N")
 )
-
-# Radius labels
 radius_text = (
     alt.Chart(radius_labels_df)
-    .mark_text(fontSize=14, align="left")
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N", color=alt.value(INK_SOFT))
+    .mark_text(fontSize=12, align="left", dx=3, dy=-6, color=INK_SOFT)
+    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain), text="label:N")
 )
 
-# Data points with Okabe-Ito colors
 points = (
-    alt.Chart(df)
-    .mark_point(size=220, filled=True, opacity=0.8)
+    alt.Chart(points_df)
+    .mark_point(size=110, filled=True, opacity=0.75, stroke=PAGE_BG, strokeWidth=0.6)
     .encode(
-        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=[-25, 25])),
-        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[-25, 25])),
+        x=alt.X("x:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain),
         color=alt.Color(
-            "time_of_day:N",
-            scale=alt.Scale(domain=["Morning", "Afternoon", "Evening"], range=IMPRINT),
-            title="Time of Day",
+            CATEGORY.translate(ESCAPE),
+            type="nominal",
+            title=CATEGORY,
+            sort=None,
+            scale=alt.Scale(range=IMPRINT_PALETTE),
         ),
         tooltip=[
-            alt.Tooltip("direction:Q", title="Direction (°)", format=".1f"),
-            alt.Tooltip("speed:Q", title="Wind Speed (m/s)", format=".1f"),
-            alt.Tooltip("time_of_day:N", title="Time of Day"),
+            alt.Tooltip(THETA.translate(ESCAPE), type="quantitative", title=THETA, format=".1f"),
+            alt.Tooltip(RADIUS.translate(ESCAPE), type="quantitative", title=RADIUS, format=".1f"),
+            alt.Tooltip(CATEGORY.translate(ESCAPE), type="nominal", title=CATEGORY),
         ],
     )
 )
 
-# Combine all layers with theme-adaptive styling
+# Style
 chart = (
-    alt.layer(grid_circles, grid_spokes, angle_text, radius_text, points)
+    alt.layer(grid_rings, grid_spokes, angle_text, radius_text, points)
     .properties(
-        width=1600,
-        height=1600,
+        width=VIEW,
+        height=VIEW,
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title("polar-scatter · altair · anyplot.ai", fontSize=28, anchor="middle", color=INK),
+        title=alt.Title(
+            "polar-scatter · python · altair · anyplot.ai",
+            subtitle=f"Radius: {RADIUS} · angle: {THETA}, compass bearing clockwise from north",
+            fontSize=20,
+            subtitleFontSize=13,
+            anchor="middle",
+            color=INK,
+            subtitleColor=INK_SOFT,
+        ),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_legend(
-        titleFontSize=22,
-        labelFontSize=18,
-        symbolSize=220,
-        orient="right",
+        titleFontSize=14,
+        labelFontSize=13,
+        symbolSize=160,
+        orient="bottom",
+        direction="horizontal",
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
         titleColor=INK,
         labelColor=INK_SOFT,
+        padding=6,
     )
     .interactive()
 )
 
-# Save as PNG and HTML with theme-suffixed filenames
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TARGET = (2400, 2400)
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != TARGET:
+    _scale = min(1.0, TARGET[0] / _img.width, TARGET[1] / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", TARGET, PAGE_BG)
+    _canvas.paste(_img, ((TARGET[0] - _img.width) // 2, (TARGET[1] - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
