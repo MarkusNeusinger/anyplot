@@ -1,19 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 66/100 | Updated: 2026-05-09
 """
 
 import os
-import sys
 
-
-# Handle module shadowing by removing current directory from path
-sys.path = [p for p in sys.path if os.path.abspath(p) != os.getcwd()]
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
@@ -23,141 +19,134 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris-like dataset with 4 variables and 3 species
+# Columns: set these to your table's column names
+SEPAL_LENGTH = "Sepal length (cm)"  # role: variables
+SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
+PETAL_LENGTH = "Petal length (cm)"  # role: extra
+PETAL_WIDTH = "Petal width (cm)"  # role: extra
+SPECIES = "Species"  # role: extra
+VARIABLES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flowers.csv")
 np.random.seed(42)
+profiles = {
+    "Setosa": [(5.0, 0.35), (3.4, 0.38), (1.5, 0.17), (0.25, 0.1)],
+    "Versicolor": [(5.9, 0.52), (2.8, 0.31), (4.3, 0.47), (1.3, 0.2)],
+    "Virginica": [(6.6, 0.64), (3.0, 0.32), (5.5, 0.55), (2.0, 0.27)],
+}
+rows = []
+for species, params in profiles.items():
+    for _ in range(50):
+        row = {name: np.random.normal(mu, sd) for name, (mu, sd) in zip(VARIABLES, params, strict=True)}
+        row[SPECIES] = species
+        rows.append(row)
+df = pd.DataFrame(rows)
 
-n_per_species = 50
-data = []
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+groups = list(df[SPECIES].dropna().unique())
+color_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
+last = len(VARIABLES) - 1
+CELL = 118
 
-# Setosa - smaller flowers
-for _ in range(n_per_species):
-    data.append(
-        {
-            "Sepal Length (cm)": np.random.normal(5.0, 0.35),
-            "Sepal Width (cm)": np.random.normal(3.4, 0.38),
-            "Petal Length (cm)": np.random.normal(1.5, 0.17),
-            "Petal Width (cm)": np.random.normal(0.25, 0.1),
-            "Species": "Setosa",
-        }
-    )
-
-# Versicolor - medium flowers
-for _ in range(n_per_species):
-    data.append(
-        {
-            "Sepal Length (cm)": np.random.normal(5.9, 0.52),
-            "Sepal Width (cm)": np.random.normal(2.8, 0.31),
-            "Petal Length (cm)": np.random.normal(4.3, 0.47),
-            "Petal Width (cm)": np.random.normal(1.3, 0.2),
-            "Species": "Versicolor",
-        }
-    )
-
-# Virginica - larger flowers
-for _ in range(n_per_species):
-    data.append(
-        {
-            "Sepal Length (cm)": np.random.normal(6.6, 0.64),
-            "Sepal Width (cm)": np.random.normal(3.0, 0.32),
-            "Petal Length (cm)": np.random.normal(5.5, 0.55),
-            "Petal Width (cm)": np.random.normal(2.0, 0.27),
-            "Species": "Virginica",
-        }
-    )
-
-df = pd.DataFrame(data)
-
-# Variables for the scatter matrix
-variables = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]
-
-# Color scale using Okabe-Ito palette
-color_scale = alt.Scale(domain=["Setosa", "Versicolor", "Virginica"], range=IMPRINT)
-
-# Build scatter matrix grid with histograms on diagonal
-charts = []
-
-for row_var in variables:
-    row_charts = []
-    for col_var in variables:
+rows_of_cells = []
+for i, row_var in enumerate(VARIABLES):
+    cells = []
+    for j, col_var in enumerate(VARIABLES):
+        # Shared limits per variable: a column shares its x range, a row its y range
+        x_lo, x_hi = df[col_var].min(), df[col_var].max()
+        x_pad = 0.06 * (x_hi - x_lo)
+        x_scale = alt.Scale(domain=[x_lo - x_pad, x_hi + x_pad], nice=False, zero=False)
+        x_axis = alt.Axis(
+            title=col_var if i == last else None, labels=i == last, ticks=i == last, tickCount=3, grid=False
+        )
+        # One identical legend on every cell: Vega-Lite merges them into a single grid legend
+        legend = alt.Legend(title=SPECIES, symbolType="circle", symbolSize=160, symbolOpacity=1, orient="right")
+        # Variable names run along the left edge; values only where a cell touches an edge
         if row_var == col_var:
-            # Diagonal: histogram
-            hist = (
+            y_axis = alt.Axis(title=row_var, labels=False, ticks=False, grid=False) if j == 0 else None
+            cell = (
                 alt.Chart(df)
-                .mark_bar(opacity=0.8)
+                .mark_bar(opacity=0.85)
                 .encode(
-                    alt.X(f"{col_var}:Q", bin=alt.Bin(maxbins=20), axis=alt.Axis(labelFontSize=14, titleFontSize=18)),
-                    alt.Y("count():Q", axis=alt.Axis(labelFontSize=14, titleFontSize=18)),
-                    alt.Color("Species:N", scale=color_scale, legend=None),
+                    x=alt.X(
+                        col_var.translate(ESCAPE),
+                        type="quantitative",
+                        bin=alt.Bin(maxbins=14),
+                        scale=x_scale,
+                        axis=x_axis,
+                    ),
+                    y=alt.Y("count()", type="quantitative", title=None, axis=y_axis),
+                    color=alt.Color(
+                        SPECIES.translate(ESCAPE), type="nominal", title=SPECIES, scale=color_scale, legend=legend
+                    ),
                 )
-                .properties(width=280, height=280)
             )
-            row_charts.append(hist)
         else:
-            # Off-diagonal: scatter plot
-            scatter = (
+            y_lo, y_hi = df[row_var].min(), df[row_var].max()
+            y_pad = 0.06 * (y_hi - y_lo)
+            y_scale = alt.Scale(domain=[y_lo - y_pad, y_hi + y_pad], nice=False, zero=False)
+            y_axis = alt.Axis(title=row_var if j == 0 else None, labels=j == 0, ticks=j == 0, tickCount=3, grid=False)
+            cell = (
                 alt.Chart(df)
-                .mark_circle(size=120, opacity=0.7)
+                .mark_circle(size=16, opacity=0.6)
                 .encode(
-                    alt.X(f"{col_var}:Q", axis=alt.Axis(labelFontSize=14, titleFontSize=18)),
-                    alt.Y(f"{row_var}:Q", axis=alt.Axis(labelFontSize=14, titleFontSize=18)),
-                    alt.Color("Species:N", scale=color_scale, legend=None),
+                    x=alt.X(col_var.translate(ESCAPE), type="quantitative", title=col_var, scale=x_scale, axis=x_axis),
+                    y=alt.Y(row_var.translate(ESCAPE), type="quantitative", title=row_var, scale=y_scale, axis=y_axis),
+                    color=alt.Color(
+                        SPECIES.translate(ESCAPE), type="nominal", title=SPECIES, scale=color_scale, legend=legend
+                    ),
                     tooltip=[
-                        "Species:N",
-                        alt.Tooltip(f"{col_var}:Q", format=".2f"),
-                        alt.Tooltip(f"{row_var}:Q", format=".2f"),
+                        alt.Tooltip(SPECIES.translate(ESCAPE), type="nominal", title=SPECIES),
+                        alt.Tooltip(col_var.translate(ESCAPE), type="quantitative", title=col_var, format=".2f"),
+                        alt.Tooltip(row_var.translate(ESCAPE), type="quantitative", title=row_var, format=".2f"),
                     ],
                 )
-                .properties(width=280, height=280)
             )
-            row_charts.append(scatter)
+        cells.append(cell.properties(width=CELL, height=CELL))
+    rows_of_cells.append(alt.hconcat(*cells, spacing=6))
 
-    charts.append(alt.hconcat(*row_charts))
-
-# Combine rows
-scatter_matrix = alt.vconcat(*charts)
-
-# Add legend
-legend = (
-    alt.Chart(df)
-    .mark_point(size=120)
-    .encode(
-        alt.Color(
-            "Species:N",
-            scale=color_scale,
-            legend=alt.Legend(
-                title="Species",
-                titleFontSize=24,
-                labelFontSize=20,
-                symbolSize=350,
-                orient="right",
-                titlePadding=15,
-                labelPadding=12,
-            ),
-        )
-    )
-    .properties(width=100, height=280)
-)
-
-# Combine scatter matrix with legend
-final_chart = alt.hconcat(scatter_matrix, legend)
-
-# Apply theme-adaptive styling and title
 chart = (
-    final_chart.properties(
-        title=alt.Title(text="scatter-matrix · altair · anyplot.ai", fontSize=28, anchor="middle", offset=20),
+    alt.vconcat(*rows_of_cells, spacing=6)
+    .properties(
+        title=alt.Title(text="scatter-matrix · python · altair · anyplot.ai", fontSize=18, anchor="middle", offset=10),
         background=PAGE_BG,
+        padding=10,
     )
     .configure_axis(
-        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.10, labelColor=INK_SOFT, titleColor=INK
+        domainColor=INK_SOFT,
+        tickColor=INK_SOFT,
+        labelColor=INK_SOFT,
+        titleColor=INK,
+        labelFontSize=9,
+        titleFontSize=11,
+        labelOverlap=True,
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0)
-    .configure_title(color=INK, fontSize=28)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0.5)
+    .configure_title(color=INK)
+    .configure_legend(
+        fillColor=ELEVATED_BG,
+        strokeColor=INK_SOFT,
+        labelColor=INK_SOFT,
+        titleColor=INK,
+        labelFontSize=11,
+        titleFontSize=12,
+        padding=6,
+    )
 )
 
-# Save outputs
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+# Save
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 2400, 2400
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    # A compound chart ignores autosize: scale an overshoot down whole (never crop), centre on the page color
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
