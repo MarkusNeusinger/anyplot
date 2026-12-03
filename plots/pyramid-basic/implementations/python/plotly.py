@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pyramid-basic: Basic Pyramid Chart
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: pending | Updated: 2026-04-29
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
