@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -50,7 +50,7 @@ np.random.seed(42)
 departments = ["Sales", "Engineering", "Marketing", "Support"]
 levels = ["Junior", "Senior", "Lead"]
 dept_base = {"Sales": 70, "Engineering": 75, "Marketing": 68, "Support": 72}
-extra_points = {("Engineering", "Lead"): [38, 100, 100], ("Sales", "Junior"): [35, 105]}  # deliberate outliers
+extra_points = {("Engineering", "Lead"): [38, 100, 100], ("Sales", "Junior"): [35, 98]}  # deliberate outliers
 
 rows = []
 for dept in departments:
@@ -270,7 +270,7 @@ if len(subcategories) > 1:
             x=(x_first + x_last) / 2,
             y=annotation_y + 3,
             text=f"{first_level} → {last_level}: +{gaps[highlight_cat]:.0f} pts",
-            text_font_size="22pt",
+            text_font_size="32pt",
             text_font_style="italic",
             text_color=INK_SOFT,
             text_align="center",
