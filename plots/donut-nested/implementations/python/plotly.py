@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 95/100 | Updated: 2026-08-18
@@ -6,6 +6,7 @@ Quality: 95/100 | Updated: 2026-08-18
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -16,137 +17,117 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (canonical order, positions 1-4 for inner ring)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette (canonical order): one position per parent category
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Company budget allocation by department and expense category
-departments = ["Engineering", "Marketing", "Sales", "Operations"]
-dept_values = [45, 25, 18, 12]  # Millions
-dept_colors = IMPRINT
+# Constants
+LABEL_THRESHOLD = 5  # outer segments below this value are named only in the legend
+TINT_STEP = 0.15  # each further child blends this much more toward white
 
-# Child categories (outer ring) with consistent color families (lighter shades)
-categories = [
-    # Engineering
-    "Salaries",
-    "Infrastructure",
-    "R&D",
-    "Tools",
-    # Marketing
-    "Advertising",
-    "Events",
-    "Content",
-    # Sales
-    "Commissions",
-    "Travel",
-    "Training",
-    # Operations
-    "Facilities",
-    "IT Support",
-]
-cat_values = [
-    # Engineering: 45M total
-    22,
-    12,
-    8,
-    3,
-    # Marketing: 25M total
-    14,
-    7,
-    4,
-    # Sales: 18M total
-    10,
-    5,
-    3,
-    # Operations: 12M total
-    8,
-    4,
-]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: level_1
+CATEGORY = "Expense category"  # role: level_2
+BUDGET = "Budget (million USD)"  # role: value
 
-# Child colors as progressively lighter tints of their parent department's hue
-# (precomputed: base blended toward white at 15/30/45/60%, one step per child)
-cat_colors = [
-    "#26ac88",
-    "#4cbb9d",
-    "#72c9b2",
-    "#99d8c7",  # Engineering tints
-    "#cc89fd",
-    "#d59efd",
-    "#deb3fd",  # Marketing tints
-    "#607db0",
-    "#7c94be",
-    "#98abcc",  # Sales tints
-    "#c69451",
-    "#d0a770",  # Operations tints
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Engineering"] * 4 + ["Marketing"] * 3 + ["Sales"] * 3 + ["Operations"] * 2,
+        CATEGORY: [
+            "Salaries",
+            "Infrastructure",
+            "R&D",
+            "Tools",
+            "Advertising",
+            "Events",
+            "Content",
+            "Commissions",
+            "Travel",
+            "Training",
+            "Facilities",
+            "IT Support",
+        ],
+        BUDGET: [22, 12, 8, 3, 14, 7, 4, 10, 5, 3, 8, 4],
+    }
+)
+
+# Plot: reads only df and the constants above
+parents = df.groupby(DEPARTMENT, sort=False)[BUDGET].sum()
+total = parents.sum()
+parent_colors = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in enumerate(parents.index)}
+
+
+def tint(hex_color, amount):
+    """Blend a #rrggbb color toward white by `amount` (0 = unchanged, 1 = white)."""
+    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    r, g, b = (round(c + (255 - c) * amount) for c in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+# Children take their parent's hue, one lighter step per sibling
+child_rank = df.groupby(DEPARTMENT, sort=False).cumcount()
+child_colors = [
+    tint(parent_colors[dept], min(TINT_STEP * (rank + 1), 0.8))
+    for dept, rank in zip(df[DEPARTMENT], child_rank, strict=True)
 ]
 
-# Only label outer segments large enough to hold text without crowding;
-# smaller categories rely on the legend (per spec notes). The single largest
-# category (Salaries) is bolded as the chart's focal point.
-outer_label_threshold = 5
-outer_labels = [
-    (f"<b>{category}</b>" if category == "Salaries" else category) if value >= outer_label_threshold else ""
-    for category, value in zip(categories, cat_values, strict=True)
-]
-
-# Inner-ring text: label + share of total, with the largest department
-# (Engineering) bolded as the chart's focal point.
-dept_total = sum(dept_values)
+# Largest parent and largest child are the focal point: bold text and a small pull-out
+top_parent = parents.idxmax()
+top_child = df[BUDGET].idxmax()
 inner_labels = [
-    f"<b>{name}<br>{value / dept_total:.0%}</b>" if name == "Engineering" else f"{name}<br>{value / dept_total:.0%}"
-    for name, value in zip(departments, dept_values, strict=True)
+    f"<b>{name}<br>{value / total:.0%}</b>" if name == top_parent else f"{name}<br>{value / total:.0%}"
+    for name, value in parents.items()
 ]
+outer_labels = [
+    (f"<b>{name}</b>" if idx == top_child else name) if value >= LABEL_THRESHOLD else ""
+    for idx, name, value in zip(df.index, df[CATEGORY], df[BUDGET], strict=True)
+]
+inner_pull = [0.04 if name == top_parent else 0 for name in parents.index]
+outer_pull = [0.04 if idx == top_child else 0 for idx in df.index]
 
-# Pull the largest department/category slightly outward as a focal-point cue
-inner_pull = [0.04, 0, 0, 0]
-outer_pull = [0.04 if category == "Salaries" else 0 for category in categories]
-
-# Create figure with two pie traces (inner and outer rings)
 fig = go.Figure()
 
-# Inner ring - Departments (parent categories) with both name and percentage.
-# Its domain is shrunk slightly inside the [0.30, 0.58] radius band (of the
-# shared full-size domain below) so a thin gap separates its outer edge from
-# where the outer ring's hole starts, sharpening the two-level hierarchy read
-# instead of the rings touching directly.
+# Inner ring: parents. Its domain sits slightly inside the outer ring's hole
+# (outer hole radius 0.58 x 0.45 of the canvas) so a thin gap separates the rings.
 fig.add_trace(
     go.Pie(
-        values=dept_values,
-        labels=departments,
+        values=parents.to_list(),
+        labels=parents.index.to_list(),
         text=inner_labels,
         hole=0.533,
         domain={"x": [0.3776, 0.6624], "y": [0.2468, 0.7532]},
-        marker={"colors": dept_colors, "line": {"color": PAGE_BG, "width": 3}},
+        marker={"colors": [parent_colors[name] for name in parents.index], "line": {"color": PAGE_BG, "width": 3}},
         pull=inner_pull,
         textinfo="text",
         textposition="inside",
         insidetextorientation="horizontal",
         textfont={"size": 11, "color": "white"},
         hovertemplate="<b>%{label}</b><br>$%{value}M<br>%{percent}<extra></extra>",
-        name="Departments",
+        name=DEPARTMENT,
         sort=False,
     )
 )
 
-# Outer ring - Expense categories (child categories)
+# Outer ring: children, in parent order so each spans its parent's arc
 fig.add_trace(
     go.Pie(
-        values=cat_values,
-        labels=categories,
+        values=df[BUDGET].to_list(),
+        labels=df[CATEGORY].to_list(),
         text=outer_labels,
         hole=0.58,
         domain={"x": [0.16, 0.88], "y": [0.05, 0.95]},
-        marker={"colors": cat_colors, "line": {"color": PAGE_BG, "width": 2}},
+        marker={"colors": child_colors, "line": {"color": PAGE_BG, "width": 2}},
         pull=outer_pull,
         textinfo="text",
         textposition="outside",
         textfont={"size": 11, "color": INK},
         hovertemplate="<b>%{label}</b><br>$%{value}M<br>%{percent}<extra></extra>",
-        name="Categories",
+        name=CATEGORY,
         sort=False,
     )
 )
 
-# Layout with theme-adaptive colors
+# Style
 fig.update_layout(
     autosize=False,
     title={
@@ -172,7 +153,7 @@ fig.update_layout(
     margin={"l": 40, "r": 50, "t": 50, "b": 40},
     annotations=[
         {
-            "text": "<b>$100M</b><br>Total Budget",
+            "text": f"<b>${total:g}M</b><br>Total Budget",
             "x": 0.52,
             "y": 0.5,
             "font": {"size": 16, "color": INK},
@@ -181,8 +162,6 @@ fig.update_layout(
     ],
 )
 
-# Save as PNG (3200 x 1800 px)
+# Save as PNG (3200 x 1800 px) and interactive HTML
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-
-# Save interactive HTML
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
