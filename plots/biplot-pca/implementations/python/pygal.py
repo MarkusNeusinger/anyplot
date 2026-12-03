@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -33,12 +33,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 CULTIVAR = "Cultivar"  # role: labels
-ALCOHOL = "Alcohol (%)"  # role: features
-MALIC_ACID = "Malic acid (g/L)"  # role: extra
-FLAVANOIDS = "Flavanoids"  # role: extra
-COLOR = "Color intensity"  # role: extra
-PROLINE = "Proline (mg/L)"  # role: extra
-FEATURES = [ALCOHOL, MALIC_ACID, FLAVANOIDS, COLOR, PROLINE]
+FEATURES = ["Alcohol (%)", "Malic acid (g/L)", "Flavanoids", "Color intensity", "Proline (mg/L)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wines.csv")
 wine = load_wine(as_frame=True)
@@ -58,8 +53,8 @@ loadings = pca.components_.T
 variance_explained = pca.explained_variance_ratio_ * 100
 
 # One common factor scales all arrows so they sit alongside the scores
-score_extent = np.abs(scores).max()
-loading_scale = score_extent * 0.85 / np.abs(loadings).max()
+room = np.where(loadings > 0, scores.max(axis=0), -scores.min(axis=0))
+loading_scale = 0.85 * (room / np.abs(loadings)).min()
 
 title = "biplot-pca · python · pygal · anyplot.ai"
 
@@ -69,9 +64,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
-    label_font_size=52,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=40,
