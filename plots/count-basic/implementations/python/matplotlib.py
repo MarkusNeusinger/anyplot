@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 count-basic: Basic Count Plot
-Library: matplotlib 3.11.2 | Python 3.13.15
-Quality: pending | Updated: 2026-09-30
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
