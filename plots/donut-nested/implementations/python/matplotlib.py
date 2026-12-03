@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: matplotlib 3.11.1 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -18,42 +19,56 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (positions 1-4 for departments)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: parents take positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Budget allocation: departments (inner ring) and expense categories (outer ring)
-departments = ["Engineering", "Marketing", "Operations", "Sales"]
-categories = {
-    "Engineering": ["Salaries", "Equipment", "Software"],
-    "Marketing": ["Advertising", "Events", "Content"],
-    "Operations": ["Facilities", "Utilities", "Maintenance"],
-    "Sales": ["Travel", "Commissions", "Training"],
-}
-values = {
-    "Engineering": [450, 120, 80],
-    "Marketing": [200, 150, 100],
-    "Operations": [180, 90, 60],
-    "Sales": [140, 220, 70],
-}
+# Constants
+LABEL_SHARE = 0.0625  # outer segments below this share of the grand total are named in the legend only
 
-# Department totals for the inner ring (values aggregate outer -> inner)
-dept_totals = [sum(values[dept]) for dept in departments]
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: level_1
+CATEGORY = "Expense category"  # role: level_2
+BUDGET = "Budget (thousand USD)"  # role: value
 
-# Flatten outer ring data while maintaining department order
-outer_labels = []
-outer_values = []
-for dept in departments:
-    outer_labels.extend(categories[dept])
-    outer_values.extend(values[dept])
+# Data: budget allocation, departments (inner ring) and their expense categories (outer ring)
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Engineering"] * 3 + ["Marketing"] * 3 + ["Operations"] * 3 + ["Sales"] * 3,
+        CATEGORY: [
+            "Salaries",
+            "Equipment",
+            "Software",
+            "Advertising",
+            "Events",
+            "Content",
+            "Facilities",
+            "Utilities",
+            "Maintenance",
+            "Travel",
+            "Commissions",
+            "Training",
+        ],
+        BUDGET: [450, 120, 80, 200, 150, 100, 180, 90, 60, 140, 220, 70],
+    }
+)
 
-inner_colors = [IMPRINT[i] for i in range(len(departments))]
+# Plot: reads only df and the constants above
+df = df.dropna(subset=[BUDGET])
+departments = list(df[DEPARTMENT].unique())
+dept_totals = df.groupby(DEPARTMENT, sort=False)[BUDGET].sum().tolist()
+outer_labels = df[CATEGORY].tolist()
+outer_values = df[BUDGET].tolist()
+dept_index = {dept: i for i, dept in enumerate(departments)}
+
+inner_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(departments))]
 
 # Outer ring reuses each department's hue with varying opacity per subcategory,
 # so a category visually belongs to its parent while staying distinguishable.
 outer_colors_with_alpha = []
-for dept, color in zip(departments, inner_colors, strict=True):
+for dept, rows in df.groupby(DEPARTMENT, sort=False):
+    color = inner_colors[dept_index[dept]]
     rgb = tuple(int(color[j : j + 2], 16) / 255.0 for j in (1, 3, 5))
-    alphas = np.linspace(0.5, 1.0, len(categories[dept]))
+    alphas = np.linspace(0.5, 1.0, len(rows))
     outer_colors_with_alpha.extend((*rgb, alpha) for alpha in alphas)
 
 # Square canvas for symmetric circular shapes: figsize=(6, 6) x dpi=400 -> 2400x2400 px
@@ -80,7 +95,7 @@ for wedge, dept, total in zip(wedges_inner, departments, dept_totals, strict=Tru
     ax.text(
         x,
         y,
-        f"{dept}\n${total}K",
+        f"{dept}\n${total:g}K",
         ha="center",
         va="center",
         fontsize=12,
@@ -91,16 +106,15 @@ for wedge, dept, total in zip(wedges_inner, departments, dept_totals, strict=Tru
 
 # Category labels (outer ring) - regular weight, larger segments only
 for wedge, label, value in zip(wedges_outer, outer_labels, outer_values, strict=True):
-    if value >= 100:  # only label segments >= $100K to avoid clutter
+    if value >= LABEL_SHARE * sum(outer_values):  # label only the larger segments to avoid clutter
         angle = np.radians((wedge.theta2 + wedge.theta1) / 2)
         x, y = 0.82 * np.cos(angle), 0.82 * np.sin(angle)
-        ax.text(x, y, f"{label}\n${value}K", ha="center", va="center", fontsize=8, color=INK, path_effects=halo)
+        ax.text(x, y, f"{label}\n${value:g}K", ha="center", va="center", fontsize=8, color=INK, path_effects=halo)
 
 # Custom legend: every department + category pair, colored by parent hue
 legend_elements = [
-    plt.Rectangle((0, 0), 1, 1, facecolor=IMPRINT[i], edgecolor=INK_SOFT, label=f"{dept}: {cat}")
-    for i, dept in enumerate(departments)
-    for cat in categories[dept]
+    plt.Rectangle((0, 0), 1, 1, facecolor=inner_colors[dept_index[dept]], edgecolor=INK_SOFT, label=f"{dept}: {cat}")
+    for dept, cat in zip(df[DEPARTMENT], df[CATEGORY], strict=True)
 ]
 leg = ax.legend(
     handles=legend_elements,
