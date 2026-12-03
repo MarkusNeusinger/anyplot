@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-03
@@ -67,8 +67,9 @@ for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
     axis._axinfo["grid"].update(color=INK_SOFT, linewidth=0.5, alpha=0.5)
 
 ax.view_init(elev=20, azim=45)
+ax.set_box_aspect((1.7, 1.1, 0.9), zoom=1.08)
 
 # Save
-plt.tight_layout()
+fig.subplots_adjust(left=0.0, right=1.0, bottom=0.08, top=0.92)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
