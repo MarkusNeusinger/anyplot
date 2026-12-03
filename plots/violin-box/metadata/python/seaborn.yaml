@@ -12,47 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-bo
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 71
+quality_score: 70
 review:
   strengths:
   - Data shows normal, bimodal, right- and left-skewed groups
-  - Theme tokens threaded through sns.set_theme rc; correct surfaces and Imprint order
-  - Box and white median mark clear in both themes
+  - Theme tokens threaded through sns.set_theme rc; correct surfaces in both themes
+  - Dark box and white median mark stand out against every violin in both themes
   weaknesses:
-  - 'VQ-05 (both): canvas is 4748x2653 instead of 3200x1800 → figsize=(8, 4.5), dpi=400.
+  - 'VQ-05 (both): canvas is 4748x2653 instead of 3200x1800 and the B, C and D violins
+    are cut at the top of the axis → figsize=(8, 4.5), dpi=400 without bbox_inches.
     Likely cause: figsize=(16, 9), dpi=300 and bbox_inches=''tight''.'
   - 'SC-03 (both): ylim(30, 100) hides Batch D values down to about 13 and clips the
-    tops of the B, C and D violins → a y-range derived from the data. Likely cause:
-    ax.set_ylim(30, 100).'
+    violin tops → a y-range derived from the data. Likely cause: ax.set_ylim(30, 100).'
   - 'SC-02 (both): violin tails trail far beyond the data (Batch B and C reach about
     43 while their minima are about 52 and 50), missing C4 → tails ending near the
     data range. Likely cause: default cut=2.'
   - 'SC-04 (both): title ''violin-box · seaborn · anyplot.ai'' lacks the language
     segment → ''violin-box · python · seaborn · anyplot.ai''. Likely cause: the title
     string.'
-  - 'DQ-02 (both): groups labelled Batch A–D read generic → batch identifiers a plant
+  - 'DQ-02 (both): groups labelled Batch A–D read generic → lot identifiers a plant
     would use. Likely cause: the label list.'
   - 'CQ-03 (code): matplotlib is imported (line 17) but never used → remove it. Likely
     cause: leftover import.'
   - 'CQ-04 (code): lines 7–21 strip sys.path and import through importlib → plain
     import statements. Likely cause: a local-import workaround.'
+  - 'VQ-07 (both): saturation=0.9 renders the fills off the exact Imprint colors (#009E73
+    appears as a duller green) → saturation=1.0. Likely cause: saturation=0.9 in sns.violinplot.'
   - 'Suggestion: outliers beyond the whiskers could be drawn as points, as the Notes
     allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; canvas 4748x2653
-      Chrome: title 'violin-box · seaborn · anyplot.ai', axis labels and ticks in dark ink, all readable; subtle grid
-      Data: violins #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; dark box, white median tick; y fixed at 30-100 so Batch D's tail runs off the bottom and Batch B/C/D tops touch the axis top; tails trail below B and C's data
+      Chrome: title 'violin-box · seaborn · anyplot.ai', axis titles 'Manufacturing Batch' and 'Quality Score (0-100)', ticks in dark ink, all readable; subtle y grid
+      Data: violins in slightly desaturated #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; dark boxes with white median dashes; y fixed at 30-100 so Batch D's tail is cut at the bottom and the tops of B, C and D touch the axis top; B and C tails trail to about 43, below their data
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, labels and ticks, readable; no dark-on-dark text
-      Data: same violin colors; dark boxes with white medians visible; same clipping at 30 and 100
+      Data: same violin fills; dark boxes with white medians visible; same clipping at 30 and 100
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -73,32 +75,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Violins, dark boxes and white medians visible in both themes
+        comment: Dark boxes with white medians visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues
+        comment: Distinct hues
       - id: VQ-05
         name: Layout & Canvas
         score: 0
         max: 4
         passed: false
-        comment: Canvas 4748x2653 instead of 3200x1800; violins clipped at the top
-          of the axis (defect line)
+        comment: Canvas 4748x2653 instead of 3200x1800; violins cut at the top of
+          the axis (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with unit
+        comment: Descriptive labels with scale
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint 1-4 from #009E73; correct backgrounds'
+        passed: false
+        comment: saturation=0.9 shifts the fills off the exact Imprint colors (defect
+          line)
     design_excellence:
       score: 8
       max: 20
@@ -142,7 +145,7 @@ review:
         score: 1
         max: 3
         passed: false
-        comment: Fixed ylim(30, 100) hides Batch D values down to ~13 and clips violin
+        comment: ylim(30, 100) hides Batch D values down to about 13 and clips violin
           tops (defect line)
       - id: SC-04
         name: Title & Legend
@@ -165,14 +168,13 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Plausible manufacturing scores; Batch A-D labels generic (defect
-          line)
+        comment: Batch A-D labels generic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible 0-100 scale
+        comment: Sensible 0-100 scores
     code_quality:
       score: 8
       max: 10
@@ -200,7 +202,7 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: importlib/sys.path workaround instead of plain imports (defect line)
+        comment: sys.path/importlib workaround instead of plain imports (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,7 +218,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: high-level violinplot but non-idiomatic importlib imports'
+        comment: 'Default: high-level violinplot with hue, but importlib imports'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -225,7 +227,14 @@ review:
         comment: Nothing beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-b410a80c99
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 17512
+    code: regression
+    note: '#17512 was kept because the review found it worse than the live version
+      here: The median mark is no longer visible in the dark theme: white median on
+      the now off-white box (all four boxes, dark render). Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques: []
