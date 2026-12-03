@@ -2,134 +2,128 @@ library: plotnine
 language: python
 specification_id: bubble-basic
 created: '2025-12-23T01:31:30Z'
-updated: '2026-09-27T02:53:54Z'
+updated: '2026-12-03T06:35:40Z'
 generated_by: claude-sonnet
-workflow_run: 36289168614
+workflow_run: 47050367160
 issue: 755
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Correctly implements area-based bubble sizing via scale_size_area with limits=(0,100)
-    anchoring to a true zero baseline, exactly matching the spec's 'scale by area,
-    not radius' requirement
-  - Per-region geom_smooth trend lines (inherit_aes=False, show_legend=False) add
-    genuine data storytelling — each region's own GDP-to-life-expectancy slope is
-    visible instead of a single flattened trend
-  - 'Thoughtful legend engineering: guide_legend(override_aes=...) gives the size-legend
-    keys a visible INK_SOFT fill/edge so they don''t blend into the legend background,
-    since geom_point''s fixed color=PAGE_BG stroke would otherwise render them as
-    empty boxes'
-  - Correct Imprint palette usage in canonical order (green/lavender/blue/ochre) with
-    identical data colors across light and dark renders, and fully theme-adaptive
-    chrome (backgrounds, text, grid, legend box)
-  - Clean KISS structure with explicit font sizes throughout, np.random.seed(42) for
-    reproducibility, and no unused imports
+  - Area-true bubble sizing with scale_size_area(limits=(0, max)), so a value twice
+    as large has twice the area while the smallest bubbles (18 M) stay clearly visible
+  - 'Overlap handled exactly as the spec asks: alpha 0.6 plus a page-colored outline
+    keeps every bubble in the dense Asia-Pacific/Americas and Middle East & Africa
+    clusters distinguishable'
+  - Size legend drawn with guide_legend(override_aes=...) like the data marks (same
+    translucency and page-colored outline), visible in both themes
+  - Imprint palette in data order via scale_fill_manual(limits=...), identical data
+    colors in both renders and fully theme-adaptive chrome
+  - 'Clean basic variant: x, y, size plus the optional categorical color, no trend
+    lines, bands or annotation layers'
   weaknesses:
-  - Bubble alpha is 0.45, below the spec's recommended 0.5-0.7 range for handling
-    overlap — the densest cluster (Middle East & Africa, ~$15-20k GDP) still reads
-    as a partially merged blob rather than clearly separable bubbles
-  - Title occupies only ~40% of the plot-area width at the current fontsize (12pt),
-    below the ~50-70% comfortable range for a short custom title — a slightly larger
-    title fontsize would improve visual balance
-  - The wide geom_smooth confidence bands (especially the Europe/lavender band) overlap
-    several data points, adding some visual clutter in already-dense regions
-  - Right-side legend column has noticeable unused vertical whitespace below the Region
-    legend — could be tightened or the legend moved for slightly better canvas utilization
+  - 'DQ-03 (both): several Europe bubbles sit at 87-88 years of life expectancy, above
+    any real country (about 85 max) → keep the top of the range near 84-85 (about
+    -3 years). Likely cause: le_base 78 + 0.15 * gdp with the clip at 88.'
+  - 'Suggestion: the size legend''s breaks (50, 70, 100) leave the many small bubbles
+    near 18-30 M without a nearby reference; a small break such as 20 would cover
+    the low end.'
+  - 'Suggestion: the Region legend keys are small dots much smaller than any bubble;
+    a larger key size via override_aes would match the marks better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white, not dark.
-      Chrome: Title "bubble-basic · python · plotnine · anyplot.ai" and subtitle "Each region's own GDP-to-life-expectancy trend, with population size layered on top" render in dark ink, clearly legible. Axis titles ("GDP per Capita (USD thousands)", "Life Expectancy (years)") and tick labels ($10k-$80k, 60-90) are dark/soft-dark and fully readable. Legend ("Population (M)" size key with 20/50/90 reference bubbles in a solid dark fill, and "Region" color key listing Asia-Pacific, Europe, Americas, Middle East & Africa) sits on a slightly elevated cream panel and is legible. Grid lines are faint horizontal/vertical off-white-on-cream lines, subtle but visible.
-      Data: Four bubble clusters colored green (#009E73, Asia-Pacific), lavender (#C475FD, Europe), blue (#4467A3, Americas), and ochre (#BD8233, Middle East & Africa), each with a matching linear trend line and a light confidence band. Bubble sizes scale with population. First categorical series is confirmed as brand green #009E73.
-      Legibility verdict: PASS — all text reads clearly against the light background; no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Centered title "bubble-basic · python · plotnine · anyplot.ai" in dark ink; axis titles "GDP per capita (USD thousands)" and "Life expectancy (years)" in dark ink; tick labels 0-80 and 60-80 in soft dark ink; left and bottom axis lines, subtle major grid. Right-hand legend column on a slightly elevated cream panel: "Population (M)" with grey translucent reference bubbles 50/70/100, and "Region" with Asia-Pacific, Europe, Americas, Middle East & Africa. All readable.
+      Data: 72 translucent bubbles (alpha 0.6) with a page-colored outline: green #009E73 (Asia-Pacific, first group), lavender #C475FD (Europe), blue #4467A3 (Americas), ochre #BD8233 (Middle East & Africa). Sizes scale by area; overlapping bubbles remain distinguishable.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, axis titles, and tick labels all render in light/off-white ink (INK / INK_SOFT tokens), clearly legible against the dark surface. Legend panel switches to the elevated dark fill (#242420) with light text, and the size-legend key circles remain visible due to the override_aes fill/edge fix (INK_SOFT), rather than disappearing into the legend background. Grid lines are faint light-on-dark, subtle but present.
-      Data: Colors are pixel-identical to the light render (same green/lavender/blue/ochre hues and trend lines) — only the chrome (background, text, grid, legend panel) flips as expected.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title, axis label, tick label, and legend entry stays clearly readable against the near-black background.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis titles in light ink, tick and legend labels in light soft ink, legend panel on the elevated #242420 fill; no dark-on-dark text anywhere. Size-legend bubbles render light grey and translucent, clearly visible.
+      Data: Same four Imprint fills as the light render (only chrome flips); bubble outlines now dark (page color). Blue Americas bubbles are the dimmest but still clearly distinguishable from the background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title fills
-          only ~40% of plot width, slightly below the ~50-70% comfortable range for
-          a short custom title
+        comment: All font sizes set explicitly (title 14, axis titles 10, ticks and
+          legend 8); every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap in either render
+        comment: No text collisions; bubble overlap in the dense clusters is handled
+          with alpha 0.6 and a page-colored outline (permitted by the spec)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Bubbles visible but alpha=0.45 (below spec's 0.5-0.7 guidance) leaves
-          the densest Middle East & Africa cluster partially merged
+        comment: 72 bubbles, smallest clearly visible, largest does not swallow the
+          plot; size and region legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, adequate contrast, no red-green-only signal
+        comment: Imprint palette, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good overall proportions, nothing cut off, but some unused vertical
-          whitespace below the Region legend
+        comment: 3200x1800, plot fills the canvas, balanced right-hand legend column,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (USD thousands, years)
+        comment: GDP per capita (USD thousands) and Life expectancy (years) carry
+          units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, identical data colors
-          across themes, theme-correct chrome and backgrounds'
+        comment: 'First group #009E73, canonical Imprint order, identical data colors
+          in both renders, correct #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful halo-edge bubbles, layered smooth+point composition, custom
-          legend fix — clearly above library defaults
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, minimal spines, generous margins; slightly undercut
-          by legend whitespace and dense-cluster clutter
+        comment: Legend keys share the elevated legend panel's fill so both legends
+          read as one clean, unboxed column
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Per-region trend lines create clear visual hierarchy showing each
-          region's own GDP/life-expectancy relationship
+        comment: Data displayed; regional clustering comes from the optional categorical
+          color the Notes allow, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -139,30 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct bubble chart: x/y position plus size-encoded third dimension'
+        comment: 'Basic bubble chart: x, y, size plus the optional categorical color;
+          no trend lines, bands or annotations'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area-based sizing, transparency, size legend, and categorical color
-          all present
+        comment: Area scaling (scale_size_area, limits from 0), alpha 0.6 with page-colored
+          outline, size legend drawn like the marks (C1, C3, C4, C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=GDP per capita, Y=life expectancy, size=population, correctly mapped
-          and fully visible
+        comment: x=GDP, y=life expectancy, size=population; all marks at their data
+          values, axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match region
-          and population data
+        comment: Mandated title format; legend titles Population (M) and Region, entries
+          readable
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,22 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full range of GDP, life expectancy, and population variation
-          across 4 distinct regional clusters
+        comment: Wide size range (18-100), overlap in dense clusters, clear x-y relationship
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, comprehensible scenario (GDP per capita vs life expectancy
-          vs population by region)
+        comment: Neutral development-indicators scenario with region groups
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: GDP, life expectancy, and population ranges are all realistic and
-          internally consistent
+        comment: Several Europe bubbles sit at 87-88 years, above any real country's
+          life expectancy (defect line); GDP and population ranges plausible. No Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports, tokens, column constants, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,49 +201,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every imported plotnine symbol is used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, width=8, height=4.5 matching the
-          landscape target
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in)
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: scale_size_area for correct area scaling, guide_legend override_aes,
-          inherit_aes=False multi-layer composition — expert grammar-of-graphics usage
+        comment: Grammar-of-graphics mapping of size and fill in one aes, scale_fill_manual
+          with data-order limits, guide_legend(override_aes=...) for the size key
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Per-region smooth layering and legend override are ggplot-idiom-specific
-          but conceptually replicable in other grammar-of-graphics libraries
+        comment: scale_size_area with a zero lower limit, ggplot's dedicated area-true
+          size scale
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T06:31:40Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - layer-composition
-  - custom-legend
+  techniques: []
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
