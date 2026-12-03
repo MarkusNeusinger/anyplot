@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -52,7 +52,7 @@ ZONE_CENTERS = {
     "A": (0.00, 0.93),
     "B": (-0.85, -0.55),
     "C": (0.85, -0.55),
-    "AB": (-0.58, 0.32),
+    "AB": (-0.54, 0.24),
     "AC": (0.50, 0.32),
     "BC": (0.00, -0.58),
     "ABC": (0.00, 0.00),

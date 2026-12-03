@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:10:07Z'
-updated: '2026-12-02T09:27:57Z'
+updated: '2026-12-03T16:56:30Z'
 generated_by: claude-sonnet
-workflow_run: 46849962433
+workflow_run: 47155343041
 issue: 5364
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Magazine-style serif typography with bold category names coloured by their circle
     and an italic subtitle gives a clear editorial hierarchy
-  - The enlarged diagram fills the square canvas, with generous pairwise and triple
-    overlaps holding their items
+  - Every item label now sits wholly inside its assigned zone; the pairwise and triple
+    overlaps are generous enough to hold their stacked items
   - Ordered overlap depth uses evenly spaced steps of the imprint_seq marks ramp with
     per-theme stops, and the triple-zone item gets the largest, darkest marker
   - 'Idiomatic seaborn: one scatterplot on the tidy frame with hue and size on the
@@ -26,11 +26,6 @@ review:
   - Theme tokens threaded through all chrome; both renders readable on the correct
     backgrounds
   weaknesses:
-  - 'SC-02 (both): the ''Crypto'' label in the AB lens starts about 25 px left of
-    circle B''s upper edge, so its first letters sit in A-only, missing C3 → keep
-    the AB label box inside the lens (about +0.05 lower or +0.04 right on the AB zone
-    centre). Likely cause: ZONE_CENTERS[''AB''] = (-0.58, 0.32) with the top label
-    stacked above it.'
   - 'Suggestion: in the light render the ''no circle'' and ''1 circle'' dot steps
     read close to the Overhyped circle''s green; a ramp start further from #009E73
     would keep the outside dot from echoing that category.'
@@ -40,12 +35,12 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
       Chrome: title 'venn-labeled-items · python · seaborn · anyplot.ai' (~75% width) and italic soft-ink subtitle; bold category names 'Overhyped' (green, top), 'Actually Useful' (purple, bottom left), 'Secretly Loved' (blue, bottom right) outside their circles; 'Overlap depth' legend top right on an elevated fill. All text readable.
-      Data: three equal translucent circles (#009E73, #C475FD, #4467A3, alpha 0.18) in the symmetric layout, now filling the canvas; 19 items as dots + labels stacked per zone; dots step green -> teal -> blue -> dark plum with growing size by overlap depth; bold 'Sourdough' in the triple zone with a faint dashed ring; 'Jury Duty' outside in muted italic under '(none of the above)'. 'Crypto' slightly straddles circle B's top edge.
+      Data: three equal translucent circles (#009E73, #C475FD, #4467A3, alpha 0.18) in the symmetric layout filling the square canvas; 19 items as dots + labels stacked per zone; dots step green -> teal -> blue -> dark plum with growing size by overlap depth; bold 'Sourdough' in the triple zone with a faint dashed ring; 'Jury Duty' outside in muted italic under '(none of the above)'. 'Crypto' and 'ChatGPT' now sit fully inside the AB lens.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, item labels and legend text in light ink; legend frame on #242420; no dark-on-dark text.
+      Chrome: title, subtitle, item labels and legend text in light ink; legend frame on #242420; category names in their circle colours stay readable; no dark-on-dark text.
       Data: circle colours identical to light; the ordered depth steps take the dark marks stops (olive -> green -> pale teal -> pale lavender), as the ordered-category rule allows. Same layout.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,14 +54,14 @@ review:
         max: 8
         passed: true
         comment: Title 13pt, item labels 10pt, category names 12pt bold, legend 9pt;
-          all readable in both themes
+          all at or above the style-guide sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or dots; 0.22 stacking keeps labels
-          clear of the dot above
+        comment: No text collides with other text or dots; 0.22 stacking keeps each
+          label clear of the dot above
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,13 +75,13 @@ review:
         max: 2
         passed: true
         comment: Circle hues green/purple/blue are CVD-separable; ink labels high-contrast
-          on the light fills
+          on the translucent fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Enlarged Venn now fills the square canvas from below the subtitle
+        comment: Square 2400x2400 canvas; the Venn fills it from below the subtitle
           to the bottom category names; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -111,16 +106,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: serif editorial typography, bold category names
-          in their circle colour, italic INK_SOFT subtitle'
+          coloured by their circle, italic INK_SOFT subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: outside item set apart in muted italic with its
-          own ''(none of the above)'' hint, thin 0.5 legend frame on elevated fill'
+          own ''(none of the above)'' hint; thin 0.5 legend frame on the elevated
+          fill'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -129,7 +125,7 @@ review:
         comment: 'Chosen focal point: Sourdough in bold with the largest, darkest
           marker in the triple zone'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,12 +136,11 @@ review:
         comment: Correct three-circle symmetric Venn with labeled items
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Semi-transparent fills, outer category names, outside item and markers
-          present; 'Crypto' label straddles circle B's upper edge into A-only (defect
-          line)
+        passed: true
+        comment: Semi-transparent fills, outer category names, outside item, markers;
+          every label box sits inside its zone (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +152,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend title and entries readable
+        comment: Mandated title exact; legend title and entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -173,7 +168,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Witty tech/food/pop-culture taxonomy with products, apps, foods and
+        comment: Witty tech/food/pop-culture taxonomy of products, apps, foods and
           trends only
       - id: DQ-03
         name: Appropriate Scale
@@ -225,7 +220,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: sns.scatterplot on the tidy frame with hue and size on one ordered
           variable, dict palette/sizes, hue_order/size_order; sns.set_theme rc for
           chrome
@@ -238,18 +233,19 @@ review:
           are matplotlib patches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-02T09:24:28Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T16:53:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
   - custom-legend
+  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
+  - custom-colormap
