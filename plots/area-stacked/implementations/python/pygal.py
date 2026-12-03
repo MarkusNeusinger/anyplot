@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked: Stacked Area Chart
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 91/100 | Updated: 2026-08-17
 """
 
+import math
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -18,20 +20,32 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette (first series is always #009E73)
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - National electricity consumption by sector, 2010-2024 (TWh)
-# Stack order is fixed by each sector's average magnitude across the full
-# 15-year range (largest at bottom), not by any single year's snapshot -
-# a fixed order keeps the stack visually stable instead of reshuffling
-# bands as ranks cross over (e.g. Transportation overtakes Commercial only
-# in the final years, 2023-2024).
-years = [str(y) for y in range(2010, 2025)]
+# Columns: set these to your table's column names
+YEAR = "Year"  # role: x
+SECTORS = ["Industrial", "Residential", "Commercial", "Transportation"]  # role: y
+SECTOR = "Sector"  # role: category
+CONSUMPTION = "Electricity Consumption (TWh)"  # role: extra
 
-industrial = [420, 425, 415, 430, 445, 450, 440, 460, 475, 470, 430, 465, 485, 495, 505]
-transportation = [95, 100, 105, 115, 125, 135, 145, 155, 165, 170, 130, 175, 200, 225, 250]
-residential = [260, 265, 270, 268, 275, 280, 285, 290, 295, 300, 310, 305, 315, 320, 325]
-commercial = [180, 182, 185, 188, 190, 195, 198, 200, 205, 208, 195, 210, 215, 220, 225]
+# Data: replace this block with your own table, for example df = pd.read_csv("consumption.csv")
+# National electricity consumption by sector, 2010-2024 (TWh), one column per sector
+df = pd.DataFrame(
+    {
+        YEAR: list(range(2010, 2025)),
+        "Industrial": [420, 425, 415, 430, 445, 450, 440, 460, 475, 470, 430, 465, 485, 495, 505],
+        "Residential": [260, 265, 270, 268, 275, 280, 285, 290, 295, 300, 310, 305, 315, 320, 325],
+        "Commercial": [180, 182, 185, 188, 190, 195, 198, 200, 205, 208, 195, 210, 215, 220, 225],
+        "Transportation": [95, 100, 105, 115, 125, 135, 145, 155, 165, 170, 130, 175, 200, 225, 250],
+    }
+)
+
+# Plot: reads only df and the constants above
+table = df.set_index(YEAR)[SECTORS]
+# Stack order is fixed by each sector's average magnitude across the full range
+# (largest at bottom), not by a single year's snapshot, so the stack stays stable.
+table = table[table.mean().sort_values(ascending=False).index]
+top = math.ceil(table.sum(axis=1).max() / 100) * 100
 
 # Custom style for the 3200x1800 canonical canvas
 custom_style = Style(
@@ -42,9 +56,9 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     opacity=".85",
     opacity_hover=".95",
-    colors=IMPRINT,
+    colors=IMPRINT_PALETTE,
     title_font_size=72,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -61,10 +75,10 @@ chart = pygal.StackedLine(
     height=1800,
     style=custom_style,
     title="area-stacked · python · pygal · anyplot.ai",
-    x_title="Year",
-    y_title="Electricity Consumption (TWh)",
+    x_title=YEAR,
+    y_title=CONSUMPTION,
     fill=True,
-    range=(0, 1400),
+    range=(0, top),
     show_y_guides=True,
     show_x_guides=False,
     x_label_rotation=0,
@@ -81,14 +95,9 @@ chart = pygal.StackedLine(
     spacing=50,
 )
 
-# Add x-axis labels
-chart.x_labels = years
-
-# Add series (largest at bottom for easier reading)
-chart.add("Industrial", industrial)
-chart.add("Residential", residential)
-chart.add("Commercial", commercial)
-chart.add("Transportation", transportation)
+chart.x_labels = [str(year) for year in table.index]
+for sector in table.columns:
+    chart.add(str(sector), table[sector].tolist())
 
 # Save as PNG and HTML with theme-suffixed names
 chart.render_to_png(f"plot-{THEME}.png")
