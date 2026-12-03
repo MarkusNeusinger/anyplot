@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -30,8 +30,8 @@ SEQ_MARKS = (
 imprint_seq = mcolors.LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Columns: set these to your table's column names
-SOURCE = "Speaker"  # role: nodes
-TARGET = "Listener"  # role: edges
+SOURCE = "Speaker"  # role: source
+TARGET = "Listener"  # role: target
 WEIGHT = "Connection strength"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -39,16 +39,14 @@ WEIGHT = "Connection strength"  # role: weights
 df = pd.DataFrame(
     {
         SOURCE: [
-            "Elizabeth", "Darcy", "Jane", "Jane", "Bingley", "Wickham", "Elizabeth", "Charlotte",
-            "Kitty", "Elizabeth", "Elizabeth", "Darcy", "Jane", "Bingley", "Lydia", "Collins",
-            "Charlotte",
+            "Elizabeth", "Elizabeth", "Jane", "Darcy", "Elizabeth", "Wickham", "Darcy", "Darcy",
+            "Elizabeth", "Elizabeth", "Collins", "Elizabeth", "Lydia", "Elizabeth", "Elizabeth", "Kitty",
         ],
         TARGET: [
-            "Darcy", "Jane", "Bingley", "Wickham", "Lydia", "Collins", "Charlotte", "Kitty",
-            "Mary", "Bingley", "Mary", "Lydia", "Lydia", "Charlotte", "Kitty",
-            "Mary", "Mary",
+            "Darcy", "Jane", "Bingley", "Bingley", "Wickham", "Lydia", "Wickham", "Lydia",
+            "Lydia", "Collins", "Charlotte", "Charlotte", "Kitty", "Kitty", "Mary", "Mary",
         ],
-        WEIGHT: [3, 2, 3, 1, 2, 1, 1, 1, 2, 2, 1, 2, 2, 2, 1, 2, 1],
+        WEIGHT: [3, 3, 3, 2, 2, 3, 1, 2, 1, 1, 3, 2, 2, 1, 1, 1],
     }
 )  # fmt: skip
 
