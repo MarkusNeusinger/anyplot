@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: letsplot 4.11.0 | Python 3.13.15
-Quality: 87/100 | Updated: 2026-08-18
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -37,16 +37,22 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Employee performance scores by department and experience level
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+EXPERIENCE = "Experience Level"  # role: subcategory
+SCORE = "Performance Score"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 
 departments = ["Engineering", "Marketing", "Sales", "Operations"]
 experience_levels = ["Junior", "Mid-Level", "Senior"]
 
-data = []
+rows = []
 for dept in departments:
     for exp in experience_levels:
         n = 40
@@ -68,24 +74,33 @@ for dept in departments:
             outlier_high = base + 3 * spread + np.random.randn(2) * 2
             values = np.concatenate([values, outlier_low, outlier_high])
 
+        values = np.clip(values, 0, 100)  # scores stay on the 0-100 scale
+
         for v in values:
-            data.append({"Department": dept, "Experience": exp, "Performance Score": v})
+            rows.append({DEPARTMENT: dept, EXPERIENCE: exp, SCORE: v})
 
-df = pd.DataFrame(data)
-df["Experience"] = pd.Categorical(df["Experience"], categories=experience_levels, ordered=True)
-df["Department"] = pd.Categorical(df["Department"], categories=departments, ordered=True)
+df = pd.DataFrame(rows)
 
+# Plot: reads only df and the constants above
 # Per-group means overlaid as diamonds so the box (median/IQR) and the mean
 # read as two distinct summaries instead of one flat shape per group.
-means = df.groupby(["Department", "Experience"], observed=True)["Performance Score"].mean().reset_index()
+means = df.groupby([DEPARTMENT, EXPERIENCE], sort=False)[SCORE].mean().reset_index()
 
-# Plot
 dodge = position_dodge(width=0.7)
 plot = (
-    ggplot(df, aes(x="Department", y="Performance Score", fill="Experience"))
-    + geom_boxplot(alpha=0.85, outlier_size=1.3, outlier_alpha=0.6, width=0.7, size=0.6, position=dodge)
+    ggplot(df, aes(x=DEPARTMENT, y=SCORE, fill=EXPERIENCE))
+    + geom_boxplot(
+        alpha=0.85,
+        outlier_size=1.3,
+        outlier_alpha=0.8,
+        outlier_color=INK_SOFT,
+        color=INK_SOFT,
+        width=0.7,
+        size=0.6,
+        position=dodge,
+    )
     + geom_point(
-        aes(x="Department", y="Performance Score", group="Experience"),
+        aes(x=DEPARTMENT, y=SCORE, group=EXPERIENCE),
         data=means,
         position=dodge,
         shape=18,
@@ -94,19 +109,14 @@ plot = (
         inherit_aes=False,
         show_legend=False,
     )
-    + scale_fill_manual(values=IMPRINT)
-    + labs(
-        title="box-grouped · python · letsplot · anyplot.ai",
-        x="Department",
-        y="Performance Score",
-        fill="Experience Level",
-    )
+    + scale_fill_manual(values=IMPRINT_PALETTE)
+    + labs(title="box-grouped · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major_x=element_blank(),
-        panel_grid_major_y=element_line(color=INK_SOFT, size=0.3),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor_x=element_blank(),
         panel_grid_minor_y=element_blank(),
         plot_title=element_text(size=16, face="bold", color=INK),
