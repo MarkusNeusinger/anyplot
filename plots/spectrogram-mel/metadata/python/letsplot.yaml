@@ -2,12 +2,12 @@ library: letsplot
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:40:37Z'
-updated: '2026-06-03T18:28:57Z'
+updated: '2026-12-03T15:27:04Z'
 generated_by: claude-sonnet
-workflow_run: 26903464023
+workflow_run: 47135952921
 issue: 4672
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/letsplot/plot-light.html
@@ -15,89 +15,89 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 quality_score: 87
 review:
   strengths:
-  - Mel filter bank implemented entirely in numpy without scipy/librosa -- clean,
-    dependency-free signal processing
-  - 'Full spec compliance: all required parameters (n_fft=2048, hop_length=512, n_mels=128),
-    dB scale, Hz labels at key band edges'
-  - Musical note annotations (C4/E4/G4/C5) add genuine data storytelling -- viewer
-    immediately understands the melody structure
-  - 'Correct imprint_seq colormap (#009E73 to #4467A3) for sequential power data'
-  - Theme-adaptive chrome correctly threads all six tokens through every visual element
-    in both renders
+  - 'Imprint sequential fields ramp with the theme''s own stops: low power recedes
+    into the page and the harmonic ladders stand out in both renders'
+  - 'Mel axis built correctly: tiles on the mel band index with Hz breaks at 100,
+    200, 500, 1k, 2k, 4k, so equal Hz steps shrink toward the top'
+  - Note names are computed from each loud run's median spectral peak and set on elevated-surface
+    chips that read on any cell color
+  - layer_tooltips() template gives time, band frequency and dB per cell in the HTML
+    view
+  - Compact numpy STFT via sliding_window_view and rfft, with all spec parameters
+    (n_fft=2048, hop=512, n_mels=128)
   weaknesses:
-  - Colorbar tick label rendering at small display sizes is slightly compact -- legend_text
-    size=10 is at the minimum; size=11 would improve readability at mobile widths
-  - Axis spines still visible; for a heatmap/spectrogram, removing all four spines
-    (axis_line=element_blank()) would be cleaner and more refined
-  - 'LM-02 has room to grow: could leverage letsplot-native features more (e.g. theme
-    flavor presets, custom legend key sizing)'
+  - 'Suggestion: format the tooltip values (.format(TILE_TIME, ''.2f''), .format(TILE_HZ,
+    ''.0f''), .format(TILE_DB, ''.1f'')) so the HTML hover shows rounded numbers.'
+  - 'Suggestion: place the Hz breaks at the band-centre mels (mel_edges[1:-1]) rather
+    than an N_MELS linspace, so labels align exactly with the band that holds that
+    frequency.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 -- correct
-      Chrome: Title "spectrogram-mel · python · letsplot · anyplot.ai" at top-left in near-black INK (#1A1A17), clearly readable. Axis labels "Time (s)" and "Frequency (Hz)" in INK at size 12. Tick labels (0, 0.5, 1.0, ... / 100, 200, 500, 1k, 2k, 4k) in INK_SOFT (#4A4A44) at size 10, readable. Colorbar title "Power (dB)" and tick values (-10 to ~50) in INK/INK_SOFT, legible. Legend frame uses ELEVATED_BG (#FFFDF6).
-      Data: Spectrogram uses imprint_seq gradient (low=#009E73 green, high=#4467A3 blue). Low-power regions (background above musical note bands) appear teal/green. High-power bands (C4 ~262Hz, E4 ~330Hz, G4 ~392Hz, C5 ~523Hz fundamentals and harmonics) appear in darker blue. Four note labels (C4, E4, G4, C5) in bold dark INK text overlay the spectrogram at each note's time-frequency position.
+      Background: warm off-white #FAF8F1 around the field, correct.
+      Chrome: title "spectrogram-mel · python · letsplot · anyplot.ai" in dark ink top-left; axis titles "Time (s)" and "Frequency (Hz)"; tick labels 0–2.5 s and 100, 200, 500, 1k, 2k, 4k in INK_SOFT; colorbar "Power (dB)" -10 to 40 on an elevated box. All readable.
+      Data: 128-band tile field in the imprint_seq light fields ramp: pale mint noise floor, brand green mid, deep blue/violet for the four note fundamentals (C4, E4, G4, C5) and their harmonic ladders, which crowd upward on the mel axis. Bold note chips (white box, dark text) sit on each fundamental.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 -- correct
-      Chrome: Title in near-white INK (#F0EFE8) clearly readable against dark background. Axis labels in INK (#F0EFE8) at size 12, readable. Tick labels in INK_SOFT (#B8B7B0) at size 10, readable. Colorbar legend uses ELEVATED_BG (#242420) fill with INK_SOFT label text -- no dark-on-dark failure. No black text on dark background detected.
-      Data: Colors identical to light render -- imprint_seq gradient (#009E73 to #4467A3) unchanged. Note annotations (C4, E4, G4, C5) render in light INK (#F0EFE8) -- visible against the mid-tone teal/blue spectrogram tiles. Brand green #009E73 visible as low-power background tile color.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles in light ink, ticks in light grey, colorbar on #242420 box with light labels; no dark-on-dark text.
+      Data: same field in the dark fields ramp (dark olive floor → brand green → pale blue peaks); fundamentals glow pale blue, harmonics green-teal. Note chips flip to dark box with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Readable in both themes. Minor: colorbar
-          tick labels slightly compact at reduced display sizes.'
+        comment: All text set explicitly (title 16, axis titles 12, ticks/legend 10)
+          and readable in both themes; note labels sit on an elevated-color box so
+          they read on any cell color
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Note annotations well-separated at each note's
-          fundamental band.
+        comment: No text collisions; note labels sit on their fundamentals but on
+          opaque chips, hiding only a few cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spectrogram tiles clearly show intensity variation. Note bands distinctly
-          visible.
+        comment: 128-band tile field fully visible; colorbar gradient visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential gradient CVD-safe. No red-green sole encoding.
+        comment: Lightness-ordered Imprint ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Clean proportions. Adequate margins
-          for colorbar.
+        comment: Canvas gate passed (3200x1800); field fills the panel with expand=0,
+          colorbar has room
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Time (s), Y: Frequency (Hz), colorbar: Power (dB). All descriptive
-          with units.'
+        comment: Time (s), Frequency (Hz), Power (dB) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) correct for single-polarity continuous
-          data. Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'imprint_seq fields stops per theme (mint→green→blue→violet light;
+          olive→green→pale blue dark); backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -105,22 +105,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default. Musical note annotations and frequency clamping show
-          design thought. Full adaptive chrome tokens.
+        comment: 'Raised: bold note chips on the elevated surface with an ink outline,
+          a deliberate typographic layer beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid removed (appropriate for spectrogram). ELEVATED_BG for legend.
-          Axis spines still present -- removal would improve polish.
+        comment: 'Raised: panel stroke removed (size=0), only the bottom axis line,
+          tiles edge to edge with expand=0, no grid over the field'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Note annotations guide viewer to melody structure. Frequency clamping
-          to 4kHz eliminates noise floor.
+        comment: 'Raised: note names derived from each run''s spectral peak mark the
+          fundamentals, and a 60 dB window below the peak makes the harmonic ladders
+          the focal structure'
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram via geom_tile. Mel-scaled y-axis with Hz
-          labels.
+        comment: Correct mel-spectrogram via geom_tile on mel band index
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mel filter bank from scratch, dB conversion, imprint_seq colormap,
-          dB colorbar, canonical parameters.
+        comment: dB scale, sequential ramp, dB colorbar, Hz labels at mel positions
+          (100–4k), n_fft=2048, hop=512, n_mels=128; all C1–C4 properties shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time(s), Y=mel band with Hz labels, fill=Power(dB). Correct.
+        comment: Time on x, mel band on y with Hz breaks; cells at their frame/band;
+          colorbar ticks at round 10 dB steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in exact required format. Colorbar labeled Power (dB).
+        comment: Title in the mandated format; colorbar titled Power (dB)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: C major arpeggio with 4 notes, 5 harmonics per note, vibrato, noise
-          floor. 128 mel bands.
+        comment: Four notes with five harmonics each, onsets/decays via envelope,
+          noise floor — all aspects of a mel-spectrogram shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world plausible musical audio. Neutral content.
+        comment: C major arpeggio, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3s at 22050 Hz, n_fft=2048, hop_length=512, n_mels=128 -- canonical
-          parameters.
+        comment: 3 s at 22050 Hz; fundamentals at 262/330/392/523 Hz sit at the matching
+          Hz labels; vibrato a few Hz; 60 dB range sensible
     code_quality:
       score: 10
       max: 10
@@ -184,64 +185,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Top-to-bottom script; hz_to_mel and the mandated ramp_color are short
+          helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable. layer_tooltips() is genuine interactivity.
+        comment: sliding_window_view + rfft for the STFT; the mel filter bank has
+          no available call (no librosa), so the numpy build is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Correct.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_tile, scale_fill_gradient, scale_y_continuous with breaks/labels,
-          layer_tooltips -- idiomatic letsplot patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with .format() chain and .min_width() is distinctly
-          letsplot. HTML export via ggsave is letsplot-specific.
+        comment: 'Default: geom_tile, scale_fill_gradientn, scale_y_continuous breaks/labels,
+          geom_label — standard grammar usage'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Raised: layer_tooltips() with title, multi-line template and min_width
+          for the HTML view'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T15:22:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - hover-tooltips
   - manual-ticks
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
-  dataprep:
-  - binning
+  dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
