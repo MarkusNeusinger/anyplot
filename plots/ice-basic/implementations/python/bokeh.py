@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: pending | Created: 2026-08-17
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
