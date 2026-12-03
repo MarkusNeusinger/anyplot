@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -6,6 +6,7 @@ Quality: 84/100 | Updated: 2026-12-03
 
 import os
 
+import numpy as np
 import pandas as pd
 from lets_plot import *
 from lets_plot.export import ggsave
@@ -76,12 +77,34 @@ rows["y"] = n_rows - 1 - rows.index
 rows["duration"] = (rows[END] - rows[START]).dt.days
 headers = rows[rows["header"]]
 tasks = rows[~rows["header"]]
-y_of = rows.set_index(TASK)["y"]
-start_of = rows.set_index(TASK)[START]
-end_of = rows.set_index(TASK)[END]
+by_task = rows[~rows[TASK].duplicated()].set_index(TASK)
+y_of = by_task["y"]
+start_of = by_task[START]
+end_of = by_task[END]
 
-# Dependency arrows, attached to the bar ends their type names
-arrow_rows = []
+x_min = rows[START].min()
+x_max = rows[END].max()
+pad_left = pd.Timedelta(days=22)
+label_gap = pd.Timedelta(days=3)
+
+# Occupied spans per row in days from x_min: bars plus the text beside them
+rows["s"] = (rows[START] - x_min).dt.total_seconds() / 86400
+rows["e"] = (rows[END] - x_min).dt.total_seconds() / 86400
+occupied = {}
+for _, r in rows.iterrows():
+    gap_days = label_gap.days
+    if r["header"]:
+        occupied[r["y"]] = [(r["s"], r["e"]), (r["e"] + gap_days, r["e"] + gap_days + 1.4 * len(str(r[TASK])))]
+    else:
+        occupied[r["y"]] = [(r["s"], r["e"]), (r["s"] - gap_days - 1.0 * len(str(r[TASK])), r["s"] - gap_days)]
+by_task = rows[~rows[TASK].duplicated()].set_index(TASK)
+start_d = by_task["s"]
+end_d = by_task["e"]
+
+# Dependency arrows: elbow routes that leave the predecessor's bar end their type names, drop through a
+# vertical lane chosen to miss other rows' bars and labels, run along the gap above the successor and enter its bar
+path_rows = []
+link_id = 0
 for _, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
     preds = str(item[DEPENDS_ON]).split(";")
     kinds = (str(item[DEP_TYPES]).split(";") if pd.notna(item[DEP_TYPES]) else []) + [
@@ -90,24 +113,41 @@ for _, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
     for pred, kind in zip(preds, kinds):
         if pred not in y_of.index or item[TASK] not in y_of.index:
             continue  # a link to a task that is not in the table is not drawn
-        x_from = start_of[pred] if kind.startswith("S") else end_of[pred]
-        x_to = end_of[item[TASK]] if kind.endswith("F") else start_of[item[TASK]]
-        arrow_rows.append(
-            {
-                "x": x_from,
-                "y": y_of[pred],
-                "xend": x_to,
-                "yend": y_of[item[TASK]],
-                "kind": kind,
-                "link": f"{pred} → {item[TASK]}",
-            }
-        )
-arrows = pd.DataFrame(arrow_rows, columns=["x", "y", "xend", "yend", "kind", "link"])
-
-x_min = rows[START].min()
-x_max = rows[END].max()
-pad_left = pd.Timedelta(days=22)
-label_gap = pd.Timedelta(days=2)
+        y_p, y_s = y_of[pred], y_of[item[TASK]]
+        x_from = start_d[pred] if kind.startswith("S") else end_d[pred]
+        x_to = end_d[item[TASK]] if kind.endswith("F") else start_d[item[TASK]]
+        x_b = x_to + 2 if kind.endswith("F") else x_to - 2
+        y_gap = y_s + 0.5 if y_s < y_p else y_s - 0.5
+        between = [y for y in occupied if min(y_p, y_s) < y < max(y_p, y_s)]
+        best_cost, x_a = None, x_from + 2
+        for x_try in np.arange(x_from - 14, x_from + 14.01, 0.5):
+            cost = 0.05 * abs(x_try - x_from)
+            cost += 10 * sum(any(lo - 0.8 < x_try < hi + 0.8 for lo, hi in occupied[y]) for y in between)
+            cost += 10 * any(lo - 0.8 < x_try < hi + 0.8 for lo, hi in occupied[y_p][1:])
+            if x_try < -pad_left.days + 2:
+                cost += 100
+            if best_cost is None or cost < best_cost:
+                best_cost, x_a = cost, x_try
+        inside = start_d[pred] <= x_a <= end_d[pred]
+        points = ([] if inside else [(x_from, y_p)]) + [(x_a, y_p), (x_a, y_gap), (x_b, y_gap), (x_b, y_s), (x_to, y_s)]
+        for x_day, y_val in points:
+            path_rows.append(
+                {
+                    "x": x_min + pd.Timedelta(days=float(x_day)),
+                    "y": y_val,
+                    "link_id": link_id,
+                    "kind": kind,
+                    "link": f"{pred} → {item[TASK]}",
+                }
+            )
+        link_id += 1
+arrows = pd.DataFrame(path_rows, columns=["x", "y", "link_id", "kind", "link"])
+arrows["xend"] = arrows.groupby("link_id")["x"].shift(-1)
+arrows["yend"] = arrows.groupby("link_id")["y"].shift(-1)
+arrows["final"] = arrows.groupby("link_id")["x"].transform(
+    lambda col: pd.Series(col.index == col.index[-2], index=col.index)
+)
+arrows = arrows.dropna(subset=["xend"])
 
 plot = ggplot()
 
@@ -162,16 +202,17 @@ for kind, (label, color, line_style) in DEPENDENCY_STYLES.items():
     of_kind = arrows[arrows["kind"] == kind]
     if of_kind.empty:
         continue
-    plot += geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"),
-        data=of_kind,
-        size=1.5,
-        color=color,
-        linetype=line_style,
-        alpha=0.9,
-        arrow=arrow(angle=25, length=6, type="closed"),
-        tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
-    )
+    for is_final in (False, True):
+        plot += geom_segment(
+            aes(x="x", xend="xend", y="y", yend="yend"),
+            data=of_kind[of_kind["final"] == is_final],
+            size=1.1,
+            color=color,
+            linetype=line_style,
+            alpha=0.9,
+            arrow=arrow(angle=25, length=6, type="closed") if is_final else None,
+            tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
+        )
 
 # Labels: phase names right of the header bars, task names left of the task bars
 plot += geom_text(
