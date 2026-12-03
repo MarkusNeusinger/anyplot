@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bubble-basic
 created: '2025-12-23T01:31:30Z'
-updated: '2026-12-03T06:35:40Z'
+updated: '2026-12-03T06:41:37Z'
 generated_by: claude-sonnet
-workflow_run: 47050367160
+workflow_run: 47051364689
 issue: 755
 language_version: 3.14.10
 library_version: 0.15.9
@@ -17,9 +17,8 @@ review:
   strengths:
   - Area-true bubble sizing with scale_size_area(limits=(0, max)), so a value twice
     as large has twice the area while the smallest bubbles (18 M) stay clearly visible
-  - 'Overlap handled exactly as the spec asks: alpha 0.6 plus a page-colored outline
-    keeps every bubble in the dense Asia-Pacific/Americas and Middle East & Africa
-    clusters distinguishable'
+  - 'Overlap handled as the spec asks: alpha 0.6 plus a page-colored outline keeps
+    every bubble in the dense clusters distinguishable'
   - Size legend drawn with guide_legend(override_aes=...) like the data marks (same
     translucency and page-colored outline), visible in both themes
   - Imprint palette in data order via scale_fill_manual(limits=...), identical data
@@ -27,9 +26,6 @@ review:
   - 'Clean basic variant: x, y, size plus the optional categorical color, no trend
     lines, bands or annotation layers'
   weaknesses:
-  - 'DQ-03 (both): several Europe bubbles sit at 87-88 years of life expectancy, above
-    any real country (about 85 max) → keep the top of the range near 84-85 (about
-    -3 years). Likely cause: le_base 78 + 0.15 * gdp with the clip at 88.'
   - 'Suggestion: the size legend''s breaks (50, 70, 100) leave the many small bubbles
     near 18-30 M without a nearby reference; a small break such as 20 would cover
     the low end.'
@@ -38,14 +34,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Centered title "bubble-basic · python · plotnine · anyplot.ai" in dark ink; axis titles "GDP per capita (USD thousands)" and "Life expectancy (years)" in dark ink; tick labels 0-80 and 60-80 in soft dark ink; left and bottom axis lines, subtle major grid. Right-hand legend column on a slightly elevated cream panel: "Population (M)" with grey translucent reference bubbles 50/70/100, and "Region" with Asia-Pacific, Europe, Americas, Middle East & Africa. All readable.
-      Data: 72 translucent bubbles (alpha 0.6) with a page-colored outline: green #009E73 (Asia-Pacific, first group), lavender #C475FD (Europe), blue #4467A3 (Americas), ochre #BD8233 (Middle East & Africa). Sizes scale by area; overlapping bubbles remain distinguishable.
+      Chrome: Centered title "bubble-basic · python · plotnine · anyplot.ai" in dark ink; axis titles "GDP per capita (USD thousands)" and "Life expectancy (years)" in dark ink; ticks 0-80 and 60-80 in soft ink; left and bottom axis lines, subtle major grid. Right legend column on a slightly elevated cream panel: "Population (M)" with grey translucent reference bubbles 50/70/100, and "Region" with Asia-Pacific, Europe, Americas, Middle East & Africa. All readable.
+      Data: 72 translucent bubbles (alpha 0.6) with page-colored outline: green #009E73 (Asia-Pacific, first group), lavender #C475FD (Europe), blue #4467A3 (Americas), ochre #BD8233 (Middle East & Africa). Area-scaled sizes; Europe tops out at about 85 years; overlapping bubbles remain distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, axis titles in light ink, tick and legend labels in light soft ink, legend panel on the elevated #242420 fill; no dark-on-dark text anywhere. Size-legend bubbles render light grey and translucent, clearly visible.
-      Data: Same four Imprint fills as the light render (only chrome flips); bubble outlines now dark (page color). Blue Americas bubbles are the dimmest but still clearly distinguishable from the background.
+      Chrome: Title and axis titles in light ink, tick and legend labels in light soft ink, legend panel on elevated #242420; no dark-on-dark text. Size-legend bubbles light grey and translucent, clearly visible.
+      Data: Same four Imprint fills as the light render (only chrome flips); outlines now dark (page color). Blue Americas bubbles are the dimmest but clearly distinguishable from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,22 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 14, axis titles 10, ticks and
-          legend 8); every text element reads clearly in both themes
+        comment: Font sizes set explicitly (title 14, axis titles 10, ticks and legend
+          8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubble overlap in the dense clusters is handled
-          with alpha 0.6 and a page-colored outline (permitted by the spec)
+        comment: No text collisions; bubble overlap in dense clusters is permitted
+          (C2) and handled with alpha 0.6 and a page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 72 bubbles, smallest clearly visible, largest does not swallow the
-          plot; size and region legend glyphs visible in both themes
+          plot; size-legend and region-legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced right-hand legend column,
-          nothing cut off
+        comment: 3200x1800, plot fills the canvas, balanced legend column, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +95,9 @@ review:
         max: 2
         passed: true
         comment: 'First group #009E73, canonical Imprint order, identical data colors
-          in both renders, correct #FAF8F1 / #1A1A17 backgrounds'
+          in both renders, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,16 +108,15 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Legend keys share the elevated legend panel's fill so both legends
-          read as one clean, unboxed column
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed; regional clustering comes from the optional categorical
           color the Notes allow, no hierarchy chosen beyond it
     spec_compliance:
@@ -141,7 +136,7 @@ review:
         max: 4
         passed: true
         comment: Area scaling (scale_size_area, limits from 0), alpha 0.6 with page-colored
-          outline, size legend drawn like the marks (C1, C3, C4, C5 all met)
+          outline, size legend drawn like the marks (C1, C3, C4, C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +152,7 @@ review:
         comment: Mandated title format; legend titles Population (M) and Region, entries
           readable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,15 +166,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral development-indicators scenario with region groups
+        comment: Neutral development-indicators scenario with broad world regions
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Several Europe bubbles sit at 87-88 years, above any real country's
-          life expectancy (defect line); GDP and population ranges plausible. No Check
-          values in the spec
+        comment: 'Life expectancy tops out at 85 years (Europe), GDP 3-80k USD, population
+          18-100 M: all plausible. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -229,16 +223,17 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: scale_size_area with a zero lower limit, ggplot's dedicated area-true
           size scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T06:31:40Z'
+  rendered_at: '2026-12-03T06:39:07Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
@@ -246,3 +241,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
