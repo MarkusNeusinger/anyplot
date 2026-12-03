@@ -12,4 +12,4 @@
   tree, because a specification change runs the tests; a plot snapshot that
   the chat's tests build comes from the pin whole, its specification text
   included. Moving the pin is a deliberate pull request of its own
-  (`docs/development.md`, "Re-pin the catalogue").
+  (`docs/development.md`, "Re-pin the catalogue"). (#17236)
