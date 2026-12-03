@@ -1,7 +1,7 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-28
+Quality: 75/100 | Updated: 2026-11-28
 """
 
 import os
