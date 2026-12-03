@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -53,8 +53,8 @@ zz = clf.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
 
 def blend(color, share=0.35):
     """The class color mixed into the page color, so regions stay lighter than the points."""
-    mix = lambda c, p: round(int(c, 16) * share + int(p, 16) * (1 - share))  # noqa: E731
-    return "#" + "".join(f"{mix(color[i : i + 2], PAGE_BG[i : i + 2]):02X}" for i in (1, 3, 5))
+    channels = (round(int(color[i : i + 2], 16) * share + int(PAGE_BG[i : i + 2], 16) * (1 - share)) for i in (1, 3, 5))
+    return "#" + "".join(f"{channel:02X}" for channel in channels)
 
 
 # One run per class and row; a None breaks the line between runs
