@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-22
@@ -7,6 +7,7 @@ Quality: 85/100 | Updated: 2026-11-22
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -17,7 +18,7 @@ if Path(__file__).name == "bokeh.py":
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, LegendItem, LinearColorMapper
 from bokeh.plotting import figure
 from scipy.optimize import minimize
 from selenium import webdriver
@@ -35,15 +36,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 
-def lerp_hex(c0, c1, t):
-    """Linear interpolation between two hex colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b, strict=True))
+# Imprint sequential ramp, marks stops (colored points on the page), low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-# Imprint sequential ramp (single-polarity) for the Sharpe ratio
-IMPRINT_SEQ256 = [lerp_hex("#009E73", "#4467A3", i / 255) for i in range(256)]
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Constants
 RISK_FREE_RATE = 0.02  # annual rate of the riskless asset behind Sharpe ratio and capital market line
@@ -70,21 +81,21 @@ asset_cov = np.outer(asset_vols, asset_vols) * asset_corr
 n_assets = len(asset_returns)
 
 
-def port_risk(w):
-    return np.sqrt(w @ asset_cov @ w)
-
-
 # 300 random long-only portfolios
 weights = np.random.random((300, n_assets))
 weights /= weights.sum(axis=1, keepdims=True)
 rand_ret = weights @ asset_returns
-rand_risk = np.array([port_risk(w) for w in weights])
+rand_risk = np.sqrt(np.einsum("ij,jk,ik->i", weights, asset_cov, weights))
 
 # Efficient frontier: minimum risk for each target return, from the minimum-variance portfolio up
 bounds = [(0, 1)] * n_assets
 start = np.full(n_assets, 1 / n_assets)
 min_var = minimize(
-    port_risk, start, method="SLSQP", bounds=bounds, constraints={"type": "eq", "fun": lambda w: w.sum() - 1}
+    lambda w: np.sqrt(w @ asset_cov @ w),
+    start,
+    method="SLSQP",
+    bounds=bounds,
+    constraints={"type": "eq", "fun": lambda w: w.sum() - 1},
 )
 front_ret, front_risk = [], []
 for target in np.linspace(min_var.x @ asset_returns, asset_returns.max(), 120):
@@ -92,10 +103,10 @@ for target in np.linspace(min_var.x @ asset_returns, asset_returns.max(), 120):
         {"type": "eq", "fun": lambda w: w.sum() - 1},
         {"type": "eq", "fun": lambda w, t=target: w @ asset_returns - t},
     )
-    res = minimize(port_risk, start, method="SLSQP", bounds=bounds, constraints=cons)
+    res = minimize(lambda w: np.sqrt(w @ asset_cov @ w), start, method="SLSQP", bounds=bounds, constraints=cons)
     if res.success:
         front_ret.append(res.x @ asset_returns)
-        front_risk.append(port_risk(res.x))
+        front_risk.append(res.fun)
 
 df = pd.DataFrame(
     {
@@ -169,26 +180,16 @@ p.line(
     color=IMPRINT_PALETTE[0],
     legend_label="Efficient frontier",
 )
-p.scatter(
-    [min_var_row[RISK]],
-    [min_var_row[RETURN]],
-    size=70,
-    marker="star",
-    color=IMPRINT_PALETTE[3],
-    line_color=INK,
-    line_width=3,
-    legend_label="Minimum variance",
-)
-p.scatter(
-    [max_sharpe_row[RISK]],
-    [max_sharpe_row[RETURN]],
-    size=60,
-    marker="diamond",
-    color=IMPRINT_PALETTE[1],
-    line_color=INK,
-    line_width=3,
-    legend_label=f"Maximum Sharpe ({max_sharpe:.2f})",
-)
+key_portfolios = [
+    (min_var_row, 70, "star", IMPRINT_PALETTE[3], "Minimum variance"),
+    (max_sharpe_row, 60, "diamond", IMPRINT_PALETTE[1], f"Maximum Sharpe ({max_sharpe:.2f})"),
+]
+legend_keys = []
+for row, size, marker, color, label in key_portfolios:
+    p.scatter([row[RISK]], [row[RETURN]], size=size, marker=marker, color=color, line_color=INK, line_width=3)
+    # Legend twin at a size that fits the legend key; the larger marker above covers it on the plot
+    key = p.scatter([row[RISK]], [row[RETURN]], size=30, marker=marker, color=color, line_color=INK, line_width=2)
+    legend_keys.append(LegendItem(label=label, renderers=[key]))
 
 # Style
 title_pt = round(50 * min(1.0, 67 / len(p.title.text)))
@@ -215,13 +216,14 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
+p.legend.items.extend(legend_keys)
 p.legend.location = "bottom_right"
 p.legend.label_text_font_size = "30pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.95
 p.legend.border_line_color = INK_SOFT
-p.legend.glyph_height = 36
+p.legend.glyph_height = 40
 p.legend.glyph_width = 50
 p.legend.spacing = 10
 p.legend.padding = 18
@@ -261,6 +263,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
