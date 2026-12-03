@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,8 +9,9 @@ import os
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+import seaborn.objects as so
 import squarify
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import Patch
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -78,14 +79,22 @@ device_colors = {d: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, d in enumer
 rank = df.groupby(DEVICE, sort=False)[SIZE].rank(ascending=False, method="first").astype(int) - 1
 group_size = df.groupby(DEVICE, sort=False)[SIZE].transform("size")
 
+treemap = so.Plot().on(ax)
+fills = []
 for i, rect in enumerate(rects):
     device = df[DEVICE].iloc[i]
     tints = sns.light_palette(device_colors[device], n_colors=group_size.iloc[i] + 1, reverse=True)
-    fill = tints[rank.iloc[i]]
-    ax.add_patch(
-        Rectangle((rect["x"], rect["y"]), rect["dx"], rect["dy"], facecolor=fill, edgecolor=PAGE_BG, linewidth=3)
+    fills.append(tints[rank.iloc[i]])
+    # Each cell is one seaborn Bar mark: centered on x, spanning baseline y to its top
+    treemap = treemap.add(
+        so.Bar(width=rect["dx"], baseline=rect["y"], color=fills[i], edgecolor=PAGE_BG, edgewidth=3, alpha=1),
+        x=[rect["x"] + rect["dx"] / 2],
+        y=[rect["y"] + rect["dy"]],
     )
+treemap.plot()
 
+for i, rect in enumerate(rects):
+    fill = fills[i]
     # Label inside its own cell: the font shrinks to the cell, a cell too small stays unlabeled
     name = df[DATA_TYPE].iloc[i]
     amount = f"{df[SIZE].iloc[i]:g} GB"
@@ -110,6 +119,7 @@ for i, rect in enumerate(rects):
 
 ax.set_xlim(0, width)
 ax.set_ylim(0, height)
+ax.set_facecolor(PAGE_BG)
 ax.axis("off")
 
 # Style
