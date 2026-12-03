@@ -17,6 +17,13 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
+# Imprint sequential ramp for fields (filled cells), low -> high, per theme
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
 # Data: synthetic rainflow counting results for a structural steel component
 # Amplitude = half stress range (MPa), Mean = mean stress (MPa)
 n_bins       <- 20
@@ -29,7 +36,7 @@ df <- expand.grid(amp_mpa = amp_centers, mean_mpa = mean_centers) %>%
     # large zero-count regions at high amplitude and extreme mean values
     raw        = 3000 * exp(-amp_mpa / 15) * exp(-0.5 * ((mean_mpa - 60) / 25)^2),
     count      = as.integer(pmax(0, round(raw + abs(rnorm(n(), 0, raw * 0.1 + 5))))),
-    count_plot = if_else(count <= 2L, NA_real_, as.double(count))
+    count_plot = if_else(count == 0L, NA_real_, as.double(count))
   ) %>%
   select(-raw)
 
@@ -43,9 +50,9 @@ p <- ggplot(df, aes(x = mean_mpa, y = amp_mpa, fill = count_plot)) +
   geom_tile() +
   geom_contour(aes(z = count), color = INK_SOFT, linewidth = 0.4,
                breaks = contour_at, alpha = 0.7) +
-  scale_fill_gradient(
-    low            = "#009E73",
-    high           = "#4467A3",
+  scale_fill_gradientn(
+    colours        = SEQ_FIELDS$colours,
+    values         = SEQ_FIELDS$values,
     na.value       = PAGE_BG,
     name           = "Cycle Count",
     trans          = "sqrt",
