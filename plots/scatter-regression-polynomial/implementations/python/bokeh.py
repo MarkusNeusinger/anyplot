@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
