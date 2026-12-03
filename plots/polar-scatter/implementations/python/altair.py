@@ -62,7 +62,10 @@ points_df = df.assign(x=df[RADIUS].to_numpy() * np.sin(bearing), y=df[RADIUS].to
 raw_step = df[RADIUS].max() / RING_COUNT
 magnitude = 10 ** np.floor(np.log10(raw_step))
 step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
-radii = step * np.arange(1, RING_COUNT + 1)
+ring_total = (
+    int(np.floor(df[RADIUS].max() / step)) + 1
+)  # one ring past the largest value keeps every marker inside the rim
+radii = step * np.arange(1, ring_total + 1)
 rim = radii[-1]
 extent = rim * 1.3
 
@@ -86,7 +89,7 @@ spokes_df = pd.DataFrame(
 
 angle_labels_df = pd.DataFrame(
     {
-        "x": 1.13 * rim * np.sin(np.deg2rad(spoke_bearings)),
+        "x": 1.16 * rim * np.sin(np.deg2rad(spoke_bearings)),
         "y": 1.13 * rim * np.cos(np.deg2rad(spoke_bearings)),
         "label": [f"{COMPASS[i]} ({b}°)" for i, b in enumerate(spoke_bearings)],
     }
@@ -96,14 +99,20 @@ radius_labels_df = pd.DataFrame(
     {"x": radii * np.sin(label_bearing), "y": radii * np.cos(label_bearing), "label": [f"{r:g}" for r in radii]}
 )
 
-VIEW = 470  # square view so the rings stay circles; title and legend add the rest
-domain = alt.Scale(domain=[-extent, extent])
+CANVAS = 600  # whole chart, title and legend included; the 4x save makes 2400 px
+LEGEND_ROOM = 90  # bottom padding reserved for the free-standing legend
+VIEW_W = CANVAS - 20  # fit leaves the full width, minus the 10 px padding on each side, to the view
+VIEW_H = 460  # view height left by the fit after the title block and LEGEND_ROOM
+LEGEND_WIDTH = 245  # measured width of the horizontal legend box, used to centre it under the disc
+# x spans wider than y by the view's aspect, so the rings stay circles
+domain = alt.Scale(domain=[-extent * VIEW_W / VIEW_H, extent * VIEW_W / VIEW_H])
+domain_y = alt.Scale(domain=[-extent, extent])
 grid_rings = (
     alt.Chart(rings_df)
     .mark_line(strokeWidth=1.2, opacity=0.35, color=INK_SOFT)
     .encode(
         x=alt.X("x:Q", axis=None, scale=domain),
-        y=alt.Y("y:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain_y),
         detail="ring:N",
         order="order:Q",
     )
@@ -113,7 +122,7 @@ grid_spokes = (
     .mark_line(strokeWidth=1.2, opacity=0.35, color=INK_SOFT)
     .encode(
         x=alt.X("x:Q", axis=None, scale=domain),
-        y=alt.Y("y:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain_y),
         detail="spoke:N",
         order="order:Q",
     )
@@ -121,12 +130,12 @@ grid_spokes = (
 angle_text = (
     alt.Chart(angle_labels_df)
     .mark_text(fontSize=14, fontWeight="bold", color=INK_SOFT)
-    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain), text="label:N")
+    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain_y), text="label:N")
 )
 radius_text = (
     alt.Chart(radius_labels_df)
     .mark_text(fontSize=12, align="left", dx=3, dy=-6, color=INK_SOFT)
-    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain), text="label:N")
+    .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain_y), text="label:N")
 )
 
 points = (
@@ -134,7 +143,7 @@ points = (
     .mark_point(size=110, filled=True, opacity=0.75, stroke=PAGE_BG, strokeWidth=0.6)
     .encode(
         x=alt.X("x:Q", axis=None, scale=domain),
-        y=alt.Y("y:Q", axis=None, scale=domain),
+        y=alt.Y("y:Q", axis=None, scale=domain_y),
         color=alt.Color(
             CATEGORY.translate(ESCAPE),
             type="nominal",
@@ -154,9 +163,10 @@ points = (
 chart = (
     alt.layer(grid_rings, grid_spokes, angle_text, radius_text, points)
     .properties(
-        width=VIEW,
-        height=VIEW,
-        padding=10,
+        width=CANVAS,
+        height=CANVAS,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding={"left": 10, "right": 10, "top": 10, "bottom": LEGEND_ROOM},
         background=PAGE_BG,
         title=alt.Title(
             "polar-scatter · python · altair · anyplot.ai",
@@ -173,7 +183,9 @@ chart = (
         titleFontSize=14,
         labelFontSize=13,
         symbolSize=160,
-        orient="bottom",
+        orient="none",
+        legendX=VIEW_W / 2 - LEGEND_WIDTH / 2,
+        legendY=VIEW_H + 15,
         direction="horizontal",
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
