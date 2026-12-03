@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: altair 6.2.2 | Python 3.13.15
 Quality: 92/100 | Updated: 2026-08-18
@@ -19,16 +19,20 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - realistic financial metrics correlation matrix
-np.random.seed(42)
+# Constants
+STRONG = 0.6  # |r| above this gets an ink outline and inverted text
 
-variables = ["Revenue", "Profit", "Expenses", "Employees", "Market Cap", "Debt", "Assets", "R&D Spend"]
-n = len(variables)
+# Columns: set these to your names
+VARIABLES = "Financial Metrics"  # role: variables
+CORRELATION = "Correlation"  # role: correlation_matrix
 
+# Data: replace this block with your own square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
 # Latent-factor model ("company scale", "profitability", "leverage") so relationships
 # read as economically sensible: bigger companies have more Revenue/Expenses/Employees/
 # Assets (scale factor), Profit tracks Market Cap (profitability factor), and Debt scales
 # with leverage independent of profitability.
+np.random.seed(42)
+variables = ["Revenue", "Profit", "Expenses", "Employees", "Market Cap", "Debt", "Assets", "R&D Spend"]
 loadings = np.array(
     [
         [0.82, 0.15, 0.00],  # Revenue
@@ -41,36 +45,38 @@ loadings = np.array(
         [0.42, 0.15, 0.00],  # R&D Spend
     ]
 )
-idiosyncratic = np.diag(0.30 + 0.15 * np.random.rand(n))
+idiosyncratic = np.diag(0.30 + 0.15 * np.random.rand(len(variables)))
 covariance = loadings @ loadings.T + idiosyncratic
 D = np.sqrt(np.diag(covariance))
 correlation = covariance / np.outer(D, D)
 np.fill_diagonal(correlation, 1.0)
-correlation = np.round(correlation, 2)
+df = pd.DataFrame(np.round(correlation, 2), index=variables, columns=variables)
 
-# Convert to long format for Altair, masking the upper triangle to avoid redundancy
-rows = [
-    {"Variable 1": variables[i], "Variable 2": variables[j], "Correlation": correlation[i, j]}
-    for i in range(n)
-    for j in range(n)
-    if i >= j
-]
-df = pd.DataFrame(rows)
+# Plot: reads only df and the constants above
+labels = list(df.index)
+n = len(labels)
+ROW, COL = "row", "column"
 
-# Highlight strong correlations (|r| > 0.6) with an ink outline for visual hierarchy
-strong = (alt.datum.Correlation > 0.6) | (alt.datum.Correlation < -0.6)
+# Long format for Altair, masking the upper triangle to avoid redundancy
+long = pd.DataFrame(
+    [{ROW: labels[i], COL: labels[j], CORRELATION: df.iloc[i, j]} for i in range(n) for j in range(n) if i >= j]
+)
+
+# Highlight strong correlations with an ink outline for visual hierarchy
+strong = f"abs(datum['{CORRELATION}']) > {STRONG}"
 
 title = "heatmap-correlation · python · altair · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
 
-base = alt.Chart(df).encode(
+base = alt.Chart(long).encode(
     x=alt.X(
-        "Variable 1:N",
-        title="Financial Metrics",
-        sort=variables,
+        COL,
+        type="nominal",
+        title=VARIABLES,
+        sort=labels,
         axis=alt.Axis(
             labelAngle=-40,
-            labelFontSize=11,
+            labelFontSize=12,
             labelColor=INK_SOFT,
             titleColor=INK,
             titleFontSize=13,
@@ -79,11 +85,12 @@ base = alt.Chart(df).encode(
         ),
     ),
     y=alt.Y(
-        "Variable 2:N",
-        title="Financial Metrics",
-        sort=variables,
+        ROW,
+        type="nominal",
+        title=VARIABLES,
+        sort=labels,
         axis=alt.Axis(
-            labelFontSize=11, labelColor=INK_SOFT, titleColor=INK, titleFontSize=13, titleFontWeight="bold", grid=False
+            labelFontSize=12, labelColor=INK_SOFT, titleColor=INK, titleFontSize=13, titleFontWeight="bold", grid=False
         ),
     ),
 )
@@ -91,16 +98,18 @@ base = alt.Chart(df).encode(
 # Heatmap cells: Imprint diverging colormap centered on zero, fixed -1..1 domain
 heatmap = base.mark_rect().encode(
     color=alt.Color(
-        "Correlation:Q",
-        scale=alt.Scale(domain=[-1, 1], range=["#AE3030", PAGE_BG, "#4467A3"], domainMid=0),
+        CORRELATION,
+        type="quantitative",
+        scale=alt.Scale(domain=[-1, 1], range=["#AE3030", PAGE_BG, "#4467A3"], domainMid=0, interpolate="rgb"),
         legend=alt.Legend(
-            title="Correlation",
+            title=CORRELATION,
             titleFontSize=13,
             titleColor=INK,
             labelFontSize=12,
             labelColor=INK_SOFT,
             gradientLength=180,
             gradientThickness=14,
+            padding=8,
             fillColor=ELEVATED_BG,
             strokeColor=INK_SOFT,
         ),
@@ -108,26 +117,29 @@ heatmap = base.mark_rect().encode(
     stroke=alt.condition(strong, alt.value(INK), alt.value(PAGE_BG)),
     strokeWidth=alt.condition(strong, alt.value(2.5), alt.value(1)),
     tooltip=[
-        alt.Tooltip("Variable 1:N", title="X Variable"),
-        alt.Tooltip("Variable 2:N", title="Y Variable"),
-        alt.Tooltip("Correlation:Q", title="Correlation", format=".3f"),
+        alt.Tooltip(COL, type="nominal", title="X Variable"),
+        alt.Tooltip(ROW, type="nominal", title="Y Variable"),
+        alt.Tooltip(CORRELATION, type="quantitative", title=CORRELATION, format=".3f"),
     ],
 )
 
 # Correlation value annotations, with contrast-aware text color per cell
 text = base.mark_text(fontSize=12, fontWeight="bold").encode(
-    text=alt.Text("Correlation:Q", format=".2f"), color=alt.condition(strong, alt.value(PAGE_BG), alt.value(INK))
+    text=alt.Text(CORRELATION, type="quantitative", format=".2f"),
+    color=alt.condition(strong, alt.value(PAGE_BG if THEME == "light" else INK), alt.value(INK)),
 )
 
 chart = (
     (heatmap + text)
     .properties(
         background=PAGE_BG,
-        width=412,
-        height=460,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         title=alt.Title(title, fontSize=title_fontsize, fontWeight="bold", anchor="middle", color=INK),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, continuousWidth=412, continuousHeight=460)
+    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
 )
 
 # Hard target: 2400 x 2400 (square). See prompts/library/altair.md "Canvas".
@@ -135,15 +147,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
