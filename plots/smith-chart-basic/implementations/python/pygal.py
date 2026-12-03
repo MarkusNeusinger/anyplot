@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -96,6 +96,7 @@ chart = pygal.XY(
     show_x_labels=False,
     show_y_labels=False,
     print_labels=True,
+    allow_interruptions=True,
     range=(-1.1, 1.1),
     xrange=(-1.1, 1.1),
     margin_left=105,

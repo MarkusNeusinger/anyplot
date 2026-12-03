@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: smith-chart-basic
 created: '2026-01-15T21:55:08Z'
-updated: '2026-12-03T15:02:58Z'
+updated: '2026-12-03T15:09:41Z'
 generated_by: claude-sonnet
-workflow_run: 47132316404
+workflow_run: 47134084537
 issue: 3792
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,47 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - 'The Smith grid is computed in the reflection plane with Gamma = (z - 1)/(z +
-    1): smooth resistance circles all touch the right-hand point, and the |Gamma|
-    = 1 boundary is a true circle on the square 2400x2400 canvas'
-  - Cartesian axes, ticks, guides and the legend are switched off, so the grid itself
-    carries the chart (show_x_labels/show_y_labels/show_legend=False)
+    1): resistance circles all touch the right-hand point, reactance arcs curve away
+    from it, and the |Gamma| = 1 boundary is a true circle on the square canvas'
+  - Each grid curve is its own run, separated by (None, None) with allow_interruptions=True,
+    so no chords join the arcs
+  - Cartesian axes, ticks, guides and the legend are switched off, so the grid carries
+    the chart
   - 'Frequency labels are pygal-native labelled points ({''value'': ..., ''label'':
     ...} with print_labels=True), tied to the 1 GHz, 3.5 GHz and 6 GHz markers'
-  - 'Grid in the GRID token and the real axis in INK_SOFT stay behind the brand-green
-    #009E73 locus in both themes'
-  - Smooth resonant impedance model normalized to Z0 = 50 ohm, read from a tidy df
-    through role constants
+  - 'Grid hierarchy: boundary and real axis in INK_SOFT, inner grid in the lighter
+    GRID tone, all behind the brand-green locus in both themes'
   weaknesses:
-  - 'SC-02 (both): about ten straight chords run from the right-hand point (1, 0)
-    to the boundary starts of the next reactance arc (e.g. to (0, +1), (0, -1) and
-    the x = 0.2 starts near (-0.92, +/-0.38)); they are not constant-reactance arcs
-    and clutter the standard grid (C1) -> each reactance arc drawn as its own separate
-    curve with no connecting chord. Likely cause: the (None, None) separators in x_grid
-    are dropped because allow_interruptions=True is not set on pygal.XY, so pygal
-    joins every arc''s end at (1, 0) to the next arc''s start.'
+  - 'VQ-02 (both): the ''6 GHz'' label''s first glyph sits on the 4.5-5 GHz pass of
+    the locus line, about 0 px clearance → label clear of the locus line. Likely cause:
+    print_labels places the text below-right of the 6 GHz marker, where the next pass
+    of the locus runs; a smaller value_label_font_size or a different last key point
+    keeps it clear.'
   - 'Suggestion: a small mark at the matched center (the Notes allow it) would anchor
     where the locus stands relative to Z = Z0.'
-  - 'Suggestion: a slightly heavier locus stroke would separate it more clearly from
-    the 2 px grid lines.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
       Chrome: title "smith-chart-basic · python · pygal · anyplot.ai" in dark ink at the top, fully readable; no Cartesian axes, ticks or legend; direct labels "1 GHz", "3.5 GHz", "6 GHz" in dark ink beside their markers.
-      Data: a true-circle |Gamma| = 1 boundary in INK_SOFT, smooth constant-resistance circles (r = 0.2, 0.5, 1, 2, 5) all touching the right-hand point, reactance arcs curving away from it in the light GRID tone, plus about ten spurious straight chords radiating from (1, 0) to the boundary; a darker real axis. The impedance locus is a connected brand-green #009E73 curve with small dots, looping through the left-centre of the disc; the three key points are larger purple #C475FD dots.
+      Data: true-circle |Gamma| = 1 boundary in INK_SOFT, constant-resistance circles (r = 0.2, 0.5, 1, 2, 5) all touching the right-hand point, constant-reactance arcs for x = ±0.2, ±0.5, ±1, ±2, ±5 curving away from it in the light GRID tone, no stray chords; a darker real axis. The locus is a connected brand-green #009E73 curve with small dots looping through the left-centre of the disc; the three key points are larger purple #C475FD dots. The "6" of "6 GHz" touches the locus line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and the three frequency labels in light ink #F0EFE8, fully readable; no dark-on-dark text.
-      Data: identical geometry; grid lines in #4A4A44 stay subtle but traceable, boundary and real axis in the lighter INK_SOFT; locus green #009E73 and key points #C475FD are identical to the light render.
+      Data: identical geometry; grid in #4A4A44 subtle but traceable, boundary and real axis in the lighter INK_SOFT; locus #009E73 and key points #C475FD identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,29 +59,30 @@ review:
         comment: Title 66 px and frequency labels 56 px, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Frequency labels sit clear of the locus and of each other
+        comment: The '6 GHz' label's first glyph sits on the 4.5-5 GHz pass of the
+          locus line (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 60 locus dots with line, larger key markers; visible against the
-          grid in both themes
+        comment: 60 locus dots with a 6 px line and larger key markers, visible over
+          the grid in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green locus vs purple key points vs neutral grid; no red-green signal
+        comment: Green locus, purple key points, neutral grid; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Disc fills the square canvas; nothing cut off
+        comment: Disc fills the square 2400x2400 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,9 +95,9 @@ review:
         max: 2
         passed: true
         comment: 'Locus #009E73, key points Imprint position 2, grid in theme tokens,
-          correct backgrounds'
+          correct backgrounds in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -111,10 +108,12 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Muted grid as C4 requires; nothing beyond
+        comment: 'Three-step grid hierarchy chosen for this chart: boundary and real
+          axis in INK_SOFT at heavier stroke, inner circles and arcs in the lighter
+          GRID tone'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,7 +122,7 @@ review:
         comment: Data displayed with the labels the Notes ask for; no hierarchy chosen
           beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,24 +133,24 @@ review:
         comment: Smith chart with one locus; no excluded additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1: spurious straight chords from (1,0) to the boundary sit among
-          the reactance arcs (defect line); C2-C5 met'
+        passed: true
+        comment: 'C1-C5 met: grid with resistance circles and reactance arcs, connected
+          locus, labelled key frequencies, light grid, one locus'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Z normalized by Z0 = 50, Gamma computed correctly, marks at their
+        comment: Z normalized by Z0 = 50, Gamma = (Z - Z0)/(Z + Z0), marks at their
           values, full disc shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; the key points are direct-labelled, so no legend
+        comment: Title format correct; key points are direct-labelled, so no legend
           is needed
     data_quality:
       score: 15
@@ -175,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Z0 = 50 ohm, R 25-75 ohm, X within +/-50 ohm; checked Gamma = (Z
-          - Z0)/(Z + Z0) in code; no Check values in the spec
+        comment: Z0 = 50 ohm, R about 26-61 ohm, X within about +/-50 ohm; checked
+          the Gamma formula in code; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -219,9 +218,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with Style tokens plus labelled-point dicts with print_labels=True
-          for the frequency labels
+        passed: true
+        comment: pygal.XY with Style tokens, labelled-point dicts with print_labels=True
+          for the frequency labels, (None, None) separators with allow_interruptions=True
+          for the grid curves
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,13 +231,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T14:58:39Z'
+  rendered_at: '2026-12-03T15:06:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome

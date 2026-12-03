@@ -2,62 +2,48 @@ library: letsplot
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:50Z'
-updated: '2026-06-20T13:16:53Z'
+updated: '2026-12-03T15:12:18Z'
 generated_by: claude-sonnet
-workflow_run: 27871838546
+workflow_run: 47133680175
 issue: 4551
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/letsplot/plot-dark.html
-quality_score: 77
+quality_score: 87
 review:
   strengths:
-  - Correct stacked X-bar/R layout
-  - Standard constants A2=0.577, D3=0, D4=2.114 for n=5; limits computed from the
-    data
-  - Out-of-control points encoded redundantly by fill, size and semantic red
-  - Clear limit hierarchy - solid center line, dashed control limits, dotted warning
-    limits - labeled directly
-  - layer_tooltips() gives sample, value and status on hover in the HTML export
+  - Stacked X-bar over R via facet_wrap on one shared sample axis, so every sample
+    lines up vertically across both panels
+  - Standard constants A2=0.577, D3=0, D4=2.114 for n=5 with all limits computed from
+    the data
+  - Out-of-control points encoded redundantly by fill, size and the Imprint red
+  - Clear limit hierarchy - solid center line, dashed control limits, dotted lighter
+    warning limits - labeled directly in a right gutter
+  - layer_tooltips() on the visible point layers gives sample, value and status on
+    hover in the HTML export
   weaknesses:
-  - 'VQ-07 (both): the gggrid composite paints pure-white strips (~24 px) around the
-    canvas and a white seam between the panels, glaring on the dark render → page
-    color #FAF8F1 / #1A1A17 everywhere. Likely cause: no theme(plot_background=...)
-    on the gggrid composite itself.'
-  - 'VQ-02 (both): the ''CL'' label of the X-bar panel is half covered by the sample-30
-    marker → label clear of the last point by a few px. Likely cause: label x placed
-    at last + 0.5 with hjust=0 next to a size-5 marker.'
-  - 'SC-02 (both): sample positions do not line up across the panels - sample 1 sits
-    about 18 px further right in the X-bar panel (C1) → identical x positions (0 px
-    offset). Likely cause: gggrid aligns plot boxes, not panels; use align=True.'
-  - 'VQ-06 (both): y title renders ''X (Sample Mean, mm)'' and the R center label
-    ''R'' - the combining macron is dropped → ''X-bar'' / ''R-bar'' in a form that
-    renders. Likely cause: U+0304 combining macron in the labels.'
-  - 'CQ-01 (code): column names are typed inline with no column constants and no separated
-    Data block → one string constant per column role above a Data block that ends
-    by binding df. Likely cause: data and plot code interleaved.'
-  - 'CQ-04 (code): invisible alpha=0.01 duplicate point layers exist only to carry
-    tooltips (lines 247-262) → tooltips on the visible geom_point layers. Likely cause:
-    tooltips added after the fact.'
-  - 'Suggestion: larger limit labels (size 5-6) would balance the axis titles.'
+  - 'Suggestion: a break at sample 30 on the x axis would mark the last subgroup,
+    as the predecessor did.'
+  - 'Suggestion: a per-panel y title (sample mean / sample range) would say that the
+    R panel shows a spread, not a diameter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: #FAF8F1 inside the panels, but the 2400x2400 composite is framed by pure-white strips at every edge and a white seam between the two panels.
-      Chrome: bold dark title, y titles 'X (Sample Mean, mm)' and 'R (Sample Range, mm)' (macron lost), x title 'Sample Number', INK_SOFT ticks; readable.
-      Data: X-bar panel over R panel; green line with hollow green circles; filled red circles at samples 8, 19, 25 and 12 (R); solid center lines, dashed UCL/LCL, dotted warning limits; small bold UCL/CL/LCL labels at the right, 'CL' half covered by the last marker.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no white seams.
+      Chrome: bold dark title 'spc-xbar-r · python · letsplot · anyplot.ai' at top left, bold strip headings 'X-bar chart: sample mean' and 'R chart: sample range', y title 'Shaft diameter (mm)', x title 'Sample number' with ticks 1-26, INK_SOFT tick labels, subtle horizontal grid; all readable.
+      Data: X-bar panel over R panel on one shared x axis; green #009E73 line with hollow green circles; filled, larger red #AE3030 circles at samples 8, 19, 25 (X-bar) and 12 (R); solid dark center lines, dashed UCL/LCL, lighter dotted warning limits; bold UCL/CL/LCL labels in a right gutter clear of the markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: #1A1A17 inside the panels, framed by the same pure-white strips and seam, glaring against the dark surface.
-      Chrome: light cream title and axis titles, light gray ticks; no dark-on-dark text.
-      Data: identical green and red marks; limit lines in light gray.
+      Background: warm near-black #1A1A17 everywhere.
+      Chrome: cream title, strip headings and axis titles, light gray ticks and labels; no dark-on-dark text; grid subtle.
+      Data: green line and markers and red signals identical to the light render; center lines in light ink, limits in light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,73 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; limit labels small but at a readable
-          size
+        comment: Title 16, axis titles 12, ticks 10, strip titles 12 and limit labels
+          at size 5 bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'CL' label in the X-bar panel is half covered by the sample-30
-          marker (defect line)
+        passed: true
+        comment: No collisions; the CL/UCL/LCL labels sit in a reserved right margin
+          clear of the last markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent hollow markers and a 1.5 line; OOC points filled and larger
+        comment: Prominent hollow markers (size 5) on a 1.5 line for 30 samples; signals
+          filled and larger
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant fill + size encoding for signals
+        comment: Signals encoded by fill and size as well as red; green/red is not
+          the sole cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; panels fill it
+        comment: Landscape 3200x1800; the stacked panels fill the canvas with a right
+          margin for the limit labels
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Y title renders 'X (Sample Mean, mm)' and the R center label 'R'
-          - the combining macron is lost (defect line)
+        passed: true
+        comment: '''Sample number'', ''Shaft diameter (mm)'' with unit; strips name
+          each chart'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Pure-white strips frame both panels and separate them in both renders,
-          glaring on the dark theme (defect line)
+        passed: true
+        comment: 'Data #009E73, signals Imprint red #AE3030; #FAF8F1 / #1A1A17 everywhere;
+          chrome flips correctly'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Line hierarchy and hollow/filled status markers, offset by the white
-          composite frame
+        comment: Ink-graded limit hierarchy (INK center, INK_SOFT dashed limits, INK_MUTED
+          dotted warnings) and hollow page-filled markers against filled signals
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Direct end labels, but white seams around and between the panels
+        comment: Limit labels in a dedicated right gutter via the extended x range;
+          x grid dropped, strips as plain bold headings without boxes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Gray limits recede behind the green line; filled red signals stand
-          out
+        comment: Signals inverted to filled and enlarged against hollow in-control
+          points, so the four violations are the focal points
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,26 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar over R, stacked
+        comment: X-bar over R, stacked control chart
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 partly missed: sample positions do not line up across panels
-          (top sample 1 ~18 px right of the bottom one) (defect line)'
+        passed: true
+        comment: 'C1-C5 met: stacked on one shared x axis (facet_wrap), points joined
+          in order, solid CL, dashed labeled UCL/LCL, red signals, lighter warning
+          limits'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; limits at computed values
+        comment: Marks at their values; limits at computed values across all samples;
+          free y scales per panel
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; limits labeled directly
+        comment: Mandated title; limit lines labeled directly; single series needs
+          no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -168,84 +161,92 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both charts, all limits, 4 signals
+        comment: Both charts, control and warning limits, three X-bar signals and
+          one R signal
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameters
+        comment: CNC shaft diameters in subgroups of 5
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked A2/D3/D4 for n=5 and the limit values on the axes
+        comment: Checked A2=0.577, D3=0, D4=2.114 for n=5; X-bar UCL ~25.07 and LCL
+          ~24.93 around CL 25.0, R UCL ~0.26 = 2.114 x R-bar ~0.123, R LCL 0 on the
+          axes, all computed from the data
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Column names typed inline with no column constants and no separated
-          Data block (defect line)
+        passed: true
+        comment: Imports, theme tokens, constants, Data block binding df, plot, save;
+          the short segments() layer helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: seed 42
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Invisible alpha=0.01 duplicate point layers only to carry tooltips
-          (lines 247-262) (defect line)
+        passed: true
+        comment: Tidy long-form data with one facet_wrap replaces duplicated per-panel
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Default idiomatic layering
+        comment: Long-form data with facet_wrap(scales='free_y', order=-1) for the
+          stacked pair and geom_segment limits; grammar-of-graphics native
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with formatted values
+        comment: layer_tooltips() on the visible point layers giving sample, value
+          and status in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T15:07:34Z'
 impl_tags:
   dependencies: []
   techniques:
+  - faceting
+  - layer-composition
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
+  - wide-to-long
   dataprep: []
   styling:
-  - edge-highlighting
-  - alpha-blending
+  - publication-ready
