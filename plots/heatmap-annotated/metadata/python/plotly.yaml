@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: heatmap-annotated
 created: '2025-12-24T21:29:15Z'
-updated: '2026-12-03T00:26:00Z'
+updated: '2026-12-03T00:34:57Z'
 generated_by: claude-sonnet
-workflow_run: 47001703619
+workflow_run: 47003392193
 issue: 1824
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,83 +12,79 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 91
 review:
   strengths:
   - Hierarchical-clustering reorder (scipy average linkage on 1 - r) groups related
     weather metrics into visible blocks.
   - The strongest off-diagonal relationship is outlined, bolded and named in a subtitle,
     giving the matrix a clear entry point.
-  - imprint_div fields ramp with the theme's page midpoint and zmid=0 is applied correctly
-    in both themes; chrome tokens flip cleanly.
+  - 'Cell values come from go.Heatmap''s texttemplate over a text array, so plotly
+    picks dark or light text per cell from the fill: dark ink on the light and mid-red
+    cells in light mode, light text on the saturated diagonal and on every dark-mode
+    cell.'
+  - imprint_div fields ramp with the theme's page midpoint and zmid=0 in both themes;
+    chrome tokens flip cleanly.
   - hovertemplate with customdata names both metrics and the coefficient in the HTML
     output.
-  - Data block now binds a tidy df with X/Y/VALUE constants, so the plot runs on a
-    user's own table.
   weaknesses:
-  - 'VQ-01 (light): the near-white labels on the mid-red cells (-0.51, -0.53, -0.55,
-    -0.59) sit at about 2.7:1 on their fill and read faint, while dark ink would reach
-    about 6:1 → dark ink on fills this light, light text only where the fill is darker.
-    Likely cause: the switch `LIGHT_TEXT if abs(val) > 0.5 * limit else INK` keys
-    on |r| instead of the cell''s actual luminance.'
-  - 'CQ-04 (code): lines 127-141 place 64 labels with add_annotation and pick their
-    color by a hand-set |r| threshold, which go.Heatmap computes itself → `texttemplate="%{z:.2f}"`
-    on the trace (plotly picks contrasting text per cell), with the bolded focal value
-    through a `text` array. Likely cause: annotation loop carried over from an earlier
-    version.'
   - 'Suggestion: a slightly heavier weight for the color-bar title would tie it to
     the main title''s hierarchy.'
+  - 'Suggestion: the y axis range leaves a thin empty strip between the outer cells
+    and the axis lines; tightening it (or dropping the axis lines) would make the
+    frame sit flush with the matrix.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Weather Metrics Correlation · heatmap-annotated · python · plotly · anyplot.ai' in dark ink, subtitle 'Strongest relationship: Cloud Cover vs Visibility (strongest negative, r = -0.59)' in soft ink; y tick labels horizontal, x tick labels at 45°, colour bar 'Correlation' with ticks 1/0.5/0/-0.5/-1 - all readable, nothing clipped.
-      Data: 8x8 clustered correlation matrix in the Imprint diverging map (red #AE3030 negative, page midpoint, blue #4467A3 positive), 3 px gutters, 2-decimal value in every cell; diagonal 1.00 in saturated blue with white text; Cloud Cover/Visibility cell outlined in ink and bolded. No categorical series (continuous map, first-series rule n/a). White labels on the mid-red -0.51..-0.59 cells are legible but faint (~2.7:1).
-      Legibility verdict: PASS (with the faint mid-red labels noted)
+      Chrome: title 'Weather Metrics Correlation · heatmap-annotated · python · plotly · anyplot.ai' in dark ink, subtitle 'Strongest relationship: Cloud Cover vs Visibility (strongest negative, r = -0.59)' in soft ink; y tick labels horizontal, x tick labels at 45°, color bar 'Correlation' with ticks 1/0.5/0/-0.5/-1 - all readable, nothing clipped.
+      Data: 8x8 clustered correlation matrix in the Imprint diverging fields map (red #AE3030 negative, page midpoint, blue #4467A3 positive), 3 px gutters, 2-decimal value in every cell; diagonal 1.00 in saturated blue with near-white text; the mid-red cells (-0.51..-0.59) and all paler cells carry dark text and read clearly; Cloud Cover/Visibility cell outlined in ink with a bold value. No categorical series (continuous map, first-series rule n/a).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, tick labels and colour-bar text in light ink, all readable; no dark-on-dark; focal outline flips to a light stroke.
-      Data: same matrix, order and values; the diverging map uses the dark page as midpoint so near-zero cells sink to near-black and saturated cells keep #AE3030/#4467A3 poles; every label is light ink and readable on every cell.
+      Chrome: title, subtitle, tick labels and color-bar text in light ink, all readable; no dark-on-dark; the focal outline flips to a light stroke.
+      Data: same matrix, order and values; the diverging map uses the dark page as midpoint, near-zero cells sink to near-black and the poles keep #AE3030/#4467A3; every label is light text and readable on every cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Light render: white labels on the mid-red cells (-0.51 to -0.59)
-          read faint, about 2.7:1; everything else readable in both themes (defect
-          line)'
+        comment: All text readable in both themes; cell text switches dark/light with
+          the fill (dark ink on the mid-red cells in light, light text on the blue
+          diagonal)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, cells, the outline or the color bar in
-          either render
+        comment: No text collides with text, cells, the focal outline or the color
+          bar in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 64 cells separated by 3 px gutters; the color bar is outlined
-          and visible in both themes
+        comment: All 64 cells separated by 3 px gutters; color bar outlined and visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging map, CVD-safe; sign also printed in every cell
+        comment: Red/blue diverging map is CVD-safe; the sign is also printed in every
+          cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square matrix with color bar fills the square canvas in balance;
+        comment: Square matrix plus color bar fill the 2400x2400 canvas in balance;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -102,7 +98,7 @@ review:
         max: 2
         passed: true
         comment: 'imprint_div fields stops (#AE3030 / page midpoint / #4467A3) per
-          theme, zmid=0; backgrounds #FAF8F1 / #1A1A17'
+          theme with zmid=0; backgrounds #FAF8F1 / #1A1A17; no categorical series'
     design_excellence:
       score: 14
       max: 20
@@ -119,8 +115,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: 3 px cell gutters, square aspect via scaleanchor, thin outlined color
-          bar at 75 % length, tuned margins
+        comment: 3 px cell gutters, scaleanchor-locked square cells, thin outlined
+          color bar at 75 % length, tuned margins
       - id: DE-03
         name: Data Storytelling
         score: 5
@@ -143,8 +139,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color bar, diverging map centered on 0, 2-decimal values, contrast-switching
-          text; C1-C4 present
+        comment: Color bar, diverging map centered on 0, 2-decimal values in every
+          cell, contrast-switching text; C1-C4 checked
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +153,7 @@ review:
         max: 3
         passed: true
         comment: Descriptive prefix + 'heatmap-annotated · python · plotly · anyplot.ai';
-          color bar labeled
+          color bar labeled; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -174,17 +170,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weather-station metrics, neutral and plausible
+        comment: Weather-station metrics with physically plausible dependencies, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlations computed with np.corrcoef from simulated series; signs
-          plausible (temperature vs humidity negative, cloud cover vs visibility negative).
-          No Check values in the spec
+        comment: Correlations computed with np.corrcoef from simulated series (not
+          placed); signs plausible (temperature vs humidity negative, cloud cover
+          vs visibility negative). No Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -204,15 +200,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (scipy for the clustering reorder)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 127-141 hand-roll per-cell labels and a contrast threshold
-          that go.Heatmap(texttemplate=...) computes with auto-contrast text (defect
-          line)
+        passed: true
+        comment: Labels and their contrast come from the trace's texttemplate; no
+          hand-rolled placement
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,44 +215,44 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html via write_image/write_html
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Heatmap with zmid, xgap/ygap, texttemplate over a text array,
+          colorbar config
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: go.Heatmap with zmid, xgap/ygap and colorbar config; values hand-placed
-          via add_annotation instead of the trace's texttemplate
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: hovertemplate with customdata naming both metrics in the HTML, scaleanchor-locked
-          square cells
+        comment: texttemplate with plotly's automatic per-cell text contrast; hovertemplate
+          with customdata naming both metrics in the HTML; scaleanchor-locked square
+          cells
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T00:22:15Z'
+  rendered_at: '2026-12-03T00:31:25Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - colorbar
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - long-to-wide
   dataprep:
   - correlation-matrix
   - hierarchical-clustering
+  - long-to-wide
   styling:
   - custom-colormap
   - edge-highlighting
-  - minimal-chrome
