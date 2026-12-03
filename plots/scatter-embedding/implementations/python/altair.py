@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
-Library: altair 6.2.2 | Python 3.13.14
-Quality: pending | Updated: 2026-08-11
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
