@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 94/100 | Updated: 2026-08-17
@@ -8,6 +8,7 @@ import os
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy.optimize import curve_fit
@@ -19,28 +20,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first two categorical positions
-C_A = "#009E73"  # Compound A — Imprint brand green
-C_B = "#C475FD"  # Compound B — Imprint lavender
-# 95% CI band color-coded to Compound A using RGBA CSS color (pygal SVG feature)
-CI_A = "rgba(0, 158, 115, 0.40)"
-
-# Palette tuple matches series add order (11 series total)
-CHART_COLORS = (
-    C_A,  # 1: Compound A fitted curve
-    C_B,  # 2: Compound B fitted curve
-    C_A,  # 3: Data points A
-    C_B,  # 4: Data points B
-    CI_A,  # 5: 95% CI upper (color-coded to Compound A, semi-transparent)
-    CI_A,  # 6: 95% CI lower (None label)
-    C_A,  # 7: EC50 reference A
-    C_B,  # 8: EC50 reference B (None label)
-    INK_MUTED,  # 9: Asymptotes (structural, very subtle)
-    C_A,  # 10: Error bars A (None label)
-    C_B,  # 11: Error bars B (None label)
-)
+# Imprint palette: all eight positions, one per compound in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 
+# Constants
 def four_pl(x, bottom, top, ec50, hill):
     return bottom + (top - bottom) / (1 + (ec50 / x) ** hill)
 
@@ -55,59 +39,82 @@ def fmt_concentration(log_val):
     return f"{val * 1e12:.1f} pM"
 
 
-# Data
+# Columns: set these to your table's column names
+CONC = "Concentration (M)"  # role: concentration
+RESPONSE = "Response (%)"  # role: response
+COMPOUND = "Compound"  # role: compound
+SEM = "Response SEM (%)"  # role: response_sem
+
+# Data: replace this block with your own table, for example df = pd.read_csv("dose_response.csv")
 np.random.seed(42)
 concentrations = np.logspace(-9, -4, 8)
-log_conc = np.log10(concentrations)
+# (name, bottom, top, EC50, Hill slope, SEM range): a potent and a moderate agonist
+compounds = [("Compound A", 5, 95, 1e-7, 1.2, (2, 5)), ("Compound B", 10, 85, 1e-6, 0.9, (2, 6))]
+frames = []
+for name, bottom, top, ec50, hill, sem_range in compounds:
+    sem = np.random.uniform(*sem_range, len(concentrations))
+    true_response = four_pl(concentrations, bottom, top, ec50, hill)
+    frames.append(
+        pd.DataFrame(
+            {CONC: concentrations, RESPONSE: true_response + np.random.normal(0, sem), COMPOUND: name, SEM: sem}
+        )
+    )
+df = pd.concat(frames, ignore_index=True)
 
-# Compound A — potent agonist (EC50 ~100 nM)
-response_a_true = four_pl(concentrations, 5, 95, 1e-7, 1.2)
-response_a_sem = np.random.uniform(2, 5, len(concentrations))
-response_a = response_a_true + np.random.normal(0, response_a_sem)
+# Plot: fit each compound, then layer curves, points, CI, references and error bars
+groups = list(df[COMPOUND].unique())
+colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
+tables = {g: df[df[COMPOUND] == g].dropna(subset=[CONC, RESPONSE]) for g in groups}
 
-# Compound B — moderate agonist (EC50 ~1 µM)
-response_b_true = four_pl(concentrations, 10, 85, 1e-6, 0.9)
-response_b_sem = np.random.uniform(2, 6, len(concentrations))
-response_b = response_b_true + np.random.normal(0, response_b_sem)
+fits = {}
+for g in groups:
+    t = tables[g]
+    top_guess = t[RESPONSE].max()
+    ec50_guess = np.median(t[CONC])
+    # bounds select the trust-region solver, which also fits tables with fewer rows than parameters
+    bounds = ([-np.inf, -np.inf, 0, 0], np.inf)
+    fits[g] = curve_fit(four_pl, t[CONC], t[RESPONSE], p0=[0, top_guess, ec50_guess, 1], bounds=bounds, maxfev=10000)
 
-# Fit 4PL curves
-popt_a, pcov_a = curve_fit(four_pl, concentrations, response_a, p0=[0, 100, 1e-7, 1], maxfev=10000)
-popt_b, pcov_b = curve_fit(four_pl, concentrations, response_b, p0=[0, 100, 1e-6, 1], maxfev=10000)
+# Smooth curves span half a decade beyond the measured concentrations
+log_conc_all = np.log10(df[CONC])
+log_smooth = np.linspace(log_conc_all.min() - 0.5, log_conc_all.max() + 0.5, 200)
+conc_smooth = 10**log_smooth
+x_lo, x_hi = log_smooth[0], log_smooth[-1]
 
-# Smooth curves for plotting
-conc_smooth = np.logspace(-9.5, -3.5, 200)
-log_smooth = np.log10(conc_smooth)
-fit_a = four_pl(conc_smooth, *popt_a)
-fit_b = four_pl(conc_smooth, *popt_b)
-
-# Extract parameters
-bottom_a, top_a, ec50_a, hill_a = popt_a
-bottom_b, top_b, ec50_b, hill_b = popt_b
-half_a = bottom_a + (top_a - bottom_a) / 2
-half_b = bottom_b + (top_b - bottom_b) / 2
-log_ec50_a = np.log10(ec50_a)
-log_ec50_b = np.log10(ec50_b)
-
-# 95% CI for Compound A via covariance sampling
+# 95% CI for the first compound via covariance sampling
+ci_group = groups[0]
+popt_ci, pcov_ci = fits[ci_group]
 np.random.seed(99)
-param_samples = np.random.multivariate_normal(popt_a, pcov_a, size=200)
+param_samples = np.random.multivariate_normal(popt_ci, np.nan_to_num(pcov_ci, posinf=0, neginf=0), size=200)
 fit_ensemble = np.array([four_pl(conc_smooth, *p) for p in param_samples])
 ci_lower = np.percentile(fit_ensemble, 2.5, axis=0)
 ci_upper = np.percentile(fit_ensemble, 97.5, axis=0)
+ci_color = (
+    f"rgba({int(colors[ci_group][1:3], 16)}, {int(colors[ci_group][3:5], 16)}, {int(colors[ci_group][5:7], 16)}, 0.40)"
+)
 
-# Title (49 chars < 67 baseline → keep full title_font_size=66)
-title = "curve-dose-response · python · pygal · anyplot.ai"
+# Series colors follow the order in which the series are added below
+series_colors = (
+    [colors[g] for g in groups]  # fitted curves
+    + [colors[g] for g in groups]  # data points
+    + [ci_color, ci_color]  # 95% CI upper and lower
+    + [colors[g] for g in groups]  # EC50 references
+    + [INK_MUTED]  # asymptotes (structural, very subtle)
+    + [colors[g] for g in groups]  # error bars
+)
 
-# Style — canonical pygal sizing for 3200×1800 canvas
+# Style: canonical pygal sizing for the 3200×1800 canvas
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=CHART_COLORS,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=tuple(series_colors),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -115,14 +122,13 @@ custom_style = Style(
     font_family="sans-serif",
 )
 
-# Chart
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
-    title=title,
-    x_title="log₁₀ Concentration (M)",
-    y_title="Response (%)",
+    title="curve-dose-response · python · pygal · anyplot.ai",
+    x_title=f"log₁₀ {CONC}",
+    y_title=RESPONSE,
     show_dots=False,
     stroke=True,
     show_x_guides=False,
@@ -140,42 +146,33 @@ chart = pygal.XY(
     x_value_formatter=fmt_concentration,
 )
 
-# Restrict y-axis ticks to 5 clean quartile levels — reduces grid clutter
+# Restrict y-axis ticks to 5 clean quartile levels: reduces grid clutter
 chart.y_labels = [0, 25, 50, 75, 100]
 
-# Fitted curves (solid, prominent — primary data layer)
-chart.add(
-    f"Compound A  EC₅₀={ec50_a:.1e} M, Hill={hill_a:.1f}",
-    list(zip(log_smooth.tolist(), fit_a.tolist(), strict=True)),
-    show_dots=False,
-    stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
-)
-chart.add(
-    f"Compound B  EC₅₀={ec50_b:.1e} M, Hill={hill_b:.1f}",
-    list(zip(log_smooth.tolist(), fit_b.tolist(), strict=True)),
-    show_dots=False,
-    stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
-)
+# Fitted curves (solid, prominent: primary data layer)
+for g in groups:
+    bottom, top, ec50, hill = fits[g][0]
+    chart.add(
+        f"{g}  EC₅₀={ec50:.1e} M, Hill={hill:.1f}",
+        list(zip(log_smooth.tolist(), four_pl(conc_smooth, *fits[g][0]).tolist(), strict=True)),
+        show_dots=False,
+        stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
+    )
 
 # Data points (scatter, no connecting line)
-chart.add(
-    "Data A ± SEM",
-    list(zip(log_conc.tolist(), response_a.tolist(), strict=True)),
-    stroke=False,
-    show_dots=True,
-    dots_size=14,
-)
-chart.add(
-    "Data B ± SEM",
-    list(zip(log_conc.tolist(), response_b.tolist(), strict=True)),
-    stroke=False,
-    show_dots=True,
-    dots_size=14,
-)
+for g in groups:
+    t = tables[g]
+    chart.add(
+        f"{g} data ± SEM",
+        list(zip(np.log10(t[CONC]).tolist(), t[RESPONSE].tolist(), strict=True)),
+        stroke=False,
+        show_dots=True,
+        dots_size=14,
+    )
 
-# 95% CI bounds for Compound A — color-coded to Compound A via RGBA semi-transparent stroke
+# 95% CI bounds: semi-transparent dashed pair in the color of the CI compound
 chart.add(
-    "95% CI (A)",
+    f"95% CI ({ci_group[-1]})",
     list(zip(log_smooth.tolist(), ci_upper.tolist(), strict=True)),
     show_dots=False,
     stroke_style={"width": 3, "dasharray": "8, 5"},
@@ -187,52 +184,33 @@ chart.add(
     stroke_style={"width": 3, "dasharray": "8, 5"},
 )
 
-# EC50 reference lines — vertical + horizontal crosshair per compound
-chart.add(
-    "EC₅₀ refs.",
-    [(log_ec50_a, 0), (log_ec50_a, half_a), None, (log_smooth[0], half_a), (log_ec50_a, half_a)],
-    show_dots=False,
-    dots_size=0,
-    stroke_style={"width": 3, "dasharray": "18, 10"},
-)
-chart.add(
-    None,
-    [(log_ec50_b, 0), (log_ec50_b, half_b), None, (log_smooth[0], half_b), (log_ec50_b, half_b)],
-    show_dots=False,
-    dots_size=0,
-    stroke_style={"width": 3, "dasharray": "18, 10"},
-)
+# EC50 reference lines: vertical + horizontal crosshair per compound
+for i, g in enumerate(groups):
+    bottom, top, ec50, hill = fits[g][0]
+    half = bottom + (top - bottom) / 2
+    log_ec50 = np.log10(ec50)
+    chart.add(
+        "EC₅₀ refs." if i == 0 else None,
+        [(log_ec50, 0), (log_ec50, half), None, (x_lo, half), (log_ec50, half)],
+        show_dots=False,
+        dots_size=0,
+        stroke_style={"width": 3, "dasharray": "18, 10"},
+    )
 
-# Asymptote lines (very fine dash — background reference only)
-x_lo, x_hi = log_smooth[0], log_smooth[-1]
-chart.add(
-    "Asymptotes",
-    [
-        (x_lo, top_a),
-        (x_hi, top_a),
-        None,
-        (x_lo, bottom_a),
-        (x_hi, bottom_a),
-        None,
-        (x_lo, top_b),
-        (x_hi, top_b),
-        None,
-        (x_lo, bottom_b),
-        (x_hi, bottom_b),
-    ],
-    show_dots=False,
-    dots_size=0,
-    stroke_style={"width": 1.5, "dasharray": "4, 8"},
-)
+# Asymptote lines (very fine dash: background reference only)
+asymptotes = []
+for g in groups:
+    bottom, top = fits[g][0][:2]
+    asymptotes += [(x_lo, top), (x_hi, top), None, (x_lo, bottom), (x_hi, bottom), None]
+chart.add("Asymptotes", asymptotes[:-1], show_dots=False, dots_size=0, stroke_style={"width": 1.5, "dasharray": "4, 8"})
 
-# Error bars — stems and caps
+# Error bars: stems and caps
 cap = 0.06
-for resp, sem in [(response_a, response_a_sem), (response_b, response_b_sem)]:
+for g in groups:
+    t = tables[g]
     pts = []
-    for i in range(len(log_conc)):
-        x = log_conc[i]
-        lo = resp[i] - sem[i]
-        hi = resp[i] + sem[i]
+    for x, y, sem in zip(np.log10(t[CONC]), t[RESPONSE], t[SEM].fillna(0), strict=True):
+        lo, hi = y - sem, y + sem
         pts.extend([(x, lo), (x, hi), None, (x - cap, lo), (x + cap, lo), None, (x - cap, hi), (x + cap, hi), None])
     chart.add(None, pts, stroke=True, show_dots=False, dots_size=0, stroke_style={"width": 2})
 
