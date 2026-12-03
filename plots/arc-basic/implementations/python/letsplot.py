@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -71,8 +71,8 @@ ARC_POINTS = 60  # points along each arc
 HEIGHT_PER_STEP = 0.45  # arc height per node of distance between its ends
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 STRENGTH = "Strength"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
