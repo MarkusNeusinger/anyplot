@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -87,7 +87,7 @@ magnitude = 10 ** np.floor(np.log10(raw_step))
 ring_step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
 max_radius = np.ceil(df[SPEED].max() / ring_step) * ring_step
 ring_radii = np.arange(ring_step, max_radius + ring_step / 2, ring_step)
-extent = max_radius * 1.4
+extent = max_radius * 1.27
 
 # Speed rings
 circle = np.linspace(0, 2 * np.pi, 101)
@@ -134,8 +134,8 @@ plot = (
     + geom_path(aes(x="x", y="y", group="radius"), data=grid_df, color=INK_SOFT, size=0.3, alpha=0.3, linetype="dashed")
     + geom_segment(aes(x="x1", y="y1", xend="x2", yend="y2"), data=spoke_df, color=INK_SOFT, size=0.3, alpha=0.3)
     + geom_point(aes(x="x", y="y", color=TIME_OF_DAY), data=df, size=2.2, alpha=0.75)
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=7, color=INK, fontweight="bold")
-    + geom_text(aes(x="x", y="y", label="label"), data=radius_label_df, size=5.5, color=INK_SOFT)
+    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=9, color=INK, fontweight="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=radius_label_df, size=8, color=INK_SOFT)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=TIME_ORDER)
     + coord_fixed(ratio=1)
     + scale_x_continuous(limits=(-extent, extent))
