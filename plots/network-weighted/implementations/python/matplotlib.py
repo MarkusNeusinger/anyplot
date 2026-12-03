@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -28,91 +28,84 @@ LINE_RANGE = (1.2, 9.0)  # edge width in points for the lightest and the heavies
 NODE_RANGE = (130, 800)  # node area in points squared for the lowest and the highest weighted degree
 
 # Columns: set these to your table's column names
-ENDPOINTS = ["Institute A", "Institute B"]  # role: edges
+SOURCE = "Institute A"  # role: edges
+TARGET = "Institute B"  # role: extra
 PAPERS = "Co-authored papers"  # role: weight
 INSTITUTE = "Institute"  # role: nodes
 FOCUS = "Research focus"  # role: extra
 
 # Data: replace this block with your own edge list and node table, for example df = pd.read_csv("links.csv")
 focus_of = {
-    "CERN": "Particle physics",
-    "DESY": "Particle physics",
-    "FNAL": "Particle physics",
-    "KEK": "Particle physics",
-    "EMBL": "Life sciences",
-    "Broad": "Life sciences",
-    "Pasteur": "Life sciences",
-    "Sanger": "Life sciences",
-    "PIK": "Climate science",
-    "NCAR": "Climate science",
-    "AWI": "Climate science",
-    "MILA": "Computing",
-    "CSAIL": "Computing",
-    "ETH AI": "Computing",
+    "Corvane": "Particle physics",
+    "Dessau": "Particle physics",
+    "Fenwick": "Particle physics",
+    "Kestrel": "Particle physics",
+    "Elmora": "Life sciences",
+    "Brightwell": "Life sciences",
+    "Pellier": "Life sciences",
+    "Santel": "Life sciences",
+    "Pikara": "Climate science",
+    "Norvik": "Climate science",
+    "Aldwyn": "Climate science",
+    "Mirel AI": "Computing",
+    "Cyrus Lab": "Computing",
+    "Ethos AI": "Computing",
 }
 nodes = pd.DataFrame({INSTITUTE: list(focus_of), FOCUS: list(focus_of.values())})
 links = [
-    ("CERN", "DESY", 410),
-    ("CERN", "FNAL", 380),
-    ("CERN", "KEK", 190),
-    ("DESY", "FNAL", 120),
-    ("DESY", "KEK", 85),
-    ("FNAL", "KEK", 60),
-    ("CERN", "ETH AI", 70),
-    ("FNAL", "CSAIL", 45),
-    ("EMBL", "Broad", 300),
-    ("EMBL", "Sanger", 340),
-    ("EMBL", "Pasteur", 210),
-    ("Broad", "Sanger", 180),
-    ("Broad", "Pasteur", 95),
-    ("Sanger", "Pasteur", 110),
-    ("Broad", "CSAIL", 130),
-    ("EMBL", "ETH AI", 55),
-    ("Pasteur", "MILA", 25),
-    ("PIK", "NCAR", 230),
-    ("PIK", "AWI", 270),
-    ("NCAR", "AWI", 90),
-    ("AWI", "EMBL", 35),
-    ("NCAR", "CSAIL", 40),
-    ("PIK", "ETH AI", 65),
-    ("MILA", "CSAIL", 240),
-    ("MILA", "ETH AI", 150),
-    ("CSAIL", "ETH AI", 100),
-    ("DESY", "ETH AI", 50),
-    ("KEK", "MILA", 20),
+    ("Corvane", "Dessau", 410),
+    ("Corvane", "Fenwick", 380),
+    ("Corvane", "Kestrel", 190),
+    ("Dessau", "Fenwick", 120),
+    ("Dessau", "Kestrel", 85),
+    ("Fenwick", "Kestrel", 60),
+    ("Corvane", "Ethos AI", 70),
+    ("Fenwick", "Cyrus Lab", 45),
+    ("Elmora", "Brightwell", 300),
+    ("Elmora", "Santel", 340),
+    ("Elmora", "Pellier", 210),
+    ("Brightwell", "Santel", 180),
+    ("Brightwell", "Pellier", 95),
+    ("Santel", "Pellier", 110),
+    ("Brightwell", "Cyrus Lab", 130),
+    ("Elmora", "Ethos AI", 55),
+    ("Pellier", "Mirel AI", 25),
+    ("Pikara", "Norvik", 230),
+    ("Pikara", "Aldwyn", 270),
+    ("Norvik", "Aldwyn", 90),
+    ("Aldwyn", "Elmora", 35),
+    ("Norvik", "Cyrus Lab", 40),
+    ("Pikara", "Ethos AI", 65),
+    ("Mirel AI", "Cyrus Lab", 240),
+    ("Mirel AI", "Ethos AI", 150),
+    ("Cyrus Lab", "Ethos AI", 100),
+    ("Dessau", "Ethos AI", 50),
+    ("Kestrel", "Mirel AI", 20),
 ]
-df = pd.DataFrame(links, columns=[*ENDPOINTS, PAPERS])
+df = pd.DataFrame(links, columns=[SOURCE, TARGET, PAPERS])
 
 # Plot: reads only df, nodes and the constants above
 names = list(nodes[INSTITUTE])
 index = {name: i for i, name in enumerate(names)}
-src = df[ENDPOINTS[0]].map(index).to_numpy()
-tgt = df[ENDPOINTS[1]].map(index).to_numpy()
+src = df[SOURCE].map(index).to_numpy()
+tgt = df[TARGET].map(index).to_numpy()
 papers = df[PAPERS].to_numpy(dtype=float)
-span = papers.max() - papers.min()
-share = (papers - papers.min()) / span if span > 0 else np.full(len(papers), 0.5)
-widths = LINE_RANGE[0] + share * (LINE_RANGE[1] - LINE_RANGE[0])
-
-
-def line_width(count):
-    """Edge width in points for a paper count, the same mapping the edges use."""
-    frac = (count - papers.min()) / span if span > 0 else 0.5
-    return LINE_RANGE[0] + frac * (LINE_RANGE[1] - LINE_RANGE[0])
-
+papers_range = [papers.min(), papers.max()]
+widths = np.interp(papers, papers_range, LINE_RANGE)
 
 # Weighted degree: total papers on all links of an institute
 degree = np.bincount(src, weights=papers, minlength=len(names)) + np.bincount(tgt, weights=papers, minlength=len(names))
 sizes = NODE_RANGE[0] + degree / degree.max() * (NODE_RANGE[1] - NODE_RANGE[0])
 
 # Force-directed layout (Fruchterman-Reingold): heavier links pull harder
-rng = np.random.default_rng(19)
+rng = np.random.default_rng(5)
 pos = rng.random((len(names), 2))
 k = 1 / np.sqrt(len(names))
 step = 0.1
 for _ in range(400):
     delta = pos[:, None, :] - pos[None, :, :]
     dist = np.maximum(np.linalg.norm(delta, axis=2), 1e-3)
-    move = (delta / dist[..., None] * (5 * k * k / dist)[..., None]).sum(axis=1)
+    move = (delta / dist[..., None] * (k**3 / dist**2)[..., None]).sum(axis=1)
     for a, b, w in zip(src, tgt, papers / papers.max(), strict=True):
         d = pos[a] - pos[b]
         length = max(np.linalg.norm(d), 1e-3)
@@ -180,7 +173,15 @@ ax.add_artist(focus_legend)
 # Legend 2: edge thickness = co-authored papers, sample widths labeled with their counts
 samples = np.unique(np.round(np.linspace(papers.min(), papers.max(), len(LINE_RANGE) + 1), -1)).astype(int)
 weight_handles = [
-    Line2D([], [], color=INK_SOFT, alpha=0.55, linewidth=line_width(s), solid_capstyle="round", label=f"{s} papers")
+    Line2D(
+        [],
+        [],
+        color=INK_SOFT,
+        alpha=0.55,
+        linewidth=np.interp(s, papers_range, LINE_RANGE),
+        solid_capstyle="round",
+        label=f"{s} papers",
+    )
     for s in samples
 ]
 weight_legend = ax.legend(
