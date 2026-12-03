@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens
@@ -18,8 +19,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order, one per speed bin
+# Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp (marks stops): ordered speed bins take discrete steps of it, calm to strong
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 N_SECTORS = 16  # compass sectors of the rose, 22.5 degrees each
@@ -74,7 +83,7 @@ for j in range(n_bins):
         freq_matrix[:, j],
         width=bar_width,
         bottom=bottoms,
-        color=IMPRINT_PALETTE[j],
+        color=imprint_seq(j / (n_bins - 1)),
         edgecolor=PAGE_BG,
         linewidth=0.4,
         label=f"{speed_labels[j]} m/s",
