@@ -12,61 +12,56 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 77
 review:
   strengths:
-  - 'Title now correctly includes the mandated language token: "horizon-basic · python
-    · altair · anyplot.ai".'
-  - band_height is now computed per-series instead of from a shared global max, so
-    low-variance series (Cache) reach the full Low/Medium/High range instead of being
-    flattened into Low — fixes the attempt-1 DQ-01/VQ-03 finding.
-  - 'Genuine horizon-chart technique: folded, mirrored positive/negative area bands
-    with 3 color-intensity steps per polarity, faithfully implementing the spec''s
-    core mechanic.'
-  - Idiomatic, distinctive use of Altair's declarative facet grammar (`.facet(row=alt.Row(...))`)
-    for the row-per-series small-multiples layout.
-  - Realistic, neutral server-monitoring dataset (Web Servers, Database, Cache, API
-    Gateway, Worker) with plausible per-server patterns (daily cycle, spike, threshold-triggered
-    load).
-  - Clean, reproducible, KISS-adjacent script with explicit font sizes, correct save
-    calls for both PNG (padded to exact 3200×1800 canvas) and HTML.
-  - No edge clipping, no text overlap, no readability failures in either theme — all
-    chrome (background, title, axis, legend, facet headers) is correctly theme-adaptive.
+  - 'Genuine horizon chart: folded, mirrored positive/negative area bands with three
+    intensity steps, one faceted row per server on a shared time axis.'
+  - 'Idiomatic Altair: .facet(row=...) with a configured Header and an encoding-level
+    alt.Order to layer the bands.'
+  - 'Band steps built from imprint_div with each theme''s page-color midpoint and
+    the #4467A3/#AE3030 poles.'
+  - Theme-correct chrome in both renders; tooltips in the HTML output.
   weaknesses:
-  - 'VQ-07: the Low/Medium band colors are built by interpolating from PAGE_BG (theme-dependent)
-    toward the #4467A3/#AE3030 anchors, so 4 of the 6 discrete legend swatches (Positive/Negative
-    Low and Medium) render as visibly different hex colors in light vs. dark — only
-    the two ''High'' swatches (t=1, where the theme-varying midpoint contributes 0)
-    are pixel-identical across themes. This is a real, code-verifiable violation of
-    the ''data colors must be identical across themes'' rule, even though it technically
-    follows the imprint_div ''theme-adaptive midpoint'' construction described in
-    the style guide for continuous colorbars. That guidance is meant for a smooth
-    continuous gradient fading into the page background, not for a discrete 6-swatch
-    categorical legend where readers compare named color patches directly.'
-  - 'Fix direction for next attempt: interpolate the Low/Medium/High steps toward
-    a FIXED neutral (not the theme-varying PAGE_BG) — e.g. a constant light gray —
-    or better, keep the anchor hex constant across all 3 intensity steps and vary
-    fill-opacity/alpha instead of interpolating the hex itself, so every legend swatch
-    is pixel-identical in both themes while still visually ''fading toward baseline''
-    via alpha compositing over the theme background.'
-  - Facet-row and legend text sit at the small end of the sizing scale (10pt at 4x
-    scale factor); worth double-checking legibility once downscaled to the ~400px
-    mobile thumbnail width given 6 stacked facet rows.
-  - configure_facet(spacing=4) leaves the plot area with a fairly wide top margin
-    between the title and the first facet row relative to otherwise tight facet spacing
-    — minor, not a defect.
+  - 'VQ-03 (dark): the Positive Low and Negative Low steps fade toward the page color
+    and are barely distinguishable from #1A1A17 → Low steps with clear contrast against
+    the dark page (the marks midpoint #686762 of imprint_div). Likely cause: _lerp_hex(PAGE_BG,
+    anchor, t) uses the fields midpoint for the band fills.'
+  - 'VQ-02 (both): the legend title ''Intensity'' sits on the legend frame''s left
+    border and ''Negative Medium'' touches the right border → keep at least 4 px between
+    every legend text and the frame (+4 px). Likely cause: alt.Legend with strokeColor/fillColor
+    but no padding (add padding=8).'
+  - 'VQ-05 (both): after padding to 3200x1800 the chart leaves empty page bands of
+    about 200 px above the title and 180 px below the axis title → size the facet
+    cells so the chart fills the canvas (about +10 px ROW_H). Likely cause: VIEW_W=600,
+    ROW_H=44 leave the compound chart short of the target.'
+  - 'SC-02 (both): band height is computed per series (max |value| / 3), so the same
+    color means a different magnitude in each row, missing the spec''s ''same band
+    ranges and color steps in every row'' → one shared band height for all rows. Likely
+    cause: magnitude.groupby(series).transform(''max'').'
+  - 'SC-03 (both): each band/polarity label is drawn as one continuous area, so Vega-Lite
+    interpolates across the time spans where the series has the other sign: positive
+    fills bridge negative stretches (Worker 05:00-09:00 ramp, API Gateway 19:00-23:30)
+    and overlap the red bands → every time point of a polarity series outside its
+    sign must be 0, not missing. Likely cause: the label column carries the point''s
+    own polarity, so the opposite-polarity rows are absent instead of fill=0.'
+  - 'CQ-04 (code): lines 57-75 fold the values row by row with iterrows and a nested
+    band loop → compute each band''s fill vectorized with pandas clip over the whole
+    frame. Likely cause: the per-row band_data loop.'
+  - 'Suggestion: an alt.Tooltip on the folded band would make the HTML hover more
+    informative.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches the required light-theme surface.
-      Chrome: Bold dark title top-left reading "horizon-basic · python · altair · anyplot.ai" (language token present and correct). Six facet rows (API Gateway, Cache, Database, Web Server 1, Web Server 2, Worker) with dark-gray row labels on the left, x-axis "Time (15-min intervals)" with HH:MM ticks (00:00–22:00+) at the bottom, subtle vertical gridlines within each row, and a bordered legend titled "Intensity" on the right with 6 swatches (Positive/Negative × Low/Medium/High). All title, axis, tick, and legend text is dark and clearly readable against the light background. No clipping at any canvas edge.
-      Data: Mirrored positive (blue-tinted) and negative (red-tinted) folded area bands, 3 intensity steps per polarity. Positive High / Negative High swatches render at the full imprint_div anchor hexes (#4467A3 blue / #AE3030 red). Every series (including previously-flattened Cache) now visibly reaches into the Medium/High bands thanks to per-series band-height normalization — e.g. Cache shows a clear dark-blue "Positive High" spike around 10:00.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'horizon-basic · python · altair · anyplot.ai' top-left; six faceted server rows labeled at left; x-axis 'Time (15-min intervals)' with HH:MM ticks; framed 'Intensity' legend at right whose title touches the frame's left border. All text readable. Empty page bands above the title and below the axis.
+      Data: mirrored folded areas, blue positive and red negative, three steps each fading from the page color toward #4467A3/#AE3030. Positive areas bridge across negative stretches (Worker 05:00-09:00, API Gateway 19:00-23:30, Web Server 2 18:00-20:45) and overlap red bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches the required dark-theme surface.
-      Chrome: Identical layout and text content to the light render, now rendered in light/white tones (title, row labels, axis labels, tick labels, legend text) — all clearly readable against the dark background. No dark-on-dark failures. Legend box uses the dark elevated fill with light border/text.
-      Data: The "Positive High" (#4467A3) and "Negative High" (#AE3030) swatches are pixel-identical to the light render. However, the "Positive/Negative Low" and "Positive/Negative Medium" swatches are NOT identical — they are interpolated toward the theme's own PAGE_BG (#1A1A17 here vs. #FAF8F1 in light), so in the dark render "Positive Low" is a dark navy blue whereas in the light render "Positive Low" is a pale powder blue. This is a real cross-theme data-color inconsistency (see Weaknesses / VQ-07).
-      Legibility verdict: PASS (all text readable; the color-consistency issue is a palette-compliance defect, not a legibility defect)
+      Background: warm near-black #1A1A17, correct.
+      Chrome: same layout in light ink, all text readable, no dark-on-dark.
+      Data: the steps fade toward the dark page, so Positive Low (dark slate) and Negative Low (dark maroon) are barely distinguishable from the background; Medium and High read well.
+      Legibility verdict: PASS (text); the Low steps are near-invisible
   criteria_checklist:
     visual_quality:
       score: 27
@@ -74,83 +69,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes, no overflow;
-          facet-row/legend text at the small end of the scale (10pt) — worth checking
-          at mobile thumbnail width.
+        comment: Explicit sizes (title 16, axis title 12, ticks/headers/legend 10
+          at scale 4) per the library prompt; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No collisions between title, row labels, axis ticks, legend, or data.
+        passed: false
+        comment: The legend title 'Intensity' sits on the legend frame's left border
+          and 'Negative Medium' touches its right border (defect line).
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Per-series band_height fix now lets every series (incl. Cache) use
-          the full Low/Medium/High range.
+        passed: false
+        comment: 'Dark render: the Positive Low and Negative Low steps fade toward
+          the page color and are barely distinguishable from #1A1A17 (defect line).'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red polarity is CVD-distinguishable with good contrast; not
-          reliant on red-green alone.
+        comment: Blue/red polarity is CVD-safe; intensity also encoded by lightness.
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Good canvas utilization, nothing cut off; modest unused whitespace
-          between title and first facet row.
+        passed: false
+        comment: Empty page bands above the title (~12% of height) and below the axis
+          title (~11%) after padding; the drawing could be larger (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis descriptive with implicit units (15-min intervals); omitted
-          y-axis is standard/expected for horizon charts.
+        comment: Descriptive x-axis title with the interval unit; rows without a value
+          axis are permitted by the spec.
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Anchors match imprint_div (#AE3030/#4467A3), but Low/Medium bands
-          are interpolated toward the theme-varying PAGE_BG, so 4 of 6 legend swatches
-          differ visibly between light and dark — violates the 'identical data colors
-          across themes' rule.
+        passed: true
+        comment: 'Steps built from imprint_div with the theme''s page-color midpoint
+          and the #4467A3/#AE3030 poles; backgrounds correct.'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom diverging bands, intentional hierarchy via per-series normalization,
-          clearly above library defaults.
+        comment: Style-guide baseline (theme tokens, explicit sizes, framed legend);
+          nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Spines/strokes removed, subtle grid (10% opacity), compact but intentional
-          facet spacing appropriate for a horizon-chart panel.
+        comment: 'Strokeless view, subtle 10% grid, tight facet spacing: the spine
+          and grid rules met, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Color-intensity folding plus per-series normalization creates clear
-          focal points (Worker's sustained plateau, Cache's isolated spike); no explicit
-          annotation calling out the insight.
+        comment: Data displayed; no hierarchy chosen beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -158,29 +148,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine horizon chart: folded, mirrored, color-intensity-banded
-          areas per series.'
+        comment: Genuine horizon chart, no unasked layers.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3 mirrored bands per polarity, zero/mean baseline, increasing intensity
-          with magnitude all present.
+        passed: false
+        comment: Rows, folding, mirrored hues and three intensity steps present, but
+          band height is computed per series, so a color does not stand for the same
+          magnitude in every row (C4 missed; defect line).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Date on x, series faceted by row, folded value via color — correct
-          for the chart type.
+        passed: false
+        comment: 'Each band/polarity label is one area series, so Vega-Lite interpolates
+          across the time spans where the series has the other sign: positive fills
+          bridge negative stretches (e.g. Worker 05:00-09:00 ramp, API Gateway 19:00-23:30
+          pale blue) and overlap the red bands (defect line).'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly reads "horizon-basic · python · altair · anyplot.ai";
-          legend labels match the data's band labels.
+        comment: Title in the mandated format; legend labels match the six band labels.
     data_quality:
       score: 15
       max: 15
@@ -190,31 +181,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Every server now reaches the full Low/Medium/High range thanks to
-          per-series band_height normalization.
+        comment: Both polarities and all three bands appear across the six servers.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible server-monitoring scenario.
+        comment: Neutral, plausible server-monitoring scenario with named servers.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Value ranges and per-server patterns are plausible for the domain.
+        comment: 'Deviation from daily mean in % load, 96 quarter-hour points over
+          24 h: sensible. No Check values in the spec.'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly flat imports → data → plot → save, but introduces a small
-          `_lerp_hex` helper function for the color-ramp construction.
+        comment: Flat Imports -> Data -> Plot -> Save; one short color helper above
+          its use.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,38 +217,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for the technique, no fake functionality.
+        passed: false
+        comment: Row-by-row iterrows loop with a nested band loop (lines 57-75) where
+          vectorized pandas clip computes the folding (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png/.html save calls, canvas padded correctly
-          to exact target.
+        comment: Saves plot-{THEME}.png and .html, current API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of the declarative Chart/encode/facet API.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Declarative row-faceting (`.facet(row=...)`) for small multiples
-          is genuinely distinctive to Altair.
+        comment: Declarative Chart/encode with an encoding-level order channel for
+          band layering and row faceting with a configured Header.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Tooltips in the HTML output (library-native interactivity); nothing
+          else distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 17036
+    code: regression
+    note: '#17036 was kept because the review found it worse than the live version
+      here: Low/Medium band steps now fade from a custom neutral #D9D7CE instead of
+      imprint_div stops, so the pale steps read greyer and leave the Imprint ramp
+      (VQ-07 2 → 1) (pale blue and pale red bands and lege. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - pillow
