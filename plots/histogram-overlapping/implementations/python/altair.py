@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-overlapping: Overlapping Histograms
-Library: altair 6.2.2 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-08-18
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -21,72 +21,84 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (position 1 is ALWAYS #009E73 — see default-style-guide.md)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-DEPARTMENTS = ["Engineering", "Sales", "Support"]
-COLOR_SCALE = alt.Scale(domain=DEPARTMENTS, range=IMPRINT_PALETTE[:3])
 
-# Data: support-ticket response times (ms) by department
+RESPONSE_TIME = "Response Time (ms)"  # role: values
+DEPARTMENT = "Department"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
 np.random.seed(42)
-engineering = np.random.normal(loc=350, scale=80, size=150)
-sales = np.random.normal(loc=420, scale=100, size=150)
-support = np.random.normal(loc=280, scale=60, size=150)
-
 df = pd.DataFrame(
     {
-        "Response Time (ms)": np.concatenate([engineering, sales, support]),
-        "Department": ["Engineering"] * 150 + ["Sales"] * 150 + ["Support"] * 150,
+        RESPONSE_TIME: np.concatenate(
+            [
+                np.random.normal(loc=350, scale=80, size=150),
+                np.random.normal(loc=420, scale=100, size=150),
+                np.random.normal(loc=280, scale=60, size=150),
+            ]
+        ),
+        DEPARTMENT: ["Engineering"] * 150 + ["Sales"] * 150 + ["Support"] * 150,
     }
 )
 
-# Legend-bound selection — click a swatch to isolate that department's bars/rule
-# (Altair-distinctive declarative interaction; empty selection == everything selected,
-# so the static PNG render is unaffected and matches the un-highlighted default state)
-legend_highlight = alt.selection_point(fields=["Department"], bind="legend", empty=True)
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+groups = list(df[DEPARTMENT].unique())
+color_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
 
-# Plot — overlapping semi-transparent histograms; one shared x encoding keeps bin edges aligned.
-# Fill stays semi-transparent so overlaps blend, but each bar's own-color stroke (full opacity)
-# traces its boundary through the blended region for pairwise disambiguation without the legend.
+# Legend-bound selection — click a swatch to isolate that group's bars/rule
+# (empty selection == everything selected, so the static PNG shows the un-highlighted state)
+legend_highlight = alt.selection_point(fields=[DEPARTMENT], bind="legend", empty=True)
+
+# One shared x encoding keeps bin edges aligned across groups. Fill stays semi-transparent so
+# overlaps blend; each bar's own-color stroke traces its boundary through the blended region.
 histograms = (
     alt.Chart(df)
     .mark_bar(binSpacing=0, cornerRadiusTopLeft=2, cornerRadiusTopRight=2, strokeWidth=1.1)
     .encode(
         x=alt.X(
-            "Response Time (ms):Q",
+            RESPONSE_TIME.translate(ESCAPE),
+            type="quantitative",
             bin=alt.Bin(maxbins=24),
-            title="Response Time (ms)",
-            axis=alt.Axis(labelFontSize=11, titleFontSize=13, grid=False),
+            title=RESPONSE_TIME,
+            axis=alt.Axis(labelFontSize=12, titleFontSize=14, grid=False),
         ),
         y=alt.Y(
-            "count():Q",
+            "count()",
+            type="quantitative",
             title="Frequency",
             stack=None,
-            axis=alt.Axis(labelFontSize=11, titleFontSize=13, gridColor=INK, gridOpacity=0.15),
+            axis=alt.Axis(labelFontSize=12, titleFontSize=14, gridColor=INK, gridOpacity=0.15),
         ),
         color=alt.Color(
-            "Department:N",
-            scale=COLOR_SCALE,
+            DEPARTMENT.translate(ESCAPE),
+            type="nominal",
+            scale=color_scale,
             legend=alt.Legend(
-                title="Department",
-                titleFontSize=10,
-                labelFontSize=10,
+                title=DEPARTMENT,
+                titleFontSize=12,
+                labelFontSize=12,
                 orient="top-right",
                 symbolSize=140,
                 symbolStrokeWidth=0,
             ),
         ),
-        stroke=alt.Stroke("Department:N", scale=COLOR_SCALE, legend=None),
+        stroke=alt.Stroke(DEPARTMENT.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
         fillOpacity=alt.condition(legend_highlight, alt.value(0.55), alt.value(0.08)),
-        tooltip=[alt.Tooltip("Department:N"), alt.Tooltip("count():Q", title="Count")],
+        tooltip=[
+            alt.Tooltip(DEPARTMENT.translate(ESCAPE), type="nominal", title=DEPARTMENT),
+            alt.Tooltip("count()", title="Count"),
+        ],
     )
     .add_params(legend_highlight)
 )
 
-# Layer — dashed mean-rule per department, using Altair's inline aggregate encoding shorthand
+# Dashed mean rule per group
 mean_rules = (
     alt.Chart(df)
     .mark_rule(strokeDash=[6, 4], strokeWidth=2.5)
     .encode(
-        x=alt.X("mean(Response Time (ms)):Q"),
-        color=alt.Color("Department:N", scale=COLOR_SCALE, legend=None),
+        x=alt.X(f"mean({RESPONSE_TIME.translate(ESCAPE)})", type="quantitative"),
+        color=alt.Color(DEPARTMENT.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
         opacity=alt.condition(legend_highlight, alt.value(0.9), alt.value(0.08)),
     )
 )
@@ -95,27 +107,30 @@ title = "histogram-overlapping · python · altair · anyplot.ai"
 chart = (
     alt.layer(histograms, mean_rules)
     .properties(
-        width=620, height=320, background=PAGE_BG, title=alt.Title(title, fontSize=16, anchor="middle", color=INK)
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title(title, fontSize=16, anchor="middle", color=INK),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(domainColor=INK_SOFT, tickColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(
+        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8, cornerRadius=4
+    )
 )
 
-# Save — PNG padded to the canonical 3200×1800 canvas (see prompts/library/altair.md "Canvas")
+# Save — PNG on the canonical 3200×1800 canvas (see prompts/library/altair.md "Canvas")
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-TARGET_W, TARGET_H = 3200, 1800
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TARGET_W or _h > TARGET_H:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TARGET_W}x{TARGET_H}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TARGET_W or _h < TARGET_H:
-    _canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-    _canvas.paste(_img, ((TARGET_W - _w) // 2, (TARGET_H - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
