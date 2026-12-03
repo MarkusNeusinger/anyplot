@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import importlib
@@ -10,6 +10,7 @@ import re
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Script filename matches library name; use importlib to avoid circular import
@@ -20,8 +21,6 @@ Style = importlib.import_module("pygal.style").Style
 cairosvg = importlib.import_module("cairosvg")
 sys.path.insert(0, _script_dir)
 
-np.random.seed(42)
-
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
@@ -30,24 +29,40 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — data series
-GENE_CLR = "#4467A3"  # blue — gene exons (manual SVG, semantic: reference)
-COV_CLR = "#009E73"  # brand green — coverage (first Imprint series)
-COV_STROKE = "#007A59"  # darker green for fill edge
-SNP_CLR = "#AE3030"  # matte red — SNPs (semantic: mutation)
-INDEL_CLR = "#C475FD"  # lavender — indels
-PROM_CLR = "#BD8233"  # ochre — promoters
-ENH_CLR = "#2ABCCD"  # cyan — enhancers
-CTCF_CLR = "#954477"  # rose — CTCF binding sites
-TRACK_ACCENTS = [GENE_CLR, COV_CLR, SNP_CLR, ENH_CLR]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COV_STROKE = "#007A59"  # darker green for the coverage fill edge
 
-# === Genomic data: BRCA1 gene region on chromosome 17 ===
-chrom = "chr17"
-region_start = 41_150_000
-region_end = 41_310_000
-region_length = region_end - region_start
+# Constants
+STRAND_SIGN = {"+": 1, "-": -1}  # chevron direction per strand
+STRAND_GLYPH = {"+": "+", "-": "−"}
+TRACK_ACCENTS = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[0], IMPRINT_PALETTE[4], IMPRINT_PALETTE[5]]
+GENE_CLR = IMPRINT_PALETTE[2]  # blue: gene structure (reference)
+COV_CLR = IMPRINT_PALETTE[0]  # brand green: first series
+# Semantic colors by feature type, with a palette fallback for unknown types
+SEMANTIC = {
+    "SNP": IMPRINT_PALETTE[4],  # red: mutation
+    "Indel": IMPRINT_PALETTE[1],
+    "Promoter": IMPRINT_PALETTE[3],
+    "Enhancer": IMPRINT_PALETTE[5],
+    "CTCF": IMPRINT_PALETTE[6],
+}
+TICK_INTERVAL = 20_000  # bp between position ticks and grid lines
+QUALITY_TOP = 100  # variant quality scale: 0 to 100
 
-# BRCA1 exons — 23 exons, minus strand (~hg38 coordinates)
+# Columns: set these to your table's column names
+CHROM = "chromosome"  # role: chromosome
+START = "Start (bp)"  # role: start
+END = "End (bp)"  # role: end
+TRACK = "track"  # role: track
+FEATURE = "feature_type"  # role: feature_type
+VALUE = "Depth or quality"  # role: value
+STRAND = "strand"  # role: strand
+LABEL = "Feature name"  # role: label
+
+# Data: replace this block with your own table of features, for example df = pd.read_csv("features.csv")
+# BRCA1 gene region on chromosome 17 (minus strand, ~hg38 coordinates)
+np.random.seed(42)
 exons = [
     (41_196_312, 41_197_819),
     (41_199_659, 41_199_720),
@@ -73,177 +88,160 @@ exons = [
     (41_277_186, 41_277_468),
     (41_277_500, 41_279_374),
 ]
-
-n_cov = 500
-cov_pos = np.linspace(region_start, region_end, n_cov)
-cov_base = np.random.poisson(25, n_cov).astype(float)
-for es, ee in exons:
-    mask = (cov_pos >= es) & (cov_pos <= ee)
-    cov_base[mask] += np.random.poisson(55, mask.sum())
-cov_vals = np.convolve(cov_base, np.ones(5) / 5, mode="same")
-
-variants = [
-    {"pos": 41_197_000, "type": "SNP", "quality": 92},
-    {"pos": 41_199_700, "type": "SNP", "quality": 85},
-    {"pos": 41_203_100, "type": "indel", "quality": 62},
-    {"pos": 41_209_100, "type": "SNP", "quality": 78},
-    {"pos": 41_215_370, "type": "SNP", "quality": 95},
-    {"pos": 41_219_660, "type": "SNP", "quality": 88},
-    {"pos": 41_223_100, "type": "indel", "quality": 55},
-    {"pos": 41_234_480, "type": "SNP", "quality": 91},
-    {"pos": 41_243_000, "type": "SNP", "quality": 75},
-    {"pos": 41_249_300, "type": "SNP", "quality": 82},
-    {"pos": 41_256_200, "type": "SNP", "quality": 97},
-    {"pos": 41_267_770, "type": "indel", "quality": 68},
-    {"pos": 41_277_200, "type": "SNP", "quality": 89},
+cov_pos = np.linspace(41_150_000, 41_310_000, 500).round().astype(int)
+cov_base = np.random.poisson(25, len(cov_pos)).astype(float)
+for exon_start, exon_end in exons:
+    in_exon = (cov_pos >= exon_start) & (cov_pos <= exon_end)
+    cov_base[in_exon] += np.random.poisson(55, in_exon.sum())
+cov_depth = np.convolve(cov_base, np.ones(5) / 5, mode="same")
+variants = [  # (position, type, quality)
+    (41_197_000, "SNP", 92),
+    (41_199_700, "SNP", 85),
+    (41_203_100, "Indel", 62),
+    (41_209_100, "SNP", 78),
+    (41_215_370, "SNP", 95),
+    (41_219_660, "SNP", 88),
+    (41_223_100, "Indel", 55),
+    (41_234_480, "SNP", 91),
+    (41_243_000, "SNP", 75),
+    (41_249_300, "SNP", 82),
+    (41_256_200, "SNP", 97),
+    (41_267_770, "Indel", 68),
+    (41_277_200, "SNP", 89),
 ]
-
-regulatory = [
-    {"start": 41_277_800, "end": 41_281_000, "type": "Promoter"},
-    {"start": 41_170_000, "end": 41_175_000, "type": "Enhancer"},
-    {"start": 41_225_000, "end": 41_229_000, "type": "Enhancer"},
-    {"start": 41_260_000, "end": 41_264_000, "type": "Enhancer"},
-    {"start": 41_300_000, "end": 41_304_000, "type": "CTCF"},
+regulatory = [  # (start, end, type)
+    (41_277_800, 41_281_000, "Promoter"),
+    (41_170_000, 41_175_000, "Enhancer"),
+    (41_225_000, 41_229_000, "Enhancer"),
+    (41_260_000, 41_264_000, "Enhancer"),
+    (41_300_000, 41_304_000, "CTCF"),
 ]
+rows = [("chr17", s, e, "Genes", "exon", np.nan, "-", "BRCA1") for s, e in exons]
+rows += [
+    ("chr17", int(s), int(e), "Coverage", "depth", float(d), ".", "")
+    for s, e, d in zip(cov_pos, np.append(cov_pos[1:], cov_pos[-1]), cov_depth, strict=True)
+]
+rows += [("chr17", p, p, "Variants", t, float(q), ".", "") for p, t, q in variants]
+rows += [("chr17", s, e, "Regulatory", t, np.nan, ".", t) for s, e, t in regulatory]
+df = pd.DataFrame(rows, columns=[CHROM, START, END, TRACK, FEATURE, VALUE, STRAND, LABEL])
 
-# === Layout: 3200 × 1800 composite SVG ===
+# Plot: reads only df and the constants above
+TRACK_ORDER = list(dict.fromkeys(df[TRACK]))  # top to bottom, as the table lists them
+TRACK_ORDER = TRACK_ORDER[:4]  # the layout has gene, coverage, variant and regulatory tracks
+genes, cov, var, reg = (df[df[TRACK] == name] for name in TRACK_ORDER)
+cov = cov.dropna(subset=[VALUE])  # a missing depth stays missing
+var = var.dropna(subset=[VALUE])
+
+chrom = df[CHROM].iloc[0]
+region_start = int(df[START].min())
+region_end = int(df[END].max())
+region_length = region_end - region_start
+gene_name = genes[LABEL].iloc[0]
+gene_strand = genes[STRAND].iloc[0]
+gene_span = int(genes[END].max() - genes[START].min())
+
+# Layout: 3200 x 1800 composite SVG
 WIDTH = 3200
 HEIGHT = 1800
 MARGIN_LEFT = 380
 MARGIN_RIGHT = 100
 MARGIN_TOP = 170
 MARGIN_BOTTOM = 190
-PLOT_W = WIDTH - MARGIN_LEFT - MARGIN_RIGHT  # 2820
-PLOT_H = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM  # 1540
-N_TRACKS = 4
+PLOT_W = WIDTH - MARGIN_LEFT - MARGIN_RIGHT
+PLOT_H = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM
+N_TRACKS = len(TRACK_ORDER)
 TRACK_GAP = 20
-TRACK_H = (PLOT_H - (N_TRACKS - 1) * TRACK_GAP) / N_TRACKS  # 370.0
+TRACK_H = (PLOT_H - (N_TRACKS - 1) * TRACK_GAP) / N_TRACKS
 
 PYGAL_PAD = 1 / 52  # pygal internal margin fraction per side
 
-norm_pos = (cov_pos - region_start) / region_length
-norm_variants = [(v["pos"] - region_start) / region_length for v in variants]
+# Positions as fractions of the region, shared by every pygal chart
+cov_norm = (cov[START].to_numpy() - region_start) / region_length
+var_norm = (var[START].to_numpy() - region_start) / region_length
+var_types = list(dict.fromkeys(var[FEATURE]))
+reg_types = list(dict.fromkeys(reg[FEATURE]))
+var_colors = [SEMANTIC.get(t, IMPRINT_PALETTE[i]) for i, t in enumerate(var_types)]
+reg_colors = [SEMANTIC.get(t, IMPRINT_PALETTE[i]) for i, t in enumerate(reg_types)]
+var_clr = dict(zip(var_types, var_colors, strict=False))
 
-# === Coverage chart: pygal.XY fill + hermite interpolation ===
-cov_style = Style(
-    background="transparent",
-    plot_background="transparent",
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle="transparent",
-    colors=(COV_CLR,),
-    font_family="sans-serif",
-    tooltip_font_size=18,
-)
+
+def track_style(colors):
+    return Style(
+        background="transparent",
+        plot_background="transparent",
+        foreground=INK,
+        foreground_strong=INK,
+        foreground_subtle="transparent",
+        guide_stroke_color=INK_MUTED,
+        major_guide_stroke_color=INK_MUTED,
+        colors=tuple(colors),
+        font_family="sans-serif",
+        tooltip_font_size=18,
+    )
+
+
+track_args = {
+    "width": int(PLOT_W),
+    "height": int(TRACK_H),
+    "show_legend": False,
+    "show_x_labels": False,
+    "show_y_labels": False,
+    "show_x_guides": False,
+    "show_y_guides": False,
+    "margin": 0,
+}
+
+# Coverage: pygal.XY fill + hermite interpolation
+cov_max = float(cov[VALUE].max())
 cov_chart = pygal.XY(
-    width=int(PLOT_W),
-    height=int(TRACK_H),
-    style=cov_style,
+    **track_args,
+    style=track_style([COV_CLR]),
     fill=True,
-    show_legend=False,
-    show_x_labels=False,
-    show_y_labels=False,
-    show_x_guides=False,
-    show_y_guides=False,
-    margin=0,
     interpolate="hermite",
     dots_size=0,
     stroke_style={"width": 2, "color": COV_STROKE},
-    range=(0, float(cov_vals.max() * 1.05)),
+    range=(0, cov_max * 1.05),
 )
-cov_xy = [
-    {"value": (float(nx), float(v)), "label": f"Depth: {v:.0f}x at {p / 1e6:.3f} Mb"}
-    for nx, p, v in zip(norm_pos, cov_pos, cov_vals, strict=True)
-]
-cov_chart.add("Read Depth", cov_xy)
+cov_chart.add(
+    "Read Depth",
+    [
+        {"value": (float(nx), float(v)), "label": f"Depth: {v:.0f}x at {p / 1e6:.3f} Mb"}
+        for nx, p, v in zip(cov_norm, cov[START], cov[VALUE], strict=True)
+    ],
+)
 cov_svg_raw = cov_chart.render(is_unicode=True)
 
-# === Variant chart: pygal.XY scatter ===
-var_style = Style(
-    background="transparent",
-    plot_background="transparent",
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle="transparent",
-    colors=(SNP_CLR, INDEL_CLR),
-    font_family="sans-serif",
-    tooltip_font_size=18,
-)
+# Variants: pygal.XY scatter, one series per variant type
+var_top = QUALITY_TOP * 1.05
 var_chart = pygal.XY(
-    width=int(PLOT_W),
-    height=int(TRACK_H),
-    style=var_style,
-    show_legend=False,
-    show_x_labels=False,
-    show_y_labels=False,
-    show_x_guides=False,
-    show_y_guides=False,
-    margin=0,
-    dots_size=10,
-    stroke=False,
-    range=(0, 105),
-    xrange=(0, 1),
+    **track_args, style=track_style(var_colors), dots_size=10, stroke=False, range=(0, var_top), xrange=(0, 1)
 )
-snp_series = [
-    {"value": (float(nv), float(v["quality"])), "label": f"SNP at {v['pos']:,} (Q={v['quality']})"}
-    for v, nv in zip(variants, norm_variants, strict=True)
-    if v["type"] == "SNP"
-]
-indel_series = [
-    {"value": (float(nv), float(v["quality"])), "label": f"Indel at {v['pos']:,} (Q={v['quality']})"}
-    for v, nv in zip(variants, norm_variants, strict=True)
-    if v["type"] == "indel"
-]
-var_chart.add("SNP", snp_series)
-var_chart.add("Indel", indel_series)
+for vtype in var_types:
+    pick = (var[FEATURE] == vtype).to_numpy()
+    var_chart.add(
+        vtype,
+        [
+            {"value": (float(nx), float(q)), "label": f"{vtype} at {p:,} (Q={q:.0f})"}
+            for nx, p, q in zip(var_norm[pick], var[START][pick], var[VALUE][pick], strict=True)
+        ],
+    )
 var_svg_raw = var_chart.render(is_unicode=True)
 
-# === Regulatory chart: pygal.Histogram for interval bars ===
-reg_style = Style(
-    background="transparent",
-    plot_background="transparent",
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle="transparent",
-    colors=(PROM_CLR, ENH_CLR, CTCF_CLR),
-    font_family="sans-serif",
-    tooltip_font_size=18,
-)
-reg_chart = pygal.Histogram(
-    width=int(PLOT_W),
-    height=int(TRACK_H),
-    style=reg_style,
-    show_legend=False,
-    show_x_labels=False,
-    show_y_labels=False,
-    show_x_guides=False,
-    show_y_guides=False,
-    margin=0,
-    range=(0, 2.2),
-)
-promoters = [
-    (1.0, (r["start"] - region_start) / region_length, (r["end"] - region_start) / region_length)
-    for r in regulatory
-    if r["type"] == "Promoter"
-]
-enhancers = [
-    (1.0, (r["start"] - region_start) / region_length, (r["end"] - region_start) / region_length)
-    for r in regulatory
-    if r["type"] == "Enhancer"
-]
-ctcf_els = [
-    (1.0, (r["start"] - region_start) / region_length, (r["end"] - region_start) / region_length)
-    for r in regulatory
-    if r["type"] == "CTCF"
-]
-# Anchor bars at x=0 and x=1 to lock the histogram x-range
-promoters.extend([(0, 0.0, 0.001), (0, 0.999, 1.0)])
-reg_chart.add("Promoter", promoters)
-reg_chart.add("Enhancer", enhancers)
-reg_chart.add("CTCF", ctcf_els)
+# Regulatory: pygal.Histogram for interval bars, one series per element type
+BAR_HEIGHT = 1.0
+reg_chart = pygal.Histogram(**track_args, style=track_style(reg_colors), range=(0, BAR_HEIGHT * 2.2))
+for k, rtype in enumerate(reg_types):
+    pick = reg[reg[FEATURE] == rtype]
+    bars = [
+        (BAR_HEIGHT, (s - region_start) / region_length, (e - region_start) / region_length)
+        for s, e in zip(pick[START], pick[END], strict=True)
+    ]
+    if k == 0:  # zero-height bars at both ends lock the histogram x-range
+        bars += [(0, 0.0, 0.001), (0, 0.999, 1.0)]
+    reg_chart.add(rtype, bars)
 reg_svg_raw = reg_chart.render(is_unicode=True)
 
-# Precomputed viewBox padding for embedding pygal SVGs
+# Viewbox padding for embedding pygal SVGs
 pad_x = PLOT_W * PYGAL_PAD
 pad_y = TRACK_H * PYGAL_PAD
 vb_w = PLOT_W - 2 * pad_x
@@ -265,7 +263,11 @@ def embed_pygal_svg(raw_svg, track_y):
     )
 
 
-# === Build composite SVG ===
+def x_of(pos):
+    return MARGIN_LEFT + (pos - region_start) / region_length * PLOT_W
+
+
+# Composite SVG
 parts = []
 parts.append(
     f'<svg xmlns="http://www.w3.org/2000/svg" '
@@ -281,17 +283,17 @@ parts.append(
     f'<rect x="{MARGIN_LEFT}" y="{MARGIN_TOP}" width="{PLOT_W}" height="{PLOT_H}"/>'
     f"</clipPath>"
     f'<linearGradient id="hdr" x1="0" y1="0" x2="1" y2="0">'
-    f'<stop offset="0%" stop-color="{GENE_CLR}" stop-opacity="0"/>'
-    f'<stop offset="25%" stop-color="{GENE_CLR}" stop-opacity="0.8"/>'
-    f'<stop offset="55%" stop-color="{COV_CLR}" stop-opacity="0.8"/>'
-    f'<stop offset="80%" stop-color="{SNP_CLR}" stop-opacity="0.8"/>'
-    f'<stop offset="100%" stop-color="{SNP_CLR}" stop-opacity="0"/>'
+    f'<stop offset="0%" stop-color="{TRACK_ACCENTS[0]}" stop-opacity="0"/>'
+    f'<stop offset="25%" stop-color="{TRACK_ACCENTS[0]}" stop-opacity="0.8"/>'
+    f'<stop offset="55%" stop-color="{TRACK_ACCENTS[1]}" stop-opacity="0.8"/>'
+    f'<stop offset="80%" stop-color="{TRACK_ACCENTS[2]}" stop-opacity="0.8"/>'
+    f'<stop offset="100%" stop-color="{TRACK_ACCENTS[2]}" stop-opacity="0"/>'
     f"</linearGradient>"
     f"</defs>"
 )
 
 # Title area
-title = "BRCA1 Gene Region (chr17) · genome-track-multi · python · pygal · anyplot.ai"
+title = f"{gene_name} Gene Region ({chrom}) · genome-track-multi · python · pygal · anyplot.ai"
 title_fs = max(44, round(66 * 67 / len(title)))
 parts.append(
     f'<text x="{WIDTH / 2}" y="68" font-family="sans-serif" font-size="{title_fs}" '
@@ -300,23 +302,25 @@ parts.append(
 parts.append(
     f'<text x="{WIDTH / 2}" y="112" font-family="sans-serif" font-size="38" '
     f'fill="{INK_MUTED}" text-anchor="middle" font-style="italic">'
-    f"Breast Cancer Susceptibility Gene 1 — 23 exons, ~83 kb</text>"
+    f"{gene_name} — {len(genes)} exons, ~{gene_span / 1000:.0f} kb</text>"
 )
 parts.append(f'<line x1="{WIDTH * 0.15}" y1="132" x2="{WIDTH * 0.85}" y2="132" stroke="url(#hdr)" stroke-width="3"/>')
 
 # Track backgrounds, accent strips, labels
-track_names = ["Genes", "Coverage", "Variants", "Regulatory"]
-track_bgrounds = [PAGE_BG, ELEVATED_BG, PAGE_BG, ELEVATED_BG]
-for i in range(N_TRACKS):
+track_bgrounds = [PAGE_BG, ELEVATED_BG] * N_TRACKS
+for i, track_name in enumerate(TRACK_ORDER):
     ty = MARGIN_TOP + i * (TRACK_H + TRACK_GAP)
     parts.append(
         f'<rect x="{MARGIN_LEFT}" y="{ty:.0f}" width="{PLOT_W}" height="{TRACK_H:.0f}" fill="{track_bgrounds[i]}"/>'
     )
-    parts.append(f'<rect x="{MARGIN_LEFT}" y="{ty:.0f}" width="5" height="{TRACK_H:.0f}" fill="{TRACK_ACCENTS[i]}"/>')
+    parts.append(
+        f'<rect x="{MARGIN_LEFT}" y="{ty:.0f}" width="5" height="{TRACK_H:.0f}" '
+        f'fill="{TRACK_ACCENTS[i % len(TRACK_ACCENTS)]}"/>'
+    )
     parts.append(
         f'<text x="{MARGIN_LEFT - 14}" y="{ty + TRACK_H / 2 + 15:.0f}" '
         f'font-family="sans-serif" font-size="56" fill="{INK_SOFT}" '
-        f'text-anchor="end" font-weight="bold">{track_names[i]}</text>'
+        f'text-anchor="end" font-weight="bold">{track_name}</text>'
     )
 
 # Track separators
@@ -329,96 +333,89 @@ for i in range(1, N_TRACKS):
     )
 
 # Vertical position grid lines (shared across all tracks)
-tick_interval = 20_000
-tick_start = ((region_start // tick_interval) + 1) * tick_interval
-for tick_pos in range(tick_start, region_end, tick_interval):
-    tx = MARGIN_LEFT + (tick_pos - region_start) / region_length * PLOT_W
+tick_start = ((region_start // TICK_INTERVAL) + 1) * TICK_INTERVAL
+tick_positions = range(tick_start, region_end, TICK_INTERVAL)
+for tick_pos in tick_positions:
+    tx = x_of(tick_pos)
     parts.append(
         f'<line x1="{tx:.1f}" y1="{MARGIN_TOP}" x2="{tx:.1f}" '
         f'y2="{MARGIN_TOP + PLOT_H}" stroke="{INK_MUTED}" '
         f'stroke-width="0.8" stroke-dasharray="4,4" stroke-opacity="0.3"/>'
     )
 
-# --- Track 1: Gene annotations (manual SVG — BRCA1, minus strand) ---
-gene_ty = MARGIN_TOP
-gene_cy = gene_ty + TRACK_H / 2
-gene_x1 = MARGIN_LEFT + (exons[0][0] - region_start) / region_length * PLOT_W
-gene_x2 = MARGIN_LEFT + (exons[-1][1] - region_start) / region_length * PLOT_W
-
+# Track 1: gene structure (exons, intron line, strand chevrons)
+gene_cy = MARGIN_TOP + TRACK_H / 2
+gene_x1 = x_of(genes[START].min())
+gene_x2 = x_of(genes[END].max())
 parts.append(
     f'<line x1="{gene_x1:.1f}" y1="{gene_cy:.1f}" x2="{gene_x2:.1f}" '
     f'y2="{gene_cy:.1f}" stroke="{GENE_CLR}" stroke-width="2.5"/>'
 )
 
 exon_h = TRACK_H * 0.46
-for es, ee in exons:
-    ex1 = MARGIN_LEFT + (es - region_start) / region_length * PLOT_W
-    ex2 = MARGIN_LEFT + (ee - region_start) / region_length * PLOT_W
-    ew = max(ex2 - ex1, 7)
+for es, ee in zip(genes[START], genes[END], strict=True):
+    ex1 = x_of(es)
+    ew = max(x_of(ee) - ex1, 7)
     parts.append(
         f'<rect x="{ex1:.1f}" y="{gene_cy - exon_h / 2:.1f}" width="{ew:.1f}" '
         f'height="{exon_h:.1f}" fill="{GENE_CLR}" rx="2">'
         f"<title>Exon: {es:,}–{ee:,}</title></rect>"
     )
 
-# Minus-strand chevrons (left-pointing) at intron positions
-for j in range(1, 13):
-    ax = gene_x2 - j * PLOT_W / 14
+# Strand chevrons at intron positions: pointing left on the minus strand, right on the plus strand
+point = STRAND_SIGN.get(gene_strand, 1)
+n_chevrons = 12
+for j in range(1, n_chevrons + 1):
+    ax = gene_x2 - j * PLOT_W / (n_chevrons + 2)
     if ax > gene_x1 + 20:
         gpos = region_start + (ax - MARGIN_LEFT) / PLOT_W * region_length
-        if not any(es <= gpos <= ee for es, ee in exons):
+        if not ((genes[START] <= gpos) & (gpos <= genes[END])).any():
             parts.append(
-                f'<path d="M{ax + 8:.1f},{gene_cy + 6:.1f} '
-                f"L{ax - 8:.1f},{gene_cy:.1f} "
-                f'L{ax + 8:.1f},{gene_cy - 6:.1f}" fill="none" '
-                f'stroke="{GENE_CLR}" stroke-width="2"/>'
+                f'<path d="M{ax - point * 16:.1f},{gene_cy + 12:.1f} '
+                f"L{ax + point * 16:.1f},{gene_cy:.1f} "
+                f'L{ax - point * 16:.1f},{gene_cy - 12:.1f}" fill="none" '
+                f'stroke="{GENE_CLR}" stroke-width="4" stroke-linejoin="round"/>'
             )
 
 parts.append(
     f'<text x="{(gene_x1 + gene_x2) / 2:.1f}" '
     f'y="{gene_cy - exon_h / 2 - 16:.1f}" '
     f'font-family="sans-serif" font-size="40" fill="{GENE_CLR}" '
-    f'text-anchor="middle" font-style="italic" font-weight="600">BRCA1</text>'
+    f'text-anchor="middle" font-style="italic" font-weight="600">{gene_name}</text>'
 )
 parts.append(
-    f'<text x="{gene_x2 + 22:.1f}" y="{gene_cy + 8:.1f}" '
-    f'font-family="sans-serif" font-size="34" fill="{GENE_CLR}" '
-    f'font-weight="bold">(−)</text>'
+    f'<text x="{gene_x2 + 22:.1f}" y="{gene_cy + 12:.1f}" '
+    f'font-family="sans-serif" font-size="44" fill="{GENE_CLR}" '
+    f'font-weight="bold">({STRAND_GLYPH.get(gene_strand, gene_strand)})</text>'
 )
 
-# --- Track 2: Coverage (embedded pygal.XY) ---
+# Track 2: coverage (embedded pygal.XY) with its own 0 baseline
 cov_ty = MARGIN_TOP + 1 * (TRACK_H + TRACK_GAP)
 parts.append(embed_pygal_svg(cov_svg_raw, cov_ty))
-
-max_cov = float(cov_vals.max())
-cov_range_max = max_cov * 1.05
-for tick_val in [0, int(max_cov)]:
-    frac = tick_val / cov_range_max
-    tick_y = cov_ty + TRACK_H * (1 - frac)
+for tick_val in [0, int(cov_max)]:
+    tick_y = cov_ty + TRACK_H * (1 - tick_val / (cov_max * 1.05))
     parts.append(
         f'<text x="{MARGIN_LEFT - 8}" y="{tick_y + 6:.1f}" '
         f'font-family="sans-serif" font-size="44" fill="{INK_SOFT}" '
         f'text-anchor="end" font-weight="500">{tick_val}x</text>'
     )
 
-# --- Track 3: Variants (embedded pygal.XY scatter) ---
+# Track 3: variant lollipops (stems from the baseline, pygal.XY heads)
 var_ty = MARGIN_TOP + 2 * (TRACK_H + TRACK_GAP)
-VAR_MAX = 105.0
 base_y = var_ty + TRACK_H
 parts.append(
     f'<line x1="{MARGIN_LEFT}" y1="{base_y:.1f}" x2="{MARGIN_LEFT + PLOT_W}" y2="{base_y:.1f}" '
     f'stroke="{INK_MUTED}" stroke-width="2" stroke-opacity="0.6"/>'
 )
-for v, nv in zip(variants, norm_variants, strict=True):
-    vx = MARGIN_LEFT + nv * PLOT_W
-    vy = var_ty + TRACK_H * (1 - v["quality"] / VAR_MAX)
-    stem_clr = SNP_CLR if v["type"] == "SNP" else INDEL_CLR
+for vpos, vtype, vq in zip(var[START], var[FEATURE], var[VALUE], strict=True):
+    vy = var_ty + TRACK_H * (1 - vq / var_top)
     parts.append(
-        f'<line x1="{vx:.1f}" y1="{base_y:.1f}" x2="{vx:.1f}" y2="{vy:.1f}" stroke="{stem_clr}" stroke-width="3"/>'
+        f'<line x1="{x_of(vpos):.1f}" y1="{base_y:.1f}" x2="{x_of(vpos):.1f}" y2="{vy:.1f}" '
+        f'stroke="{var_clr[vtype]}" stroke-width="3"/>'
     )
 parts.append(embed_pygal_svg(var_svg_raw, var_ty))
-for q in (0, 100):
-    qy = var_ty + TRACK_H * (1 - q / VAR_MAX)
+for q in (0, QUALITY_TOP):
+    qy = var_ty + TRACK_H * (1 - q / var_top)
     parts.append(
         f'<text x="{MARGIN_LEFT - 8}" y="{min(qy, base_y - 4) + 6:.1f}" '
         f'font-family="sans-serif" font-size="44" fill="{INK_SOFT}" '
@@ -431,50 +428,47 @@ parts.append(
 
 vleg_x = MARGIN_LEFT + PLOT_W - 480
 vleg_y = var_ty + 40
-parts.append(f'<circle cx="{vleg_x}" cy="{vleg_y}" r="10" fill="{SNP_CLR}"/>')
-parts.append(
-    f'<text x="{vleg_x + 24}" y="{vleg_y + 14}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">SNP</text>'
-)
-parts.append(f'<circle cx="{vleg_x + 190}" cy="{vleg_y}" r="10" fill="{INDEL_CLR}"/>')
-parts.append(
-    f'<text x="{vleg_x + 214}" y="{vleg_y + 14}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">Indel</text>'
-)
+for j, vtype in enumerate(var_types):
+    parts.append(f'<circle cx="{vleg_x + j * 190}" cy="{vleg_y}" r="10" fill="{var_clr[vtype]}"/>')
+    parts.append(
+        f'<text x="{vleg_x + j * 190 + 24}" y="{vleg_y + 14}" font-family="sans-serif" '
+        f'font-size="44" fill="{INK_SOFT}">{vtype}</text>'
+    )
 
-# --- Track 4: Regulatory (embedded pygal.Histogram) ---
+# Track 4: regulatory elements (embedded pygal.Histogram)
 reg_ty = MARGIN_TOP + 3 * (TRACK_H + TRACK_GAP)
 parts.append(embed_pygal_svg(reg_svg_raw, reg_ty))
 
 parts.append('<g clip-path="url(#plotArea)">')
-for reg in regulatory:
-    rx1 = MARGIN_LEFT + (reg["start"] - region_start) / region_length * PLOT_W
-    rx2 = MARGIN_LEFT + (reg["end"] - region_start) / region_length * PLOT_W
+for rs, re_, rtype in zip(reg[START], reg[END], reg[FEATURE], strict=True):
+    rx1, rx2 = x_of(rs), x_of(re_)
     mid_x = (rx1 + rx2) / 2
-    # Right-align label when the element center is within 60px of the plot left edge
-    # to avoid the label being clipped by the plotArea clip-path
+    # Start-anchor the label when the element center is near the plot's left edge
+    # so the clip path does not cut it off
     if mid_x - MARGIN_LEFT < 60:
         label_x, anchor = rx2 + 4, "start"
     else:
         label_x, anchor = mid_x, "middle"
     parts.append(
         f'<text x="{label_x:.1f}" y="{reg_ty + 150:.1f}" '
-        f'font-family="sans-serif" font-size="34" fill="{INK_MUTED}" '
-        f'text-anchor="{anchor}">{reg["type"]}</text>'
+        f'font-family="sans-serif" font-size="44" fill="{INK_MUTED}" '
+        f'text-anchor="{anchor}">{rtype}</text>'
     )
 parts.append("</g>")
 
 rlx = MARGIN_LEFT + PLOT_W - 960
 rly = reg_ty + 50
-for j, (rtype, rclr) in enumerate({"Promoter": PROM_CLR, "Enhancer": ENH_CLR, "CTCF": CTCF_CLR}.items()):
+for j, rtype in enumerate(reg_types):
     lx = rlx + j * 320
-    parts.append(f'<rect x="{lx}" y="{rly - 10}" width="22" height="22" fill="{rclr}" rx="2"/>')
+    parts.append(f'<rect x="{lx}" y="{rly - 10}" width="22" height="22" fill="{reg_colors[j]}" rx="2"/>')
     parts.append(
         f'<text x="{lx + 32}" y="{rly + 12}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">{rtype}</text>'
     )
 
 # X-axis ticks and labels
 xay = MARGIN_TOP + PLOT_H + 8
-for tick_pos in range(tick_start, region_end, tick_interval):
-    tx = MARGIN_LEFT + (tick_pos - region_start) / region_length * PLOT_W
+for tick_pos in tick_positions:
+    tx = x_of(tick_pos)
     parts.append(
         f'<line x1="{tx:.1f}" y1="{xay}" x2="{tx:.1f}" y2="{xay + 10}" stroke="{INK_SOFT}" stroke-width="1.5"/>'
     )
@@ -493,7 +487,7 @@ parts.append(
 parts.append("</svg>")
 svg_output = "\n".join(parts)
 
-# Save PNG — cairosvg renders at the declared 3200×1800 SVG dimensions
+# Save PNG: cairosvg renders at the declared 3200x1800 SVG dimensions
 cairosvg.svg2png(
     bytestring=svg_output.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=WIDTH, output_height=HEIGHT
 )

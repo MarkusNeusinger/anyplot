@@ -2,60 +2,63 @@ library: seaborn
 language: python
 specification_id: heatmap-polar
 created: '2026-05-13T19:51:31Z'
-updated: '2026-05-13T20:17:29Z'
+updated: '2026-12-03T12:01:41Z'
 generated_by: claude-sonnet
-workflow_run: 25822394428
+workflow_run: 47100524515
 issue: 5244
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 69
+quality_score: 78
 review:
   strengths:
-  - Clock orientation (midnight at top, clockwise) suits hourly data
-  - Polar mesh closes seamlessly at 12am with equal-width sectors
-  - Both themes render with correct backgrounds and readable chrome
+  - 'Imprint sequential fields ramp built from SEQ_FIELDS with the theme''s own stops:
+    pale mint to dark violet on light, dark olive to pale blue on dark, so the 14-15
+    h weekday peak stands out in both themes'
+  - Clock orientation (midnight at the top, clockwise) with the mesh closing seamlessly
+    at 12am in 24 equal-width sectors
+  - Cell borders drawn in the page color at 0.3 lw stay subordinate to the cell colors
+    and separate rings and hours cleanly
+  - Tidy df with column constants and a pivot_table below the Data block, so the plot
+    reads only df; the adaptability smoke tests all pass
+  - Single square 2400x2400 canvas with correct page backgrounds and readable chrome
+    in both themes
   weaknesses:
-  - 'VQ-07 (both): the cells use the viridis colormap, which the style guide forbids
-    → imprint_seq (#009E73 to #4467A3). Likely cause: cmap="viridis".'
-  - 'VQ-05 (both): canvas is 5265x2932, neither 3200x1800 nor 2400x2400 → 2400x2400
-    square (figsize 6x6 at dpi 400). Likely cause: figsize=(12, 12) with bbox_inches="tight"
-    and a second panel.'
-  - 'SC-01 (both): a companion rectangular heatmap panel the spec does not ask for
-    fills the right half → remove it. Likely cause: an extra sns.heatmap subplot.'
-  - 'SC-04 (both): title ''Website Traffic · heatmap-polar · seaborn · anyplot.ai''
-    lacks the ''python'' language segment → ''Website Traffic · heatmap-polar · python
-    · seaborn · anyplot.ai''. Likely cause: the title string.'
-  - 'VQ-02 (both): bold boxed day labels sit on the cells of the 00:00-03:00 sectors
-    and hide them, and ''6am'' collides with the polar rim → unboxed labels in a clear
-    slot, hour labels padded off the rim. Likely cause: set_yticklabels at the default
-    rlabel position and no x tick pad.'
-  - 'CQ-05 (code): savefig uses bbox_inches="tight" and dpi=300, which the library
-    prompt forbids → dpi=400 with the default bbox. Likely cause: the savefig call.'
-  - 'CQ-01 (code): the Data block ends with `traffic = np.clip(...)` instead of a
-    tidy df, with no column constants, and the plot reads n_hours, n_days, traffic
-    and days from the block → end the block in a tidy df and derive the grid with
-    pivot_table below it. Likely cause: data built as a numpy matrix.'
-  - 'Suggestion: label the angular axis at a denser readable interval (every 3 h)
-    to ease reading the hour of each peak.'
+  - 'VQ-02 (both): the bold Mon-Sun ring labels sit on the cells of the 12am-1am sectors
+    and cover about half of each of those cells → keep the cells unobstructed, e.g.
+    a ring-label angle over the narrowest-value seam with a smaller font, or labels
+    just outside the cells'' text area. Likely cause: ax.set_rlabel_position(0) at
+    fontsize=9 bold.'
+  - 'VQ-05 (both): the polar disk spans only about 60 % of the canvas width, with
+    an empty band of about 250 px below ''12pm'' and about 200 px between the title
+    and ''12am'' → enlarge the disk about 10-15 % into that space. Likely cause: tick
+    pad=16 and title pad=14 plus colorbar pad=0.16 shrinking the polar axes inside
+    tight_layout.'
+  - 'LM-01 (code): seaborn draws none of the data; lines 81-83 draw the cells with
+    matplotlib''s ax.pcolormesh on a polar axes, and seaborn is used only for sns.set_theme
+    → seaborn has no polar heatmap call, so the data could only reach seaborn through
+    sns.heatmap on a rectangular grid. Likely cause: the polar layout is outside seaborn''s
+    API.'
+  - 'Suggestion: label the angular axis every 3 h to ease reading the hour of each
+    peak.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 5265x2932, two panels.
-      Chrome: title 'Website Traffic · heatmap-polar · seaborn · anyplot.ai'; left polar panel 'Circular View (Clock-face, 24 h)' with 12am/6am/12pm/6pm labels and bold boxed day labels Mon (inner) to Sun (outer) stacked over the 00:00-03:00 sectors; right panel a rectangular heatmap 'Linear View (Hour x Day)'; two colorbars 'Hourly Visits' 100-700. All text readable.
-      Data: viridis (purple low, yellow high); afternoon peaks around 14-15 h, weekday morning shoulder.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'Website Traffic · heatmap-polar · python · seaborn · anyplot.ai' in dark ink near the top; hour labels 12am/6am/12pm/6pm padded off the rim at the four cardinal positions; bold day labels Mon (innermost) to Sun (outermost) on the 12am seam with a page-colored halo; right-hand colorbar 'Hourly visits' 100-600. All text readable.
+      Data: 7 rings x 24 equal sectors, Imprint sequential fields ramp, pale mint (low night traffic) through brand green #009E73 to deep blue and dark violet (14-15 h weekday peak); thin page-colored cell borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: light title and labels, light day labels on dark boxes; no dark-on-dark text.
-      Data: identical viridis colors to the light render.
+      Background: warm near-black #1A1A17, same canvas.
+      Chrome: title, hour labels, day labels and colorbar text in light ink; day labels carry a dark halo; no dark-on-dark text.
+      Data: same layout with the dark fields stops of imprint_seq: dark olive for low values, brand green mid, pale blue for the afternoon peak; cell borders in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -63,98 +66,101 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, hour labels, day labels, colorbar text all readable in both
-          themes
+        comment: Title 11 pt, hour labels 11 pt, ring labels 9 pt bold with halo,
+          colorbar 9-11 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Bold day labels with backing boxes sit on the cells of the 00:00-03:00
-          sectors and hide them; '6am' collides with the polar rim (defect line)
+        comment: Ring labels cover part of the 12am-1am cells (defect line); hour
+          labels clear of the rim
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells visible
+        comment: All 168 cells visible, borders subordinate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: viridis is CVD-safe
+        comment: Ramp changes in lightness and hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 1
+        score: 3
         max: 4
         passed: false
-        comment: Canvas 5265x2932 is neither canonical size (defect line)
+        comment: Square canvas correct, but the disk leaves wide empty bands top and
+          bottom (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Hourly Visits'' colorbar, day and hour labels'
+        comment: '''Hourly visits'' colorbar title, day and hour labels self-explanatory'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: viridis colormap instead of imprint_seq (defect line)
+        passed: true
+        comment: imprint_seq fields stops per theme; correct page backgrounds
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Page-colored cell seams and haloed bold ring labels give a clean
+          typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Polar spine removed, grid replaced by page-colored cell borders,
+          hour labels padded off the rim
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the companion panel is an unasked addition and earns
-          no credit
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Polar heatmap correct, but a companion rectangular heatmap panel
-          the spec does not ask for is added (defect line)
+        passed: true
+        comment: Single polar heatmap, nothing added
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 rings labelled Mon innermost; C2 closes at 12am with 4 cardinal
-          labels; C3 sequential + colorbar; C4 equal widths
+        comment: C1 rings concentric, Mon innermost, each labelled; C2 seamless at
+          12am with cardinal labels; C3 sequential + colorbar; C4 equal sectors, subordinate
+          borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hours angular, days radial
+        comment: Hours angular, days radial, colorbar ticks readable
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' language segment (defect line)
+        passed: true
+        comment: Title in the mandated format with a descriptive prefix; colorbar
+          labelled
     data_quality:
       score: 15
       max: 15
@@ -164,30 +170,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24x7 grid with weekday/weekend shapes
+        comment: 24x7 grid with weekday double peak and weekend afternoon peak; wrap-around
+          continuity visible at night
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic, neutral
+        comment: Website traffic by hour and weekday, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 100-700 hourly visits plausible; no Check values'
+        comment: 'Checked: 100-660 hourly visits plausible; no Check values in the
+          spec'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Data block ends in a numpy array, no tidy df or column constants
-          (defect line)
+        passed: true
+        comment: Imports, tokens, constants, Data block ending in df, Plot, Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,42 +215,45 @@ review:
         comment: Appropriate
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: savefig with bbox_inches='tight' and dpi=300, against the canvas
-          rule (defect line)
+        passed: true
+        comment: plot-{THEME}.png at dpi=400, default bbox
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: sns.set_theme; matplotlib pcolormesh for the polar mesh
+        comment: The file draws the data with matplotlib pcolormesh; seaborn only
+          sets the theme (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: The file draws the data; no seaborn feature used for the marks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T11:58:19Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - colorbar
+  - custom-colormap
   - manual-ticks
-  - subplots
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - long-to-wide
   styling:
-  - custom-colormap
-  - grid-styling
+  - publication-ready
+  - edge-highlighting
+  - minimal-chrome
