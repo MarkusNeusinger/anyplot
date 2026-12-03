@@ -1,12 +1,14 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: pygal 3.1.3 | Python 3.13.15
-Quality: 90/100 | Updated: 2026-08-18
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
+import math
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -16,41 +18,38 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette: all eight positions, canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Clinical trial symptom-improvement scores by treatment arm and patient age group
+# Columns: set these to your table's column names
+ARM = "Treatment Arm"  # role: category
+AGE_GROUP = "Age group"  # role: subcategory
+IMPROVEMENT = "Symptom Improvement Score"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
-
 treatment_arms = ["Placebo", "Low Dose", "High Dose"]
 age_groups = ["Under 40", "40-59", "60+"]
+# (mean, sd) of the improvement score per treatment arm and age group
+profiles = {
+    "Placebo": [(18, 9), (15, 9), (12, 8)],
+    "Low Dose": [(42, 11), (37, 11), (30, 10)],
+    "High Dose": [(68, 10), (60, 10), (50, 12)],
+}
+# Non-responders and exceptional responders, to show the outlier points
+extras = {("Placebo", "Under 40"): [-8, 45], ("Low Dose", "60+"): [-2, 62], ("High Dose", "40-59"): [25, 92]}
+rows = []
+for arm in treatment_arms:
+    for group, (mean, sd) in zip(age_groups, profiles[arm], strict=True):
+        scores = np.append(np.random.normal(mean, sd, 60), extras.get((arm, group), []))
+        rows += [(arm, group, score) for score in scores]
+df = pd.DataFrame(rows, columns=[ARM, AGE_GROUP, IMPROVEMENT])
 
-# Generate improvement-score distributions with realistic dose/age effects
-data = {}
-# Placebo: modest, noisy improvement regardless of age
-data[("Placebo", "Under 40")] = np.random.normal(18, 9, 60)
-data[("Placebo", "40-59")] = np.random.normal(15, 9, 60)
-data[("Placebo", "60+")] = np.random.normal(12, 8, 60)
-
-# Low Dose: moderate improvement, slightly weaker response in older patients
-data[("Low Dose", "Under 40")] = np.random.normal(42, 11, 60)
-data[("Low Dose", "40-59")] = np.random.normal(37, 11, 60)
-data[("Low Dose", "60+")] = np.random.normal(30, 10, 60)
-
-# High Dose: strongest improvement, response still tapers with age
-data[("High Dose", "Under 40")] = np.random.normal(68, 10, 60)
-data[("High Dose", "40-59")] = np.random.normal(60, 10, 60)
-data[("High Dose", "60+")] = np.random.normal(50, 12, 60)
-
-# Add outliers to show box plot features (non-responders and exceptional responders)
-data[("Placebo", "Under 40")] = np.append(data[("Placebo", "Under 40")], [-8, 45])
-data[("Low Dose", "60+")] = np.append(data[("Low Dose", "60+")], [-2, 62])
-data[("High Dose", "40-59")] = np.append(data[("High Dose", "40-59")], [25, 92])
-
-# Subcategory colors: Imprint palette starting with brand green, canonical order
-subcategory_colors = IMPRINT[:3]
-
-# Build full color tuple: repeat pattern for each treatment-arm group
-all_colors = subcategory_colors * len(treatment_arms)
+# Plot: reads only df and the constants above
+groups = df[AGE_GROUP].unique().tolist()
+arms = df[ARM].unique().tolist()
+low = math.floor(df[IMPROVEMENT].min() / 10) * 10 - 5
+high = math.ceil(df[IMPROVEMENT].max() / 10) * 10
 
 custom_style = Style(
     background=PAGE_BG,
@@ -58,9 +57,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=all_colors,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=tuple(IMPRINT_PALETTE[i] for _ in arms for i in range(len(groups))),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -69,17 +70,16 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-# Create box chart with legend showing only 3 age groups
 chart = pygal.Box(
     width=3200,
     height=1800,
     style=custom_style,
     title="box-grouped · python · pygal · anyplot.ai",
-    x_title="Treatment Arm",
-    y_title="Symptom Improvement Score",
+    x_title=ARM,
+    y_title=IMPROVEMENT,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=3,
+    legend_at_bottom_columns=len(groups),
     legend_box_size=28,
     truncate_legend=-1,
     truncate_label=-1,
@@ -88,31 +88,19 @@ chart = pygal.Box(
     margin=60,
     box_mode="tukey",
     x_label_rotation=0,
-    yrange=(-15, 100),
-    range=(-15, 100),
-    y_labels=[-10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+    range=(low, high),
+    y_labels=list(range(math.ceil(low / 10) * 10, high + 1, 10)),
     dots_size=9,
 )
 
-# Track which age groups have been labeled in legend
-labeled_groups = set()
+# One box per arm and age group; only the first box of each age group is named in the legend
+for arm in arms:
+    for group in groups:
+        values = df[(df[ARM] == arm) & (df[AGE_GROUP] == group)][IMPROVEMENT].dropna().astype(float).tolist()
+        chart.add(group if arm == arms[0] else None, values)
 
-# Add the 9 boxes grouped by treatment arm
-for arm in treatment_arms:
-    for group in age_groups:
-        values = data[(arm, group)].tolist()
-        # Only first occurrence of each age group gets a legend entry
-        if group not in labeled_groups:
-            chart.add(group, values)
-            labeled_groups.add(group)
-        else:
-            # Suppress legend entry with None label
-            chart.add(None, values)
+# Each arm's name sits under the middle box of its cluster
+chart.x_labels = [arm if i == len(groups) // 2 else "" for arm in arms for i in range(len(groups))]
 
-# X-axis labels: show treatment arm name in center of each group
-x_labels = ["", "Placebo", "", "", "Low Dose", "", "", "High Dose", ""]
-chart.x_labels = x_labels
-
-# Save outputs
 chart.render_to_file(f"plot-{THEME}.html")
 chart.render_to_png(f"plot-{THEME}.png")
