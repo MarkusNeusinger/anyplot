@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -73,6 +73,8 @@ for dept in departments:
             outlier_low = base - 3 * spread + np.random.randn(2) * 2
             outlier_high = base + 3 * spread + np.random.randn(2) * 2
             values = np.concatenate([values, outlier_low, outlier_high])
+
+        values = np.clip(values, 0, 100)  # scores stay on the 0-100 scale
 
         for v in values:
             rows.append({DEPARTMENT: dept, EXPERIENCE: exp, SCORE: v})
