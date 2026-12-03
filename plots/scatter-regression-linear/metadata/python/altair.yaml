@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:29:59Z'
-updated: '2026-12-03T00:59:45Z'
+updated: '2026-12-03T01:07:09Z'
 generated_by: claude-sonnet
-workflow_run: 47006885685
+workflow_run: 47007978445
 issue: 1821
 language_version: 3.14.10
 library_version: 6.3.0
@@ -15,29 +15,26 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 quality_score: 86
 review:
   strengths:
+  - 'Legend glyphs now match their marks: the 95% CI entry is a pale square swatch
+    at the band''s opacity (fill channel) and the Regression Line entry is a solid
+    stroke glyph (color channel), so the two model layers are told apart at a glance
+    in both themes'
   - 'Idiomatic Altair layering: alt.layer() combines the CI band (mark_area with y/y2),
-    the regression line, the scatter and the text marks, with the fit line computed
-    by Vega-Lite''s declarative transform_regression'
-  - 'Chart now fits the canvas with autosize type=fit + padding=10 per the altair
-    rules: the plot area fills the 3200x1800 canvas instead of sitting in a padded
-    frame'
-  - 'A shared color scale merges the band and the line into one legend; the Imprint
-    split (#009E73 data points, #C475FD model layer) reads clearly in both themes
-    with fully theme-correct chrome'
+    the regression line, the scatter and the text marks'
+  - The fit line is drawn by Vega-Lite's declarative transform_regression, and the
+    HTML output carries formatted temperature/energy tooltips
+  - 'Clear two-role color split: Imprint #009E73 for the observations, #C475FD for
+    the model layer (line and band), with theme-correct chrome in both renders'
   - 'All spec features present: translucent points (opacity 0.65), solid contrasting
-    fit line, semi-transparent 95% CI band that widens toward both ends, R² and the
-    equation stated in a clear corner'
+    fit line, semi-transparent 95% CI band narrowest near the mean and widening toward
+    both ends, R² and the equation stated in a clear corner'
   - 'Adaptable structure: column constants with role comments, a separate Data block
-    that binds df, escaped Vega-Lite fields with explicit titles, CONFIDENCE constant
-    driving both the t-critical value (stats.t.ppf) and the legend label'
-  - HTML output carries tooltips for temperature and energy with formatted values
+    binding df, escaped Vega-Lite fields with explicit titles, and a CONFIDENCE constant
+    driving both stats.t.ppf and the legend label'
   weaknesses:
-  - 'VQ-03 (both): the legend shows the ''95% CI'' band and the ''Regression Line''
-    as two identical opaque lavender circles, so neither glyph matches its mark (a
-    pale translucent area, a solid line) and the two entries cannot be told apart
-    by glyph → a pale square swatch at the band''s opacity for the CI and a stroke/line
-    glyph for the regression line. Likely cause: configure_legend(symbolOpacity=1)
-    with the default circle symbolType on the shared overlay color scale.'
+  - 'Suggestion: the two side-by-side legends sit at slightly different baselines
+    (''95% CI'' about 5 px above ''Regression Line''); aligning them, for example
+    with legend direction or offset settings, would tidy the corner.'
   - 'Suggestion: the x-axis tick every 2 °F (25 ticks) and the matching vertical grid
     are dense; a 5 °F step would calm the grid.'
   - 'Suggestion: scipy.stats.linregress could supply slope, intercept and r in one
@@ -45,19 +42,19 @@ review:
     band).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white; the chart now fills the 3200x1800 canvas edge to edge with a small padding.
-      Chrome: Title "scatter-regression-linear · python · altair · anyplot.ai" top-left in dark ink (~47% of width), axis titles "Temperature (°F)" and "Energy (kWh)" bold dark, tick labels softer dark gray (x every 2 °F from 46 to 94, y every 5 kWh from 810 to 880). Bold annotation "y = 0.54x + 807.5" / "R² = 0.355" top-left of the plot area clear of points. Legend top-right inside the plot: "95% CI" and "Regression Line", both shown as identical opaque lavender circles. Grid subtle.
-      Data: 100 green #009E73 points at opacity 0.65, a solid lavender #C475FD fit line rising left to right, a pale lavender 95% CI band narrowest near 70 °F and widening toward both ends; points inside the band remain visible. No text collisions.
+      Background: Warm off-white (#FAF8F1), not pure white; the chart fills the 3200x1800 canvas with a small padding.
+      Chrome: Title "scatter-regression-linear · python · altair · anyplot.ai" top-left in dark ink (~47% of width). Bold axis titles "Temperature (°F)" and "Energy (kWh)", soft dark-gray ticks (x every 2 °F from 46 to 94, y every 5 kWh from 810 to 880). Bold annotation "y = 0.54x + 807.5" / "R² = 0.355" in the top-left of the plot area, clear of points and line. Two small legends side by side at top-right: a pale lavender square swatch labelled "95% CI" and a solid lavender stroke labelled "Regression Line". Subtle grid. All text readable.
+      Data: 100 green #009E73 points at opacity 0.65, a solid lavender #C475FD fit line rising left to right, a pale lavender 95% CI band narrowest near 70 °F and widening toward both ends; points inside the band stay visible; many points lie outside the band as expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Title, axis titles, tick labels, legend labels and the equation/R² annotation all flipped to light ink; no dark-on-dark text anywhere. Grid lines light and subtle.
-      Data: Points #009E73 and lavender line/band identical in hue to the light render; the band reads as a muted purple over the dark page, points inside stay visible.
+      Chrome: Title, axis titles, tick labels, legend labels and the equation/R² annotation are all light ink; no dark-on-dark text. Grid lines light and subtle. The legend's band swatch reads as a muted purple square, the line glyph as a bright lavender stroke.
+      Data: Points #009E73 and the lavender line/band identical in hue to the light render; the band reads as muted purple over the dark page, points inside it remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,47 +62,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit (title 16, axis titles 12, ticks 10, annotation
-          13 bold); readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, annotation 13
+          bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation and legend sit clear of points and line; no text collisions
+        comment: Annotation and legend clear of points and line; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Points well sized for 100 obs; legend glyphs for band and line are
-          identical opaque circles that match neither mark (defect line)
+        passed: true
+        comment: Points well sized for 100 obs; legend glyphs match their marks (pale
+          square swatch for the band, stroke for the line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender CVD-safe, good contrast
+        comment: Green vs lavender CVD-safe with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the canvas; nothing cut off; balanced labels
+        comment: Chart fills the 3200x1800 canvas; balanced axis labels; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°F), Energy (kWh) with units
+        comment: Temperature (°F) and Energy (kWh) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Points #009E73, model layer Imprint position 2 #C475FD; backgrounds
+          #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -113,21 +112,21 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Data/model color split (green observations, lavender model layer
-          incl. band) with bold stat annotation forming a clear typographic hierarchy
+        comment: Two-role color split (green observations, lavender model layer incl.
+          band) and a bold stat block set against a normal-weight title form a clear
+          typographic hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Style-guide baseline; grid density left at defaults (every 2 °F)
+        comment: Style-guide baseline; grid density left at the default 2 °F step
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Model layer unified by one accent and merged legend draws the eye
-          to the fit and its uncertainty
+        comment: Data and model displayed; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,14 +142,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: R², equation, distinct solid line, semi-transparent 95% CI, alpha
+        comment: R², equation, solid contrasting line, semi-transparent 95% CI, alpha
           0.65 points, axis labels, title naming regression; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values, axes fitted to data
+        comment: Points at their values; axes fitted to the data with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, fit, band widening at the ends, outliers outside band
+        comment: Scatter, fit, band widening at the ends, outliers outside the band
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Temperature vs energy consumption, neutral
+        comment: Temperature vs energy consumption, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in spec; slope 0.54 positive matches the rising line;
-          R² 0.355 consistent with the noise; band uses t(0.975, 98) from stats.t.ppf
+        comment: No Check values in the spec; checked slope 0.54 positive matches
+          the rising line, R² 0.355 consistent with noise sd 12 over a 50 °F range,
+          band from stats.t.ppf(0.975, 98)
     code_quality:
       score: 10
       max: 10
@@ -207,7 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; t-critical now computed rather than hard-coded
+        comment: Appropriate complexity; closed-form slope/intercept is a suggestion
+          per CQ-04
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,19 +224,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: alt.layer, mark_area y/y2 band, shared color scale merging two layers
-          into one legend, escaped fields with explicit titles
+        comment: alt.layer, mark_area y/y2 band, separate fill and color channels
+          each with its own legend, escaped fields with explicit titles
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Vega-Lite declarative transform_regression and transform_calculate
-          draw the fit line in the grammar; tooltips in HTML
+        comment: Vega-Lite declarative transform_regression plus transform_calculate
+          draw the fit in the grammar; tooltips in HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T00:56:05Z'
+  rendered_at: '2026-12-03T01:04:00Z'
 impl_tags:
   dependencies:
   - scipy
@@ -243,15 +244,13 @@ impl_tags:
   techniques:
   - layer-composition
   - annotations
-  - confidence-band
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - column-constants
   dataprep:
   - regression
-  - confidence-interval
   styling:
   - alpha-blending
-  - theme-tokens
+  - grid-styling
