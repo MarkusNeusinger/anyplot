@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:49:49Z'
-updated: '2026-12-03T09:42:50Z'
+updated: '2026-12-03T21:51:46Z'
 generated_by: claude-sonnet
-workflow_run: 47077649700
+workflow_run: 47210176177
 issue: 991
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Nodes sit on one line in order of first appearance and every edge rises as a half
@@ -23,23 +23,16 @@ review:
     rings, baseline and legend flip cleanly between light and dark'
   - geom_path with group=arc_id plus scale_size_identity/scale_alpha_identity is idiomatic
     plotnine for many precomputed paths
-  - Data block is a tidy edge table with column-name constants; the plot reads only
-    df
+  - Data block is a tidy source/target/weight edge table with column-name constants;
+    the plot reads only df
   weaknesses:
-  - 'VQ-05 (both): the colorbar legend floats about 220 px right of the drawing''s
-    last node (Gardiner) at mid-height, leaving an empty vertical band between drawing
-    and legend → bring the legend up to the drawing or let the drawing extend toward
-    it (about −150 px gap). Likely cause: coord_cartesian(xlim=(-0.06, 1.06)) padding
-    plus legend_position=''right'' with the default legend_box_spacing.'
   - 'Suggestion: the subtitle says ''Chapter 1'', while the cast shown (Wickham, Collins,
     Gardiner) spans the whole novel; a subtitle without the chapter would read truer.'
-  - 'Suggestion: lower the alpha of the weak arcs a little so the crossings over Bingley
-    and Lydia read more clearly as layered.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid (theme_void).
-      Chrome: bold dark title 'Character Interactions · arc-basic · python · plotnine · anyplot.ai' (~76% width), INK_SOFT subtitle, bold dark node labels Elizabeth…Gardiner under the line at a size matching the legend text, 'Interaction Strength' colorbar on the elevated fill at right with Weak/Medium/Strong — all readable.
-      Data: 10 hollow INK node rings on a muted baseline, 15 half-circle arcs above; weak arcs #009E73 green, medium teal-blue, strong (Elizabeth–Darcy, Jane–Bingley) dark purple and thicker. Tallest arc (Elizabeth–Gardiner) reaches just under the subtitle.
+      Chrome: bold dark title 'Character Interactions · arc-basic · python · plotnine · anyplot.ai' (~76% width), INK_SOFT subtitle, bold dark node labels Elizabeth…Gardiner under the line, 'Interaction Strength' colorbar on the elevated fill directly right of Gardiner with Weak/Medium/Strong — all readable.
+      Data: 10 hollow INK node rings on a muted baseline spanning almost the full width, 15 half-circle arcs above; weak arcs #009E73 green, medium teal-blue, strong (Elizabeth–Darcy, Jane–Bingley) dark purple and thicker. Tallest arc (Elizabeth–Gardiner) reaches just under the subtitle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,7 +42,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,7 +51,7 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, subtitle 9 pt, legend 9/8 pt and bold node labels (geom_text
-          size 8) explicitly set and readable in both themes
+          size 8) explicitly set; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,8 +64,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 arcs at 1.45–2.35 widths, bold node rings and the colorbar visible
-          in both themes
+        comment: 15 arcs at 1.45-2.35 widths, bold node rings and colorbar visible
+          in both themes; weak olive arcs on dark stay followable
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,11 +75,11 @@ review:
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Arcs reach close to the subtitle and the band under the labels is
-          small, but the legend floats about 220 px right of the drawing (defect line)
+        passed: true
+        comment: Drawing spans the canvas width; colorbar sits right beside Gardiner;
+          arcs reach just under the subtitle
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential marks ramp with each theme''s stops (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF) for the ordered weight levels; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Imprint sequential marks ramp with each theme''s stops (light #009E73->#024582->#351E45,
+          dark #6F7E20->#009E73->#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -143,15 +135,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Height grows with node distance, semi-transparent arcs (alpha 0.72–0.92),
-          node labels at their nodes, color by weight; C1–C5 met
+        comment: Height grows with node distance, semi-transparent arcs (alpha 0.72-0.92),
+          node labels at their nodes, color by weight; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes in order of first appearance; arc height 0.72·span/max_span;
-          every edge between its two nodes
+        comment: Nodes in order of first appearance across source/target; arc height
+          0.72*span/max_span; every edge between its two nodes
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,16 +167,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Character interactions among a recognisable novel cast (Elizabeth,
-          Darcy, Jane, Bingley …), neutral
+        comment: Character interactions among a recognisable novel cast, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '10 nodes (inside 10–50), 15 edges, weights 1–3; no Check values
-          in the spec; checked: arc heights proportional to index span in code (line
-          92)'
+        comment: 10 nodes (inside 10-50), 15 edges, weights 1-3; no Check values in
+          the spec; checked arc heights proportional to index span in code
     code_quality:
       score: 10
       max: 10
@@ -194,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → derived frames → plot → save, top to bottom;
-          no functions
+        comment: Imports -> tokens -> data -> derived frames -> plot -> save, top
+          to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -242,15 +232,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T09:38:29Z'
+  rendered_at: '2026-12-03T21:48:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - layer-composition
   patterns:
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - custom-colormap
+  - alpha-blending
