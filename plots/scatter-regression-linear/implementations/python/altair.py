@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -59,9 +59,13 @@ df_band = pd.DataFrame(
 )
 annotation_df = pd.DataFrame({"equation": [f"y = {slope:.2f}x + {intercept:.1f}"], "r2": [f"R² = {r_squared:.3f}"]})
 
-# Shared color scale so the CI band and regression line report into one merged legend
-overlay_scale = alt.Scale(domain=[band_label, "Regression Line"], range=[IMPRINT_PALETTE[1]] * 2)
-overlay_legend = alt.Legend(title=None, labelFontSize=10, orient="top-right")
+# Two small legends: a pale square swatch for the band (fill channel), a stroke glyph for the line (color channel)
+band_scale = alt.Scale(domain=[band_label], range=[IMPRINT_PALETTE[1]])
+band_legend = alt.Legend(
+    title=None, labelFontSize=10, orient="top-right", symbolType="square", symbolOpacity=0.3, symbolStrokeWidth=0
+)
+line_scale = alt.Scale(domain=["Regression Line"], range=[IMPRINT_PALETTE[1]])
+line_legend = alt.Legend(title=None, labelFontSize=10, orient="top-right", symbolType="stroke", symbolStrokeWidth=3)
 
 # Layers
 scatter = (
@@ -80,12 +84,12 @@ scatter = (
 
 band = (
     alt.Chart(df_band)
-    .mark_area(opacity=0.18)
+    .mark_area(opacity=0.18, stroke=None)
     .encode(
         x=alt.X(X_FIELD, type="quantitative", title=TEMPERATURE),
         y=alt.Y("lower:Q", title=ENERGY),
         y2="upper:Q",
-        color=alt.Color("series:N", scale=overlay_scale, legend=overlay_legend),
+        fill=alt.Fill("series:N", scale=band_scale, legend=band_legend),
     )
 )
 
@@ -98,7 +102,7 @@ regression_line = (
     .encode(
         x=alt.X(X_FIELD, type="quantitative", title=TEMPERATURE),
         y=alt.Y(Y_FIELD, type="quantitative", title=ENERGY),
-        color=alt.Color("series:N", scale=overlay_scale, legend=overlay_legend),
+        color=alt.Color("series:N", scale=line_scale, legend=line_legend),
     )
 )
 
@@ -139,7 +143,7 @@ chart = (
         gridColor=INK,
     )
     .configure_title(color=INK, fontSize=title_fontsize, anchor="start", fontWeight="normal")
-    .configure_legend(labelColor=INK_SOFT, symbolStrokeWidth=2.5, symbolOpacity=1)
+    .configure_legend(labelColor=INK_SOFT)
 )
 
 # Save
