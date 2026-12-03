@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-annotated: Annotated Heatmap
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-05
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -32,7 +32,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 TEXT_ON_SATURATED = "#F0EFE8"  # readable text over saturated red/blue cells in either theme
 
-# Data: Correlation matrix of economic indicators
+# Columns: set these to your table's column names
+INDICATOR_X = "Economic Indicator"  # role: x
+INDICATOR_Y = "Economic Indicator (row)"  # role: y
+CORRELATION = "Correlation"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("correlations.csv")
 np.random.seed(42)
 variables = [
     "GDP Growth",
@@ -44,7 +49,6 @@ variables = [
     "Export Vol",
     "Housing",
 ]
-
 n_vars = len(variables)
 
 # Generate a realistic correlation matrix
@@ -55,21 +59,24 @@ corr_matrix = corr_matrix / d[:, None] / d[None, :]
 np.fill_diagonal(corr_matrix, 1.0)
 corr_matrix = (corr_matrix + corr_matrix.T) / 2  # Ensure symmetry
 
-# Create DataFrame in long format for plotnine
-rows = []
-for i, row_var in enumerate(variables):
-    for j, col_var in enumerate(variables):
-        rows.append({"x": col_var, "y": row_var, "value": corr_matrix[i, j]})
+df = pd.DataFrame(
+    {
+        INDICATOR_X: [col for _ in variables for col in variables],
+        INDICATOR_Y: [row for row in variables for _ in variables],
+        CORRELATION: corr_matrix.ravel(),
+    }
+)
 
-df = pd.DataFrame(rows)
-
-# Convert to categorical to preserve order
-df["x"] = pd.Categorical(df["x"], categories=variables, ordered=True)
-df["y"] = pd.Categorical(df["y"], categories=variables[::-1], ordered=True)
+# Plot: reads only df and the constants above
+# Categorical order keeps the data's order; rows run top to bottom
+x_order = df[INDICATOR_X].unique().tolist()
+y_order = df[INDICATOR_Y].unique().tolist()
+df[INDICATOR_X] = pd.Categorical(df[INDICATOR_X], categories=x_order, ordered=True)
+df[INDICATOR_Y] = pd.Categorical(df[INDICATOR_Y], categories=y_order[::-1], ordered=True)
 
 # Text color must contrast with its own cell: saturated cells get light text,
 # near-neutral (midpoint) cells get the theme's own ink color.
-df["text_color"] = np.where(df["value"].abs() > 0.5, TEXT_ON_SATURATED, INK)
+df["text_color"] = np.where(df[CORRELATION].abs() > 0.5, TEXT_ON_SATURATED, INK)
 
 # Title — length-scaled per prompts/plot-generator.md "Title fontsize must scale with title length"
 title = "heatmap-annotated · python · plotnine · anyplot.ai"
@@ -77,12 +84,12 @@ title_fontsize = round(12 * min(1.0, 67 / len(title)))
 
 # Create the annotated heatmap using the Imprint diverging colormap (imprint_div)
 plot = (
-    ggplot(df, aes(x="x", y="y", fill="value"))
+    ggplot(df, aes(x=INDICATOR_X, y=INDICATOR_Y, fill=CORRELATION))
     + geom_tile(color=PAGE_BG, size=0.6)
-    + geom_text(aes(label="value", color="text_color"), format_string="{:.2f}", size=3.5)
-    + scale_fill_gradient2(low="#AE3030", mid=PAGE_BG, high="#4467A3", midpoint=0, limits=(-1, 1), name="Correlation")
+    + geom_text(aes(label=CORRELATION, color="text_color"), format_string="{:.2f}", size=3.5)
+    + scale_fill_gradient2(low="#AE3030", mid=PAGE_BG, high="#4467A3", midpoint=0, limits=(-1, 1), name=CORRELATION)
     + scale_color_identity()
-    + labs(x="Economic Indicator", y="Economic Indicator", title=title)
+    + labs(x=INDICATOR_X, y=INDICATOR_X, title=title)
     + coord_fixed(ratio=1)
     + theme_minimal()
     + theme(
