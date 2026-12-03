@@ -2,50 +2,51 @@ library: matplotlib
 language: python
 specification_id: errorbar-asymmetric
 created: '2025-12-30T17:47:26Z'
-updated: '2026-05-13T07:22:07Z'
-generated_by: claude-haiku
-workflow_run: 25784345022
+updated: '2026-12-03T11:33:06Z'
+generated_by: claude-sonnet
+workflow_run: 47095956932
 issue: 2781
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 82
 review:
   strengths:
-  - Native errorbar() with a two-row yerr, caps at both ends and a distinct marker
-  - 'Theme tokens applied to all chrome: readable in both themes'
-  - Legend states the 10th-90th percentile bounds
+  - Native ax.errorbar() with a two-row yerr=[lower, upper] draws each arm from its
+    own error value, with caps (capsize=5, capthick=1.8) at both ends and a distinct
+    round marker
+  - Exact 3200x1800 canvas from figsize=(8, 4.5) at dpi=400 without bbox_inches='tight';
+    mandated title with the python segment at the library prompt's 12 pt
+  - Value axis fitted to the bounds with an 8 % pad (ax.set_ylim from low.min()/high.max()),
+    so every bar is shown and no empty band is left
+  - 'Theme tokens thread through title, axis titles, ticks, spines, grid and legend
+    frame: readable in both renders, #009E73 identical in both'
+  - 'Legend names what the bounds represent: ''Median with 10th-90th percentile bounds'''
+  - Column constants per role over a tidy df; axis titles come from the constants
   weaknesses:
-  - 'VQ-05 (both): canvas is 4766x2670, not the canonical 3200x1800 → 3200x1800 (−1566
-    × −870). Likely cause: figsize=(16, 9) at dpi=300 with bbox_inches=''tight'' in
-    savefig.'
-  - 'SC-04 (both): title ''errorbar-asymmetric · matplotlib · anyplot.ai'' lacks the
-    language segment → ''errorbar-asymmetric · python · matplotlib · anyplot.ai''.
-    Likely cause: ax.set_title string.'
-  - 'CQ-01 (code): the Data block ends with numpy arrays (months, sales, error_lower,
-    error_upper) read directly by the plot, with no column constants → column constants
-    per role above one Data block that ends by binding df, plot code reading only
-    df. Likely cause: arrays defined instead of a DataFrame.'
-  - 'Suggestion: drop the translucent fill_between band; the spec does not ask for
-    it, and the caps already mark each interval.'
+  - 'Suggestion: the translucent fill_between band joins categorical months with sloped
+    edges, implying values between months; the caps alone already mark each interval,
+    so dropping the band would keep the read on the error bars.'
+  - 'Suggestion: a log-scale variant (the Notes mention it) would show why asymmetric
+    bounds matter for skewed data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4766x2670.
-      Chrome: title 'errorbar-asymmetric · matplotlib · anyplot.ai' in dark ink; y-axis 'Sales (thousands USD)', x-axis 'Month'; ticks 0-120 and Jan-Aug in INK_SOFT; subtle horizontal grid; top/right spines removed. All readable.
-      Data: 8 green #009E73 markers with asymmetric error bars and caps at both ends, a translucent green band between the bounds; legend at upper left 'Median with 10th-90th percentile bounds'.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title 'errorbar-asymmetric · python · matplotlib · anyplot.ai' in dark ink at about 60 % of the width; y-axis 'Sales (thousands USD)', x-axis 'Month'; ticks 40-100 and Jan-Aug in INK_SOFT; subtle horizontal grid; top/right spines removed. All readable.
+      Data: 8 #009E73 round markers with asymmetric error bars (lower arms shorter than upper), caps at both ends, a translucent green fill_between band joining the bounds; legend at upper left 'Median with 10th-90th percentile bounds' on an elevated frame, clear of the data. Y range fitted to 37-98 with a small pad.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink tokens; faint grid; legend frame on #242420. No dark-on-dark text.
-      Data: same #009E73 markers, bars, caps and band as the light render; only chrome flipped.
+      Chrome: title, axis titles and ticks in light ink tokens; faint grid; light spines; legend frame #242420 with light text. No dark-on-dark text.
+      Data: same #009E73 markers, bars, caps and band as the light render (band reads darker over the dark page by alpha); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,32 +54,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, proportionate to the 16x9 in figure; readable in
-          both themes
+        comment: Explicit sizes at the library prompt's 12/10/8 pt; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent markers and caps for 8 points; legend glyph matches
+        comment: Prominent 11 pt markers and 1.8 pt bars for 8 points; legend glyph
+          matches
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single #009E73 series, good contrast'
+        comment: 'Single #009E73 series with good contrast on both pages'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4766x2670, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800 canvas; drawing fills it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,7 +92,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73, correct backgrounds, theme-correct chrome'
+        comment: '#009E73 first series; correct backgrounds and theme chrome'
     design_excellence:
       score: 8
       max: 20
@@ -99,7 +101,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -112,9 +114,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the unrequested band earns no credit
+        comment: Data displayed; the band earns no hierarchy credit
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,19 +130,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Caps, distinct marker, legend naming the bounds; C4 N/A
+        comment: C1 arms from their own values, C2 caps and distinct marker, C3 legend
+          names the 10th-90th bounds; C4 N/A (one series)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; axis spans all bars
+        comment: Marks at their values; y axis fitted to the bounds with a pad
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Mandated title with language segment; legend names the bounds
     data_quality:
       score: 15
       max: 15
@@ -150,7 +153,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric intervals with varying ratios
+        comment: Asymmetric intervals with ratios varying point to point
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -162,30 +165,30 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sensible values; bounds in the render match the data
+        comment: No check values; checked bounds in the render against the data (Jan
+          37-54, Jun 58-88, Jul 74-98)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Data block does not end in a df and has no column constants (defect
-          line)
+        comment: 'Top to bottom: imports, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, matplotlib, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -197,7 +200,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 4
       max: 10
@@ -206,7 +209,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Native errorbar() with asymmetric yerr; standard usage
       - id: LM-02
         name: Distinctive Features
@@ -216,13 +219,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T11:28:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
