@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -37,7 +37,7 @@ x = observed[INVESTMENT].to_numpy()
 y = observed[RETURN].to_numpy()
 
 # Fit polynomial regression (degree 2 - quadratic)
-coeffs = np.polyfit(x, y, 2)
+coeffs, coeff_cov = np.polyfit(x, y, 2, cov=True)
 poly = np.poly1d(coeffs)
 x_smooth = np.linspace(x.min(), x.max(), 200)
 y_fit = poly(x_smooth)
@@ -55,13 +55,13 @@ ax.set_facecolor(PAGE_BG)
 # Scatter points with transparency
 ax.scatter(x, y, s=140, alpha=0.8, color=BRAND, edgecolors=PAGE_BG, linewidth=0.5, label="Data points", zorder=3)
 
-# Confidence band (approximate using residual standard error)
-residuals = y - y_pred
-std_err = np.std(residuals)
+# 95% confidence band of the fitted mean, propagated from the coefficient covariance
+design = np.vander(x_smooth, 3)
+mean_se = np.sqrt(np.einsum("ij,jk,ik->i", design, coeff_cov, design))
 ax.fill_between(
     x_smooth,
-    y_fit - 1.96 * std_err,
-    y_fit + 1.96 * std_err,
+    y_fit - 1.96 * mean_se,
+    y_fit + 1.96 * mean_se,
     alpha=0.15,
     color=SECONDARY,
     label="95% confidence band",
@@ -102,7 +102,7 @@ if x.min() <= vertex_x <= x.max():
 # Format polynomial equation with mathtext for a cleaner, typeset look
 equation = f"$y = {a:.2f}x^2 + {b:.2f}x + {c:.2f}$"
 
-# Add R² and equation annotation (top-left, well clear of the legend which lives outside the axes)
+# Add R² and equation annotation (top-left, clear of the legend in the lower right)
 annotation_text = f"{equation}\n$R^2 = {r_squared:.3f}$"
 ax.annotate(
     annotation_text,
@@ -128,13 +128,12 @@ for s in ("left", "bottom"):
 
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
-# Legend positioned outside the axes (right margin reserved via subplots_adjust below)
-# so it never collides with the annotation box in the top-left corner.
-leg = ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=True)
+# Legend inside the empty lower-right of the axes, clear of the annotation box in the top-left.
+leg = ax.legend(fontsize=8, loc="lower right", frameon=True)
 if leg:
     leg.get_frame().set_facecolor(ELEVATED_BG)
     leg.get_frame().set_edgecolor(INK_SOFT)
     plt.setp(leg.get_texts(), color=INK_SOFT)
 
-fig.subplots_adjust(left=0.08, right=0.68, top=0.9, bottom=0.13)
+fig.subplots_adjust(left=0.08, right=0.95, top=0.9, bottom=0.13)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
