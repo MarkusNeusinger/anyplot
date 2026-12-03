@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -47,13 +47,13 @@ SCORE = "Test Score (%)"  # role: value
 np.random.seed(42)
 cohort_scores = {
     # strong performance, tight cluster
-    "Cohort A": np.clip(np.random.normal(82, 8, 85), 0, 100),
+    "Fall 2022 intake": np.clip(np.random.normal(82, 8, 85), 0, 100),
     # moderate performance, a few high scorers
-    "Cohort B": np.concatenate([np.clip(np.random.normal(75, 12, 75), 0, 100), [95, 96, 98]]),
+    "Spring 2023 intake": np.concatenate([np.clip(np.random.normal(75, 12, 75), 0, 100), [95, 96, 98]]),
     # wide variation in performance
-    "Cohort C": np.clip(np.random.normal(70, 15, 80), 0, 100),
+    "Fall 2023 intake": np.clip(np.random.normal(70, 15, 80), 0, 100),
     # lower performance, tight clustering
-    "Cohort D": np.clip(np.random.normal(68, 9, 70), 0, 100),
+    "Spring 2024 intake": np.clip(np.random.normal(68, 9, 70), 0, 100),
 }
 df = pd.DataFrame(
     {
