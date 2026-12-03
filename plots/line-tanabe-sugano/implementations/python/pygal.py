@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -95,35 +95,56 @@ for block_name, (diagonal, couplings) in ts_blocks.items():
         block[:, i, j] = block[:, j, i] = element
     term_energies[block_name] = np.linalg.eigvalsh(block) - ground_energy[:, None]
 
-# Term symbol, curve, spin-allowed flag (same multiplicity as ⁴A₂g), the field
-# strength the term label is anchored to and the palette position of its colour.
+# One curve per root of every block, so an avoided crossing keeps both of its curves.
+# The roots of a block come out sorted, and each higher root carries one more prime.
 # Unicode stands in for sub/superscripts: pygal renders plain SVG text with no
-# markup, so the g stays on the baseline. A second branch of one symmetry block
-# shares its first branch's colour; the prime marks the higher root.
+# markup, so the g stays on the baseline.
+block_symbols = {"doublet_e": "²Eg", "doublet_t1": "²T₁g", "doublet_t2": "²T₂g"}
+primes = ["", "′", "″", "‴", "⁗"]
+y_max = 90.0
+
+# Term symbol, curve, spin-allowed flag (same multiplicity as ⁴A₂g) and the palette
+# position of its colour; branches of one symmetry block share their colour
 term_curves = [
-    ("⁴A₂g", np.zeros_like(dq), True, 40.0, 0),
-    ("⁴T₂g", -2 * dq - 15 - ground_energy, True, 40.0, 1),
-    ("⁴T₁g(F)", term_energies["quartet_t1"][:, 0], True, 40.0, 2),
-    ("⁴T₁g(P)", term_energies["quartet_t1"][:, 1], True, 40.0, 3),
-    ("²Eg", term_energies["doublet_e"][:, 0], False, 30.0, 4),
-    ("²T₁g", term_energies["doublet_t1"][:, 0], False, 30.0, 5),
-    ("²T₁g′", term_energies["doublet_t1"][:, 1], False, 40.0, 5),
-    ("²T₂g", term_energies["doublet_t2"][:, 0], False, 40.0, 6),
-    ("²T₂g′", term_energies["doublet_t2"][:, 1], False, 40.0, 6),
-    ("²A₁g", -2 * dq - 11 + 3 * racah_c - ground_energy, False, 40.0, 7),
+    ("⁴A₂g", np.zeros_like(dq), True, 0),
+    ("⁴T₂g", -2 * dq - 15 - ground_energy, True, 1),
+    ("⁴T₁g(F)", term_energies["quartet_t1"][:, 0], True, 2),
+    ("⁴T₁g(P)", term_energies["quartet_t1"][:, 1], True, 3),
+    ("²A₁g", -2 * dq - 11 + 3 * racah_c - ground_energy, False, 7),
 ]
+for position, (block_name, symbol) in zip((4, 5, 6), block_symbols.items(), strict=True):
+    for root, energy in enumerate(term_energies[block_name].T):
+        term_curves.append((symbol + primes[root], energy, False, position))
+
+# Only the part of a curve inside the plotted E/B range is drawn; a label sits on the
+# last drawn sample of its curve, which is the right edge for every curve that stays in range
+term_points = {}
+label_anchor = {}
+for term, energy, *_ in term_curves:
+    inside = np.flatnonzero(energy <= y_max)
+    term_points[term] = [(float(delta_over_b[i]), float(energy[i])) for i in inside]
+    label_anchor[term] = len(inside) - 1
+
+# A curve that leaves the plot through the top is labelled on the way out; the heights are
+# staggered so that neighbouring exits do not print their labels on top of each other
+leaving = sorted((t for t, e, *_ in term_curves if e[-1] > y_max), key=lambda t: term_points[t][-1][0])
+for rank, term in enumerate(leaving):
+    target = y_max - 4 - 11 * (rank % 4)
+    label_anchor[term] = next(k for k, (_, e) in enumerate(term_points[term]) if e >= target)
 
 # Plot — square canvas, since the diagram reads best on a near-square plot area
 # pygal pins stroke-width on every reactive path, hard-codes black label text and drops
 # every curve label below its anchor point, so the thin spin-forbidden lines, the
-# theme-adaptive label color and the flat ground term's label need one more sheet: at
-# E/B = 0 that drop would land ⁴A₂g inside the x-tick row, hence the lift
+# theme-adaptive label color and the labels that would land on a neighbour or inside
+# the x-tick row need one more sheet, with a lift for each of those labels
 spin_forbidden_lines = ",".join(
-    f".serie-{i} .line" for i, (_, _, spin_allowed, _, _) in enumerate(term_curves) if not spin_allowed
+    f".serie-{i} .line" for i, (_, _, spin_allowed, _) in enumerate(term_curves) if not spin_allowed
 )
-label_lifts = {0: 100, 5: 85, 6: 45}  # series index -> px the label moves up
+label_lifts = {"⁴A₂g": 100, "²T₁g": 85, "²T₂g′": 45, "²Eg′": 65, "²T₁g″": 20}  # term -> px the label moves up
 ground_label_lift = "".join(
-    f".text-overlay .serie-{i} text.label{{transform:translate(0px,-{px}px)}}" for i, px in label_lifts.items()
+    f".text-overlay .serie-{i} text.label{{transform:translate(0px,-{label_lifts[term]}px)}}"
+    for i, (term, *_) in enumerate(term_curves)
+    if term in label_lifts
 )
 extra_css = (
     f"inline:{spin_forbidden_lines}{{stroke-width:7 !important}}"
@@ -164,7 +185,7 @@ chart = pygal.XY(
     x_title="Δₒ / B  (reduced ligand-field strength)",
     y_title="E / B  (reduced term energy)",
     xrange=(0, 40),
-    range=(0, 90),
+    range=(0, y_max),
     x_labels=[0, 5, 10, 15, 20, 25, 30, 35, 40],
     y_labels=[0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
     show_x_guides=True,
@@ -181,10 +202,9 @@ chart = pygal.XY(
 
 # Style — spin-allowed terms thick and solid, the weak spin-forbidden ones thin and
 # dashed; each term symbol is printed next to the sample its own curve passes through
-for term, energy, spin_allowed, label_at, _ in term_curves:
-    points = list(zip(delta_over_b.tolist(), energy.tolist(), strict=True))
-    anchor = int(np.argmin(np.abs(delta_over_b - label_at)))
-    points[anchor] = {"value": points[anchor], "label": term}
+for term, _, spin_allowed, _ in term_curves:
+    points = term_points[term]
+    points[label_anchor[term]] = {"value": points[label_anchor[term]], "label": term}
     chart.add(term, points, stroke_style=None if spin_allowed else {"dasharray": "26, 20"})
 
 # Save
