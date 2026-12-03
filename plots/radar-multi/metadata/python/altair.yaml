@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:10:03Z'
-updated: '2026-12-03T03:14:50Z'
+updated: '2026-12-03T03:21:51Z'
 generated_by: claude-sonnet
-workflow_run: 47025128267
+workflow_run: 47026316501
 issue: 2026
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,47 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-mul
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
   - mark_line(interpolate='linear-closed') closes and fills each polygon natively,
-    so the radar polygons have no baseline spikes and need no duplicated closing row
-  - autosize type='fit' with contains='padding' makes the chart fill the 2400x2400
-    canvas exactly, centring the hexagon with balanced margins
+    so the polygons have no baseline spikes and need no duplicated closing row
+  - autosize type='fit' with contains='padding' fills the 2400x2400 canvas exactly,
+    centring the hexagon
   - Imprint palette in canonical order with theme-correct chrome; all text readable
     in both renders
   - Legend-bound selection_point lets a reader click a product in the HTML legend
     to isolate its polygon, with per-vertex tooltips
+  - Ring values labelled once along the Price spoke, so the scale reads without crowding
+    the polygons
   weaknesses:
-  - 'VQ-02 (both): ring value labels collide with data vertices — ''80'' sits under
-    Product B''s marker on the Design and Features spokes, ''100'' under Product C''s
-    marker on Features, ''60'' under the Product A/C markers on Quality → no text
-    under a marker. Likely cause: value_label_df places the 20-100 labels on every
-    spoke (lines 81-85), right where the vertices fall.'
-  - 'VQ-03 (both): the same five ring values (20-100) are printed on all six spokes,
-    30 labels where one spoke states the scale, crowding the polygons → label the
-    rings on a single spoke (5 labels, -25). Likely cause: value_label_df built over
-    all angle_list entries (lines 81-83).'
-  - 'DQ-02 (both): the products are labelled Product A, Product B, Product C, which
-    read as placeholders → plausible product names (e.g. three named laptop or headphone
-    models invented for the example). Likely cause: the keys of the scores dict.'
+  - 'SC-02 (both): the polygon fills render at an effective alpha of about 0.06 (mark
+    fillOpacity=0.25 multiplied by the selected opacity 0.25), so the tints barely
+    show, below the Notes'' ~0.2-0.3 → effective fill alpha about 0.25 (+0.19). Likely
+    cause: fill_opacity condition value 0.25 applied as opacity on top of fillOpacity=0.25
+    in the fills marks.'
   - 'Suggestion: a subtle emphasis on the product that leads most attributes would
     give the comparison a focal point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
-      Chrome: title 'radar-multi · python · altair · anyplot.ai' centred at the top in dark ink; six bold dark category labels at the outer spoke ends; ring value labels 20-100 in soft grey on every spoke; boxed 'Product' legend top-left on an elevated fill. All readable.
-      Data: three translucent filled hexagonal polygons with 3.5 px outlines and circle vertices — Product A #009E73 (first series), Product B #C475FD, Product C #4467A3; grid rings and spokes stay visible through the fills. Several ring labels sit under vertex markers (Design/Features '80', Features '100', Quality '60').
+      Chrome: title 'radar-multi · python · altair · anyplot.ai' centred at the top in dark ink; six bold dark category labels (Price, Quality, Durability, Support, Features, Design) at the outer spoke ends; ring values 20-100 in soft grey once, beside the Price spoke; boxed 'Product' legend top-left on the elevated fill. All readable.
+      Data: three hexagonal polygons with 3.5 px outlines and circle vertices — Aurora X1 #009E73 (first series), Borealis Pro #C475FD, Cirrus S #4467A3; fills are faint tints, grid rings and spokes visible through them. No label sits under a marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and category labels in light ink, ring labels in light grey, legend box on the dark elevated fill with light text; no dark-on-dark text.
-      Data: categorical colors identical to the light render; fills read as darker translucent tints, outlines and markers clearly visible.
+      Chrome: title and category labels in light ink, ring values in light grey, legend box on the dark elevated fill with light text; no dark-on-dark text.
+      Data: categorical colors identical to the light render; fills read as dark translucent tints, outlines and markers clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,45 +55,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, axis labels 13 bold, ring values
-          and legend 10); all text readable in both themes
+        comment: Font sizes set explicitly (title 16, category labels 13 bold, ring
+          values and legend 10, saved at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Ring value labels collide with data vertices on several spokes:
-          ''80'' under Product B on Design and Features, ''100'' under Product C on
-          Features, ''60'' under Products A/C on Quality (defect line)'
+        passed: true
+        comment: Ring values labelled once, beside the Price spoke, clear of the vertex
+          markers; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers (size 160) and 3.5 px outlines suit 18 points; but the same
-          five ring values are repeated on all six spokes, 30 labels where one spoke
-          states the scale (defect line)
+        passed: true
+        comment: Markers (size 160) and 3.5 px outlines suit 18 points; legend line
+          samples visible in both themes; five ring labels only
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue differ in luminance as well as hue; translucent
-          fills keep overlaps readable
+        comment: Green, lavender and blue differ in luminance as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: type='fit' autosize fills the 2400x2400 canvas; hexagon centred with
-          balanced margins, legend in the top-left corner
+        comment: autosize fit fills the 2400x2400 canvas; hexagon centred, legend
+          boxed in the top-left corner; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis category labels descriptive (Price, Quality, Durability, Support,
-          Features, Design); 0-100 score scale labelled on the rings
+        comment: Category labels are reader text (Price, Quality, Durability, Support,
+          Features, Design); rings labelled on the 0-100 score scale; legend titled
+          Product
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -115,15 +109,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes,
+          boxed legend on the elevated fill; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: No axes or frame, subtle grid; nothing beyond the spine and grid
-          rules
+        comment: No axes or frame, subtle hexagonal grid lighter than the data; nothing
+          beyond the spine and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +125,7 @@ review:
         passed: false
         comment: Data displayed without a chosen focal point beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,28 +136,28 @@ review:
         comment: Correct multi-series radar chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Translucent fills (0.25) with outlines, distinct colors, legend,
-          rings at 20-100, labels at outer spoke ends, closed polygons; all C1-C5
-          shown
+        passed: false
+        comment: Outlines, distinct colors, legend, rings at 20-100, labels at the
+          outer spoke ends and closed polygons are all there; but the effective fill
+          alpha is about 0.06, below the Notes' ~0.2-0.3 (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices sit at their values on evenly spaced spokes; 0-100 scale,
+        comment: Vertices sit at their values on six evenly spaced spokes; 0-100 scale,
           no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend titled 'Product' with Product A/B/C
-          matching the colors
+        comment: Title in the mandated format; legend titled 'Product' with Aurora
+          X1 / Borealis Pro / Cirrus S matching the colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,18 +169,18 @@ review:
           different attributes'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible product comparison, but the products are labelled Product
-          A/B/C (defect line)
+        passed: true
+        comment: Neutral product comparison with plausible invented model names (Aurora
+          X1, Borealis Pro, Cirrus S)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 60-95 on a 0-100 scale; checked each vertex against the scores
-          dict (e.g. Product C Features 95 at the 95 position)
+        comment: Scores 60-95 on a 0-100 scale; checked vertices against the scores
+          dict (Price 85/60/75, Features 80/70/95 land at those ring positions)
     code_quality:
       score: 10
       max: 10
@@ -221,10 +215,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current altair
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current altair
           6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,27 +230,24 @@ review:
           for closed filled polygons, autosize fit, conditional opacity encodings'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: 'Raised: legend-bound selection_point (bind=''legend'') isolates
-          a series in the HTML; tooltips per vertex'
+          a series in the HTML; per-vertex tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T03:11:18Z'
+  rendered_at: '2026-12-03T03:18:49Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - custom-legend
   - hover-tooltips
-  - html-export
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
-  - grid-styling

@@ -12,58 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stre
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - 'Excellent spec coverage: elastic, yield (0.2% offset method), strain hardening,
-    necking, and fracture regions are all labeled and the four mechanical milestones
-    are individually annotated'
-  - Distinctive lets-plot layering — geom_rect region bands, geom_segment connector
-    lines from data points to labels, and interactive layer_tooltips() all sharing
-    a single scale_fill_manual across geom_rect and geom_point
-  - Direct labeling (region bands + connector-line annotations) replaces a legend
-    entirely, keeping the reading path close to the data
-  - 'Physically plausible mild-steel values: E ≈ 210 GPa, yield 250 MPa, UTS 400 MPa,
-    ~35% elongation with realistic necking-driven engineering-stress drop to fracture'
-  - 'Clean theme-adaptive chrome: horizontal-only grid, spines/ticks removed, both
-    renders keep #FAF8F1/#1A1A17 backgrounds with fully legible text'
-  - Title matches the mandated `line-stress-strain · python · letsplot · anyplot.ai`
-    format exactly
+  - Key points (yield, UTS, fracture) marked with ringed markers and dotted connectors
+    to labels carrying their values
+  - Region bands with italic labels name elastic, strain hardening and necking
+  - Data-frame-driven layers with one scale_fill_manual shared by geom_rect and geom_point
+  - layer_tooltips() with formatted strain and stress on hover in the HTML output
+  - 'Plausible mild-steel values: E 210 GPa, yield 250 MPa, UTS 400 MPa, 35 % elongation'
   weaknesses:
-  - 'Imprint position 1 (#009E73, the mandated first-series green) is never used anywhere
-    in the chart — the main curve and the Elastic region band both use IMPRINT_PALETTE[2]
-    (blue) instead. Recolor the primary data series (the stress-strain curve itself)
-    to #009E73 and shift the other role colors (regions, yield/UTS/fracture markers)
-    down the palette so the first series is Imprint green.'
-  - The Fracture point marker and its 'Fracture' label are colored with INK_SOFT,
-    a theme-adaptive chrome token, so they visibly change color between plot-light.png
-    (dark grayish) and plot-dark.png (light gray) — data-element colors must stay
-    identical across themes, only chrome (background/text/grid) should flip. Assign
-    the fracture point/label a fixed Imprint palette color instead.
-  - The 0.2% offset construction line (color_offset = INK_SOFT) has the same theme-flip
-    issue as the fracture point — give it a fixed neutral hex instead of a theme token.
-  - 'The elastic region (strain 0–0.015) is visually crowded: the near-vertical main
-    curve, the dashed 0.2% offset line, the ''E = 210 GPa'' annotation, and the yield-point
-    label all cluster in a narrow horizontal band, making that area harder to parse
-    than the rest of the plot'
-  - The 'Necking' region label sits close to the descending curve near the right edge
-    of that band — nudge it up or increase its y-offset slightly to guarantee clear
-    separation from the line in all renders
+  - 'VQ-07 (both): the stress-strain curve, the first series, is #4467A3 blue and
+    #009E73 appears nowhere → curve in #009E73. Likely cause: color_main = IMPRINT_PALETTE[2].'
+  - 'VQ-07 (both): the fracture marker/label and the offset line use the theme token
+    INK_SOFT, so they change color between renders → fixed hexes. Likely cause: color_fracture
+    and color_offset = INK_SOFT.'
+  - 'VQ-07 (both): grid lines drawn in full INK at 0.3 dominate the panel → the style
+    guide''s 15 % INK tone. Likely cause: panel_grid_major_y=element_line(color=INK).'
+  - 'VQ-02 (both): the descending curve runs through the ''Necking'' label at about
+    350 MPa → place the region labels where the curve is not (e.g. a row above the
+    data). Likely cause: region label y=350.'
+  - 'VQ-01 (light): the ''0.2% offset'' label at size 3.4 reads small beside the 4.2
+    callouts, and the lavender ''Yield Point'' label has low contrast on #FAF8F1 →
+    about 4.2 in ink. Likely cause: offset label size=3.4, yield label color=color_yield.'
+  - 'SC-02 (both): the offset line is clipped at 280 MPa into a horizontal stub, and
+    its label floats at 0.058 strain unattached → end the line just past the curve
+    and connect the label. Likely cause: np.clip(offset_line_stress, 0, yield_strength
+    + 30).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "line-stress-strain · python · letsplot · anyplot.ai" at top, dark axis titles ("Engineering Strain" / "Engineering Stress (MPa)"), dark-gray tick labels on both axes, subtle horizontal-only gridlines. All chrome text is clearly readable against the light background.
-      Data: Three pastel-alpha region bands (blue "Elastic", tan "Strain Hardening", mauve "Necking") sit behind a thick blue (#4467A3) stress-strain curve. Key points are marked with white-ringed filled circles: lavender "Yield Point (250 MPa)", red "UTS (400 MPa)", and a dark-ink "Fracture" point, each connected to its text label by a thin dotted segment. A dashed near-vertical line marks the 0.2% offset construction line near the origin, with a small italic "E = 210 GPa" annotation. First-series Imprint green (#009E73) is not used anywhere in the chart.
-      Legibility verdict: PASS (all text readable; the elastic-region cluster near the origin is a bit dense but still legible).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title, dark axis titles, soft-gray ticks; horizontal grid lines drawn in full ink and quite dominant. Text readable.
+      Data: thick blue #4467A3 curve from the origin through the yield plateau, hardening to 400 MPa and necking to ~280 MPa at 0.35 strain; translucent blue/ochre/plum region bands with italic labels at 350 MPa, the curve passing through 'Necking'. Lavender yield marker with lavender 'Yield Point (250 MPa)' label, red UTS marker and label, dark-gray fracture marker and label; dashed dark offset line clipped at 280 MPa into a short horizontal stub; small '0.2% offset' label floating at 0.058 strain; blue 'E = 210 GPa'.
+      Legibility verdict: PASS (small offset label and low-contrast lavender label)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title and axis titles render in off-white/light text, tick labels in light gray, gridlines subtle light gray on dark. No dark-on-dark failures — all chrome text is clearly legible against the dark background.
-      Data: Main curve, region bands, Yield-Point marker/label (lavender), and UTS marker/label (red) are pixel-identical in hue to the light render, confirming the categorical data colors do not shift with theme. However, the Fracture point marker and label flip from a dark ink tone in the light render to a light gray tone here, and the 0.2% offset dashed line similarly lightens — both are bound to the theme-adaptive INK_SOFT token rather than a fixed Imprint color, so they are NOT identical between renders (a real palette-compliance issue, noted in weaknesses).
-      Legibility verdict: PASS (no dark-on-dark text; only the two flagged data elements change color between themes, chrome itself is fully theme-correct).
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks; grid in full light ink, dominant. No dark-on-dark text.
+      Data: curve, yield and UTS colors identical to light; the fracture marker/label and the offset line flip to light gray because they use a theme token.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 24
       max: 30
       items:
       - id: VQ-01
@@ -71,76 +61,69 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes; elastic-region
-          annotation cluster near the origin is somewhat dense
+        comment: The '0.2% offset' label at size 3.4 reads small; the lavender yield
+          label has low contrast on the light page (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: No text unreadable, but the 'Necking' label sits close to the descending
-          curve and the origin cluster is tight
+        comment: The curve runs through the 'Necking' label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weight and marker sizes well matched to the ~260-point dataset
+        comment: Thick curve and ringed markers well visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, no red-green-only distinction
+        comment: Key points also labelled by text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), plot fills the canvas with balanced
-          margins, nothing cut off
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units where applicable (MPa); strain is correctly
-          unitless
+        comment: Descriptive with MPa unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 0
         max: 2
         passed: false
-        comment: 'Imprint palette used but #009E73 (mandated first series) never appears;
-          Fracture point/label and offset line use theme-adaptive INK_SOFT instead
-          of a fixed color, so they are not identical between light/dark renders'
+        comment: 'Curve blue instead of #009E73; fracture marker/label and offset
+          line flip with the theme; grid drawn at full ink (defect lines)'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom color roles per element, intentional region shading, clearly
-          above library defaults
+        comment: Callout labels colored like their markers; otherwise the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/ticks removed, grid reduced to subtle horizontal lines, generous
-          whitespace; small deduction for the crowded elastic-region cluster
+        passed: false
+        comment: Heavy grid and a floating offset label; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Region bands plus connector-line annotations create a clear guided
-          narrative from elastic through fracture
+        comment: Callouts carry the values (250 / 400 MPa)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,27 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line/curve plot for stress-strain data
+        comment: Engineering stress-strain line
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Region labels, yield/UTS/fracture markers, elastic-modulus annotation,
-          and 0.2% offset line all present
+        comment: 'C4: the offset line is clipped at 280 MPa into a horizontal stub
+          and its label floats away from it (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on x, stress on y, full curve range shown
+        comment: Strain on x, stress on y, full range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; no legend needed since direct labeling covers
-          all series
+        comment: Mandated title, direct labels
     data_quality:
       score: 15
       max: 15
@@ -178,21 +160,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, yield plateau, strain hardening, and necking-to-fracture
-          all represented
+        comment: All regions shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible mild-steel tensile test
+        comment: Mild-steel tensile test
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E, yield, UTS, and elongation values are all physically consistent
-          with mild steel
+        comment: Checked E 210 GPa, yield 250 MPa, UTS 400 MPa, fracture strain 0.35
     code_quality:
       score: 10
       max: 10
@@ -202,51 +182,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports -> data -> plot -> save
+        comment: Linear, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Seeded
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, pandas, lets_plot used
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the number of annotated features, no fake UI
+        comment: Data-frame-driven layers, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via current
-          ggsave API
+        comment: plot-{THEME}.png/.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic ggplot()-style layer composition
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() interactive tooltips, geom_rect region bands, geom_segment
-          connectors, and a shared scale_fill_manual across geom_rect/geom_point are
-          lets-plot-distinctive
+        comment: Data-frame aes mappings for bands, segments and points with one scale_fill_manual
+          shared by geom_rect and geom_point
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with .format() on curve and points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 17006
+    code: criterion_below
+    note: '#17006 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Per-row geom_point and callout layer loops replace
+      single data-driven layers (defect line); LM-01 3 < 4: ggplot layer grammar,
+      but most annotation layers take constant x/y arguments instead of data frames.
+      Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
