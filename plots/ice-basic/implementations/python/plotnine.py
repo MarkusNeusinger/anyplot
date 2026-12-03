@@ -1,20 +1,14 @@
 """ anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 92/100 | Updated: 2026-08-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
 
-
-# Prevent this script from shadowing the plotnine package
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p if p else ".") != _here]
-
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from plotnine import (  # noqa: E402
+import numpy as np
+import pandas as pd
+from plotnine import (
     aes,
     annotate,
     element_blank,
@@ -23,13 +17,11 @@ from plotnine import (  # noqa: E402
     element_text,
     geom_line,
     geom_rug,
-    geom_vline,
     ggplot,
     labs,
-    scale_x_continuous,
     theme,
 )
-from sklearn.ensemble import GradientBoostingRegressor  # noqa: E402
+from sklearn.ensemble import GradientBoostingRegressor
 
 
 # Theme tokens
@@ -43,9 +35,16 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]
 PDP_COLOR = IMPRINT_PALETTE[1]
 
-# Data — synthetic housing dataset
+# Column constants
+FEATURE_VALUE = "House area (sq ft)"  # role: feature_value
+PREDICTION = "Predicted price ($000s)"  # role: prediction
+OBSERVATION_ID = "observation_id"  # role: observation_id
+OBSERVED_VALUE = "Observed house area (sq ft)"  # role: extra
+
+# Data: replace this block with your own table of ICE curves, one row per observation and grid value
 np.random.seed(42)
 n_obs = 120
+n_grid = 60
 
 area = np.random.uniform(600, 4000, n_obs)
 bedrooms = np.random.randint(1, 6, n_obs).astype(float)
@@ -58,37 +57,33 @@ y = area * 120 + bedrooms * 25000 - age_years * 800 + location * 40000 + np.rand
 model = GradientBoostingRegressor(n_estimators=150, max_depth=3, random_state=42)
 model.fit(X, y)
 
-# ICE curves: vary area across a grid, hold all other features at observed values
-n_grid = 60
+# Vary area across a grid, hold all other features at their observed values
 area_grid = np.linspace(area.min(), area.max(), n_grid)
-
-ice_rows = []
+frames = []
 for obs_id in range(n_obs):
     X_grid = np.tile(X[obs_id], (n_grid, 1))
     X_grid[:, 0] = area_grid
-    preds = model.predict(X_grid)
-    for feat_val, pred in zip(area_grid, preds, strict=False):
-        ice_rows.append({"observation_id": str(obs_id), "feature_value": feat_val, "prediction": pred / 1000})
-
-ice_df = pd.DataFrame(ice_rows)
-
-# PDP: average prediction across all observations at each grid point
-pdp_df = ice_df.groupby("feature_value")["prediction"].mean().reset_index()
-
-# Rug: observed area values
-rug_df = pd.DataFrame({"feature_value": area})
-
-# Annotation anchor: PDP value at ~75% of area range (past the step discontinuity)
-ann_idx = int(n_grid * 0.75)
-ann_x = float(area_grid[ann_idx])
-ann_y = float(pdp_df.iloc[ann_idx]["prediction"]) + 25
-
-# Largest single-step jump in the PDP curve — marks the tree-split boundary the model learned
-jump_idx = int(pdp_df["prediction"].diff().abs().idxmax())
-split_x = float(pdp_df.loc[jump_idx, "feature_value"])
-split_label_y = float(pdp_df["prediction"].max()) + 20
+    frames.append(
+        pd.DataFrame(
+            {
+                OBSERVATION_ID: obs_id,
+                FEATURE_VALUE: area_grid,
+                PREDICTION: model.predict(X_grid) / 1000,
+                OBSERVED_VALUE: area[obs_id],
+            }
+        )
+    )
+df = pd.concat(frames, ignore_index=True)
 
 # Plot
+pdp = df.groupby(FEATURE_VALUE)[PREDICTION].mean().reset_index()
+rug = df.drop_duplicates(OBSERVATION_ID)
+
+# PDP label sits above the curve at 75% of the feature range
+label_row = pdp.iloc[int(len(pdp) * 0.75)]
+label_x = label_row[FEATURE_VALUE]
+label_y = label_row[PREDICTION] + 0.05 * (df[PREDICTION].max() - df[PREDICTION].min())
+
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -106,26 +101,12 @@ anyplot_theme = theme(
 )
 
 plot = (
-    ggplot(ice_df, aes(x="feature_value", y="prediction", group="observation_id"))
+    ggplot(df, aes(x=FEATURE_VALUE, y=PREDICTION, group=OBSERVATION_ID))
     + geom_line(alpha=0.12, color=BRAND, size=0.5)
-    + geom_vline(xintercept=split_x, color=INK_SOFT, alpha=0.5, linetype="dashed", size=0.4)
-    + geom_line(
-        data=pdp_df, mapping=aes(x="feature_value", y="prediction"), color=PDP_COLOR, size=2.5, inherit_aes=False
-    )
-    + geom_rug(data=rug_df, mapping=aes(x="feature_value"), color=INK_SOFT, alpha=0.4, sides="b", inherit_aes=False)
-    + annotate("text", x=ann_x, y=ann_y, label="PDP (avg effect)", color=PDP_COLOR, size=4.0, fontweight="bold")
-    + annotate(
-        "text",
-        x=split_x,
-        y=split_label_y,
-        label=f"model split ~{split_x:.0f} sq ft",
-        color=INK_SOFT,
-        size=3.2,
-        fontstyle="italic",
-        ha="center",
-    )
-    + scale_x_continuous(breaks=[1000, 1500, 2000, 2500, 3000, 3500])
-    + labs(x="House Area (sq ft)", y="Predicted Price ($000s)", title="ice-basic · plotnine · anyplot.ai")
+    + geom_line(data=pdp, mapping=aes(x=FEATURE_VALUE, y=PREDICTION), color=PDP_COLOR, size=2.5, inherit_aes=False)
+    + geom_rug(data=rug, mapping=aes(x=OBSERVED_VALUE), color=INK_SOFT, alpha=0.4, sides="b", inherit_aes=False)
+    + annotate("text", x=label_x, y=label_y, label="PDP (avg effect)", color=PDP_COLOR, size=7, fontweight="bold")
+    + labs(title="ice-basic · python · plotnine · anyplot.ai")
     + anyplot_theme
 )
 
