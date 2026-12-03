@@ -2,138 +2,123 @@ library: letsplot
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:54:31Z'
-updated: '2026-08-18T05:09:40Z'
+updated: '2026-12-03T04:35:52Z'
 generated_by: claude-sonnet
-workflow_run: 32100556464
+workflow_run: 47035478639
 issue: 2019
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Hand-built the notch geometry (10-vertex bowtie polygon per category, clamped
-    so the notch never exceeds the box) because lets-plot's geom_boxplot(notch=...)
-    is silently ignored by the rendering backend — the code comment documents the
-    workaround, and the result matches the R-style notched box plot precisely, including
-    the ±1.57*IQR/sqrt(n) formula the spec asks for.
-  - 'Full five-number-summary coverage: quartile box, median-pinch notch, 1.5*IQR
-    whiskers with caps, and individually plotted outliers, plus faint jittered raw
-    points (alpha=0.15) behind the boxes that reveal the underlying distribution shape
-    the summary hides.'
-  - Rich interactive tooltips (layer_tooltips) surface Q1/Median/Q3, the notch confidence
-    interval, and individual outlier salaries in the HTML export — a genuine value-add
-    for the interactive detail view.
-  - 'Clean Imprint palette usage in canonical order (green/lavender/blue/ochre/red
-    for 5 abstract department categories), correct theme-adaptive chrome, and correct
-    #FAF8F1/#1A1A17 backgrounds confirmed by pixel sampling in both renders.'
-  - 'Realistic, well-differentiated synthetic data (5 departments, n=70-85 each) that
-    tells a clear statistical story: Engineering/Finance notches overlap (no significant
-    difference), Marketing/Sales have wide notches and clear outliers, Operations
-    is tight and low — genuinely useful for the ''visual hypothesis testing'' use
-    case the spec calls for.'
-  - Legend correctly omitted since department identity is already fully encoded by
-    both x-position and color — avoids a redundant legend per the style guide.
+  - Notch geometry built per category as a 10-vertex polygon at +/-1.57*IQR/sqrt(n),
+    clamped to the box, because lets-plot's geom_boxplot has no working notch; the
+    median sits at the narrowest point (C1).
+  - Box outlines in the INK token make the notches stand out from every fill in both
+    themes, so overlapping notch ranges are easy to judge (C2).
+  - 'Complete box elements: Q1-Q3 box, capped 1.5*IQR whiskers and individual outlier
+    dots at their values (C3).'
+  - layer_tooltips() exposes Q1/Median/Q3, the notch CI and outlier salaries in the
+    HTML view.
+  - 'Data tells a usable story: Engineering/Finance and Marketing/Sales notches overlap
+    while Operations is clearly lower.'
+  - Column constants and a replaceable data block keep the file adaptable.
   weaknesses:
-  - Notch construction bypasses geom_boxplot entirely in favor of manual geom_polygon/geom_segment/geom_point
-    layers — well justified by the backend limitation, but it means less of the library's
-    built-in boxplot machinery (e.g. automatic outlier detection styling) is exercised,
-    slightly capping Library Mastery idiomatic-usage credit.
-  - Tick label font size (10pt) and jittered point alpha (0.15) are both at the low
-    end of legible/visible on a scaled-down mobile view (~400px) — still readable
-    in the provided renders, but worth keeping an eye on if the spec size range grows
-    toward the top of 500 points per category.
+  - 'Suggestion: the jitter layer also draws the outlier values, so each outlier shows
+    a faint duplicate beside its dot; drawing only the non-outlier values in the jitter
+    cloud would remove the doubles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, sampled pixel (250,248,241) = #FAF8F1, matches spec exactly.
-      Chrome: Title "box-notched · python · letsplot · anyplot.ai" centered at top in dark ink, clearly readable and comfortably under 70% of plot width. "Department" x-axis title and "Annual Salary (USD)" y-axis title both dark ink, balanced sizes. Tick labels (department names + comma-formatted salary values) in softer gray-ink, fully legible against the light background. Subtle horizontal gridlines only (y-axis), low opacity, do not compete with data.
-      Data: Five notched boxes (Engineering, Marketing, Sales, Finance, Operations) in Imprint canonical order — brand green (#009E73) first, then lavender, blue, ochre, matte red. Each box shows a pinched median notch, whiskers with caps, individual outlier dots, and faint jittered raw points behind the box revealing distribution shape.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no overlap, no clipping at any edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'box-notched · python · letsplot · anyplot.ai' centered in dark ink; 'Department' and 'Annual Salary (USD)' axis titles in dark ink; department names and comma-formatted salary ticks in soft dark gray; faint horizontal grid only. All readable.
+      Data: five notched boxes in Imprint order - Engineering #009E73, Marketing #C475FD, Sales #4467A3, Finance #BD8233, Operations #AE3030 - with near-black outlines, capped whiskers in the category colors, solid outlier dots and a faint jitter cloud of raw values behind each box.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, sampled pixel (26,26,23) = #1A1A17, matches spec exactly.
-      Chrome: Same title and axis titles now rendered in light ink (near-white), tick labels in a softer light-gray ink — both clearly legible against the dark background, no dark-on-dark failures observed. Gridlines flip to a light, low-opacity tone, still subtle.
-      Data: Confirmed identical box/outlier/jitter colors to the light render (same green/lavender/blue/ochre/red hues at the same category positions) — only chrome (background, text, grid) flipped as required.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light issues; all chrome elements remain fully readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in near-white; tick labels in light gray; grid faint light rules. No dark-on-dark text.
+      Data: identical category colors to the light render; box outlines flip to near-white, keeping the notches distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; readable in both themes; tick labels
-          at the smaller end (10pt) but legible in both full-size and mobile-scaled
-          renders.
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10 at the style-guide
+          reference); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render.
+        comment: No text collisions; jitter points sit translucent behind the boxes.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Whisker/box/outlier weights and jitter alpha (0.15) appropriate for
-          the density (70-85 pts per category).
+        comment: Boxes, whiskers with caps and outlier dots clearly visible; 70-85
+          jitter points per group at alpha 0.15 suit the density.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint categorical hues, no red-green-only encoding.
+        comment: Imprint hues are CVD-safe; category is also encoded by x position.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 confirmed); title/axes proportioned
-          well, no overflow.
+        comment: Plot fills the 3200x1800 canvas (gate passed); title, axis titles
+          balanced; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units ('Annual Salary (USD)').
+        comment: '''Annual Salary (USD)'' with unit and ''Department''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme backgrounds confirmed by pixel
-          sampling.
+        comment: 'Imprint canonical order starting with #009E73; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct in both renders.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom hand-built notch geometry, jittered distribution points, deliberate
-          palette assignment — above generic defaults.
+        comment: Box outlines in the INK token (near-black on light, near-white on
+          dark) set the notched silhouette apart from every fill in both themes, beyond
+          the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Minimal spines, subtle single-axis grid, generous whitespace.
+        comment: x grid removed so only value-axis rules remain, whisker caps sized
+          to 40% of the box width; grid subtle.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Notches enable direct visual hypothesis testing between departments;
-          jitter cloud adds distribution context without clutter.
+        comment: Data displayed; no focal point or hierarchy chosen beyond the spec.
     spec_compliance:
       score: 15
       max: 15
@@ -143,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct notched box plot.
+        comment: Notched box plot.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Notches at 95% CI (1.57*IQR/sqrt(n)), quartiles, 1.5*IQR whiskers,
-          individual outliers, per-category colors — all present.
+        comment: Notches at +/-1.57*IQR/sqrt(n), Q1-Q3 box, 1.5*IQR whiskers, individual
+          outliers, one color per category (C1-C4 all shown).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category -> x, value -> y, all data represented (box + jitter + outliers).
+        comment: Department on x, salary on y; y axis fitted to the data and not forced
+          to zero; all marks at their values (jitter is categorical).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend correctly omitted since category
-          is already encoded by axis position.
+        comment: Mandated title format; legend omitted because the x axis names every
+          category (N/A).
     data_quality:
       score: 15
       max: 15
@@ -173,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers every element the spec lists, including tooltip-exposed notch
-          CI.
+        comment: Overlapping notches (Engineering/Finance, Marketing/Sales) and a
+          clearly separated group (Operations), outliers on both sides.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral department salary data with sensible per-department
-          variance and outlier stories.
+        comment: Department salary comparison, neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Salary ranges ($28k-$145k) are realistic for the domain.
+        comment: Salaries $28k-$145k plausible; no Check values in the spec; notch
+          formula verified in code (lines 74-76).
     code_quality:
       score: 10
       max: 10
@@ -197,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat top-level script.
+        comment: Flat top-to-bottom script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,46 +195,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pandas, lets_plot, ggsave — all used.
+        comment: os, numpy, pandas, lets_plot, ggsave all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual polygon workaround is well-commented and justified, not fake
-          UI.
+        comment: Notch polygon is needed because geom_boxplot has no working notch;
+          no needless code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via current
-          ggsave API.
+        comment: Saves plot-{THEME}.png (scale 4) and plot-{THEME}.html with current
+          ggsave.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Deviates from geom_boxplot due to a documented backend limitation
-          (notch= silently ignored) — a defensible, well-justified workaround rather
-          than a lack of knowledge, but still less idiomatic than a native geom.
+        comment: Grammar-of-graphics layers with data (geom_polygon/geom_segment/geom_point),
+          manual scales, scale_x_continuous labels; default level since the box is
+          assembled from primitives.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() used for rich per-layer hover content (Q1/Median/Q3,
-          notch CI, outlier values) — a real lets-plot-distinctive interactive feature.
+        comment: layer_tooltips() with custom lines exposing Q1/Median/Q3, notch CI
+          and outlier salaries in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T04:32:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -257,4 +246,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
