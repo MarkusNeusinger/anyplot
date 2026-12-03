@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
