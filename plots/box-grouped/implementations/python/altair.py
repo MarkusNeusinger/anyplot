@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -71,7 +71,7 @@ chart = (
     .mark_boxplot(
         size=38,
         median={"stroke": INK, "strokeWidth": 2},
-        outliers={"size": 40, "strokeOpacity": 0.8},
+        outliers={"size": 40, "strokeWidth": 2, "opacity": 1, "strokeOpacity": 1},
         rule={"color": INK_SOFT, "strokeWidth": 2},
     )
     .encode(
