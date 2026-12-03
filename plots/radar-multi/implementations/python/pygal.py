@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -27,11 +27,7 @@ TEAM = "Team"  # role: series
 
 # Data: replace this block with your own table, for example df = pd.read_csv("skills.csv")
 skills = ["Communication", "Technical", "Leadership", "Creativity", "Teamwork", "Problem Solving"]
-scores = {
-    "Alpha Team": [85, 90, 75, 80, 88, 82],
-    "Beta Team": [78, 72, 85, 90, 70, 88],
-    "Gamma Team": [65, 88, 70, 75, 92, 78],
-}
+scores = {"Platform": [85, 90, 75, 80, 88, 82], "Mobile": [78, 72, 85, 90, 70, 88], "Data": [65, 88, 70, 75, 92, 78]}
 df = pd.DataFrame(
     [(skill, score, team) for team, values in scores.items() for skill, score in zip(skills, values, strict=True)],
     columns=[SKILL, SCORE, TEAM],
@@ -81,6 +77,13 @@ chart = pygal.Radar(
     range=(0, 100),
     margin=30,
     spacing=16,
+    # pygal's default stylesheets plus one rule: legend swatches stay opaque so
+    # they read like the series' outline and dots
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.legend rect.reactive, .legend .reactive {fill-opacity: 1 !important}",
+    ],
 )
 chart.x_labels = table.index.tolist()
 
