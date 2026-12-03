@@ -2,57 +2,47 @@ library: pygal
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:57:08Z'
-updated: '2026-08-18T08:59:29Z'
+updated: '2026-12-03T10:31:11Z'
 generated_by: claude-sonnet
-workflow_run: 32118002423
+workflow_run: 47084219679
 issue: 2017
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Title now correctly includes the mandated language segment: "box-grouped · python
-    · pygal · anyplot.ai"'
-  - Box-fill opacity raised from 0.85 to 0.97 - data colors now stay visually consistent
-    between light and dark renders (only ~3% background bleed vs. the prior ~15%)
-  - Outlier dots enlarged from size 6 to 9 - clearly visible against the 3200x1800
-    canvas in both themes
-  - 'Correct grouped box plot: 9 boxes (3 treatment arms x 3 age groups) side-by-side,
-    distinct consistent Imprint colors per subgroup, uniform box widths'
-  - Median line, IQR box, tukey-mode whiskers, and outlier points all rendered for
-    every box
-  - Clean legend-dedup technique (labeled_groups set + chart.add(None, values)) produces
-    exactly one legend entry per age group instead of 9 redundant entries
-  - Realistic clinical-trial dataset with a genuine dose-response effect and age-attenuation,
-    plus deliberate outliers to exercise the box-plot outlier feature
-  - All font sizes explicitly set via the Style object (title 66, axis 56, ticks/legend
-    44, values 36) and legible in both themes
-  - 'First categorical series is #009E73 (brand green), remaining series follow canonical
-    Imprint order'
-  - Theme-adaptive chrome (background, ink, muted ink) correctly threaded through
-    the Style object for both renders
+  - 'Correct grouped box plot: 9 boxes in 3 treatment-arm clusters, one Imprint color
+    per age group, consistent across clusters, uniform box widths'
+  - 'pygal computes the Tukey statistics natively (box_mode=''tukey''): median, quartiles,
+    1.5 IQR whiskers and outlier dots for every box'
+  - Legend de-duplicated with chart.add(None, values), so it names each age group
+    exactly once
+  - Theme tokens threaded through Style, grid included (guide_stroke_color / major_guide_stroke_color
+    = INK_MUTED), so both renders read cleanly
+  - Tidy df with column constants; axis range and tick labels derived from the data
+    rather than hard-coded
+  - Realistic, neutral clinical-trial data with a dose-response effect, age attenuation
+    and deliberate outliers
   weaknesses:
-  - Design Excellence still reads as a well-configured default rather than an intentionally
-    sophisticated composition - no additional visual hierarchy, emphasis, or annotation
-    beyond the ordered treatment-arm/age-group grouping
-  - Library Mastery is solid but not exceptional - box_mode="tukey" and the legend-suppression
-    trick are good pygal-specific choices, but nothing further distinguishes this
-    from a competent baseline implementation
+  - 'Suggestion: a small gap between each legend swatch and its label (''■Under 40''
+    reads as touching) would tidy the legend.'
+  - 'Suggestion: the empty band below the legend could go to the plot area by tightening
+    the bottom margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Title "box-grouped · python · pygal · anyplot.ai" in dark ink at top, clearly legible and comfortably sized (~50% of canvas width). Axis titles "Treatment Arm" (x) and "Symptom Improvement Score" (y) in dark ink, fully readable. Tick labels (-10 to 100 on y, three treatment-arm names on x) legible. Subtle dashed horizontal gridlines. Bottom legend shows three color swatches (Under 40 / 40-59 / 60+) with dark, readable text.
-      Data: Nine box plots grouped into 3 clusters (Placebo, Low Dose, High Dose), each cluster containing 3 side-by-side boxes colored green (#009E73, first series, Under 40), lavender (40-59), and blue-gray (60+) - consistent across all three clusters. Each box shows a median line, IQR box, tukey whiskers, and small outlier dots (e.g. a high outlier near 84 in Low Dose/Under 40, and a low outlier near -8 in Placebo/Under 40). Clear increasing trend from Placebo to High Dose and decreasing improvement with older age groups.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'box-grouped · python · pygal · anyplot.ai' dark ink at top (~50% width); axis titles 'Treatment Arm' and 'Symptom Improvement Score' dark; y ticks -10..100 and x labels Placebo / Low Dose / High Dose all one size and readable; subtle dashed grey y-guides; bottom legend Under 40 / 40-59 / 60+ readable.
+      Data: 9 boxes in 3 clusters, green #009E73 (Under 40), lavender #C475FD (40-59), blue #4467A3 (60+) with light tinted fills and colored median lines; Tukey whiskers with caps; small outlier dots (e.g. -8 and 45 in Placebo/Under 40, 84 in Low Dose/Under 40, 25 in High Dose/40-59). Clear dose-response rise and age attenuation.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Same title, axis titles, tick labels, and legend now rendered in light ink; all fully legible against the dark surface, no dark-on-dark failures. Gridlines remain subtle but visible.
-      Data: Same 9-box layout and values as the light render. Box outlines/strokes read as the same Imprint hues (green/lavender/blue-gray); box fills are only marginally darker than in the light render due to the near-opaque (0.97) fill blending with the dark background - a large improvement over the previous 0.85-opacity version, and no longer a distinguishable color-identity problem. First series remains #009E73 green.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; dashed grid lines muted grey and visible.
+      Data: same three Imprint hues as light, identical outlines and swatches; fills blend darker with the page; median lines visible against the fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,48 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style; well-proportioned, readable
-          in both themes
+        comment: All font sizes explicit (title 66, ticks/major ticks/legend 44);
+          one tick size on both axes; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: No text collisions; boxes, whiskers and outlier dots stay clear of
+          labels in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Outlier dots enlarged to size 9, clearly visible; boxes well-sized
+        comment: Boxes, whiskers and outlier dots (dots_size=9) visible in both themes;
+          legend swatches match the box colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette colors distinguishable, no red-green-only encoding
+        comment: Green / lavender / blue Imprint hues are CVD-distinguishable; no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; title ~50% width; no overflow or cutoff
+        comment: 3200x1800 canvas well used; plot area fills the width, legend and
+          axis titles fit, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x/y axis titles
+        comment: Descriptive axis titles 'Treatment Arm' and 'Symptom Improvement
+          Score' (a unitless score)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order; opacity raised to
-          0.97 so data colors now stay consistent between light/dark; theme-correct
-          chrome'
+        comment: 'First series #009E73, canonical Imprint order; #FAF8F1/#1A1A17 backgrounds;
+          grid via guide_stroke_color=INK_MUTED visible in both themes'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -113,22 +107,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Well-configured default: custom palette + explicit sizing, but no
-          additional intentional hierarchy'
+        comment: Style-guide baseline (theme tokens, Imprint palette, explicit sizes);
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle y-guides, generous margins, L-shaped implicit frame, but not
-          fully polished
+        comment: 'Subtle dashed y-guides, no x-guides: the style-guide baseline and
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Ordered grouping and consistent coloring read a dose-response trend,
-          but no explicit emphasis/annotation
+        comment: Data displayed in an ordered dose/age layout; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot
+        comment: Correct grouped box plot, 3 categories x 3 subcategories
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side colored boxes, legend, consistent widths, median/IQR/whiskers/outliers
-          all present
+        comment: Side-by-side boxes with distinct colors, legend, consistent widths,
+          median/IQR/1.5 IQR whiskers/outliers; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=treatment arm, y=value, color=age subgroup, all data shown
+        comment: x = treatment arm, y = score on a shared axis not forced to zero
+          (-15..100); all values, outliers included, at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now matches mandated format exactly; legend labels match subcategories
+        comment: Title in mandated format; legend names the three age groups
     data_quality:
       score: 15
       max: 15
@@ -167,19 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Median, IQR box, whiskers, and outliers all present
+        comment: Median, quartiles, Tukey whiskers, outliers, overlapping neighbors
+          and unequal whiskers all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral clinical-trial scenario
+        comment: Plausible, neutral clinical-trial scenario with dose-response and
+          age attenuation
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible symptom-improvement-score range
+        comment: Improvement scores -10..92 sensible; 60-62 values per box inside
+          the 20-200 range; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Flat top-down script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,37 +199,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pygal, Style used
+        comment: math, os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, pygal computes the box statistics itself
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
+          API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic pygal.Box + Style usage
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: box_mode=tukey and legend-suppression via None labels are solid pygal-specific
-          techniques, but not exceptional
+        comment: Idiomatic pygal.Box with box_mode='tukey'; legend entries de-duplicated
+          natively via chart.add(None, ...) and blank x_labels to center the arm names
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T10:28:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -240,6 +242,4 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling:
-  - publication-ready
-  - alpha-blending
+  styling: []
