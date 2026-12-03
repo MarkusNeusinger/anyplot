@@ -79,13 +79,13 @@ grid_col = RGBAf(INK.r, INK.g, INK.b, 0.12)
 # Figure
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 12,
+    fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 # Title label above all tracks
 Label(
-    fig[0, 1];
+    fig[1, 1];
     text      = title_str,
     fontsize  = titlesize,
     color     = INK,
@@ -96,9 +96,9 @@ Label(
 
 # ---- Track 1: Gene Annotations ----------------------------------------
 ax_gene = Axis(
-    fig[1, 1];
+    fig[2, 1];
     ylabel             = "Genes",
-    ylabelsize         = 12,
+    ylabelsize         = 14,
     ylabelcolor        = INK,
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
@@ -126,11 +126,11 @@ end
 
 for xp in (ga_gene_start + 500):1000:ga_gene_end
     scatter!(ax_gene, [Float64(xp)], [ga_y + 0.46];
-        marker = :rtriangle, color = INK_MUTED, markersize = 7, strokewidth = 0)
+        marker = :rtriangle, color = INK_MUTED, markersize = 11, strokewidth = 0)
 end
 
 text!(ax_gene, Float64(ga_gene_start), ga_y + 0.72;
-    text = "CFTR-A  (+)", fontsize = 11, color = INK, align = (:left, :center),
+    text = "CFTR-A  (+)", fontsize = 13, color = INK, align = (:left, :center),
     font = :bold)
 
 # Gene B — backbone + exon rectangles + strand arrows
@@ -146,21 +146,21 @@ end
 
 for xp in (gb_gene_end - 400):-1000:gb_gene_start
     scatter!(ax_gene, [Float64(xp)], [gb_y - 0.46];
-        marker = :ltriangle, color = INK_MUTED, markersize = 7, strokewidth = 0)
+        marker = :ltriangle, color = INK_MUTED, markersize = 11, strokewidth = 0)
 end
 
 text!(ax_gene, Float64(gb_gene_end), gb_y - 0.73;
-    text = "CFTR-B  (−)", fontsize = 11, color = INK, align = (:right, :center),
+    text = "CFTR-B  (−)", fontsize = 13, color = INK, align = (:right, :center),
     font = :bold)
 
 # ---- Track 2: Read Coverage -------------------------------------------
 ax_cov = Axis(
-    fig[2, 1];
+    fig[3, 1];
     ylabel             = "Read Depth",
-    ylabelsize         = 12,
+    ylabelsize         = 14,
     ylabelcolor        = INK,
     yticklabelcolor    = INK_SOFT,
-    yticklabelsize     = 10,
+    yticklabelsize     = 12,
     ytickcolor         = INK_SOFT,
     backgroundcolor    = ELEVATED_BG,
     topspinevisible    = false,
@@ -180,12 +180,12 @@ lines!(ax_cov, cov_pos, cov_depth;
 
 # ---- Track 3: Variants (SNPs, lollipop plot) -------------------------
 ax_var = Axis(
-    fig[3, 1];
+    fig[4, 1];
     ylabel             = "Variants",
-    ylabelsize         = 12,
+    ylabelsize         = 14,
     ylabelcolor        = INK,
     yticklabelcolor    = INK_SOFT,
-    yticklabelsize     = 10,
+    yticklabelsize     = 12,
     ytickcolor         = INK_SOFT,
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
@@ -207,19 +207,19 @@ for (pos, q) in zip(snp_pos, snp_q)
 end
 
 text!(ax_var, Float64(reg_start + 100), 110.0;
-    text = "Quality score", fontsize = 12, color = INK_MUTED, align = (:left, :top))
+    text = "Quality score", fontsize = 13, color = INK_MUTED, align = (:left, :top))
 
 # ---- Track 4: Regulatory Elements ------------------------------------
 ax_reg = Axis(
-    fig[4, 1];
+    fig[5, 1];
     xlabel             = "chr7 position (bp)",
     ylabel             = "Regulatory",
-    xlabelsize         = 12,
-    ylabelsize         = 12,
+    xlabelsize         = 14,
+    ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
-    xticklabelsize     = 10,
+    xticklabelsize     = 12,
     xtickcolor         = INK_SOFT,
     backgroundcolor    = ELEVATED_BG,
     topspinevisible    = false,
@@ -238,7 +238,7 @@ for (s, e, lbl, clr) in reg_els
         [Point2f(s, 0.2), Point2f(e, 0.2), Point2f(e, 0.8), Point2f(s, 0.8)];
         color = (clr, 0.80), strokewidth = 0)
     text!(ax_reg, (s + e) / 2.0, 0.5;
-        text = lbl, fontsize = 10, color = INK,
+        text = lbl, fontsize = 12, color = INK,
         align = (:center, :center), font = :bold)
 end
 
@@ -250,11 +250,11 @@ xlims!(ax_var,  Float64(reg_start), Float64(reg_end))
 xlims!(ax_reg,  Float64(reg_start), Float64(reg_end))
 
 # Row proportions
-rowsize!(fig.layout, 0, Fixed(38))
-rowsize!(fig.layout, 1, Relative(0.28))
-rowsize!(fig.layout, 2, Relative(0.31))
-rowsize!(fig.layout, 3, Relative(0.22))
-rowsize!(fig.layout, 4, Relative(0.19))
+rowsize!(fig.layout, 1, Fixed(38))
+rowsize!(fig.layout, 2, Relative(0.26))
+rowsize!(fig.layout, 3, Relative(0.29))
+rowsize!(fig.layout, 4, Relative(0.20))
+rowsize!(fig.layout, 5, Relative(0.17))
 rowgap!(fig.layout, 4)
 
 # Save
