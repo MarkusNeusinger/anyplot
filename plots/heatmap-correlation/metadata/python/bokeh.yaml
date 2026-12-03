@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:13Z'
-updated: '2026-12-03T06:13:10Z'
+updated: '2026-12-03T06:21:43Z'
 generated_by: claude-sonnet
-workflow_run: 47047463101
+workflow_run: 47048511166
 issue: 1948
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,75 +12,66 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Field-driven rect glyphs from one ColumnDataSource: fill through a LinearColorMapper
     transform dict, outline color and width as per-glyph columns, so the whole matrix
     is one renderer'
+  - Value label color computed from each cell's actual fill (WCAG contrast of white
+    vs dark ink), so the numbers stay legible at both ends of the ramp and at the
+    theme-adaptive midpoint in both themes
   - imprint_div fields ramp with the page color as midpoint, mapped to a fixed -1..1
-    ColorBar with the 0 tick visible, so sign and strength read from color in both
-    themes
+    ColorBar with the 0 tick, so sign and strength read from color in both themes
   - Lower triangle via np.tril/np.nonzero masks the redundant mirrored cells, and
     the labelled DataFrame makes the data block replaceable with a user's own matrix
-  - Bold outline on the two strongest off-diagonal correlations (GDP x Stock Index
-    0.85, Unemployment x Consumer Conf. -0.82) gives the matrix a focal point the
-    spec does not prescribe
   - Page-colored gaps between square cells and no axis lines, ticks or grid keep the
     tiled matrix clean
   - Themed HTML hover card (ELEVATED_BG, INK/INK_SOFT) with @y x @x and the value
     for inspection in the HTML artifact
-  - Page background painted before the screenshot, so both renders have a clean canvas
-    edge with no stray white line
   weaknesses:
-  - 'VQ-01 (light): white bold value labels on the mid-saturated cells (0.55, 0.58,
-    0.62, 0.65, -0.48, -0.55) sit at about 2.4-2.9:1 against their light-blue and
-    light-red fills and read faint, while dark ink would reach about 6-7:1 → switch
-    to INK on those fills so the text follows the fill''s lightness (at least 4.5:1).
-    Likely cause: TEXT_FLIP = 0.45 picks white by |r| instead of by the cell''s lightness
-    in the light theme.'
-  - 'Suggestion: build the 256-stop ramp with the library prompt''s ramp_color(DIV_FIELDS,
-    k / 255) pattern instead of the two-segment _lerp_hex comprehension.'
-  - 'Suggestion: a short caption noting that outlined cells are the two strongest
+  - 'Suggestion: a thin outline around the color bar would keep its page-colored midpoint
+    band from merging into the background in the dark render.'
+  - 'Suggestion: a short caption noting that the outlined cells are the two strongest
     relationships would make the highlight''s meaning explicit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, clean edge.
-      Chrome: bold dark title "heatmap-correlation · python · bokeh · anyplot.ai" centered at top; italic dark "Economic Indicators" axis titles on both axes; dark-grey tick labels for the 8 indicators, x labels rotated 45 degrees, none truncated; color bar on the right from -1 to 1 with a 0 tick, titled "Correlation". All readable.
-      Data: lower-triangle matrix of square cells with page-colored gaps, imprint_div fields ramp (matte red #AE3030 -> page -> blue #4467A3), diagonal 1.00 in solid blue. Every cell carries a bold 2-decimal value; white on saturated cells, dark ink on near-zero ones. White on the mid-saturated cells (0.55, 0.58, 0.62, -0.48) is low contrast but legible. GDP x Stock Index (0.85) and Unemployment x Consumer Conf. (-0.82) carry a bold dark outline.
-      Legibility verdict: PASS (with the low-contrast mid-cell labels noted under VQ-01)
+      Chrome: bold dark title "heatmap-correlation · python · bokeh · anyplot.ai" centered at top; italic dark "Economic Indicators" axis titles on both axes; soft-ink tick labels for the 8 indicators, x labels rotated 45 degrees, none truncated; color bar on the right from -1 to 1 with ticks every 0.2 and the 0 tick, titled "Correlation". All chrome readable.
+      Data: lower-triangle matrix of square cells with page-colored gaps, imprint_div fields ramp (matte red #AE3030 -> page -> blue #4467A3), diagonal 1.00 in solid blue. Every cell carries a bold 2-decimal value; white on the saturated cells (diagonal, -0.82), dark ink on every lighter fill, so each number reads clearly. GDP x Stock Index (0.85) and Unemployment x Consumer Conf. (-0.82) carry a bold dark outline. No categorical series (continuous field).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, clean canvas edge, no stray light frame.
-      Chrome: title, axis titles, tick labels and color-bar labels flip to light ink and are fully readable; no dark-on-dark text.
-      Data: same matrix with the dark fields stops (midpoint = #1A1A17), so near-zero cells recede into the page and saturated cells stand out; all value labels light and readable on every cell. The two strongest cells carry a light outline.
+      Chrome: title, axis titles, tick labels and color-bar labels in light ink, fully readable; no dark-on-dark text.
+      Data: same matrix with the dark fields stops (midpoint #1A1A17), so near-zero cells recede into the page and saturated cells stand out, as the continuous ramp should flip; all value labels white and readable on every cell. The two strongest cells carry a light outline. The color bar's band around 0 blends into the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (50/42/34/28 pt) and readable in both themes;
-          white value labels on mid-saturated light-theme cells sit at about 2.4-2.9:1
-          (defect line)
+        comment: All sizes explicit (50/42/34/28 pt); each value label picks white
+          or dark ink by contrast against its actual fill, so every label reads in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; values centered in their cells
+        comment: No text collisions; every value centered in its cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells fill the plot area; outlines on the two strongest cells clearly
-          visible in both themes
+        comment: Square cells fill the plot area; the outlines on the two strongest
+          cells are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, matrix and color bar use it well, nothing
-          cut off
+        comment: Square 2400x2400 canvas; the matrix and color bar use it well and
+          nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,33 +96,34 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields stops (page midpoint) per theme; #FAF8F1 / #1A1A17
-          backgrounds; both renders theme-correct with clean canvas edges'
+        comment: 'imprint_div fields stops with the page color as midpoint in each
+          theme; #FAF8F1 / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Bold cell values as the typographic focus, themed HTML hover card,
-          page-colored cell gaps
+        passed: false
+        comment: Bold cell values as the typographic focus over 34 pt soft-ink tick
+          labels, and a themed HTML hover card in the elevated surface
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored gaps (0.95 cells) separate the tiles without a grid;
-          axis lines and ticks removed
+        passed: false
+        comment: Page-colored gaps (0.95 cells) separate the tiles instead of a grid;
+          axis lines and ticks removed for a fully tiled matrix
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Bold outline on the two strongest off-diagonal correlations, a focal
-          point the Notes do not prescribe
+        passed: false
+        comment: Bold outline on the two strongest off-diagonal correlations (GDP
+          x Stock Index, Unemployment x Consumer Conf.), a focal point the Notes do
+          not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -147,8 +139,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diverging ramp centered at 0, 2-decimal values, same names on both
-          axes, upper triangle masked, color bar fixed to -1..1; C1, C3, C5 shown
+        comment: Diverging ramp centered at 0, 2-decimal values, same names in the
+          same order on both axes, upper triangle masked, color bar fixed to -1..1
+          with the 0 tick; C1, C3, C4, C5 checked against the render
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -178,15 +171,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral macroeconomic indicators
+        comment: Neutral macroeconomic indicators with plausible signs
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: matrix symmetric, unit diagonal, values in [-1, 1], signs
-          plausible (GDP vs Unemployment negative, GDP vs Stock Index positive); no
-          Check values in the spec'
+        comment: 'Checked: matrix symmetric, unit diagonal, all values in [-1, 1],
+          GDP vs Unemployment negative and GDP vs Stock Index positive; the spec has
+          no Check values'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save at top level; one 4-line _lerp_hex
-          helper above its use
+        comment: Imports -> data -> plot -> save at top level; short pure color-math
+          helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized lower-triangle selection; no fake UI
+        comment: Vectorized lower-triangle selection with np.tril/np.nonzero; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,19 +224,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource with field-driven fill transform, line_color and
-          line_width columns, categorical FactorRanges, LabelSet from the same source
+        passed: false
+        comment: One ColumnDataSource drives the rect glyphs (fill through a LinearColorMapper
+          transform, line_color and line_width as columns), categorical FactorRanges
+          and a LabelSet from the same source
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HTML-templated HoverTool card with @field substitution
+        comment: HTML-templated HoverTool card with @field substitution in the HTML
+          artifact
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T06:09:20Z'
+  rendered_at: '2026-12-03T06:18:24Z'
 impl_tags:
   dependencies:
   - selenium
@@ -251,10 +247,14 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  patterns:
-  - columndatasource
-  dataprep: []
-  styling:
   - custom-colormap
+  patterns:
+  - matrix-construction
+  - explicit-figure
+  - columndatasource
+  dataprep:
+  - correlation-matrix
+  styling:
+  - publication-ready
   - edge-highlighting
   - minimal-chrome
