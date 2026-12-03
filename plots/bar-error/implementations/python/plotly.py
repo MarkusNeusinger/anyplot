@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-error: Bar Chart with Error Bars
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -20,8 +20,8 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1
 
 # Columns: set these to your table's column names
-GROUP = "Treatment group"  # role: category
-RESPONSE = "Response value (%)"  # role: value
+GROUP = "Treatment"  # role: category
+RESPONSE = "Cell viability (%)"  # role: value
 ERR_LOW = "Lower error (SD, %)"  # role: error
 ERR_HIGH = "Upper error (SD, %)"  # role: extra
 
@@ -29,7 +29,7 @@ ERR_HIGH = "Upper error (SD, %)"  # role: extra
 # Lab experiment comparing treatment effectiveness against a control; asymmetric errors (±1 SD)
 df = pd.DataFrame(
     {
-        GROUP: ["Control", "Treatment A", "Treatment B", "Treatment C", "Treatment D"],
+        GROUP: ["Control", "Metformin", "Rapamycin", "Resveratrol", "Quercetin"],
         RESPONSE: [45.2, 62.8, 58.3, 71.5, 55.9],
         ERR_LOW: [3.2, 7.8, 2.9, 8.1, 3.5],
         ERR_HIGH: [4.1, 9.2, 3.6, 11.3, 4.8],
