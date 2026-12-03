@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:56:13Z'
-updated: '2026-12-03T05:07:41Z'
+updated: '2026-12-03T05:15:51Z'
 generated_by: claude-sonnet
-workflow_run: 47039325953
+workflow_run: 47040428217
 issue: 2017
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,34 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Box outlines, whiskers, medians and outliers all take the INK_SOFT token, so every
-    box component reads in both themes
-  - Shared position_dodge(width=0.7) keeps boxes and per-group mean points aligned
-    within each department cluster
-  - Imprint palette in canonical order, identical across themes; chrome fully theme-adaptive
-    with the 15 % grid token and an unframed panel
-  - Column constants and a replaceable data block make the file adaptable
+    box component reads in both themes, including the median line against each fill
+    (C4)
+  - One shared position_dodge(width=0.7) keeps the boxes and the per-group mean points
+    aligned within each department cluster, with clear gaps between departments (C1,
+    C3)
+  - 'Imprint palette in canonical order (Junior #009E73, Mid-Level #C475FD, Senior
+    #4467A3), identical across themes; theme-adaptive chrome with the 15 % grid token
+    and an unframed panel'
+  - Generated scores are clipped to the 0-100 scale the axis implies, so every outlier
+    sits on a plausible value
+  - Column constants and a replaceable data block make the file adaptable; the adaptability
+    smoke test passes on every case
   weaknesses:
-  - 'DQ-03 (both): the Sales Senior group shows an outlier at about 100.5 on a performance
-    score that reads as a 0-100 scale -> keep generated scores within 0-100 (about
-    -1). Likely cause: the high outliers base + 3 * spread + randn * 2 are not clipped
-    (np.clip(values, 0, 100)).'
   - 'Suggestion: a layer_tooltips() on geom_boxplot naming the quartiles and n would
     make the HTML view more informative.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no panel frame.
-      Chrome: bold near-black title 'box-grouped · python · letsplot · anyplot.ai', axis titles 'Department' / 'Performance Score', dark-grey ticks 10-100, legend 'Experience Level' on an elevated box at right; subtle y-only grid. All readable.
-      Data: 4 departments x 3 dodged boxes (Junior #009E73, Mid-Level #C475FD, Senior #4467A3), INK_SOFT outlines, medians, whiskers and grey outlier dots, small white mean diamonds.
+      Background: warm off-white #FAF8F1, no panel frame, 3200x1800 landscape.
+      Chrome: bold near-black title 'box-grouped · python · letsplot · anyplot.ai' at top left, axis titles 'Department' / 'Performance Score' in INK, dark-grey ticks 10-100 and department names, legend 'Experience Level' on an elevated #FFFDF6 box at right with boxplot key glyphs; subtle y-only grid. All text readable.
+      Data: 4 departments x 3 dodged boxes (Junior #009E73, Mid-Level #C475FD, Senior #4467A3) at alpha 0.85, INK_SOFT outlines, medians and whiskers, grey outlier dots on both sides, small white mean diamonds; the highest outlier (Sales Senior) sits at 100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks; legend box on #242420 with light text; grid subtle. No dark-on-dark text.
-      Data: fill colors identical to the light render; outlines, medians, whiskers and outliers flip to light grey and read clearly; mean diamonds dark.
+      Chrome: light title, axis titles and ticks; legend box on #242420 with light text; grid subtle but visible. No dark-on-dark text.
+      Data: box fills identical to the light render; outlines, medians, whiskers and outliers flip to light grey and read clearly against the fills and the page; mean diamonds dark.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,15 +60,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the few touching outlier dots are permitted by
-          the spec
+        comment: No text collisions; touching outlier dots are permitted by the spec
+          (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box outlines, whiskers, medians and outliers in INK_SOFT read clearly
-          on both pages; outliers at 1.3 with alpha 0.8
+        comment: Outlines, whiskers, medians and outliers in INK_SOFT read clearly
+          on both pages; legend glyphs match the boxes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,21 +81,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; right legend balanced, nothing cut off
+        comment: Landscape canvas well used; right legend balanced; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Department / Performance Score / Experience Level taken from readable
-          column names
+        comment: Department / Performance Score / Experience Level are readable labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Junior #009E73, Mid-Level #C475FD, Senior #4467A3 identical in both
-          renders; pages #FAF8F1/#1A1A17; grid at the 15 % token'
+        comment: 'Imprint order, identical across themes; pages #FAF8F1/#1A1A17; grid
+          at the 15 % token'
     design_excellence:
       score: 8
       max: 20
@@ -110,7 +111,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Baseline met: no panel frame, y-only grid at 15 %; nothing beyond'
+        comment: 'Baseline met: no panel frame, y-only grid; nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,16 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side boxes per department (C1), consistent colors and a legend
-          (C2), one width on a non-zero shared axis (C3), Q1-Q3 box, median visible
-          in both themes, 1.5 IQR whiskers and outlier points (C4)
+        comment: Side-by-side boxes per department (C1), consistent colors and legend
+          (C2), one width on a non-zero shared axis (C3), Q1-Q3 box, visible median,
+          1.5 IQR whiskers and outlier points (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = Department, y = Performance Score, fill = Experience Level; axis
-          fitted to data, not forced to zero
+          fitted to the data, not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -150,7 +151,7 @@ review:
         passed: true
         comment: Mandated title; legend 'Experience Level' with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,13 +169,12 @@ review:
         comment: Neutral HR performance-review scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Domain-plausible 10-100 performance scores with sensible Junior
-          < Mid < Senior offsets; checked the axis: one Sales Senior outlier sits
-          at about 100.5, above the 0-100 scale the label implies (defect line). The
-          spec carries no Check values.'
+        passed: true
+        comment: 'Domain-plausible performance scores with Junior < Mid < Senior offsets;
+          checked the axis and the data code: values are clipped to 0-100 and the
+          highest outlier sits at 100. The spec carries no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -218,8 +218,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Standard geom_boxplot + scale_fill_manual + theme grammar; nothing
-          beyond the default
+        comment: Standard geom_boxplot + position_dodge + scale_fill_manual + theme
+          grammar; nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,7 +229,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T05:04:14Z'
+  rendered_at: '2026-12-03T05:13:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,8 +238,9 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
