@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:36:09Z'
-updated: '2026-12-03T01:29:52Z'
+updated: '2026-12-03T01:35:59Z'
 generated_by: claude-sonnet
-workflow_run: 47011211504
+workflow_run: 47012192104
 issue: 1946
 language_version: 3.14.10
 library_version: 0.15.9
@@ -18,90 +18,83 @@ review:
   - Bars sorted by value through an ordered Categorical plus coord_flip, so the ranking
     reads top-down with the leader first.
   - 'Emphasis through aes()-mapped alpha and scale_alpha_manual(): the leading bar
-    at full #009E73, the rest at 0.45 in the same hue, a clear focal point within
-    one color.'
+    at full #009E73, the rest at 0.45 in the same hue.'
   - 'Theme-correct chrome in both renders: #FAF8F1 / #1A1A17 surfaces, INK and INK_SOFT
-    text, faint value-axis gridlines only, category grid and tick marks removed.'
-  - Value labels at the bar ends in INK_SOFT, clear of each other and the bars, with
-    the value axis extended just enough to hold them.
-  - 'Adaptable structure: column-name constants, axis titles taken from the column
-    names, nudge derived from the data maximum instead of a typed number.'
+    text, faint value gridlines only, category grid and tick marks removed.'
+  - Value labels at the bar ends in INK_SOFT at the tick-label size, clear of each
+    other and the bars, with the value axis extended just enough to hold them.
+  - 'Adaptable structure: column-name constants, axis titles from the column names,
+    label nudge derived from the data maximum.'
   weaknesses:
-  - 'VQ-01 (both): the value labels (''65.6%'' … ''6.6%'') render at about 4.5 pt
-    and read small beside the 8 pt tick labels, their reference size → about 8 pt
-    (+3.5 pt). Likely cause: geom_text(size=4.5), which plotnine reads as points.'
   - 'Suggestion: a slightly darker ink (INK instead of INK_SOFT) for the leading bar''s
     value label would echo its full-opacity emphasis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: bold near-black title 'bar-horizontal · python · plotnine · anyplot.ai' centred at the top (~53 % of width); y-axis title 'Programming Language' and x-axis title 'Developer Usage (%)' in dark ink; category tick labels (JavaScript … Swift) and value ticks 0/20/40/60 in dark grey; faint vertical gridlines only; L-shaped axis line; no tick marks. All readable.
-      Data: ten horizontal bars sorted descending; JavaScript (65.6 %) in solid #009E73, the other nine bars the same hue at alpha 0.45 (mint). Small grey value labels sit just past each bar end ('65.6%' … '6.6%'), readable at full size but small relative to the tick labels.
+      Chrome: bold near-black title 'bar-horizontal · python · plotnine · anyplot.ai' centred at the top (~53 % of width); axis titles 'Programming Language' and 'Developer Usage (%)' in dark ink; category tick labels JavaScript … Swift and value ticks 0/20/40/60 in dark grey; faint vertical gridlines; L-shaped axis line; no tick marks. All readable.
+      Data: ten horizontal bars sorted descending; JavaScript (65.6 %) in solid #009E73, the other nine the same hue at alpha 0.45 (mint). Grey value labels '65.6%' … '6.6%' just past each bar end, at the same size as the tick labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in off-white, tick labels in light grey; gridlines faint but visible; axis line light grey. No dark-on-dark text.
-      Data: the same #009E73 hue as the light render; the leading bar solid green, the reduced-alpha bars read as deep green against the dark page and stay distinct from it. Value labels in light grey, readable.
+      Chrome: title and axis titles in off-white, tick labels light grey; gridlines faint but visible; no dark-on-dark text.
+      Data: same #009E73 hue as light; leader solid green, reduced-alpha bars read deep green and stay distinct from the page. Value labels light grey at tick-label size, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes explicitly set and all text readable in both themes, but
-          the value labels at about 4.5 pt read small beside the 8 pt tick labels
-          (defect line).
+        passed: true
+        comment: Explicit sizes; value labels now at 8 pt match the tick labels; all
+          text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with bars; value labels sit clear
+        comment: No text collides with other text or bars; value labels sit clear
           past each bar end in both themes.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten bars at width 0.7 with even gaps, well sized for 10 categories;
-          the reduced-alpha bars stay clearly visible on both backgrounds.
+        comment: Ten bars at width 0.7 with even gaps; the alpha 0.45 bars stay clearly
+          visible on both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single hue; emphasis by opacity, not by hue; no red-green signal;
-          the alpha 0.45 bars keep enough contrast on #FAF8F1 and #1A1A17.'
+        comment: Single hue, emphasis by opacity; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, title near the top edge, margins hold only
-          title, axis titles and tick labels; the right-hand room carries the value
-          labels.
+        comment: 3200x1800 canvas well used; title near the top, right-hand room holds
+          the value labels; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Developer Usage (%)'' with unit and ''Programming Language'' are
-          descriptive reader text.'
+          reader text.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars in #009E73 (Imprint position 1) in both renders; backgrounds
-          #FAF8F1 / #1A1A17; text, grid and axis lines theme-correct.'
+        comment: 'Bars in #009E73 (Imprint position 1) in both renders; #FAF8F1 /
+          #1A1A17 surfaces; chrome theme-correct.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,23 +103,22 @@ review:
         max: 8
         passed: true
         comment: The style-guide baseline (Imprint, theme tokens, explicit sizes,
-          bold title); nothing typographic decided beyond it.
+          bold title); nothing typographic beyond it.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: the category grid is removed for this horizontal
-          layout, only faint value gridlines remain, tick marks are dropped and value
-          labels are set at the bar ends with a consistent gap.'
+        comment: 'Beyond the baseline: category grid and tick marks dropped for the
+          horizontal layout, faint value gridlines only, value labels at a consistent
+          gap past the bar ends with the axis extended just enough to hold them.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'The implementation chose a focal point itself: the leading bar at
-          full opacity, the rest at alpha 0.45, together with the descending sort,
-          makes JavaScript''s lead read at once.'
+        comment: 'The implementation chose the focal point: the leader at full opacity,
+          the rest at alpha 0.45, with the descending sort.'
     spec_compliance:
       score: 15
       max: 15
@@ -136,31 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart (geom_bar + coord_flip).
+        comment: Horizontal bar chart via geom_bar + coord_flip.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet and every ''A good version shows:'' bullet met:
-          zero baseline, even thickness and gaps, sorted by value, horizontal full
-          category labels, one hue with one highlighted bar, value labels at the bar
-          ends.'
+        comment: 'All Notes and ''A good version shows'' bullets met: zero baseline,
+          one thickness with even gaps, sorted by value, full horizontal labels, one
+          hue with an accented bar, value labels at bar ends.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on the vertical axis, value on the horizontal; bars start
-          at zero; ticks 0/20/40/60 readable; the axis extends only enough to hold
-          the value labels.
+        comment: Category on the vertical axis, value on the horizontal from zero;
+          ticks 0/20/40/60 readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'bar-horizontal · python · plotnine · anyplot.ai';
-          single series with opacity emphasis, so no legend is needed (N/A).
+        comment: Title exactly 'bar-horizontal · python · plotnine · anyplot.ai';
+          single series, legend N/A.
     data_quality:
       score: 15
       max: 15
@@ -170,24 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Ten categories over a wide range (6.6 % to 65.6 %) with a dominant
-          leader, a near-tie (Java/TypeScript) and a long tail: shows everything a
-          ranking bar chart has.'
+        comment: 'Ten categories from 6.6 % to 65.6 %: dominant leader, near-tie (Java/TypeScript),
+          long tail.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Developer survey of programming-language usage: real, neutral, comprehensible
-          technology scenario.'
+        comment: 'Developer survey of programming-language usage: real and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: shares lie between 0 and 100 %, ordering and magnitudes
-          are plausible for a developer survey where respondents pick several languages;
-          no check values in the spec.'
+        comment: 'Checked: shares between 0 and 100 %, plausible for a multi-select
+          survey; no Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme tokens → column constants → Data → Plot → Save, all
-          at the top level; no functions or classes.
+        comment: Imports, tokens, column constants, Data, Plot, Save at top level;
+          no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,14 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Lean: column names come from constants, axis titles from the column
-          names, no dead code.'
+        comment: Lean; axis titles from column constants, no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via the current plotnine .save() API.
+        comment: Saves plot-{THEME}.png via current plot.save().
     library_mastery:
       score: 5
       max: 10
@@ -233,28 +219,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic grammar-of-graphics composition beyond the mandate: alpha
-          mapped through aes() and scale_alpha_manual() instead of per-bar colors,
-          coord_flip for the horizontal layout, ordered Categorical driving the axis
-          order.'
+        comment: 'Grammar-of-graphics idioms beyond the mandate: alpha mapped in aes()
+          with scale_alpha_manual(), ordered Categorical driving the axis order, coord_flip.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Generic usage; the aes-mapped alpha is a pattern other libraries
-          replicate easily.
+        passed: false
+        comment: Generic usage; nothing beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T01:26:28Z'
+  rendered_at: '2026-12-03T01:33:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
