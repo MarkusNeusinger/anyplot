@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-22
@@ -121,17 +121,18 @@ p.legend.background_fill_alpha = 0.9
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.title_text_color = INK
-p.legend.label_text_font_size = "30pt"
-p.legend.title_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
+p.legend.title_text_font_size = "34pt"
 p.legend.glyph_height = 40
 p.legend.glyph_width = 40
-p.legend.padding = 18
-p.legend.spacing = 10
+p.legend.label_standoff = 16
+p.legend.padding = 20
+p.legend.spacing = 12
 
 # Theme-adaptive styling
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = None
+p.outline_line_color = INK_SOFT
 
 p.title.text_color = INK
 p.title.text_font_size = "50pt"
@@ -152,8 +153,8 @@ p.yaxis.minor_tick_line_color = None
 
 p.xgrid.grid_line_color = INK
 p.ygrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.10
-p.ygrid.grid_line_alpha = 0.10
+p.xgrid.grid_line_alpha = 0.15
+p.ygrid.grid_line_alpha = 0.15
 
 p.y_range.start = 0
 p.y_range.end = float(np.nanmax(bottoms.to_numpy() + df[UPPER].to_numpy())) * 1.15
@@ -179,6 +180,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
