@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-cumulative: Cumulative Histogram
-Library: letsplot 4.9.0 | Python 3.13.13
-Quality: 73/100 | Updated: 2026-05-11
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -16,12 +16,23 @@ LetsPlot.setup_html()
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Data - Response times in milliseconds (realistic API monitoring scenario)
+# Imprint palette: first categorical position for the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+N_BINS = 25
+
+# Columns: set these to your table's column names
+RESPONSE_TIME = "Response time (ms)"  # role: numeric
+BIN_START = "Bin start (ms)"  # role: extra
+BIN_END = "Bin end (ms)"  # role: extra
+CUMULATIVE = "Cumulative count"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
 np.random.seed(42)
 response_times = np.concatenate(
     [
@@ -30,39 +41,35 @@ response_times = np.concatenate(
         np.random.uniform(300, 500, size=20),  # Occasional slow outliers
     ]
 )
-
-# Compute cumulative histogram data
-n_bins = 25
-counts, bin_edges = np.histogram(response_times, bins=n_bins)
-cumulative_counts = np.cumsum(counts)
-
-df = pd.DataFrame({"xmin": bin_edges[:-1], "xmax": bin_edges[1:], "ymin": 0, "ymax": cumulative_counts})
+df = pd.DataFrame({RESPONSE_TIME: response_times})
 
 # Plot
+counts, bin_edges = np.histogram(df[RESPONSE_TIME].dropna(), bins=N_BINS)
+bars = pd.DataFrame({BIN_START: bin_edges[:-1], BIN_END: bin_edges[1:], CUMULATIVE: np.cumsum(counts)})
+
 plot = (
-    ggplot(df)
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill=BRAND, color=BRAND, alpha=0.85, size=0.5)
-    + labs(x="Response Time (ms)", y="Cumulative Count", title="histogram-cumulative · letsplot · anyplot.ai")
+    ggplot(bars)
+    + geom_rect(
+        aes(xmin=BIN_START, xmax=BIN_END, ymax=CUMULATIVE), ymin=0, fill=IMPRINT_PALETTE[0], color=PAGE_BG, size=0.4
+    )
+    + labs(x=RESPONSE_TIME, y=CUMULATIVE, title="histogram-cumulative · python · letsplot · anyplot.ai")
     + scale_x_continuous(expand=[0.02, 0])
     + scale_y_continuous(expand=[0, 0, 0.05, 0])
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK, size=0.3),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid_major=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
-        axis_title=element_text(size=20, color=INK),
-        axis_text=element_text(size=16, color=INK_SOFT),
+        axis_title=element_text(size=13, color=INK),
+        axis_text=element_text(size=11, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
-        plot_title=element_text(size=24, color=INK),
+        plot_title=element_text(size=16, color=INK),
     )
-    + ggsize(1600, 900)
+    + ggsize(800, 450)
 )
 
 # Save with absolute paths
 script_dir = os.path.dirname(os.path.abspath(__file__))
-png_path = os.path.join(script_dir, f"plot-{THEME}.png")
-html_path = os.path.join(script_dir, f"plot-{THEME}.html")
-
-ggsave(plot, png_path, scale=3)
-ggsave(plot, html_path)
+ggsave(plot, os.path.join(script_dir, f"plot-{THEME}.png"), scale=4)
+ggsave(plot, os.path.join(script_dir, f"plot-{THEME}.html"))
