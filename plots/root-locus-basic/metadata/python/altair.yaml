@@ -2,167 +2,165 @@ library: altair
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:26:28Z'
-updated: '2026-06-18T00:29:12Z'
+updated: '2026-12-03T17:32:52Z'
 generated_by: claude-sonnet
-workflow_run: 27727037415
+workflow_run: 47161819843
 issue: 4414
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Comprehensive spec coverage: all required root locus features (poles, branches,
-    crossings, real-axis segments, direction arrows, damping/omega_n guide lines,
-    breakaway point) implemented in a single chart'
-  - 'Correct Imprint palette application with semantic use of #AE3030 for boundary-critical
-    markers (poles, crossings)'
-  - Fully theme-adaptive chrome with all six tokens (PAGE_BG, ELEVATED_BG, INK, INK_SOFT,
-    INK_MUTED) applied correctly to every element
-  - Clean 13-layer Altair composition using idiomatic patterns (detail encoding, order
-    encoding, configure_* methods)
-  - 'Excellent data quality: G(s)=1/[s(s+1)(s+2)] is a canonical control-systems example
-    with pedagogically rich locus behavior'
+  - Equal axis scaling computed from one px-per-unit value, so the ωn arcs are true
+    circles and the damping rays sit at their real angles
+  - Imaginary-axis crossings and breakaway computed from the data (interpolated sign
+    change, stationary point of K(s)), not hardcoded; crossings at ±1.41j, K = 6.0
+    are correct
+  - Direction arrows rotated along the local gain direction through Altair's angle
+    channel with scale=None
+  - 'Fully theme-adaptive chrome: page, elevated legend fill, ink tokens; Imprint
+    branch colors identical in both renders'
+  - Idiomatic layered Altair composition with detail/order encodings, shared scales,
+    tooltips and .interactive() pan/zoom in the HTML
   weaknesses:
-  - 'Non-equal axis scaling: x domain spans 7 units in width=500 px, y spans 9 units
-    in height=460 px, producing ~71 px/unit vs ~51 px/unit — natural frequency arcs
-    appear oval rather than circular, violating the spec''s ''equal axis scaling''
-    requirement. Fix: adjust x/y domain ranges or width/height ratio so pixels-per-unit
-    is equal (e.g., use width=height=480 with symmetric domains like x=[-4.5,4.5]
-    and y=[-4.5,4.5]).'
-  - Breakaway point square marker is relatively small (size=180) compared to pole
-    cross markers (size=420); consider increasing to ~280 for better visual consistency.
-  - 'LM-02: Implementation does not exploit Vega-Lite selections or parameter-driven
-    interactivity that would distinguish Altair from a static library translation.'
+  - 'SC-02 (both): open-loop poles are drawn as upright ''+'' crosses, not the x markers
+    the Notes and C1 ask for → x-shaped markers (rotate the cross 45°). Likely cause:
+    mark_point(shape="cross") without angle=45 in poles_layer.'
+  - 'SC-01 (both): on a -basic spec the chart adds a grey breakaway-point square and
+    an italic ''Stability boundary'' callout, which C5 excludes (callouts on other
+    points) → remove breakaway_layer and boundary_text. Likely cause: the breakaway
+    and boundary_label layers.'
+  - 'Suggestion: offset the second direction arrow on each complex branch a little
+    away from the crossing diamond so the two marks do not stack.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "root-locus-basic · python · altair · anyplot.ai" in dark ink, clearly readable. Subtitle in secondary ink (INK_SOFT). Axis labels "Real Axis (σ)" and "Imaginary Axis (jω)" in dark ink. Tick labels in secondary ink. All readable against light background.
-      Data: Branch 1 = #009E73 (brand green) along negative real axis; Branch 2 = #C475FD (lavender) curving upward; Branch 3 = #4467A3 (blue) curving downward. Open-loop poles at s=0,-1,-2 shown as red (#AE3030) cross markers. Imaginary crossings at ±j√2 shown as red diamonds with bold labels. Breakaway point as grey square. Damping ratio lines (zeta=0.2,0.4,0.6,0.8) as subtle dashed muted lines. Natural frequency arcs (wn=1-4) as subtle dashed lines. Stability boundary as dashed vertical line at x=0 with "Stability boundary" label. Real axis segments as low-opacity green thick lines. Direction arrows on complex branches.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: bold title 'root-locus-basic · python · altair · anyplot.ai' top-left in dark ink, subtitle 'G(s) = 1/[s(s+1)(s+2)] · Closed-Loop Poles vs Gain K' in soft ink; axis titles 'Real axis (σ)' (−6.5…2.0) and 'Imaginary axis (jω)' (−4…4) dark; tick labels soft grey; all readable.
+      Data: Branch 1 #009E73 runs left from the pole at −2 along the real axis (pale green real-axis band continues to the edge); Branch 2 #C475FD and Branch 3 #4467A3 leave the poles at 0 and −1, meet at a grey breakaway square near −0.42 and bend into a mirrored complex pair that crosses the dashed imaginary axis at red diamonds labelled 's = ±1.41j, K = 6.0'. Poles are red '+' crosses. Rotated triangles show gain direction. Dashed muted ζ rays (0.2–0.8, labelled) and ωn circles 1–4 look circular. 'Stability boundary' italic label near the bottom of the imaginary axis. Legend 'Branch' bottom-left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, subtitle, axis labels, tick labels, legend text all render in light ink tokens (#F0EFE8/#B8B7B0). All clearly readable against dark background. No dark-on-dark failures. Legend box fill uses elevated dark token (#242420). Guide line labels use INK_MUTED token (light muted on dark).
-      Data: Colors identical to light render — Branch 1 green, Branch 2 lavender, Branch 3 blue. Pole markers and crossing labels in #AE3030 red clearly visible on dark surface. Brand green #009E73 clearly visible on dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks and subtitle in soft light grey, legend on #242420 fill with light text; no dark-on-dark text.
+      Data: branch colors identical to the light render; red poles and crossing labels darker but readable; breakaway square light grey; guide grid muted grey, visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set; all text readable in both themes. Minor
-          crowding of crossing annotation labels near stability boundary.
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10 at scale 4); all
+          text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good separation. Crossing labels with dx=18 offset are close to stability
-          boundary but do not critically overlap.
+        comment: No text collisions; legend in the empty lower-left corner clear of
+          every mark.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All primary elements clearly visible. Real axis segments at opacity=0.2
-          intentionally subtle; breakaway square marker somewhat small vs pole markers.
+        comment: Branches at 2.5 px, poles, crossing diamonds and rotated arrows clearly
+          visible in both themes; legend line samples match.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette; CVD-safe; shape redundancy on pole/crossing markers
-          removes red-green sole-signal issue.
+        comment: Imprint branch colors plus shape redundancy (cross, diamond); no
+          red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 appropriate for root locus. Canvas gate passed.
-          Good whitespace.
+        comment: Square 2400x2400, plot area fills the canvas with balanced margins;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis (sigma) and Imaginary Axis (jomega) with correct math notation.
-          Subtitle provides context.
+        comment: '''Real axis (σ)'' and ''Imaginary axis (jω)'' with the proper symbols.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Branch 1=#009E73 first series. Positions 2-3 canonical. Semantic
-          #AE3030 for poles/crossings. Correct backgrounds both themes.'
+        comment: 'Branch 1 #009E73, then #C475FD, #4467A3 in canonical order; #AE3030
+          used semantically for poles and crossings; correct backgrounds.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Above default: intentional 13-layer composition with semantic color
-          hierarchy; Imprint palette correctly applied; guide elements deliberately
-          subtle.'
+        passed: false
+        comment: 'Above baseline: a system subtitle below the mandated title and a
+          single red accent reserved for poles and the stability crossings set a clear
+          hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid disabled; dashed guide elements with calibrated opacity; no
-          distracting chrome; generous whitespace.
+        passed: false
+        comment: Guide grid muted and italic-labelled at 0.55 opacity so it recedes
+          behind the locus; legend parked in the empty corner.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Stability boundary and imaginary crossings highlighted; direction
-          arrows convey gain progression; breakaway annotated; guide lines provide
-          engineering context.
+        passed: false
+        comment: Crossing labels carry the critical gain K = 6 next to the stability
+          crossing, a focal point beyond the Notes.
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: 'Correct root locus: complex plane with pole trajectories as function
-          of gain K.'
+        passed: false
+        comment: Correct root locus, but on a -basic id it adds a breakaway-point
+          marker and a 'Stability boundary' callout the spec excludes (C5) — defect
+          line.
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: 'All features present. Deduction: non-equal axis scaling — x=~71
-          px/unit vs y=~51 px/unit distorts circular arcs, violating spec''s equal-scaling
-          requirement.'
+        passed: false
+        comment: Poles drawn as '+' crosses instead of the x markers the Notes ask
+          for (C1) — defect line. Branches, rotated arrows, real-axis segments, crossings
+          and the equal-scaled damping/ωn grid (circles look circular) all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: real->X, imaginary->Y, branch->color, gain->tooltip. Full data range
-          shown.
+        comment: real→x, imaginary→y, branch→color; equal px per unit on both axes;
+          whole locus in view.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'root-locus-basic · python · altair · anyplot.ai'. Legend
-          labels match branch names.
+        comment: Title 'root-locus-basic · python · altair · anyplot.ai'; legend 'Branch'
+          with readable entries.
     data_quality:
       score: 15
       max: 15
@@ -172,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All root locus aspects: poles, multi-branch trajectories, real-axis
-          segments, crossings, breakaway, damping lines, wn arcs, direction arrows.'
+        comment: 'Real-axis branch, breakaway into a complex pair, crossing into the
+          right half-plane: every aspect of the type.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=1/[s(s+1)(s+2)] is canonical control textbook example, neutral,
-          non-controversial.
+        comment: G(s)=1/[s(s+1)(s+2)], the canonical textbook system; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Gain 0.001-80 captures full trajectory through stability at K=6;
-          domain fits locus well.
+        comment: 'Checked: crossings at s = ±1.41j (√2) and K = 6.0, matching the
+          Routh result for s³+3s²+2s+K; gain range 0.001–80.'
     code_quality:
       score: 10
       max: 10
@@ -197,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear structure.
+        comment: Top to bottom; the short pos() encoding helper above its first use
+          costs nothing.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic polynomial root solving.
+        comment: Deterministic polynomial roots.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,33 +213,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Idiomatic Altair layer composition; no fake UI.
+        comment: Appropriate complexity; crossings and breakaway computed, not hardcoded.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with padding to 2400x2400.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct :Q/:N encodings, detail for multi-segment lines, order for
-          line ordering, configure_* for theme-adaptive chrome, .interactive() for
-          tooltips.
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Good layer composition but does not leverage Vega-Lite selections,
-          parameters, or transforms that distinguish Altair from static libraries.
+        comment: Layered composition with detail/order encodings for multi-segment
+          lines, shared scales, configure_* theming, tooltips.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Angle channel with scale=None rotates each triangle along the local
+          gain direction — a Vega-Lite encoding used as data; .interactive() pan/zoom.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T17:28:50Z'
 impl_tags:
   dependencies:
   - pillow
@@ -253,7 +253,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
