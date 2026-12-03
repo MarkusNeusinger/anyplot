@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 88/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy import stats
@@ -20,11 +21,20 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"  # Imprint 'muted' anch
 
 IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data - advertising spend vs revenue
+# Columns: set these to your table's column names
+AD_SPEND = "Advertising Spend ($K)"  # role: x
+REVENUE = "Revenue ($K)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
 n_points = 90
-x = np.random.uniform(5, 60, n_points)  # ad spend, $K
-y = 35 + 4.6 * x + np.random.normal(0, 18, n_points)  # revenue, $K
+ad_spend = np.random.uniform(5, 60, n_points)
+df = pd.DataFrame({AD_SPEND: ad_spend, REVENUE: 35 + 4.6 * ad_spend + np.random.normal(0, 18, n_points)})
+
+# Plot: reads only df and the constants above
+complete = df.dropna(subset=[AD_SPEND, REVENUE])  # a missing value draws no point and joins no fit
+x = complete[AD_SPEND].to_numpy()
+y = complete[REVENUE].to_numpy()
 
 # Linear regression + 95% confidence band
 slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
@@ -65,7 +75,9 @@ custom_style = Style(
     # erase layer must sit between the band and the data points.
     colors=(INK_MUTED, PAGE_BG, IMPRINT[0], IMPRINT[1]),
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     major_label_font_size=44,
     legend_font_size=38,
     dot_opacity=0.65,  # spec: scatter points at moderate transparency (~0.6-0.7)
@@ -81,8 +93,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Advertising Spend ($K)",
-    y_title="Revenue ($K)",
+    x_title=AD_SPEND,
+    y_title=REVENUE,
     show_legend=True,
     legend_at_bottom=True,  # top-left legend reserved a tall dead-space column; a bottom row lets the plot use the full canvas width
     legend_at_bottom_columns=3,
