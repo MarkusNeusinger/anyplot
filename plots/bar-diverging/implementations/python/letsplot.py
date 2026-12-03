@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,6 +19,8 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# element_line has no alpha argument; lets-plot reads it from an rgba() color
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette anchors for diverging sentiment bars
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -69,11 +71,9 @@ positives = df[df[SCORE] >= 0]
 negatives = df[df[SCORE] < 0]
 
 # Create horizontal diverging bar chart with theme-adaptive styling.
-# Fill opacity scales with |score| so the strongest sentiment (the most
-# actionable signal) visually dominates the mild responses, adding a second
-# encoding dimension on top of the positive/negative hue split.
+# One solid fill per sign, so direction reads from color as well as from side.
 plot = (
-    ggplot(df, aes(x=SCORE, y=CATEGORY, fill=SENTIMENT, alpha=STRENGTH))  # noqa: F405
+    ggplot(df, aes(x=SCORE, y=CATEGORY, fill=SENTIMENT))  # noqa: F405
     + geom_bar(  # noqa: F405
         stat="identity",
         width=0.75,
@@ -86,14 +86,13 @@ plot = (
     + scale_fill_manual(  # noqa: F405
         values={"Positive": POSITIVE_COLOR, "Negative": NEGATIVE_COLOR}
     )
-    + scale_alpha(range=[0.55, 1.0], guide="none")  # noqa: F405
     + scale_x_continuous(expand=[0.12, 0])  # noqa: F405
     + labs(x=SCORE, y=CATEGORY, title="bar-diverging · python · letsplot · anyplot.ai")  # noqa: F405
     + theme_minimal()  # noqa: F405
     + theme(  # noqa: F405
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
         panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
-        panel_grid_major_x=element_line(color=INK, size=0.3),  # noqa: F405
+        panel_grid_major_x=element_line(color=GRID, size=0.3),  # noqa: F405
         panel_grid_major_y=element_blank(),  # noqa: F405
         panel_grid_minor=element_blank(),  # noqa: F405
         plot_title=element_text(size=16, face="bold", color=INK, hjust=0.5),  # noqa: F405
