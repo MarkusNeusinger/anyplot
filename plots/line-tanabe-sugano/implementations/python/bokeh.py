@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: bokeh 3.10.0 | Python 3.13.15
 Quality: 90/100 | Created: 2026-10-01
@@ -138,7 +138,7 @@ p = figure(
     min_border_right=60,
 )
 
-for color, (term, typeset, energy, nudge) in zip(IMPRINT_PALETTE, terms, strict=True):
+for color, (term, typeset, energy, nudge) in zip(IMPRINT_PALETTE, terms, strict=False):
     spin_allowed = term.startswith("⁴")  # same multiplicity as the 4T1g ground term
     source = ColumnDataSource(data={"field": field_strength, "energy": energy - ground})
     p.line(
@@ -184,7 +184,7 @@ p.add_layout(
     Title(
         text="d⁷ octahedral (Co²⁺), C/B = 4.63 · solid: spin-allowed quartets · dashed: spin-forbidden doublets",
         text_color=INK_SOFT,
-        text_font_size="30pt",
+        text_font_size="34pt",
         text_font_style="normal",
     ),
     "above",
@@ -230,6 +230,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(6)  # let bokeh render the canvas and MathJax typeset the term labels
 driver.save_screenshot(f"plot-{THEME}.png")
