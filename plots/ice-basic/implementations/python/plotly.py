@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -26,7 +26,6 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
-BRAND = "#009E73"
 
 # Continuous ramp (Imprint marks stops): colored lines on the page
 SEQ_MARKS = (
@@ -110,14 +109,14 @@ for color, (_, rows) in zip(ice_colors, df.groupby(HOUSE, sort=False), strict=Tr
         )
     )
 
-# PDP overlay: bold opaque brand-green curve
+# PDP overlay: bold opaque ink curve, off the house-age ramp so it stays distinct from every line
 fig.add_trace(
     go.Scatter(
         x=pdp.index,
         y=pdp.to_numpy(),
         mode="lines",
         name="Partial Dependence (PDP)",
-        line=dict(width=4, color=BRAND),
+        line=dict(width=4, color=INK),
         showlegend=True,
     )
 )
