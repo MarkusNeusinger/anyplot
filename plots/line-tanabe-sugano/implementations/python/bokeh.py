@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -29,7 +29,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Data — d7 (Co2+) in an octahedral field, Racah C/B = 4.633
 racah_b = 1.0
 racah_c = 4.633 * racah_b
-field_strength = np.linspace(0.0, 30.0, 321)  # delta_o / B
+field_strength = np.linspace(0.0, 40.0, 401)  # delta_o / B
 dq = field_strength / 10.0  # delta_o = 10 Dq
 sqrt2, sqrt3 = np.sqrt(2.0), np.sqrt(3.0)
 
@@ -110,17 +110,27 @@ for name, (diagonal, couplings) in ts_blocks.items():
 ground = np.minimum(levels["quartet_t1"][:, 0], levels["doublet_e"][:, 0])
 crossover = np.interp(0.0, levels["quartet_t1"][:, 0] - levels["doublet_e"][:, 0], field_strength)
 
-# Term curves: plain-text key, typeset label, raw energy, label nudge in E/B
-terms = (
-    ("⁴T₁g(F)", r"$$^{4}\mathrm{T}_{1g}(\mathrm{F})$$", levels["quartet_t1"][:, 0], 0.0),
-    ("⁴T₂g", r"$$^{4}\mathrm{T}_{2g}$$", 2 * dq - 15 * racah_b, 0.0),
-    ("⁴A₂g", r"$$^{4}\mathrm{A}_{2g}$$", 12 * dq - 15 * racah_b, 0.0),
-    ("⁴T₁g(P)", r"$$^{4}\mathrm{T}_{1g}(\mathrm{P})$$", levels["quartet_t1"][:, 1], 0.0),
-    ("²Eg", r"$$^{2}\mathrm{E}_{g}$$", levels["doublet_e"][:, 0], 0.0),
-    ("²T₁g", r"$$^{2}\mathrm{T}_{1g}$$", levels["doublet_t1"][:, 0], -2.0),
-    ("²T₂g", r"$$^{2}\mathrm{T}_{2g}$$", levels["doublet_t2"][:, 0], 2.0),
-    ("²A₁g", r"$$^{2}\mathrm{A}_{1g}$$", 2 * dq - 11 * racah_b + 3 * racah_c, 0.0),
+# Term curves: typeset label, palette position, raw energy. Every root of a doublet
+# block is a curve, numbered from the lowest, so avoided crossings keep both curves.
+quartets = (
+    (r"^{4}\mathrm{T}_{1g}(\mathrm{F})", 0, levels["quartet_t1"][:, 0]),
+    (r"^{4}\mathrm{T}_{2g}", 1, 2 * dq - 15 * racah_b),
+    (r"^{4}\mathrm{A}_{2g}", 2, 12 * dq - 15 * racah_b),
+    (r"^{4}\mathrm{T}_{1g}(\mathrm{P})", 3, levels["quartet_t1"][:, 1]),
 )
+doublet_blocks = (("doublet_e", "E", 4), ("doublet_t1", "T_1", 5), ("doublet_t2", "T_2", 6))
+doublets = [
+    (rf"^{{2}}\mathrm{{{symbol}}}_{{g}}" + (rf"\,({root + 1})" if root else ""), color, levels[block][:, root])
+    for block, symbol, color in doublet_blocks
+    for root in range(levels[block].shape[1])
+]
+doublets.append((r"^{2}\mathrm{A}_{1g}", 7, 2 * dq - 11 * racah_b + 3 * racah_c))
+energy_top = 90.0  # E/B shown; a root still above it at the right edge is outside the plot
+terms = [
+    (label, color, energy)
+    for label, color, energy in quartets + tuple(doublets)
+    if energy[-1] - ground[-1] < energy_top - 3.0
+]
 
 # Plot — square canvas, the near-square plot area the diagram is read on
 p = figure(
@@ -129,8 +139,8 @@ p = figure(
     title="line-tanabe-sugano · python · bokeh · anyplot.ai",
     x_axis_label="Ligand-field strength Δₒ / B",
     y_axis_label="Term energy E / B",
-    x_range=(0.0, 34.4),
-    y_range=(-1.6, 72.0),
+    x_range=(0.0, field_strength[-1] + 6.4),
+    y_range=(-1.6, energy_top + 2.0),
     toolbar_location=None,
     min_border_bottom=170,
     min_border_left=190,
@@ -138,9 +148,12 @@ p = figure(
     min_border_right=60,
 )
 
-for color, (term, typeset, energy, nudge) in zip(IMPRINT_PALETTE, terms, strict=False):
-    spin_allowed = term.startswith("⁴")  # same multiplicity as the 4T1g ground term
-    source = ColumnDataSource(data={"field": field_strength, "energy": energy - ground})
+labels = []  # (energy at the label, field, typeset text, color), stacked below
+for label, color_index, energy in terms:
+    color = IMPRINT_PALETTE[color_index]
+    relative = energy - ground
+    spin_allowed = label.startswith("^{4}")  # same multiplicity as the 4T1g ground term
+    source = ColumnDataSource(data={"field": field_strength, "energy": relative})
     p.line(
         x="field",
         y="energy",
@@ -150,15 +163,15 @@ for color, (term, typeset, energy, nudge) in zip(IMPRINT_PALETTE, terms, strict=
         line_dash="solid" if spin_allowed else [22, 16],
         line_cap="round",
     )
+    labels.append((relative[-1], field_strength[-1] + 0.7, f"$${label}$$", color))
+
+# Labels keep a minimum gap in E/B so converging curves stay readable
+label_gap = 3.0
+placed = -np.inf
+for height, field, typeset, color in sorted(labels):
+    placed = max(height, placed + label_gap)
     p.add_layout(
-        Label(
-            x=field_strength[-1] + 0.7,
-            y=energy[-1] - ground[-1] + nudge,
-            text=typeset,
-            text_color=color,
-            text_font_size="34pt",
-            text_baseline="middle",
-        )
+        Label(x=field, y=placed, text=typeset, text_color=color, text_font_size="34pt", text_baseline="middle")
     )
 
 # Crossover: every curve kinks here because the reference ground term changes
@@ -170,12 +183,14 @@ p.add_layout(
 p.add_layout(
     Label(
         x=crossover - 0.6,
-        y=69.0,
+        y=energy_top - 3.0,
         text=f"high-spin → low-spin crossover at Δₒ/B = {crossover:.1f}",
         text_color=INK_MUTED,
         text_font_size="30pt",
         text_align="right",
         text_baseline="middle",
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.9,
     )
 )
 
