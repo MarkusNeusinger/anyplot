@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -70,7 +70,7 @@ for i in range(n - 1):
             x=x[i : i + 2],
             y=y[i : i + 2],
             mode="lines",
-            line={"color": f"rgba({r}, {g}, {b}, 0.6)", "width": 3.5},
+            line={"color": f"rgb({r}, {g}, {b})", "width": 3.5},
             hoverinfo="skip",
             showlegend=False,
         )
@@ -108,13 +108,41 @@ fig.add_trace(
     )
 )
 
+# Pixel-space geometry of the path (approximate plot area), used to keep labels and arrows clear of it
+px_x = x * 620 / np.ptp(x) / 1.08
+px_y = -y * 330 / np.ptp(y) / 1.08
+pts = np.column_stack([px_x, px_y])
+
+
+def clearance(p, skip):
+    """Smallest pixel distance from point p to any marker or segment not in skip."""
+    best = np.inf
+    for j in range(n):
+        if j not in skip:
+            best = min(best, np.hypot(*(pts[j] - p)))
+    for j in range(n - 1):
+        if j in skip or j + 1 in skip:
+            continue
+        a, b = pts[j], pts[j + 1]
+        u = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
+        best = min(best, np.hypot(*(p - (a + u * (b - a)))))
+    return best
+
+
 # Key years, chosen by rule: start, end, unemployment peak, inflation peak, biggest one-year jump in unemployment
 key_rows = sorted({0, n - 1, int(np.argmax(x)), int(np.argmax(y)), 1 + int(np.argmax(np.diff(x)))})
-center = np.array([x.mean(), y.mean()])
+placed = []
 for idx in key_rows:
-    # Label sits outward from the middle of the path, in pixel offsets so it stays off the markers
-    away = np.array([x[idx], y[idx]]) - center
-    away = away / (np.hypot(*away) or 1.0)
+    # Label sits 62 px from its marker, in the direction with the most room around the label box
+    best_angle, best_room = 0.0, -1.0
+    for angle in np.radians(np.arange(0, 360, 15)):
+        spot = pts[idx] + 62 * np.array([np.cos(angle), -np.sin(angle)])
+        room = clearance(spot, {idx})
+        if placed:
+            room = min(room, min(np.hypot(*(spot - q)) for q in placed))
+        if room > best_room:
+            best_angle, best_room = angle, room
+    placed.append(pts[idx] + 62 * np.array([np.cos(best_angle), -np.sin(best_angle)]))
     fig.add_annotation(
         x=x[idx],
         y=y[idx],
@@ -123,16 +151,18 @@ for idx in key_rows:
         arrowhead=0,
         arrowcolor=INK_MUTED,
         arrowwidth=1.5,
-        ax=62 * away[0],
-        ay=-62 * away[1],
+        ax=62 * np.cos(best_angle),
+        ay=-62 * np.sin(best_angle),
         font={"size": 11, "color": INK},
         bgcolor=ELEVATED_BG,
         borderpad=4,
     )
 
-# Direction arrows on the two longest single segments, drawn on the middle of the segment between its markers
-seg_len = np.hypot(np.diff(x) / np.ptp(x), np.diff(y) / np.ptp(y))
-for i in np.argsort(seg_len)[-2:]:
+# Direction arrows on the two long single segments whose middle is farthest from every other marker and segment
+seg_len = np.hypot(np.diff(px_x), np.diff(px_y))
+long_segs = np.argsort(seg_len)[-8:]
+mid_room = {int(i): clearance((pts[i] + pts[i + 1]) / 2, {int(i), int(i) + 1}) for i in long_segs}
+for i in sorted(mid_room, key=mid_room.get)[-2:]:
     fig.add_annotation(
         x=x[i] + 0.58 * (x[i + 1] - x[i]),
         y=y[i] + 0.58 * (y[i + 1] - y[i]),
