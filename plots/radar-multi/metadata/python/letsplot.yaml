@@ -2,68 +2,57 @@ library: letsplot
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:07:21Z'
-updated: '2026-08-17T17:08:47Z'
+updated: '2026-12-03T03:19:21Z'
 generated_by: claude-sonnet
-workflow_run: 32047300382
+workflow_run: 47025407627
 issue: 2026
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Grid-circle rendering artifact from attempt 1 is fully fixed: geom_path (instead
-    of dashed geom_line over 73-point circles) now renders clean, solid, subtle concentric
-    rings with no moiré/hash texture in either theme'
-  - Grid value labels (20/40/60/80/100) were relocated into the gap between the Performance
-    and Storage spokes and no longer overlap the spoke line or any product polygon
-  - Title now correctly reads 'Smartphone Comparison · radar-multi · python · letsplot
-    · anyplot.ai', matching the mandated format including the language segment
-  - New hero emphasis (thicker outline on the top-average-scoring product, OnePlus
-    12) adds a genuine focal point and visual hierarchy that was missing in attempt
-    1
-  - 'Imprint palette used correctly in canonical order (#009E73, #C475FD, #4467A3,
-    #BD8233), identical data colors across light/dark renders'
-  - 'Theme-adaptive chrome (backgrounds, ink, legend box) correctly flips between
-    #FAF8F1/dark-ink and #1A1A17/light-ink with no dark-on-dark or light-on-light
-    failures'
-  - Realistic, neutral smartphone-comparison dataset with plausible per-attribute
-    scores and real product trade-off patterns
-  - Clean KISS script, fully deterministic (no RNG), correct 2400x2400 canvas via
-    ggsize(600,600)+scale=4, no clipping at any canvas edge
+  - 'Imprint palette in canonical order with Galaxy S24 on #009E73, identical across
+    themes; theme tokens for every piece of chrome'
+  - coord_fixed with xlim/ylim derived from the grid maximum keeps rings circular,
+    and the one-panel gggrid wrap paints the whole square canvas in the page color
+  - Legend moved below the radar so the fixed-aspect panel fills the square canvas
+    without blank bands
+  - Ring value labels placed in the sector between Performance and Storage, clear
+    of the polygons
+  - Translucent fills (alpha 0.2) with full-color outlines and vertex markers keep
+    every polygon and the rings visible where series overlap
+  - 'Data-driven focal point: the highest-average product gets a thicker outline'
+  - Long tidy df with column constants, so the plot reads only df and the constants
+    above
   weaknesses:
-  - Noticeable empty whitespace column below the legend on the right side of the square
-    canvas (legend ends around 45% of the canvas height, leaving a large blank block
-    beneath it) — canvas utilization could be tightened.
-  - The radial value labels (0-100) have no explicit unit/scale caption (e.g. 'Score
-    (0-100)') — they're self-explanatory from context but a small axis caption would
-    earn full VQ-06 credit.
-  - Vertex markers (size=3.5) are modest relative to the emphasized hero outline (size=2.2
-    line) and the tight Camera/Performance clusters where 3 of 4 products score within
-    a few points of each other — slightly larger markers would improve per-series
-    distinction in those crowded clusters.
-  - The outer panel border (thin rectangle) frames the whole square including the
-    empty legend-column space below the legend box, which visually stretches the 'frame'
-    further than the actual chart content — consider removing the panel border or
-    scoping the legend/whitespace differently.
+  - 'DQ-02 (both): real products (Galaxy S24, iPhone 15, Pixel 8, OnePlus 12) carry
+    invented attribute scores, presenting made-up ratings as facts about real phones
+    → invented but plausible product names (e.g. ''Model Aster'', ''Model Borealis'').
+    Likely cause: the PRODUCT values in the Data block.'
+  - 'Suggestion: a short caption or legend subtitle naming the value scale ("Score
+    (0-100)") would tell the reader what the rings measure.'
+  - 'Suggestion: the comment above gap_angle says ''between the last two spokes''
+    while the angle lies between Performance and Storage; align the comment with the
+    code.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Smartphone Comparison · radar-multi · python · letsplot · anyplot.ai" is dark ink, fully readable at top-left with no clipping (verified by pixel crop of the top edge — full margin above and below the text). Six category axis labels (Performance, Display, Camera, Battery, Price Value, Storage) are dark ink and clearly readable at the outer edge of the hexagon. Grid value labels (20/40/60/80/100) are soft grey, cleanly placed in the gap between the Performance and Storage spokes — verified by pixel crop that they no longer touch the spoke line or any product polygon (fixed from attempt 1). Legend "Product" box sits to the right of the plot with an elevated off-white background and thin border, fully inside the canvas (verified by pixel crop of the right edge — no clipping); all four product names/swatches are dark ink and fully readable.
-      Data: First series (Galaxy S24) is #009E73 green as required; iPhone 15 is #C475FD purple, Pixel 8 is #4467A3 blue, OnePlus 12 is #BD8233 ochre/brown — matches the canonical Imprint order. Polygons are filled at low alpha with bold outlines and vertex markers; the OnePlus 12 (hero, highest average score) outline is visibly thicker than the other three, creating a clear focal point. The concentric grid rings render as clean, solid, subtle thin circles — the dense dashed moiré/hash texture from attempt 1 is completely gone.
-      Legibility verdict: PASS — all text is readable, no overlaps, no clipping.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, no frame.
+      Chrome: centered title 'Smartphone Comparison · radar-multi · python · letsplot · anyplot.ai' in dark ink; six category labels (Battery top, then Camera, Display, Performance, Storage, Price Value clockwise) in dark ink at the outer edge; ring values 20-100 in soft grey in the lower-left sector; legend 'Product' below the radar in an elevated box. All readable.
+      Data: four translucent polygons with outlines and vertex dots: Galaxy S24 #009E73, iPhone 15 #C475FD, Pixel 8 #4467A3, OnePlus 12 #BD8233 (thicker outline). Subtle solid rings and spokes stay visible through the overlapping fills.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis category labels, grid value labels, and legend contents all render in light ink (near-white/light grey) and are clearly readable against the dark background — no dark-on-dark failures found anywhere.
-      Data: Colors are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233) — data colors do not shift between themes, only chrome flips as required. The hero (OnePlus 12) thicker-outline emphasis is equally visible on the dark background.
-      Legibility verdict: PASS — no dark-on-dark text, clean grid rendering matches the light render's fix.
+      Background: warm near-black #1A1A17 across the full canvas.
+      Chrome: title, category labels in light ink, ring values in light grey, legend on a dark elevated box with light text; no dark-on-dark.
+      Data: identical categorical colors to the light render; rings and spokes visible as faint light lines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,78 +60,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16, legend_title 13, legend_text
-          12, geom_text 5.5/4.5mm), well-proportioned, readable in both themes, no
-          overflow
+        comment: Title 16 pt, category labels 5.5 mm, ring values 4.5 mm, legend 12/13
+          pt; all readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels relocated to the Performance/Storage gap — no longer
-          overlap the spoke line or polygons (fixed from attempt 1)
+        comment: No text collisions; ring values sit in the Performance/Storage gap,
+          category labels clear of the outer ring
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers/lines clearly visible; markers (3.5) are modest and points
-          cluster tightly at Camera/Performance where several products score within
-          a few points
+        comment: Size-4 vertex markers and 1.2/2.2 outlines clearly visible; legend
+          swatches match fills and outlines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated hues, good luminance spread, no red-green as
-          sole signal
+        comment: Four well-separated Imprint hues with distinct luminance; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Radar and legend occupy a reasonable share of the square canvas,
-          but a sizable empty whitespace block remains below the legend column
+        comment: coord_fixed radar fills the square canvas with the legend below,
+          gggrid paints the whole page; no frame, no dead strips
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Category labels are descriptive; radial 0-100 value scale has no
-          explicit unit/scale caption
+        comment: Category labels descriptive, ring values labelled on the 0-100 scale;
+          no axis titles needed for a radar
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, remaining series in canonical Imprint order,
-          identical across themes, correct theme-adaptive backgrounds'
+        comment: 'Galaxy S24 #009E73 first, Imprint canonical order, identical across
+          themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom Imprint palette, deliberate hero emphasis, and clean subtle
-          grid rendering push this clearly above a configured default
+        comment: 'Three-level type hierarchy chosen for this chart: INK category labels,
+          INK_SOFT ring values, elevated legend panel below the radar'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle low-alpha grid/spokes, generous spacing; a plain outer panel
-          border is kept, and whitespace distribution below the legend is uneven
+        comment: No panel frame, ring values placed in the one sector clear of the
+          polygons, spokes a step stronger than the rings, generous label ring at
+          1.25 r
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The hero polygon (OnePlus 12, highest average score) gets a visibly
-          thicker outline, creating a clear focal point that guides the viewer — fixes
-          attempt 1's flat, equal-weight rendering
+        comment: Highest-average product (OnePlus 12) gets a thicker outline as a
+          focal point, computed from the data
     spec_compliance:
       score: 15
       max: 15
@@ -152,51 +139,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-series radar/spider chart
+        comment: Correct multi-series radar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons w/ alpha, distinct colors, legend, 20/40/60/80/100
-          gridlines, outer-edge axis labels, closed polygons, fill+outline all present
+        comment: Translucent fills (alpha 0.2), outlines, legend, rings at 20-100,
+          labels at the outer edge, closed polygons; all good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category/value mapping correct on all six axes
+        comment: Vertices at their values on evenly spaced spokes, shared 0-100 scale,
+          straight edges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the mandated 'python' language segment; legend
-          correct
+        comment: Title 'Smartphone Comparison · radar-multi · python · letsplot ·
+          anyplot.ai'; legend 'Product' names each series
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good spread of strengths/weaknesses per product, though Performance/Display
-          scores are closely clustered (82-95) across all four
+        comment: Four series on six axes with crossing outlines and distinct trade-off
+          profiles
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Real, neutral smartphone-comparison scenario
+        comment: Neutral consumer-tech comparison, but real product names carry invented
+          scores (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible relative scores matching real-world product tradeoffs (e.g.
-          OnePlus price value, iPhone camera)
+        comment: Scores 65-95 on a 0-100 scale, sensible for review ratings; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -206,53 +195,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot/save script, no functions or classes
+        comment: Top to bottom with one short to_xy helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used symbols imported from lets_plot, math, os, pandas
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a manually-constructed radar chart, no
-          fake functionality
+        comment: 'Manual polar-to-cartesian conversion is justified: coord_polar would
+          curve the polygon edges'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via ggsave with scale=4, current
-          API
+        comment: ggsave plot-{THEME}.png (scale=4) and .html
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper ggplot-grammar layering with geom_path/geom_polygon/geom_point/geom_text;
-          radar built via manual polar-to-cartesian conversion rather than a native
-          polar coordinate system
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Leverages lets-plot's native interactive HTML export (ggsave to .html)
-          alongside scale_*_manual and theme customization
+        comment: Grammar layering of geom_polygon/geom_path/geom_point/geom_text with
+          manual scales; coord_fixed and gggrid are what the library prompt mandates
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T03:15:26Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,8 +249,9 @@ impl_tags:
   - annotations
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome

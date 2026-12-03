@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -33,9 +33,9 @@ SCORE = "Score"  # role: value
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 attributes = ["Price", "Quality", "Durability", "Support", "Features", "Design"]
 scores = {
-    "Product A": [85, 70, 90, 65, 80, 75],
-    "Product B": [60, 85, 75, 90, 70, 80],
-    "Product C": [75, 65, 80, 70, 95, 85],
+    "Aurora X1": [85, 70, 90, 65, 80, 75],
+    "Borealis Pro": [60, 85, 75, 90, 70, 80],
+    "Cirrus S": [75, 65, 80, 70, 95, 85],
 }
 df = pd.DataFrame(
     {
@@ -78,9 +78,7 @@ spoke_df = pd.concat(
     [polar(r, a, rank).assign(spoke_id=i) for i, a in enumerate(angle_list) for rank, r in enumerate([0, top * 1.05])]
 )
 label_df = polar(top * 1.25, np.array(angle_list), rank_list).assign(category=categories)
-value_label_df = pd.concat(
-    [polar(r, np.array(angle_list), rank_list).assign(value=str(r)) for r in GRID_LEVELS], ignore_index=True
-)
+value_label_df = pd.concat([polar(r, angle_list[0], 0).assign(value=str(r)) for r in GRID_LEVELS], ignore_index=True)
 value_label_df["x"] += 8
 value_label_df["y"] += 2
 
