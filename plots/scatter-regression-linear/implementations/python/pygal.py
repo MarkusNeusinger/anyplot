@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import pygal
+import statsmodels.api as sm
 from pygal.style import Style
 from scipy import stats
 
@@ -43,13 +44,14 @@ r_squared = r_value**2
 x_line = np.linspace(x.min(), x.max(), 100)
 y_line = slope * x_line + intercept
 
-n = len(x)
-x_mean = x.mean()
-residual_std = np.sqrt(np.sum((y - (slope * x + intercept)) ** 2) / (n - 2))
-t_val = stats.t.ppf(0.975, n - 2)
-se_line = residual_std * np.sqrt(1 / n + (x_line - x_mean) ** 2 / np.sum((x - x_mean) ** 2))
-ci_upper = y_line + t_val * se_line
-ci_lower = y_line - t_val * se_line
+ci = sm.OLS(y, sm.add_constant(x)).fit().get_prediction(sm.add_constant(x_line)).conf_int(alpha=0.05)
+ci_lower, ci_upper = ci[:, 0], ci[:, 1]
+
+# The erase layer reaches slightly past the band at both ends so it covers the
+# band's vertical end edges instead of leaving an antialiased sliver there.
+pad = 0.005 * (x.max() - x.min())
+x_erase = np.concatenate([[x_line[0] - pad], x_line, [x_line[-1] + pad]])
+erase_lower = sm.OLS(y, sm.add_constant(x)).fit().get_prediction(sm.add_constant(x_erase)).conf_int(alpha=0.05)[:, 0]
 
 equation = f"y = {slope:.2f}x + {intercept:.1f}"
 
@@ -143,7 +145,7 @@ chart.add(
 )
 chart.add(
     None,
-    [(float(xi), float(yi)) for xi, yi in zip(x_line, ci_lower, strict=True)],
+    [(float(xi), float(yi)) for xi, yi in zip(x_erase, erase_lower, strict=True)],
     stroke=True,
     fill=True,
     show_dots=False,
