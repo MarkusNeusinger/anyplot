@@ -39,7 +39,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
       Chrome: bold italic title 'Food Trend Taxonomy' in near-black; muted grey id line 'venn-labeled-items · python · plotnine · anyplot.ai'; category names 'Peak Instagram' (#009E73) and 'Actually Nutritious' (#C475FD) above the upper circles, 'Surprisingly Addictive' (#4467A3) below the bottom circle. All readable.
-      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). 'Avocado Toast' now fits inside the A∩B lens; the 'Greek Yogurt' box starts just left of circle A's outline, its 'G' in the triple zone.
+      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). 'Avocado Toast' fits inside the A∩B lens. The 'Greek Yogurt' box (B∩C, above 'Edamame') starts just left of circle A's outline, its 'G' in the triple zone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -107,7 +107,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: bold italic display title over a muted id line,
           category names colored to match their circles, borderless elevated label
           boxes'
@@ -138,7 +138,7 @@ review:
         name: Required Features
         score: 3
         max: 4
-        passed: true
+        passed: false
         comment: 'Semi-transparent fills, names outside circles, gridless page present;
           C3 partly missed: the ''Greek Yogurt'' box runs past circle A''s outline
           into the triple zone (defect line)'
@@ -165,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven interior zones populated (17 items, 2-3 per zone)
+        comment: All seven interior zones populated (17 items, 2-3 per zone); outside
+          zone optional and unused
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -224,20 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Layered grammar: geom_polygon grouped by circle, scale_fill_identity
-          / scale_color_identity for palette hexes, coord_fixed for true circles,
-          theme element_blank for a void canvas'
+        comment: 'Layered grammar beyond the baseline: geom_polygon grouped by circle,
+          scale_fill_identity / scale_color_identity mapping palette hex columns,
+          coord_fixed for true circles'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: geom_label with label_size=0 is the only touch beyond the mandated
-          baseline; nothing distinctive
+        comment: geom_label with label_size=0 / label_padding is the only touch beyond
+          the mandated baseline; nothing distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   rendered_at: '2026-12-02T09:27:12Z'
+  last_kept:
+    pr: 17508
+    code: regression
+    note: '#17508 was kept because the review found it worse than the live version
+      here: ''Avocado Toast'' moved up into the narrow tip of the A∩B lens: its first
+      and last letters now cross both lens outlines into the A-only and B-only zones,
+      where the predecessor''s label sat fully inside t. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
