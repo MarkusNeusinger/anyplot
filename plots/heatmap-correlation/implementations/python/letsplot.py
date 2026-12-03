@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-03
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -11,11 +11,13 @@ import pandas as pd
 from lets_plot import (
     LetsPlot,
     aes,
+    coord_fixed,
     element_blank,
     element_rect,
     element_text,
     geom_text,
     geom_tile,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -78,7 +80,9 @@ pos = {v: i for i, v in enumerate(variables)}
 long_df = long_df[[pos[x] <= pos[y] for x, y in zip(long_df[X_COL], long_df[Y_COL], strict=True)]].copy()
 long_df["label"] = long_df[CORRELATION].round(2).map(lambda v: f"{v:.2f}")
 # Annotation color switches with cell darkness: white on saturated cells, ink near the midpoint
-long_df["text_color"] = np.where(long_df[CORRELATION].abs() > 0.5, "#FFFFFF", INK)
+# On the light page the mid-blue cells are too pale for white, so the switch sits higher there
+TEXT_SWITCH = 0.7 if THEME == "light" else 0.5
+long_df["text_color"] = np.where(long_df[CORRELATION].abs() > TEXT_SWITCH, "#FFFFFF", INK)
 long_df[X_COL] = pd.Categorical(long_df[X_COL], categories=variables, ordered=True)
 long_df[Y_COL] = pd.Categorical(long_df[Y_COL], categories=variables[::-1], ordered=True)
 
@@ -100,6 +104,7 @@ plot = (
         limits=[-1, 1],
         name=CORRELATION,
     )
+    + coord_fixed()
     + labs(x=AXIS_LABEL, y=AXIS_LABEL, title=title)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -109,6 +114,8 @@ plot = (
         axis_line=element_blank(),
         plot_title=element_text(size=title_fontsize, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
+        axis_title_x=element_text(size=12, color=INK, margin=[14, 0, 0, 0]),
+        legend_position="bottom",
         axis_text_x=element_text(size=10, color=INK_SOFT, angle=45, hjust=1),
         axis_text_y=element_text(size=10, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
@@ -117,6 +124,8 @@ plot = (
     )
     + ggsize(600, 600)
 )
+# Fixed aspect: a one-panel grid paints the whole canvas with the page color
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save (PNG + interactive HTML)
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
