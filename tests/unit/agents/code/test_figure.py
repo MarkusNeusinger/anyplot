@@ -2,7 +2,6 @@
 
 import ast
 import re
-from pathlib import Path
 
 import pytest
 
@@ -17,6 +16,7 @@ from agents.anyplot.code.figure import (
     match_figure_save,
     normal_save,
 )
+from tests.catalogue_pin import PINNED_PLOTS
 
 from .conftest import REPO_ROOT, source
 
@@ -210,7 +210,7 @@ class TestTheExport:
 
         normal = "write_image(" if library == "plotly" else "export_png("
         swapped = 0
-        for path in sorted(Path(REPO_ROOT).glob(f"plots/*/implementations/python/{library}.py")):
+        for path in sorted(PINNED_PLOTS.glob(f"*/implementations/python/{library}.py")):
             normalised = normalise(path.read_text(encoding="utf-8"), library=library)
             exported = export_form(normalised, library)  # type: ignore[arg-type]
             ast.parse(exported)

@@ -41,6 +41,7 @@ from core.defects import (
     technical_items_at_maximum,
     weakness_class,
 )
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -82,10 +83,10 @@ LINES: list[Any] = [
 
 
 def _real_weaknesses(stride: int = 6) -> list[str]:
-    """Every ``stride``-th stored review's weaknesses from the catalogue metadata."""
+    """Every ``stride``-th stored review's weaknesses from the metadata of the pinned catalogue."""
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     out: list[str] = []
-    for path in sorted(REPO_ROOT.glob("plots/*/metadata/*/*.yaml"))[::stride]:
+    for path in sorted(PINNED_PLOTS.glob("*/metadata/*/*.yaml"))[::stride]:
         data = yaml.load(path.read_text(encoding="utf-8"), Loader=loader) or {}
         weaknesses = (data.get("review") or {}).get("weaknesses") or []
         out.extend(str(w) for w in weaknesses)

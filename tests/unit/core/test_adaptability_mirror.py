@@ -21,10 +21,13 @@ import pytest
 
 from core import adaptability, spec_roles
 from core.adaptability_mirror import MIRROR, ROOT, SOURCES, build_mirror
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 MIRROR_PATH = ROOT / MIRROR
 PLOTS = ROOT / "plots"
+"""The working tree's `plots/`, read for a specification alone; the catalogue sample is the pinned one
+(`tests/catalogue_pin.py`)."""
 UNCONVERTED = ROOT / "tests/unit/core/fixtures/adaptability/design/bar-grouped/matplotlib.py"
 
 
@@ -90,9 +93,8 @@ def test_the_sources_are_the_two_modules() -> None:
     assert [source.as_posix() for source in SOURCES] == ["core/spec_roles.py", "core/adaptability.py"]
 
 
-@pytest.mark.skipif(not PLOTS.is_dir(), reason="plots/ is not checked out")
 def test_the_mirror_agrees_with_the_module_on_the_catalogue(mirror: ModuleType) -> None:
-    paths = sorted(PLOTS.glob("*/implementations/python/*.py"))[::7]
+    paths = sorted(PINNED_PLOTS.glob("*/implementations/python/*.py"))[::7]
     assert len(paths) > 300
     for path in paths:
         ours = adaptability.check_file(path).to_dict()
