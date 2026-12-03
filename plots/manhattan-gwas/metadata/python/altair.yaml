@@ -2,57 +2,44 @@ library: altair
 language: python
 specification_id: manhattan-gwas
 created: '2025-12-31T05:34:14Z'
-updated: '2026-05-15T03:44:41Z'
-generated_by: claude-haiku
-workflow_run: 25898690249
+updated: '2026-12-03T13:02:38Z'
+generated_by: claude-sonnet
+workflow_run: 47109695126
 issue: 2925
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/altair/plot-dark.html
-quality_score: 74
+quality_score: 85
 review:
   strengths:
-  - Cumulative genomic layout from real chromosome lengths with labels centered below
-    each region
-  - Threshold rules at 7.3 and 5 computed from the p-values
-  - Formatted tooltips in the HTML output
+  - Cumulative genomic layout from groupby/cumsum offsets, with chromosome names centered
+    on their regions via axis values and a labelExpr lookup
+  - 'Two alternating Imprint colors (#009E73 / #4467A3) make chromosome boundaries
+    read without grid lines in both themes'
+  - Genome-wide (long dash) and suggestive (fine dot) thresholds computed from the
+    p constants and clearly distinguishable
+  - Formatted tooltips (chromosome, position with thousands separators, p-value in
+    scientific notation) in the HTML output
   weaknesses:
-  - 'VQ-05 (both): canvas is 5058x3000, not the 3200x1800 landscape target → 3200x1800
-    (−1858 × −1200). Likely cause: width=1600, height=850 at scale_factor=3.0 without
-    the pad-to-target block.'
-  - 'VQ-07 (dark): vertical grid lines render as bright near-opaque light lines across
-    the data on #1A1A17 → subtle grid from the INK token at ~10 % opacity, or no x
-    grid. Likely cause: gridColor/gridOpacity set only on the y axis; x axis uses
-    vega defaults.'
-  - 'SC-02 (both): chromosomes cycle through six Imprint colors instead of two alternating
-    ones (C3) → two alternating colors, #009E73 and #4467A3. Likely cause: color_mapping
-    uses IMPRINT[i % 6].'
-  - 'SC-04 (both): title is ''Manhattan Plot: GWAS Results'' → ''manhattan-gwas ·
-    python · altair · anyplot.ai'', optionally prefixed by a descriptive title. Likely
-    cause: the alt.Title text.'
-  - 'CQ-04 (code): lines 85-94 append one dict per variant in a Python loop, and ELEVATED_BG,
-    RULE and configure_legend are unused with no legend → build columns with vectorized
-    pandas (groupby/cumsum offsets) and delete the unused tokens. Likely cause: row-wise
-    data assembly.'
   - 'Suggestion: label the top SNP of each genome-wide peak, which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 5058x3000
-      Chrome: title 'Manhattan Plot: GWAS Results' with subtitle; y title '-log₁₀(p-value)' ticks 0-11 in 0.5 steps; x title 'Genomic Position'; chromosome numbers in a separate framed strip; full view frame; grey horizontal and vertical grid. All text readable.
-      Data: ~55k points cycling six Imprint colors (#009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD) per chromosome; significant hits on chr 2, 6, 8, 15 slightly larger; grey dashed rule at 7.3, dotted at 5.
+      Background: warm off-white #FAF8F1; canvas 3200x1800
+      Chrome: title 'manhattan-gwas · python · altair · anyplot.ai' centered in dark ink; y title '-log₁₀(p-value)' with integer ticks 0-10; x title 'Chromosome' with labels 1-22 centered under each region; subtle horizontal grid only, no x grid or ticks. All text readable.
+      Data: ~55k small points alternating #009E73 and #4467A3 by chromosome at alpha 0.65; significant hits on chr 2, 6, 8, 15 drawn larger above a grey long-dash rule at 7.3; fine dotted rule at 5 with suggestive hits on chr 3, 11, 19.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, readable; vertical grid lines render as bright near-opaque light lines through the data.
-      Data: colors identical to the light render.
+      Chrome: title, axis titles and ticks in light ink, all readable; grid subtle; no dark-on-dark text.
+      Data: the same green/blue alternation as the light render, both colors visible on the dark surface; threshold rules in light grey, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,48 +47,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, axis titles 22, ticks 18, chromosome labels 16; readable
-          in both themes
+        comment: Title 16, axis titles 12, ticks 10 (style-guide sizes); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; chromosome labels 19-22 are tight but separate
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points visible; band overplotting is expected for this type
+        comment: Small 9-px points at alpha 0.65 for ~55k variants; significant hits
+          at 34 px stand out; band overplotting is permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues
+        comment: 'Green #009E73 against blue #4467A3 differ in hue and lightness;
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5058x3000, not a canonical 3200x1800 or 2400x2400 (defect
-          line)
+        passed: true
+        comment: 3200x1800 in both renders; plot fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''-log₁₀(p-value)'' and ''Genomic Position'' titles'
+        comment: '''-log₁₀(p-value)'' and ''Chromosome'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dark render's vertical grid lines are bright, near-opaque light lines
-          across the data (defect line)
+        passed: true
+        comment: 'Imprint positions 1 and 3 alternate; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,21 +97,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Full view frame and dense vertical grid; baseline only
+        comment: No x grid and no x ticks, so the alternating colors alone carry the
+          chromosome boundaries; two thresholds told apart by long dash vs fine dot
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: No hierarchy beyond the Notes' size highlight
+        comment: Size highlight for significant variants is the Notes' highlight;
+          no further hierarchy
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,26 +121,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Manhattan plot
+        comment: Manhattan plot with cumulative genomic layout
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Six-color cycle instead of two alternating colors (C3) (defect line)
+        passed: true
+        comment: 'C1-C5 met: cumulative x, centered chromosome labels, two alternating
+          colors, dashed 7.3 line and dotted 5 line, significant hits raised and enlarged'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at cumulative positions
+        comment: Points at cumulative base-pair position and -log10 p; x domain fitted
+          to the genome, y from 0
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title ''Manhattan Plot: GWAS Results'' lacks the mandated format
-          (defect line)'
+        passed: true
+        comment: Mandated title; no legend needed (alternating shade is positional,
+          chromosome labels on the axis)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +152,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Null band, suggestive and genome-wide signals
+        comment: Null band, suggestive signals on 3/11/19, genome-wide peaks on 2/6/8/15
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real chromosome lengths, neutral
+        comment: Real GRCh chromosome lengths in Mb, ~20 SNPs/Mb, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Rules at 7.30 and 5.00 computed from p-values
+        comment: 'Checked: genome-wide line at -log10(5e-8)=7.30 and suggestive at
+          5.00, both computed from the p constants and read off the axis'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,13 +175,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear
+        comment: Linear Imports -> constants -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -197,46 +190,51 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Row-by-row dict loop builds the DataFrame; unused ELEVATED_BG/RULE
-          and configure_legend with no legend (defect line)
+        passed: true
+        comment: Vectorized groupby/cumsum offsets; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png/.html
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Standard layer/vconcat usage
+        comment: Escaped fields with type= and title=, alt.condition for size, layered
+          rules from tiny DataFrames
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Formatted tooltips in HTML
+        comment: Vega labelExpr lookup on explicit axis values places chromosome names
+          at region centers without a separate text layer; formatted tooltips in HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T12:59:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
   - grid-styling
