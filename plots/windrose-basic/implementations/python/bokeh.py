@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
 """
 
+import math
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -25,8 +27,25 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, one per speed bin in order (calm to strong)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp (marks stops), sampled at one step per ordered speed bin
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
 COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # 8 sectors of 45 degrees, clockwise from north
@@ -58,6 +77,7 @@ obs = df[[DIRECTION, SPEED]].dropna()  # a row with a missing value cannot be pl
 dir_indices = (((obs[DIRECTION] + 180 / n_sectors) % 360) // (360 / n_sectors)).astype(int).to_numpy()
 speed_indices = np.digitize(obs[SPEED].to_numpy(), SPEED_EDGES) - 1
 n_bins = len(SPEED_EDGES)
+speed_colors = [ramp_color(SEQ_MARKS, k / (n_bins - 1)) for k in range(n_bins)]  # calm to strong
 speed_labels = [f"{lo}-{hi} m/s" for lo, hi in zip(SPEED_EDGES[:-1], SPEED_EDGES[1:], strict=True)] + [
     f">{SPEED_EDGES[-1]} m/s"
 ]
@@ -146,7 +166,7 @@ for speed_idx in range(n_bins):
         start_angle="start_angle",
         end_angle="end_angle",
         source=source,
-        fill_color=IMPRINT_PALETTE[speed_idx],
+        fill_color=speed_colors[speed_idx],
         fill_alpha=0.85,
         line_color=PAGE_BG,
         line_width=1.5,
@@ -183,6 +203,9 @@ legend = Legend(
     location="center",
     label_text_font_size="34pt",
     label_text_color=INK_SOFT,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
     spacing=14,
     padding=20,
     margin=60,
