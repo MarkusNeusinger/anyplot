@@ -2,61 +2,54 @@ library: altair
 language: python
 specification_id: scatter-connected-temporal
 created: '2026-03-13T15:26:15Z'
-updated: '2026-10-08T03:06:39Z'
+updated: '2026-12-03T07:49:11Z'
 generated_by: claude-sonnet
-workflow_run: 37720667687
+workflow_run: 47060116965
 issue: 4675
-language_version: 3.13.16
+language_version: 3.14.10
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - order:Q encoding drives the path in chronological order with straight segments,
-    so loops and crossings read as time, not as an x-sorted line
-  - 'imprint_seq gradient (#009E73 -> #4467A3) on the markers encodes time direction,
-    with an identical gradient in both renders'
-  - Theme tokens thread through axis, legend, title and mark_text colors; both renders
-    pass the legibility check
-  - Formatted Vega-Lite tooltips (year, unemployment, inflation) and .interactive()
-    pan/zoom add inspection in the HTML output
+  - alt.Order on the row position drives the path in chronological order with straight
+    segments, so loops and crossings read as time, not as an x-sorted line
+  - Key years chosen by rule (start, end, peak unemployment, peak inflation) and placed
+    with mark_text dy/dx offsets above or below their markers, all clear of the path
+    and each other
+  - Page-colored marker rims and opaque markers keep all 30 points distinct on the
+    path in both themes
+  - Domains fitted to the data via span() with autosize fit, so the plot fills the
+    canvas without empty bands
+  - Escaped column constants with explicit type=/title= and formatted Vega-Lite tooltips
+    plus .interactive() pan/zoom in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the "2015" label is drawn over the path segments between about
-    (3.3, 0.4) and (3.8, 0.3) → place it clear of the path and markers. Likely cause:
-    nudge 2015 (0.30, -0.38) combined with mark_text dy=-15.'
-  - 'SC-02 (both): the "2010" label floats about 0.65 inflation points above its marker
-    at (6.9, 1.8), directly under the 1990s markers at (6.8, 2.8) and (6.3, 2.6),
-    so it reads as labelling a 1990s point (C2, C3) → put it within about 0.2 units
-    of its own marker. Likely cause: nudge 2010 (-0.22, +0.35) stacked with dy=-15.'
-  - 'VQ-05 (both): the y domain runs to 6.2 while inflation peaks at 3.9 and the x
-    domain to 8.5 while unemployment peaks at 7.8, leaving about 30 % of the plot
-    height and a right strip empty → about [-0.8, 4.4] and [2.5, 8.1]. Likely cause:
-    the hard-coded x_scale / y_scale domains.'
-  - 'DQ-03 (both): np.clip floors unemployment at 3.0, so 7 of the 2011–2023 years
-    sit at exactly 3.0 % on one vertical line, which no real labour market shows →
-    generate a path that stays inside a plausible 3.5–10 % range without pinning to
-    the floor. Likely cause: the random walk with negative drift plus np.clip(…, 3.0,
-    10.5).'
-  - 'Suggestion: a small arrowhead at the 2023 end would make direction readable inside
-    the dense late cluster.'
+  - 'VQ-07 (both): the year gradient uses the earlier two-stop ramp #009E73 -> #4467A3,
+    identical in both themes, instead of the imprint_seq marks stops (light: #009E73
+    at 0, #024582 at 0.687, #351E45 at 1; dark: #6F7E20 at 0, #009E73 at 0.21, #CDD9FF
+    at 1) → define SEQ_MARKS per THEME and build the scale with domain=[lo + p*(hi-lo)
+    for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS]. Likely cause: year_scale
+    range=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]].'
+  - 'Suggestion: a small arrowhead on the last segment would make the direction readable
+    without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, legend box on #FFFDF6 with an INK_SOFT stroke
-      Chrome: bold dark title 'scatter-connected-temporal · python · altair · anyplot.ai' (~52 % width), grey subtitle about the Phillips curve path, bold axis titles 'Unemployment Rate (%)' / 'Inflation Rate (%)', grey tick labels, solid grid at 0.15 opacity; all readable
-      Data: 30 markers with white rims coloured on a green #009E73 (1994) to blue #4467A3 (2023) gradient, joined by a grey path; bold year labels 1994, 2000, 2008, 2010, 2015, 2023; '2015' crosses path segments, '2010' floats away from its marker; late years cluster at x=3.0
+      Background: warm off-white #FAF8F1; legend box on #FFFDF6 with an INK_SOFT stroke
+      Chrome: bold dark title 'scatter-connected-temporal · python · altair · anyplot.ai' (~52% width), grey subtitle 'Unemployment vs. inflation: the path of the Phillips curve, year by year', bold axis titles 'Unemployment rate (%)' / 'Inflation rate (%)', grey ticks (x 4.0-8.0 every 0.2, y 1.0-4.0 every 0.5), subtle grid; all readable
+      Data: 30 opaque markers with page-colored rims on a green #009E73 (1994) to blue #4467A3 (2023) gradient, joined by a grey 0.6-opacity path in time order; bold year labels 1994 (right of its marker), 2000 (above), 2009 (below), 2023 (below), all clear of path and markers; Year gradient legend at right
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend box on #242420
-      Chrome: title, axis titles and year labels in light INK, ticks and subtitle in INK_SOFT; no dark-on-dark text
-      Data: marker gradient identical to the light render; path in light grey; same label positions
+      Background: warm near-black #1A1A17; legend box #242420 with a light stroke
+      Chrome: title, axis titles and year labels in light INK, ticks and subtitle in INK_SOFT; grid subtle; no dark-on-dark text
+      Data: marker gradient identical to the light render (the same two-stop ramp in both themes); rims now near-black page color; path light grey; same label positions
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,76 +57,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 10, axis titles 12, ticks 10, annotations 11 bold
-          at scale_factor 4; all readable in both themes
+        comment: Title 16, subtitle 11, axis titles 13, ticks 11, year labels 12 bold,
+          legend 11 at scale_factor 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '"2015" label is drawn over the path segments around (3.3–3.8, 0.3–0.4)
-          (defect line)'
+        passed: true
+        comment: The four year labels sit clear of each other, the markers and the
+          path; the 2023 label comes close to a segment but does not touch its glyphs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 markers at size 160 with a white rim stay visible on the path
-          in both themes; gradient legend swatch visible
+        comment: 30 sparse points at size 170, opaque, with a page-colored rim, visible
+          on the path in both themes; gradient legend swatch visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient is CVD-safe; no red-green signal
+        comment: Green-to-blue gradient plus labels for direction; no red-green signal;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'y domain runs to 6.2 while inflation tops out at 3.9 and x to 8.5
-          while unemployment tops out at 7.8: empty top band and right strip (defect
-          line)'
+        passed: true
+        comment: Autosize fit fills the 3200x1800 canvas; domains fitted to the data
+          with 8% padding; no empty bands
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Unemployment Rate (%) / Inflation Rate (%) with units
+        comment: Unemployment rate (%) / Inflation rate (%) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq two-stop range #009E73 -> #4467A3; backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        passed: false
+        comment: 'Backgrounds and chrome correct in both themes, but the year gradient
+          is the earlier two-stop #009E73 -> #4467A3 ramp, the same in both themes,
+          not the SEQ_MARKS stops (defect line)'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: two-level title hierarchy with a narrative subtitle
-          in INK_SOFT, bold INK year annotations as a third typographic tier'
+        passed: false
+        comment: 'Beyond baseline: three-tier type hierarchy (bold title, INK_SOFT
+          narrative subtitle, bold INK year labels) with a size step between axis
+          titles and ticks'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: White marker rims separate markers from the path; legend on ELEVATED_BG;
-          view stroke removed
+        passed: false
+        comment: Page-colored marker rims cut the path cleanly at every marker in
+          both themes; data-fitted domains via span(); labels placed above or below
+          by which half of the plot they sit in, the start label beside its marker
+          away from the leaving segment
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle frames the chart as a Phillips curve path, giving the viewer
-          a reading beyond what the Notes prescribe
+        passed: false
+        comment: Labels chosen by rule (start, end, peak unemployment, peak inflation)
+          so the 2000 inflation peak and 2009 recession peak stand out as focal points;
+          the subtitle frames the Phillips-curve reading
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,31 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Connected scatter: mark_point + mark_line ordered by order:Q, straight
-          segments, not sorted by x'
+        comment: 'Connected scatter: mark_point + mark_line ordered by alt.Order,
+          straight segments, not sorted by x'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3/C2: the "2010" label sits ~0.65 points above its marker next
-          to 1990s markers, so it reads as labelling a 1990s point (defect line);
-          other Notes bullets met'
+        passed: true
+        comment: 'Chronological straight segments, markers at every point, start/end
+          labels (1994, 2023) plus notable years, time gradient: Notes and C1-C4 all
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their exact data values; all 30 years inside the domain;
-          only labels are offset
+        comment: Markers at exact data values; labels use pixel offsets only; domains
+          fitted; ticks every 0.2 / 0.5 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; Year gradient legend labelled 1994/2023
+        comment: Mandated title exact; Year gradient legend labelled 1994 / 2023
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Path shows a drift, a recession excursion, a crossing and a tight
-          late cluster: co-evolution through 2D space'
+        comment: Path shows mean-reverting wandering, a recession excursion to 7.8%
+          unemployment, loops and crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Unemployment vs. inflation (Phillips curve) is a canonical neutral
-          economic scenario
+        comment: 'Unemployment vs. inflation (Phillips curve) for an unnamed economy:
+          neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Ranges are plausible, but the np.clip floor pins 7 late years at
-          exactly 3.0% unemployment (defect line); no Check values in the spec
+        passed: true
+        comment: 'Unemployment 4.1-7.8%, inflation 1.2-3.9%: sensible; no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -198,26 +196,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Top to bottom; span() and year_text() are short top-level helpers
+          used several times
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(18)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; importlib/sys needed for the altair.py filename
-          shadowing
+        comment: All imports used; importlib/sys for the altair.py name shadowing
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; mandated PAD-only block
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,26 +230,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: order:Q channel for path order, + layer composition with shared encodings,
-          configure_* chain, alt.Title subtitle
+        passed: false
+        comment: alt.Order channel drives path order, + layer composition sharing
+          x/y encodings, escaped fields with explicit type=/title=, mark_text dx/dy
+          offsets instead of computed label coordinates, configure_* chain, alt.Title
+          subtitle
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite tooltips with formatted fields plus .interactive() pan/zoom
-          in the HTML output
+        comment: Formatted Vega-Lite tooltips and .interactive() pan/zoom in the HTML
+          output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-c26969a0f8
-  rendered_at: '2026-10-08T03:02:54Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T07:45:15Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - colorbar
   - hover-tooltips
   - html-export
@@ -260,5 +259,5 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
