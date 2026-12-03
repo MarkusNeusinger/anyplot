@@ -12,121 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 80
 review:
   strengths:
-  - Correct 2400x2400 square canvas with px_per_unit=2
-  - 'Imprint sequential colormap (#009E73 to #4467A3) correctly applied for single-polarity
-    continuous data'
-  - Log10 color scale with computed decade ticks (1/10/100/1000) is scientifically
-    appropriate and elegantly implemented
-  - Zero-count bins rendered as PAGE_BG (NaN to background) — seamless empty-bin treatment
-    in both themes
-  - Full theme-adaptive chrome — all INK/INK_SOFT tokens correctly applied to every
-    axis element
-  - 'Physically realistic data: exponential amplitude distribution + Gaussian mean
-    stress is fatigue-accurate'
-  - Contour iso-lines at fatigue-relevant thresholds (100/1000 cycles) and dominant-region
-    annotation are conceptually strong additions
+  - Log10 color scale with decade colorbar ticks labelled as raw counts
+  - Zero-count bins via nan_color = PAGE_BG, distinct in both themes
+  - Full theme-token chrome, spines and grid per style guide, square canvas filled
+  - Plausible bridge-loading scenario in MPa
   weaknesses:
-  - Contour iso-lines use color=INK_SOFT (medium gray) with linewidth=1.5 — insufficient
-    contrast against the green-blue heatmap; increase linewidth to 2.5-3.0 and consider
-    using white with alpha=0.6 or INK for better visibility
-  - Annotation text at fontsize=11 (effective 22px on 2400px canvas) is too small
-    — increase to fontsize=14 or 16 for readability at mobile scale (~400px)
-  - Both contour lines and annotation appear effectively invisible in the rendered
-    output at full scale; verify they are rendering and increase visual weight
+  - 'VQ-07 (both): the cells use the legacy two-stop ramp #009E73 → #4467A3, identical
+    in both themes, instead of the imprint_seq fields stops (#66E2B2/#009E73/#024582/#351E45
+    on light, #404C02/#009E73/#CDD9FF on dark) → the theme''s fields ramp. Likely
+    cause: cgrad([colorant"#009E73", colorant"#4467A3"]).'
+  - 'SC-02 (both): the narrow green-to-slate ramp leaves bins of 1, 10 and 100 cycles
+    in near-identical teal shades, so rare and frequent bins are hard to tell apart
+    (C2) → a ramp with a wide lightness range from rare to frequent. Likely cause:
+    the two-stop cgrad.'
+  - 'DQ-03 (both): every cycle above 200 MPa is clamped into the top amplitude row
+    (190–200 MPa), which therefore reads darker (more cycles) than the 180–190 MPa
+    row below; a rainflow tail never rises at its last bin → counts falling monotonically
+    toward the largest amplitude. Likely cause: clamp.(…, amp_max - 1e-6) on the amplitude
+    sample; drop out-of-range cycles or widen amp_max.'
+  - 'Suggestion: a rainflow matrix from a real load signal narrows toward large amplitudes
+    because mean and amplitude are coupled; sampling them independently fills the
+    whole matrix.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface
-      Chrome: Title "Fatigue Spectrum · heatmap-rainflow · julia · makie · anyplot.ai" dark INK on cream — readable; axis labels "Mean Stress (MPa)" / "Cycle Amplitude (MPa)" dark INK; tick labels in INK_SOFT legible; colorbar label "Cycle Count" and decade ticks (1, 10, 100, 1000) readable
-      Data: Green (#009E73) to blue (#4467A3) gradient = Imprint sequential colormap; NaN (zero-count) bins appear as off-white patches matching PAGE_BG; data region occupies most of the 20x20 grid; contour iso-lines at 100/1000 cycles present in code but too faint to see clearly in output; annotation text at fontsize=11 too small to read at rendered scale
-      Legibility verdict: PASS for main chrome; FAIL for annotation (too small at 11pt / 22px effective)
+      Background: warm off-white #FAF8F1 — correct.
+      Chrome: bold title "heatmap-rainflow · julia · makie · anyplot.ai" in dark ink; axis titles Mean Stress (MPa) / Cycle Amplitude (MPa); soft-ink ticks; colorbar "Cycle Count" with decade ticks 1–1000 — all readable.
+      Data: 20×20 heatmap on a two-stop green #009E73 → blue #4467A3 ramp; counts from 1 to 10 to 100 sit in similar teal shades. Eight zero-count bins show as page color, distinct. Top amplitude row darker than the row below it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title in light INK (#F0EFE8) on dark background — clearly readable; axis labels in INK light; tick labels in INK_SOFT (#B8B7B0) legible; colorbar ticks readable; no dark-on-dark failures
-      Data: Same green-to-blue gradient as light render — data colors identical, only chrome flips; NaN bins render as near-black (PAGE_BG = #1A1A17) seamlessly disappearing into background; same contour/annotation visibility issue as light render
-      Legibility verdict: PASS for main chrome; FAIL for annotation (same size issue)
+      Background: warm near-black #1A1A17 — correct.
+      Chrome: title, labels and ticks in light ink, readable; no dark-on-dark text.
+      Data: the same two-stop ramp as on light (no dark-theme stops); zero bins near-black, distinct from the green low end. Same top-row pile-up.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Main chrome excellent in both themes; annotation at fontsize=11 (22px
-          effective) too small for mobile scale
+        comment: All chrome readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Heatmap and NaN bins clearly visible; contour iso-lines (INK_SOFT,
-          linewidth=1.5) too faint against green-blue colormap
+        comment: All cells and empty bins clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential green-to-blue; CVD-safe, no red-green sole signal
+        comment: Green-to-blue, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 2400x2400 (1200x1200 @ px_per_unit=2); square format appropriate;
-          no overflow
+        comment: 2400×2400 square, matrix fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean Stress (MPa) / Cycle Amplitude (MPa) with units; title format
-          correct
+        comment: Units in both axis titles, colorbar named
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'cgrad([#009E73, #4467A3]) = imprint_seq; backgrounds #FAF8F1/#1A1A17;
-          all chrome tokens applied'
+        passed: false
+        comment: 'Two-stop #009E73→#4467A3 legacy ramp, same in both themes, not the
+          imprint_seq fields stops (defect line)'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Log10 scale with computed decade colorbar ticks elegant; NaN->PAGE_BG
-          seamless. Raised from default 4.
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Top/right spines removed; grid disabled; consistent INK/INK_SOFT
-          chrome; colgap for spacing. Raised from default 2.
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Log scale communicates range; contour iso-lines and annotation conceptually
-          strong but too faint/invisible in output to guide viewer effectively
+        passed: true
+        comment: Data displayed, no hierarchy beyond the color ramp
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,53 +127,48 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D heatmap; amplitude on Y, mean on X per spec
+        comment: 2D rainflow heatmap, amplitude on y, mean on x
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Sequential colormap, colorbar, axis labels with units, zero-count
-          bins distinct, bin centers on axes
+        passed: false
+        comment: 'C2 missed: rare and frequent bins hard to tell apart on the narrow
+          ramp (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=mean stress, Y=cycle amplitude, color=log10(count); all 20x20 bins
-          shown
+        comment: Cells at bin centers, decade colorbar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Fatigue Spectrum · heatmap-rainflow · julia · makie · anyplot.ai
-          follows optional descriptive prefix format; colorbar labeled Cycle Count
+        comment: Title format correct, colorbar labelled Cycle Count
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 20x20 matrix, log scale, NaN handling, colorbar, contour overlay
-          and annotation in code but not clearly visible in output
+        comment: Wide count range, empty bins, dense core
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bridge loading scenario; 200k cycles; exponential amplitude; Gaussian
-          mean at 100 MPa; MPa units
+        comment: Bridge loading in MPa
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Amplitude 0-200 MPa, mean -50 to 250 MPa, 200k cycles, 20x20 bins
-          — all plausible
+        passed: false
+        comment: Top amplitude row collects the clamped >200 MPa tail (defect line)
     code_quality:
       score: 10
       max: 10
@@ -190,7 +178,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,21 +190,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean binning loop; proper NaN/log handling; no fake UI
+        comment: No available call replaces the 2D binning
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) correct
+        comment: plot-$(THEME).png at px_per_unit = 2
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,16 +212,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper Colorbar(fig[1,2], hm) idiom; colgap! for spacing; cgrad for
-          colormap; all Axis theme kwargs
+        comment: 'Raised from 3: Colorbar(fig[1, 2], hm), colgap!, ticks as (values,
+          labels)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: contour! layered over heatmap!; nan_color=PAGE_BG; computed decade
-          colorbar ticks via ticks=(vals, labels)
+        comment: 'Default: nan_color only; the contour! layer in the source shows
+          in neither render'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
+  last_kept:
+    pr: 16982
+    code: criterion_below
+    note: '#16982 was kept because it scored below the live version''s re-score on
+      these criteria: SC-04 2 < 3: Title format correct; the two iso-line levels have
+      no key or label (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
