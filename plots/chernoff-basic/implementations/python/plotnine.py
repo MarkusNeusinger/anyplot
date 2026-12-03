@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 75/100 | Updated: 2026-05-15
@@ -25,191 +25,135 @@ from plotnine import (
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-np.random.seed(42)
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Car performance metrics with more extreme outliers
-car_data = {
-    "observation_id": ["Compact A", "Compact B", "Sedan A", "Sedan B", "SUV A", "SUV B"],
-    "category": ["Compact", "Compact", "Sedan", "Sedan", "SUV", "SUV"],
-    "engine_power": [100, 150, 180, 220, 280, 320],
-    "fuel_efficiency": [38, 30, 26, 22, 18, 15],
-    "safety_rating": [3.9, 4.5, 4.8, 4.2, 4.6, 4.9],
-    "comfort_score": [3.0, 3.6, 4.5, 4.1, 4.0, 4.4],
-}
-sample_df = pd.DataFrame(car_data)
+# Constants
+FEATURE_NAMES = [
+    "face width",
+    "face height",
+    "eye size",
+    "mouth curve",
+]  # facial feature driven by each variable, in order
 
-# Normalize data to 0-1 range for facial feature mapping
-normalized = sample_df[["engine_power", "fuel_efficiency", "safety_rating", "comfort_score"]].apply(
-    lambda col: (col - col.min()) / (col.max() - col.min() + 1e-10)
+# Columns: set these to your table's column names
+OBSERVATION = "Model"  # role: observation_id
+CATEGORY = "Body type"  # role: extra
+VARIABLES = [
+    "Engine power (hp)",
+    "Fuel efficiency (mpg)",
+    "Safety rating (1-5)",
+    "Comfort score (1-5)",
+]  # role: variable_
+
+# Data: replace this block with your own table, for example df = pd.read_csv("cars.csv")
+df = pd.DataFrame(
+    {
+        OBSERVATION: ["Kestrel C1", "Wren C2", "Meridian S3", "Aurora S5", "Bison X7", "Tundra X9"],
+        CATEGORY: ["Compact", "Compact", "Sedan", "Sedan", "SUV", "SUV"],
+        VARIABLES[0]: [100, 150, 180, 220, 280, 320],
+        VARIABLES[1]: [38, 30, 26, 22, 18, 15],
+        VARIABLES[2]: [3.9, 4.5, 4.8, 4.2, 4.6, 4.9],
+        VARIABLES[3]: [3.0, 3.6, 4.5, 4.1, 4.0, 4.4],
+    }
 )
 
-face_widths = 0.6 + normalized["engine_power"] * 0.4
-face_heights = 0.8 + normalized["fuel_efficiency"] * 0.4
-eye_sizes = 0.08 + normalized["safety_rating"] * 0.1
-mouth_curvatures = -0.3 + normalized["comfort_score"] * 0.6
+# Plot: reads only df and the constants above
+raw = df[VARIABLES[:4]]
+norm = (raw - raw.min()) / (raw.max() - raw.min() + 1e-10)  # every variable on a common 0-1 scale
+face_w = 0.6 + norm[VARIABLES[0]] * 0.4
+face_h = 0.8 + norm[VARIABLES[1]] * 0.4
+eye_r = 0.08 + norm[VARIABLES[2]] * 0.1
+mouth_k = -0.3 + norm[VARIABLES[3]] * 0.6
 
-# Build data for all faces
-all_data = []
-
-for idx in range(len(sample_df)):
-    obs_id = sample_df["observation_id"].iloc[idx]
-    category = sample_df["category"].iloc[idx]
-
-    fw = face_widths.iloc[idx]
-    fh = face_heights.iloc[idx]
-    es = eye_sizes.iloc[idx]
-    mc = mouth_curvatures.iloc[idx]
-
-    # Face outline
-    theta = np.linspace(0, 2 * np.pi, 50)
-    fx = fw * np.cos(theta)
-    fy = fh * np.sin(theta)
-    for i in range(len(fx)):
-        all_data.append({"observation_id": obs_id, "category": category, "part": "face", "x": fx[i], "y": fy[i]})
-
-    # Left eye
-    theta = np.linspace(0, 2 * np.pi, 20)
-    ex = -fw * 0.35 + es * np.cos(theta)
-    ey = fh * 0.25 + es * np.sin(theta)
-    for i in range(len(ex)):
-        all_data.append({"observation_id": obs_id, "category": category, "part": "left_eye", "x": ex[i], "y": ey[i]})
-
-    # Right eye
-    ex = fw * 0.35 + es * np.cos(theta)
-    ey = fh * 0.25 + es * np.sin(theta)
-    for i in range(len(ex)):
-        all_data.append({"observation_id": obs_id, "category": category, "part": "right_eye", "x": ex[i], "y": ey[i]})
-
-    # Left pupil (larger for visibility)
-    all_data.append(
-        {"observation_id": obs_id, "category": category, "part": "left_pupil", "x": -fw * 0.35, "y": fh * 0.25}
-    )
-
-    # Right pupil (larger for visibility)
-    all_data.append(
-        {"observation_id": obs_id, "category": category, "part": "right_pupil", "x": fw * 0.35, "y": fh * 0.25}
-    )
-
-    # Mouth
-    x_mouth = np.linspace(-fw * 0.25, fw * 0.25, 20)
-    y_mouth = -fh * 0.35 + mc * (((x_mouth) / (fw * 0.25)) ** 2 - 1)
-    for i in range(len(x_mouth)):
-        all_data.append(
-            {"observation_id": obs_id, "category": category, "part": "mouth", "x": x_mouth[i], "y": y_mouth[i]}
+ring = np.linspace(0, 2 * np.pi, 60)
+curve = np.linspace(-1, 1, 25)
+parts = []
+for i, name in enumerate(df[OBSERVATION]):
+    w, h, r, k = face_w.iloc[i], face_h.iloc[i], eye_r.iloc[i], mouth_k.iloc[i]
+    shapes = {
+        "face": (w * np.cos(ring), h * np.sin(ring)),
+        "eye_l": (-0.35 * w + r * np.cos(ring), 0.25 * h + r * np.sin(ring)),
+        "eye_r": (0.35 * w + r * np.cos(ring), 0.25 * h + r * np.sin(ring)),
+        "pupil_l": (np.array([-0.35 * w]), np.array([0.25 * h])),
+        "pupil_r": (np.array([0.35 * w]), np.array([0.25 * h])),
+        "mouth": (0.25 * w * curve, -0.35 * h + k * (curve**2 - 1)),
+        "nose": (np.zeros(2), np.array([0.1 * h, -0.1 * h])),
+        "brow_l": (-0.35 * w + r * curve, 0.45 * h + 0.05 * curve),
+        "brow_r": (0.35 * w + r * curve, 0.45 * h - 0.05 * curve),
+    }
+    for part, (xs, ys) in shapes.items():
+        parts.append(
+            pd.DataFrame(
+                {
+                    OBSERVATION: name,
+                    CATEGORY: df[CATEGORY].iloc[i],
+                    "part": part,
+                    "shape": f"{name}-{part}",
+                    "x": xs,
+                    "y": ys,
+                }
+            )
         )
+faces = pd.concat(parts, ignore_index=True)
+faces[OBSERVATION] = pd.Categorical(
+    faces[OBSERVATION], categories=df[OBSERVATION].dropna().unique().tolist()
+)  # keep the data's order
 
-    # Nose
-    all_data.append({"observation_id": obs_id, "category": category, "part": "nose", "x": 0, "y": fh * 0.1})
-    all_data.append({"observation_id": obs_id, "category": category, "part": "nose", "x": 0, "y": -fh * 0.1})
 
-    # Left eyebrow
-    x_brow = np.linspace(-fw * 0.35 - es, -fw * 0.35 + es, 10)
-    y_brow = fh * 0.45 + 0.05 * (x_brow + fw * 0.35) / es
-    for i in range(len(x_brow)):
-        all_data.append(
-            {"observation_id": obs_id, "category": category, "part": "left_eyebrow", "x": x_brow[i], "y": y_brow[i]}
-        )
+def part_of(*names):
+    return faces[faces["part"].isin(names)]
 
-    # Right eyebrow
-    x_brow = np.linspace(fw * 0.35 - es, fw * 0.35 + es, 10)
-    y_brow = fh * 0.45 - 0.05 * (x_brow - fw * 0.35) / es
-    for i in range(len(x_brow)):
-        all_data.append(
-            {"observation_id": obs_id, "category": category, "part": "right_eyebrow", "x": x_brow[i], "y": y_brow[i]}
-        )
 
-plot_df = pd.DataFrame(all_data)
-
-# Okabe-Ito palette
-category_colors = {"Compact": "#009E73", "Sedan": "#C475FD", "SUV": "#4467A3"}
+key = "  ·  ".join(f"{feature} = {variable}" for feature, variable in zip(FEATURE_NAMES, VARIABLES, strict=False))
 
 anyplot_theme = theme(
-    figure_size=(16, 9),
+    figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    plot_title=element_text(size=24, weight="bold", color=INK, ha="center"),
-    plot_subtitle=element_text(size=16, color=INK_SOFT, ha="center"),
+    plot_title=element_text(size=14, weight="bold", color=INK, ha="center", margin={"t": 8, "b": 4}),
+    plot_caption=element_text(size=7, color=INK_SOFT, ha="center", margin={"t": 4, "b": 8}),
     legend_position="bottom",
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-    legend_title=element_text(size=16, color=INK),
-    legend_text=element_text(size=14, color=INK_SOFT),
-    strip_text=element_text(size=14, color=INK, weight="bold"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_margin=6,
+    legend_title=element_text(size=9, color=INK),
+    legend_text=element_text(size=9, color=INK_SOFT),
+    strip_text=element_text(size=10, color=INK, weight="bold"),
 )
 
 plot = (
     ggplot()
-    # Face outline (filled polygon)
     + geom_polygon(
-        data=plot_df[plot_df["part"] == "face"],
-        mapping=aes(x="x", y="y", group="observation_id", fill="category"),
-        color=INK_SOFT,
-        size=1.5,
+        data=part_of("face"), mapping=aes(x="x", y="y", group="shape", fill=CATEGORY), color=INK_SOFT, size=0.8
     )
-    # Eyes (white/elevated filled)
     + geom_polygon(
-        data=plot_df[plot_df["part"] == "left_eye"],
-        mapping=aes(x="x", y="y", group="observation_id"),
+        data=part_of("eye_l", "eye_r"),
+        mapping=aes(x="x", y="y", group="shape"),
         fill=ELEVATED_BG,
         color=INK_SOFT,
-        size=0.8,
+        size=0.4,
     )
-    + geom_polygon(
-        data=plot_df[plot_df["part"] == "right_eye"],
-        mapping=aes(x="x", y="y", group="observation_id"),
-        fill=ELEVATED_BG,
-        color=INK_SOFT,
-        size=0.8,
-    )
-    # Pupils (larger for visibility)
-    + geom_point(data=plot_df[plot_df["part"] == "left_pupil"], mapping=aes(x="x", y="y"), color=INK_SOFT, size=5)
-    + geom_point(data=plot_df[plot_df["part"] == "right_pupil"], mapping=aes(x="x", y="y"), color=INK_SOFT, size=5)
-    # Mouth
+    + geom_point(data=part_of("pupil_l", "pupil_r"), mapping=aes(x="x", y="y"), color=INK_SOFT, size=2.5)
     + geom_path(
-        data=plot_df[plot_df["part"] == "mouth"],
-        mapping=aes(x="x", y="y", group="observation_id"),
+        data=part_of("mouth", "nose", "brow_l", "brow_r"),
+        mapping=aes(x="x", y="y", group="shape"),
         color=INK_SOFT,
-        size=1.2,
+        size=0.7,
     )
-    # Nose
-    + geom_path(
-        data=plot_df[plot_df["part"] == "nose"],
-        mapping=aes(x="x", y="y", group="observation_id"),
-        color=INK_SOFT,
-        size=1,
-    )
-    # Eyebrows
-    + geom_path(
-        data=plot_df[plot_df["part"] == "left_eyebrow"],
-        mapping=aes(x="x", y="y", group="observation_id"),
-        color=INK_SOFT,
-        size=1.2,
-    )
-    + geom_path(
-        data=plot_df[plot_df["part"] == "right_eyebrow"],
-        mapping=aes(x="x", y="y", group="observation_id"),
-        color=INK_SOFT,
-        size=1.2,
-    )
-    # Facet by observation
-    + facet_wrap("~observation_id", ncol=3)
-    # Colors (Okabe-Ito palette)
-    + scale_fill_manual(values=category_colors)
-    # Labels
-    + labs(
-        title="chernoff-basic · plotnine · anyplot.ai",
-        subtitle="Car Performance: Power/Efficiency/Safety/Comfort mapped to facial features",
-        fill="Category",
-    )
-    # Theme
+    + facet_wrap(OBSERVATION, ncol=3)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=df[CATEGORY].unique().tolist())
+    + labs(title="chernoff-basic · python · plotnine · anyplot.ai", caption=key)
     + theme_void()
     + anyplot_theme
     + coord_fixed(ratio=1)
 )
 
-plot.save(f"plot-{THEME}.png", dpi=300)
+plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
