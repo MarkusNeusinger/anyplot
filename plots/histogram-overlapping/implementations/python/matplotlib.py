@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -109,7 +110,10 @@ ax.annotate(
 )
 
 # Legend styling
-leg = ax.legend(title=DEPARTMENT, fontsize=8, title_fontsize=8, loc="upper right")
+handles, labels = ax.get_legend_handles_labels()
+handles.append(Line2D([], [], color=INK_SOFT, linestyle=":", linewidth=1.3))
+labels.append("Group mean (dotted)")
+leg = ax.legend(handles, labels, title=DEPARTMENT, fontsize=8, title_fontsize=8, loc="upper right")
 if leg:
     leg.get_frame().set_facecolor(ELEVATED_BG)
     leg.get_frame().set_edgecolor(INK_SOFT)
