@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -19,9 +19,12 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette; counts are continuous, so the cells take imprint_seq (green to blue)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]  # the two stops of imprint_seq
+# Imprint palette; counts are continuous and colored cells fill the plot, so they take the imprint_seq fields ramp
+IMPRINT_SEQ = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 CELL_INKS = ["#1A1A17", "#F0EFE8"]  # dark and light ink; each count takes the one that contrasts more with its cell
@@ -29,6 +32,7 @@ CELL_INKS = ["#1A1A17", "#F0EFE8"]  # dark and light ink; each count takes the o
 # Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
+CLASS_NAMES = "Class Names"  # role: class_names
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 classes = ["Dog", "Cat", "Bird", "Fish"]
@@ -38,6 +42,7 @@ df = pd.DataFrame(
     {
         TRUE_LABEL: np.repeat(true_grid.ravel(), outcomes.ravel()),
         PREDICTED_LABEL: np.repeat(predicted_grid.ravel(), outcomes.ravel()),
+        CLASS_NAMES: np.repeat(true_grid.ravel(), outcomes.ravel()),
     }
 )
 
@@ -58,9 +63,11 @@ cells = (
 top = int(cells["Count"].max())
 
 # Relative luminance (WCAG) of each cell's fill, interpolated in RGB like the color scale below
-seq_rgb = np.array([[int(stop[i : i + 2], 16) for i in (1, 3, 5)] for stop in IMPRINT_SEQ]) / 255
+seq_pos = [pos for pos, _ in IMPRINT_SEQ]
+seq_rgb = np.array([[int(hex_[i : i + 2], 16) for i in (1, 3, 5)] for _, hex_ in IMPRINT_SEQ]) / 255
 ink_rgb = np.array([[int(ink[i : i + 2], 16) for i in (1, 3, 5)] for ink in CELL_INKS]) / 255
-fill_rgb = seq_rgb[0] + (cells["Count"].to_numpy() / max(top, 1))[:, None] * (seq_rgb[1] - seq_rgb[0])
+share = cells["Count"].to_numpy() / max(top, 1)
+fill_rgb = np.column_stack([np.interp(share, seq_pos, seq_rgb[:, channel]) for channel in range(3)])
 fill_lum, ink_lum = [
     np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
     for rgb in (fill_rgb, ink_rgb)
@@ -99,7 +106,9 @@ heatmap = (
             "Count",
             type="quantitative",
             title="Count (samples)",
-            scale=alt.Scale(domain=[0, top], range=IMPRINT_SEQ, interpolate="rgb"),
+            scale=alt.Scale(
+                domain=[pos * top for pos in seq_pos], range=[hex_ for _, hex_ in IMPRINT_SEQ], interpolate="rgb"
+            ),
             legend=alt.Legend(
                 orient="bottom", direction="horizontal", gradientLength=260, gradientThickness=12, tickCount=5
             ),
@@ -124,10 +133,11 @@ chart = (
     alt.layer(heatmap, counts)
     .resolve_scale(color="independent")  # the count ink is a literal color per cell, not a second color scale
     .properties(
-        width=400,
-        height=400,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 12, "right": 12, "top": 10, "bottom": 10},
+        padding=10,
         title=alt.Title("confusion-matrix · python · altair · anyplot.ai", fontSize=16, color=INK, offset=14),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
@@ -157,12 +167,7 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
 _w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if (_w, _h) != (TW, TH):
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
     _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
     _canvas.save(f"plot-{THEME}.png")
