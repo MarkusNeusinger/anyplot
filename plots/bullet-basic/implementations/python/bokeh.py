@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-27
@@ -40,10 +40,7 @@ METRIC = "Metric"  # role: label
 ACTUAL = "Actual"  # role: actual
 TARGET = "Target"  # role: target
 # One column per band, each holding that band's upper threshold
-POOR = "Poor"  # role: ranges
-SATISFACTORY = "Satisfactory"  # role: extra
-GOOD = "Good"  # role: extra
-BANDS = [POOR, SATISFACTORY, GOOD]
+BANDS = ["Poor", "Satisfactory", "Good"]  # role: range_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
 # (one row per metric)
@@ -52,9 +49,9 @@ df = pd.DataFrame(
         METRIC: ["Revenue ($K)", "Profit ($K)", "Orders", "Customers", "Satisfaction (/5)"],
         ACTUAL: [275, 85, 320, 1450, 4.2],
         TARGET: [250, 100, 350, 1200, 4.5],
-        POOR: [150, 50, 200, 800, 3.0],
-        SATISFACTORY: [225, 75, 300, 1100, 4.0],
-        GOOD: [300, 100, 400, 1500, 5.0],
+        BANDS[0]: [150, 50, 200, 800, 3.0],
+        BANDS[1]: [225, 75, 300, 1100, 4.0],
+        BANDS[2]: [300, 100, 400, 1500, 5.0],
     }
 )
 
