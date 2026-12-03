@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -117,9 +117,9 @@ plot = (
         data=grid, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK_SOFT, size=0.4, alpha=0.35, inherit_aes=False
     )
     + geom_path(size=1.3)
-    + geom_text(data=month_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_SOFT, size=3.8, inherit_aes=False)
+    + geom_text(data=month_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_SOFT, size=8, inherit_aes=False)
     + geom_text(
-        data=year_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_MUTED, size=3.4, ha="right", inherit_aes=False
+        data=year_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_MUTED, size=6.5, ha="right", inherit_aes=False
     )
     + scale_color_gradient2(low=COLD, mid=DIV_MID_MARKS, high=HOT, midpoint=float(df[TEMP].mean()), name=TEMP)
     + coord_fixed(ratio=1, xlim=(-extent, extent), ylim=(-extent, extent))
