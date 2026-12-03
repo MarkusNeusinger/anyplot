@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 68/100 | Updated: 2026-05-17
@@ -8,7 +8,20 @@ import os
 
 import numpy as np
 import pandas as pd
-from plotnine import aes, element_line, element_rect, element_text, geom_text, ggplot, labs, scale_color_manual, theme
+from plotnine import (
+    aes,
+    element_line,
+    element_rect,
+    element_text,
+    geom_text,
+    ggplot,
+    guide_legend,
+    guides,
+    labs,
+    scale_color_manual,
+    theme,
+    theme_minimal,
+)
 
 
 # Theme tokens
@@ -18,12 +31,18 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (categorical data only)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Simulated 2D projection of programming language embeddings
+# Columns: set these to your table's column names
+X = "Dimension 1 (Paradigm Similarity)"  # role: x
+Y = "Dimension 2 (Abstraction Level)"  # role: y
+LABEL = "Language"  # role: label
+CATEGORY = "Category"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# Simulated 2D projection of programming language embeddings
 np.random.seed(42)
-
 languages = [
     # Object-oriented / General purpose
     ("Python", -1.2, 2.1, "General"),
@@ -49,56 +68,42 @@ languages = [
     ("PHP", 0.8, 1.8, "Web"),
     ("Perl", 1.0, 1.2, "Web"),
     ("Lua", 1.5, 1.5, "Web"),
-    # Data / Scientific
+    # Data / Scientific (SQL is declarative, so it sits high on abstraction)
     ("R", -1.8, 0.5, "Data"),
     ("Julia", -0.2, 0.3, "Data"),
     ("MATLAB", -1.5, 0.2, "Data"),
-    ("SQL", 0.2, -1.5, "Data"),
+    ("SQL", 0.2, 1.1, "Data"),
     ("SAS", -1.2, -0.3, "Data"),
 ]
+df = pd.DataFrame(languages, columns=[LABEL, X, Y, CATEGORY])
+df[X] = df[X] + np.random.normal(0, 0.1, len(df))
+df[Y] = df[Y] + np.random.normal(0, 0.1, len(df))
 
-df = pd.DataFrame(languages, columns=["label", "x", "y", "category"])
-df["x"] = df["x"] + np.random.normal(0, 0.1, len(df))
-df["y"] = df["y"] + np.random.normal(0, 0.1, len(df))
-
-# Map categories to Okabe-Ito colors
-category_colors = {
-    "General": IMPRINT[0],
-    "Systems": IMPRINT[1],
-    "Functional": IMPRINT[2],
-    "Web": IMPRINT[3],
-    "Data": IMPRINT[4],
-}
-
-# Plot
+# Plot: reads only df and the constants above
+groups = df[CATEGORY].unique().tolist()
 plot = (
-    ggplot(df, aes(x="x", y="y", label="label", color="category"))
-    + geom_text(size=11, alpha=0.9, fontweight="bold")
-    + labs(
-        x="Dimension 1 (Paradigm Similarity)",
-        y="Dimension 2 (Abstraction Level)",
-        title="scatter-text · Python · plotnine · anyplot.ai",
-        color="Category",
-    )
-    + scale_color_manual(values=category_colors)
+    ggplot(df, aes(x=X, y=Y, label=LABEL, color=CATEGORY))
+    + geom_text(size=8, alpha=0.9, fontweight="bold")
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
+    + guides(color=guide_legend(override_aes={"size": 16, "alpha": 1}))
+    + labs(title="scatter-text · python · plotnine · anyplot.ai")
+    + theme_minimal()
     + theme(
-        figure_size=(16, 9),
-        dpi=300,
+        figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.15),
-        panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.08),
-        panel_border=element_rect(color=INK_SOFT, fill=None, size=0.4),
-        axis_title=element_text(size=20, color=INK),
-        axis_text=element_text(size=16, color=INK_SOFT),
-        axis_line=element_line(color=INK_SOFT, size=0.4),
-        plot_title=element_text(size=24, color=INK, ha="left"),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_text=element_text(size=16, color=INK_SOFT),
-        legend_title=element_text(size=18, color=INK),
-        legend_position="right",
+        panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
+        axis_title=element_text(size=10, color=INK),
+        axis_text=element_text(size=8, color=INK_SOFT),
+        axis_line=element_line(color=INK_SOFT),
+        plot_title=element_text(size=12, color=INK),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_title=element_text(size=9, color=INK),
     )
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=300, verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
