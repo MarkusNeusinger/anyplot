@@ -1,7 +1,7 @@
 """ anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-27
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -36,9 +36,8 @@ BAND_COLORS = ["#e8e8e8", "#c8c8c8", "#a0a0a0"] if THEME == "light" else ["#2e2e
 LABEL = "Metric"  # role: label
 ACTUAL = "Actual (% of goal)"  # role: actual
 TARGET = "Target (% of goal)"  # role: target
-POOR_LIMIT = "Poor limit (% of goal)"  # role: ranges
-SATISFACTORY_LIMIT = "Satisfactory limit (% of goal)"  # role: extra
-GOOD_LIMIT = "Good limit (% of goal)"  # role: extra
+RANGES = ["Poor limit (% of goal)", "Satisfactory limit (% of goal)", "Good limit (% of goal)"]  # role: range_
+POOR_LIMIT, SATISFACTORY_LIMIT, GOOD_LIMIT = RANGES
 ACTUAL_RAW = "Actual value"  # role: extra
 START = "Band start"  # role: extra
 END = "Band end"  # role: extra
