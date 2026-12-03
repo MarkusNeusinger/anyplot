@@ -1,17 +1,19 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
 import textwrap
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 from sklearn.datasets import load_wine
+from sklearn.decomposition import PCA
 
 
 # Theme tokens
@@ -65,15 +67,13 @@ sns.set_theme(
     },
 )
 
-# PCA on standardized features: eigendecomposition of the correlation matrix
+# PCA on standardized features
 X = df[FEATURES].to_numpy(dtype=float)
-X_scaled = (X - np.nanmean(X, axis=0)) / np.nanstd(X, axis=0)
-eigenvalues, eigenvectors = np.linalg.eigh(np.cov(np.nan_to_num(X_scaled).T))
-order = np.argsort(eigenvalues)[::-1]
-eigenvalues = eigenvalues[order]
-loadings = eigenvectors[:, order[:2]]
-scores = np.nan_to_num(X_scaled) @ loadings
-var_explained = eigenvalues[:2] / eigenvalues.sum() * 100
+X_scaled = np.nan_to_num((X - np.nanmean(X, axis=0)) / np.nanstd(X, axis=0))
+pca = PCA(n_components=2).fit(X_scaled)
+loadings = pca.components_.T
+scores = pca.transform(X_scaled)
+var_explained = pca.explained_variance_ratio_ * 100
 
 score_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], CULTIVAR: df[CULTIVAR]})
 
@@ -119,13 +119,7 @@ for (x_tip, y_tip), name in zip(tips, FEATURES, strict=True):
         color=INK,
         ha="left" if unit_x > 0.3 else "right" if unit_x < -0.3 else "center",
         va="bottom" if unit_y > 0.5 else "top" if unit_y < -0.5 else "center",
-        bbox={
-            "boxstyle": "round,pad=0.2",
-            "facecolor": ELEVATED_BG,
-            "alpha": 0.85,
-            "edgecolor": INK_SOFT,
-            "linewidth": 0.4,
-        },
+        path_effects=[pe.withStroke(linewidth=3, foreground=PAGE_BG)],
     )
     labels.append(label)
 
@@ -149,17 +143,17 @@ legend.get_frame().set_alpha(0.95)
 
 plt.tight_layout()
 
-# Space the name plates apart: only the labels move, never the data marks
+# Space the names apart: only the labels move, never the data marks
 fig.canvas.draw()
 for i, label in enumerate(labels):
     direction = None
     for _ in range(120):
-        box = label.get_bbox_patch().get_window_extent()
-        clash = [o for o in labels[:i] if box.overlaps(o.get_bbox_patch().get_window_extent())]
+        box = label.get_window_extent()
+        clash = [o for o in labels[:i] if box.overlaps(o.get_window_extent())]
         if not clash:
             break
         if direction is None:
-            other = clash[0].get_bbox_patch().get_window_extent()
+            other = clash[0].get_window_extent()
             direction = 1 if (box.y0 + box.y1) >= (other.y0 + other.y1) else -1
         dx, dy_old = label.xyann
         label.xyann = (dx, dy_old + direction * 1.5)
