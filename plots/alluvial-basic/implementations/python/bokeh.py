@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 49/100 | Updated: 2026-11-20
@@ -23,59 +23,63 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per category in order
+# Imprint palette: Free, Basic and Pro take positions 1 to 3; Churned takes the red of position 5 (semantic)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+CATEGORY_COLORS = {"Free": "#009E73", "Basic": "#C475FD", "Pro": "#4467A3", "Churned": "#AE3030"}
 
 # Columns: set these to your table's column names
-FROM_POINT = "From"  # role: time_point
-TO_POINT = "To"  # role: extra
-SOURCE = "Party at start"  # role: category
-TARGET = "Party at end"  # role: extra
-FLOW = "Voters (millions)"  # role: flow
+FROM_POINT = "From quarter"  # role: time_point
+TO_POINT = "To quarter"  # role: extra
+SOURCE = "Plan at start"  # role: category
+TARGET = "Plan at end"  # role: extra
+FLOW = "Customers moved (thousands)"  # role: flow
+VALUE = "Customers in plan (thousands)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
 transitions = {
-    ("2012", "2016"): [
-        ("Democratic", "Democratic", 35),
-        ("Democratic", "Independent", 5),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 30),
-        ("Republican", "Independent", 4),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 3),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 3),
-        ("Other", "Independent", 2),
-        ("Other", "Democratic", 1),
+    ("Q1 2025", "Q2 2025"): [
+        ("Free", "Free", 380),
+        ("Free", "Basic", 70),
+        ("Free", "Pro", 10),
+        ("Free", "Churned", 40),
+        ("Basic", "Basic", 220),
+        ("Basic", "Pro", 40),
+        ("Basic", "Free", 10),
+        ("Basic", "Churned", 30),
+        ("Pro", "Pro", 125),
+        ("Pro", "Basic", 10),
+        ("Pro", "Churned", 15),
+        ("Churned", "Churned", 50),
     ],
-    ("2016", "2020"): [
-        ("Democratic", "Democratic", 38),
-        ("Democratic", "Independent", 3),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 32),
-        ("Republican", "Independent", 3),
-        ("Republican", "Democratic", 2),
-        ("Independent", "Democratic", 5),
-        ("Independent", "Republican", 4),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 2),
-        ("Other", "Independent", 2),
-        ("Other", "Republican", 1),
+    ("Q2 2025", "Q3 2025"): [
+        ("Free", "Free", 290),
+        ("Free", "Basic", 55),
+        ("Free", "Pro", 10),
+        ("Free", "Churned", 35),
+        ("Basic", "Basic", 200),
+        ("Basic", "Pro", 45),
+        ("Basic", "Free", 15),
+        ("Basic", "Churned", 40),
+        ("Pro", "Pro", 140),
+        ("Pro", "Basic", 15),
+        ("Pro", "Churned", 20),
+        ("Churned", "Churned", 130),
+        ("Churned", "Free", 5),
     ],
-    ("2020", "2024"): [
-        ("Democratic", "Democratic", 40),
-        ("Democratic", "Independent", 4),
-        ("Democratic", "Republican", 1),
-        ("Republican", "Republican", 34),
-        ("Republican", "Independent", 2),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 5),
-        ("Independent", "Independent", 6),
-        ("Other", "Other", 2),
-        ("Other", "Democratic", 1),
-        ("Other", "Independent", 1),
+    ("Q3 2025", "Q4 2025"): [
+        ("Free", "Free", 230),
+        ("Free", "Basic", 45),
+        ("Free", "Pro", 10),
+        ("Free", "Churned", 25),
+        ("Basic", "Basic", 180),
+        ("Basic", "Pro", 45),
+        ("Basic", "Free", 10),
+        ("Basic", "Churned", 35),
+        ("Pro", "Pro", 160),
+        ("Pro", "Basic", 10),
+        ("Pro", "Churned", 25),
+        ("Churned", "Churned", 220),
+        ("Churned", "Free", 5),
     ],
 }
 df = pd.DataFrame(
@@ -85,22 +89,23 @@ df = pd.DataFrame(
         for src, dst, value in rows
     ]
 )
+df[VALUE] = df.groupby([FROM_POINT, SOURCE])[FLOW].transform("sum")
 
 # Plot: reads only df and the constants above
 time_points = list(dict.fromkeys(df[FROM_POINT])) + [df[TO_POINT].iloc[-1]]
 categories = list(dict.fromkeys(pd.concat([df[SOURCE], df[TARGET]])))
-colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+colors = {cat: CATEGORY_COLORS.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)}
 
 # Block heights: outflow at the first time point, inflow everywhere else
 node_heights = []
 for t_idx, point in enumerate(time_points):
     if t_idx == 0:
-        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[FLOW].sum()
+        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[VALUE].first()
     else:
         sizes = df[df[TO_POINT] == point].groupby(TARGET)[FLOW].sum()
     node_heights.append({cat: float(sizes.get(cat, 0)) for cat in categories})
 
-node_width = 0.12
+node_width = 0.34
 gap = 0.05 * max(sum(h.values()) for h in node_heights)
 
 node_positions = []
@@ -121,7 +126,7 @@ p = figure(
     width=W,
     height=H,
     title="alluvial-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.25, len(time_points) - 1 + 1.25),
+    x_range=(-1.2, len(time_points) - 1 + 1.2),
     y_range=(-0.14 * y_top, subtitle_y + 0.02 * y_top),
     tools="",
     toolbar_location=None,
@@ -146,7 +151,7 @@ p.add_layout(
     Label(
         x=(len(time_points) - 1) / 2,
         y=subtitle_y,
-        text="Voter Migration Between Parties (values in millions)",
+        text="Customer Plan Migration (values in thousands of customers)",
         text_font_size="34pt",
         text_align="center",
         text_baseline="top",
@@ -194,25 +199,22 @@ for t_idx in range(len(time_points)):
             line_color=PAGE_BG,
             line_width=2,
         )
-        text = f"{cat} ({y_end - y_start:g}M)"
-        if t_idx == 0:
+        value = y_end - y_start
+        # Dark ink on the light fills, light ink on the dark ones
+        r, g, b = (int(colors[cat][i : i + 2], 16) for i in (1, 3, 5))
+        on_block = "#1A1A17" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 120 else "#FAF8F1"
+        if t_idx in (0, last):
+            side = -1 if t_idx == 0 else 1
             label = Label(
-                x=t_idx - node_width / 2 - 0.03,
+                x=t_idx + side * (node_width / 2 + 0.03),
                 y=(y_start + y_end) / 2,
-                text=text,
-                text_align="right",
-                text_color=INK_SOFT,
+                text=f"{cat} ({value:g})",
+                text_align="right" if t_idx == 0 else "left",
+                text_color=INK,
             )
         else:
-            label = Label(
-                x=t_idx + node_width / 2 + 0.03,
-                y=(y_start + y_end) / 2,
-                text=text if t_idx == last else cat,
-                text_color=INK_SOFT if t_idx == last else INK,
-                background_fill_color=None if t_idx == last else PAGE_BG,
-                background_fill_alpha=0.0 if t_idx == last else 0.7,
-            )
-        label.update(text_font_size="26pt", text_baseline="middle")
+            label = Label(x=t_idx, y=(y_start + y_end) / 2, text=cat, text_align="center", text_color=on_block)
+        label.update(text_font_size="34pt", text_baseline="middle")
         p.add_layout(label)
 
 # Column headers
@@ -248,6 +250,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
