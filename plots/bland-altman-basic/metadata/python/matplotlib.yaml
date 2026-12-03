@@ -2,64 +2,49 @@ library: matplotlib
 language: python
 specification_id: bland-altman-basic
 created: '2025-12-25T13:16:47Z'
-updated: '2026-08-11T10:55:09Z'
+updated: '2026-12-03T02:07:13Z'
 generated_by: claude-sonnet
-workflow_run: 31483204542
+workflow_run: 47016433620
 issue: 2032
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - 'All four Review-1 weaknesses directly addressed: the redundant top-left legend
-    was removed (right-side line annotations are now the single source of truth),
-    marker size increased to s=130 with alpha=0.65, a matplotlib-distinctive blended-transform
-    (transforms.blended_transform_factory) anchors the annotations to the axes fraction
-    with arrow-connected callouts for the LOA lines, and the simulated data now includes
-    proportional/heteroscedastic error that widens with the mean — the exact pattern
-    Bland-Altman plots are designed to expose'
-  - 'Correct Bland-Altman construction: X = mean of paired methods, Y = method1 -
-    method2, matching the spec exactly, with all required features present (solid
-    bias line, dashed +-1.96 SD limits of agreement, direct value annotations, moderate
-    transparency)'
-  - 'Full Imprint palette compliance and theme-adaptive chrome: brand green #009E73
-    for the primary series, canonical position-2 lavender #C475FD for the limits-of-agreement
-    lines, identical data colors across both renders, no dark-on-dark or light-on-light
-    failures, no edge clipping in either theme'
-  - 'Clean, reproducible KISS code: np.random.seed(42), only used imports (transforms
-    import is actually used), no fake functionality, correct plot-{THEME}.png output'
-  - Realistic, neutral medical device-comparison scenario (two sphygmomanometers)
-    with physiologically plausible blood pressure values and bias magnitude
+  - 'Correct Bland-Altman construction: x is the mean of each pair, y is method1 -
+    method2, with the bias line solid and both limits of agreement dashed at their
+    computed values, symmetric about the bias'
+  - Direct value labels at the right edge use matplotlib's blended_transform_factory
+    (axes-fraction x, data y) with arrowprops connectors, so each value is attributable
+    to its line without a legend
+  - 'Theme tokens threaded through all chrome: readable in both renders, Imprint #009E73
+    and #C475FD identical across themes'
+  - 'Adaptable data block: column constants METHOD1/METHOD2 and one tidy df; everything
+    below is derived from df'
   weaknesses:
-  - Scatter alpha=0.65 sits just below the guideline's 0.7-0.9 range for n=80 points
-    (s=130 is correctly within 100-200) — a small nudge to alpha=0.7-0.75 would better
-    match the density heuristic, though overlap is already visible
-  - The newly added proportional/heteroscedastic bias is subtle in the rendered plot
-    — the widening of scatter spread at higher mean values is only mildly visible;
-    increasing error_scale's slope slightly would make the pattern the plot type is
-    designed to expose more unmistakable
-  - Design polish is strong but stops short of full publication-level refinement (DE-01/DE-02)
-    — e.g. the title/annotation typography is functional rather than distinctive;
-    further weight/size hierarchy tuning could push this higher
+  - 'Suggestion: a slightly higher point alpha (about 0.7-0.75) would make the points
+    read a little brighter on the dark background.'
+  - 'Suggestion: a steeper error_scale slope would make the widening spread at higher
+    means more evident.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "bland-altman-basic · python · matplotlib · anyplot.ai" in dark ink (~62% of plot width), clearly legible. X-axis label "Mean of Two Methods (mmHg)" and Y-axis label "Difference (Method 1 - Method 2) (mmHg)" both dark and readable, well-balanced in size against each other. Tick labels in muted gray, subtle y-axis-only gridlines (alpha≈0.10). No legend box — the bias line and both limits-of-agreement lines are labeled directly via axes-fraction-anchored annotations flush against the right margin ("Bias: -2.41", "+1.96 SD: 10.08" and "-1.96 SD: -14.90" with arrow connectors to their respective dashed lines). All annotation text sits with a clear, comfortable margin before the canvas edge — verified via pixel crop, no clipping.
-      Data: ~80 green (#009E73) semi-transparent circular markers (s=130, alpha=0.65) scattered around a solid green bias line (-2.41) and two dashed lavender (#C475FD) limit-of-agreement lines (+10.08 / -14.90), plus a faint dotted zero-reference line. Overlapping points remain visibly distinguishable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bland-altman-basic · python · matplotlib · anyplot.ai' in dark ink, x label 'Mean of Two Methods (mmHg)', y label 'Difference (Method 1 - Method 2) (mmHg)', grey tick labels, subtle y-only grid, top/right spines removed. Right-margin labels 'Bias: -2.41' (bold ink), '+1.96 SD: 10.08' and '-1.96 SD: -14.90' (soft ink, arrow-connected). All readable, nothing clipped.
+      Data: 80 semi-transparent #009E73 circles with thin page-colored edges, solid #009E73 bias line at -2.41, dashed #C475FD limit lines at 10.08 and -14.90, faint dotted grey zero line. A few points lie outside the limits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and both axis labels rendered in light/off-white ink, fully legible against the dark background. Tick labels in light muted gray. No dark-on-dark failures anywhere; annotation text ("Bias: -2.41", LOA labels) renders in light ink, fully readable, with the same comfortable right-margin clearance as the light render.
-      Data: Same #009E73 green markers and #C475FD lavender dashed LOA lines as the light render — data colors are pixel-identical between themes; only the chrome (background, text, grid) flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels in light ink; ticks and limit labels in light grey; bias label bold light ink. No dark-on-dark text anywhere.
+      Data: same #009E73 points/bias line and #C475FD dashed limits as light; points read darker through alpha over the dark page but remain clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,73 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, title ~62% of width
-          with no overflow, balanced axis label/tick sizing
+        comment: Explicit sizes (title 12, labels 10, ticks/annotations 8); every
+          text element readable in both themes; title ~55% of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No legend clutter anymore; right-side annotations have clear margin,
-          verified via pixel crop, no overlap with data or each other
+        comment: No text collides with data or other text; right-margin labels sit
+          clear of the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: s=130 correctly within the 100-200 guideline for n=80, but alpha=0.65
-          sits just under the recommended 0.7-0.9 range
+        comment: 80 points at s=130, alpha 0.65 with page-colored edge; overlaps read
+          darker; lines 2.5 pt visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe with good contrast
+        comment: Green/lavender pairing CVD-safe, plus solid vs dashed style difference
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced proportions, nothing cut
-          off
+        comment: 3200x1800, canvas used well, right margin reserved for line labels,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels descriptive with units (mmHg)
+        comment: Descriptive labels with mmHg units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, LOA lines use canonical position 2 (#C475FD),
-          theme-correct chrome in both renders'
+        comment: 'Points/bias #009E73, limits Imprint position 2 #C475FD, identical
+          across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Redundant legend removed; direct arrow-connected line labels read
-          as intentional, thoughtful hierarchy, clearly above defaults
+        comment: 'Typographic hierarchy chosen for the labels: bold ink bias value
+          vs INK_SOFT limit values'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, spines removed, generous whitespace on the right for
-          annotations; clutter from Review 1 eliminated
+        comment: Right margin deliberately reserved for direct line labels via subplots_adjust;
+          y-only grid suited to reading differences
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Bias/LOA lines with arrow-connected value callouts guide the reader
-          directly to the key metrics without needing to cross-reference a legend
+        comment: Data displayed with the required lines; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,51 +128,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman agreement plot
+        comment: Correct Bland-Altman plot; only the allowed zero line beyond the
+          required elements
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bias line, dashed LOA lines, annotations, moderate transparency all
-          present
+        comment: Bias line, dashed +/-1.96 SD lines, value annotations, moderate transparency
+          all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = mean of pair, Y = method1 - method2, correctly mapped
+        comment: x = mean of pair, y = method1 - method2, no displacement; axes fit
+          the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; direct line-labels replace
-          the legend and match the plotted lines
+        comment: Mandated title format; lines labelled directly, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Now includes proportional/heteroscedastic bias (variance widening
-          with the mean) in addition to constant bias — the pattern Bland-Altman plots
-          are designed to expose; effect is present but subtle
+        comment: Non-zero bias, a few points beyond the limits, mildly widening spread
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible medical device-comparison scenario
+        comment: Two sphygmomanometers on the same subjects, neutral medical-device
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Blood pressure values and bias magnitude are physiologically plausible
+        comment: 'BP means 82-149 mmHg, differences within +/-17 mmHg; limits computed:
+          10.08 and -14.90 are each 12.49 from bias -2.41 (no Check values in Notes)'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot/save, no functions or classes
+        comment: Top-to-bottom imports, data, plot, save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,48 +195,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, matplotlib.transforms, numpy — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no deprecated calls, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, no bbox_inches='tight'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct Axes-method usage (ax.scatter/ax.axhline/ax.annotate), idiomatic
-          use of the transforms module
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: transforms.blended_transform_factory anchoring annotations to axes-fraction
-          x / data y, combined with arrowprops callouts, is a matplotlib-distinctive
-          technique not trivially replicated in most other libraries
+        comment: Axes-level API with axhline and annotate(arrowprops) plus the transforms
+          module, beyond the mandated template
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: blended_transform_factory anchors labels at axes-fraction x and data
+          y
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T02:04:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
   - grid-styling

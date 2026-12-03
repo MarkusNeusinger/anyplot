@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -95,7 +95,7 @@ sns.scatterplot(
 # Pad the data range so centroid labels near the edges (e.g. the rightmost
 # cluster) never reach the legend placed just outside the axes, and the
 # leftmost cluster's label clears the left spine
-ax.margins(x=0.20, y=0.12)
+ax.margins(x=0.10, y=0.07)
 
 # Annotate segment centroids
 for name, group in df.groupby(SEGMENT, sort=False):
@@ -147,7 +147,7 @@ legend.get_frame().set_edgecolor(INK_SOFT)
 fig.suptitle("scatter-embedding · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK, y=0.98)
 fig.text(
     0.5,
-    0.92,
+    0.925,
     f"t-SNE (perplexity=30)  ·  {len(df)} customers  ·  {len(segments)} behavioral segments  ·  clustering QC",
     fontsize=10,
     ha="center",
@@ -155,5 +155,5 @@ fig.text(
     color=INK_SOFT,
 )
 
-plt.tight_layout(rect=[0, 0, 0.97, 0.90])
+fig.subplots_adjust(left=0.05, right=0.72, top=0.87, bottom=0.09)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

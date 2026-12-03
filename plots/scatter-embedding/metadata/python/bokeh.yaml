@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: scatter-embedding
 created: '2026-05-07T10:23:41Z'
-updated: '2026-12-03T01:57:46Z'
+updated: '2026-12-03T02:08:17Z'
 generated_by: claude-sonnet
-workflow_run: 47014607666
+workflow_run: 47015997300
 issue: 5236
 language_version: 3.14.10
 library_version: 3.10.2
@@ -15,38 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-e
 quality_score: 84
 review:
   strengths:
-  - Theme tokens thread through every chrome element and the page/document background,
-    so both renders are theme-correct to the canvas edge.
-  - 'Canonical Imprint order with Machine Learning in #009E73 first; categorical colors
-    identical across themes.'
-  - Centroid labels with borders in each cluster's color tie the labels to the legend
-    (optional Notes feature).
-  - 'Data story: Data Engineering placed next to Machine Learning so the two mix while
-    other topics separate, with per-cluster spreads.'
-  - 'Idiomatic bokeh: ColumnDataSource per cluster with column-name fields, legend_label,
-    @{field} tooltips and a click-to-hide interactive legend in the HTML.'
-  - 'Adaptable structure: column constants with role comments and a Data block that
-    ends in df, with axes and centroids derived from df.'
+  - 'Six-cluster t-SNE embedding in canonical Imprint order with Machine Learning
+    in #009E73, identical data colors in both themes'
+  - Subtitle 't-SNE (perplexity=30)' driven by the same PERPLEXITY constant passed
+    to TSNE
+  - Centroid labels on elevated boxes bordered in each cluster's color, the mixed
+    Machine Learning / Data Engineering pair placed apart without overlap
+  - 'Bokeh-native interactivity in the HTML: hover tooltips and click-to-hide legend'
+  - Tick labels hidden while the axis titles keep the embedding dimensions named,
+    as the spec asks
   weaknesses:
-  - 'VQ-02 (both): the Data Engineering centroid label box overlaps the lower edge
-    of the Machine Learning box by about 10 px and covers the descender of the ''g''
-    in ''Learning'' → keep the two label boxes clear of each other (about +12 px of
-    vertical gap), or label a mixed pair without stacking. Likely cause: Label placed
-    exactly at each centroid with text_baseline=''middle'' while the two centroids
-    lie about 23 px apart vertically.'
-  - 'Suggestion: a bokeh-distinctive touch such as a richer hover template could showcase
-    the library further.'
+  - 'VQ-03, SC-04 (both): the legend keys are ~12 px dots drawn with the marks'' alpha
+    0.40 beside 34pt labels; in the dark render the Natural Language Processing (#4467A3)
+    and Distributed Systems (#AE3030) keys nearly vanish on #1A1A17 → keys about as
+    tall as the label (~30-40 px) at full opacity. Likely cause: the legend reuses
+    each scatter glyph (size=14, alpha=0.40); glyph_height/glyph_width=34 only size
+    the slot, not the dot.'
+  - 'Suggestion: a legend title (''Cluster'') from the CLUSTER constant would name
+    what the colors encode.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, edges included; not pure white.
-      Chrome: bold dark title 'NLP Document Clusters · scatter-embedding · python · bokeh · anyplot.ai' top left at about 73 % of the width, italic soft-grey subtitle 't-SNE (perplexity=30)' below it; italic axis titles 't-SNE 1' / 't-SNE 2' in dark ink; tick labels and tick marks hidden as the spec allows; faint grid; six-entry legend top right on an elevated off-white box. All readable.
-      Data: about 900 points in six clusters at size 14, alpha 0.40, in canonical Imprint order: Machine Learning #009E73 (first), Data Engineering #C475FD, Natural Language Processing #4467A3, Computer Vision #BD8233, Distributed Systems #AE3030, Bioinformatics #2ABCCD. Machine Learning and Data Engineering share one region and mix; the other four sit apart. Each cluster carries a centroid label in a box bordered in its color; the Data Engineering box overlaps the lower edge of the Machine Learning box and covers the descender of the 'g' in 'Learning'.
-      Legibility verdict: PASS (text readable; the ML/DE label boxes overlap slightly).
+      Background: warm off-white #FAF8F1 to the canvas edge.
+      Chrome: bold title 'NLP Document Clusters · scatter-embedding · python · bokeh · anyplot.ai', italic soft-ink subtitle 't-SNE (perplexity=30)', axis titles 't-SNE 1' / 't-SNE 2', no tick labels, subtle grid, legend top right on an elevated box; all dark text, readable.
+      Data: ~900 points in six clusters (ML #009E73 first, DE #C475FD, NLP #4467A3, CV #BD8233, DS #AE3030, Bio #2ABCCD) at alpha 0.40; ML and DE mix in the center; centroid labels on cluster-colored boxes, the ML and DE boxes clear of each other. Legend keys are small faint dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 across the whole canvas, edges included; not pure black.
-      Chrome: title, subtitle, axis titles and legend text in light ink, the legend and the label boxes on the dark elevated fill; no dark-on-dark text anywhere. Grid faint but visible.
-      Data: categorical colors identical to the light render; brand green stays vivid; the same ML/DE label box overlap.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and legend labels in light ink, all readable; no dark-on-dark text.
+      Data: identical categorical colors; the alpha-0.40 points are dimmer on the dark page, and the legend keys for NLP and Distributed Systems nearly vanish.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,53 +55,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 50 pt, subtitle 30 pt, axis titles
-          42 pt, legend 34 pt, centroid labels 26 pt); readable in both themes.
+        comment: 50pt title, 42pt axis titles, 34pt legend, 30pt subtitle and 26pt
+          centroid labels on elevated boxes; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: The Data Engineering centroid box overlaps the lower edge of the
-          Machine Learning box and covers the descender of 'Learning' in both renders
-          (defect line).
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: About 900 points at size 14 with alpha 0.40 and a page-colored outline
-          fit the density; legend glyphs visible in both themes.
+        comment: The Machine Learning and Data Engineering centroid boxes now sit
+          clear of each other; no text collisions; ML/DE point overlap is permitted
+          (C6)
+      - id: VQ-03
+        name: Element Visibility
+        score: 4
+        max: 6
+        passed: false
+        comment: Data points at size 14 / alpha 0.40 suit ~900 points, but the legend
+          keys are ~12 px dots at alpha 0.40 beside 34pt labels and nearly vanish
+          in the dark render (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues with good contrast; red-green is never
-          the only signal (clusters also separated in space and labelled).
+        comment: Six distinct Imprint hues; clusters also separated spatially and
+          labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, no canvas gate file; the drawing fills the canvas, legend
-          inside the top-right corner, balanced margins.
+        comment: 3200x1800, no canvas gate file; clusters spread across the plot area,
+          legend in the empty top-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''t-SNE 1'' / ''t-SNE 2'' are descriptive; embedding coordinates
-          have no units (N/A).'
+        comment: t-SNE 1 / t-SNE 2; embedding coordinates are unitless (N/A for units)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Canonical Imprint order, Machine Learning first in #009E73, identical
-          colors in both themes, #FAF8F1 / #1A1A17 to the canvas edge.'
+          data colors in both themes, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,26 +109,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: centroid label boxes bordered in each cluster''s
-          own color tie the labels to the legend; italic soft-ink subtitle under the
-          bold title gives a clear typographic hierarchy.'
+        comment: Centroid label boxes bordered in each cluster's own color tie labels
+          to the legend; italic soft-ink subtitle under the bold title sets a clear
+          hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: The style-guide baseline (no outline, subtle grid, hidden tick clutter)
-          and nothing beyond it.
+        comment: Semi-opaque elevated backing behind centroid labels keeps them legible
+          over the points; mixed-pair labels placed above/below each other instead
+          of stacking
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'The data choice itself carries a point: Data Engineering placed
-          next to Machine Learning so the two mix while the other topics separate
-          cleanly.'
+        comment: Data Engineering seeded next to Machine Learning so the one ambiguous
+          pair mixes while the other topics separate cleanly
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,29 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D embedding scatter colored by cluster.
+        comment: 2D t-SNE embedding scatter colored by cluster
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Legend, subtitle with algorithm and parameter, moderate size with
-          alpha, hidden ticks, optional centroid labels all present.
+        comment: Legend, subtitle 't-SNE (perplexity=30)', moderate size with alpha,
+          no tick labels, optional centroid labels on their clusters
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: t-SNE 1 / t-SNE 2 mapped to x/y; points at their computed coordinates;
-          axes fitted to the 2nd-98th percentile with 10 % padding and no cluster
-          cut.
+        comment: Points at their computed coordinates; 2nd-98th percentile range with
+          10% padding cuts no cluster
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title in the mandated format with a descriptive prefix; legend entries
-          are the cluster names.
+        passed: false
+        comment: Title format correct with descriptive prefix; legend keys too small/faint
+          to map colors reliably in dark (defect line)
     data_quality:
       score: 15
       max: 15
@@ -171,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal spreads, a mixed ML/DE pair and well separated groups show
-          both separation and ambiguity.
+        comment: Six clusters with unequal spread, one mixed pair and well-separated
+          groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world document-topic scenario with readable names.
+        comment: Neutral document-topic embedding with real topic names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: subtitle perplexity=30 matches the PERPLEXITY constant
-          passed to TSNE; unitless coordinates appropriate.'
+        comment: 'Checked: subtitle perplexity=30 comes from the PERPLEXITY constant
+          passed to TSNE; 900 points inside the 500-5000 range; no Check values in
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -195,33 +192,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> column constants -> Data block ending in df
-          -> Plot -> Save, all top level.
+        comment: Imports -> tokens -> constants -> Data -> Plot -> Save at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and TSNE(random_state=42).
+        comment: np.random.seed(42), TSNE(random_state=42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; centroids from a pandas groupby mean.
+        comment: Centroids via groupby mean; label side chosen with a short pandas
+          mask
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern;
-          Bokeh 3 API.
+        comment: plot-{THEME}.html + plot-{THEME}.png via Selenium; Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -231,20 +227,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per cluster with column-name field references, legend_label
-          legend entries, tooltips with @{field} syntax on the figure, Label/Title
-          layout models.
+        comment: ColumnDataSource per cluster with column-name references, legend_label
+          entries, figure tooltips with @{field}, Label and Title layout models
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Bokeh-native interactive legend (click_policy='hide') and HoverTool
-          tooltips in the HTML; nothing beyond that.
+        comment: Interactive legend click_policy='hide' and hover tooltips in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T01:54:02Z'
+  rendered_at: '2026-12-03T02:04:45Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -252,14 +247,13 @@ impl_tags:
   techniques:
   - annotations
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
+  - groupby-aggregation
   dataprep:
   - dimensionality-reduction
-  - groupby-aggregation
   styling:
   - alpha-blending
   - publication-ready
