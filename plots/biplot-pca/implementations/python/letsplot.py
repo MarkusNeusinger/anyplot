@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -78,15 +78,17 @@ pad = 0.05 * loading_scale
 angle = np.arctan2(tips[:, 1], tips[:, 0])
 neighbours = np.abs(angle[:, None] - angle[None, :]) < 0.25
 neighbour_mean_y = neighbours @ tips[:, 1] / neighbours.sum(axis=1)
-stagger = np.sign(tips[:, 1] - neighbour_mean_y) * pad * 0.9
+stagger = np.sign(tips[:, 1] - neighbour_mean_y) * pad * 2
+# Labels sit just outside the reference circle along each arrow's direction, clear of the scores
+label_radius = 1.06 * loading_scale
 arrows_df = pd.DataFrame(
     {
         "x_start": 0.0,
         "y_start": 0.0,
         "x_end": tips[:, 0],
         "y_end": tips[:, 1],
-        "label_x": tips[:, 0] + direction[:, 0] * pad,
-        "label_y": tips[:, 1] + direction[:, 1] * pad + stagger,
+        "label_x": direction[:, 0] * label_radius,
+        "label_y": direction[:, 1] * label_radius + stagger,
         "hjust": np.where(direction[:, 0] >= 0, 0.0, 1.0),
         "variable": FEATURES,
     }
@@ -95,7 +97,11 @@ theta = np.linspace(0, 2 * np.pi, 200)
 circle_df = pd.DataFrame({"x": loading_scale * np.cos(theta), "y": loading_scale * np.sin(theta)})
 
 # Limits from the data: scores, labels and the reference circle, with a margin
-extent = max(np.abs(scores).max(), loading_scale, np.abs(arrows_df[["label_x", "label_y"]]).to_numpy().max()) * 1.06
+label_room = 0.28 * loading_scale  # width of a label set outward from its anchor
+extent = (
+    max(np.abs(scores).max(), np.abs(arrows_df["label_x"]).max() + label_room, np.abs(arrows_df["label_y"]).max())
+    * 1.01
+)
 
 plot = (
     ggplot()
