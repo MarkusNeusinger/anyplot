@@ -16,7 +16,7 @@ A stacked area chart that displays multiple data series as cumulative areas, wit
 - `x` (datetime/numeric) - continuous axis values, typically time periods
 - `y1, y2, y3, ...` (numeric) - central values for each series to be stacked
 - `y1_lower, y1_upper, ...` (numeric) - lower and upper bounds of confidence bands for each series
-- `category` (categorical) - labels identifying each series
+- `category` (categorical, optional) - labels identifying each series when the data is in long format; in wide format, the names of the `y1, y2, ...` columns name the series
 - Size: 20-100 time points, 2-5 series
 - Example: quarterly revenue forecasts by product line with 90% prediction intervals
 

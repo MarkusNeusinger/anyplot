@@ -16,7 +16,7 @@ A gauge chart (also known as a speedometer chart) displays a single value within
 - `value` (numeric) - The current value to display on the gauge
 - `min_value` (numeric) - The minimum value of the gauge range (default: 0)
 - `max_value` (numeric) - The maximum value of the gauge range (default: 100)
-- `thresholds` (list of numeric, optional) - Boundaries for color zones (e.g., [30, 70] creates three zones)
+- `threshold_1` through `threshold_n` (numeric, optional) - the boundaries of the color zones, ascending, one column per boundary (e.g., 30 and 70 create three zones)
 - Size: Single value display
 - Example: Current sales = 72, min = 0, max = 100, thresholds at 30 and 70 for red/yellow/green zones
 

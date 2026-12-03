@@ -13,11 +13,11 @@ A Venn diagram visualizes the logical relationships between two or three sets us
 
 ## Data
 
-- `set_labels` (list of strings) - Names for each set (2-3 sets)
-- `set_sizes` (list of integers) - Total size of each set
-- `intersections` (dict or list) - Sizes of pairwise and triple overlaps, inclusive (AB counts the ABC elements too)
+- `set_a`, `set_b` (boolean) - which sets the row's count covers; each column's name is that set's label
+- `set_c` (boolean, optional) - the third set, for a three-set diagram
+- `size` (integer) - the number of elements in every set the row flags, inclusive: the row for A alone is the total size of A, and the row for A and B counts the ABC elements too; one row per set and per overlap
 - Size: 2-3 sets maximum for clarity
-- Example: Three sets A, B, C with sizes 100, 80, 60 and overlaps AB=30, AC=20, BC=25, ABC=10
+- Example: Three sets A, B, C with sizes 100, 80, 60 and overlaps AB=30, AC=20, BC=25, ABC=10, given as seven rows
 
 ## Notes
 

@@ -186,7 +186,6 @@ SEPARATE_ROLES: dict[str, frozenset[str]] = {
     "lightcurve-transit": frozenset({"period"}),
     "line-annotated-events": frozenset({"event_date"}),
     "line-growth-percentile": frozenset({"patient_age", "patient_value"}),
-    "phase-diagram-pt": frozenset({"triple_point", "critical_point"}),
     "recurrence-basic": frozenset({"threshold"}),
     "scatter-constellation-diagram": frozenset({"ideal_i", "ideal_q"}),
     "shap-waterfall": frozenset({"base_value"}),

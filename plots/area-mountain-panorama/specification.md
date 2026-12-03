@@ -16,10 +16,7 @@ A panoramic mountain silhouette chart that renders the horizon as seen from a fi
 
 - `angle_deg` (numeric) - horizontal viewing angle in degrees (compass bearing) or horizontal distance along the panorama
 - `elevation_m` (numeric) - skyline elevation in meters at each angle sample
-- `peaks` (list of objects) - summits to annotate, each with:
-  - `name` (string) - peak name (e.g., "Matterhorn")
-  - `angle_deg` (numeric) - horizontal position of the summit
-  - `elevation_m` (numeric) - summit elevation in meters
+- `peak` (text) - the summit's name (e.g., "Matterhorn") on the sample at a summit's apex, empty on every other sample; each named sample is a summit to annotate with its elevation
 - Size: ~500-2000 skyline sample points; 10-20 labeled peaks is typical
 - Example: Wallis (Valais, Switzerland) panorama anchored on the Matterhorn, including Matterhorn (4478 m), Dent Blanche (4358 m), Ober Gabelhorn (4063 m), Zinalrothorn (4221 m), Weisshorn (4506 m), Dom (4545 m), Täschhorn (4491 m), Alphubel (4206 m), Allalinhorn (4027 m), Rimpfischhorn (4199 m), Strahlhorn (4190 m), Monte Rosa / Dufourspitze (4634 m), Liskamm (4527 m), Castor (4223 m), Pollux (4092 m), Breithorn (4164 m)
 

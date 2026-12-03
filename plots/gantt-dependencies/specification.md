@@ -17,8 +17,8 @@ A Gantt chart that visualizes project schedules with task dependencies and group
 - `start` (datetime) - Start date/time of the task
 - `end` (datetime) - End date/time of the task
 - `group` (str, optional) - Parent group or phase for hierarchical organization
-- `depends_on` (list[str], optional) - List of task names that must complete before this task starts (finish-to-start unless `dependency_types` says otherwise)
-- `dependency_types` (list[str], optional) - One per `depends_on` entry: FS, SS, FF or SF; default FS
+- `depends_on` (text, optional) - the names of the tasks that must complete before this task starts, separated by `;` (finish-to-start unless `dependency_types` says otherwise)
+- `dependency_types` (text, optional) - one type per `depends_on` entry, in the same order and separated by `;`: FS, SS, FF or SF; default FS
 - Size: 10-50 tasks for optimal readability with dependencies
 - Example: Software project with phases like "Requirements", "Design", "Development", "Testing" where each phase contains multiple dependent tasks
 

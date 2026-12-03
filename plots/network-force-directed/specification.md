@@ -13,9 +13,10 @@ A force-directed graph uses physics simulation to position nodes, where connecte
 
 ## Data
 
-- `nodes` (list) - Collection of entities with unique identifiers and optional labels
-- `edges` (list) - Connections between nodes with source and target IDs
+- `source`, `target` (categorical) - the two nodes an edge connects; one row per edge
 - `weight` (numeric, optional) - Edge weight affecting attraction strength
+- `source_group`, `target_group` (categorical, optional) - the group of the edge's start and end node (e.g., a team or community), for coloring nodes by group
+- Nodes: the distinct values of `source` and `target`; each node is labeled with its name
 - Size: 20-200 nodes typical (larger networks may need filtering or aggregation)
 - Example: Social network with 50 nodes representing people and edges representing friendships
 

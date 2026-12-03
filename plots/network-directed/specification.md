@@ -13,9 +13,11 @@ A directed network graph visualizes relationships between entities using nodes c
 
 ## Data
 
-- `nodes` (list of dicts) - entities with unique IDs and optional attributes like label or group
-- `edges` (list of tuples/dicts) - directed connections as (source_id, target_id) pairs where arrows point from source to target
+- `source` (categorical) - the node an edge starts at; one row per edge
+- `target` (categorical) - the node the edge points to; arrows run from source to target
 - `weight` (numeric, optional) - edge weight that can affect edge and arrow thickness
+- `source_group`, `target_group` (categorical, optional) - the group of the edge's start and end node (e.g., package layer), for coloring nodes by group
+- Nodes: the distinct values of `source` and `target`; each node is labeled with its name
 - Size: 10-50 nodes for clear static visualization (larger networks require interactive exploration)
 - Example: Software package dependencies where arrows show import direction
 

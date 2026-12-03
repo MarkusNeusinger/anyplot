@@ -13,7 +13,7 @@
 ## Data
 
 - `{column_name}` ({type}) - {what this column represents}
-- `{column_name}` ({type}) - {what this column represents}
+- `{column_name}` ({type}) - {what this column represents; every role is one column of one flat table: connections are `source` and `target` columns, a family of columns is `name_1` through `name_n`, a list of objects is one row per object, and a value the plot can take from the data is no role}
 - Size: {recommended data size, e.g., 50-500 points}
 - Example: {dataset reference or inline data description}
 

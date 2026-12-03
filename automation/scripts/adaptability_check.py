@@ -383,9 +383,6 @@ tagged `map`) and `hexbin-map-geographic` (drawn from inline coordinates) are no
 SHAPE_OVERRIDES: dict[str, tuple[Shape, str]] = {
     "learning-curve-basic": ("matrix", "train_scores and validation_scores are per-fold score matrices"),
     "pdp-basic": ("matrix", "the roles name a computed dependence and ICE curve matrix, not observations"),
-    "network-transport-static": ("network", "stations and routes are the node and edge tables"),
-    "upset-basic": ("table", "one row per element with its set memberships"),
-    "venn-labeled-items": ("table", "one row per item with the zone it falls in"),
     "bifurcation-basic": ("generated", "a simulation of the logistic map over a parameter range"),
     "chessboard-basic": ("generated", "rows and columns are the board size, not data columns"),
     "curve-bias-variance-tradeoff": ("generated", "every curve follows from formulas over model complexity"),
@@ -429,7 +426,7 @@ def is_structure_role(role: DataRole, shape: Shape) -> bool:
     """A role the shape satisfies without a column constant: a network's node or edge table, a matrix role."""
     name = role.name.lower()
     if shape == "network":
-        return name in STRUCTURE_ROLES or name in {"stations", "routes"}
+        return name in STRUCTURE_ROLES
     if shape == "matrix":
         return True
     return False

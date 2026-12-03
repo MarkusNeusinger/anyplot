@@ -13,8 +13,12 @@ A directed network visualization for transportation systems where stations are d
 
 ## Data
 
-- `stations` (list of dicts) - nodes with `id`, `label`, `x`, `y` coordinates for positioning
-- `routes` (list of dicts) - directed edges with `source_id`, `target_id`, `route_id`, `departure_time`, `arrival_time`
+- `source`, `target` (categorical) - the station a route departs from and the station it arrives at; one row per route
+- `route_id` (text) - the route identifier shown on its edge (e.g., "RE 42")
+- `departure_time`, `arrival_time` (time or text) - the departure at the source station and the arrival at the target station (e.g., "08:15", "09:30")
+- `source_x`, `source_y`, `target_x`, `target_y` (numeric) - the coordinates of the source and the target station, the same for a station on every row
+- `route_type` (categorical, optional) - the kind of route (e.g., regional, express, local), for coloring routes by type
+- Stations: the distinct values of `source` and `target`, each labeled with its name and drawn at its coordinates
 - Size: 8-20 stations with 15-60 routes for optimal readability
 - Example: A regional rail network with 12 stations and 35 daily train services showing hourly departures
 

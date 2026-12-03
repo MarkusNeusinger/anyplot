@@ -15,8 +15,7 @@ A pressure-temperature (P-T) phase diagram showing the boundaries between solid,
 - `temperature` (numeric) - Temperature values along phase boundary curves (e.g., in Kelvin)
 - `pressure` (numeric) - Pressure values along phase boundary curves (e.g., in atm or Pa)
 - `phase_boundary` (categorical) - Identifies which boundary the point belongs to: solid-liquid, liquid-gas, or solid-gas
-- `triple_point` (numeric pair) - Temperature and pressure coordinates of the triple point
-- `critical_point` (numeric pair) - Temperature and pressure coordinates of the critical point
+- Triple point and critical point: taken from the boundary data, the triple point where the three curves meet and the critical point at the high-temperature end of the liquid-gas curve
 - Size: 50-200 points per boundary curve
 - Example: Water phase diagram with triple point at 273.16 K / 611.73 Pa and critical point at 647.1 K / 22.064 MPa
 

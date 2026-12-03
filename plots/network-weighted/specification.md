@@ -13,9 +13,10 @@ A weighted network graph displays relationships between entities using edge thic
 
 ## Data
 
-- `nodes` (list of dicts) - entities with unique IDs and optional labels or group attributes
-- `edges` (list of dicts/tuples) - connections as (source_id, target_id, weight) where weight is a positive numeric value
-- `weight` (numeric) - connection strength/intensity mapped to edge thickness
+- `source`, `target` (categorical) - the two nodes an edge connects; one row per edge
+- `weight` (numeric) - connection strength/intensity mapped to edge thickness, a positive value
+- `source_group`, `target_group` (categorical, optional) - the group of the edge's start and end node (e.g., a region), for coloring nodes by group
+- Nodes: the distinct values of `source` and `target`; each node is labeled with its name
 - Size: 10-50 nodes for clear visualization of weighted edges without clutter
 - Example: Trade network with 15 countries where edge weights represent billions of USD in annual trade volume
 

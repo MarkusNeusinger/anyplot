@@ -15,7 +15,7 @@ The efficient frontier is a fundamental visualization in Modern Portfolio Theory
 
 - `return` (numeric) - Expected portfolio return (annualized, typically 0.0-0.3)
 - `risk` (numeric) - Portfolio risk as standard deviation (annualized, typically 0.0-0.4)
-- `weight` (optional, list) - Asset weights for each portfolio point
+- `weight_1` through `weight_n` (numeric, optional) - the portfolio's weight in each asset, one column per asset; each column's name is the asset's name
 - Size: 50-500 simulated portfolios plus the efficient frontier curve
 - Example: Randomly generated portfolios from 5-10 asset universe with historical return/covariance data
 

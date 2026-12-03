@@ -13,8 +13,9 @@ A hierarchical network graph organizes nodes in distinct levels from root to lea
 
 ## Data
 
-- `nodes` (list of dicts) - entities with unique IDs, labels, and optional level or parent attributes
-- `edges` (list of tuples) - parent-child connections as (parent_id, child_id) pairs
+- `node` (categorical) - the node's unique ID or name; one row per node
+- `parent` (categorical) - the ID of the node's parent, empty for the root; each row is one parent-child connection
+- `label` (text, optional) - the name shown at the node when it differs from its ID (e.g., a job title)
 - `level` (integer, optional) - explicit level assignment for each node (0 = root)
 - Size: 10-50 nodes for readable static visualization
 - Example: A small organizational chart with 30 employees across 4 management levels
