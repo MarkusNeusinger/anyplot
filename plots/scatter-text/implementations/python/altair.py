@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 62/100 | Updated: 2026-05-17
@@ -6,9 +6,8 @@ Quality: 62/100 | Updated: 2026-05-17
 
 import os
 
-import numpy as np
+import altair as alt
 import pandas as pd
-from altair import Chart, Color, Legend, Scale, Title, Tooltip, X, Y, condition, selection_point, value
 
 
 # Theme tokens
@@ -17,90 +16,184 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1
+BRAND = "#009E73"  # Imprint palette position 1
 
-# Data: Programming languages positioned by popularity vs age
-np.random.seed(42)
-
-languages = [
-    "Python",
-    "JavaScript",
-    "Java",
-    "C++",
-    "Ruby",
-    "Go",
-    "Rust",
-    "Swift",
-    "Kotlin",
-    "TypeScript",
-    "Scala",
-    "R",
-    "Julia",
-    "Perl",
-    "PHP",
-    "C#",
-    "Haskell",
-    "Elixir",
-    "Clojure",
-    "Dart",
-    "Lua",
-    "MATLAB",
-    "Fortran",
-    "COBOL",
-    "Lisp",
-    "Erlang",
-    "F#",
-    "Groovy",
-]
-
-# Simulated: x = language age (years), y = relative popularity score
-ages = np.array(
-    [33, 29, 26, 41, 29, 15, 9, 10, 13, 8, 20, 31, 12, 37, 30, 24, 34, 13, 17, 18, 31, 40, 68, 65, 66, 38, 19, 21]
-)
-popularity = np.array(
-    [98, 88, 82, 68, 42, 62, 52, 58, 48, 75, 32, 45, 28, 18, 55, 72, 12, 15, 9, 22, 25, 38, 8, 4, 6, 14, 35, 20]
+# Imprint continuous ramp for marks (text is drawn on the page, so the marks stops apply)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-df = pd.DataFrame({"age": ages, "popularity": popularity, "language": languages, "year_created": 2026 - ages})
+# Columns: set these to your table's column names
+AGE = "Language age (years since creation)"  # role: x
+POPULARITY = "Relative popularity score"  # role: y
+LANGUAGE = "Language"  # role: label
+YEAR_CREATED = "Year created"  # role: extra
 
-# Selection for hover highlight
-hover = selection_point(on="pointerover", nearest=True, empty=False)
+# Data: replace this block with your own table, for example df = pd.read_csv("languages.csv")
+df = pd.DataFrame(
+    {
+        LANGUAGE: [
+            "Python",
+            "JavaScript",
+            "Java",
+            "C++",
+            "Ruby",
+            "Go",
+            "Rust",
+            "Swift",
+            "Kotlin",
+            "TypeScript",
+            "Scala",
+            "R",
+            "Julia",
+            "Perl",
+            "PHP",
+            "C#",
+            "Haskell",
+            "Elixir",
+            "Clojure",
+            "Dart",
+            "Lua",
+            "MATLAB",
+            "Fortran",
+            "COBOL",
+            "Lisp",
+            "Erlang",
+            "F#",
+            "Groovy",
+        ],
+        AGE: [
+            35,
+            31,
+            31,
+            41,
+            31,
+            17,
+            16,
+            12,
+            15,
+            14,
+            22,
+            33,
+            14,
+            39,
+            31,
+            26,
+            36,
+            14,
+            19,
+            15,
+            33,
+            42,
+            69,
+            67,
+            68,
+            40,
+            21,
+            23,
+        ],
+        POPULARITY: [
+            98,
+            88,
+            82,
+            68,
+            42,
+            62,
+            52,
+            58,
+            48,
+            75,
+            32,
+            45,
+            28,
+            18,
+            55,
+            72,
+            12,
+            15,
+            9,
+            22,
+            25,
+            38,
+            8,
+            4,
+            6,
+            14,
+            35,
+            20,
+        ],
+    }
+)
+df[YEAR_CREATED] = 2026 - df[AGE]
+
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+x_pad = (df[AGE].max() - df[AGE].min()) * 0.06
+y_pad = (df[POPULARITY].max() - df[POPULARITY].min()) * 0.06
+lo, hi = df[POPULARITY].min(), df[POPULARITY].max()
+
+hover = alt.selection_point(on="pointerover", nearest=True, empty=False)
 
 chart = (
-    Chart(df)
-    .mark_text(fontSize=14, fontWeight="bold")
+    alt.Chart(df)
+    .mark_text(fontSize=12, fontWeight="bold")
     .encode(
-        x=X("age:Q", title="Language Age (Years Since Creation)", scale=Scale(domain=[-2, 75])),
-        y=Y("popularity:Q", title="Relative Popularity Score", scale=Scale(domain=[-2, 105])),
-        text="language:N",
-        color=condition(
-            hover, value(BRAND), Color("popularity:Q", scale=Scale(scheme="viridis"), legend=Legend(title="Popularity"))
+        x=alt.X(
+            AGE.translate(ESCAPE),
+            type="quantitative",
+            title=AGE,
+            scale=alt.Scale(domain=[df[AGE].min() - x_pad, df[AGE].max() + x_pad], nice=False),
         ),
-        size=condition(hover, value(18), value(14)),
+        y=alt.Y(
+            POPULARITY.translate(ESCAPE),
+            type="quantitative",
+            title=POPULARITY,
+            scale=alt.Scale(domain=[lo - y_pad, hi + y_pad], nice=False),
+        ),
+        text=alt.Text(LANGUAGE.translate(ESCAPE), type="nominal"),
+        color=alt.condition(
+            hover,
+            alt.value(BRAND),
+            alt.Color(
+                POPULARITY.translate(ESCAPE),
+                type="quantitative",
+                title="Popularity",
+                scale=alt.Scale(
+                    domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS],
+                    range=[c for _, c in SEQ_MARKS],
+                    interpolate="rgb",
+                ),
+            ),
+        ),
+        size=alt.condition(hover, alt.value(16), alt.value(12)),
         tooltip=[
-            Tooltip("language:N", title="Language"),
-            Tooltip("age:Q", title="Age (years)"),
-            Tooltip("popularity:Q", title="Popularity Score"),
-            Tooltip("year_created:Q", title="Year Created"),
+            alt.Tooltip(LANGUAGE.translate(ESCAPE), type="nominal", title=LANGUAGE),
+            alt.Tooltip(AGE.translate(ESCAPE), type="quantitative", title=AGE),
+            alt.Tooltip(POPULARITY.translate(ESCAPE), type="quantitative", title=POPULARITY),
+            alt.Tooltip(YEAR_CREATED.translate(ESCAPE), type="quantitative", title=YEAR_CREATED, format="d"),
         ],
     )
     .add_params(hover)
     .properties(
-        width=1600,
-        height=900,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=Title(text="scatter-text · Python · altair · anyplot.ai", fontSize=28, anchor="middle"),
+        title=alt.Title(text="scatter-text · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
         gridColor=INK,
         gridOpacity=0.10,
         labelColor=INK_SOFT,
-        labelFontSize=18,
+        labelFontSize=11,
         titleColor=INK,
-        titleFontSize=22,
+        titleFontSize=13,
     )
     .configure_title(color=INK)
     .configure_legend(
@@ -108,11 +201,12 @@ chart = (
         strokeColor=INK_SOFT,
         labelColor=INK_SOFT,
         titleColor=INK,
-        titleFontSize=18,
-        labelFontSize=16,
+        titleFontSize=12,
+        padding=8,
+        labelFontSize=11,
     )
 )
 
 # Save as PNG and HTML
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
