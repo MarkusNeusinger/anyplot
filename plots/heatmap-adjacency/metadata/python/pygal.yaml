@@ -2,129 +2,126 @@ library: pygal
 language: python
 specification_id: heatmap-adjacency
 created: '2026-05-08T07:29:11Z'
-updated: '2026-05-08T08:01:40Z'
+updated: '2026-12-03T11:58:28Z'
 generated_by: claude-sonnet
-workflow_run: 25542577908
+workflow_run: 47099840600
 issue: 5240
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-dark.html
-quality_score: 66
+quality_score: 81
 review:
   strengths:
-  - Nodes ordered by department with divider lines at the group seams, so the three
-    diagonal blocks read at a glance
-  - Square, seamless cell grid with a symmetric matrix and a theme-adaptive absent-edge
-    tone distinct from every weight
-  - All chrome theme-adaptive; data colors identical in light and dark
+  - 'StackedBar with one series per row and per-value color dicts: pygal itself draws
+    every cell of the matrix'
+  - Imprint sequential ramp with the theme's fields stops; absent edges in a distinct
+    neutral tone in both themes
+  - Nodes ordered by department so three dense blocks sit on the diagonal, with the
+    matrix symmetric and the diagonal empty
+  - 'Per-cell tooltips ''source – target: weight'' in the interactive HTML'
   weaknesses:
-  - 'VQ-05 (both): canvas is 3600x3600, not a canonical size → 2400x2400 square (−1200
-    px each side). Likely cause: W, H = 3600, 3600.'
-  - 'VQ-07 (both): edge weights use viridis, a colormap outside Imprint → imprint_seq
-    #009E73 → #4467A3. Likely cause: _get_viridis() / mpl.colormaps[''viridis''].'
-  - 'VQ-01 (both): node tick labels and colorbar labels at 24 px on a 3600 px canvas
-    read small beside the 52 px title, and column labels are rotated 90° → about 38
-    px on a 2400 px canvas, horizontal column labels. Likely cause: font-size=24 on
-    the label <text> elements and rotate(90).'
-  - 'SC-04 (both): title ''heatmap-adjacency · pygal · anyplot.ai'' lacks the language
-    segment → ''heatmap-adjacency · python · pygal · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'DQ-02 (both): nodes are labelled A1–C8 and departments only by letter, which
-    read as placeholders → researcher initials and real department names. Likely cause:
-    node_labels.'
-  - 'CQ-01 (code): helper functions _get_viridis and to_hex where the KISS rule asks
-    for none → inline them. Likely cause: the def blocks.'
-  - 'CQ-04 (code): lines 7–28 filter sys.path and import matplotlib via importlib
-    only to borrow viridis → interpolate imprint_seq directly as the pygal prompt
-    shows. Likely cause: _get_viridis.'
-  - 'LM-01, LM-02 (code): pygal is never imported — the chart is hand-built SVG passed
-    to cairosvg → build the matrix with a pygal chart (e.g. StackedBar with per-value
-    color dicts) and Style. Likely cause: the raw SVG parts list.'
+  - 'VQ-01 (both): row and column node tick labels at 36 px, below pygal''s 44 px
+    tick-label reference, read small beside the 66 px axis titles → 44 px (+8 px).
+    Likely cause: label_font_size=36 and major_label_font_size=36 in Style.'
+  - 'SC-03 (both): colorbar ticks at 0.00, 0.25, 0.49, 0.74, 0.99 are not round values
+    → 0.00, 0.25, 0.50, 0.75, 1.00 with the ramp spanning 0 to 1. Likely cause: hi
+    = np.nanmax(...) and np.linspace(lo, hi, 5).'
+  - 'Suggestion: equal gaps between rows and columns (or none) would give square,
+    evenly separated cells instead of vertical stripes.'
+  - 'Suggestion: department names along the axes at the group boundaries would tell
+    the reader which block is which.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 3600x3600.
-      Chrome: title 'heatmap-adjacency · pygal · anyplot.ai' in dark ink with a muted subtitle 'Research Collaboration Network · 24 Researchers · 3 Departments'; node names A1–C8 as small (24 px) monospace tick labels on the left and rotated 90° below the matrix; colorbar at the right titled 'Strength', ticks 0.00–1.00 at 24 px. All text readable but small for the canvas.
-      Data: 24x24 matrix ordered by department with thin divider lines at the group seams; square, seamless cells; three dense diagonal blocks in viridis (yellow-green strong, purple-blue weak cross-group edges); absent edges light grey #DEDBD4; symmetric, empty diagonal.
+      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas.
+      Chrome: title 'heatmap-adjacency · python · pygal · anyplot.ai' in dark ink at the top; axis titles 'Researcher' (left, rotated) and 'Collaborator (initials)' (bottom); researcher initials AH-XI as horizontal tick labels on both axes; colorbar at the right titled 'Strength' with ticks 0.00, 0.25, 0.49, 0.74, 0.99. All text readable.
+      Data: 24x24 matrix (StackedBar cells) ordered by department; three dense diagonal blocks in the Imprint sequential light ramp (mint → green → blue → deep plum for strong ties), sparse light-green weak cross-department links, absent edges warm grey #DEDBD4; symmetric with an empty diagonal; thin page-colored gutters between columns.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, tick labels and colorbar labels in light ink, readable; divider lines light grey.
-      Data: viridis cell colors identical to the light render; absent edges dark grey, distinct from the page and from the purple weakest cells.
+      Chrome: title, axis titles, tick labels and colorbar labels in light ink, all readable; no dark-on-dark text.
+      Data: same matrix with the dark-theme fields stops of the Imprint ramp (olive → #009E73 → pale lavender for strong ties), as a continuous ramp should; absent edges dark grey #34342F, distinct from the page and from the weakest green cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 7
         max: 8
         passed: false
-        comment: Tick and colorbar labels at 24 px on a 3600 px canvas read small
-          beside the 52 px title; column labels rotated 90°
+        comment: Node tick labels at 36 px, below pygal's 44 px reference, read small
+          beside the 66 px axis titles (defect line); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; cells do not overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, dividers and colorbar visible in both themes
+        comment: Every filled cell clearly visible against the absent tone in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp is perceptually ordered; absent tone distinct
+        comment: Ordered Imprint ramp; absent tone distinct from the weakest edge
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3600x3600, not one of the canonical sizes (2400x2400 square)
+        passed: true
+        comment: 2400x2400 square canvas, matrix fills it with colorbar at the right;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Node names on both axes, colorbar titled Strength
+        comment: Axis titles Researcher / Collaborator (initials), colorbar titled
+          Strength
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous weight drawn with viridis instead of imprint_seq
+        passed: true
+        comment: 'imprint_seq fields stops per theme; backgrounds #FAF8F1 / #1A1A17;
+          theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Baseline theme tokens; nothing beyond
+        passed: false
+        comment: Style-guide baseline typography, nothing beyond
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline, nothing beyond
+        comment: Baseline; vertical gutters between columns but none between rows,
+          no refinement beyond the defaults
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Department divider lines make the diagonal blocks the focal structure
+        passed: false
+        comment: Department ordering shows the blocks, as the Notes ask; no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 14
       max: 15
@@ -140,22 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Community order, square symmetric matrix, colorbar, distinct absent
-          tone, node-name ticks
+        comment: Department ordering, symmetric matrix, weight colorbar, distinct
+          absent tone, node-name ticks all present
       - id: SC-03
         name: Data Mapping
-        score: 3
-        max: 3
-        passed: true
-        comment: Rows source, columns target, weight as color
-      - id: SC-04
-        name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title lacks the language segment
+        comment: Rows source, columns target, weight as color; colorbar ticks 0.00/0.25/0.49/0.74/0.99
+          are not round values (defect line)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format; colorbar titled Strength
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,35 +161,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense blocks, sparse cross-links, weights, empty diagonal
+        comment: Dense diagonal blocks, sparse weak cross-links, weights, empty diagonal
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible collaboration network, but placeholder labels A1–C8
+        passed: true
+        comment: Research collaboration network with researcher initials in Genomics/Ecology/Physics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes, weights 0.1–1.0
+        comment: 24 nodes in the 20-200 range; within-department weights 0.55-1.0,
+          cross-links 0.1-0.45
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Helper functions _get_viridis and to_hex
+        passed: true
+        comment: Top to bottom; one short ramp_color helper from the library prompt
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,48 +199,49 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: sys.path filtering and importlib to borrow matplotlib's viridis
+        passed: true
+        comment: Appropriate complexity; colorbar placed from the rendered geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html saved
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: pygal is never imported; the chart is hand-written SVG rasterized
-          with cairosvg
+        comment: StackedBar with one series per row and per-value color dicts, the
+          documented pygal heatmap idiom; Style carries all theme tokens
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: No pygal feature used
+        comment: 'Per-value label dicts give each cell a ''source – target: weight''
+          tooltip in the interactive HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T11:54:17Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - colorbar
+  - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
+  - long-to-wide
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - minimal-chrome
