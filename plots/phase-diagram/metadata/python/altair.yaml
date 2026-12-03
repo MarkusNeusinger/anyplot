@@ -2,114 +2,101 @@ library: altair
 language: python
 specification_id: phase-diagram
 created: '2025-12-31T11:09:12Z'
-updated: '2026-05-14T15:24:46Z'
-generated_by: claude-haiku
-workflow_run: 25868032197
+updated: '2026-12-03T13:47:40Z'
+generated_by: claude-sonnet
+workflow_run: 47118239805
 issue: 3004
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/altair/plot-dark.html
-quality_score: 71
+quality_score: 82
 review:
   strengths:
+  - alt.Order on the time step keeps every trajectory one continuous curve from its
+    filled start marker into the rest state
+  - autosize fit with padding lands exactly on 3200x1800 with title, axes and legend
+    inside the canvas
   - 'Theme tokens threaded through title, axes, grid and legend: both renders fully
     readable'
-  - Time order of each trajectory enforced with alt.Order, so every curve is one continuous
-    line from its filled start marker
-  - Equilibrium cross in INK stays visible where the spirals wind in
-  - Interactive HTML export via chart.interactive()
+  - Equilibrium cross drawn in INK on top of the layers stays visible where the spirals
+    converge
   weaknesses:
-  - 'VQ-05 (both): canvas is 5514x2979, not a canonical size, and the legend sits
-    flush against the right canvas edge → 3200x1800 (−2314 × −1179). Likely cause:
-    width=1600, height=900 with scale_factor=3.0 and no pad-to-target step.'
-  - 'SC-04 (both): title ''phase-diagram · altair · anyplot.ai'' lacks the language
-    segment → ''phase-diagram · python · altair · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'VQ-01 (both): legend labels (16) and tick labels (18) at scale 3 read small on
-    the 5514 px canvas beside the 22 pt axis titles → about 48–52 px text on a 3200
-    px canvas. Likely cause: oversized canvas with unchanged font sizes.'
-  - 'VQ-02 (both): legend title ''Initial Condition'' runs over the legend frame on
-    both sides → give it room inside the frame. Likely cause: legend frame sized to
-    the labels, not the bold title.'
-  - 'VQ-06 (both): axis titles ''Position (x)'' and ''Velocity (dx/dt)'' carry no
-    units for a pendulum angle → ''Angle x (rad)'' and ''Angular velocity dx/dt (rad/s)''.
-    Likely cause: the encoding titles.'
-  - 'SC-02 (both): C2 missed: the damped spirals stop after 10 s at radius ~1, nowhere
-    near the equilibrium → integrate long enough that each spiral ends at (0, 0).
-    Likely cause: range(500) with dt = 0.02 and gamma = 0.15.'
-  - 'CQ-01 (code): the Data block opened at line 27 has no column-0 # Plot marker
-    after it and no column constants for the x and dx_dt roles → one Data block between
-    # Data and # Plot that binds df, with role-commented column constants above it.
-    Likely cause: column names typed inline.'
-  - 'Suggestion: a sparser grid (0.5 steps) would calm the busy 0.2-step tick rhythm.'
+  - 'Suggestion: direction arrows or a time gradient, which the Notes allow, would
+    show the clockwise flow of time.'
+  - 'Suggestion: scipy.integrate.solve_ivp could replace the hand-stepped Euler loop
+    (lines 39-46).'
+  - 'Suggestion: a little x-axis room beyond -2.0 and 2.5 would keep the two edge
+    start markers off the axis lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 5514x2979 (non-canonical)
-      Chrome: title 'phase-diagram · altair · anyplot.ai' in dark ink; axis titles 'Position (x)' / 'Velocity (dx/dt)'; dense 0.2-step ticks on both axes; legend 'Initial Condition' with IC 1–4 labels small and flush against the right canvas edge, its title running over the frame. All readable
-      Data: four damped-pendulum spirals in Imprint #009E73, #C475FD, #4467A3, #BD8233 with filled start markers; dark outline cross at (0, 0); spirals stop at radius ~1
+      Background: warm off-white #FAF8F1, 3200x1800
+      Chrome: title 'phase-diagram · python · altair · anyplot.ai' centred in dark ink; axis titles 'Angle x (rad)' / 'Angular velocity dx/dt (rad/s)' in bold ink; ticks in soft ink at 0.5 steps; subtle grid; framed legend 'Initial condition (x, dx/dt)' top right with four entries. All readable
+      Data: four damped-pendulum trajectories in Imprint #009E73, #C475FD, #4467A3, #BD8233, each with a filled start marker, spiralling inward into a dark-outlined cross at (0, 0)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis titles and ticks; subtle grid; dark legend panel; no dark-on-dark text
-      Data: identical four Imprint colors; cross in light gray
+      Chrome: title, axis titles and ticks in light ink; subtle light grid; legend on the elevated dark panel with light text; no dark-on-dark text
+      Data: identical four Imprint colors and start markers; equilibrium cross in light ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Legend labels at 16 and ticks at 18 at scale 3 on a 5514 px canvas
-          read small beside the axis titles (defect line)
+        comment: Sizes set explicitly and above the style-guide references (title
+          18, axis titles 14, ticks 11, legend 11/12 at scale 4); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend title 'Initial Condition' runs over the legend frame on both
-          sides (defect line)
+        comment: No text collisions; trajectories overlapping near the fixed point
+          are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines, start markers and cross clearly visible in both themes; legend
-          swatches match
+        comment: 2 px lines suit 1500-step trajectories; start markers and equilibrium
+          cross visible; legend line samples match the traces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues distinct; no red-green pair
+        comment: Four well-separated Imprint hues, no red-green pairing; start markers
+          add a second cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5514x2979, not a canonical size; legend flush against the
-          right canvas edge (defect line)
+        passed: true
+        comment: 3200x1800 canvas filled via autosize fit; legend sits beside the
+          plot with a frame sized to its content
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles carry no units for the pendulum angle and angular velocity
-          (defect line)
+        passed: true
+        comment: 'Angle x (rad) and Angular velocity dx/dt (rad/s): descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors with #009E73 first; correct backgrounds; chrome flips
-          correctly'
+        comment: 'Imprint positions 1-4 in canonical order starting at #009E73; #FAF8F1
+          / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
       score: 8
       max: 20
@@ -118,14 +105,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline; nothing beyond it
+        passed: true
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: 'Subtle grid, no frame stroke: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,7 +122,7 @@ review:
         comment: Start markers and equilibrium cross follow the Notes; no further
           hierarchy chosen
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,24 +133,26 @@ review:
         comment: Correct phase portrait x vs dx/dt
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1, C4, C5 met; C2 missed: the damped spirals stop at radius ~1,
-          far from the equilibrium (defect line)'
+        comment: C1 time-ordered continuous curves, C2 damped spirals ending at the
+          equilibrium, C4 start markers + legend, C5 cross at (0,0) all met; C3 optional
+          and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes correct, all data shown, marks at their values, time-ordered
+        comment: x and dx/dt correctly assigned, all data shown, marks at their values,
+          readable 0.5-step ticks
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title 'phase-diagram · altair · anyplot.ai' lacks the language segment
-          (defect line)
+        passed: true
+        comment: Title 'phase-diagram · python · altair · anyplot.ai' correct; legend
+          title and entries readable
     data_quality:
       score: 15
       max: 15
@@ -172,32 +162,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple initial conditions, damping, start points, fixed point all
-          shown
+        comment: Four initial conditions, damped spirals winding fully into the rest
+          state, start points and fixed point
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Damped pendulum, neutral textbook system
+        comment: Damped pendulum, a neutral textbook system
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in spec; checked: a = -sin(x) - 0.15 v has its rest
-          state at (0, 0) where the cross sits'
+        comment: 'No check values in the spec; checked: a = -sin(x) - 0.15 v has its
+          rest state at (0, 0) where the cross sits (line 25), and 75 s of damping
+          (e^-5.6) brings each spiral to the origin as rendered'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'No column-0 # Plot marker closing the Data block and no column constants
-          for x / dx_dt (defect line)'
+        comment: Imports -> Data -> Plot -> Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,13 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; the six-line Euler loop is a handful of lines
+          (solve_ivp at most a suggestion)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API
+        comment: Saves plot-{THEME}.png and .html with current Altair 6 API
     library_mastery:
       score: 4
       max: 10
@@ -231,7 +222,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Layered charts, alt.Order, configure_* theming: baseline'
+        comment: 'Layered charts, alt.Order for time order, configure_* theming: correct
+          baseline usage'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,7 +232,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T13:43:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,4 +244,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - alpha-blending
+  - grid-styling
