@@ -2,135 +2,127 @@ library: seaborn
 language: python
 specification_id: bland-altman-basic
 created: '2025-12-25T13:16:16Z'
-updated: '2026-08-11T11:00:46Z'
+updated: '2026-12-03T02:09:51Z'
 generated_by: claude-sonnet
-workflow_run: 31483356471
+workflow_run: 47016730800
 issue: 2032
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Correct Bland-Altman methodology with exact x/y mapping (mean of methods vs. method1
-    - method2) per spec.
-  - 'All required spec features present: bias line, ±1.96 SD dashed limits-of-agreement
-    lines, annotated numeric values, moderate-transparency points (alpha=0.7), plus
-    a shaded LoA envelope and marginal rug plot that go beyond the spec minimum.'
-  - Shaded band between the limits of agreement (axhspan) meaningfully strengthens
-    the visual hierarchy by giving the 95% agreement zone a single focal region.
-  - 'Theme-adaptive chrome correctly implemented — both renders pass the light/dark
-    legibility check, Imprint data colors (#009E73 / #C475FD) identical across themes.'
-  - Clean, reproducible, KISS-structured code (np.random.seed(42), no functions/classes);
-    canvas verified at exactly 3200×1800.
-  - Legend successfully relocated to lower-right, resolving the prior attempt's overlap
-    with the y-axis rug ticks.
+  - 'Exact Bland-Altman mapping: x = (method1 + method2) / 2, y = method1 - method2,
+    one unjittered point per pair; bias -1.91 and limits 7.10 / -10.91 mmHg sit symmetrically
+    at ±1.96 SD (9.01 mmHg) around the bias line'
+  - Value labels sit just outside the right axis edge on each line's own height and
+    color (bias bold, limits regular), so every number is attributable to its line
+    without touching a single point
+  - 'Legend moved below the axes in one row: it restates the three values with their
+    meaning and covers no data in either theme'
+  - 'Theme-adaptive chrome threaded through sns.set_theme rc mapping; Imprint #009E73
+    / #C475FD identical in both renders, all text readable on #FAF8F1 and #1A1A17'
+  - 'Stays inside the basic variant: only the allowed dotted zero line is added to
+    the required bias and limit lines'
+  - Flat, reproducible script (seed 42) with the statistics computed once from a tidy
+    DataFrame and the three value labels drawn in one loop
   weaknesses:
-  - The relocated lower-right legend now clips two scatter points at its top-left
-    corner (visible in both plot-light.png and plot-dark.png, around x≈127-134, y≈-9
-    to -10) — a smaller residual version of the same class of issue flagged in attempt
-    1. Nudge the legend further right/down via bbox_to_anchor, or expand the y-axis
-    lower limit slightly so no marker falls under the box.
-  - Right-edge value annotations (7.1 / -1.9 / -10.9) stay at 8-9pt — legible but
-    on the small side relative to the 3200px canvas; a point or two larger would improve
-    balance with the 10-12pt axis/title text.
-  - 'Library mastery remains solid-but-conservative: the rug plot is a nice seaborn-native
-    touch, but no further seaborn-distinctive layering (e.g. a marginal KDE) was added
-    since attempt 1 to push LM-02 higher.'
+  - 'DQ-02 (both): the axes name the instruments only as ''Method 1'' and ''Method
+    2'', so the blood-pressure device comparison of the data comment never reaches
+    the reader → name the two devices in the column constants (e.g. ''Mercury reference
+    (mmHg)'', ''Oscillometric device (mmHg)''). Likely cause: METHOD1 / METHOD2 values.'
+  - 'Suggestion: pass data=df with the column constants to sns.scatterplot (after
+    adding the mean and difference columns to df) to follow the library prompt''s
+    tidy-data pattern.'
+  - 'Suggestion: the right-edge value labels could carry the unit or a short tag (e.g.
+    ''bias −1.9'') so they read without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, across the figure and inside the axes (outside the shaded LoA band).
-      Chrome: Title "bland-altman-basic · python · seaborn · anyplot.ai" centered at top in dark ink, fully legible. X-axis label "Mean of Two Methods (mmHg)" and Y-axis label "Difference (Method 1 - Method 2) (mmHg)" both dark ink with units, clearly readable. Tick labels dark grey, evenly balanced in size between axes. Subtle light grid lines visible on both axes without dominating.
-      Data: ~80 semi-transparent green (#009E73) scatter points with a thin off-white edge, a green rug plot along the left edge showing the marginal distribution of differences, a solid green bias line (mean: -1.91 mmHg), two dashed purple (#C475FD) limits-of-agreement lines (+7.10 / -10.91 mmHg) with a light purple shaded band between them, a dotted grey zero-reference line, and matching numeric annotations at the right edge of each horizontal line. Legend (lower-right) restates all three line values in an opaque cream box with dark border.
-      Legibility verdict: PASS — all title/axis/tick/legend/annotation text is dark-on-light and fully readable. One minor defect: two scatter points sit partly behind the top-left corner of the legend box (visible on close inspection, not a legibility failure).
+      Background: warm off-white consistent with #FAF8F1 across figure and axes.
+      Chrome: title "bland-altman-basic · python · seaborn · anyplot.ai" centered in dark ink; x label "Mean of Method 1 and Method 2 (mmHg)", y label "Difference (Method 1 - Method 2) (mmHg)", dark-grey tick labels of equal size on both axes; subtle grid; top/right spines removed. One-row legend below the axes in a cream box with dark border. All text readable.
+      Data: 80 #009E73 points (alpha 0.7, thin page-colored edge); solid green bias line at -1.9 labelled bold "-1.9" at the right edge; dashed #C475FD limits at 7.1 and -10.9 labelled in purple at the right edge; dotted grey zero line. A few points fall outside the limits (expected). Nothing overlaps; nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, across the figure and inside the axes outside the shaded band; the shaded LoA band itself reads as a dark plum tint (intentional data-layer overlay, not a chrome error — axes facecolor confirmed correct outside the band).
-      Chrome: Title, axis labels, and tick labels have flipped to light/off-white ink and remain fully legible against the dark surface — no dark-on-dark failures. Grid lines are subtle but visible. Legend box uses a dark elevated background with light text and border, fully readable.
-      Data: Green scatter points, rug, bias line, and purple dashed LoA lines are pixel-identical in color to the light render — confirms only chrome adapted to theme, not data colors. Brand green #009E73 stays clearly visible against the dark background.
-      Legibility verdict: PASS — no dark-on-dark issues found. Same minor legend/data-point overlap as in the light render (identical layout, both themes affected equally).
+      Background: warm near-black consistent with #1A1A17.
+      Chrome: title, axis labels and ticks in light ink, fully readable; grid subtle but visible; legend on the dark elevated box with light text and border. No dark-on-dark text.
+      Data: point, bias and limit colors identical to the light render (#009E73, #C475FD); points read slightly deeper on the dark page through alpha but stay clearly visible; zero line in light dotted ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes; right-edge value
-          annotations at 8-9pt are slightly small relative to canvas.
+        comment: Title 12pt, axis labels 10pt, ticks and legend 8pt, value labels
+          10pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Legend box (lower-right) partially clips two scatter points at its
-          top-left corner in both renders — minor residual overlap after repositioning
-          away from the rug.
+        comment: Legend below the axes and value labels outside the right edge; no
+          text touches data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=100, alpha=0.7 well-tuned for 80 points; matches VQ-03 guideline
-          for 30-100 point scatters.
+        comment: s=100, alpha 0.7 suits 80 points; legend glyphs match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing has good contrast; no red-green reliance.
+        comment: Green/purple with line-style redundancy (solid vs dashed); CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas verified at exactly 3200x1800; plot fills a large majority
-          of the canvas with balanced margins; legend sits near the plot, not isolated.
+        comment: 3200x1800, axes fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units (mmHg).
+        comment: Both axes descriptive with mmHg units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical Imprint order);
-          backgrounds #FAF8F1/#1A1A17 correct in both themes; data colors identical
-          across themes.'
+        comment: '#009E73 first, #C475FD second; correct backgrounds in both themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint palette, shaded LoA envelope, rug plot, and annotated
-          values together read as clearly above library defaults.
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, grid subtle, legend styled with elevated facecolor
-          — held back by the legend/data-point overlap that shows incomplete polish.
+        comment: Value labels placed outside the axes on each line's height, legend
+          moved below in one row so no mark is covered
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Shaded band + bold bias line + annotated values create a strong,
-          immediately readable focal point for the agreement zone.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman / difference plot.
+        comment: Correct Bland-Altman plot; only the allowed zero line added
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bias line, ±1.96 SD dashed lines, annotated values, and moderate-transparency
-          points all present.
+        comment: Bias line, dashed ±1.96 SD lines, annotated values, alpha 0.7 points;
+          C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean(method1, method2), y = method1 - method2, correctly computed.
+        comment: x mean, y method1-method2; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; legend labels match plotted
-          lines with values.
+        comment: Mandated title; legend entries name each line with its value
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, bias line, LoA lines, shaded band, annotations, and marginal
-          rug all present — comprehensive.
+        comment: Bias away from zero, points outside limits, mild proportional error
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Plausible sphygmomanometer comparison scenario, neutral framing.
+        comment: Blood-pressure scenario, but the axes show only 'Method 1'/'Method
+          2' (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=80 within spec's 30-200 range; realistic BP magnitudes and a plausible
-          small systematic bias.
+        comment: BP 80-150 mmHg, differences within ±15 mmHg; checked LoA = -1.91
+          ± 9.01 → 7.10 / -10.91, symmetric
     code_quality:
       score: 10
       max: 10
@@ -194,55 +185,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes.
+        comment: Flat Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, matplotlib.pyplot, numpy, seaborn all used.
+        comment: os, plt, np, pd, sns all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity.
+        comment: Value labels in one loop; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with facecolor, no bbox_inches='tight'.
+        comment: plot-{THEME}.png, no bbox_inches='tight'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Axes-level sns.scatterplot/sns.rugplot, sns.despine, sns.move_legend,
-          sns.set_theme rc mapping — idiomatic seaborn.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: sns.set_theme rc, sns.scatterplot, sns.despine; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: Rugplot is a nice seaborn-native touch tied to the LoA normality
-          assumption, but usage stays fairly conservative beyond that; no new distinctive
-          feature added since attempt 1.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T02:06:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure

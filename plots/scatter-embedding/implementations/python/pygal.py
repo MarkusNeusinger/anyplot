@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -94,6 +94,7 @@ chart = pygal.XY(
     print_values=False,
     value_formatter=Significant(3),
     truncate_legend=-1,
+    legend_box_size=40,
     css=("file://style.css", "file://graph.css", f"inline:{dot_outline_css}"),
 )
 
