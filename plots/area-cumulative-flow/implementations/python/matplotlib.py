@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: matplotlib 3.11.1 | Python 3.13.15
 Quality: 95/100 | Updated: 2026-08-18
@@ -26,10 +26,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito positions 1-5 (bottom to top: Done → Backlog)
-COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per stage from the bottom band up (Done → Backlog)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: 90-day software Kanban board simulation
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative items"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# (90-day software Kanban board simulation)
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-01-02", periods=n_days, freq="D")
@@ -66,33 +72,41 @@ wip_backlog[:5] = np.round(np.linspace(5, 22, 5)).astype(int)
 wip_backlog = np.maximum(wip_backlog, 5)
 backlog = np.maximum.accumulate(analysis + wip_backlog)
 
-# Layer contributions (bottom to top in stackplot order)
-c_done = done.astype(float)
-c_testing = np.maximum(testing - done, 0).astype(float)
-c_development = np.maximum(development - testing, 0).astype(float)
-c_analysis = np.maximum(analysis - development, 0).astype(float)
-c_backlog = np.maximum(backlog - analysis, 0).astype(float)
+# Tidy table: one row per date and stage; count is the cumulative number of items that reached the stage
+stages = {"Backlog": backlog, "Analysis": analysis, "Development": development, "Testing": testing, "Done": done}
+df = pd.DataFrame(
+    {
+        DATE: np.tile(dates, len(stages)),
+        STAGE: np.repeat(list(stages), n_days),
+        COUNT: np.concatenate([v.astype(float) for v in stages.values()]),
+    }
+)
 
-# Peak of the Testing bottleneck band — drives the callout annotation below
-peak_idx = int(np.argmax(c_testing))
-peak_wip = int(round(c_testing[peak_idx]))
-peak_top = float(testing[peak_idx])
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, sort=False)
+# Band thickness = items in the stage = its boundary minus the next stage's boundary (Done rises from zero)
+bands = (table - table.shift(-1, axis=1).fillna(0.0)).clip(lower=0)
+stack = bands.iloc[:, ::-1]  # bottom to top: Done -> Backlog
+dates = table.index
+top = np.nanmax(table.to_numpy())
 
-# Plot — canonical 3200x1800 landscape canvas (figsize x dpi = 8 x 400, 4.5 x 400)
+# Bottleneck = the in-progress stage (neither first nor last) with the thickest band; its peak drives
+# the callout and the highlighted window
+inner = bands.iloc[:, 1:-1] if bands.shape[1] > 2 else bands
+bottleneck = inner.max().idxmax()
+peak_date = bands[bottleneck].idxmax()
+peak_wip = int(round(bands[bottleneck].max()))
+peak_top = float(table.loc[peak_date, bottleneck])
+build_start = bands[bottleneck].gt(0).idxmax()
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-stage_labels = ["Done", "Testing", "Development", "Analysis", "Backlog"]
-
 ax.stackplot(
     dates,
-    c_done,
-    c_testing,
-    c_development,
-    c_analysis,
-    c_backlog,
-    labels=stage_labels,
-    colors=COLORS,
+    stack.T.to_numpy(),
+    labels=list(stack.columns),
+    colors=IMPRINT_PALETTE[: len(stack.columns)],
     alpha=0.88,
     edgecolor=INK,
     linewidth=0.5,
@@ -101,8 +115,8 @@ ax.stackplot(
 # Style
 title = "Sprint Kanban Board · area-cumulative-flow · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_xlabel("Date", fontsize=10, color=INK)
-ax.set_ylabel("Cumulative Items", fontsize=10, color=INK)
+ax.set_xlabel(DATE, fontsize=10, color=INK)
+ax.set_ylabel(COUNT, fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 
@@ -112,7 +126,7 @@ ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=2
 plt.setp(ax.get_xticklabels(), rotation=30, ha="right", color=INK_SOFT)
 plt.setp(ax.get_yticklabels(), color=INK_SOFT)
 
-ax.set_xlim(dates[0], dates[-1])
+ax.set_xlim(dates.min(), dates.max())
 
 # Spines
 ax.spines["top"].set_visible(False)
@@ -124,18 +138,18 @@ for spine in ("left", "bottom"):
 ax.yaxis.grid(True, alpha=0.18, linewidth=0.8, color=INK)
 ax.set_axisbelow(True)
 
-# Shaded region highlighting Testing bottleneck buildup (days 15–60) — tint
+# Shaded region highlighting Testing bottleneck buildup (first Testing WIP to its peak) — tint
 # drawn from INK rather than a categorical data color, with a theme-adaptive
 # alpha, so the highlight carries similar visual weight in both themes
 highlight_alpha = 0.06 if THEME == "light" else 0.10
-ax.axvspan(dates[15], dates[60], alpha=highlight_alpha, color=INK, zorder=0)
+ax.axvspan(build_start, peak_date, alpha=highlight_alpha, color=INK, zorder=0)
 
 # Arrow-annotated callout quantifying the bottleneck peak, with an elevated box
 # for typographic hierarchy beyond the title/axis/tick levels
 ax.annotate(
-    f"Testing WIP peaks at {peak_wip} items",
-    xy=(dates[peak_idx], peak_top),
-    xytext=(dates[min(peak_idx + 14, len(dates) - 1)], peak_top + 45),
+    f"{bottleneck} WIP peaks at {peak_wip} items",
+    xy=(peak_date, peak_top),
+    xytext=(min(peak_date + pd.Timedelta(days=14), dates.max()), peak_top + top * 0.235),
     ha="left",
     va="center",
     fontsize=9,
