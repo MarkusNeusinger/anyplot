@@ -2,60 +2,51 @@ library: bokeh
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:15:56Z'
-updated: '2026-09-27T03:23:17Z'
+updated: '2026-12-03T06:46:20Z'
 generated_by: claude-sonnet
-workflow_run: 36290375214
+workflow_run: 47051534672
 issue: 5249
-language_version: 3.13.15
-library_version: 3.10.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are fixed: title now includes the mandated ''python''
-    language token, the legend has clear headroom above the 100% line (y_range extended
-    to 1.18, no more grazing the Engineering bar), and the dead np.random.seed(42)
-    call was removed'
-  - 'Correct spine-plot semantics: bar widths proportional to department marginal
-    totals, segments stacked to 100%, bars adjacent with no gaps'
-  - Well-reasoned semantic-exception color mapping (green=on-time, amber=warning,
-    red=cancelled) with documented per-fill label-contrast handling
-  - 'Effective data-storytelling touch: dashed connector + "Best: 85% on-time" callout
-    in the reserved headroom highlights the top-performing department'
-  - Theme-adaptive chrome correctly threaded through title, axes, ticks, grid, and
-    legend in both renders with no legibility failures
-  - Percentage labels inside segments are large and readable, with an 8% threshold
-    that avoids clutter in the thin Cancelled bands
+  - 'Correct spine-plot geometry: quad widths from marginal totals, conditional stacks
+    to 100%, bars adjacent with no gaps, ticks centered under each variable-width
+    bar via FixedTicker + major_label_overrides'
+  - 'Status semantics mapped per the Imprint semantic exception (On Time #009E73,
+    Delayed amber anchor, Cancelled #AE3030) with per-fill label ink so every percentage
+    reads in both themes'
+  - Theme tokens threaded through title, axes, ticks, grid and legend; no dark-on-dark
+    text
+  - HoverTool exposes department, status, count and share in the HTML output
   weaknesses:
-  - 'Design Excellence still reads as a well-configured default: flat solid quad fills
-    with no edge stroke or subtle gradient — a thin white/ink segment border or a
-    slightly more refined grid treatment would push DE-01/DE-02 further above the
-    baseline'
-  - 'Library Mastery is generic beyond the HoverTool: consider a more bokeh-distinctive
-    feature (e.g. CustomJS-driven interaction, hover-triggered glyph highlighting)
-    to raise LM-02 beyond ''nice touch but standard usage'''
-  - Green (On Time) and red (Cancelled) segments still share the same stacked bar;
-    position, amber separation, and in-segment % labels mitigate it, but keep an eye
-    on this pairing for red-green color-blind readers if similar semantic-status charts
-    recur
+  - 'VQ-02 (both): the dashed callout connector runs vertically through the Operations
+    ''12%'' Delayed label, striking through the digits → keep the connector clear
+    of the label (start it above the Delayed segment or drop the connector). Likely
+    cause: p.line y from best_top + 0.01 up to CALLOUT_Y crosses the label at the
+    Delayed segment''s midpoint.'
+  - 'Suggestion: the ★ Best callout is an annotation the spec does not request; the
+    in-segment 85% already marks the top performer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Project Completion Status by Department · bar-spine · python · bokeh · anyplot.ai" in dark ink (language token now present). Top-left legend (On Time / Delayed / Cancelled) sits on a light elevated panel with dark-gray text, now with clear headroom above the 100% gridline (no longer grazing the Engineering bar's Cancelled segment). X-axis "Department (bar width ∝ project count)" and y-axis "Proportion of Projects" labels in dark ink; percentage y-axis ticks (0%-100%) and department names (Engineering, Marketing, Sales, Operations) in soft dark gray.
-      Data: Four adjacent stacked bars with widths proportional to each department's project count (Engineering widest on the left, Marketing narrowest). Segments are green (On Time, #009E73), amber (Delayed, #DDCC77), and red (Cancelled, #AE3030) bottom-to-top, with bold percentage labels (65%, 27%, 71%, 21%, 73%, 20%, 85%, 12%) inside segments ≥8% of bar height. A dashed connector plus "★ Best: 85% on-time" callout sits in the headroom above the Operations bar.
-      Legibility verdict: PASS — all text is clearly readable against the light background; the legend no longer intrudes on the plot area.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Project Completion Status by Department · bar-spine · python · bokeh · anyplot.ai' in dark ink at top left; y axis 'Proportion of projects' 0%-100%, x axis 'Department (bar width ∝ project count)' with Engineering, Marketing, Sales, Operations centered under their bars; elevated legend top left titled 'Status' with 40 px keys. All readable.
+      Data: four gapless bars of widths 130:70:150:80, stacked bottom to top green On Time (#009E73), amber Delayed (#DDCC77), red Cancelled (#AE3030); bold labels 65/27, 71/21, 73/20, 85/12 %, dark on amber, white on green. A dashed connector from the Operations green segment up to a green '★ Best: 85% on-time' callout crosses the '12%' label. y range extends to 130% for the legend and callout.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, legend, and axis labels now rendered in light ink (white title/axis labels, light-gray tick labels and legend text) against the dark elevated legend panel. Grid lines are barely visible, subtle as intended.
-      Data: Identical green/amber/red segment colors and identical percentage labels/positions as the light render — only the chrome (background, text, grid, legend panel) flipped to the dark theme. The dark-ink percentage labels drawn on the amber "Delayed" segments remain fully readable in both themes since amber itself is theme-independent.
-      Legibility verdict: PASS — no dark-on-dark text; title, axis labels, tick labels, and legend text are all clearly visible against the dark surface, and the brand green remains vivid and identical to the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and legend title in light ink, ticks and legend labels in soft light grey on a dark elevated legend panel; grid faint. No dark-on-dark text.
+      Data: identical green/amber/red fills and identical label positions; the connector is fainter but still crosses '12%'.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,49 +54,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; fully readable in both themes at full size
+        comment: Explicit sizes (50pt title, 42pt axis titles, 34pt ticks/legend,
+          28pt bold segment labels); all text readable in both themes, dark ink on
+          the amber segments
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Legend headroom fixed (y_range extended to 1.18) — no more grazing
-          the Engineering bar's Cancelled segment
+        passed: false
+        comment: The dashed callout connector runs vertically through the Operations
+          '12%' segment label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments and labels sized appropriately for 4 categories x 3 statuses
+        comment: Legend keys at 40 px match the 34pt labels; segments and labels sized
+          well for 4x3 cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red are not the sole signal — separated by position, amber,
-          and text labels
+        comment: 'Green and red are never the sole signal: separated by the amber
+          band, stack position and in-segment labels'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); headroom used well for the callout,
-          nothing cut off
+        comment: Bars fill the width, headroom holds legend and callout, nothing cut
+          off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (proportion %, project count)
+        comment: '''Department (bar width ∝ project count)'' and ''Proportion of projects''
+          with % ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, documented semantic exception, correct theme-adaptive
-          backgrounds'
+        comment: 'On Time #009E73 first; Delayed amber anchor and Cancelled matte
+          red per the semantic exception for status labels; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,21 +109,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Deliberate semantic palette and restrained styling above default,
-          but flat fills with no edge treatment keep it short of exceptional
+        comment: Per-fill label ink (dark on amber, white on green/red) and an elevated
+          legend panel; bold in-segment labels set a clear type hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Subtle y-grid, clean outline, x-grid removed; moderate refinement,
-          no segment stroke or extra polish
+        comment: 8% label threshold keeps thin Cancelled bands clean; seamless quads
+          without strokes so the bars read as one continuous proportion axis
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Star callout creates a clear focal point on the best-performing department
+        comment: 'Default: the focal point is an annotation callout layer, which earns
+          no credit'
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine plot: variable-width, fully-stacked, gapless bars'
+        comment: 'Correct spine plot: variable-width, 100%-stacked, gapless bars'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Width ∝ marginal count, conditional proportions, no gaps, distinct
-          colors, legend, centered labels, percentage labels all present
+        comment: 'C1-C5 all met: widths ∝ marginal counts, full-height bars, consistent
+          colors with legend, centered labels, readable % labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, all data shown
+        comment: Widths and conditional heights computed from the table; y axis 0-100%
+          untruncated
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the mandated 'python' language token; legend labels
-          match data
+        comment: Title follows the descriptive-prefix format; legend names the three
+          statuses
     data_quality:
       score: 15
       max: 15
@@ -167,19 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows marginal widths, conditional stacking, and labeled proportions
+        comment: Unequal widths (70-150 projects) and shifting segment boundaries
+          show both marginal and conditional structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral department/status data
+        comment: Neutral, plausible project-status-by-department scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Project counts (70-150) and proportions are sensible
+        comment: 'Checked labels against data: Engineering 85/130=65%, Operations
+          68/80=85%, 10/80=12.5%→12%; widths 130:70:150:80'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +189,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded counts
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,13 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Dead np.random.seed(42) call removed — no unused code remains
+        comment: Vectorised cumulative sums for stack bounds; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png
     library_mastery:
       score: 6
       max: 10
@@ -222,31 +222,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource, quad glyphs, FixedTicker with label overrides,
-          NumeralTickFormatter
+        passed: false
+        comment: ColumnDataSource per series, quad glyphs with legend_label, FixedTicker
+          + major_label_overrides for centered variable-width ticks, NumeralTickFormatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool tooltips are a nice touch but usage stays fairly standard
+        comment: HoverTool with department, status, count and share in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T06:43:01Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
-  - manual-ticks
+  - hover-tooltips
   - html-export
+  - custom-legend
   patterns:
-  - matrix-construction
   - iteration-over-groups
   - columndatasource
   dataprep:
-  - cumulative-sum
   - normalization
+  - pivot
   styling:
   - alpha-blending
-  - grid-styling
