@@ -2,54 +2,51 @@ library: matplotlib
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:19:07Z'
-updated: '2026-08-05T15:30:26Z'
+updated: '2026-12-03T01:05:10Z'
 generated_by: claude-sonnet
-workflow_run: 31018797228
+workflow_run: 47007773988
 issue: 1880
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Correct wind-rose construction: 16 direction sectors at 22.5°, North at top,
-    clockwise (meteorological convention)'
-  - Imprint palette in canonical order starting with brand green for the calmest bin,
-    identical across both theme renders
-  - Theme-adaptive chrome correctly threaded through title, ticks, grid, spines, and
-    legend in both renders
-  - Legend intentionally placed in the empty NE/E/SE compass quadrant, avoiding isolated
-    whitespace
-  - 'Refined details: edgecolor=PAGE_BG cleanly separates stacked segments, subtle
-    grid/spine'
-  - 'Title now correctly includes the language segment: ''windrose-basic · python
-    · matplotlib · anyplot.ai'''
-  - The 15+ m/s bin is now visibly represented (thin cyan sliver on WSW/SW/W/NW/NNW
-    petals), fully demonstrating all six advertised speed categories
-  - 'Realistic synthetic data: Weibull(k=2.2, scale=7.5) speed distribution + bimodal
-    SW-prevailing/NW-secondary directional mix tells a clear prevailing-wind story'
+  - 'Correct meteorological wind rose: 16 equal 22.5° sectors, north at top, clockwise
+    compass labels'
+  - Theme tokens threaded through title, compass labels, ring labels, grid, polar
+    spine and legend in both renders
+  - Page-colored edge strokes cleanly separate stacked speed segments
+  - Realistic Weibull speed distribution with SW-prevailing / NW-secondary directional
+    mix
+  - Vectorised binning with np.digitize and np.add.at, and a Data block that ends
+    in one tidy df with column constants
   weaknesses:
-  - E/NE/SE quadrant of the canvas is still visually empty aside from grid + legend
-    — expected given the realistic prevailing-wind data, but leaves the layout slightly
-    asymmetric (minor, no fix required)
-  - 'Design excellence is solid but not yet publication-tier: could push further with
-    a stronger focal-point technique (e.g. subtle annotation calling out the dominant
-    SW/WSW sector) to lift data storytelling beyond the current visual-hierarchy-only
-    approach'
+  - 'VQ-07 (both): the six ordered speed bins are drawn in the categorical Imprint
+    palette (#009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD) as if they were
+    unrelated groups → discrete steps of the imprint_seq marks ramp in speed order,
+    with the theme''s stops. Likely cause: IMPRINT_PALETTE[j] used as the speed-bin
+    color.'
+  - 'SC-02 (both): the speed colors do not run from cool for calm to warm for strong
+    (C4): the strongest 15+ m/s bin is cyan and 6-9 m/s is blue between lavender and
+    ochre → one ordered ramp running calm to strong. Likely cause: the categorical
+    palette lookup per speed bin.'
+  - 'Suggestion: an explicit radial-axis caption such as ''Frequency (%)'' would name
+    what the rings measure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "windrose-basic · python · matplotlib · anyplot.ai" top-left in dark ink, fully readable and correctly includes the "python" language segment. Bold dark compass labels (N, NNE, NE, ...) around the circle. Soft dark-gray radial % tick labels (2%-18%). Legend box "Wind Speed" in elevated cream panel, dark title text, soft-ink entry labels — all clearly legible.
-      Data: 16-sector stacked polar wind rose, North at top, clockwise. Stacked bins from center outward: brand green (0-3 m/s) → lavender (3-6) → steel blue (6-9) → ochre (9-12) → matte red (12-15) → a thin cyan rim (15+ m/s) visible on the longest petals (WSW, SW, W, NW, NNW). Dominant petals point WSW/SW/W with a secondary WNW/NW/NNW cluster; E/NE/SE quadrant is nearly calm. First series is #009E73 as required, canonical Imprint order for the rest.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'windrose-basic · python · matplotlib · anyplot.ai' top-left in dark ink; bold dark 16-point compass labels (N…NNW) around the rim; soft dark-grey ring labels 2%-18% along the NNE radial; subtle grid and thin polar spine; 'Wind Speed' legend in an elevated cream box top-right. All readable.
+      Data: 16 stacked spokes, longest at WSW/SW/W/WNW/NW with nearly empty E quadrant. Speed bins from center: #009E73 green (0-3), lavender (3-6), blue (6-9), ochre (9-12), red (12-15), thin cyan rim (15+). Categorical palette used for ordered bins.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink, fully readable. Compass labels are bold white/light text, radial % labels soft light-gray, legend box uses the elevated dark panel (#242420-consistent) with light text. No dark-on-dark failures.
-      Data: Identical stacked-bar colors and geometry to the light render — confirms only chrome (background, text, grid, legend frame, bar edge strokes) flipped, while the six Imprint data colors (including the now-visible cyan 15+ sliver) stayed constant.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, compass labels and legend title in light ink, ring labels in soft light grey, legend box on the #242420 elevated panel; grid subtle but visible. No dark-on-dark text.
+      Data: Same six data colors and geometry as the light render; only background, text, grid, legend frame and segment edge strokes flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,71 +58,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit, readable in both themes, title fits without clipping
+        comment: Explicit sizes (title 10, bold compass 10, ticks 8, legend 8/10);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between chrome and data
+        comment: No text collisions; % ring labels sit in the empty NE sector clear
+          of the spokes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Clean petal separation at 16 sectors, 15+ m/s bin now visibly represented
+        comment: 16 spokes with clear segments; thin 15+ slivers are permitted by
+          the spec's Expected bullet
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, edge strokes add separation
+        comment: High-contrast hues with page-colored segment edges; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Full compass grid + legend use the canvas well, but the E/NE/SE quadrant
-          still reads visually empty relative to the data-heavy side
+        comment: Rose and legend fill a square canvas sensibly; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial % units, self-descriptive compass + legend labels
+        comment: Radial ticks carry % units, compass labels and 'Wind Speed' legend
+          with m/s ranges
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73, canonical order, theme-correct chrome in both
-          renders'
+        passed: false
+        comment: Ordered speed bins drawn in the categorical Imprint palette (green,
+          lavender, blue, ochre, red, cyan) as if unrelated groups, not steps of one
+          ramp (defect line); chrome theme-correct
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful legend placement, clean segment edge-highlighting — above
-          configured defaults
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, thin refined polar spine, elevated legend panel
+        comment: Page-colored edge strokes separating stacked segments and narrowed
+          spokes with angular gaps, legend placed in the unused quadrant
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Bimodal prevailing-wind data creates clear visual hierarchy without
-          needing annotations
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,27 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked polar wind-rose
+        comment: Correct stacked polar wind rose, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 16 sectors, meaningful speed bins, North-top, legend, radial % axis
-          all present
+        passed: false
+        comment: 16 sectors, N at top clockwise, meaningful speed bins, legend, radial
+          %; C4 cool-to-warm progression missed (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Direction on theta, frequency % on radius
+        comment: Direction on theta, frequency % on radius from zero; stacked heights
+          correct
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly reads 'windrose-basic · python · matplotlib ·
-          anyplot.ai'; legend labels correct
+        comment: Title format correct; legend labels give speed ranges
     data_quality:
       score: 15
       max: 15
@@ -163,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows calm-to-strong progression including a now-visible sliver of
-          the 15+ m/s bin
+        comment: Shows prevailing and secondary directions, calm-to-strong distribution,
+          nearly empty sectors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible annual weather-station wind climatology, neutral topic
+        comment: Plausible annual hourly weather-station wind record, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weibull(k=2.2, scale=7.5) is a standard real-world wind-speed shape;
-          realistic values
+        comment: Weibull k=2.2 scale 7.5 speeds (mean ~6.6 m/s); dominant spoke ~17%
+          of observations, plausible
     code_quality:
       score: 10
       max: 10
@@ -187,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes
+        comment: Imports -> theme -> Data (ends in df) -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,38 +200,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy + matplotlib used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Vectorised binning with np.digitize and np.add.at; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, default bbox_inches
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct Axes-method usage (ax.bar, set_theta_zero_location/direction)
-          — standard idiomatic pattern for a matplotlib wind rose
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Polar projection + meteorological theta convention, stacked bottom=
-          bars
+        comment: Standard Axes-level polar bar usage, nothing beyond default idiom
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Polar projection with set_theta_zero_location('N') / set_theta_direction(-1)
+          meteorological convention
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T01:02:08Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,11 +241,12 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   - explicit-figure
   dataprep:
   - binning
+  - normalization
   styling:
+  - minimal-chrome
   - edge-highlighting
   - grid-styling
