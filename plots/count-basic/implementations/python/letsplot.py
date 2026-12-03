@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 count-basic: Basic Count Plot
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-08-11
@@ -15,12 +15,10 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_bar,
-    geom_hline,
     geom_text,
     ggplot,
     ggsize,
     labs,
-    scale_fill_manual,
     scale_y_continuous,
     theme,
 )
@@ -35,67 +33,47 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
-# `muted` semantic anchor (theme-adaptive) de-emphasizes the non-modal bars
-# without introducing a custom hex outside the Imprint palette/anchors.
-BRAND_SOFT = "#6B6A63" if THEME == "light" else "#A8A79F"
+# Imprint palette: a single categorical variable uses position 1 for every bar
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - raw per-observation customer satisfaction survey responses (one row
-# per respondent). Likert order is kept (Excellent -> Very Poor) rather than
-# sorted by frequency: a reader's mental model of the scale matters more
-# here than a strict count ranking.
-response_order = ["Excellent", "Good", "Average", "Poor", "Very Poor"]
+# Columns: set these to your table's column names
+RESPONSE = "Customer satisfaction rating"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+# One row per respondent. Rows are listed in Likert order (Excellent -> Very Poor);
+# lets-plot keeps the order of first appearance on the axis.
 counts = {"Excellent": 45, "Good": 78, "Average": 52, "Poor": 23, "Very Poor": 12}
-modal_response = max(counts, key=counts.get)
-responses = [r for r, n in counts.items() for _ in range(n)]
-df = pd.DataFrame({"Response": pd.Categorical(responses, categories=response_order, ordered=True)})
-df["Modal"] = df["Response"] == modal_response
+df = pd.DataFrame({RESPONSE: [level for level, n in counts.items() for _ in range(n)]})
 
-total = len(df)
-avg_count = total / len(response_order)
-
-# Create count plot - geom_bar()'s default stat='count' tallies the raw
-# observations directly (no manual pre-aggregation). The modal response
-# ("Good") renders in full-strength brand green while the rest use the
-# muted anchor -- a second layer of visual emphasis beyond bar height
-# alone, without introducing a second Imprint hue or a legend.
-# Two geom_text(stat='count') layers annotate each bar with its count (bold,
-# larger) and share of the total (lighter, smaller), giving the in-bar
-# labels a deliberate typographic hierarchy instead of one flat style.
+# Plot: geom_bar()'s default stat='count' tallies the raw observations directly.
+# Two geom_text layers annotate each bar with its count (bold, larger) and its
+# share of all observations (lighter, smaller). Dark ink sits on the green bars
+# with the same contrast in both themes, because the bar color never changes.
+LABEL_INK = "#1A1A17"
 plot = (
-    ggplot(df, aes(x="Response"))
-    + geom_hline(yintercept=avg_count, linetype="dashed", color=INK_SOFT, size=0.6, alpha=0.8)
-    + geom_text(x=4.6, y=avg_count, label="avg", color=INK_SOFT, size=3.8, fontface="bold", vjust=-0.6, hjust=0)
-    + geom_bar(aes(fill="Modal"), width=0.62, color=PAGE_BG, size=0.6, show_legend=False)
+    ggplot(df, aes(x=RESPONSE))
+    + geom_bar(fill=IMPRINT_PALETTE[0], width=0.62, color=PAGE_BG, size=0.6)
     + geom_text(
-        aes(y="..count..", label="..count.."),
-        stat="count",
-        color="white",
-        size=4.3,
-        fontface="bold",
-        vjust=1,
-        nudge_y=-3.5,
+        aes(y="..count..", label="..count.."), stat="count", color=LABEL_INK, size=5.2, fontface="bold", vjust=1.5
     )
     + geom_text(
         aes(y="..count..", label="..sumpct.."),
         stat="count",
         label_format="{.0f}%",
-        color="white",
-        alpha=0.85,
-        size=3.4,
-        vjust=1,
-        nudge_y=-8,
+        color=LABEL_INK,
+        size=4.2,
+        vjust=4.2,
     )
-    + scale_fill_manual(values={True: BRAND, False: BRAND_SOFT}, guide="none")
     + labs(
-        x="Customer Satisfaction Rating",
-        y="Number of Responses",
+        x=RESPONSE,
+        y="Number of responses",
         title="count-basic · python · letsplot · anyplot.ai",
-        caption=f"n = {total} survey respondents",
+        caption=f"n = {len(df)} survey respondents",
     )
-    + scale_y_continuous(expand=[0, 0, 0.16, 0], limits=[0, 90])
+    + scale_y_continuous(expand=[0, 0], limits=[0, df[RESPONSE].value_counts().max() * 1.1])
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major_x=element_blank(),
         panel_grid_major_y=element_line(color=INK_SOFT, size=0.3),
         panel_grid_minor=element_blank(),
