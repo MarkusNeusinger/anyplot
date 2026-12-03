@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-error: Bar Chart with Error Bars
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
