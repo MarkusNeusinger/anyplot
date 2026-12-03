@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-transport-static: Static Transport Network Diagram
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 68/100 | Updated: 2026-05-18
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-03
 """
 
 import os
@@ -13,180 +13,219 @@ from plotnine import (
     arrow,
     element_rect,
     element_text,
-    geom_point,
+    geom_label,
     geom_segment,
     geom_text,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_color_manual,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_void,
 )
 
 
-np.random.seed(42)
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Station data - regional rail network
-stations = pd.DataFrame(
-    {
-        "id": ["CTR", "NTH", "STH", "EST", "WST", "NE", "NW", "SE", "SW", "AIR", "UNI", "IND"],
-        "label": [
-            "Central",
-            "North",
-            "South",
-            "East",
-            "West",
-            "Northeast",
-            "Northwest",
-            "Southeast",
-            "Southwest",
-            "Airport",
-            "University",
-            "Industrial",
-        ],
-        "x": [0.5, 0.5, 0.5, 0.85, 0.15, 0.75, 0.25, 0.75, 0.25, 0.95, 0.05, 0.5],
-        "y": [0.5, 0.85, 0.15, 0.5, 0.5, 0.75, 0.75, 0.25, 0.25, 0.65, 0.65, 0.0],
-    }
+# Imprint palette: all eight positions, one per route type in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+TYPE_NAMES = {"RE": "RE (Express)", "RB": "RB (Regional)", "AE": "AE (Airport)", "S": "S (Local)"}
+
+# Columns: set these to your table's column names
+SOURCE = "Source station"  # role: routes
+TARGET = "Target station"  # role: extra
+ROUTE = "Route"  # role: extra
+DEPARTURE = "Departure"  # role: extra
+ARRIVAL = "Arrival"  # role: extra
+SOURCE_X = "Source x"  # role: extra
+SOURCE_Y = "Source y"  # role: extra
+TARGET_X = "Target x"  # role: extra
+TARGET_Y = "Target y"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("routes.csv")
+# Fictional regional rail network: station name -> (x, y) schematic position
+stations = {
+    "Marlow Central": (0.50, 0.50),
+    "Ashby North": (0.50, 0.85),
+    "Brenton South": (0.50, 0.15),
+    "Eastvale": (0.85, 0.50),
+    "Westmere": (0.15, 0.50),
+    "Fairhaven": (0.68, 0.75),
+    "Glenross": (0.25, 0.75),
+    "Holm Cross": (0.86, 0.22),
+    "Kelby Heath": (0.22, 0.18),
+    "Irwell Airport": (0.97, 0.80),
+    "Kestrel Univ.": (0.05, 0.30),
+    "Thornby Works": (0.64, 0.00),
+}
+services = [
+    ("Marlow Central", "Ashby North", "RE1", "06:00", "06:25"),
+    ("Ashby North", "Marlow Central", "RE1", "06:30", "06:55"),
+    ("Marlow Central", "Brenton South", "RE2", "06:15", "06:40"),
+    ("Brenton South", "Marlow Central", "RE2", "06:45", "07:10"),
+    ("Marlow Central", "Eastvale", "RE3", "07:00", "07:20"),
+    ("Eastvale", "Marlow Central", "RE3", "07:30", "07:50"),
+    ("Marlow Central", "Westmere", "RE4", "07:15", "07:35"),
+    ("Westmere", "Marlow Central", "RE4", "07:45", "08:05"),
+    ("Ashby North", "Fairhaven", "RB1", "08:00", "08:15"),
+    ("Fairhaven", "Irwell Airport", "RB1", "08:20", "08:40"),
+    ("Ashby North", "Glenross", "RB2", "08:00", "08:15"),
+    ("Glenross", "Westmere", "RB2", "08:20", "08:40"),
+    ("Brenton South", "Holm Cross", "RB3", "08:00", "08:15"),
+    ("Holm Cross", "Eastvale", "RB3", "08:20", "08:40"),
+    ("Brenton South", "Kelby Heath", "RB4", "08:00", "08:15"),
+    ("Kelby Heath", "Westmere", "RB4", "08:20", "08:40"),
+    ("Marlow Central", "Eastvale", "AE1", "09:00", "09:15"),
+    ("Eastvale", "Irwell Airport", "AE1", "09:20", "09:35"),
+    ("Irwell Airport", "Eastvale", "AE1", "10:00", "10:15"),
+    ("Eastvale", "Marlow Central", "AE1", "10:20", "10:35"),
+    ("Marlow Central", "Kestrel Univ.", "S1", "08:30", "08:50"),
+    ("Kestrel Univ.", "Kelby Heath", "S1", "08:55", "09:10"),
+    ("Marlow Central", "Thornby Works", "S2", "09:00", "09:25"),
+    ("Thornby Works", "Brenton South", "S2", "09:30", "09:45"),
+]
+df = pd.DataFrame(
+    [(s, t, r, dep, arr, *stations[s], *stations[t]) for s, t, r, dep, arr in services],
+    columns=[SOURCE, TARGET, ROUTE, DEPARTURE, ARRIVAL, SOURCE_X, SOURCE_Y, TARGET_X, TARGET_Y],
 )
 
-# Route data - train services with times
-routes_data = [
-    # Express routes (RE)
-    ("CTR", "NTH", "RE1", "06:00", "06:25"),
-    ("NTH", "CTR", "RE1", "06:30", "06:55"),
-    ("CTR", "STH", "RE2", "06:15", "06:40"),
-    ("STH", "CTR", "RE2", "06:45", "07:10"),
-    ("CTR", "EST", "RE3", "07:00", "07:20"),
-    ("EST", "CTR", "RE3", "07:30", "07:50"),
-    ("CTR", "WST", "RE4", "07:15", "07:35"),
-    ("WST", "CTR", "RE4", "07:45", "08:05"),
-    # Regional routes (RB)
-    ("NTH", "NE", "RB1", "08:00", "08:15"),
-    ("NE", "EST", "RB1", "08:20", "08:40"),
-    ("NTH", "NW", "RB2", "08:00", "08:15"),
-    ("NW", "WST", "RB2", "08:20", "08:40"),
-    ("STH", "SE", "RB3", "08:00", "08:15"),
-    ("SE", "EST", "RB3", "08:20", "08:40"),
-    ("STH", "SW", "RB4", "08:00", "08:15"),
-    ("SW", "WST", "RB4", "08:20", "08:40"),
-    # Airport Express (AE)
-    ("CTR", "EST", "AE1", "09:00", "09:15"),
-    ("EST", "AIR", "AE1", "09:20", "09:35"),
-    ("AIR", "EST", "AE1", "10:00", "10:15"),
-    ("EST", "CTR", "AE1", "10:20", "10:35"),
-    # Local routes (S)
-    ("CTR", "UNI", "S1", "08:30", "08:50"),
-    ("UNI", "NW", "S1", "08:55", "09:10"),
-    ("CTR", "IND", "S2", "09:00", "09:25"),
-    ("IND", "STH", "S2", "09:30", "09:45"),
-]
+# Plot: reads only df and the constants above
+edges = df.copy()
+ROUTE_TYPE = "Route type"
+edges[ROUTE_TYPE] = edges[ROUTE].str.extract(r"([A-Z]+)")[0]
+route_types = edges[ROUTE_TYPE].unique().tolist()
 
-routes = pd.DataFrame(routes_data, columns=["source", "target", "route_id", "dep", "arr"])
+# Station table derived from the edge list
+nodes = pd.concat(
+    [
+        edges[[SOURCE, SOURCE_X, SOURCE_Y]].set_axis(["name", "x", "y"], axis=1),
+        edges[[TARGET, TARGET_X, TARGET_Y]].set_axis(["name", "x", "y"], axis=1),
+    ]
+).drop_duplicates("name")
 
-# Create station lookup
-station_coords = stations.set_index("id")[["x", "y"]]
+# One slot per service on a station pair, spread across the pair's line so every
+# service (both directions included) gets its own offset edge
+pair_key = edges.apply(lambda r: tuple(sorted((r[SOURCE], r[TARGET]))), axis=1)
+slot = edges.groupby(pair_key).cumcount()
+count = edges.groupby(pair_key)[ROUTE].transform("size")
+GAP = 0.035
+canon_forward = (edges[SOURCE] < edges[TARGET]).map({True: 1.0, False: -1.0})
 
-# Add coordinates to routes
-routes["x"] = routes["source"].map(station_coords["x"])
-routes["y"] = routes["source"].map(station_coords["y"])
-routes["xend"] = routes["target"].map(station_coords["x"])
-routes["yend"] = routes["target"].map(station_coords["y"])
+dx = edges[TARGET_X] - edges[SOURCE_X]
+dy = edges[TARGET_Y] - edges[SOURCE_Y]
+length = np.hypot(dx, dy)
+# The perpendicular is taken on the canonical direction, so opposite services separate
+nx = -dy / length * canon_forward
+ny = dx / length * canon_forward
+shift = (slot - (count - 1) / 2) * GAP
+x0 = edges[SOURCE_X] + nx * shift
+y0 = edges[SOURCE_Y] + ny * shift
+x1 = edges[TARGET_X] + nx * shift
+y1 = edges[TARGET_Y] + ny * shift
 
-# Route type for coloring
-routes["route_type"] = routes["route_id"].str.extract(r"([A-Z]+)")[0]
+# Trim both ends at the border of the station boxes so arrowheads stay visible
+half_w = nodes.set_index("name").index.to_series().str.len() * 0.0052 + 0.012
+half_h = 0.034
 
-# Offset overlapping routes
-route_pairs = routes.groupby(["source", "target"]).cumcount()
-offset_amount = 0.025
 
-# Calculate perpendicular offset for multiple routes
-dx = routes["xend"] - routes["x"]
-dy = routes["yend"] - routes["y"]
-length = np.sqrt(dx**2 + dy**2)
-perpx = -dy / length * offset_amount * route_pairs
-perpy = dx / length * offset_amount * route_pairs
+def trim(names, ux, uy):
+    """Fraction of the edge that lies inside the station box of each end."""
+    hw = names.map(half_w).to_numpy()
+    return np.minimum(hw / np.maximum(np.abs(ux), 1e-9), half_h / np.maximum(np.abs(uy), 1e-9)) + 0.012
 
-routes["x"] = routes["x"] + perpx
-routes["y"] = routes["y"] + perpy
-routes["xend"] = routes["xend"] + perpx
-routes["yend"] = routes["yend"] + perpy
 
-# Shorten edges so arrows don't overlap with nodes
-shorten = 0.04
-dx = routes["xend"] - routes["x"]
-dy = routes["yend"] - routes["y"]
-length = np.sqrt(dx**2 + dy**2)
-routes["x"] = routes["x"] + dx / length * shorten
-routes["y"] = routes["y"] + dy / length * shorten
-routes["xend"] = routes["xend"] - dx / length * shorten
-routes["yend"] = routes["yend"] - dy / length * shorten
+ex = (x1 - x0).to_numpy()
+ey = (y1 - y0).to_numpy()
+t_start = trim(edges[SOURCE], ex, ey)
+t_end = trim(edges[TARGET], ex, ey)
+edges["x0"] = x0 + ex * t_start
+edges["y0"] = y0 + ey * t_start
+edges["x1"] = x1 - ex * t_end
+edges["y1"] = y1 - ey * t_end
 
-# Calculate edge label positions - stagger along edge to reduce overlaps
-label_offset = np.where(routes.index % 2 == 0, 0.4, 0.6)
-routes["label_x"] = routes["x"] + (routes["xend"] - routes["x"]) * label_offset
-routes["label_y"] = routes["y"] + (routes["yend"] - routes["y"]) * label_offset
-routes["edge_label"] = routes["route_id"] + " | " + routes["dep"] + "→" + routes["arr"]
+# Outer services of a pair (and lone services) carry their label beside the line,
+# on the side away from the pair's other lines; inner services label on the line
+side = np.sign(shift).replace(0, 1.0)
+ox = nx * side
+oy = ny * side
+flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
+lone = count == 1
+ox = ox.where(~(lone & flip), -ox)
+oy = oy.where(~(lone & flip), -oy)
+outer = lone | (shift.abs() >= shift.abs().groupby(pair_key).transform("max") - 1e-9)
+LABEL_GAP = 0.012
+edges["lx"] = (edges["x0"] + edges["x1"]) / 2 + np.where(outer, ox * LABEL_GAP, 0)
+edges["ly"] = (edges["y0"] + edges["y1"]) / 2 + np.where(outer, oy * LABEL_GAP, 0)
+edges["outer"] = outer
+edges["ha"] = np.select([ox > 0.3, ox < -0.3], ["left", "right"], "center")
+edges["va"] = np.select([oy > 0.3, oy < -0.3], ["bottom", "top"], "center")
+edges["text"] = edges[ROUTE] + " | " + edges[DEPARTURE] + "→" + edges[ARRIVAL]
 
-# Color palette for route types
-route_colors = {
-    "RE": "#4467A3",  # Blue - Express
-    "RB": "#AE3030",  # Orange - Regional
-    "AE": "#C475FD",  # Vermillion - Airport
-    "S": "#009E73",  # Green - Local (first series brand color)
-}
+x_pad = (nodes["x"].max() - nodes["x"].min()) * 0.09
+y_pad = (nodes["y"].max() - nodes["y"].min()) * 0.1
 
-# Create the plot
 plot = (
     ggplot()
-    # Draw route edges with arrows
     + geom_segment(
-        data=routes,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend", color="route_type"),
-        size=1.5,
-        arrow=arrow(length=0.15, type="closed", angle=25),
+        data=edges,
+        mapping=aes(x="x0", y="y0", xend="x1", yend="y1", color=ROUTE_TYPE),
+        size=1.0,
+        arrow=arrow(length=0.07, type="closed", angle=22),
     )
-    # Draw station nodes
-    + geom_point(data=stations, mapping=aes(x="x", y="y"), size=12, fill=PAGE_BG, color=INK, stroke=2)
-    # Station labels
-    + geom_text(
-        data=stations, mapping=aes(x="x", y="y", label="label"), size=12, fontweight="bold", color=INK, nudge_y=0.06
-    )
-    # Edge labels (route and times) - improved size and positioning
-    + geom_text(
-        data=routes,
-        mapping=aes(x="label_x", y="label_y", label="edge_label", color="route_type"),
-        size=9,
-        nudge_y=0.04,
-        fontweight="bold",
+    + geom_label(
+        data=edges[~edges["outer"]],
+        mapping=aes(x="lx", y="ly", label="text"),
+        size=5.6,
+        color=INK,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.12,
         show_legend=False,
     )
-    # Color scale
-    + scale_color_manual(
-        values=route_colors,
-        name="Route Type",
-        labels={"RE": "RE (Express)", "RB": "RB (Regional)", "AE": "AE (Airport)", "S": "S (Local)"},
-        limits=["RE", "RB", "AE", "S"],
+    + geom_label(
+        data=nodes,
+        mapping=aes(x="x", y="y", label="name"),
+        size=6.4,
+        fontweight="bold",
+        color=INK,
+        fill=ELEVATED_BG,
+        label_size=0.5,
+        label_padding=0.3,
+        show_legend=False,
     )
-    # Labels and theme
-    + labs(title="network-transport-static · python · plotnine · anyplot.ai")
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=route_types, labels=[TYPE_NAMES.get(t, t) for t in route_types])
+    + scale_x_continuous(limits=(nodes["x"].min() - x_pad, nodes["x"].max() + x_pad))
+    + scale_y_continuous(limits=(nodes["y"].min() - y_pad, nodes["y"].max() + y_pad))
+    + guides(color=guide_legend(nrow=1))
+    + labs(title="network-transport-static · python · plotnine · anyplot.ai", color=ROUTE_TYPE)
     + theme_void()
     + theme(
-        figure_size=(16, 9),
+        figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=24, ha="center", weight="bold", color=INK),
-        legend_position="right",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_title=element_text(size=16, weight="bold", color=INK),
-        legend_text=element_text(size=14, color=INK_SOFT),
+        plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
+        legend_position="bottom",
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_title=element_text(size=9, weight="bold", color=INK),
+        legend_text=element_text(size=8, color=INK_SOFT),
     )
 )
 
+for (ha, va), group in edges[edges["outer"]].groupby(["ha", "va"]):
+    plot += geom_text(
+        data=group, mapping=aes(x="lx", y="ly", label="text"), size=5.6, color=INK, ha=ha, va=va, show_legend=False
+    )
+
 # Save
-plot.save(f"plot-{THEME}.png", dpi=300, verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)

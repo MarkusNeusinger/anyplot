@@ -2,110 +2,102 @@ library: plotnine
 language: python
 specification_id: network-hierarchical
 created: '2026-01-08T22:38:20Z'
-updated: '2026-05-17T06:29:05Z'
-generated_by: claude-haiku
-workflow_run: 25983330934
+updated: '2026-12-03T13:25:18Z'
+generated_by: claude-sonnet
+workflow_run: 47114562661
 issue: 3343
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 71
+quality_score: 85
 review:
   strengths:
+  - 'Tidy-tree layout computed from the edge list: leaves in consecutive slots, every
+    parent centred over its children, so siblings sit together and edges stay short'
+  - Role-aware label placement (root above, leaves below, inner nodes to the right)
+    keeps every label clear of the edges
+  - Ordered depth colored with discrete steps of the imprint_seq marks ramp, with
+    each theme's own stops
   - Theme tokens threaded through title, labels, legend and edges; both renders theme-correct
+    on the canonical 3200x1800 canvas
   - Node size steps down with depth, making the root the focal point
-  - 'Legend entries name the role of each level (Level 0: CEO … Level 3: Team)'
   weaknesses:
-  - 'VQ-05 (both): the render is saved at 4800×2700, not a canonical canvas → 3200×1800
-    (−1600 × −900). Likely cause: figure_size=(16, 9) with plot.save(dpi=300) instead
-    of figure_size=(8, 4.5), dpi=400.'
-  - 'VQ-02 (both): every label sits above its node, so the incoming edge crosses most
-    leaf labels (FE Dev 2, BE Dev 2, PM 1, Designer, SysAdmin, DevOps, Recruiter,
-    Payroll) and the labels above VP Product, Frontend Dir, HR Manager → labels clear
-    of every edge, e.g. leaf labels below their nodes. Likely cause: one geom_text
-    with va=''bottom'', nudge_y=0.025 for all nodes.'
-  - 'VQ-01 (both): node labels at 9 pt on a 16 in figure (≈4.5 pt at the standard
-    canvas) read small beside the 16 pt legend text → 8 pt at the standard 8 in canvas.
-    Likely cause: geom_text(size=9) on the doubled figure.'
-  - 'SC-04 (both): the title ''network-hierarchical · plotnine · anyplot.ai'' lacks
-    the language segment → ''network-hierarchical · python · plotnine · anyplot.ai''.
-    Likely cause: the labs(title=...) string.'
-  - 'VQ-07 (both): hierarchy depth is an ordered category but is colored with four
-    unrelated categorical hues → discrete steps of imprint_seq from root to leaves.
-    Likely cause: scale_color_manual(values=level_colors).'
-  - 'Suggestion: centring each parent over its children (a tidy-tree layout) would
-    shorten the long diagonal edges.'
+  - 'Suggestion: legend entries could name the role of each level (e.g. ''Level 1:
+    VPs'') as well as the depth.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since depth
+    uses the sequential ramp only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; saved at 4800x2700.
-      Chrome: title 'network-hierarchical · plotnine · anyplot.ai' centred in dark ink; no axes or grid; bottom legend 'Hierarchy Level' with 'Level 0: CEO' … 'Level 3: Team' in a framed elevated box. Node labels in dark ink above every node, small; edges cross many leaf labels.
-      Data: CEO root #009E73 largest at top, VPs #C475FD, managers #4467A3, 12 leaves #BD8233; grey straight edges, no arrows.
-      Legibility verdict: PASS (small labels, crossed by edges, still readable)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'network-hierarchical · python · plotnine · anyplot.ai' centred in dark ink; no axes or grid; bottom legend 'Hierarchy level' Level 0-3 on a frameless elevated box. 22 node labels in dark ink at a comfortable size: CEO above, VPs and directors/managers to the right, the 12 leaves below; none crossed by an edge, none colliding.
+      Data: tidy tree with each parent centred over its children; CEO #009E73 (largest), VPs teal, directors/managers dark blue, leaves deep purple (imprint_seq marks steps, light stops); thin grey straight edges, no arrows.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels and legend in light ink; legend box #242420; no dark-on-dark text.
-      Data: node colors identical to the light render; edges light grey and visible.
+      Chrome: title, node labels and legend text in light ink; legend box #242420; no dark-on-dark text.
+      Data: depth steps take the dark stops of imprint_seq (CEO olive, VPs green, managers light teal, leaves pale lavender) — an ordered ramp, so the flip is expected; edges light grey and visible; layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
-        passed: false
-        comment: Title 24 pt and legend 16–18 pt on a 16×9 in figure; node labels
-          9 pt on 16 in (≈4.5 pt at the standard 8 in canvas), below the 8 pt reference
-          (defect line)
+        passed: true
+        comment: Title 12 pt, legend 8/9 pt, node labels at size 7 — all set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Every label sits above its node, so incoming edges cross most leaf
-          labels (FE Dev 2, BE Dev 2, PM 1, Designer, SysAdmin, DevOps, Recruiter,
-          Payroll) and the internal labels above VP Product, Frontend Dir, HR Manager
-          (defect line)
+        passed: true
+        comment: 'Root label above, leaves below, inner labels to the right: no edge
+          crosses a label and no labels collide'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 16→6 by depth all visible; legend glyphs visible
+        comment: Nodes step down in size by depth, all clearly visible; thin edges
+          at alpha 0.7; legend dots visible and matching the node colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus position and size
+        comment: Depth steps differ in lightness and are redundant with row position
+          and node size
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Saved at 4800×2700, not one of the canonical canvases (defect line);
-          proportions otherwise balanced
+        passed: true
+        comment: 3200x1800; the tree spans the width, legend close below, balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; legend title readable
+        comment: 'N/A: no axes on a layout-positioned network; legend title ''Hierarchy
+          level'' is reader text'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Chrome correct in both themes, but ordered depth levels colored with
-          unrelated categorical hues (defect line)
+        passed: true
+        comment: 'Ordered depth as discrete steps of the imprint_seq marks ramp with
+          each theme''s stops (light #009E73 to #351E45, dark #6F7E20 to #CDD9FF);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,21 +105,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Label placement decided per role (root above, leaves below, inner
+          nodes to the right) so every label stays clear of the edges; frameless legend
+          on the elevated fill
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Node size shrinks with depth, root is the focal point
+        comment: Node size shrinks with depth so the root is the focal point; nothing
+          further
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical tree, root on top
+        comment: Hierarchical tree, root at top, levels in rows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1–C4 met
+        comment: C1 rows by depth; C2 tidy-tree layout, parents centred over grouped
+          children, no axes or grid; C3 thin straight edges without arrows; C4 leaves
+          evenly spaced, each label beside its node
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 22 nodes and 21 edges drawn
+        comment: All 22 nodes and 21 edges drawn; layout-positioned type
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title 'network-hierarchical · plotnine · anyplot.ai' lacks the language
-          segment (defect line); legend entries clear
+        passed: true
+        comment: Title 'network-hierarchical · python · plotnine · anyplot.ai'; legend
+          keys every depth color
     data_quality:
       score: 15
       max: 15
@@ -164,19 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 levels with unequal branching
+        comment: Four levels, branching of 1, 2 and 3 children, a wide lowest level
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral software-company org chart
+        comment: Neutral software-company org chart with real role names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22 nodes in range; no Check values
+        comment: 'Checked: 22 nodes inside the 10-50 range, 21 edges for 22 nodes
+          (a tree), depths 0-3 computed from the edge list; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -186,57 +185,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Top to bottom, no functions; lambdas only passed to DataFrame.assign
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic edge list
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Tidy-tree layout in a few lines; plotnine has no tree layout call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5)
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Standard ggplot layer pattern
+        comment: Grammar layers geom_segment / geom_point / geom_text each with its
+          own tidy frame, scale_size_identity, categorical limits on scale_color_manual
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the library prompt
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T13:22:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - annotations
   patterns:
-  - data-generation
-  - matrix-construction
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
+  - alpha-blending
