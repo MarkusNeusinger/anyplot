@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:17:43Z'
-updated: '2026-12-03T04:03:59Z'
+updated: '2026-12-03T04:14:03Z'
 generated_by: claude-sonnet
-workflow_run: 47031184949
+workflow_run: 47032572718
 issue: 1877
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,79 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/bokeh/plot-dark.html
-quality_score: 78
+quality_score: 88
 review:
   strengths:
   - 'Bands sampled from the Imprint diverging field ramp (page-colored midpoint toward
-    #4467A3 / #AE3030), identical across themes, so blue = above and red = below zero
-    read immediately in both renders'
-  - One shared Range1d links pan and zoom across all six panels, and a vline HoverTool
-    reports the unfolded load value — distinctive Bokeh interactivity in the HTML
-    output
-  - Zebra-striped row backgrounds from the elevated theme token and peak-magnitude
-    row ordering give the stack a deliberate rhythm and reading order
-  - All chrome theme-correct; text readable in both renders
+    #4467A3 above zero and #AE3030 below), so blue/red and the three intensity steps
+    read immediately and stay distinguishable in both themes'
+  - One band size from the global max|value| is shared by every row, so a color means
+    the same magnitude in every series, and the legend states each band's value range
+    (±0–29, ±29–59, ±59–88)
+  - Six rows of equal data height on one shared time axis, title and legend grouped
+    in a header strip above them, zebra rows from the elevated token to trace a row
+    across the width
+  - One Range1d shared by all panels links pan and zoom across rows, with a vline
+    HoverTool reporting the unfolded load value and a CrosshairTool in the HTML output
+  - Bands drawn as bokeh varea glyphs from ColumnDataSource columns named by the column
+    constants
   weaknesses:
-  - 'VQ-01 (both): legend swatch labels at 14 pt, legend headings at 16 pt and legend
-    title at 22 pt sit below bokeh''s 34 pt legend reference and read small beside
-    the 30 pt row labels; ''High (+)''/''High (−)'' in INK_SOFT on the saturated swatches
-    are low-contrast in the light render, and the 18 pt INK_MUTED ''peak'' text over
-    the fills is faint → legend text about 28–34 pt (+12 to +18 pt), placed beside
-    the swatches rather than on them. Likely cause: the Label text_font_size values
-    in the legend_fig block.'
-  - 'VQ-02 (both): the ''Positive Values (above zero):'' and ''Negative Values (below
-    zero):'' headings overlap the top of the first swatch of each group → clear the
-    swatches by at least 6 px. Likely cause: heading y=7.6 with text_baseline=''top''
-    against rects spanning y 2.2–7.2 in a 150 px strip.'
-  - 'VQ-05 (both): the six rows have very unequal data heights — Database about 105
-    px (the title and subtitle eat its 240 px panel), middle rows about 225 px, Web
-    Server 1 about 275 px — and the legend strip sits above the title → equal data
-    height per row with the title at the top. Likely cause: Title layouts added to
-    plots[0] and LAST_PANEL_HEIGHT=450 with min_border_bottom=170 instead of a separate
-    title/axis allowance.'
-  - 'SC-01 (both): every row carries a ''peak ±X.X'' callout at the right edge, an
-    annotation layer the basic variant excludes (C5) → remove the peak readouts. Likely
-    cause: the peak_label Label block.'
-  - 'SC-02 (both): band size is each row''s own max|value|/3 (about 29 for Database,
-    about 16.5 for Web Server 1), so the same blue or red stands for a different magnitude
-    in each row, missing C4 → one shared band size from the global max|value| across
-    all series. Likely cause: band_size = max_abs / N_BANDS computed inside the row
-    loop.'
-  - 'Suggestion: a light halo behind the bold row names would keep them crisp where
-    they cross the darkest bands.'
+  - 'Suggestion: a unit or scale note for ''Load deviation'' (for example percent
+    of capacity) in the legend headings would let a reader size the band ranges.'
+  - 'Suggestion: ''−0–29'' reads awkwardly; ''0 to −29'' would read more naturally.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with alternating #FFFDF6 zebra rows; legend strip at the top on the elevated tone.
-      Chrome: legend strip ('Color Bands & Intensity Levels', positive and negative swatch groups with small Low/Medium/High labels on the swatches), then the 'horizon-basic · python · bokeh · anyplot.ai' line and the bold 'Server Metrics: Hourly Performance Across 24 Hours' title; bold row names on the left, small muted 'peak ±X.X' readouts on the right; x-axis 0–20 ticks and 'Hour of Day (0-24h)' at the bottom, all dark ink.
-      Data: six horizon rows (Database, Load Balancer, API Gateway, Cache Server, Web Server 2, Web Server 1) with three blue bands above zero and three red bands below, darker = larger; Database row is much shorter than the others and Web Server 1 taller.
-      Legibility verdict: PASS (legend labels small and 'High' labels low-contrast on the saturated swatches, but readable)
+      Background: warm off-white #FAF8F1 page with alternating #FFFDF6 zebra rows; no pure white.
+      Chrome: small INK_SOFT 'horizon-basic · python · bokeh · anyplot.ai' line at the top, bold 'Server Metrics: Hourly Performance Across 24 Hours' title below it, then a legend row ('Load deviation above zero' with swatches +0–29 / +29–59 / +59–88, 'Load deviation below zero' with −0–29 / −29–59 / −59–88). Bold row names on the left of each row; x-axis ticks 0–20 and 'Hour of Day (0-24h)' at the bottom. All text dark ink, readable.
+      Data: six horizon rows of equal height (Database, Load Balancer, API Gateway, Cache Server, Web Server 2, Web Server 1), three blue bands above zero and three red bands below folded onto the row baseline, darker = larger; Imprint blue #4467A3 and red #AE3030 as the poles. Peaks cut flat at row top, mostly palest band, mid band frequent, darkest band in a few spikes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with #242420 zebra rows; no light edge lines.
-      Chrome: title, subtitle, row names, legend text and axis text all in light ink; no dark-on-dark text.
-      Data: same blue/red bands, now ramping from the dark page toward the poles; band colors per sign and step consistent, all three steps distinguishable.
+      Background: warm near-black #1A1A17 with #242420 zebra rows; no pure black, no light edge lines.
+      Chrome: title, subtitle, legend headings, value-range labels, row names and axis text in light ink; no dark-on-dark text.
+      Data: same layout and folding; the band steps ramp from the dark page toward the same #4467A3 / #AE3030 poles (the field ramp's dark-theme midpoint), so the palest band is dim but distinguishable from the row background and all three steps per sign are told apart.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
-        passed: false
-        comment: Legend labels (14 pt), legend headings (16 pt) and legend title (22
-          pt) sit well below bokeh's 34 pt legend reference and read small; 'High'
-          labels on saturated swatches and the 18 pt muted peak readouts over fills
-          are low-contrast (defect line)
+        passed: true
+        comment: All sizes set (50 pt title, 30 pt legend and row labels, 34/42 pt
+          axis); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend headings 'Positive/Negative Values' collide with the top of
-          the first swatch of each group (defect line)
+        passed: true
+        comment: No text collisions; legend labels sit beside their swatches; bold
+          row names readable over the pale bands
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -100,26 +78,25 @@ review:
         comment: Blue/red poles differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Rows of very unequal data height (Database about 105 px, middle rows
-          about 225 px, Web Server 1 about 275 px) and the legend strip placed above
-          the title (defect line)
+        passed: true
+        comment: Rows of equal data height, header strip with title and legend on
+          top, canvas used fully
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Hour of Day (0-24h)'' descriptive with unit; rows without a value
-          axis are permitted by the spec'
+        comment: '''Hour of Day (0-24h)'' descriptive with unit; rows without value
+          axis permitted by the spec'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Bands sampled from imprint_div (fields, page-colored midpoint) toward
-          #4467A3/#AE3030; identical across themes; chrome theme-correct'
+          #4467A3/#AE3030; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -129,41 +106,39 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Zebra-striped row backgrounds from the elevated token give the stack
-          a deliberate rhythm beyond the baseline
+        comment: Clear typographic hierarchy (50 pt title, 30 pt bold headings and
+          row names, INK_SOFT range labels) and zebra rows from the elevated token
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: No grid or outlines, zebra rows aid tracing a row across the width;
-          uneven row heights and the cramped legend keep it from going higher
+        comment: Equal row heights, legend aligned in one row with ranges beside swatches,
+          no grid or outlines on the bands
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Rows ordered by peak magnitude gives a reading order the spec does
-          not prescribe (peak readouts are an excluded addition and earn nothing)
+        comment: Rows ordered by peak magnitude, most eventful server first — a reading
+          order the spec does not prescribe
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct folded horizon chart via varea bands, but the per-row 'peak
-          ±X.X' readouts are callouts the basic variant excludes (C5) (defect line)
+        passed: true
+        comment: Folded horizon chart via varea bands, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Rows, shared time axis, row labels, mirrored blue/red bands and
-          intensity steps present; C4 missed: band size is each row''s own max/3,
-          so a color means a different magnitude in each row (defect line)'
+        passed: true
+        comment: 'C1–C5 met: rows on shared time axis with labels, equal-range folded
+          bands, mirrored red negatives, one band size for every row'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -176,7 +151,7 @@ review:
         max: 3
         passed: true
         comment: Mandated 'horizon-basic · python · bokeh · anyplot.ai' line present;
-          legend keys both hues and the three intensity steps
+          legend keys both hues and all three steps with value ranges
     data_quality:
       score: 15
       max: 15
@@ -186,7 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both signs, all three bands and quiet vs eventful rows shown
+        comment: Both signs, all three bands, quiet and eventful stretches shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -199,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Load deviations within about ±90 are plausible; no Check values in
-          the spec
+        comment: Load deviations within about ±88 plausible; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -210,8 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save top to bottom; one short
-          _lerp_hex helper
+        comment: Imports → constants → Data → Plot → Save; one short _lerp_hex helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -239,7 +213,7 @@ review:
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via the documented Selenium
           pattern
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -251,29 +225,31 @@ review:
           column() layout
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: One Range1d shared by all panels links pan/zoom across rows; HoverTool
-          in vline mode reads the unfolded value
+        comment: One Range1d shared by all panels links pan/zoom across rows; vline
+          HoverTool with the unfolded value and CrosshairTool
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T04:00:03Z'
+  rendered_at: '2026-12-03T04:10:35Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - subplots
-  - layer-composition
   - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
+  - subplots
   patterns:
   - data-generation
   - iteration-over-groups
+  - columndatasource
   dataprep:
   - normalization
   styling:
+  - custom-colormap
+  - minimal-chrome
   - alpha-blending

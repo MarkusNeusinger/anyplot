@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 94/100 | Updated: 2026-08-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -32,9 +32,15 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — 90-day Kanban board for a software delivery team
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative Items"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# (one row per date and stage; the stages in workflow order, earliest first)
 np.random.seed(42)
 days = 90
 dates = pd.date_range("2024-01-15", periods=days, freq="D")
@@ -62,20 +68,30 @@ done_cum = np.zeros(days, dtype=int)
 done_cum[4:] = (testing_cum[:-4] * 0.97).astype(int)
 done_cum = np.maximum.accumulate(done_cum)
 
-# Band heights = WIP in each stage (differences between consecutive cumulative boundaries)
-source = ColumnDataSource(
-    data={
-        "date": dates,
-        "done": done_cum.astype(float),
-        "testing": np.maximum(0, testing_cum - done_cum).astype(float),
-        "development": np.maximum(0, dev_cum - testing_cum).astype(float),
-        "analysis": np.maximum(0, analysis_cum - dev_cum).astype(float),
-        "backlog": np.maximum(0, backlog_cum - analysis_cum).astype(float),
-    }
+flow = {
+    "Backlog": backlog_cum,
+    "Analysis": analysis_cum,
+    "Development": dev_cum,
+    "Testing": testing_cum,
+    "Done": done_cum,
+}
+df = pd.DataFrame(
+    {DATE: np.tile(dates, len(flow)), STAGE: np.repeat(list(flow), days), COUNT: np.concatenate(list(flow.values()))}
 )
 
-stages = ["done", "testing", "development", "analysis", "backlog"]
-labels = ["Done", "Testing", "Development", "Analysis", "Backlog"]
+# Plot: reads only df and the constants above
+# Band height = WIP in a stage = its cumulative count minus the next stage's count
+table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, sort=False)
+stages = list(table.columns)[::-1]  # bottom of the stack first (latest stage)
+bands = pd.DataFrame(index=table.index)
+for i, stage in enumerate(stages):
+    below = table[stages[i - 1]] if i else 0
+    bands[stage] = (table[stage] - below).clip(lower=0).astype(float)
+source = ColumnDataSource(bands.reset_index())
+bounds = ColumnDataSource(bands.cumsum(axis=1).reset_index())
+# The in-progress stage whose WIP peaks highest is the bottleneck and gets the focal fill
+# (the bottom stage is finished work, not WIP)
+bottleneck = bands[stages[1:] or stages].max().idxmax()
 
 # Plot — `width`/`height` are the total canvas; min_border_* reserve room for
 # the native-pixel tick + axis-label stack at this size.
@@ -91,21 +107,27 @@ p = figure(
 )
 
 # Stacked areas — each color corresponds to the matching stacker
-renderers = p.varea_stack(stackers=stages, x="date", color=IMPRINT, alpha=0.70, source=source)
+renderers = p.varea_stack(
+    stackers=stages,
+    x=DATE,
+    color=[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(stages))],
+    alpha=0.70,
+    source=source,
+)
 
-# Development is the throttled stage (see data comment above) — render it near-opaque
-# while the other bands stay dimmer, so the bottleneck reads as a focal point at a glance.
+# The bottleneck renders near-opaque while the other bands stay dimmer,
+# so it reads as a focal point at a glance.
 for stage, renderer in zip(stages, renderers, strict=True):
-    renderer.glyph.fill_alpha = 0.95 if stage == "development" else 0.68
+    renderer.glyph.fill_alpha = 0.95 if stage == bottleneck else 0.68
 
 # Subtle boundary lines at each stage transition
-cum_vals = np.zeros(days)
 for stage in stages:
-    cum_vals = cum_vals + source.data[stage]
-    p.line(x=dates, y=cum_vals, line_width=1.5, line_color=INK_SOFT, line_alpha=0.40)
+    p.line(x=DATE, y=stage, source=bounds, line_width=1.5, line_color=INK_SOFT, line_alpha=0.40)
 
 # Legend — top to bottom: Backlog → Done (matches visual band order)
-legend_items = [LegendItem(label=labels[i], renderers=[renderers[i]]) for i in range(len(stages) - 1, -1, -1)]
+legend_items = [
+    LegendItem(label=stage, renderers=[renderer]) for stage, renderer in zip(stages[::-1], renderers[::-1], strict=True)
+]
 legend = Legend(
     items=legend_items,
     location="top_left",
@@ -144,8 +166,8 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
-p.xaxis.axis_label = "Date"
-p.yaxis.axis_label = "Cumulative Items"
+p.xaxis.axis_label = DATE
+p.yaxis.axis_label = COUNT
 p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
@@ -188,6 +210,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme's page color so the anti-aliased canvas edge shows no light line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
