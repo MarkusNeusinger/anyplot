@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
+from itertools import pairwise
 
 import pandas as pd
 import pygal
@@ -21,16 +22,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Sentiment semantic exception (Imprint palette + anchors): a Likert response is a
-# diverging polarity, so it runs green (positive) -> lime -> muted (neutral) ->
-# amber (warning) -> red (negative); other component names fall back to the palette.
-SEMANTIC = {
-    "Strongly Agree": "#009E73",
-    "Agree": "#99B314",
-    "Neutral": INK_MUTED,
-    "Disagree": "#DDCC77",
-    "Strongly Disagree": "#AE3030",
-}
+# Ordered categories: Likert levels run in discrete steps of the Imprint diverging marks
+# ramp, brand green (agree pole) -> grey midpoint -> matte red (disagree pole).
+DIV_MARKS = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
 LIKERT_ORDER = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
 MIN_LABEL_SHARE = 7  # segments thinner than this (in %) are too short to hold a printed value
 
@@ -73,7 +67,26 @@ levels = [level for level in LIKERT_ORDER if level in table.columns] + [
     level for level in table.columns if level not in LIKERT_ORDER
 ]
 share = table[levels].div(table[levels].sum(axis=1), axis=0).mul(100).round(1)
-colors = [SEMANTIC.get(level, IMPRINT_PALETTE[i]) for i, level in enumerate(levels)]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    mix = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - mix) + int(c1[i : i + 2], 16) * mix):02X}" for i in (1, 3, 5)
+    )
+
+
+def luminance(hex_color):
+    """Relative luminance of a hex color (WCAG)."""
+    lin = [(int(hex_color[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+colors = [ramp_color(DIV_MARKS, i / max(len(levels) - 1, 1)) for i in range(len(levels))]
+# Each value label takes the page ink that contrasts more with its own fill
+label_inks = [max(("#1A1A17", "#FAF8F1"), key=lambda ink: abs(luminance(ink) - luminance(c))) for c in colors]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -82,6 +95,9 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=colors,
+    value_colors=label_inks,
+    opacity="1",
+    opacity_hover="1",
     font_family="'Helvetica Neue', Helvetica, Arial, sans-serif",
     title_font_size=66,
     guide_stroke_color=INK_MUTED,
