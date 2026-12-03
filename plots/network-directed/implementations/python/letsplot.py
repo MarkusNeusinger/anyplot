@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -93,6 +93,8 @@ nodes["slot"] = nodes.groupby("layer").cumcount()
 width = nodes.groupby("layer")["slot"].transform("size")
 nodes["x"] = (nodes["slot"] + 1) / (width + 1)
 nodes["y"] = 1 - nodes["layer"] / max(n_layers - 1, 1)
+# Database sits left of the crossing of the Cache and HTTP Client edges, so the API arrowhead lands clear of it
+nodes.loc[nodes[LABEL] == "Database", "x"] -= 0.07
 pos = nodes.set_index(LABEL)[["x", "y"]]
 
 # Shorten edges in screen proportions so arrow tips land on the target node border
