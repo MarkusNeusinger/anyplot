@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: bokeh 3.9.2 | Python 3.13.15
 Quality: 93/100 | Updated: 2026-08-17
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Arrow, BoxAnnotation, ColumnDataSource, HoverTool, Label, Legend, LegendItem, Span, VeeHead
 from bokeh.plotting import figure
@@ -30,76 +31,86 @@ color_yield = "#DDCC77"  # amber anchor — yield point / offset line (warning/t
 color_uts = IMPRINT_PALETTE[1]  # lavender — ultimate tensile strength
 color_fracture = IMPRINT_PALETTE[4]  # matte red — fracture point (failure semantics)
 color_region = INK_SOFT
+# Amber and lavender text fall under 3:1 on the light page, so those labels use soft ink there
+label_yield = color_yield if THEME == "dark" else INK_SOFT
+label_uts = color_uts if THEME == "dark" else INK_SOFT
 
-# Data — Mild steel tensile test simulation
+# Constants
+OFFSET = 0.002  # strain offset of the yield-point construction
+
+# Columns: set these to your table's column names
+STRAIN = "Engineering Strain (mm/mm)"  # role: strain
+STRESS = "Engineering Stress (MPa)"  # role: stress_mpa
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
+# Mild steel tensile test simulation
 np.random.seed(42)
+modulus, yield_stress, peak_stress, end_stress = 210000, 250, 400, 320  # MPa
+strain_uts, strain_end = 0.22, 0.35
+strain_y = yield_stress / modulus
 
-youngs_modulus = 210000  # MPa
-yield_strength = 250  # MPa
-uts = 400  # MPa
-fracture_strain = 0.35
-uts_strain = 0.22
-yield_strain = yield_strength / youngs_modulus  # ~0.00119
-
-# Elastic region
-strain_elastic = np.linspace(0, yield_strain, 60)
-stress_elastic = youngs_modulus * strain_elastic
-
-# Yield plateau and strain hardening (Ludwik-type power law)
-strain_plastic = np.linspace(yield_strain, uts_strain, 200)
-plastic_strain = strain_plastic - yield_strain
-stress_plastic = yield_strength + (uts - yield_strength) * (plastic_strain / (uts_strain - yield_strain)) ** 0.45
-
-# Necking region (stress decreases after UTS)
-strain_necking = np.linspace(uts_strain, fracture_strain, 80)
-necking_progress = (strain_necking - uts_strain) / (fracture_strain - uts_strain)
-stress_necking = uts - (uts - 320) * necking_progress**0.8
-
-# Combine all regions
-strain = np.concatenate([strain_elastic, strain_plastic, strain_necking])
-stress = np.concatenate([stress_elastic, stress_plastic, stress_necking])
-
-# Region labels for hover tooltip
-region_labels = np.concatenate(
-    [
-        np.full(len(strain_elastic), "Elastic"),
-        np.full(len(strain_plastic), "Strain Hardening"),
-        np.full(len(strain_necking), "Necking"),
-    ]
+strain_elastic = np.linspace(0, strain_y, 60)
+strain_plastic = np.linspace(strain_y, strain_uts, 200)
+strain_necking = np.linspace(strain_uts, strain_end, 80)
+hardening = (strain_plastic - strain_y) / (strain_uts - strain_y)
+necking = (strain_necking - strain_uts) / (strain_end - strain_uts)
+df = pd.DataFrame(
+    {
+        STRAIN: np.concatenate([strain_elastic, strain_plastic, strain_necking]),
+        STRESS: np.concatenate(
+            [
+                modulus * strain_elastic,
+                yield_stress + (peak_stress - yield_stress) * hardening**0.45,
+                peak_stress - (peak_stress - end_stress) * necking**0.8,
+            ]
+        ),
+    }
 )
 
-# 0.2% offset line — extended to be clearly visible
-offset_strain_start = 0.002
-offset_strain_end = 0.004 + yield_strength / youngs_modulus
-offset_strain_line = np.linspace(offset_strain_start, offset_strain_end, 80)
-offset_stress_line = youngs_modulus * (offset_strain_line - 0.002)
-mask = offset_stress_line <= yield_strength + 30
-offset_strain_line = offset_strain_line[mask]
-offset_stress_line = offset_stress_line[mask]
-
-# Key points
-yield_point_strain = yield_strain + 0.002
-yield_point_stress = yield_strength
-uts_point_strain = uts_strain
-uts_point_stress = uts
-fracture_point_strain = fracture_strain
-fracture_point_stress = stress_necking[-1]
-
-# Elastic-slope reference line — the ideal E*strain line extended past the
-# actual yield point, so the near-vertical elastic segment reads as a
-# deliberate slope reference rather than only a text annotation
-elastic_ref_stress_end = 320
-elastic_ref_strain = np.array([0.0, elastic_ref_stress_end / youngs_modulus])
-elastic_ref_stress = np.array([0.0, elastic_ref_stress_end])
-
 # Plot
+strain = df[STRAIN].to_numpy()
+stress = df[STRESS].to_numpy()
+strain_max = np.nanmax(strain)
+stress_max = np.nanmax(stress)
+
+# Young's modulus: least-squares slope through the origin over the low-stress start of the curve
+low = stress <= 0.2 * stress_max
+youngs_modulus = np.sum(strain[low] * stress[low]) / np.sum(strain[low] ** 2)
+
+# Yield point: where the curve first falls to the line of slope E shifted by OFFSET
+gap = stress - youngs_modulus * (strain - OFFSET)
+crossings = np.flatnonzero((strain > OFFSET) & (gap <= 0))
+# Without a crossing (too few rows), take the sample closest to the offset line
+after = crossings[0] if len(crossings) else int(np.nanargmin(np.where(strain > OFFSET, np.abs(gap), np.inf)))
+after = max(after, 1)
+share = np.clip(gap[after - 1] / (gap[after - 1] - gap[after]), 0, 1) if gap[after - 1] != gap[after] else 0.0
+yield_x = strain[after - 1] + share * (strain[after] - strain[after - 1])
+yield_y = stress[after - 1] + share * (stress[after] - stress[after - 1])
+
+# Ultimate tensile strength and fracture point
+uts_idx = int(np.nanargmax(stress))
+uts_x, uts_y = strain[uts_idx], stress[uts_idx]
+fracture_x, fracture_y = strain[-1], stress[-1]
+
+# Region of every sample, for the hover tooltip
+region = np.where(strain <= yield_x, "Elastic", np.where(strain <= uts_x, "Strain Hardening", "Necking"))
+
+# 0.2% offset line from the strain axis up past the yield point
+offset_end = yield_y * 1.12
+offset_x = np.array([OFFSET, OFFSET + offset_end / youngs_modulus])
+offset_y = np.array([0.0, offset_end])
+
+# Elastic-slope reference: the ideal E * strain line, drawn up to the UTS level so it separates from the curve
+elastic_x = np.array([0.0, uts_y / youngs_modulus])
+elastic_y = np.array([0.0, uts_y])
+
 title = "line-stress-strain · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Engineering Strain (mm/mm)",
-    y_axis_label="Engineering Stress (MPa)",
+    x_axis_label=STRAIN,
+    y_axis_label=STRESS,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -111,140 +122,118 @@ p = figure(
 # so the fracture-bound region reads as the visual focal point of the story
 p.add_layout(
     BoxAnnotation(
-        left=uts_strain,
-        right=fracture_strain,
-        fill_color=color_fracture,
-        fill_alpha=0.07,
-        line_color=None,
-        level="underlay",
+        left=uts_x, right=fracture_x, fill_color=color_fracture, fill_alpha=0.07, line_color=None, level="underlay"
     )
 )
 
 # Subtle horizontal reference lines at yield and UTS
 p.add_layout(
-    Span(
-        location=yield_strength,
-        dimension="width",
-        line_color=color_yield,
-        line_alpha=0.3,
-        line_dash="dotted",
-        line_width=2,
-    )
+    Span(location=yield_y, dimension="width", line_color=color_yield, line_alpha=0.3, line_dash="dotted", line_width=2)
 )
 p.add_layout(
-    Span(location=uts, dimension="width", line_color=color_uts, line_alpha=0.3, line_dash="dotted", line_width=2)
+    Span(location=uts_y, dimension="width", line_color=color_uts, line_alpha=0.3, line_dash="dotted", line_width=2)
 )
 
 # Main curve with region data for HoverTool
-source = ColumnDataSource(data={"strain": strain, "stress": stress, "region": region_labels})
-main_line = p.line(x="strain", y="stress", source=source, line_width=6, color=color_main)
+source = ColumnDataSource(data={STRAIN: strain, STRESS: stress, "region": region})
+main_line = p.line(x=STRAIN, y=STRESS, source=source, line_width=6, color=color_main)
 
 # HoverTool — Bokeh-distinctive interactive feature
 hover = HoverTool(
     renderers=[main_line],
-    tooltips=[("Strain", "@strain{0.0000}"), ("Stress", "@stress{0.1} MPa"), ("Region", "@region")],
+    tooltips=[("Strain", f"@{{{STRAIN}}}{{0.0000}}"), ("Stress", f"@{{{STRESS}}}{{0.1}} MPa"), ("Region", "@region")],
     mode="vline",
     line_policy="nearest",
 )
 p.add_tools(hover)
 
 # 0.2% offset line
-offset_source = ColumnDataSource(data={"strain": offset_strain_line, "stress": offset_stress_line})
-offset_line = p.line(x="strain", y="stress", source=offset_source, line_width=4, line_dash="dashed", color=color_yield)
+offset_line = p.line(x=offset_x, y=offset_y, line_width=4, line_dash="dashed", color=color_yield)
 
-# Elastic-slope reference line — dashed, extending the E*strain line so the
-# elastic modulus has a visible slope reference in addition to the text label
-elastic_ref_line = p.line(
-    x=elastic_ref_strain, y=elastic_ref_stress, line_width=3, line_dash="dashed", line_alpha=0.55, color=color_main
-)
+# Elastic-slope reference line
+elastic_ref_line = p.line(x=elastic_x, y=elastic_y, line_width=3, line_dash="dashed", line_alpha=0.55, color=color_main)
 
 # Key points — sized for 3200x1800 canvas
 yield_glyph = p.scatter(
-    x=[yield_point_strain],
-    y=[yield_point_stress],
-    size=26,
-    color=color_yield,
-    marker="circle",
-    line_color=PAGE_BG,
-    line_width=3,
+    x=[yield_x], y=[yield_y], size=26, color=color_yield, marker="circle", line_color=PAGE_BG, line_width=3
 )
-
 uts_glyph = p.scatter(
-    x=[uts_point_strain],
-    y=[uts_point_stress],
-    size=26,
-    color=color_uts,
-    marker="triangle",
-    line_color=PAGE_BG,
-    line_width=3,
+    x=[uts_x], y=[uts_y], size=26, color=color_uts, marker="triangle", line_color=PAGE_BG, line_width=3
 )
-
 fracture_glyph = p.scatter(
-    x=[fracture_point_strain],
-    y=[fracture_point_stress],
-    size=26,
-    color=color_fracture,
-    marker="square",
-    line_color=PAGE_BG,
-    line_width=3,
+    x=[fracture_x], y=[fracture_y], size=26, color=color_fracture, marker="square", line_color=PAGE_BG, line_width=3
 )
 
-# Region labels — "Elastic" sits near the y-axis, next to the slope
-# reference line, with a leader arrow pointing at the actual (compressed)
-# near-vertical elastic segment so the label unambiguously names it
+# Region labels, placed as fractions of the data extent. "Elastic" gets a short leader arrow
+# that points at the near-vertical elastic segment
 p.add_layout(
-    Label(x=0.022, y=395, text="Elastic", text_font_size="24pt", text_color=color_region, text_font_style="italic")
+    Label(
+        x=0.063 * strain_max,
+        y=0.99 * stress_max,
+        text="Elastic",
+        text_font_size="24pt",
+        text_color=color_region,
+        text_font_style="italic",
+    )
 )
 p.add_layout(
     Arrow(
         end=VeeHead(size=14, fill_color=color_region, line_color=color_region),
-        x_start=0.020,
-        y_start=380,
-        x_end=0.0013,
-        y_end=225,
+        x_start=0.057 * strain_max,
+        y_start=0.95 * stress_max,
+        x_end=yield_x * 0.5,
+        y_end=0.9 * yield_y,
         line_color=color_region,
         line_alpha=0.7,
         line_width=2,
     )
 )
-
 p.add_layout(
     Label(
-        x=0.10, y=300, text="Strain Hardening", text_font_size="24pt", text_color=color_region, text_font_style="italic"
+        x=0.286 * strain_max,
+        y=0.75 * stress_max,
+        text="Strain Hardening",
+        text_font_size="24pt",
+        text_color=color_region,
+        text_font_style="italic",
+    )
+)
+p.add_layout(
+    Label(
+        x=0.77 * strain_max,
+        y=0.95 * stress_max,
+        text="Necking",
+        text_font_size="24pt",
+        text_color=color_region,
+        text_font_style="italic",
     )
 )
 
-p.add_layout(
-    Label(x=0.27, y=380, text="Necking", text_font_size="24pt", text_color=color_region, text_font_style="italic")
-)
-
-# Key point annotations — spread out to avoid left-side crowding
+# Key point annotations
 p.add_layout(
     Label(
-        x=yield_point_strain + 0.02,
-        y=yield_point_stress - 55,
-        text=f"Yield Point ({yield_point_stress} MPa)",
+        x=yield_x + 0.03 * strain_max,
+        y=yield_y - 0.1 * stress_max,
+        text=f"Yield Point ({yield_y:.0f} MPa)",
         text_font_size="20pt",
-        text_color=color_yield,
+        text_color=label_yield,
         text_font_style="bold",
     )
 )
-
 p.add_layout(
     Label(
-        x=uts_point_strain - 0.075,
-        y=uts_point_stress + 18,
-        text=f"UTS ({uts_point_stress} MPa)",
+        x=uts_x - 0.1 * strain_max,
+        y=uts_y + 0.035 * stress_max,
+        text=f"UTS ({uts_y:.0f} MPa)",
         text_font_size="20pt",
-        text_color=color_uts,
+        text_color=label_uts,
         text_font_style="bold",
     )
 )
-
 p.add_layout(
     Label(
-        x=fracture_point_strain - 0.045,
-        y=fracture_point_stress - 45,
+        x=fracture_x - 0.08 * strain_max,
+        y=fracture_y - 0.09 * stress_max,
         text="Fracture",
         text_font_size="20pt",
         text_color=color_fracture,
@@ -252,13 +241,12 @@ p.add_layout(
     )
 )
 
-# Young's modulus annotation — stacked below the "Elastic" label, beside the
-# dashed slope-reference line it describes
+# Young's modulus annotation, stacked below the "Elastic" label
 p.add_layout(
     Label(
-        x=0.022,
-        y=340,
-        text=f"E = {youngs_modulus // 1000} GPa",
+        x=0.063 * strain_max,
+        y=0.85 * stress_max,
+        text=f"E = {youngs_modulus / 1000:.0f} GPa",
         text_font_size="20pt",
         text_color=color_main,
         text_font_style="bold",
@@ -319,10 +307,10 @@ p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 
-p.y_range.start = -10
-p.y_range.end = 450
-p.x_range.start = -0.005
-p.x_range.end = 0.38
+p.y_range.start = -0.025 * stress_max
+p.y_range.end = 1.125 * stress_max
+p.x_range.start = -0.014 * strain_max
+p.x_range.end = 1.086 * strain_max
 
 # Save — write HTML, then screenshot with headless Chrome (export_png's chromedriver
 # probe fails on this box; see prompts/library/bokeh.md)
@@ -345,6 +333,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
