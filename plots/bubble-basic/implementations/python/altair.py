@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Created: 2026-12-03
@@ -91,7 +91,7 @@ bubbles = (
         size=alt.Size(
             fs,
             type="quantitative",
-            scale=alt.Scale(range=[140, 1600], domain=[df[SEGMENT_SHARE].min(), df[SEGMENT_SHARE].max()]),
+            scale=alt.Scale(range=[0, 1600], domain=[0, df[SEGMENT_SHARE].max()], zero=True),  # area = k * value
             legend=alt.Legend(
                 title=SEGMENT_SHARE,
                 values=size_values,
