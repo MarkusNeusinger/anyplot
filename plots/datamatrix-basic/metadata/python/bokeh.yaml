@@ -2,54 +2,43 @@ library: bokeh
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:52:09Z'
-updated: '2026-05-20T06:19:24Z'
+updated: '2026-12-03T11:08:25Z'
 generated_by: claude-sonnet
-workflow_run: 26143657161
+workflow_run: 47091532313
 issue: 3811
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/bokeh/plot-dark.html
-quality_score: 77
+quality_score: 83
 review:
   strengths:
-  - L-shaped finder on left and bottom and clock pattern on top and right are in step
-    with the 16x16 grid
-  - Correct ECC 200 size selection with digit-pair compaction and Reed-Solomon codewords
+  - 'Single clean Data Matrix symbol: full-cell modules form an unbroken L finder
+    on the left and bottom and an alternating clock on top and right, in step with
+    the 16x16 grid'
+  - Black modules on a light quiet-zone tile in both themes, so the code stays scannable
+    on the dark page
+  - ECC 200 encoding with digit-pair compaction, correct pad randomisation, Reed-Solomon
+    with roots alpha^1..alpha^n and Annex F diagonal module placement
   - HoverTool bound to the module renderer exposes module type, row and column in
     the HTML
   weaknesses:
-  - 'SC-01 (both): translucent tints over the finder (blue), clock (violet) and data
-    region (green) add highlighted regions the -basic spec excludes → remove the three
-    overlay rect groups. Likely cause: the ''Structural zone overlays'' p.rect calls.'
-  - 'SC-02 (both): ''L-finder'', ''Timing'' and ''Data'' callout labels sit inside
-    the quiet zone, which must be blank → remove them. Likely cause: the zone-label
-    Label loop.'
-  - 'SC-02 (dark): the code is inverted to light modules on a dark green-black field
-    instead of black on white → draw black modules on a light tile in both themes.
-    Likely cause: modules filled with INK, which flips to #F0EFE8 in the dark theme.'
-  - 'SC-02 (both): modules drawn at 95 % of their cell leave visible gaps, so the
-    L finder is a row of separate squares instead of two solid edges → full-cell modules
-    (width=1, height=1). Likely cause: p.rect(width=0.95, height=0.95).'
-  - 'SC-03 (code): data bits are written row by row and every pad is randomised, so
-    module positions do not follow ECC 200 and the symbol will not decode → ECC 200
-    diagonal placement (ISO/IEC 16022 Annex F) and a plain first pad of 129. Likely
-    cause: the row-by-row placement loop and the pad loop.'
-  - 'Suggestion: the callout labels at 18pt read small beside the 50pt title.'
-  - 'Suggestion: the overlay hues do not follow Imprint''s canonical order.'
+  - 'Suggestion: faint seams show between adjacent dark modules where the 0.5 px outlines
+    meet; drawing the dark runs without outlines or as merged rectangles would give
+    perfectly solid finder edges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'datamatrix-basic · python · bokeh · anyplot.ai' centred in dark ink; subtitle 'Content: "SERIAL:12345678"' at the bottom in INK_SOFT; small boxed callouts 'Timing' (violet, above the symbol), 'L-finder' (blue, rotated, left) and 'Data' (green, rotated, right) in the quiet zone. No axes or grid. All text readable.
-      Data: 16x16 Data Matrix of near-black modules drawn at 95 % of their cell, leaving thin gaps; the data region is tinted mint green, the top row and right column violet, the corner a stronger violet. Finder solid left and bottom, clock alternating top and right.
+      Background: warm off-white #FAF8F1 across the whole canvas; the quiet-zone tile uses the same color, so it merges with the page.
+      Chrome: title 'datamatrix-basic · python · bokeh · anyplot.ai' centred near the top in dark ink at 50pt; no axes, ticks, grid or legend. All text readable.
+      Data: a 16x16 Data Matrix of full-cell near-black #1A1A17 modules; solid L finder on the left column and bottom row meeting in the lower-left corner, alternating clock along the top (dark first) and right edge (light top-right corner); data region looks like noise; a blank 2-module quiet zone on all sides. No Imprint series colors needed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and subtitle in light ink, readable; the same colored callouts, readable; no dark-on-dark text.
-      Data: polarity inverted: modules are light #F0EFE8 on a dark green-black data region and dark violet clock tints, so the symbol reads as white on black; same 95 % gaps between modules.
+      Background: warm near-black #1A1A17 page.
+      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: the same black-on-light symbol, identical module pattern, on a light #FAF8F1 tile that forms the quiet zone (permitted by the spec); modules stay black on light, not inverted.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,43 +50,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt and subtitle 34pt readable in both themes
+        comment: Title at 50pt, centred, dark ink on light and light ink on dark;
+          the only text in the render
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No collisions; title well clear of the symbol
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Modules large and high-contrast
+        comment: 16x16 modules of about 90 px each, high contrast in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High contrast modules
+        comment: Near-black on off-white, maximum contrast, no hue signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, symbol well centred with margins
+        comment: Square 2400x2400 canvas, symbol centred and large, quiet-zone tile
+          fits with margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; title correct
+        comment: N/A for axes (barcode); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Backgrounds and chrome tokens correct in both themes
+        comment: 'Page #FAF8F1 / #1A1A17, theme-adaptive title ink; symbol black on
+          a light tile in both themes as the spec asks'
     design_excellence:
       score: 8
       max: 20
@@ -107,44 +99,44 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Baseline; the zone tints are unasked additions and earn no credit
+        comment: 'Style-guide baseline: clean single symbol, normal-weight title'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Baseline
+        passed: false
+        comment: Spine and grid rules met (no axes, no grid), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Zone anatomy layer is variant creep on a -basic spec, no credit
+        passed: false
+        comment: The symbol is displayed; no hierarchy beyond the spec
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Tinted zone overlays and callout labels are layers the -basic spec
-          excludes (defect line)
+        passed: true
+        comment: A single Data Matrix symbol, no tints, callouts or extra layers
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: C4 quiet zone carries text, C3 black-on-white broken in dark render,
-          C1 finder broken by gaps between modules (defect lines); C2 clock present
+        passed: true
+        comment: C1 solid L finder left and bottom; C2 clock alternating top and right,
+          dark first, light top-right corner; C3 full-cell square modules black on
+          light; C4 blank 2-module quiet zone; C5 single symbol
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Row-by-row bit placement and randomised first pad do not follow ECC
-          200; the symbol will not decode (defect line)
+        passed: true
+        comment: Module positions follow ECC 200 Annex F diagonal placement with corner
+          cases and the fixed lower-right square; RS generator roots alpha^1..alpha^12
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,19 +152,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Finder, clock, data region, quiet zone shown
+        comment: Finder, clock, data region and quiet zone all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Serial-number part marking
+        comment: Serial-number part marking, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 11 codewords -> 16x16 symbol, correct size
+        comment: 'Checked: ''SERIAL:12345678'' -> 7 ASCII + 4 digit-pair codewords
+          = 11 <= 12 -> 16x16 with 12 ECC codewords; first pad 129, later pads 253-state
+          randomised'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +176,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script; place_codeword is a short encoding helper above its
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,13 +195,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Written-out RS fine, no barcode package installed
+        comment: 'Written-out ECC 200 encoder is needed: no Data Matrix package is
+          installed'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: HTML + PNG per theme
+        comment: plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
       score: 5
       max: 10
@@ -216,34 +212,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource, rect glyphs, Title/Label layouts
+        comment: ColumnDataSource from the tidy module frame, rect glyphs with column
+          names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool on the module renderer with type/row/col
+        passed: false
+        comment: HoverTool bound to the module renderer exposes module type, row and
+          column in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
-  last_kept:
-    pr: 14703
-    code: criterion_below
-    note: '#14703 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-05 3 < 4: Dark render: the light tile runs up to within ~10
-      px of the title and to the canvas sides, crowding the chrome (defect line).
-      Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T11:04:24Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
+  - data-generation
   - matrix-construction
   - columndatasource
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
