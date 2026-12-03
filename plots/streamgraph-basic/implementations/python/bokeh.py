@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -80,8 +80,8 @@ y_bottom_smooth = np.column_stack(
 )
 y_top_smooth = np.column_stack([PchipInterpolator(x_numeric, y_top[:, i])(x_smooth) for i in range(len(categories))])
 
-# Extra headroom above/below the widest point of the stack
-y_limit = np.nanmax(np.nansum(values, axis=1) / 2) * 1.3
+# Small headroom above/below the widest point of the stack
+y_limit = np.nanmax(np.nansum(values, axis=1) / 2) * 1.07
 
 p = figure(
     width=3200,
