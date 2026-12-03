@@ -2,64 +2,60 @@ library: seaborn
 language: python
 specification_id: ice-basic
 created: '2026-05-07T16:50:11Z'
-updated: '2026-08-17T22:51:21Z'
+updated: '2026-12-03T03:29:09Z'
 generated_by: claude-sonnet
-workflow_run: 32076659970
+workflow_run: 47027168903
 issue: 5238
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Second-feature color-coding added: sns.lineplot(hue=''bedrooms'', palette=imprint_seq)
-    colors the ICE lines by bedroom count with a matching colorbar, directly implementing
-    the spec''s optional interaction-effect suggestion and revealing that higher-bedroom
-    homes sit on a visibly higher predicted-price band at every square footage'
-  - New annotation ('Piecewise jump — tree-ensemble split') gives the plot a clear
-    point of interpretation, turning a generic ICE/PDP overlay into a small data-storytelling
-    moment that explains the staircase shape as a tree-ensemble artifact
-  - Rug plot visibility increased (height 0.03→0.045, alpha 0.6→0.75), fixing the
-    prior mobile-thumbnail legibility weakness
-  - 'Idiomatic seaborn throughout: sns.lineplot(units=''obs_id'', estimator=None)
-    for per-observation ICE curves, sns.lineplot(hue=, palette=) for the continuous
-    color mapping, and sns.rugplot() for the distribution strip — no manual matplotlib
-    loops'
-  - 'Imprint palette compliance is clean: continuous imprint_seq colormap (brand green→blue)
-    for bedrooms, PDP overlay in palette position 2 (#C475FD), identical across themes;
-    only chrome (backgrounds, text, grid, legend, colorbar) adapts between light/dark'
-  - 'Both renders pass the theme-readability and edge-clipping checks: title, axis
-    labels, tick labels, colorbar label/ticks, legend, and annotation are all fully
-    visible with margin on every canvas edge, correctly inked for their theme'
-  - 'Reproducible and realistic: np.random.seed(42) + GradientBoostingRegressor(random_state=42)
-    fully determine data/model; housing price scale ($100K-$620K) and covariates (sqft,
-    bedrooms, age, distance) are plausible and neutral'
+  - 'Idiomatic seaborn for the ICE layer: sns.lineplot(data=df, units=OBSERVATION,
+    estimator=None, hue=BEDROOMS, palette=imprint_seq) draws one unaggregated line
+    per house straight from the long-form table, and the PDP is the groupby mean of
+    the same df drawn as a bold sns.lineplot'
+  - 'Imprint sequential marks ramp per theme (SEQ_MARKS: green → deep blue → dark
+    violet on light, olive → green → pale blue on dark), so high bedroom counts stand
+    out from the page in both renders and the colorbar names the feature'
+  - Colorbar ticks sit at the actual bedroom levels 2–5 (ticks=bed_levels) instead
+    of fractional values, and the purple PDP (#C475FD, Imprint position 2) stays distinct
+    from every ramp color in both themes
+  - sns.rugplot(expand_margins=False) marks the observed square footage of the 100
+    houses along the x axis without disturbing the y range
+  - Plausible, neutral housing scenario from a seeded GradientBoostingRegressor (100
+    houses × 60 grid points, within the spec's ranges); the tree-model steps read
+    as expected staircase kinks
+  - 'Clean basic variant: only the ICE lines, the PDP, the rug and the bedroom coloring
+    the Notes allow — no callouts or extra reference lines'
   weaknesses:
-  - Legend box for the PDP line is still fairly generic (default rounded border via
-    fancybox, plain elevated fill) — a lighter/no-edge treatment or a subtler frame
-    would push Design Excellence further
-  - Colorbar tick labels are the smallest text on the chart at 7pt; still legible
-    at full resolution but the first element likely to soften at the 400px mobile
-    thumbnail — consider bumping to 8pt to match the rest of the tick-label scale
-  - The spec's other optional enhancement (centered/c-ICE variant shifting curves
-    to start at zero) is still not implemented — not required since the second-feature
-    color-coding option was already delivered, but would be a natural next iteration
-    if this plot type gets revisited
+  - 'VQ-07 (both): every bedroom-colored ICE line is drawn at a uniform alpha=0.35,
+    so the low end of the marks ramp fades toward the page (most visible in the dark
+    render, where the olive 2-bedroom lines read dim) → opacity falling from 1 at
+    the low end of the ramp to the spec''s 0.35 at the high end, as the style guide
+    asks for ramp-colored translucent lines. Likely cause: the constant alpha=0.35
+    in the ICE sns.lineplot call.'
+  - 'Suggestion: sklearn.inspection.partial_dependence(model, X, [0], kind=''both'')
+    would compute the ICE grid and the average in the Data block instead of the manual
+    predict loop.'
+  - 'Suggestion: a frameless or lighter legend would let the single PDP entry sit
+    more quietly beside the curves.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "ice-basic · python · seaborn · anyplot.ai" centered at top in dark ink, ~55-60% of plot width, fully clear of the top canvas edge. Axis labels "Square Footage (sq ft)" (x) and "Predicted House Price ($K)" (y) in dark ink, fully legible with generous margin from the left/bottom canvas edges. Tick labels (1000-3500 on x, 100-600 on y) in soft dark grey, none clipped. Subtle horizontal y-axis grid lines. Legend box (top-left, "Partial Dependence (PDP)") has a light elevated fill and soft grey rounded border, dark readable text, no overlap with data or ticks. A vertical colorbar on the right ("Bedrooms (ICE curve color, n=100)") runs from green (2.0) to blue (5.0) with dark tick labels 2.0-5.0, sitting fully inside the canvas with clear margin on the right edge.
-      Data: ~100 thin ICE lines colored on a continuous green-to-blue gradient by bedroom count (fewer bedrooms = green, more bedrooms = blue), forming a semi-transparent band that widens and separates by color with square footage — visibly showing that higher-bedroom homes predict higher prices at the same footage. A bold, opaque purple (#C475FD) PDP line traces the average trend with a visible piecewise/staircase shape. A text annotation "Piecewise jump — tree-ensemble split" with an arrow points at one of the staircase jumps around 2000 sqft. A rug of dark tick marks along the x-axis near y=100 shows the observed square-footage distribution, clearly visible at increased height/alpha vs. the prior attempt.
-      Legibility verdict: PASS — all text (title, axis labels, ticks, legend, colorbar label/ticks, annotation) is clearly readable against the light background, no light-on-light issues, nothing clipped at the canvas edges.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title "ice-basic · python · seaborn · anyplot.ai" centered at top in dark ink; x label "Square Footage (sq ft)", y label "Predicted House Price ($K)", tick labels 1000–3500 and 100–600 in soft dark grey; subtle horizontal grid; left/bottom spines only. Legend top-left on an elevated light box ("Partial Dependence (PDP)"). Right colorbar "Bedrooms (ICE line color)" with ticks 2, 3, 4, 5. All text readable; nothing clipped.
+      Data: 100 thin semi-transparent ICE lines on the Imprint sequential marks ramp (2 bedrooms brand green #009E73 → deep blue → dark violet at 5), forming a staircase band rising from ~110–215 at 800 sq ft to ~485–620 at 3500 sq ft; higher-bedroom houses sit in a higher band. Bold opaque purple #C475FD PDP line runs through the middle of the band. Grey rug ticks along the bottom show the observed square footage.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title and axis labels now rendered in light/cream ink, clearly legible against the dark background, still comfortably inside the top/left/bottom canvas edges. Tick labels in light grey, none clipped. Grid lines subtle but visible. Legend box uses a dark elevated fill with light text and soft grey border — no dark-on-dark failures. Colorbar label and tick labels (2.0-5.0) rendered in light ink, fully readable and fully inside the right canvas edge; colorbar outline uses the soft grey border color.
-      Data: ICE lines retain the identical green-to-blue gradient and the PDP line the identical purple (#C475FD) as the light render — confirming only chrome flipped, data colors unchanged. The annotation text and arrow are rendered in light ink/grey, fully legible against the dark background. Rug tick marks are light grey and clearly visible against the dark background.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark or light-on-light failures detected in either render, and no edge clipping on any element.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis labels, tick labels, legend text and colorbar label/ticks in light ink; legend on a dark elevated box with a soft grey border; grid subtle but visible. No dark-on-dark text anywhere.
+      Data: Same lines and same purple PDP; the continuous ramp uses the dark marks stops (olive at 2 bedrooms → brand green → pale blue at 5), as the style guide requires for a continuous ramp, so high values stand out against the dark page. The olive low-end lines read dimmer at alpha 0.35 but stay visible. Rug ticks light grey and visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -67,82 +63,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; colorbar
-          ticks at 7pt are the smallest element on the chart, slightly below the 8pt
-          tick standard elsewhere
+        comment: Title 12 pt, axis labels 10 pt, ticks and colorbar ticks 8 pt, colorbar
+          label 10 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between legend, colorbar, annotation, and data curves
+        comment: Legend, colorbar and labels clear of each other and of the data;
+          line overplotting is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Alpha-blended ICE cloud, bold PDP line, and now-more-visible rug
-          plot (height 0.045, alpha 0.75) are all well differentiated
+        comment: Thin translucent ICE lines, bold PDP and rug all visible in both
+          renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue continuous gradient plus purple PDP overlay give adequate
-          contrast and CVD-safe distinction
+        comment: Ramp varies in lightness and hue; purple PDP contrasts with every
+          ramp color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, no bbox_inches clipping, colorbar integrated
-          without wasting space, nothing cut off
+        comment: 3200x1800 both renders, plot fills the canvas, colorbar integrated,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (sq ft, $K); colorbar label descriptive
-          with sample size
+        comment: Descriptive labels with units (sq ft, $K)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Continuous imprint_seq colormap for bedrooms (brand green start),
-          PDP at Imprint position 2 (#C475FD), theme-correct backgrounds/chrome in
-          both renders
+        passed: false
+        comment: Correct SEQ_MARKS stops per theme and PDP at Imprint position 2,
+          but uniform alpha on ramp-colored lines fades the low end (defect line)
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Continuous hue-by-bedrooms encoding plus annotation show real design
-          intent beyond defaults, but the legend frame is still a fairly generic styled
-          box
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Spines removed, subtle y-axis grid, colorbar cleanly integrated,
-          legend lightly refined (fancybox, framealpha) — good but not exhaustive
-          polish
+        comment: Colorbar ticks placed at the discrete bedroom levels and axis tick
+          marks removed (length=0) beyond the spine/grid baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: The bedroom color gradient reveals an interaction effect at a glance
-          and the new annotation explicitly names the piecewise-jump insight — a real,
-          guided narrative
+        passed: false
+        comment: Chose the bedroom coloring, which visibly separates the curves into
+          higher and lower bands and exposes the interaction
     spec_compliance:
       score: 15
       max: 15
@@ -152,28 +142,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct ICE plot: one unaggregated prediction curve per observation'
+        comment: ICE plot with only the elements the Notes ask for or allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Low-alpha individual lines, bold PDP overlay, rug plot, and now second-feature
-          color-coding all present
+        comment: Low-alpha lines (C1), bold opaque PDP on top (C2), colorbar naming
+          the second feature with PDP distinct (C4), basic scope (C5), rug
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=feature_value (sqft), Y=prediction (price), full observed range
-          shown
+        comment: x = square footage grid 800–3500, y = prediction; colorbar ticks
+          at real levels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; PDP legend and colorbar labels
-          are clear and accurate
+        comment: Mandated title; PDP legend entry and named colorbar
     data_quality:
       score: 15
       max: 15
@@ -183,22 +172,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers ICE curves, PDP overlay, distribution rug, AND second-feature
-          color-coding — implements the spec Notes' interaction-effect suggestion
-          in full
+        comment: Heterogeneous, parallel and crossing curves plus tree-model steps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral housing price model with realistic covariates
+        comment: House price model, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n_obs=100 and n_grid=60 within spec's 50-200 / 50-100 ranges; realistic
-          price scale
+        comment: No Check values in the spec; checked 100 obs × 60 grid points within
+          50–200 / 50–100, prices $110K–$620K plausible for 800–3500 sq ft
     code_quality:
       score: 10
       max: 10
@@ -208,64 +195,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and model random_state=42
+        comment: np.random.seed(42), random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (including Normalize, LinearSegmentedColormap, sklearn)
-          are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: PDP from groupby mean; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current matplotlib/seaborn API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: sns.lineplot(units=, estimator=None, hue=, palette=) and sns.rugplot()
-          are the library-recommended high-level patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Combining units= (per-observation lines) with a continuous hue mapping
-          on lineplot is a genuinely seaborn-specific capability, paired cleanly with
-          the rug plot
+        comment: Long-form df with units= and estimator=None for unaggregated per-observation
+          lines, hue with a colormap palette
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: units=/estimator=None per-observation lines and sns.rugplot(expand_margins=False)
+          are seaborn-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T03:25:12Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - colorbar
-  - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
+  - groupby-aggregation
   - explicit-figure
   dataprep: []
   styling:
+  - custom-colormap
   - alpha-blending
   - grid-styling
-  - custom-colormap
