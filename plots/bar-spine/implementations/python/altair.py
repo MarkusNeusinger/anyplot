@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-03
@@ -7,6 +7,7 @@ Quality: 88/100 | Updated: 2026-12-03
 import os
 
 import altair as alt
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -18,14 +19,14 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per fill category in order
+# Imprint diverging marks ramp (ordered comfort scale): brand green pole, grey midpoint, matte red pole
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Percentage-label text color per palette position, chosen for contrast against
-# that fixed Imprint fill (data colors do not change with the theme).
-LABEL_INK_ON = ["#FFFFFF", "#1A1A17", "#FFFFFF", "#1A1A17", "#FFFFFF", "#1A1A17", "#FFFFFF", "#1A1A17"]
+DIV_MARKS_RANGE = [IMPRINT_PALETTE[0], "#6B6A63" if THEME == "light" else "#686762", IMPRINT_PALETTE[4]]
+INK_LIGHT, INK_DARK = "#FFFFFF", "#1A1A17"
 
 # Constants
 MIN_LABEL_SHARE = 0.10  # segments thinner than this share of the bar stay unlabeled
+NEUTRAL_LEVEL = "Neutral"  # the fill level that sits on the grey midpoint of the ramp
 
 # Columns: set these to your table's column names
 X_CATEGORY = "Age group"  # role: x_category
@@ -57,6 +58,35 @@ X_FIELD = X_CATEGORY.translate(ESCAPE)
 FILL_FIELD = FILL_CATEGORY.translate(ESCAPE)
 
 table = df.pivot_table(index=X_CATEGORY, columns=FILL_CATEGORY, values=COUNT, aggfunc="sum", sort=False)
+levels = list(table.columns)
+
+# Ordered fill levels take steps of the diverging ramp, the neutral level on its midpoint
+n_levels = len(levels)
+mid = levels.index(NEUTRAL_LEVEL) if NEUTRAL_LEVEL in levels else None
+if mid is None:
+    ramp_pos = np.linspace(0, 1, n_levels)
+else:
+    below = 0.5 * np.arange(mid) / mid
+    above = 0.5 + 0.5 * np.arange(n_levels - mid) / max(n_levels - 1 - mid, 1)
+    ramp_pos = np.concatenate([below, above])
+stops = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in DIV_MARKS_RANGE])
+level_colors = [
+    "#" + "".join(f"{round(np.interp(p, [0, 0.5, 1], stops[:, k])):02X}" for k in range(3)) for p in ramp_pos
+]
+
+
+def luminance(hex_color):
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+# Label ink with the higher contrast ratio against its own fill
+label_ink_on = [
+    INK_LIGHT if 1.05 / (luminance(c) + 0.05) >= (luminance(c) + 0.05) / (luminance(INK_DARK) + 0.05) else INK_DARK
+    for c in level_colors
+]
+
 totals = table.sum(axis=1)
 widths = totals / totals.sum()
 bar_ends = widths.cumsum()
@@ -79,7 +109,7 @@ spine = pd.DataFrame(
             "y_mid": (seg_starts.loc[group, level] + seg_ends.loc[group, level]) / 2,
             "share": shares.loc[group, level],
             "label": f"{shares.loc[group, level]:.0%}" if shares.loc[group, level] >= MIN_LABEL_SHARE else "",
-            "label_ink": LABEL_INK_ON[j],
+            "label_ink": label_ink_on[j],
             COUNT: table.loc[group, level],
         }
         for group in table.index
@@ -112,7 +142,11 @@ bars = (
         ),
         y2="y_end",
         color=alt.Color(
-            FILL_FIELD, type="nominal", title=FILL_CATEGORY, sort=None, scale=alt.Scale(range=IMPRINT_PALETTE)
+            FILL_FIELD,
+            type="nominal",
+            title=FILL_CATEGORY,
+            sort=None,
+            scale=alt.Scale(domain=levels, range=level_colors),
         ),
         tooltip=[
             alt.Tooltip(X_FIELD, title=X_CATEGORY),
