@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Quality: 90/100 | Updated: 2026-12-03
 """
 
 import os
@@ -60,6 +60,9 @@ scores = df[SCORE].astype(float)
 # Imprint brand green for positive, matte red for negative
 colors = [POSITIVE_COLOR if v >= 0 else NEGATIVE_COLOR for v in scores]
 
+# Value labels follow the bar color, except the matte red on the dark page, which falls short of 4.5:1 there
+label_colors = [INK_SOFT if (v < 0 and THEME == "dark") else c for v, c in zip(scores, colors, strict=True)]
+
 # Redundant non-color encoding beyond bar direction + sign: a diagonal hatch flags negative bars
 patterns = ["" if v >= 0 else "/" for v in scores]
 
@@ -89,7 +92,7 @@ fig.add_trace(
         },
         text=[f"{v:+.0f}" for v in scores],
         textposition="outside",
-        textfont={"size": 12, "color": colors},
+        textfont={"size": 12, "color": label_colors},
         customdata=customdata,
         hovertemplate=(
             "<b>%{y}</b><br>Score: %{x:+.0f}<br>Sentiment: %{customdata[0]}<br>"
