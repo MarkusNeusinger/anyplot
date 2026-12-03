@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: pending | Created: 2026-05-14
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
