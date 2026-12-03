@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Created: 2026-05-13
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 78/100 | Updated: 2026-12-03
 """
 
 import os
