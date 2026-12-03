@@ -1,14 +1,14 @@
 """ anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 76/100 | Updated: 2026-05-19
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 78/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
-import numpy as np
+import pandas as pd
 import seaborn as sns
 
 
@@ -19,10 +19,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette — first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
-color_survived = IMPRINT[0]  # bluish green
-color_not_survived = IMPRINT[1]  # vermillion
+# Imprint palette: all eight positions in canonical order, first series always #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="white",
@@ -41,136 +39,139 @@ sns.set_theme(
     },
 )
 
-# Data
-df = sns.load_dataset("titanic")
+# Columns: set these to your table's column names
+PASSENGER_CLASS = "Passenger Class"  # role: category_1
+SURVIVAL = "Survival Status"  # role: category_2
 
-# Contingency table: rows = passenger class, columns = [Survived, Did Not Survive]
-contingency_df = df.groupby(["class", "survived"], observed=True).size().unstack(fill_value=0)
-contingency = contingency_df[[1, 0]].values  # 1=Survived first
-categories_1 = ["First", "Second", "Third"]
-categories_2 = ["Survived", "Did Not Survive"]
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+titanic = sns.load_dataset("titanic")
+df = titanic[["class", "survived"]].rename(columns={"class": PASSENGER_CLASS, "survived": SURVIVAL})
+df[SURVIVAL] = pd.Categorical(df[SURVIVAL].map({1: "Survived", 0: "Did Not Survive"}), ["Survived", "Did Not Survive"])
 
-# Calculate proportions
-row_totals = contingency.sum(axis=1)
-total = contingency.sum()
-col_widths = row_totals / total
-col_heights = contingency / row_totals[:, np.newaxis]
+# Plot: reads only df and the constants above
+table = df.groupby([PASSENGER_CLASS, SURVIVAL], observed=True).size().unstack(fill_value=0)
+levels_1 = list(table.index)
+levels_2 = list(table.columns)
+level_colors = sns.color_palette(IMPRINT_PALETTE, n_colors=len(levels_2))
+col_widths = table.sum(axis=1) / table.to_numpy().sum()
+col_heights = table.div(table.sum(axis=1), axis=0)
 
-# Plot
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 gap = 0.015
-plot_left = 0.15
-plot_bottom = 0.12
-plot_width = 0.75
-plot_height = 0.75
+plot_left, plot_bottom = 0.17, 0.14
+plot_width, plot_height = 0.68, 0.78
 
-# Draw mosaic rectangles
 x_start = plot_left
-for i, cat1 in enumerate(categories_1):
-    width = col_widths[i] * plot_width - gap
+for level_1 in levels_1:
+    width = col_widths[level_1] * plot_width - gap
     y_start = plot_bottom
 
-    for j in range(len(categories_2)):
-        height = col_heights[i, j] * plot_height - gap / 2
-        color = color_survived if j == 0 else color_not_survived
-
+    for j, level_2 in enumerate(levels_2):
+        height = col_heights.loc[level_1, level_2] * plot_height - gap / 2
         rect = mpatches.FancyBboxPatch(
             (x_start + gap / 2, y_start + gap / 4),
             width,
             height,
             boxstyle="round,pad=0,rounding_size=0.008",
-            facecolor=color,
+            facecolor=level_colors[j],
             edgecolor=PAGE_BG,
-            linewidth=3,
+            linewidth=1.5,
         )
         ax.add_patch(rect)
 
-        freq = contingency[i, j]
-        cx = x_start + gap / 2 + width / 2
-        cy = y_start + gap / 4 + height / 2
         if height > 0.05:
-            ax.text(cx, cy, f"{freq}", ha="center", va="center", fontsize=22, fontweight="bold", color="white")
-
+            ax.text(
+                x_start + gap / 2 + width / 2,
+                y_start + gap / 4 + height / 2,
+                f"{table.loc[level_1, level_2]}",
+                ha="center",
+                va="center",
+                fontsize=11,
+                fontweight="bold",
+                color="white",
+            )
         y_start += height + gap / 2
 
-    cx = x_start + gap / 2 + width / 2
-    ax.text(cx, plot_bottom - 0.04, cat1, ha="center", va="top", fontsize=18, fontweight="bold", color=INK)
+    ax.text(
+        x_start + gap / 2 + width / 2,
+        plot_bottom - 0.02,
+        level_1,
+        ha="center",
+        va="top",
+        fontsize=10,
+        fontweight="bold",
+        color=INK,
+    )
+    x_start += col_widths[level_1] * plot_width
 
-    x_start += col_widths[i] * plot_width
-
-# Row labels on the left
-avg_survived_h = col_heights[:, 0].mean() * plot_height
-avg_not_survived_h = col_heights[:, 1].mean() * plot_height
-survived_y = plot_bottom + avg_survived_h / 2
-not_survived_y = plot_bottom + avg_survived_h + avg_not_survived_h / 2
-
-ax.text(plot_left - 0.02, survived_y, "Survived", ha="right", va="center", fontsize=18, fontweight="bold", color=INK)
-ax.text(
-    plot_left - 0.02,
-    not_survived_y,
-    "Did Not\nSurvive",
-    ha="right",
-    va="center",
-    fontsize=18,
-    fontweight="bold",
-    color=INK,
-)
+# Row labels on the left, at the mean tile height of each level
+mean_heights = col_heights.mean(axis=0) * plot_height
+row_y = plot_bottom + mean_heights.cumsum() - mean_heights / 2
+for level_2, y in row_y.items():
+    ax.text(
+        plot_left - 0.015,
+        y,
+        level_2.replace("Did Not ", "Did Not\n"),
+        ha="right",
+        va="center",
+        fontsize=10,
+        fontweight="bold",
+        color=INK,
+    )
 
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
-ax.set_aspect("auto")
 ax.axis("off")
 
-# Title
+# Style
 ax.set_title(
-    "Titanic Passenger Survival by Class · mosaic-categorical · python · seaborn · anyplot.ai",
-    fontsize=24,
+    "Titanic Survival by Class · mosaic-categorical · python · seaborn · anyplot.ai",
+    fontsize=11,
     fontweight="bold",
-    pad=15,
-    loc="center",
+    pad=8,
     color=INK,
 )
 
-# Legend — anchored inside the right margin of the plot area
 legend_elements = [
-    mpatches.Patch(facecolor=color_survived, edgecolor=PAGE_BG, linewidth=2, label="Survived"),
-    mpatches.Patch(facecolor=color_not_survived, edgecolor=PAGE_BG, linewidth=2, label="Did Not Survive"),
+    mpatches.Patch(facecolor=level_colors[j], edgecolor=PAGE_BG, linewidth=1, label=level_2)
+    for j, level_2 in enumerate(levels_2)
 ]
 ax.legend(
     handles=legend_elements,
+    title=SURVIVAL,
     loc="center left",
-    fontsize=16,
+    fontsize=8,
+    title_fontsize=9,
     framealpha=0.95,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
-    bbox_to_anchor=(0.91, 0.50),
+    bbox_to_anchor=(0.88, 0.50),
     labelcolor=INK,
 )
 
-# Axis labels
 ax.text(
     plot_left + plot_width / 2,
-    plot_bottom - 0.09,
-    "Passenger Class",
+    plot_bottom - 0.08,
+    PASSENGER_CLASS,
     ha="center",
     va="top",
-    fontsize=20,
+    fontsize=10,
     fontweight="bold",
     color=INK,
 )
 ax.text(
-    0.02,
+    0.015,
     plot_bottom + plot_height / 2,
-    "Survival Status",
+    SURVIVAL,
     ha="left",
     va="center",
-    fontsize=20,
+    fontsize=10,
     fontweight="bold",
     rotation=90,
     color=INK,
 )
 
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
