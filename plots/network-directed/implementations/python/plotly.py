@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -101,7 +101,8 @@ radius = 3.0
 pos = {m: (radius * np.cos(a), radius * np.sin(a)) for m, a in zip(nodes[MODULE], angles, strict=True)}
 
 # Scale: labels sit outside the ring, so the view extends past it by label width
-view = radius * 1.55
+view = radius * 1.4
+view_y = radius * 1.2  # labels need no extra room above and below the ring
 px_per_unit = (CANVAS - 40) / (2 * view)
 trim = (NODE_PX / 2 + 1) / px_per_unit  # edges stop at the node border
 
@@ -179,7 +180,7 @@ fig.update_layout(
         zeroline=False,
         showticklabels=False,
         title="",
-        range=[-view, view],
+        range=[-view_y, view_y],
         scaleanchor="x",
         scaleratio=1,
     ),
