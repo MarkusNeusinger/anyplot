@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: altair 6.2.2 | Python 3.13.15
 Quality: 87/100 | Updated: 2026-08-17
@@ -27,122 +27,94 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — first series ALWAYS #009E73
-BRAND = "#009E73"
-PDP_COLOR = "#C475FD"
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Canvas — landscape inner view, see prompts/library/altair.md "Canvas — hard rule"
-VIEW_W, VIEW_H = 620, 320
-TARGET_W, TARGET_H = 3200, 1800
+# Constants
+ICE_LABEL = "Individual curves"
+PDP_LABEL = "Partial dependence"
 
-# Data
-np.random.seed(42)
+# Columns: set these to your table's column names
+OBSERVATION = "Observation"  # role: observation_id
+SQFT = "Square footage (sq ft)"  # role: feature_value
+PRICE = "Predicted price ($K)"  # role: prediction
+OBSERVED_SQFT = "Observed square footage (sq ft)"  # role: extra
+
+# Data: replace this block with your own table, one row per observation and grid value
+rng = np.random.default_rng(42)
 n_obs = 100
-sqft = np.random.uniform(800, 3500, n_obs)
-bedrooms = np.random.randint(1, 6, n_obs)
-house_age = np.random.uniform(0, 50, n_obs)
+sqft = rng.uniform(800, 3500, n_obs)
+bedrooms = rng.integers(1, 6, n_obs)
+house_age = rng.uniform(0, 50, n_obs)
+house_price = 120 * sqft + 25000 * bedrooms - 600 * house_age + 0.008 * sqft**2 + rng.normal(0, 25000, n_obs)
 
-price = 120 * sqft + 25000 * bedrooms - 600 * house_age + 0.008 * sqft**2 + np.random.normal(0, 25000, n_obs)
-
-X = np.column_stack([sqft, bedrooms, house_age])
 model = GradientBoostingRegressor(n_estimators=200, max_depth=4, random_state=42)
-model.fit(X, price)
+model.fit(np.column_stack([sqft, bedrooms, house_age]), house_price)
 
-# Build ICE curves — vary square footage across its range for each observation
-grid_size = 60
-sqft_grid = np.linspace(sqft.min(), sqft.max(), grid_size)
+# ICE: vary square footage across its observed range for every house, others held fixed
+grid = np.linspace(sqft.min(), sqft.max(), 60)
+frames = []
+for i in range(n_obs):
+    features = np.column_stack([grid, np.full(len(grid), bedrooms[i]), np.full(len(grid), house_age[i])])
+    frames.append(
+        pd.DataFrame({OBSERVATION: i, SQFT: grid, PRICE: model.predict(features) / 1000, OBSERVED_SQFT: sqft[i]})
+    )
+df = pd.concat(frames, ignore_index=True)
 
-records = []
-for obs_id in range(n_obs):
-    X_ice = np.column_stack([sqft_grid, np.full(grid_size, bedrooms[obs_id]), np.full(grid_size, house_age[obs_id])])
-    preds = model.predict(X_ice)
-    for sq, pred in zip(sqft_grid, preds, strict=False):
-        records.append({"obs_id": obs_id, "sqft": sq, "price_k": pred / 1000, "series": "ICE Curves"})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+x_field, y_field = SQFT.translate(ESCAPE), PRICE.translate(ESCAPE)
 
-ice_df = pd.DataFrame(records)
+pdp = df.groupby(SQFT, as_index=False)[PRICE].mean()
+ice_df = df.assign(series=ICE_LABEL)
+pdp_df = pdp.assign(series=PDP_LABEL)
+rug_df = df.drop_duplicates(OBSERVATION)
 
-# PDP: mean prediction at each sqft grid point
-pdp_df = ice_df.groupby("sqft", as_index=False)["price_k"].mean()
-pdp_df["series"] = "Partial Dependence"
+color_scale = alt.Scale(domain=[ICE_LABEL, PDP_LABEL], range=IMPRINT_PALETTE[:2])
+color_legend = alt.Legend(title=None, labelFontSize=10, symbolStrokeWidth=3, orient="top-left")
+x_enc = alt.X(x_field, type="quantitative", title=SQFT)
+y_enc = alt.Y(y_field, type="quantitative", title=PRICE, scale=alt.Scale(zero=False))
 
-# Shared color scale for legend
-color_scale = alt.Scale(domain=["ICE Curves", "Partial Dependence"], range=[BRAND, PDP_COLOR])
-color_legend = alt.Legend(title="", labelFontSize=10, symbolSize=120, symbolStrokeWidth=2, orient="top-right")
+# Hovering a curve highlights it in the HTML export; the unselected branch is the static PNG state
+hover = alt.selection_point(fields=[OBSERVATION], on="pointerover", empty=False)
 
-# Real interactivity in the HTML export: hovering a curve highlights it. The
-# unselected (default) branch matches the static PNG state, so the PNG render
-# is unaffected — only the interactive HTML gains the hover behavior.
-hover = alt.selection_point(fields=["obs_id"], on="pointerover", empty=False)
-
-# ICE individual curves — semi-transparent to show density
 ice_layer = (
     alt.Chart(ice_df)
     .mark_line(strokeWidth=1.5)
     .encode(
-        x=alt.X("sqft:Q", title="Square Footage (sq ft)"),
-        y=alt.Y("price_k:Q", title="Predicted Price ($K)"),
-        detail="obs_id:N",
+        x=x_enc,
+        y=y_enc,
+        detail=alt.Detail(OBSERVATION, type="nominal"),
         color=alt.Color("series:N", scale=color_scale, legend=color_legend),
-        opacity=alt.condition(hover, alt.value(0.9), alt.value(0.10)),
+        opacity=alt.condition(hover, alt.value(0.9), alt.value(0.2)),
     )
     .add_params(hover)
 )
 
-# PDP overlay — bold opaque curve showing average marginal effect
 pdp_layer = (
     alt.Chart(pdp_df)
     .mark_line(strokeWidth=5)
-    .encode(x="sqft:Q", y="price_k:Q", color=alt.Color("series:N", scale=color_scale, legend=color_legend))
+    .encode(x=x_enc, y=y_enc, color=alt.Color("series:N", scale=color_scale, legend=color_legend))
 )
 
-# Divergent-observation callout — instead of repeating the legend's "Partial
-# Dependence" label, find the single point where an individual curve deviates
-# furthest from the average and name it, surfacing the heterogeneity ICE
-# plots exist to reveal.
-merged = ice_df.merge(pdp_df[["sqft", "price_k"]], on="sqft", suffixes=("", "_pdp"))
-merged["deviation"] = merged["price_k"] - merged["price_k_pdp"]
-divergent_row = merged.loc[merged["deviation"].abs().idxmax()]
-divergent_id = int(divergent_row["obs_id"])
-divergent_deviation = float(divergent_row["deviation"])
-divergent_direction = "above" if divergent_deviation > 0 else "below"
-
-divergent_df = ice_df[ice_df["obs_id"] == divergent_id]
-divergent_layer = (
-    alt.Chart(divergent_df)
-    .mark_line(strokeWidth=2.5, opacity=1.0)
-    .encode(x="sqft:Q", y="price_k:Q", color=alt.Color("series:N", scale=color_scale, legend=color_legend))
-)
-
-divergent_point_df = merged.loc[[merged["deviation"].abs().idxmax()], ["sqft", "price_k"]]
-# Keep the callout clear of the y-axis title (left edge) and the top-right
-# legend by flipping horizontal/vertical anchoring based on where the
-# divergent point actually falls on the canvas.
-sqft_mid = (sqft_grid.min() + sqft_grid.max()) / 2
-text_align = "left" if divergent_row["sqft"] < sqft_mid else "right"
-text_dx = 10 if text_align == "left" else -10
-text_dy = -8 if divergent_row["price_k"] < pdp_df["price_k"].max() * 0.85 else 16
-divergent_annotation = (
-    alt.Chart(divergent_point_df)
-    .mark_text(align=text_align, dx=text_dx, dy=text_dy, fontSize=10, color=BRAND, fontWeight="bold")
+# Rug plot: observed feature values along the bottom edge
+rug_layer = (
+    alt.Chart(rug_df)
+    .mark_tick(thickness=1.5, size=10, opacity=0.5, color=INK_SOFT)
     .encode(
-        x="sqft:Q",
-        y="price_k:Q",
-        text=alt.value(f"Obs #{divergent_id}: ${abs(divergent_deviation):.0f}K {divergent_direction} average"),
+        x=alt.X(OBSERVED_SQFT.translate(ESCAPE), type="quantitative", title=SQFT), y=alt.value(alt.expr("height - 6"))
     )
 )
 
-# Rug plot — actual observed sqft values along the x-axis
-rug_df = pd.DataFrame({"sqft": sqft})
-rug_layer = (
-    alt.Chart(rug_df)
-    .mark_tick(thickness=1.5, size=8, opacity=0.45, color=INK_SOFT)
-    .encode(x="sqft:Q", y=alt.value(VIEW_H - 8))
-)
-
 chart = (
-    alt.layer(ice_layer, divergent_layer, pdp_layer, divergent_annotation, rug_layer)
+    alt.layer(ice_layer, pdp_layer, rug_layer)
     .properties(
-        width=VIEW_W, height=VIEW_H, background=PAGE_BG, title=alt.Title("ice-basic · altair · anyplot.ai", fontSize=16)
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        background=PAGE_BG,
+        title=alt.Title("ice-basic · python · altair · anyplot.ai", fontSize=16),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
@@ -155,7 +127,7 @@ chart = (
         labelFontSize=10,
         titleFontSize=12,
     )
-    .configure_title(color=INK, fontSize=16)
+    .configure_title(color=INK)
     .configure_legend(
         fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, labelFontSize=10
     )
@@ -164,16 +136,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# PAD-only to exact target canvas — vl-convert pads title/axis/legend outside
-# width/height, so the saved PNG needs a final centered pad, never a crop.
+# Fit-to-canvas safety net: a no-op when the chart already lands on 3200x1800
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TARGET_W or _h > TARGET_H:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TARGET_W}x{TARGET_H}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TARGET_W or _h < TARGET_H:
-    _canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-    _canvas.paste(_img, ((TARGET_W - _w) // 2, (TARGET_H - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
