@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 94/100 | Updated: 2026-08-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -33,168 +33,157 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (first series is always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Market share of smartphone brands over quarters
-categories = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024", "Q1 2025"]
-components = ["Apple", "Samsung", "Xiaomi", "Others"]
+# Constants
+MIN_LABEL_SHARE = 10  # segments below this share (%) stay unlabeled
+BAR_WIDTH = 0.6
 
-raw_data = {
+# Columns: set these to your table's column names
+QUARTER = "Quarter"  # role: category
+BRAND = "Brand"  # role: component
+SHARE = "Market Share (%)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("market_share.csv")
+quarters = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024", "Q1 2025"]
+shares = {
     "Apple": [28, 25, 22, 31, 27],
     "Samsung": [23, 24, 26, 22, 24],
     "Xiaomi": [14, 16, 18, 15, 17],
     "Others": [35, 35, 34, 32, 32],
 }
+df = pd.DataFrame(
+    {
+        QUARTER: [q for _ in shares for q in quarters],
+        BRAND: [brand for brand, values in shares.items() for _ in values],
+        SHARE: [v for values in shares.values() for v in values],
+    }
+)
 
-# Calculate percentages (already sum to 100, but normalize for safety)
-df = pd.DataFrame(raw_data, index=categories)
-totals = df.sum(axis=1)
-df_percent = df.div(totals, axis=0) * 100
-
-# Calculate bottom positions for stacking
-bottoms = {}
-cumulative = [0.0] * len(categories)
-for comp in components:
-    bottoms[comp] = cumulative.copy()
-    cumulative = [c + v for c, v in zip(cumulative, df_percent[comp], strict=True)]
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=QUARTER, columns=BRAND, values=SHARE, sort=False)
+categories = list(table.index)
+components = list(table.columns)
+percent = table.div(table.sum(axis=1), axis=0) * 100
+tops = percent.cumsum(axis=1)
+bottoms = tops - percent
 
 # Numeric x positions (not a categorical FactorRange) so the flow ribbons
 # below can interpolate between bar edges with real coordinates.
 x_positions = list(range(len(categories)))
-BAR_WIDTH = 0.6
 
-# Create figure — `width`/`height` are the TOTAL canvas; min_border_* reserves
-# room for the 34-42pt tick/axis-label stack so nothing clips at the edges.
+# `width`/`height` are the TOTAL canvas; min_border_* reserves room for the
+# 34-42pt tick/axis-label stack so nothing clips at the edges.
 p = figure(
     width=3200,
     height=1800,
     x_range=(-0.5, len(categories) - 0.5),
     y_range=(0, 100),
-    title="bar-stacked-percent · bokeh · anyplot.ai",
+    title="bar-stacked-percent · python · bokeh · anyplot.ai",
+    x_axis_label=QUARTER,
+    y_axis_label=SHARE,
     toolbar_location=None,  # default toolbar shrinks the saved PNG below target height
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=120,
 )
 p.xaxis.ticker = FixedTicker(ticks=x_positions)
 p.xaxis.major_label_overrides = dict(zip(x_positions, categories, strict=True))
 
-# Flow ribbons between adjacent bars: a low-alpha quad tracing each
+# Flow ribbons between adjacent bars: a low-alpha patch tracing each
 # component's segment boundary from one bar's right edge to the next bar's
-# left edge. Drawn *before* the bars so the bars sit on top and the ribbons
-# only show in the inter-bar gaps — this turns the quarter-to-quarter share
-# change into a visible continuity cue instead of four disconnected columns,
-# without adding any spec-unrequested text annotation.
+# left edge. Drawn before the bars so they only show in the inter-bar gaps.
 for i, comp in enumerate(components):
     for j in range(len(categories) - 1):
         left_x = x_positions[j] + BAR_WIDTH / 2
         right_x = x_positions[j + 1] - BAR_WIDTH / 2
-        left_bottom, left_top = bottoms[comp][j], bottoms[comp][j] + df_percent[comp].iloc[j]
-        right_bottom, right_top = bottoms[comp][j + 1], bottoms[comp][j + 1] + df_percent[comp].iloc[j + 1]
         p.patch(
             x=[left_x, right_x, right_x, left_x],
-            y=[left_bottom, right_bottom, right_top, left_top],
-            fill_color=IMPRINT[i],
+            y=[bottoms[comp].iloc[j], bottoms[comp].iloc[j + 1], tops[comp].iloc[j + 1], tops[comp].iloc[j]],
+            fill_color=IMPRINT_PALETTE[i],
             fill_alpha=0.18,
             line_color=None,
         )
 
-# Draw stacked bars
-renderers = []
+# Stacked bars
 for i, comp in enumerate(components):
     source = ColumnDataSource(
-        data={
-            "x": x_positions,
-            "top": [b + v for b, v in zip(bottoms[comp], df_percent[comp], strict=True)],
-            "bottom": bottoms[comp],
-            "value": df_percent[comp].tolist(),
-        }
+        data={"x": x_positions, "top": tops[comp].tolist(), "bottom": bottoms[comp].tolist(), "value": percent[comp]}
     )
-    r = p.vbar(
+    p.vbar(
         x="x",
         top="top",
         bottom="bottom",
         source=source,
         width=BAR_WIDTH,
-        color=IMPRINT[i],
-        legend_label=comp,
+        color=IMPRINT_PALETTE[i],
+        legend_label=str(comp),
         line_color=PAGE_BG,
         line_width=3,
     )
-    renderers.append(r)
 
-# Move the auto-built legend outside the plot frame (dedicated right column)
-# so it never overlaps the rightmost bar's segment labels — with 5 categories
-# the "top_right" in-frame position sat directly on top of the Q1 2025 bar.
+# Move the auto-built legend into a dedicated right column so it never
+# overlaps the rightmost bar's segment labels.
 p.add_layout(p.legend[0], "right")
 
-# Add percentage labels inside each segment
+# Percentage labels inside each segment
 for i, comp in enumerate(components):
-    values = df_percent[comp].tolist()
-    mids = [(b + b + v) / 2 for b, v in zip(bottoms[comp], values, strict=True)]
-
-    # Only show labels for segments >= 10%
-    labels = [f"{v:.0f}%" if v >= 10 else "" for v in values]
-
+    values = percent[comp].tolist()
+    mids = ((bottoms[comp] + tops[comp]) / 2).tolist()
+    labels = [f"{v:.0f}%" if v >= MIN_LABEL_SHARE else "" for v in values]
     label_source = ColumnDataSource(data={"x": x_positions, "y": mids, "text": labels})
-
-    # Text color: white on dark colors (first series), INK on light colors
-    text_color = "white" if i == 0 else INK
-
-    label_set = LabelSet(
-        x="x",
-        y="y",
-        text="text",
-        source=label_source,
-        text_align="center",
-        text_baseline="middle",
-        text_font_size="30pt",
-        text_color=text_color,
-        text_font_style="bold",
+    p.add_layout(
+        LabelSet(
+            x="x",
+            y="y",
+            text="text",
+            source=label_source,
+            text_align="center",
+            text_baseline="middle",
+            text_font_size="30pt",
+            text_color="white" if i == 0 else INK,  # white on the brand green, INK on the lighter fills
+            text_font_style="bold",
+        )
     )
-    p.add_layout(label_set)
 
-# Styling for 3200x1800 canvas — see prompts/library/bokeh.md "Sizing"
+# Style
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
-p.xaxis.axis_label = "Quarter"
-p.yaxis.axis_label = "Market Share (%)"
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
-p.xaxis.axis_label_text_color = INK
-p.yaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
+p.xaxis.axis_label_text_color = INK
+p.yaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_color = INK_SOFT
 p.yaxis.major_label_text_color = INK_SOFT
-
-# Axis colors
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
 
-# Grid styling
 p.xgrid.grid_line_color = None
-p.ygrid.grid_line_color = INK_SOFT
-p.ygrid.grid_line_alpha = 0.10
+p.ygrid.grid_line_color = INK
+p.ygrid.grid_line_alpha = 0.15
 
-# Background and border
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
 
-# Legend styling (positioned in the dedicated right column via add_layout above)
+p.legend.title = BRAND
+p.legend.title_text_font_size = "34pt"
+p.legend.title_text_color = INK
 p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.95
-p.legend.border_line_color = INK_SOFT
+p.legend.border_line_color = None
 p.legend.glyph_width = 40
 p.legend.glyph_height = 40
+p.legend.label_standoff = 16
 p.legend.spacing = 12
-p.legend.padding = 16
+p.legend.padding = 20
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
@@ -219,6 +208,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
