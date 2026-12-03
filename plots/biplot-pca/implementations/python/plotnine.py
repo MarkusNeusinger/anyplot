@@ -1,7 +1,7 @@
 """anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import os
