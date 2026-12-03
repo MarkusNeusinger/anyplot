@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -23,7 +23,7 @@ SKY_TOP = "#E8C8A0" if THEME == "light" else "#252D40"
 MOUNTAIN_FILL = "#23231F" if THEME == "light" else "#0D0D0B"
 
 # Columns: set these to your table's column names
-ANGLE = "Bearing (°)"  # role: angle_deg
+ANGLE = "Viewing angle (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
 PEAK = "Peak"  # role: peaks
 
@@ -64,24 +64,13 @@ walk = np.convolve(walk, kernel_walk / kernel_walk.sum(), mode="same")
 walk = (walk - walk.min()) / (walk.max() - walk.min())
 ridge = 3000 + walk * 700
 
-# Asymmetric triangular tent functions — steep linear flanks, sharp pointed apexes
+# Asymmetric triangular tent functions: linear flanks fall from the apex with their own slope
+# per side and run down into the base ridge, so the skyline stays continuous
 for _, pos, elev in peaks:
-    col_base = max(elev - np.random.uniform(900, 1300), 2900)
-    left_w = np.random.uniform(5.0, 8.5)  # asymmetric half-widths in degrees
-    right_w = np.random.uniform(7.0, 11.5)
-
-    tent = np.zeros(n_pts)
-    mask_l = (angle >= pos - left_w) & (angle < pos)
-    if mask_l.any():
-        t_l = (angle[mask_l] - (pos - left_w)) / left_w
-        tent[mask_l] = col_base + t_l * (elev - col_base)
-    mask_r = (angle > pos) & (angle <= pos + right_w)
-    if mask_r.any():
-        t_r = 1.0 - (angle[mask_r] - pos) / right_w
-        tent[mask_r] = col_base + t_r * (elev - col_base)
-    apex_idx = int(np.argmin(np.abs(angle - pos)))
-    tent[apex_idx] = elev
-
+    slope_left = np.random.uniform(110, 200)  # metres lost per degree, steeper on one side
+    slope_right = np.random.uniform(90, 170)
+    dx = angle - pos
+    tent = elev - np.where(dx < 0, -dx * slope_left, dx * slope_right)
     ridge = np.maximum(ridge, tent)
 
 # Rocky jaggedness: lightly smoothed high-frequency noise for rugged alpine texture
@@ -106,7 +95,8 @@ x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
 summits = df.dropna(subset=[PEAK]).sort_values(ANGLE)
 top_peak = summits[ELEVATION].max()
 y_min = np.floor(df[ELEVATION].min() / 100) * 100 - 500  # lower bound: ridgeline in the upper portion
-y_max = top_peak * 1.3055  # headroom for three label tiers
+N_TIERS, TIER_STEP = 5, 300  # label tiers and their spacing in metres
+y_max = top_peak + 200 + TIER_STEP * (N_TIERS - 1) + 420  # headroom for the label tiers
 y_floor = y_min - 100  # fill baseline, just below the visible axis
 
 # Top 3 summits by elevation get extra emphasis; the anchor is the Matterhorn
@@ -135,11 +125,39 @@ ax.fill_between(df[ANGLE], y_floor, df[ELEVATION], color=MOUNTAIN_FILL, linewidt
 # Brand-green ridge highlight line for identity against the dark mountain body
 ax.plot(df[ANGLE], df[ELEVATION], color=BRAND, linewidth=1.0, alpha=0.7, zorder=3)
 
-# Peak labels staggered across three vertical levels with thin leader lines
-label_levels = top_peak * np.array([1.09, 1.1458, 1.2019])
-for i, (_, row) in enumerate(summits.iterrows()):
+# Peak labels on vertical tiers with thin leader lines. Each label takes the first tier and
+# where it overlaps no other label and
+# no leader line crosses a label; label width is estimated from its text.
+label_levels = top_peak + 200 + TIER_STEP * np.arange(N_TIERS)
+deg_per_pt = (x_max - x_min) / (fig.get_figwidth() * 72 * 0.85)
+placed = []  # (position, span lo, span hi, tier)
+slots = []  # (tier, shift) per summit
+for _, row in summits.iterrows():
+    pos = row[ANGLE]
+    fsize_est = 10 if row[PEAK] == ANCHOR else 9 if row[ELEVATION] in top_elevations else 8
+    width = max(len(row[PEAK]), 7) * 0.75 * fsize_est * deg_per_pt + 6.0
+    spans = {d: (pos + d - width / 2, pos + d + width / 2) for d in (0,)}
+    # clashes: labels overlapping in one tier, or a leader line running through a neighbouring label
+    clashes = {
+        (t, d): 0.01 * t
+        + 0.001 * abs(d)
+        + 10 * (spans[d][0] < x_min or spans[d][1] > x_max)
+        + sum(
+            10 * (spans[d][0] < hi and spans[d][1] > lo)
+            if pt == t
+            else 3 * (lo <= pos <= hi if pt < t else spans[d][0] <= p <= spans[d][1])
+            for p, lo, hi, pt in placed
+        )
+        for d in spans
+        for t in range(N_TIERS)
+    }
+    best = min(clashes, key=clashes.get)
+    placed.append((pos, *spans[best[1]], best[0]))
+    slots.append(best)
+
+for (_, row), (tier, shift) in zip(summits.iterrows(), slots, strict=True):
     name, pos, elev = row[PEAK], row[ANGLE], row[ELEVATION]
-    level = label_levels[i % 3]
+    level = label_levels[tier]
 
     if name == ANCHOR:
         text_color, text_weight, line_color = INK, "bold", INK
@@ -153,7 +171,7 @@ for i, (_, row) in enumerate(summits.iterrows()):
 
     ax.plot([pos, pos], [elev + 20, level - 50], color=line_color, linewidth=line_width, alpha=line_alpha, zorder=4)
     ax.text(
-        pos,
+        pos + shift,
         level,
         f"{name}\n{elev:,.0f} m",
         ha="center",
@@ -174,11 +192,11 @@ title = "Wallis Alps · area-mountain-panorama · python · matplotlib · anyplo
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=10)
 
-# Compass bearings on x-axis, placed as shares of the viewing range
-compass_shares = [0.038, 0.248, 0.458, 0.687, 0.935]
-compass_labels = ["W", "SW", "S", "SE", "E"]
-ax.set_xticks(x_min + np.array(compass_shares) * (x_max - x_min))
+# Compass directions on x-axis: one tick per 45 degrees of the viewing angle
+compass_labels = ["W", "SW", "S", "SE", "E", "NE"]
+ax.set_xticks(x_min + 45 * np.arange(len(compass_labels)))
 ax.set_xticklabels(compass_labels, fontsize=8, color=INK_SOFT)
+ax.set_xlabel("Viewing direction (45° per tick)", fontsize=10, color=INK)
 ax.tick_params(axis="x", colors=INK_SOFT, length=0)
 ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
