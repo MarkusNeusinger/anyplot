@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,6 +19,7 @@ from plotnine import (
     geom_polygon,
     geom_text,
     ggplot,
+    guide_legend,
     labs,
     scale_color_manual,
     scale_fill_identity,
@@ -153,7 +154,7 @@ grid_df = pd.DataFrame(grid_lines)
 
 # Vertical value axis on the left corner of the base plane, starting at zero
 value_ticks = MaxNLocator(nbins=6, steps=[1, 2, 5, 10]).tick_values(0, df[REVENUE].max())
-value_ticks = value_ticks[value_ticks <= df[REVENUE].max() * 1.02]
+value_ticks = value_ticks[: np.searchsorted(value_ticks, df[REVENUE].max()) + 1]
 axis_x, axis_y = 0, len(quarters)
 axis_df = pd.DataFrame(
     [
@@ -213,6 +214,7 @@ anyplot_theme = theme_void() + theme(
     legend_title=element_text(color=INK, size=10),
     plot_title=element_text(color=INK, size=12, weight="bold", ha="center"),
     plot_margin_top=0.05,
+    legend_margin=8,
     legend_position="right",
     figure_size=(8, 4.5),
 )
@@ -225,18 +227,21 @@ plot = (
     )
     + geom_path(axis_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
     + geom_path(tick_marks_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
-    + geom_point(legend_proxy_df, aes(x="px", y="py", color=REGION), size=0.001, alpha=1)
-    + geom_text(labels_df, aes(x="px", y="py", label="label"), color=INK, size=7, fontweight="bold")
-    + geom_text(tick_labels_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=6, ha="right")
-    + geom_text(axis_title_df, aes(x="px", y="py", label="label"), color=INK, size=7, angle=90)
-    + geom_text(region_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=7, angle=30)
-    + geom_text(quarter_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=7, angle=-30)
-    + geom_text(region_title_df, aes(x="px", y="py", label="label"), color=INK, size=7.5, angle=30, fontstyle="italic")
-    + geom_text(
-        quarter_title_df, aes(x="px", y="py", label="label"), color=INK, size=7.5, angle=-30, fontstyle="italic"
-    )
+    + geom_point(legend_proxy_df, aes(x="px", y="py", color=REGION), size=0.001, alpha=0)
+    + geom_text(labels_df, aes(x="px", y="py", label="label"), color="#1A1A17", size=8, fontweight="bold")
+    + geom_text(tick_labels_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, ha="right")
+    + geom_text(axis_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=90)
+    + geom_text(region_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, angle=30)
+    + geom_text(quarter_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, angle=-30)
+    + geom_text(region_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=30, fontstyle="italic")
+    + geom_text(quarter_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=-30, fontstyle="italic")
     + scale_fill_identity()
-    + scale_color_manual(values=region_color_map, name=REGION, breaks=regions)
+    + scale_color_manual(
+        values=region_color_map,
+        name=REGION,
+        breaks=regions,
+        guide=guide_legend(override_aes={"size": 5, "alpha": 1, "shape": "s"}),
+    )
     + coord_fixed(ratio=1)
     + labs(title="bar-3d-categorical · python · plotnine · anyplot.ai")
     + anyplot_theme
