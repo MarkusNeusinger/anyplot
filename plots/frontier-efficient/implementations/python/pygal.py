@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-22
@@ -99,7 +99,7 @@ bins = [
 ]
 seq_start, seq_end = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
 seq_mid = "#" + "".join(f"{(int(seq_start[i : i + 2], 16) + int(seq_end[i : i + 2], 16)) // 2:02X}" for i in (1, 3, 5))
-series_colors = [seq_start, seq_mid, seq_end, IMPRINT_PALETTE[4], IMPRINT_PALETTE[1], IMPRINT_PALETTE[3]]
+series_colors = [seq_start, seq_mid, seq_end, IMPRINT_PALETTE[3], IMPRINT_PALETTE[1], IMPRINT_PALETTE[5]]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -107,11 +107,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(series_colors),
     opacity="0.65",
     opacity_hover="0.95",
     title_font_size=66,
-    label_font_size=52,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
