@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -124,7 +124,7 @@ early_name, later_name = at_period[COHORT].iloc[0], at_period[COHORT].iloc[-1]
 plot = (
     ggplot(df, aes(x=PERIOD, y="cohort_label", fill=RETENTION))
     + geom_tile(color=PAGE_BG, size=0.8)
-    + geom_text(aes(label="label", color="ink"), size=3.1, fontweight="bold")
+    + geom_text(aes(label="label", color="ink"), size=6.5, fontweight="bold")
     + scale_color_identity()
     + scale_fill_gradientn(
         colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], limits=(0, 100), name="Retention %"
