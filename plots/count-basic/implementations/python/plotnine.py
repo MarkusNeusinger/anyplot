@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 count-basic: Basic Count Plot
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: pending | Updated: 2026-08-11
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
