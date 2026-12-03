@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:37:13Z'
-updated: '2026-12-03T10:48:00Z'
+updated: '2026-12-03T23:09:11Z'
 generated_by: claude-sonnet
-workflow_run: 47088623447
+workflow_run: 47223697575
 issue: 2272
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,26 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Correct confusion-matrix grid: True Label on y, Predicted Label on x, the same
     class order (Dog, Cat, Bird, Fish) on both axes so the correct predictions fall
     on one diagonal'
-  - imprint_seq fields ramp with the theme's own stops (pale mint to dark violet on
-    light, dark olive to pale blue on dark) passed as positioned domain stops to a
-    quantitative alt.Scale, so the strongest cells stand out in both themes
-  - Chart sized with autosize fit/contains padding at 600x600, so the grid, axes and
-    color bar fill the 2400x2400 canvas without an empty frame
+  - imprint_seq fields ramp with each theme's own stops passed as positioned domain
+    stops to a quantitative alt.Scale, so the strongest cells stand out in both themes
   - Every cell carries a bold 22 px count whose ink is chosen per cell by WCAG contrast
     against its interpolated fill, legible on every cell in both themes
-  - Matrix computed with sklearn.metrics.confusion_matrix from tidy per-sample true/predicted
-    labels; color bar titled 'Count (samples)' names the raw-count values
-  - Page-colored 2.5 px gutters, axis ticks and domain lines removed, label padding
-    and a horizontal color bar aligned with the grid's left edge
+  - Matrix computed with sklearn.metrics.confusion_matrix from tidy per-sample labels;
+    color bar titled 'Count (samples)' names the raw-count values
+  - Page-colored 2.5 px gutters, axis ticks and domain lines removed, horizontal color
+    bar aligned with the grid's left edge; autosize fit fills the square canvas
   - 'Idiomatic Vega-Lite layering: shared x/y encodings across mark_rect and mark_text,
-    scale=None identity color channel for the per-cell ink, resolve_scale(color=''independent''),
-    tooltips on both layers for the HTML output'
+    scale=None identity color for the per-cell ink, tooltips on both layers for the
+    HTML output'
   weaknesses:
   - 'Suggestion: the diagonal highlight the Notes allow, as a thin ink-colored outline
     on the four diagonal cells, would underline the correct predictions without touching
@@ -40,15 +37,15 @@ review:
     one of the normalization options the Notes list.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas.
-      Chrome: bold dark title "confusion-matrix · python · altair · anyplot.ai" centered at about 57 % of the width; rotated y-axis title "True Label" and x-axis title "Predicted Label" in dark ink; class tick labels Dog, Cat, Bird, Fish in soft dark gray; no ticks, domain lines or grid; horizontal color bar "Count (samples)" with ticks 0-80 below the grid, aligned to its left edge. All text readable.
-      Data: 4x4 grid of tiles with page-colored gutters filling most of the canvas; imprint_seq light fields ramp: off-diagonal cells (2-12) in pale mint to light green, diagonal cells dark navy (78, 82, 85) and dark violet (91). Off-diagonal counts in bold near-black ink, diagonal counts in bold off-white ink; all clearly legible.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas, gutters between tiles in the same page color.
+      Chrome: bold dark title "confusion-matrix · python · altair · anyplot.ai" centered at about 57 % of the width; rotated y-axis title "True Label" and x-axis title "Predicted Label" in dark ink; class tick labels Dog, Cat, Bird, Fish in soft dark gray on both axes in the same order; no ticks, domain lines or grid; horizontal color bar "Count (samples)" with ticks 0-80 below the grid, aligned to its left edge. All text readable.
+      Data: 4x4 grid filling most of the canvas, imprint_seq light fields ramp: off-diagonal cells (2-12) pale mint to light green, diagonal cells dark navy (85, 82, 78) and dark violet (91). Off-diagonal counts in bold near-black, diagonal counts in bold off-white; all legible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, gutters in the same near-black.
-      Chrome: title and axis titles in light ink #F0EFE8, tick labels and color-bar labels in light gray; no dark-on-dark text.
-      Data: imprint_seq dark fields ramp: off-diagonal cells dark olive to dark green with light counts, diagonal cells pale blue / pale lavender with dark counts, so the high values are bright against the dark page. The continuous ramp correctly uses the dark stops (no categorical colors to compare). Brand green #009E73 appears at the ramp's midpoint in the color bar.
+      Chrome: title and axis titles in light ink #F0EFE8, tick and color-bar labels in light gray; no dark-on-dark text.
+      Data: imprint_seq dark fields ramp: off-diagonal cells dark olive to dark green with light counts, diagonal cells pale blue / pale lavender with dark counts, so the highest values are brightest on the dark page. No categorical colors; the continuous ramp correctly uses the dark stops, with #009E73 at its midpoint in the color bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,7 +58,8 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, axis titles 13, ticks 12, legend
-          11/10, counts 22 bold); readable in both themes
+          11/10, counts 22 bold), all at or above the altair reference; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -80,15 +78,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ramp carries a strong lightness step; every value is also printed
-          with contrast-picked ink
+        comment: Ramp carries a strong lightness step; every value also printed with
+          contrast-picked ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 'autosize fit with padding=10: grid, axes and color bar fill the
-          square canvas, nothing cut off'
+          2400x2400 canvas, nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +102,7 @@ review:
         comment: 'imprint_seq fields stops of each theme on the quantitative scale;
           #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,10 +111,10 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: bold 22 px counts as the dominant typographic layer
-          over normal-weight axis titles, per-cell ink computed by WCAG contrast'
+          over normal-weight axis titles, per-cell ink chosen by WCAG contrast'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: page-colored 2.5 px gutters, ticks and domain removed,
@@ -143,9 +141,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Axis titles as named, every cell annotated, sequential cmap, color
-          bar, raw counts named by the color bar; optional diagonal highlight not
-          drawn (allowed)
+        comment: Axis titles as named (C1), every cell annotated (C2), sequential
+          ramp and color bar (C3), raw counts named by the color bar (C4); optional
+          diagonal highlight not drawn (allowed)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -233,27 +231,26 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Vega-Lite identity color channel (scale=None) for per-cell ink and
           resolve_scale(color='independent') between layers
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T10:44:40Z'
+  rendered_at: '2026-12-03T23:06:03Z'
 impl_tags:
   dependencies:
-  - scikit-learn
+  - sklearn
   - pillow
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep:
-  - confusion-matrix
+  dataprep: []
   styling:
   - custom-colormap
-  - publication-ready
+  - edge-highlighting

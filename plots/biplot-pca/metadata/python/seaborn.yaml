@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:19:44Z'
-updated: '2026-12-03T22:55:27Z'
+updated: '2026-12-03T23:07:30Z'
 generated_by: claude-sonnet
-workflow_run: 47220370196
+workflow_run: 47222567744
 issue: 3417
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,47 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 81
 review:
   strengths:
   - Scores drawn by sns.scatterplot with hue and Imprint positions 1-3; one common
-    factor scales all 13 loading arrows (C4) and set_aspect('equal') keeps their directions
+    factor scales all 13 loading arrows and set_aspect('equal') keeps their directions
     true
-  - Readable feature names, long ones wrapped with textwrap, on bold elevated plates
-    that flip cleanly with the theme tokens
-  - 2400x2400 square canvas with symmetric ±4.6 limits fitted to scores and arrow
-    tips; legend in the free lower-right corner
-  - 'Axis labels carry the variance explained: PC1 (36.2% of variance), PC2 (19.2%
-    of variance)'
+  - 'PCA computed with sklearn.decomposition.PCA on standardized features; axis labels
+    carry the variance explained: PC1 (36.2% of variance), PC2 (19.2% of variance)'
+  - Bold arrow names with a page-colored halo (patheffects.withStroke) flip cleanly
+    with the theme tokens and read in both renders; long names wrapped with textwrap
+  - 2400x2400 square canvas with symmetric limits fitted to scores and arrow tips;
+    legend in the free lower-right corner
   weaknesses:
-  - 'VQ-02 (both): the name plates (alpha 0.85) sit over score points — ''nonflavanoid
-    phenols'' covers about six Cultivar 3 points near (2.3, -0.4), ''proanthocyanins'',
-    ''flavanoids'' and ''total phenols'' cover Cultivar 1/2 points near (-2.3, 0)
-    — and the proline arrowhead ends inside the ''magnesium'' plate → no plate over
-    a data mark or arrowhead. Likely cause: 8 pt bold plates with pad 0.2 placed 4
-    pt past each tip and the spacing pass (lines 154-166) only checking plates against
-    plates.'
-  - 'SC-02 (both): C3 partly missed — the magnesium arrow ends near (-0.5, -1.15)
-    with no name at its tip while its ''magnesium'' plate sits on the proline arrowhead
-    at (-1.1, -1.4), and ''proline'' is pushed below it, so the two names cannot be
-    told apart by their arrows → each name at its own tip. Likely cause: the spacing
-    pass moving later plates vertically only, away from their arrows.'
-  - 'CQ-04 (code): lines 69-76 write PCA out as np.linalg.eigh of the covariance matrix
-    plus sorting and projection → sklearn.decomposition.PCA(n_components=2).fit(X_scaled)
-    with components_.T and explained_variance_ratio_. Likely cause: hand-rolled eigendecomposition.'
+  - 'VQ-02 (both): the bold arrow names with their 3 pt page-colored halo sit over
+    score points — ''nonflavanoid phenols'' over about four Cultivar 3 points near
+    (-2.3, 0.4), ''total phenols'', ''flavanoids'' and ''proanthocyanins'' over Cultivar
+    1 points near (1.9 to 2.6, 0.3 to -0.35), ''proline'' over a Cultivar 1 point
+    near (1.9, 1.65) — and the halo erases the marks beneath → no name over a data
+    mark. Likely cause: 8 pt bold labels 4 pt past each tip with withStroke(linewidth=3,
+    foreground=PAGE_BG), and the spacing pass (lines 147-160) checking labels only
+    against other labels.'
+  - 'SC-02 (both): C3 partly missed — the magnesium arrow ends near (0.55, 1.17) with
+    no name at its tip, while ''magnesium'' sits at the proline tip near (1.1, 1.4)
+    and ''proline'' is pushed above it; ''proanthocyanins'' is pushed below ''flavanoids'',
+    about 0.35 units under its own tip at (1.2, 0.15) → each name at its own tip.
+    Likely cause: the spacing pass shifting later labels vertically by list order,
+    away from their arrows.'
   - 'Suggestion: a unit circle for the correlation-biplot scaling the Notes mention
     would give the arrow lengths a reference.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas
       Chrome: title 'biplot-pca · python · seaborn · anyplot.ai', axis labels 'PC1 (36.2% of variance)' / 'PC2 (19.2% of variance)', ticks -4..4 in soft ink, subtle grid, dashed zero lines, legend 'Cultivar' lower right; all text dark and readable
-      Data: 178 score points (s=38, alpha 0.75) in #009E73 (Cultivar 1), #C475FD (Cultivar 2), #4467A3 (Cultivar 3); 13 dark-grey loading arrows from the origin with bold names on light plates; plates cover some points (nonflavanoid phenols over Cultivar 3, proanthocyanins/flavanoids/total phenols over Cultivar 1); proline arrowhead ends in the magnesium plate
+      Data: 178 score points (s=38, alpha 0.75) in #009E73 (Cultivar 1, right), #C475FD (Cultivar 2, bottom), #4467A3 (Cultivar 3, upper left); 13 dark-grey loading arrows from the origin with bold dark names on a page-colored halo; names cover some points (nonflavanoid phenols over Cultivar 3, total phenols/flavanoids/proanthocyanins over Cultivar 1); 'magnesium' sits at the proline tip while the magnesium arrow is unlabeled
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis labels, ticks and legend text; no dark-on-dark
-      Data: categorical colors identical to the light render; light-grey arrows and dark elevated plates with light names; same plate overlaps
+      Chrome: light title, axis labels, ticks and legend text on an elevated legend frame; no dark-on-dark
+      Data: categorical colors identical to the light render; light-grey arrows and light names with a dark halo; same label placement and overlaps
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,20 +64,20 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 12, axis labels 10, ticks and arrow names 8
-          pt on a 6x6 in canvas at 400 dpi); all text readable in both themes
+          pt on the 6x6 in canvas); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: Label plates cover score points and the proline arrowhead ends inside
-          the magnesium plate (defect line)
+        comment: Haloed arrow names sit over score points (nonflavanoid phenols, total
+          phenols, flavanoids, proanthocyanins, proline) (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 178 points at s=38 with alpha 0.75 and a page-colored outline; arrows
+        comment: 178 points at s=38, alpha 0.75 with a page-colored outline; arrows
           and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -91,8 +90,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; symmetric ±4.6 axes fill it; legend in the
-          empty lower-right corner
+        comment: 2400x2400 square canvas; symmetric equal-aspect axes fill it; legend
+          in the empty lower-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -115,17 +114,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: long names wrapped with textwrap, bold names on
-          elevated plates over soft-ink arrows give a clear hierarchy between scores,
-          loadings and chrome'
+        comment: 'Beyond baseline: bold ink names with a page-colored halo over soft-ink
+          arrows give a clear hierarchy between scores, loadings and chrome; long
+          names wrapped with textwrap'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: equal aspect with symmetric limits sized to scores
-          and tips, legend placed in the free corner, a spacing pass separating the
-          name plates'
+          and tips, legend in the free corner, a label spacing pass'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -148,15 +146,15 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 'C3 partly missed: the magnesium and proline names are not at their
-          own tips (defect line); C1, C2, C4, C5 met'
+        comment: 'C3 partly missed: magnesium name sits at the proline tip, proanthocyanins
+          pushed off its tip (defect line); C1, C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Scores at their PC coordinates, one common loading factor, axes fitted
-          to the data
+        comment: Scores at their PC coordinates, one common loading factor, equal
+          axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -186,10 +184,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in the spec; checked: 36.2% / 19.2% fall out of
-          the eigendecomposition of the correlation matrix'
+        comment: 'No check values in the spec; checked: 36.2% / 19.2% come from sklearn
+          PCA explained_variance_ratio_ on standardized data'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -212,11 +210,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: PCA written out with np.linalg.eigh where sklearn.decomposition.PCA
-          computes it (defect line)
+        passed: true
+        comment: sklearn PCA computes the decomposition; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -242,13 +239,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T22:51:17Z'
+  rendered_at: '2026-12-03T23:03:47Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - dataset-loading
   - explicit-figure

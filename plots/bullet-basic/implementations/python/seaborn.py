@@ -1,7 +1,7 @@
 """ anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-27
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -50,9 +50,7 @@ BAND_LABELS = ["Poor", "Satisfactory", "Good"]  # qualitative ranges, lowest thr
 METRIC = "Metric"  # role: label
 ACTUAL = "Performance (%)"  # role: actual
 TARGET = "Target (%)"  # role: target
-POOR_LIMIT = "Poor limit (%)"  # role: ranges
-SATISFACTORY_LIMIT = "Satisfactory limit (%)"  # role: extra
-GOOD_LIMIT = "Good limit (%)"  # role: extra
+RANGES = ["Poor limit (%)", "Satisfactory limit (%)", "Good limit (%)"]  # role: range_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
 df = pd.DataFrame(
@@ -60,17 +58,16 @@ df = pd.DataFrame(
         METRIC: ["Revenue", "Customer\nSatisfaction", "Efficiency", "Quality\nScore"],
         ACTUAL: [78, 85, 35, 91],
         TARGET: [90, 80, 75, 85],
-        POOR_LIMIT: [50, 60, 40, 70],
-        SATISFACTORY_LIMIT: [75, 80, 60, 85],
-        GOOD_LIMIT: [100, 100, 100, 100],
+        RANGES[0]: [50, 60, 40, 70],
+        RANGES[1]: [75, 80, 60, 85],
+        RANGES[2]: [100, 100, 100, 100],
     }
 )
 
 # Plot: reads only df and the constants above
 n_metrics = len(df)
 band_height = 0.65
-limit_columns = [POOR_LIMIT, SATISFACTORY_LIMIT, GOOD_LIMIT]
-scale_max = float(df[limit_columns].astype(float).max().max())
+scale_max = float(df[RANGES].astype(float).max().max())
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -81,7 +78,7 @@ for patch in ax.patches:
     patch.set_zorder(3)
 
 # Qualitative bands behind the bars, each ending at its threshold
-for i, limits in enumerate(df[limit_columns].to_numpy(dtype=float)):
+for i, limits in enumerate(df[RANGES].to_numpy(dtype=float)):
     left = 0
     for limit, color in zip(limits, BAND_COLORS, strict=False):
         if pd.isna(limit):

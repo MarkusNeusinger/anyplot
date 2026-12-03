@@ -1,7 +1,7 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -32,7 +32,6 @@ CELL_INKS = ["#1A1A17", "#F0EFE8"]  # dark and light ink; each count takes the o
 # Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
-CLASS_NAMES = "Class Names"  # role: class_names
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 classes = ["Dog", "Cat", "Bird", "Fish"]
@@ -42,7 +41,6 @@ df = pd.DataFrame(
     {
         TRUE_LABEL: np.repeat(true_grid.ravel(), outcomes.ravel()),
         PREDICTED_LABEL: np.repeat(predicted_grid.ravel(), outcomes.ravel()),
-        CLASS_NAMES: np.repeat(true_grid.ravel(), outcomes.ravel()),
     }
 )
 
