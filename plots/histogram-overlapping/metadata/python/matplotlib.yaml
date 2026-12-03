@@ -2,56 +2,50 @@ library: matplotlib
 language: python
 specification_id: histogram-overlapping
 created: '2025-12-25T21:46:52Z'
-updated: '2026-08-18T10:46:17Z'
+updated: '2026-12-03T05:14:11Z'
 generated_by: claude-sonnet
-workflow_run: 32127256571
+workflow_run: 47040505654
 issue: 2010
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were addressed: grid is now y-axis-only, Sales
-    distribution is bimodal (demonstrates "shape" comparison from the spec), and a
-    $27k mean gap annotation sharpens the data storytelling'
-  - Imprint palette in exact canonical order across all three groups, pixel-identical
-    data colors between light and dark renders — only chrome flips
-  - Alpha lowered from 0.5 to 0.4 combined with solid edge strokes (edgecolor=color,
-    linewidth=1.8) keeps each distribution traceable even where fills stack
-  - Shared bin edges (bins = np.linspace(20000, 150000, 35)) reused across all three
-    ax.hist() calls give an accurate, directly-comparable overlay per the spec's alignment
-    requirement
-  - Clean, reproducible, KISS-structured code with theme tokens threaded through every
-    chrome element in both themes; no clipping at any canvas edge
+  - One shared bins array derived from the data's own min/max (rounded to 10k) feeds
+    every ax.hist call, so bars of all groups cover the same intervals
+  - histtype='stepfilled' at alpha 0.4 with a 1.8-pt same-color outline keeps each
+    distribution's silhouette traceable through the triple overlap in both themes
+  - Imprint positions 1-3 in canonical order, identical in light and dark; all chrome
+    (text, grid, spines, legend frame, callout box) threaded through theme tokens
+  - Mean lines and the computed '$27k mean gap' arrow give the comparison a focal
+    point, and the legend's Line2D proxy entry keys the dotted lines
+  - 'Example data differs in centre, spread and shape: Sales carries a second high-commission
+    mode'
   weaknesses:
-  - Triple-overlap region (~65k-95k) still blends into a fairly dark, muddy tone in
-    both themes — consider a slightly lower alpha (e.g. 0.35) or reordering z-order/draw
-    sequence so the outlines read more distinctly through the stack
-  - Design Excellence is solid but not yet publication-grade — a more distinctive
-    matplotlib technique (e.g. inset axes for a zoomed detail, custom patch annotation)
-    would push Library Mastery and Aesthetic Sophistication further
-  - Legend order (Engineering, Marketing, Sales) doesn't follow salary rank; ordering
-    by descending mean would reinforce the story the mean-gap annotation is already
-    telling
+  - 'Suggestion: the Marketing mean line runs up through the gap arrow to just below
+    the callout box; ending the mean lines below the arrow would keep the callout
+    clean.'
+  - 'Suggestion: the x-axis starts at 10k with no tick there; a tick at the first
+    bin edge would anchor the left end.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Title "histogram-overlapping · python · matplotlib · anyplot.ai" centered, dark ink, ~55% width, no clipping. Axis labels and tick labels dark/soft-dark ink, clearly readable. Grid is y-axis-only, subtle. Legend (upper right) has light elevated fill with dark text, fully inside canvas.
-      Data: Three overlapping stepfilled histograms — Engineering (#009E73), Marketing (#C475FD), Sales (#4467A3) — each with a dotted mean-reference line and solid edge stroke. A callout annotation ("$27k mean gap") with double-headed arrow sits in dedicated headroom above the bars.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'histogram-overlapping · python · matplotlib · anyplot.ai' in dark ink, about 58% of width; axis titles 'Annual Salary ($)' and 'Number of Employees'; ticks 20k-140k and 0-40 in soft ink; subtle y-only grid; top/right spines removed. Legend (upper right) titled 'Department' with Engineering, Marketing, Sales and a 'Group mean (dotted)' entry on an elevated frame. '$27k mean gap' callout with a double-headed arrow in the headroom. All readable.
+      Data: Three stepfilled histograms at alpha 0.4 with solid outlines - Engineering #009E73 (peak 34 near 98k), Marketing #C475FD (wide, outliers near 15k and 143k), Sales #4467A3 (mode near 52k plus a second mode near 105k). Shared bins 10k-150k. Dotted mean lines in each group's color at ~67k, ~77k, ~95k. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Title, axis labels, tick labels, callout annotation, and legend all render in light off-white/gray tones — clearly legible, no dark-on-dark failures.
-      Data: Colors (#009E73 / #C475FD / #4467A3) pixel-identical to the light render — only chrome (background, text, grid, legend box, annotation box) flipped. Triple-overlap region blends into a darker muddy purple/navy tone in both themes, but distinct colored edge strokes still let each histogram's outline be traced through the overlap.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis titles, ticks, legend text and title, callout text all light (#F0EFE8 / #B8B7B0); grid subtle; legend and callout boxes on the dark elevated tone; the legend's dotted mean sample is light gray. No dark-on-dark text.
+      Data: Same three colors as the light render (only chrome flipped); fills darker against the page but every outline stays visible; overlap regions blend (permitted by C5). Brand green reads clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,67 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout, readable in both themes, no clipping
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend/callout
+          8); every text readable in both themes; title about 58% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend and callout annotation sit in dedicated whitespace/headroom
+        comment: Legend and the mean-gap callout sit in the headroom above the bars;
+          no text collides with text or data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Edge strokes help trace silhouettes, but triple-overlap band still
-          blends into a dark mixed tone
+        comment: alpha 0.4 fills with 1.8-pt same-color outlines keep all three silhouettes
+          traceable through the overlap in both themes; legend swatches match the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe green/purple/blue combo, distinct edge outlines aid separation
+        comment: Green, lavender and blue differ in hue and luminance; outlines separate
+          the groups beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-balanced, generous margins, annotation in purpose-built headroom,
-          nothing cut off
+        comment: 3200x1800 landscape canvas filled with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units present, descriptive labels
+        comment: '''Annual Salary ($)'' with unit, ''Number of Employees'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme-adaptive backgrounds
+        comment: 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3),
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Above generic defaults but not fully publication-grade
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes,
+          elevated legend frame); nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Grid fixed to y-axis-only, spines removed, generous whitespace
+        passed: false
+        comment: Grid density chosen for a histogram (y-only), and stepfilled outlines
+          in one consistent line weight replace per-bar edges
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: New mean-gap annotation directly names the key insight
+        passed: false
+        comment: Per-group mean lines plus a computed '$27k mean gap' arrow set a
+          focal point on the centre shift; data chosen with a bimodal Sales group
     spec_compliance:
       score: 15
       max: 15
@@ -129,25 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct overlapping histogram
+        comment: Overlapping histograms on one axis, each rising from the zero baseline
+          (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: alpha=0.4 fills, distinct colors, legend, shared bin edges
+        comment: alpha 0.4 fills (C2), distinct colors named in a legend (C3), one
+          shared bins array for all groups (C4), matching bin widths
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct axes
+        comment: Bin edges derived from the data's min/max so every observation is
+          binned; count axis from zero; round 20k ticks with k suffix
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format, matching legend labels
+        comment: Title format correct; legend titled 'Department' names each group
+          and keys the dotted lines as 'Group mean (dotted)'
     data_quality:
       score: 15
       max: 15
@@ -157,19 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sales now bimodal — demonstrates central tendency, spread, AND shape
+        comment: Groups differ in centre, spread and shape (bimodal Sales), with partial
+          overlap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral department salary comparison
+        comment: Department salary comparison, one of the spec's applications; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $20k-$150k range
+        comment: 'No check values in the spec. Checked: means 95k/75k/~67k in code
+          match the dotted lines on the axis; the $27k gap is computed as Engineering
+          minus Sales mean'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: 'Top to bottom: imports, tokens, column constants, Data block ending
+          in df, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,50 +201,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Binning left to ax.hist with a shared bins array; means via groupby;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct save pattern, no bbox_inches=tight
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct Axes-method usage, FuncFormatter, styled legend frame
+        passed: false
+        comment: Axes-method API throughout; one ax.hist per groupby group with a
+          shared bins array; FuncFormatter for k ticks; legend extended with a Line2D
+          proxy handle
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: stepfilled + edge strokes + annotate/arrowprops, but short of maximally
-          distinctive
+        comment: histtype='stepfilled' with an edge stroke gives one continuous outline
+          per distribution, a matplotlib hist option
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T05:11:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - binning
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
-  - publication-ready
+  - minimal-chrome
