@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -82,10 +82,23 @@ for i, row_var in enumerate(VARIABLES):
             ax.set_xlabel(col_var, fontsize=8, color=INK)
         else:
             ax.tick_params(axis="x", labelbottom=False)
-        if j == 0:
-            ax.set_ylabel(row_var, fontsize=8, color=INK)
-        if j != 0 or i == 0:
+        if j != 0:
             ax.tick_params(axis="y", labelleft=False)
+        elif i == 0:
+            # The first diagonal cell has no y scale of its own: a twin axis carries the row's scale
+            ax.tick_params(axis="y", labelleft=False)
+            scale_ax = ax.twinx()
+            scale_ax.set_ylim(*limits[row_var])
+            scale_ax.yaxis.set_ticks_position("left")
+            scale_ax.yaxis.set_label_position("left")
+            scale_ax.yaxis.set_major_locator(MaxNLocator(nbins=3, prune="both"))
+            scale_ax.tick_params(axis="y", labelsize=7.5, colors=INK_SOFT, length=2, width=0.5)
+            for side in ("top", "right", "bottom"):
+                scale_ax.spines[side].set_visible(False)
+            scale_ax.spines["left"].set_visible(False)
+            scale_ax.set_ylabel(row_var, fontsize=8, color=INK)
+        else:
+            ax.set_ylabel(row_var, fontsize=8, color=INK)
 
 handles = [
     plt.Line2D(
