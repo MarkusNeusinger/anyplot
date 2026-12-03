@@ -2,52 +2,49 @@ library: letsplot
 language: python
 specification_id: spectrogram-basic
 created: '2025-12-31T05:34:45Z'
-updated: '2026-05-15T07:42:43Z'
-generated_by: claude-haiku
-workflow_run: 25906322719
+updated: '2026-12-03T15:14:47Z'
+generated_by: claude-sonnet
+workflow_run: 47134591902
 issue: 2927
-python_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/letsplot/plot-dark.html
-quality_score: 74
+quality_score: 82
 review:
   strengths:
-  - scipy.signal.spectrogram with 75% overlap resolves the sweep as a continuous track
-  - The chirp track stands out strongly against the noise field
-  - Theme tokens threaded through all chrome; text readable in both themes
-  - HTML export keeps lets-plot's native tile tooltips
+  - Imprint imprint_seq field stops per theme (light mint to plum on the light page,
+    olive to lavender on the dark page) sampled into scale_fill_gradientn as the library
+    prompt prescribes; the chirp track is the strongest-contrast element in both renders
+  - scipy.signal.spectrogram with a 128-sample window and 75 % overlap resolves the
+    10 to 200 Hz sweep as a continuous diagonal track over a visible noise floor
+  - Frequency range cropped to rate/4 so the empty upper band does not waste the canvas;
+    every tile still sits at its time and frequency
+  - Theme tokens threaded through every chrome element; text readable in both renders
+    on the canonical 3200x1800 canvas
+  - HTML export keeps lets-plot's native tile tooltips for reading individual cells
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not one of the canonical sizes → 3200x1800
-    (-1600 x -900). Likely cause: ggsize(1600, 900) with ggsave scale=3 instead of
-    ggsize(800, 450) with scale=4.'
-  - 'VQ-07 (both): the power is drawn with viridis, which the style guide forbids
-    → imprint_seq, scale_fill_gradient(low=''#009E73'', high=''#4467A3''). Likely
-    cause: scale_fill_viridis.'
-  - 'SC-04 (both): title ''spectrogram-basic · letsplot · anyplot.ai'' lacks the language
-    segment → ''spectrogram-basic · python · letsplot · anyplot.ai''. Likely cause:
-    the labs(title=...) string.'
-  - 'CQ-01 (code): no column-0 # Data marker and no column constants for the signal
-    and sample_rate roles → one marked Data block binding df, with one string constant
-    per column role above it. Likely cause: column names typed where they are used.'
-  - 'Suggestion: a slightly smaller window would make the track''s steps finer.'
+  - 'Suggestion: a slightly smaller window or more overlap would make the sweep''s
+    staircase steps finer.'
+  - 'Suggestion: finer frequency ticks (every 25 Hz) would make individual cells easier
+    to read off the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800x2700.
-      Chrome: title 'spectrogram-basic · letsplot · anyplot.ai', axis titles Time (seconds) and Frequency (Hz), ticks 0-2 s and 0-260 Hz, color bar 'Power (dB)'; all readable in dark ink.
-      Data: viridis tiles, purple (-80 dB) through teal to yellow (-20 dB); the 10-200 Hz chirp is a bright yellow diagonal track over a teal noise field.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title 'spectrogram-basic · python · letsplot · anyplot.ai' top left, axis titles 'Time (seconds)' and 'Frequency (Hz)', ticks 0-2 s and 0-250 Hz, color bar 'Power (dB)' (-20 to -80) on an elevated panel; all text dark ink, readable. Left and bottom axis lines only, subtle grid.
+      Data: geom_tile field in imprint_seq light field stops: noise floor in mid green/teal, the linear chirp from about 10 Hz at 0.05 s to about 195 Hz at 1.95 s as a continuous dark plum/navy diagonal track with blue leakage around it; occasional light mint low-power cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light text throughout, no dark-on-dark; color bar on an elevated dark panel.
-      Data: tile colors identical to the light render.
+      Chrome: same layout; title, axis titles and ticks in light ink, color bar on a #242420 panel; no dark-on-dark text.
+      Data: the continuous ramp uses the dark field stops (olive low, green mid, lavender high): the chirp reads as a bright lavender diagonal over a green noise floor, olive low-power cells. Ramp flip per theme is correct for a continuous field.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,44 +52,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Meets the criterion
+        comment: Explicit sizes (16/12/10 pt at scale 4); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Meets the criterion
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Meets the criterion
+        comment: Tiles fill the field; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Meets the criterion
+        comment: Ramp changes in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: Canonical 3200x1800; field fills the panel, legend balanced, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Meets the criterion
+        comment: Time (seconds), Frequency (Hz), Power (dB)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: scale_fill_viridis; viridis is forbidden, imprint_seq required (defect
-          line)
+        passed: true
+        comment: 'imprint_seq field stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -101,22 +99,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid and frame per the style guide, nothing beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -124,25 +122,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Meets the criterion
+        comment: Single time-frequency heatmap, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Meets the criterion
+        comment: Color bar with dB unit, labeled axes, continuous sweep track (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Meets the criterion
+        comment: Tiles at their time/frequency; chirp at about 105 Hz at t = 1 s as
+          computed
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the python language segment (defect line)
+        comment: Mandated title format; color bar titled Power (dB)
     data_quality:
       score: 15
       max: 15
@@ -152,53 +152,54 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Meets the criterion
+        comment: Sweep, leakage and noise floor all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Meets the criterion
+        comment: Linear chirp with noise, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Meets the criterion
+        comment: 2000 samples at 1 kHz, 10-200 Hz sweep, -20 to -80 dB; checked t
+          = 1 s at about 105 Hz
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'No column-0 # Data marker and no column constants (defect line)'
+        comment: Top to bottom; ramp_color is the library prompt's helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Meets the criterion
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Meets the criterion
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Meets the criterion
+        comment: scipy computes the spectrogram; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Meets the criterion
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 4
       max: 10
@@ -207,7 +208,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Grammar-of-graphics layering as the prompt mandates
       - id: LM-02
         name: Distinctive Features
@@ -217,14 +218,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T15:11:09Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - colorbar
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - time-series
   styling:
   - custom-colormap
