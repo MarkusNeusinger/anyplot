@@ -12,127 +12,118 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Title now follows the exact mandated format including the language token ("bar-stacked-percent
-    · python · matplotlib · anyplot.ai"), fixing the attempt-1 SC-04 deduction
-  - Segment labels now use the idiomatic ax.bar_label(label_type="center") instead
-    of a manual per-bar ax.text() loop, fixing the attempt-1 LM-01 deduction
-  - 'Real, evidence-based data storytelling addition: the single largest segment in
-    the whole chart (Poland''s 68% coal share) gets a subtly larger label via label_artists[standout_row].set_fontsize(11),
-    computed from the actual data rather than hardcoded'
-  - Explicit font sizes at every level (title 12pt, axis labels 10pt, ticks 8pt, in-segment
-    labels 9/11pt bold) with well-proportioned, non-overlapping layout in both themes
-  - Thoughtful theme-adaptive PAGE_BG-colored bar-segment borders separate adjacent
-    stack segments and improve label contrast against fill colors
-  - 'Correct Imprint palette in canonical order with first series #009E73; theme-adaptive
-    chrome (backgrounds, text, grid, legend box) is correct in both renders'
-  - Clean KISS code structure, deterministic hardcoded data, correct plot-{THEME}.png
-    output naming
+  - Idiomatic matplotlib stacking with ax.bar(bottom=...) and centered ax.bar_label
+    labels, with labels suppressed below 8% so slivers stay clean
+  - 'Data-computed focal point: the largest share in the chart (Poland coal 68%) gets
+    an 11 pt label'
+  - Correct Imprint palette in canonical order with page-colored segment separators;
+    theme chrome correct in both renders
+  - Compact, deterministic numpy data block with vectorised normalisation
   weaknesses:
-  - Germany's nuclear share (13%) is still dated and was not addressed in this repair
-    attempt — Germany completed its nuclear phase-out in April 2023, so a current
-    dataset would show ~0% nuclear for Germany; either label the data with an explicit
-    reference year or update the value for factual consistency with the other rows
-  - 'Design Excellence is solid but not yet publication-grade: the standout-label
-    emphasis is a real but subtle improvement (9pt to 11pt) rather than a strong focal
-    point — a color/weight-based emphasis or a short callout on Poland''s coal dependency
-    or France''s nuclear reliance would sharpen the story further'
-  - 'Library Mastery still leans generic beyond bar_label: no matplotlib-distinctive
-    feature (e.g., custom tick Formatter, hatching for the emphasized segment, or
-    annotate-based callout) that couldn''t be easily replicated in another library'
+  - 'VQ-01 (both): the in-segment percentage labels all take the theme ink regardless
+    of fill, so in light dark #1A1A17 text sits on the dark red #AE3030 (''8%'', ''11%'')
+    and blue #4467A3 segments, and in dark light #F0EFE8 text sits on the light lavender
+    #C475FD (''66%'', ''13%'', ''15%'') and ochre #BD8233 (''23%'', ''68%'') segments
+    at low contrast → pick light or dark ink per fill (light on red/blue, dark on
+    lavender/ochre/green), or give the labels a halo. Likely cause: ax.bar_label(...,
+    color=INK) with one color for all components.'
+  - 'Suggestion: a legend title (''Energy source'') would name what the components
+    are.'
+  - 'Suggestion: stating the reference year of the energy mix would date the data
+    for the reader.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-stacked-percent · python · matplotlib · anyplot.ai" in dark ink, clearly legible, ~75-80% of plot width (expected for the mandated title format). X-axis label "Country" and Y-axis label "Percentage (%)" in dark ink, legible. Tick labels (country names, 0/25/50/75/100) in soft dark gray, legible. Legend box (upper right, outside plot area, elevated cream fill, soft-gray border) with 5 entries (Renewables, Nuclear, Natural Gas, Coal, Other), all legible.
-      Data: 6 stacked bars (Germany, France, UK, Spain, Italy, Poland), each normalized to 100%. Segment colors in order: #009E73 green (Renewables), #C475FD lavender (Nuclear), #4467A3 blue (Natural Gas), #BD8233 ochre (Coal), #AE3030 matte red (Other) — matches Imprint canonical order 1-5, first series is #009E73. Segments ≥8% carry bold in-segment percentage labels in dark ink, clearly readable against every fill color. Poland's 68% Coal label (the single largest segment in the chart) is visibly larger than the other labels, confirming the new size-emphasis focal point. Thin cream-colored borders separate adjacent segments.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-stacked-percent · python · matplotlib · anyplot.ai' dark ink ~73% width; 'Country' and 'Percentage (%)' axis titles, 0/25/50/75/100 ticks and country tick labels readable; legend right of plot on cream frame with Renewables, Nuclear, Natural Gas, Coal, Other.
+      Data: six bars (Germany, France, UK, Spain, Italy, Poland) each 0-100, segments #009E73, #C475FD, #4467A3, #BD8233, #AE3030 in fixed order, cream separators, bold dark percent labels for shares >= 8%, Poland's 68% coal label larger. Germany carries a 13% Nuclear segment (Renewables 46%, Nuclear 13%, Natural Gas 16%, Coal 20%). Dark labels on red ('8%', '11%') and blue segments read with low contrast.
+      Legibility verdict: PASS (minor label-on-fill contrast weakness)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis labels in light off-white ink, clearly legible. Tick labels in soft light gray, legible. Legend box (dark elevated fill #242420, soft-gray border) fully legible, no dark-on-dark issues found.
-      Data: Identical segment colors and order to the light render (#009E73, #C475FD, #4467A3, #BD8233, #AE3030) — confirms data colors are theme-invariant, only chrome flipped. In-segment percentage labels render in light ink, clearly readable against every fill color, including on the green and blue segments. Poland's 68% Coal label remains visibly larger than the other labels, same as in the light render.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures in either render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks and legend text in soft light gray, legend on #242420 frame; no dark-on-dark text.
+      Data: identical segment colors and order to the light render, dark separators; percent labels in light ink, low contrast on lavender ('66%', '13%', '15%') and ochre segments.
+      Legibility verdict: PASS (minor label-on-fill contrast weakness)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks
-          8pt, segment labels 9/11pt); well-proportioned, no overflow, readable in
-          both themes
+        passed: false
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend
+          8, segment labels 9/11 bold); segment labels use one ink for every fill,
+          which leaves low contrast on red/blue in light and on lavender/ochre in
+          dark (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions in either render; slivers below 8% stay unlabeled
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar width and segment borders give clean visibility; 8% label-suppression
-          threshold avoids clutter on thin slivers
+        comment: Wide bars, page-colored segment separators, legend swatches match
+          fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Theme-colored borders between segments neutralize low-contrast adjacent-hue
-          concerns; text contrast good on every fill
+        comment: Imprint colors separated by page-colored borders; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend anchored near the plot, no cut-off content
+        comment: 3200x1800 canvas well used, legend outside right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Percentage (%)" has units; "Country" is descriptive categorical
-          label'
+        comment: '''Percentage (%)'' with unit, ''Country'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order 1-5, first series #009E73, backgrounds correct,
-          chrome theme-correct in both renders'
+        comment: 'Imprint positions 1-5 in canonical order, first series #009E73,
+          backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: in-segment labels, themed segment borders, styled
-          legend box — clearly above library defaults'
+        passed: false
+        comment: 'Beyond baseline: page-colored segment separators and an elevated-surface
+          legend frame; bold value labels form a clear second text level'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle y-grid, segment borders — good refinement,
-          not maximal whitespace/polish
+        passed: false
+        comment: Label suppression threshold below 8% keeps slivers clean; legend
+          placed outside the plot to keep bars unobstructed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: New data-driven size emphasis on the single largest segment (Poland's
-          68% coal) creates a real focal point, but the effect is subtle rather than
-          an immediately obvious insight
+        passed: false
+        comment: 'Data-computed focal point: the single largest share (Poland coal
+          68%) gets an 11 pt label vs 9 pt elsewhere'
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 100% stacked bar, all bars normalized to sum to 100
+        comment: Correct 100% stacked bar
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, in-segment percentage labels, consistent
-          component order across bars — all spec notes satisfied
+        comment: Distinct colors, legend, in-segment percent labels where space permits,
+          consistent component order; C1-C4 met; C5 met apart from the contrast issue
+          scored in VQ-01
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=category, Y=percentage 0-100, all data visible and correctly stacked
+        comment: Bars stack to 100, axis 0-100 untruncated, readable 25-step ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the required '· python ·' language token, matching
-          the mandated format exactly; legend labels correct
+        comment: Mandated title format exact; legend entries readable component names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full mix diversity including deliberate 0%-nuclear edge case
-          for Italy and Poland
+        comment: 5 components x 6 countries, wide mix variety including zero shares
+          and dominant components
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral business/energy scenario, not politically framed
+        comment: European electricity mix by source, plausible TWh values, neutral
+          energy context
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Mostly factually accurate country energy mixes; Germany's 13% nuclear
-          figure is still dated (Germany completed its nuclear phase-out in 2023)
-          and was not addressed in this repair attempt
+        comment: Shares plausible per country (France ~66% nuclear, Poland ~68% coal);
+          checked labels against computed shares
     code_quality:
       score: 10
       max: 10
@@ -197,52 +188,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Linear imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no randomness
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality, clean bar_label usage
+        comment: Appropriate complexity; vectorised numpy normalisation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no deprecated calls
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Now uses ax.bar_label(label_type="center") — the idiomatic matplotlib
-          3.4+ API — instead of the prior manual ax.text() loop, plus correct ax.bar(bottom=...)
-          stacking
+        passed: false
+        comment: ax.bar(bottom=...) stacking, ax.bar_label(label_type='center'), vectorised
+          numpy normalisation
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: bar_label's returned Text artists are manipulated directly (per-artist
-          fontsize override) which is a mildly matplotlib-specific pattern, but overall
-          usage remains fairly generic
+        comment: Uses the Text artists returned by bar_label to restyle one label
+          in place, a matplotlib-specific artist-level idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 17115
+    code: no_visible_improvement
+    note: '#17115 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

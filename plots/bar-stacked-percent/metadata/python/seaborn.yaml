@@ -2,129 +2,126 @@ library: seaborn
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:49:19Z'
-updated: '2026-08-18T14:58:26Z'
+updated: '2026-12-03T05:54:02Z'
 generated_by: claude-sonnet
-workflow_run: 32149438480
+workflow_run: 47045204574
 issue: 2008
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - Correct percent-stacking via seaborn's objects interface (so.Plot/so.Bar/so.Stack)
-    with data properly normalized to sum to exactly 100% per year
-  - Segment percentage labels use luminance-derived text color per Imprint hue, keeping
-    contrast solid against every segment color in both themes
-  - Data-driven footnote narrates a real compositional insight (Engineering + R&D
-    share rising from 48% to 70%) instead of a generic caption — genuine data storytelling
-  - 'Full Imprint palette compliance: first series is #009E73, canonical color order
-    preserved, and chrome (background/text/grid) flips correctly between #FAF8F1 light
-    and #1A1A17 dark while data colors stay identical'
-  - Custom legend built with Patch handles in left-to-right order that mirrors the
-    bottom-to-top stack order, making the chart easy to scan
-  - Idiomatic modern seaborn usage — the objects interface's so.Stack() transform
-    is the correct high-level API for this chart type rather than a manual matplotlib
-    stack
+  - 'Percent stacking through seaborn''s objects interface: so.Plot with so.Bar and
+    so.Stack, colors through so.Nominal with the Imprint palette'
+  - Segment label color derived from each fill's luminance, so every percentage label
+    stays readable on its own segment in both themes
+  - Labels skipped on segments under 8 %, and page-colored segment edges keep neighboring
+    segments distinct
+  - 'Full Imprint compliance: #009E73 first, canonical order, chrome flips between
+    #FAF8F1 and #1A1A17 while data colors stay identical'
+  - Legend order left to right mirrors the bottom-to-top stack order
   weaknesses:
-  - Aesthetic sophistication is already strong but stops at labels + footnote; a subtle
-    additional touch (e.g. a thin connector marking one department's trend, or a highlighted
-    focal year) could push Design Excellence further — not required for approval
-  - Bar width (0.65) leaves fairly wide gaps between the 6 yearly bars; a slightly
-    wider bar (~0.72-0.75) would tighten the layout marginally without crowding
+  - 'Suggestion: the title''s pad=48 leaves a wide empty band between title and legend;
+    a smaller pad would tighten the header.'
+  - 'Suggestion: a slightly wider bar (about 0.75) would narrow the gaps between the
+    six yearly bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "bar-stacked-percent · python · seaborn · anyplot.ai" centered at top in dark ink, clearly legible; "Fiscal Year" x-axis label and "Budget Share (%)" y-axis label both dark and readable; tick labels (2019-2024, 0-100) in soft dark gray, legible; frameless legend above the plot area (Engineering/Marketing/Operations/R&D swatches) fully readable.
-      Data: 6 fully-stacked bars (one per fiscal year 2019-2024), each summing to 100%. Bottom-to-top segment order is Engineering (#009E73 green), Marketing (#C475FD purple), Operations (#4467A3 blue), R&D (#BD8233 amber) — matches canonical Imprint order with green first. Each segment has a bold percentage label whose color (dark or light) is chosen per-segment for contrast, and all labels are clearly readable. Italic footnote beneath the x-axis is fully visible and legible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-stacked-percent · python · seaborn · anyplot.ai' centered in dark ink; 'Fiscal Year' and 'Budget Share (%)' axis titles and 2019-2024 / 0-100 ticks in dark soft ink; frameless 4-entry legend centered above the plot; italic footnote under the x-axis. All readable.
+      Data: six bars, each 0-100, stacked bottom to top Engineering #009E73, Marketing #C475FD, Operations #4467A3, R&D #BD8233, separated by page-colored edges; bold percentage labels (dark on purple, light on the other fills) all readable. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title now rendered in light ink, clearly visible against the dark background; axis labels and tick labels are light/soft-light and legible; legend swatches and text fully readable; footnote text (light gray italic) legible at the bottom.
-      Data: Segment colors are pixel-identical to the light render (#009E73, #C475FD, #4467A3, #BD8233) — only chrome flipped, as required. Percentage labels retain the same per-segment adaptive text color as the light render (since that choice is based on the fixed data color's luminance, not the page theme), and every label remains clearly readable against its segment — no dark-on-dark or light-on-light failures found anywhere in the chart.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend text and footnote in light ink; no dark-on-dark text; subtle grid visible.
+      Data: segment colors identical to the light render; segment labels keep the same per-fill colors and stay readable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text (title, axes, ticks, legend, segment labels, footnote) explicitly
-          sized and readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt, bold 11 pt segment
+          labels whose color follows each fill; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, title, bars, labels, and footnote each have clear space;
-          no collisions
+        comment: Title, legend, bars, segment labels and footnote each have their
+          own space; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar segments and labels sized appropriately for 6 categories x 4
-          components; thin slivers correctly skip labels via the >8% guard
+        comment: Six wide bars with four segments, page-colored separators; legend
+          swatches visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue/amber combination avoids red-green-only signaling
-          and is CVD-distinguishable
+        comment: Green/purple/blue/amber are CVD-distinguishable; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; title, axes, and footnote proportioned
-          well with no overflow or clipping
+        comment: 3200x1800 canvas, gate passed; plot, legend and footnote fill the
+          canvas without clipping or overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Fiscal Year" and "Budget Share (%)" are descriptive with units'
+        comment: '''Fiscal Year'' and ''Budget Share (%)'' are descriptive with a
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme-adaptive
-          backgrounds in both renders'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, identical data colors across themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom Imprint palette, luminance-adaptive segment label color, edge-highlighted
-          segment boundaries, custom legend
+        comment: 'Beyond baseline: segment label color chosen per fill luminance,
+          page-colored segment edges as separators, frameless centered legend above
+          the plot'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Spines removed via sns.despine, subtle y-axis grid, generous headroom/footroom,
-          frameless legend
+        comment: 'Beyond baseline: labels suppressed on segments under 8 %, legend
+          order mirrors stack order, legend and footnote given dedicated head- and
+          footroom'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Footnote calls out a specific, computed compositional shift (Engineering+R&D
-          share 48%->70%) rather than a generic caption
+        comment: Data chosen with a clear, steady compositional shift (Engineering
+          and R&D gaining, Operations and Marketing losing) that the stack makes visible
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 100% stacked bar chart via so.Stack() normalization
+        comment: Correct 100 % stacked bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct harmonious colors, clear legend, in-segment percentage labels,
-          consistent component order across bars
+        comment: Distinct colors, clear legend, in-segment percentage labels, consistent
+          component order; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = fiscal year category, Y = normalized share_pct summing to 100
-          per bar
+        comment: X = fiscal year, y = share 0-100 from zero, every bar reaches 100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match department
-          names
+        comment: Mandated title exact; legend entries are the department names
     data_quality:
       score: 15
       max: 15
@@ -165,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 categories x 4 components with full proportional stacking and cumulative
-          labeling
+        comment: 6 categories x 4 components, shares shift across years so the proportional
+          comparison is exercised
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Departmental budget allocation over 6 fiscal years is plausible and
-          neutral (business domain)
+        comment: Department budget allocation by fiscal year, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budget values (millions) and resulting share trends are sensible
-          and smoothly evolving
+        comment: 'Checked 2019: 4.2/12.0 = 35 %, 2.8/12.0 = 23 %, 3.5/12.0 = 29 %,
+          1.5/12.0 = 12 %, matching the labels; budgets in millions are plausible.
+          No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,63 +185,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, plt, numpy, pandas, seaborn, seaborn.objects, Patch)
-          are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with default bbox_inches, matches current
-          seaborn objects API
+        comment: Saves plot-{THEME}.png with default bbox; current seaborn 0.13 objects
+          API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses seaborn's objects interface (so.Plot/so.Bar/so.Stack) — the
-          recommended high-level API for percent-stacking
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: so.Stack() transform and so.Nominal color scale are seaborn-objects-specific
-          features beyond the classic axes-level API
+        comment: 'seaborn objects interface: so.Plot(...).add(so.Bar(), so.Stack()).scale(color=so.Nominal(...)).on(ax)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: so.Stack move and so.Nominal scale are objects-interface specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T05:51:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - manual-ticks
   patterns:
-  - wide-to-long
   - explicit-figure
+  - iteration-over-groups
+  - long-to-wide
+  - groupby-aggregation
   dataprep:
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
+  - publication-ready
   - edge-highlighting
   - grid-styling
