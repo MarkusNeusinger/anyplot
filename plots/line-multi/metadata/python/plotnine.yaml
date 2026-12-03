@@ -2,150 +2,123 @@ library: plotnine
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:29:45Z'
-updated: '2026-08-05T07:46:46Z'
+updated: '2026-12-03T00:17:11Z'
 generated_by: claude-sonnet
-workflow_run: 30985050508
+workflow_run: 47001196312
 issue: 1825
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 89
 review:
   strengths:
-  - 'Both weaknesses from Attempt 1 are directly addressed: axis lines fully removed
-    (element_blank) for cleaner minimal chrome, and direct end-of-line value labels
-    via geom_text now sharpen the Electronics-vs-Clothing crossover story instead
-    of relying on the legend alone'
-  - Anti-collision logic (min_gap=14) for the end-of-line labels prevents the Furniture/Clothing
-    pair from colliding at month 12, and marker halo strokes (PAGE_BG-colored) cleanly
-    separate overlapping lines at the mid-year convergence zone
-  - 'Perfect Imprint palette compliance: brand green first, remaining three series
-    in canonical order, identical hex values across both themes, backgrounds correctly
-    `#FAF8F1`/`#1A1A17`'
-  - Both light and dark renders are fully legible with correctly-flipped chrome (title,
-    axis text, gridlines, legend box) and no dark-on-dark/light-on-light failures
-  - Realistic, neutral data with a genuine crossover narrative (Electronics overtaking
-    Clothing, Accessories overtaking Furniture/Clothing mid-year); clean, fully reproducible
-    KISS code
+  - Imprint palette applied exactly (brand green first, positions 2–4 in order), identical
+    data colours across both themes with correctly flipped chrome
+  - Page-coloured halo stroke on every marker keeps the points distinct where Furniture,
+    Clothing and Accessories cross mid-year
+  - Colour and fill scales share the series limits, so plotnine merges them into one
+    legend whose keys show both the line and the marker
+  - 'Grammar-of-graphics layering with per-layer data: the brand series redrawn thicker
+    from a data subset and a geom_text layer for year-end values, both kept out of
+    the legend with show_legend=False'
+  - Legend order follows the year-end ranking so it reads top-to-bottom like the line
+    ends
   weaknesses:
-  - The end-of-line geom_text value labels ("116", "78") are colored directly with
-    the series' line color at small font size, but lavender (#C475FD ~2.7:1) and ochre
-    (#BD8233 ~3.09:1) fall below WCAG's 3:1 floor on the cream background — per the
-    style guide's own outline-pattern guidance, these are exactly the kind of critical,
-    small, informational text where a thin ink-color stroke would meaningfully improve
-    legibility
-  - Data generation formulas are unchanged since Attempt 1 — series still differ mainly
-    in slope/trend shape; a bit more variation in volatility/spread between series
-    (e.g., a visibly noisier line vs. a smooth one) would strengthen Feature Coverage
-    further
-  - Library Mastery is stronger with the end-of-line labels but LM-01 could reach
-    for one more plotnine-idiomatic construct (e.g., position_nudge helper, geom_segment
-    leader lines, or facet-based small multiples) to differentiate further from a
-    generic ggplot2 port
+  - 'Suggestion: a little more inner padding in the legend box — ''Accessories'' and
+    the title sit right against its border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Centered dark-ink title "line-multi · python · plotnine · anyplot.ai" (~45% of canvas width, comfortably clear of edges). X-axis shows month abbreviations (Jan-Dec) in soft dark-grey; Y-axis title "Sales (thousands USD)" and tick labels (100/140/180) in soft dark-grey. Only faint horizontal gridlines are present (alpha ~0.12); axis lines have been fully removed since Attempt 1 for a cleaner minimal look. A bordered legend titled "Product Line" sits at the right, close to the plot, with a light elevated-tone fill. All chrome text is dark ink on the light surface and is clearly readable.
-      Data: Four lines in Imprint palette order — brand-green Electronics (#009E73, drawn thicker to lead the eye) rising from ~110 to 212; lavender Accessories (#C475FD) rising from ~90 to 116; blue Furniture (#4467A3) roughly flat around 88-100; ochre Clothing (#BD8233) falling from ~122 to 78. Each series has circular markers with a background-colored (PAGE_BG) halo stroke that cleanly separates overlapping lines at the mid-year convergence zone. New in this attempt: direct end-of-line value labels (212/116/88/78) colored to match each series, with a minimum-gap nudge so the close Furniture/Clothing pair at month 12 doesn't collide.
-      Legibility verdict: PASS — all chrome text and data labels are readable, though the lavender (~2.7:1) and ochre (~3.09:1) end-labels sit below WCAG's 3:1 floor on the cream background at their small size (no stroke applied) — a minor, non-blocking legibility softness, not a failure.
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: title 'line-multi · python · plotnine · anyplot.ai' centred in dark ink (~42% width); axis titles 'Month' and 'Sales (thousands USD)' in ink, ticks Jan–Dec and 100/140/180 in soft grey; faint horizontal grid only; bordered legend 'Product Line' on the right whose keys show a line with a dot. All readable.
+      Data: four lines with circular haloed markers — Electronics #009E73 (thicker, 110→212), Accessories #C475FD (88→116), Furniture #4467A3 (~97→88), Clothing #BD8233 (124→78); crossings at Feb and Jun–Sep. Bold series-coloured year-end values 212/116/88/78 at 8 pt right of Dec, '78' spaced below its line end.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout on the dark surface; title/axis/tick text flipped to light off-white/soft-grey, legend box uses the dark elevated fill with a light-toned border, gridlines remain faint but visible. Axis lines remain removed, matching the light render's minimal chrome.
-      Data: All four line colors are pixel-identical to the light render — only chrome flipped. End-of-line labels (212/116/88/78) again colored per series; blue text contrast on dark bg (~3.09:1) is comparable to the light render's weakest case. No dark-on-dark failures observed; brand green and all series remain clearly visible against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark issues; all title/axis/tick text and data labels are readable against the near-black background.
-
-    Both renders are theme-correct, fully legible, and the only elements that change between themes are background, text, grid, and legend-box colors, as required. Both Attempt 1 weaknesses (axis lines not fully removed, no distinctive end-of-line labeling) are directly addressed in this attempt.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks in light grey, faint grid, legend box with dark elevated fill and light border. No dark-on-dark text.
+      Data: same four colours as the light render, identical; halos take the dark page colour; year-end labels readable, Furniture blue '88' the dimmest but legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set via theme(); readable in both themes;
-          title fits comfortably (~45% width). Minor deduction: colored end-of-line
-          labels at small size are slightly harder to read for the lower-contrast
-          hues (lavender, ochre) without a stroke.'
+        comment: Explicit sizes; all text readable in both themes; year-end value
+          labels at 8 pt match the tick text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in either render; min-gap logic prevents the Furniture/Clothing
-          end-labels from colliding at month 12.
+        comment: No text collisions; crossings at Feb and Jun–Sep are permitted by
+          the spec (C6), page-coloured marker halos keep points apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths and point sizes are well-adapted to the 12-point sparse
-          series; halo-stroke markers keep crossing lines distinguishable at the mid-year
-          convergence zone.
+        comment: 12 points per series with prominent haloed markers, lines 1.3/2.1
+          wide; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-distinct for the line marks, but the new end-of-line
-          text labels use lavender (~2.7:1) and ochre (~3.09:1) directly on the cream
-          background, both below WCAG's 3:1 floor for text — a thin ink stroke (as
-          suggested by the style guide's outline-pattern guidance for critical small
-          text) would resolve this.
+        comment: Imprint positions 1–4, CVD-safe; colour backed by legend and direct
+          year-end labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a healthy majority of the canvas, legend sits close
-          to the plot, balanced margins, nothing clipped.
+        comment: 3200×1800, plot fills the canvas, title ~42% width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Sales (thousands USD)" includes units; "Month" is descriptive.'
+        comment: '''Month'' and ''Sales (thousands USD)'' with unit; legend title
+          ''Product Line'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, remaining three exactly match canonical Imprint
-          positions 2-4; backgrounds and chrome theme-correct in both renders.'
+        comment: '#009E73 first, then #C475FD, #4467A3, #BD8233; #FAF8F1 / #1A1A17
+          backgrounds; identical data colours in both themes'
     design_excellence:
-      score: 17
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: 'Thoughtful design: brand-line emphasis, background-colored point-halo
-          stroke, direct end-of-line labels — clearly above configured defaults, close
-          to publication-grade.'
+        comment: Page-coloured marker halos, series-coloured bold year-end values,
+          legend ordered by year-end ranking — beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Axis lines now fully removed (element_blank), vertical gridlines
-          removed, horizontal grid kept subtle (alpha 0.12), legend styled to match
-          theme tokens — addresses Attempt 1 feedback directly.
+        comment: Vertical grid dropped for monthly categories, asymmetric x expansion
+          reserves room for the end labels, halo stroke separates markers at the crossings
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Direct end-of-line value labels plus the thicker brand line create
-          a strong, clear focal point and crossover narrative — addresses Attempt
-          1 feedback directly.
+        comment: Electronics redrawn thicker as the focal line; year-end values make
+          the Electronics/Clothing divergence readable at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -155,52 +128,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison chart.
+        comment: Multi-line comparison on one shared pair of axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors per series, clear legend, markers included for the
-          sparse 12-point series.
+        comment: Distinct colours, legend, markers at sparse data points, 4 series;
+          C1, C2, C4, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on X, Sales on Y, all data visible within axis bounds.
+        comment: Months in order on x, sales on y, all data inside the axes; data
+          marks at their values (only the text labels are spaced)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly "line-multi · python · plotnine · anyplot.ai"; legend
-          labels match product names.
+        comment: Title correct; colour and fill guides merge so every legend key shows
+          the line and its marker (C3)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good variety of trend shapes (steady rise, gentle rise, roughly flat,
-          steady decline) with a genuine crossover; volatility/spread is still similar
-          across series.
+        comment: Rising, gently rising, flat and falling series with several crossovers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario (monthly product-line sales).
+        comment: Neutral monthly sales of named product lines
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales values, monthly cadence, and growth/decline rates are realistic
-          for retail.
+        comment: 78–212 k USD per month, plausible retail scale; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -210,33 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Imports → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used plotnine symbols imported.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no over-engineering, no fake functionality.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current plot.save() API.
+        comment: plot.save('plot-{THEME}.png', dpi=400), current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,17 +216,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics layering (ggplot() + multiple geom_line/geom_point/geom_text
-          layers + scale_*_manual).
+        comment: Grammar-of-graphics layering with per-layer data (brand_only, end_labels),
+          scale_*_manual with data-order limits, discrete x limits
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Layer-composition (brand series redrawn thicker on top) plus direct
-          end-of-line geom_text labels with anti-collision logic — a genuinely plotnine/ggplot-idiomatic,
-          distinctive touch addressing Attempt 1 feedback.
+        passed: false
+        comment: Per-layer data overrides with show_legend=False to keep helper layers
+          out of the guide
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T00:14:07Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,5 +239,6 @@ impl_tags:
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
+  - minimal-chrome
+  - grid-styling
   - edge-highlighting
