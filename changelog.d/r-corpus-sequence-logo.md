@@ -5,4 +5,4 @@
   does not allow, so the chat declines that one file, as it does for a few map
   plots. The test that reads every R file in the catalogue expected that file
   to pass and failed every code pull request; it now lists the file with its
-  reason.
+  reason. (#17225)
