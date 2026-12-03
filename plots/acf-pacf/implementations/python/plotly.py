@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-Library: plotly 7.1.0 | Python 3.13.15
-Quality: pending | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 90/100 | Updated: 2026-12-03
 """
 
 import os
