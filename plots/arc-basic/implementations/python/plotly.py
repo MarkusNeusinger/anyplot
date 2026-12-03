@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -29,7 +29,7 @@ SEQ_MARKS = (
 # Constants
 STRENGTH = {1: "Weak", 2: "Medium", 3: "Strong"}  # ordered tiers, low to high
 WIDTHS = {1: 3.5, 2: 4.5, 3: 6.0}
-ALPHAS = {1: 0.7, 2: 0.82, 3: 0.95}
+ALPHAS = {1: 1.0, 2: 0.85, 3: 0.7}  # opacity falls from the ramp's low end to its high end
 
 
 def ramp_rgba(stops, t, alpha):
@@ -51,11 +51,11 @@ df = pd.DataFrame(
     [
         ("Holmes", "Watson", 3),
         ("Watson", "Hudson", 2),
-        ("Holmes", "Lestrade", 2),
-        ("Hudson", "Mycroft", 3),
+        ("Holmes", "Lestrade", 3),
+        ("Hudson", "Mycroft", 1),
         ("Lestrade", "Moriarty", 2),
         ("Mycroft", "Moran", 2),
-        ("Moriarty", "Irene", 3),
+        ("Moriarty", "Irene", 2),
         ("Holmes", "Mary", 1),
         ("Hudson", "Gregson", 2),
         ("Watson", "Mycroft", 2),
