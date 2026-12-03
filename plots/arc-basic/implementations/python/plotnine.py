@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -46,35 +46,36 @@ SEQ_MARKS = (
     else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Columns: set these to your table's column names (each Edge cell is a (source, target) pair)
-EDGE = "Edge"  # role: edges
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 WEIGHT = "Interaction strength"  # role: weights
 
 # Data: replace this block with your own edge table, for example df = pd.read_csv("edges.csv").
 # Nodes sit on the line in order of first appearance across the rows, read left to right.
 df = pd.DataFrame(
     [
-        (("Elizabeth", "Darcy"), 3),
-        (("Darcy", "Jane"), 2),
-        (("Jane", "Bingley"), 3),
-        (("Jane", "Wickham"), 1),
-        (("Bingley", "Lydia"), 2),
-        (("Wickham", "Charlotte"), 1),
-        (("Elizabeth", "Collins"), 1),
-        (("Elizabeth", "Bingley"), 2),
-        (("Darcy", "Lydia"), 2),
-        (("Lydia", "Kitty"), 1),
-        (("Charlotte", "Gardiner"), 2),
-        (("Elizabeth", "Gardiner"), 1),
-        (("Bingley", "Collins"), 2),
-        (("Collins", "Kitty"), 1),
-        (("Kitty", "Gardiner"), 2),
+        ("Elizabeth", "Darcy", 3),
+        ("Darcy", "Jane", 2),
+        ("Jane", "Bingley", 3),
+        ("Jane", "Wickham", 1),
+        ("Bingley", "Lydia", 2),
+        ("Wickham", "Charlotte", 1),
+        ("Elizabeth", "Collins", 1),
+        ("Elizabeth", "Bingley", 2),
+        ("Darcy", "Lydia", 2),
+        ("Lydia", "Kitty", 1),
+        ("Charlotte", "Gardiner", 2),
+        ("Elizabeth", "Gardiner", 1),
+        ("Bingley", "Collins", 2),
+        ("Collins", "Kitty", 1),
+        ("Kitty", "Gardiner", 2),
     ],
-    columns=[EDGE, WEIGHT],
+    columns=[SOURCE, TARGET, WEIGHT],
 )
 
 # Plot: reads only df and the constants above
-nodes = pd.unique(np.array(df[EDGE].tolist()).ravel())
+nodes = pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel())
 n_nodes = len(nodes)
 pos = {name: i for i, name in enumerate(nodes)}
 x_positions = np.linspace(0, 1, n_nodes)
@@ -87,7 +88,7 @@ theta = np.linspace(0, np.pi, 60)
 max_span = n_nodes - 1
 arc_rows = []
 for arc_id, row in df.iterrows():
-    start, end = (pos[name] for name in row[EDGE])
+    start, end = (pos[row[SOURCE]], pos[row[TARGET]])
     x_start, x_end = x_positions[start], x_positions[end]
     height = 0.72 * abs(end - start) / max_span
     arc_rows.append(
@@ -133,7 +134,7 @@ plot = (
     + scale_alpha_identity()
     + geom_point(node_df, aes(x="x", y="y"), size=6, color=INK, stroke=1.2, fill=PAGE_BG)
     + geom_text(label_df, aes(x="x", y="y", label="name"), size=8, color=INK, fontweight="bold", va="top")
-    + coord_cartesian(xlim=(-0.06, 1.06), ylim=(-0.11 * top, 1.03 * top))
+    + coord_cartesian(xlim=(-0.05, 1.03), ylim=(-0.11 * top, 1.03 * top))
     + labs(
         title=title, subtitle="Narrative connections in Chapter 1 — arc thickness and color encode interaction strength"
     )
@@ -145,6 +146,7 @@ plot = (
         plot_margin=0.02,
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         legend_position="right",
+        legend_box_spacing=0,
         legend_title=element_text(size=9, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
