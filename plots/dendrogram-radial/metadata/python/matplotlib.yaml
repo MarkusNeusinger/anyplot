@@ -2,118 +2,101 @@ library: matplotlib
 language: python
 specification_id: dendrogram-radial
 created: '2026-05-14T09:13:08Z'
-updated: '2026-05-14T09:30:06Z'
+updated: '2026-12-03T11:10:33Z'
 generated_by: claude-sonnet
-workflow_run: 25851246244
+workflow_run: 47092273234
 issue: 5245
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 72
+quality_score: 85
 review:
   strengths:
   - scipy dendrogram(no_plot=True, link_color_func=...) drives leaf order and per-cluster
-    branch colours
-  - Radius is linear in merge distance with an inner-radius offset, keeping merge
+    branch colors, so no crossing branches
+  - Radius linear in Ward merge distance with an inner-radius offset, keeping merge
     depths quantitative
-  - Leaf labels rotated with rotation_mode='anchor' and flipped upright on the left
-    half
-  - Neutral grey above-cut branches make the coloured cluster sectors the focal structure
-  - Theme tokens applied to background, title, labels and legend; both renders readable
+  - Rim labels rotated with rotation_mode='anchor' and flipped upright on the left
+    half, fanning cleanly around the circle
+  - Each cluster is named after the family most of its leaves belong to, so the legend
+    matches the colored sectors
+  - Theme tokens on background, title, labels, branches and legend; both renders fully
+    readable
   weaknesses:
-  - 'VQ-05 (both): the canvas is 3292×3595 px, neither canonical size, with a large
-    empty band above the circle → 2400×2400 square (−892 × −1195 px). Likely cause:
-    figsize=(12, 12) at dpi=300 with bbox_inches=''tight''.'
-  - 'VQ-01 (both): leaf labels at 6 pt on a 12 in figure read small next to the 24
-    pt title and 16 pt legend → the 8 pt tick-label reference on a 6 in figure. Likely
-    cause: fontsize=6 on figsize=(12, 12).'
-  - 'VQ-03 (both): every legend glyph has a blue outline ring that the edge-less leaf
-    dots do not have → no edge, matching the marks. Likely cause: Line2D handles without
-    markeredgewidth=0, so the default edge colour shows.'
-  - 'SC-04 (both): the title reads ''dendrogram-radial · matplotlib · anyplot.ai''
-    and lacks the language segment → ''dendrogram-radial · python · matplotlib · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'DQ-03 (both): the legend names the clusters after families they do not hold —
-    green ''Asteraceae'' sits on Ro01–Ro10, purple ''Rosaceae'' on Po01–Po10, blue
-    ''Fabaceae'' on La01–La10 → label each fcluster id with the family of its leaves.
-    Likely cause: family_names[i] used for fcluster id i+1, whose numbering does not
-    follow the family order.'
-  - 'CQ-01 (code): lines 75–78 define a helper function to_xy() → compute angle and
-    radius arrays from icoord and dcoord once, without a function. Likely cause: a
-    per-point coordinate helper.'
-  - 'CQ-05 (code): savefig uses bbox_inches=''tight'' and dpi=300, which the library
-    prompt forbids → plt.savefig(f''plot-{THEME}.png'', dpi=400, facecolor=PAGE_BG)
-    on figsize=(6, 6). Likely cause: the save call.'
-  - 'Suggestion: thicker branches (about 1.5–2 pt) would read more firmly at full
-    size.'
+  - 'VQ-01 (both): the 50 leaf labels are set at 6.5 pt, below the style guide''s
+    8 pt tick-label reference, and read small beside the 8 pt legend → 8 pt (+1.5
+    pt); 50 leaves leave room on the rim. Likely cause: fontsize=6.5 in the leaf-label
+    ax.text call.'
+  - 'Suggestion: an outer ring of family segments, as the Notes allow, would show
+    where species fall outside their family''s cluster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 3292x3595 canvas with a large empty band above the circle.
-      Chrome: title 'dendrogram-radial · matplotlib · anyplot.ai' in dark ink (no 'python' segment); 50 leaf labels at 6 pt in INK_SOFT, small relative to the canvas; bottom legend Asteraceae/Rosaceae/Fabaceae/Poaceae/Lamiaceae with blue-ringed glyphs.
-      Data: radial dendrogram, five Imprint-coloured cluster sectors (first #009E73), grey above-cut branches, large leaf dots. The legend family names do not match the leaves of each colour (green = Ro01–Ro10 labelled Asteraceae).
-      Legibility verdict: PASS (labels small but readable)
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'dendrogram-radial · python · matplotlib · anyplot.ai' in dark ink at the top; 50 leaf labels (As01..Po10) in INK_SOFT rotated radially around the rim and flipped upright on the left half; framed bottom legend titled 'Family' with Rosaceae, Poaceae, Lamiaceae, Fabaceae, Asteraceae. All text readable.
+      Data: radial dendrogram with root arcs near the center in dark grey, five colored cluster sectors (first #009E73 green on Ro leaves, then purple, blue, ochre, red), leaf dots at equal spacing on the circumference, edge-less legend glyphs matching the dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, light-grey labels and legend text, #242420 legend frame; no dark-on-dark text.
-      Data: data colours identical to the light render; grey branches flip to light grey.
+      Chrome: light title, light-grey leaf labels and legend text, #242420 legend frame with a light-grey edge; no dark-on-dark text.
+      Data: the five cluster colors are identical to the light render; the above-cut branches flip to light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Leaf labels at 6 pt on a 12 in figure read small against the rest
-          of the canvas (defect line); title and legend readable
+        comment: Title 12 pt and legend 8 pt readable in both themes; the 50 leaf
+          labels at 6.5 pt sit below the 8 pt tick-label reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; rim labels fan out without touching
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend glyphs carry a blue outline ring that the edge-less leaf dots
-          do not have (defect line)
+        comment: 1.5 pt branches and leaf dots clear in both themes; legend glyphs
+          edge-less like the leaf dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus spatial grouping; CVD-safe
+        comment: Five Imprint hues plus spatial sectors; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3292x3595 is neither canonical size; a large empty band above
-          the circle (defect line)
+        passed: true
+        comment: 2400x2400 square canvas; the circle, its labels and the legend fill
+          it in balance
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes off for a radial layout'
+        comment: 'N/A: axes off for a radial layout; legend titled ''Family'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in order, first #009E73; backgrounds and chrome
-          theme-correct'
+        comment: 'Imprint positions 1-5 in order, first #009E73; cross-cluster branches
+          INK_SOFT; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -121,22 +104,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline typography and hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline only; uneven whitespace (empty top band)
+        passed: true
+        comment: Inner-radius padding keeps the central merges legible instead of
+          collapsing at the origin; label offset tuned so the rim labels fan cleanly
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Neutral grey above-cut branches make the coloured cluster sectors
+        comment: Neutral grey above-cut branches make the five colored cluster sectors
           the focal structure
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,22 +134,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: equal spacing, radius from merge distance, branch colours
-          per cluster, upright rotated labels'
+        comment: 'C1-C4 met: equal angular spacing, radius from merge distance, branch
+          colors per cluster, rim labels rotated and flipped upright; optional ring
+          not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle from tree order, radius from merge distance
+        comment: Angle from tree leaf order, radius linear in Ward merge distance
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the mandated 'python' segment (defect line)
+        comment: Title 'dendrogram-radial · python · matplotlib · anyplot.ai'; legend
+          names each cluster after the family of its leaves
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,31 +159,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 50-leaf hierarchy, five clusters, labels
+        comment: Full 50-leaf hierarchy with five clusters, deep and shallow merges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Plant species across five named plant families with trait measurements:
-          plausible and neutral'
+        comment: 'Plant species across five real plant families with morphological
+          traits: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'Legend assigns family names to the wrong clusters: green ''Asteraceae''
-          sits on Ro01-Ro10, purple ''Rosaceae'' on Po01-Po10, and so on (defect line)'
+        comment: 'Checked legend against leaves: green = Ro01-Ro10 = Rosaceae, purple
+          = Poaceae, blue = Lamiaceae, ochre = Fabaceae, red = Asteraceae; Ward distances
+          sensible'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper function to_xy() instead of a flat script (defect line)
+        comment: Flat script; link_color_func is a callback passed to scipy's dendrogram
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,33 +202,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; scipy computes linkage, cut and layout
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: savefig with bbox_inches='tight' and dpi=300, which the library prompt
-          forbids (defect line)
+        passed: true
+        comment: plt.savefig(f'plot-{THEME}.png', dpi=400) without bbox_inches='tight'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Default Axes-method usage
+        comment: scipy dendrogram(no_plot=True) layout fed to Axes.plot arcs and Axes.scatter;
+          fig.legend with Line2D proxy handles
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: rotation_mode='anchor' with per-half flip
+        comment: rotation_mode='anchor' text rotation with per-half flip for upright
+          rim labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T11:06:51Z'
 impl_tags:
   dependencies:
   - scipy
@@ -250,8 +239,7 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
   styling:
-  - minimal-chrome
+  - publication-ready
