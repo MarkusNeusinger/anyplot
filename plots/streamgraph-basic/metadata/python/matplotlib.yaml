@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: streamgraph-basic
 created: '2025-12-23T21:54:32Z'
-updated: '2026-12-03T00:30:50Z'
+updated: '2026-12-03T00:37:36Z'
 generated_by: claude-sonnet
-workflow_run: 47002930330
+workflow_run: 47004053326
 issue: 856
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - One ax.stackplot call with baseline='wiggle' builds the centred stream directly
@@ -24,33 +24,30 @@ review:
     prescribe
   - Page-colored 1.2 px seams between layers keep neighbouring bands separable in
     both themes
-  - Theme tokens threaded through title, x label, ticks, bottom spine and legend frame;
-    both renders read cleanly
+  - The tick-free value axis is labelled with the measure and its unit, so a reader
+    knows what a layer's thickness means
   weaknesses:
-  - 'VQ-06 (both): the measure the layer thicknesses encode is named nowhere in the
-    plot; the HOURS constant ''Streaming hours (millions)'' is defined but never shown,
-    so a reader cannot tell what a layer''s thickness measures → name the measure
-    with its unit, e.g. ax.set_ylabel(HOURS, fontsize=10, color=INK) on the tick-free
-    value axis. Likely cause: no y label or legend title set from the constants.'
+  - 'Suggestion: shorten the y label to ''Streaming hours (millions)'' or ''Layer
+    thickness: streaming hours (millions)'' to avoid the doubled parentheses.'
   - 'Suggestion: reverse the legend entries (handles[::-1]) so they read top to bottom
-    in the same order as the stream (Jazz at the top, Classical at the bottom).'
+    in the same order as the stream.'
   - 'Suggestion: give the legend the title GENRE, as the library prompt shows for
     grouped plots.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "streamgraph-basic · python · matplotlib · anyplot.ai" in dark ink at 12 pt, about 54 % of the width; x label "Month (Jan 2023 – Dec 2024)" at 10 pt; tick labels Jan'23 … Oct'24 every three months at 8 pt in soft dark grey; only the bottom spine; no y ticks, no grid. Legend outside on the right in a cream elevated frame: Classical, Electronic, Hip-Hop, Pop, Rock, Jazz.
-      Data: six spline-smoothed layers on a wiggle baseline, separated by thin off-white seams; bottom to top Classical (#2ABCCD), Electronic (#BD8233), Hip-Hop (#4467A3), Pop (#009E73, widest, centre), Rock (#C475FD), Jazz (#AE3030). First series Pop is brand green.
+      Chrome: title 'streamgraph-basic · python · matplotlib · anyplot.ai' in dark ink at 12 pt, about 54 % of the width; x label 'Month (Jan 2023 – Dec 2024)' and rotated y label 'Streaming hours (millions) (layer thickness)' at 10 pt in dark ink; x ticks Jan'23 … Oct'24 every three months at 8 pt in soft grey; only the bottom spine, no y ticks, no grid. Legend outside right on a cream frame: Classical, Electronic, Hip-Hop, Pop, Rock, Jazz.
+      Data: six spline-smoothed layers on a wiggle baseline separated by thin off-white seams; bottom to top Classical (#2ABCCD), Electronic (#BD8233), Hip-Hop (#4467A3), Pop (#009E73, widest, centre), Rock (#C475FD), Jazz (#AE3030). First series Pop is brand green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title and x label in light ink, ticks and spine in soft light grey, legend frame on the dark elevated fill with light text; no dark-on-dark text anywhere.
+      Chrome: same title, x label and y label in light ink; ticks and bottom spine soft light grey; legend on the dark elevated fill with light text; no dark-on-dark text.
       Data: the same six layer colors and shapes as the light render, seams now in the dark page color; brand green Pop clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,42 +55,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, x label 10 pt, ticks and legend 8 pt, all set explicitly;
+        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt, all set explicitly;
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits outside the axes clear of the stream
+        comment: No text collisions; the rotated y label sits left of the stream and
+          the legend outside the axes on the right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six wide filled layers separated by page-colored strokes; legend
+        comment: Six wide filled layers separated by page-colored 1.2 px seams; legend
           swatches match the layers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring layers differ in hue and lightness and are also separated
-          by strokes; no red-green-only signal
+        comment: Neighbouring layers differ in hue and lightness and are separated
+          by seams; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stream fills the width, legend close at the right, balanced margins,
-          nothing cut off; canvas gate passed
+        comment: Stream fills the width with the legend close at the right; balanced
+          margins, nothing cut off; canvas gate passed (3200x1800)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X label descriptive with range; the measure the thickness encodes
-          (streaming hours, millions) is shown nowhere (defect line)
+        passed: true
+        comment: X label 'Month (Jan 2023 – Dec 2024)'; y label names the measure
+          with its unit, 'Streaming hours (millions) (layer thickness)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -118,15 +116,15 @@ review:
         max: 6
         passed: true
         comment: 'Beyond the baseline: page-colored 1.2 px seams between layers, left
-          spine and y ticks removed for a scale-free axis, legend placed outside where
-          the stream fills the height'
+          spine and y ticks removed for a scale-free value axis, legend placed outside
+          because the stream fills the height'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Inside-out layer order (largest genre in the centre, smaller ones
-          flanking) gives Pop a chosen focal position not prescribed by the Notes
+        comment: Inside-out layer order (largest genre Pop in the centre, smaller
+          genres flanking) gives a focal position the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -136,21 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streamgraph with wiggle baseline; no unasked additions
+        comment: Streamgraph via stackplot with wiggle baseline; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 gap-free layers, C2 wiggle-centred stack, C3 spline-smoothed edges,
-          C4 one color per category with legend, C5 no extra layers — all met
+        comment: 'Notes: spline smoothing, centred baseline, distinct colors, legend
+          - all met; C1 gap-free layers, C2 wiggle-centred stack, C3 smooth edges,
+          C4 one color per category with legend, C5 no extra layers - all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x across the full range; thickness is the value; no visible
-          spline overshoot
+        comment: Time on x over the full range; thickness is the value; floor at 1
+          after the spline prevents negative thickness; no visible spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,14 +172,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Monthly streaming hours by music genre, the spec's example; neutral
+        comment: Monthly streaming hours by music genre over two years, the spec's
+          example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values in the spec; checked that values stay positive (floor
-          at 5) and that relative genre sizes are plausible (Pop largest, Jazz/Classical
+        comment: No Check values in the spec; checked that values stay positive (floor
+          at 5) and relative genre sizes are plausible (Pop largest, Jazz/Classical
           smallest)
     code_quality:
       score: 10
@@ -191,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → column constants → Data → Plot → Save, no functions
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, top
+          to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,14 +210,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Spline via scipy, baseline via stackplot; the inside-out ordering
-          is short and has no library equivalent
+        comment: Spline via scipy make_interp_spline, baseline via stackplot; the
+          short inside-out ordering has no library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png at 3200x1800 without bbox_inches; current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -233,24 +235,28 @@ review:
         score: 1
         max: 5
         passed: true
-        comment: baseline='wiggle' is the call every matplotlib streamgraph uses for
-          the Notes' baseline; nothing beyond it
+        comment: baseline='wiggle' is the call the Notes' centred baseline needs;
+          nothing beyond what the spec and library prompt require
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T00:27:10Z'
+  rendered_at: '2026-12-03T00:34:29Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - layer-composition
   - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
-  - long-to-wide
   - explicit-figure
   dataprep:
   - interpolation
+  - long-to-wide
   - time-series
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
+  - publication-ready
