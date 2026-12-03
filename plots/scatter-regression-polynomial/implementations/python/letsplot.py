@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-08-11
@@ -16,90 +16,96 @@ LetsPlot.setup_html()
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-BRAND = "#009E73"  # Imprint palette position 1 - always first series
-ACCENT = "#C475FD"  # Imprint palette position 2 - regression line
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # first series
+ACCENT = IMPRINT_PALETTE[1]  # regression line
 
-# Data - Simulating diminishing returns pattern (economics example)
+# Constants
+POLY_DEGREE = 2  # quadratic, the spec's default
+BAND_Z = 1.96  # 95 % band
+POWER_SUFFIX = ["", "x", "x²", "x³", "x⁴"]  # equation term per power, degrees 0 to 4
+
+# Columns: set these to your table's column names
+ADSPEND = "Advertising Spend (thousands $)"  # role: x
+REVENUE = "Sales Revenue (thousands $)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
 n_points = 80
+ad_spend = np.linspace(5, 50, n_points)
+# Diminishing returns: y = -0.05x² + 4x + 20 + noise
+revenue = -0.05 * ad_spend**2 + 4 * ad_spend + 20 + np.random.normal(0, 5, n_points)
+df = pd.DataFrame({ADSPEND: ad_spend, REVENUE: revenue})
 
-# Advertising spend (in thousands)
-x = np.linspace(5, 50, n_points)
-# Sales revenue with diminishing returns (quadratic relationship)
-# y = -0.05x² + 4x + 20 + noise
-y = -0.05 * x**2 + 4 * x + 20 + np.random.normal(0, 5, n_points)
+# Plot
+complete = df.dropna(subset=[ADSPEND, REVENUE])  # rows with a missing value are not fitted
+x = complete[ADSPEND].to_numpy()
+y = complete[REVENUE].to_numpy()
 
-# Fit polynomial regression (degree 2 - quadratic) using numpy
-poly_degree = 2
-coefficients = np.polyfit(x, y, poly_degree)
+# Polynomial fit and R²
+coefficients = np.polyfit(x, y, POLY_DEGREE)
 poly_func = np.poly1d(coefficients)
 y_pred = poly_func(x)
+r2 = 1 - np.sum((y - y_pred) ** 2) / np.sum((y - np.mean(y)) ** 2)
 
-# Calculate R²
-ss_res = np.sum((y - y_pred) ** 2)
-ss_tot = np.sum((y - np.mean(y)) ** 2)
-r2 = 1 - (ss_res / ss_tot)
-
-# Generate smooth curve for regression line
+# Smooth curve and approximate band from the residual standard error
 x_smooth = np.linspace(x.min(), x.max(), 200)
 y_smooth = poly_func(x_smooth)
+std_error = np.std(y - y_pred)
+FIT, BAND_LO, BAND_HI = "Fitted revenue", "Lower bound", "Upper bound"
+df_curve = pd.DataFrame(
+    {ADSPEND: x_smooth, FIT: y_smooth, BAND_LO: y_smooth - BAND_Z * std_error, BAND_HI: y_smooth + BAND_Z * std_error}
+)
 
-# Generate confidence band (approximate using residual standard error)
-residuals = y - y_pred
-std_error = np.std(residuals)
-y_upper = y_smooth + 1.96 * std_error
-y_lower = y_smooth - 1.96 * std_error
+# Equation text, highest power first
+powers = range(POLY_DEGREE, -1, -1)
+equation = "y = " + " ".join(
+    f"{'-' if c < 0 else ('+' if p < POLY_DEGREE else '')}{' ' if p < POLY_DEGREE else ''}{abs(c):.3f}"
+    + POWER_SUFFIX[p]
+    for c, p in zip(coefficients, powers, strict=True)
+)
+label_x = x.min() + 0.02 * np.ptp(x)
+label_y = y.max()
+label_gap = 0.07 * np.ptp(y)
 
-# Create dataframes
-df_points = pd.DataFrame({"x": x, "y": y})
-df_curve = pd.DataFrame({"x": x_smooth, "y": y_smooth, "y_upper": y_upper, "y_lower": y_lower})
-
-# Get polynomial equation
-a, b, c = coefficients
-equation = f"y = {a:.3f}x² + {b:.3f}x + {c:.2f}"
-
-# Create plot
 plot = (
     ggplot()
-    # Confidence band with no border
+    # Confidence band, no border line
     + geom_ribbon(
-        aes(x="x", ymin="y_lower", ymax="y_upper"),
+        aes(x=ADSPEND, ymin=BAND_LO, ymax=BAND_HI),
         data=df_curve,
         fill=BRAND,
         alpha=0.15,
-        color=None,
-        tooltips=layer_tooltips().line("95% band|@y_lower – @y_upper"),
+        size=0,
+        tooltips=layer_tooltips().line(f"95% band|@{{{BAND_LO}}} – @{{{BAND_HI}}}"),
     )
     # Scatter points
     + geom_point(
-        aes(x="x", y="y"),
-        data=df_points,
+        aes(x=ADSPEND, y=REVENUE),
+        data=df,
         color=BRAND,
         size=2.5,
         alpha=0.65,
-        tooltips=layer_tooltips().line("Advertising spend|$@x k").line("Sales revenue|$@y k"),
+        tooltips=layer_tooltips().line(f"Advertising spend|$@{{{ADSPEND}}} k").line(f"Sales revenue|$@{{{REVENUE}}} k"),
     )
     # Polynomial regression line
     + geom_line(
-        aes(x="x", y="y"), data=df_curve, color=ACCENT, size=1.5, tooltips=layer_tooltips().line("Fitted revenue|$@y k")
+        aes(x=ADSPEND, y=FIT),
+        data=df_curve,
+        color=ACCENT,
+        size=1.5,
+        tooltips=layer_tooltips().line(f"Fitted revenue|$@{{{FIT}}} k"),
     )
-    # Labels and title
-    + labs(
-        x="Advertising Spend (thousands $)",
-        y="Sales Revenue (thousands $)",
-        title="scatter-regression-polynomial · python · letsplot · anyplot.ai",
-    )
-    # Annotations for R² and equation - placed top-left, away from the point
-    # cloud (which only rises above y=95 for x > 27) and shielded with a
-    # background label box so any future data draw can't overlap the text
+    + labs(x=ADSPEND, y=REVENUE, title="scatter-regression-polynomial · python · letsplot · anyplot.ai")
+    # R² and equation top-left, clear of the cloud, on a page-colored label box
     + geom_label(
         aes(x="x", y="y", label="label"),
-        data=pd.DataFrame({"x": [x.min() + 1], "y": [y.max()], "label": [f"R² = {r2:.3f}"]}),
+        data=pd.DataFrame({"x": [label_x], "y": [label_y], "label": [f"R² = {r2:.3f}"]}),
         size=5,
         color=INK,
         fill=PAGE_BG,
@@ -109,7 +115,7 @@ plot = (
     )
     + geom_label(
         aes(x="x", y="y", label="label"),
-        data=pd.DataFrame({"x": [x.min() + 1], "y": [y.max() - 6], "label": [equation]}),
+        data=pd.DataFrame({"x": [label_x], "y": [label_y - label_gap], "label": [equation]}),
         size=4,
         color=INK_SOFT,
         fill=PAGE_BG,
@@ -117,12 +123,11 @@ plot = (
         alpha=0.9,
         hjust=0,
     )
-    # Theme
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_border=element_blank(),  # drop box border - L-shaped frame from axis_line only
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_border=element_blank(),
         panel_grid_major=element_line(color=RULE, size=0.3),
         panel_grid_minor=element_blank(),
         plot_title=element_text(size=16, face="bold", color=INK),
@@ -133,8 +138,6 @@ plot = (
     + ggsize(800, 450)
 )
 
-# Save as PNG (scale 4x for 3200x1800)
+# Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
-
-# Save as HTML for interactive viewing
 ggsave(plot, f"plot-{THEME}.html", path=".")
