@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-19
@@ -27,9 +27,11 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 NEUTRAL = "#8C8B84"  # remainder dots that belong to no listed category
+MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"  # midpoint of the ordered response scale
 
-# Imprint palette: all eight positions, one per category in order
+# Imprint palette anchors for ordered responses: green pole, muted midpoint, red pole
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+POLES = [IMPRINT_PALETTE[0], MUTED, IMPRINT_PALETTE[4]]
 
 # Columns: set this to your table's column name
 RESPONSE = "Response"  # role: category
@@ -60,8 +62,17 @@ dots = pd.DataFrame(
 )
 dots["label"] = dots["unit"].map(legend_label)
 
+# Ordered levels run through the poles in order; any number of categories is spread across them
+pole_rgb = [[int(h[j : j + 2], 16) for j in (1, 3, 5)] for h in POLES]
+level_colors = []
+for i in range(len(listed)):
+    t = i / max(len(listed) - 1, 1) * (len(POLES) - 1)
+    k = min(int(t), len(POLES) - 2)
+    mix = [round(a + (b - a) * (t - k)) for a, b in zip(pole_rgb[k], pole_rgb[k + 1], strict=True)]
+    level_colors.append(f"#{mix[0]:02X}{mix[1]:02X}{mix[2]:02X}")
+level_colors += [NEUTRAL] * (len(legend_label) - len(listed))
+
 title = "dot-matrix-proportional · python · altair · anyplot.ai"
-ratio = 67 / len(title) if len(title) > 67 else 1.0
 
 chart = (
     alt.Chart(dots)
@@ -74,10 +85,7 @@ chart = (
             type="nominal",
             title=RESPONSE,
             sort=None,
-            scale=alt.Scale(
-                domain=list(legend_label.values()),
-                range=[NEUTRAL if k == "Other" else IMPRINT_PALETTE[i] for i, k in enumerate(legend_label)],
-            ),
+            scale=alt.Scale(domain=list(legend_label.values()), range=level_colors),
             legend=alt.Legend(
                 orient="bottom",
                 direction="horizontal",
@@ -94,13 +102,15 @@ chart = (
         tooltip=[alt.Tooltip("label", type="nominal", title=RESPONSE)],
     )
     .properties(
-        width=400,
-        height=400,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.TitleParams(
             text=title,
             subtitle="Would you recommend this talk? 1 dot = 1 attendee",
-            fontSize=round(22 * ratio),
+            fontSize=20,
             subtitleFontSize=16,
             color=INK,
             subtitleColor=INK_SOFT,
