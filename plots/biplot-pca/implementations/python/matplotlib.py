@@ -28,7 +28,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 ARROW_REACH = 0.85  # longest loading arrow spans this share of the largest score distance from the origin
 NEAR_ANGLE = np.deg2rad(12)  # arrows closer than this in direction get their labels split above and below
-LABEL_LIFT = 5  # extra vertical clearance (points) for split labels, keeping them off points and the PC2 = 0 line
+LABEL_LIFT = 12  # extra vertical clearance (points) for split labels, keeping them off points and the PC2 = 0 line
 
 # Columns: set these to your table's column names
 MEASUREMENTS = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: features
@@ -63,7 +63,7 @@ for i, (species, rows) in enumerate(observations.groupby(SPECIES, sort=False)):
         scores[rows.index, 0],
         scores[rows.index, 1],
         s=60,
-        alpha=0.75,
+        alpha=0.6,
         color=IMPRINT_PALETTE[i],
         edgecolors=PAGE_BG,
         linewidth=0.6,
@@ -93,7 +93,7 @@ for i, measurement in enumerate(table.columns):
         va=va,
         fontsize=8,
         color=INK,
-        path_effects=[patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)],
+        path_effects=[patheffects.withStroke(linewidth=1.2, foreground=PAGE_BG)],
         zorder=4,
     )
 
