@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:35:12Z'
-updated: '2026-12-03T03:47:41Z'
+updated: '2026-12-03T03:55:58Z'
 generated_by: claude-sonnet
-workflow_run: 47029484404
+workflow_run: 47030514058
 issue: 5243
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,52 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 88
 review:
   strengths:
-  - The spiral uses the canonical imprint_seq SEQ_MARKS stops for each theme, so the
-    dark render runs dark to bright and the light render light to dark, with a matching
-    colorbar
+  - The spiral is drawn by sns.scatterplot on a polar axes with hue=temp, hue_norm
+    and the imprint_seq marks ramp as palette, so seaborn maps the value to color
+    and the 1,825 opaque daily dots merge into one continuous band
   - Strict Archimedean geometry (constant 1.9 arm spacing, one revolution per 365
-    days) lines up the same month of every year along a radius, so the summer and
-    winter bands read along a spoke
+    days, January at the top, clockwise) lines the same month of every year up along
+    a radius, so the summer and winter bands read along a spoke
+  - Year labels sit in the gap between arms at 8° past January, clear of every revolution,
+    so no spiral data is hidden
   - Spoke-only month grid with rim labels, hidden radial ticks and polar spine, and
-    a horizontal colorbar that stays clear of the month ring
+    a horizontal colorbar kept clear of the month ring
+  - 'Side panels use native seaborn statistics: sns.regplot fits the drift with its
+    confidence band and sns.lineplot(errorbar=''sd'') aggregates the seasonal cycle
+    across years'
   - Column-constant data block (DATE, TEMPERATURE, CYCLE_PERIOD) and a plot section
     that reads only df, so the file adapts to a user's table
-  - 'Native seaborn idioms in the side panels: sns.regplot for the drift and sns.lineplot(errorbar=''sd'')
-    aggregating the seasonal cycle across years'
   weaknesses:
-  - 'VQ-02 (both): the 2021-2024 year labels and their page-colored swatches sit on
-    top of the next outer arm in the Jan-Feb sector and mask a stretch of spiral data
-    under each label → keep each label off the arms, for example inside the gap between
-    arms at a smaller size or with a smaller ARM_SPACING offset. Likely cause: yr_r
-    = R_MIN + ARM_SPACING*yr + 0.4 with ha=''left'' at 10° puts the 10 pt bold text
-    across the following revolution.'
-  - 'VQ-07 (both): the ramp-colored spiral line is drawn at alpha 0.92, so the line
-    no longer shows the colorbar''s exact colors and the low end blends toward the
-    page → draw it opaque (alpha 1). Likely cause: LineCollection(..., alpha=0.92).'
-  - 'LM-01 (code): the spiral, the plot''s main content, is a matplotlib LineCollection
-    added with ax.add_collection (lines 93-98, 123); seaborn draws only the two small
-    side panels → seaborn has no polar or spiral call that takes the data, so the
-    file draws it. Likely cause: no seaborn API for a polar line colored by value.'
-  - 'Suggestion: the side panels'' axis labels at 9 pt could match the library prompt''s
-    10 pt to balance the 12 pt month ring.'
+  - 'Suggestion: the Seasonal Cycle panel plots a mean over only five values per day,
+    so its line is jagged; a weekly or monthly mean would read more calmly.'
+  - 'Suggestion: the year labels sit halfway between two arms; a small tick or a position
+    just outside each year''s January point would tie each label more clearly to its
+    own revolution.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'spiral-timeseries · python · seaborn · anyplot.ai' dark, centered, about 70% of width, unclipped; month ring Jan-Dec in INK_SOFT at the rim; bold dark year labels 2020-2024 on cream swatches near Jan; colorbar 'Daily Avg. Temp. (°C)' with ticks 0-30; side panels 'Annual Warming Trend' and 'Seasonal Cycle' with dark titles, labels and ticks. All readable.
-      Data: Archimedean spiral, five revolutions from the center outward, colored by the imprint_seq light marks ramp (#009E73 green for cold winter days -> #024582 deep blue -> #351E45 violet for hot summer days); side panels in brand green #009E73 (regplot scatter + fit, lineplot mean +/- sd).
+      Chrome: title 'spiral-timeseries · python · seaborn · anyplot.ai' dark, centered at about 70% of the width, unclipped; month ring Jan-Dec in INK_SOFT around the rim; bold dark year labels 2020-2024 stacked in the gaps between arms just past Jan; horizontal colorbar 'Daily Avg. Temp. (°C)' with ticks 0-30 below the spiral; right panels 'Annual Warming Trend' (Year vs temperature) and 'Seasonal Cycle' (Month vs temperature) with dark titles, labels and ticks. All text readable.
+      Data: Archimedean spiral of five revolutions from the center outward, drawn as opaque dense dots forming a continuous band, colored by the imprint_seq light marks ramp (#009E73 green for cold winter days -> #024582 deep blue -> #351E45 violet for hot summer days); summer band lines up along the Jun-Aug spokes. Side panels in brand green #009E73 (regplot scatter + fit with CI band, lineplot mean +/- sd band).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, month ring, year labels (on dark swatches), colorbar label and ticks, side-panel titles, labels and ticks all in light ink; no dark-on-dark text.
-      Data: spiral uses the dark marks ramp (#6F7E20 olive -> #009E73 green -> #CDD9FF pale blue), so winter is olive/green and summer pale blue; colorbar matches. Side-panel brand green #009E73 identical to the light render.
+      Chrome: title, month ring, year labels, colorbar label and ticks, side-panel titles, labels and ticks all in light ink; no dark-on-dark text.
+      Data: spiral uses the dark marks ramp (#6F7E20 olive -> #009E73 green -> #CDD9FF pale blue), winter olive/green, summer pale blue; colorbar matches. Side-panel brand green #009E73 identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,22 +58,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 13, month ring 12, year labels
-          10 bold, panel labels 9, ticks 8); every text element readable in both themes
+        comment: All font sizes set (title 13, month ring 12, panel labels 10, year
+          labels 9 bold, ticks 8); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Year-label swatches (2021-2024) sit on top of the next arm in the
-          Jan-Feb sector and mask a stretch of spiral data (defect line)
+        passed: true
+        comment: Year labels sit in the gaps between arms; no text collides with data
+          or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spiral line at 4.5 pt is prominent; ~1825 regplot points use s=8
-          with alpha 0.15, which suits the density
+        comment: Dense opaque s=34 dots form a solid spiral band; regplot scatter
+          at s=8, alpha 0.15 suits ~1825 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,7 +87,7 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 canvas; spiral, colorbar and side panels fill it
-          in a balanced grid, nothing cut off or overflowing
+          in a balanced grid, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,14 +96,13 @@ review:
         comment: 'Descriptive labels with units: Daily Avg. Temp. (°C), Year, Month'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Canonical imprint_seq SEQ_MARKS stops per theme (light green->deep
-          blue->violet, dark olive->green->pale blue) and theme-correct chrome; the
-          ramp-colored line is drawn at alpha 0.92 instead of opaque (defect line)
+        passed: true
+        comment: imprint_seq marks stops per theme, opaque marks matching the colorbar,
+          brand green side panels, theme-correct chrome
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -118,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Deliberate gridspec composition: the spiral as the dominant left
-          panel with two smaller decomposition panels and a three-level type hierarchy
-          (title, month ring, bold year labels)'
+        comment: Gridspec composition with the spiral as the dominant panel and a
+          three-level type hierarchy (title, month ring, bold year labels)
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Spoke-only grid (concentric r-circles hidden), hidden radial ticks
-          and polar spine, horizontal colorbar kept clear of the month ring
+        comment: Spoke-only grid with concentric circles hidden, radial ticks and
+          polar spine removed, year labels placed in the arm gaps, horizontal colorbar
+          kept clear of the month ring
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The trend and seasonal-cycle panels decompose what the spiral shows
-          into its two components, a hierarchy the Notes do not prescribe
+        comment: Trend and seasonal-cycle panels decompose the spiral into its two
+          components, a hierarchy the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -144,30 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Archimedean spiral time series with constant arm spacing, one revolution
-          per year
+        comment: Archimedean spiral time series, one revolution per year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color encodes value, radial month spokes labeled at the rim and lighter
-          than the spiral, year starts labeled, earliest data at the center, colorbar
-          present; all Notes and characteristic bullets met
+        comment: Color encodes value with a colorbar, month spokes labeled at the
+          rim and lighter than the spiral, cycle starts labeled, earliest data at
+          the center; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Angle = day of year, radius = time, color = temperature; marks at
-          their data values, colorbar range fitted to the data
+          their data values, colorbar fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colorbar labeled with units serves
-          as the legend
+        comment: Mandated title format; labeled colorbar serves as the legend
     data_quality:
       score: 15
       max: 15
@@ -177,23 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows periodicity aligned along radii plus the slow warming drift
-          across revolutions
+        comment: Periodicity aligned along radii plus a slow warming drift across
+          revolutions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily average temperatures of a mid-latitude city over five years;
+        comment: Daily average temperatures of a mid-latitude location over five years;
           neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1,825 points over 5 cycles (inside 100-3000, 2-10 cycles); range
-          about -8 to 35 °C with +0.4 °C/yr drift is sensible; the spec gives no Check
-          values
+        comment: 1,825 points over 5 cycles (inside 100-3000, 2-10); about -8 to 35
+          °C with +0.4 °C/yr drift; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -221,54 +210,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a multi-panel polar composition; no fake UI
+        comment: Complexity fits the multi-panel polar composition; no fake UI; the
+          hand-built LineCollection is replaced by a seaborn call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with bbox_inches left at default; current
-          API
+        comment: Saves plot-{THEME}.png at 400 dpi with default bbox; current API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: the spiral is a matplotlib LineCollection
-          (defect line); seaborn draws only the two small side panels'
+        comment: 'seaborn draws the spiral: sns.scatterplot with continuous hue, hue_norm
+          and a colormap palette on a polar axes; axes-level calls with ax='
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so 0 by the drawing route
+        comment: 'Seaborn statistical estimation: regplot''s fitted line with bootstrap
+          CI band and lineplot''s errorbar=''sd'' aggregation across years'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T03:44:05Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-03T03:52:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - colorbar
   - subplots
-  - manual-ticks
-  - annotations
+  - custom-colormap
   patterns:
   - data-generation
-  - matrix-construction
-  - explicit-figure
   dataprep:
   - regression
-  - time-series
-  - groupby-aggregation
+  - aggregation
   styling:
-  - custom-colormap
-  - alpha-blending
-  - grid-styling
+  - publication-ready
   - minimal-chrome
