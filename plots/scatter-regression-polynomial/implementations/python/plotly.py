@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -49,7 +49,7 @@ ss_res = np.sum(residuals**2)
 ss_tot = np.sum((energy_consumption[valid] - np.mean(energy_consumption[valid])) ** 2)
 r_squared = 1 - (ss_res / ss_tot)
 
-# 95% confidence band around the fit, from the residual spread
+# Band of ±1.96 residual standard deviations around the fit (a prediction-style band)
 residual_std = np.std(residuals)
 y_upper = y_fit + 1.96 * residual_std
 y_lower = y_fit - 1.96 * residual_std
@@ -67,7 +67,7 @@ vertex_y = poly(vertex_x)
 # Create figure
 fig = go.Figure()
 
-# Confidence band (drawn first so it sits behind the scatter and fit line)
+# Residual band (drawn first so it sits behind the scatter and fit line)
 fig.add_trace(
     go.Scatter(
         x=np.concatenate([x_fit, x_fit[::-1]]),
@@ -76,8 +76,7 @@ fig.add_trace(
         fillcolor="rgba(196, 117, 253, 0.15)",
         line={"width": 0},
         hoverinfo="skip",
-        showlegend=False,
-        name="95% Confidence Band",
+        name="95% band (±1.96 σ residual)",
     )
 )
 
