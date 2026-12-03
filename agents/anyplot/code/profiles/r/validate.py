@@ -218,7 +218,7 @@ NAMESPACE_FUNCTIONS: dict[str, frozenset[str]] = {
 """`pkg::name` of these packages takes only these names; every other package of `NAMESPACES` takes any name that
 the denied-name rule passes. `ragg::agg_png` only as the protected save's device. `systemfonts` (installed with ragg)
 only for the font lookup and the glyph outlines of a plot that draws letters as shapes; `library(systemfonts)` stays
-refused, so no other function of the package (font downloads, registrations) can be reached."""
+refused, so `pkg::name` reaches no other function of the package (font downloads, registrations)."""
 NAMESPACES = LIBRARY_ALLOWLIST | frozenset(NAMESPACE_FUNCTIONS)
 LOGGED_PACKAGES = NAMESPACES | frozenset(
     {

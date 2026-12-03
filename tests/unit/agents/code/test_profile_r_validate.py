@@ -7,7 +7,13 @@ import pytest
 
 from agents.anyplot.code.profiles.r.coupling import DATASET_PACKAGES
 from agents.anyplot.code.profiles.r.normalise import normalise
-from agents.anyplot.code.profiles.r.validate import LIBRARY_ALLOWLIST, denied, validate_adaptation, validate_security
+from agents.anyplot.code.profiles.r.validate import (
+    LIBRARY_ALLOWLIST,
+    NAMESPACE_FUNCTIONS,
+    denied,
+    validate_adaptation,
+    validate_security,
+)
 from agents.anyplot.code.validate import Finding
 
 from .conftest import R_CATALOGUE_FILES, R_CATALOGUE_NORMALISED, source
@@ -26,6 +32,12 @@ def program(body: str) -> str:
 
 def rules(findings: list[Finding]) -> set[str]:
     return {finding.rule for finding in findings}
+
+
+def test_systemfonts_admits_the_font_lookup_and_the_glyph_outlines_alone() -> None:
+    """A new systemfonts name is a security decision, never a stray: the package also downloads and registers fonts."""
+    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline"}
+    assert "systemfonts" not in LIBRARY_ALLOWLIST
 
 
 def test_the_normalised_catalogue_file_in_miniature_passes() -> None:
@@ -106,8 +118,14 @@ def test_a_minimal_program_passes() -> None:
         ('x <- systemfonts::require_font("Roboto")', "banned-import"),
         ('systemfonts::register_font("x", "x.ttf")', "banned-import"),
         ('x <- systemfonts::font_info(path = "x.ttf")', "banned-import"),
+        ('x <- systemfonts::add_fonts("x.ttf")', "banned-import"),
+        ("f <- systemfonts::register_font", "banned-import"),
+        ("x <- lapply(1, systemfonts::add_fonts)", "banned-import"),
         ("library(systemfonts)", "banned-import"),
+        ("require(systemfonts)", "banned-import"),
         ('x <- systemfonts:::match_fonts("Sans")', "banned-import"),
+        ('x <- do.call(systemfonts::match_fonts, list("Sans"))', "banned-call"),
+        ("x <- environment(systemfonts::match_fonts)$add_fonts", "banned-name"),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
