@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 from plotnine import (
     aes,
     element_blank,
@@ -39,6 +40,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp, marks stops of the theme: the ordered experience levels take steps of it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
 # Columns: set these to your table's column names
 DEPARTMENT = "Department"  # role: category
 EXPERIENCE = "Experience Level"  # role: subcategory
@@ -65,6 +73,8 @@ df = pd.DataFrame(rows)
 departments = df[DEPARTMENT].unique().tolist()
 experience_levels = df[EXPERIENCE].unique().tolist()
 df[EXPERIENCE] = pd.Categorical(df[EXPERIENCE], categories=experience_levels, ordered=True)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
+level_colors = [to_hex(imprint_seq(t)) for t in np.linspace(0, 1, len(experience_levels))]
 
 # Create theme
 anyplot_theme = theme(
@@ -109,8 +119,8 @@ plot = (
         outlier_color=INK_SOFT,
     )
     + scale_x_discrete(limits=departments)
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=experience_levels)
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=experience_levels)
+    + scale_fill_manual(values=level_colors, limits=experience_levels)
+    + scale_color_manual(values=level_colors, limits=experience_levels)
     + labs(title="box-grouped · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
