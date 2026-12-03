@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: letsplot 4.9.0 | Python 3.13.13
 Quality: 70/100 | Updated: 2026-05-19
@@ -19,6 +19,7 @@ from lets_plot import (
     geom_point,
     geom_polygon,
     geom_segment,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -32,147 +33,112 @@ from lets_plot import (
 
 LetsPlot.setup_html()
 
+# Theme tokens and the Imprint palette
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID_COLOR = "#CCCCCC" if THEME == "light" else "#3D3D3A"
-BRAND = "#009E73"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Constants
+X_END, Y_END, PENNANT_ID = "xend", "yend", "pennant_id"  # derived barb columns
+CALM_KNOTS = 2.5  # below this a station is calm: an open circle, no staff
 
-# Generate grid of weather stations (8x6 grid = 48 stations)
-n_x, n_y = 8, 6
-x_coords = np.linspace(0, 140, n_x)
-y_coords = np.linspace(0, 100, n_y)
-X, Y = np.meshgrid(x_coords, y_coords)
-x = X.flatten()
-y = Y.flatten()
+LON = "Longitude (°E)"  # role: x
+LAT = "Latitude (°N)"  # role: y
+U_WIND = "u wind (kt)"  # role: u
+V_WIND = "v wind (kt)"  # role: v
 
-# Generate wind components (u = east-west, v = north-south) in knots
-u = 15 * np.sin(x / 30) + np.random.normal(0, 3, len(x))
-v = 10 * np.cos(y / 20) + np.random.normal(0, 3, len(y))
+# Data
+# Surface stations on a 8 x 6 grid over western Europe
+rng = np.random.default_rng(42)
+grid_lon, grid_lat = np.meshgrid(np.linspace(-10, 25, 8), np.linspace(35, 60, 6))
+df = pd.DataFrame({LON: grid_lon.ravel(), LAT: grid_lat.ravel()})
+df[U_WIND] = 15 * np.sin(np.radians(df[LON]) * 4) + rng.normal(0, 3, len(df))
+df[V_WIND] = 10 * np.cos(np.radians(df[LAT]) * 3) + rng.normal(0, 3, len(df))
+df.loc[[0, 5], [U_WIND, V_WIND]] = 0.5  # two calm stations
+df.loc[[20, 21], [U_WIND, V_WIND]] = [45.0, 30.0]  # two ~54 kt stations: a pennant each
 
-# Force calm winds at two stations (< 2.5 knots) for demonstration
-calm_indices = [0, 5]
-u[calm_indices] = 0.5
-v[calm_indices] = 0.5
+# Plot
+# Barb geometry, sized from the station spacing so neighbours stay apart
+spacing = df[LON].drop_duplicates().sort_values().diff().min()
+staff_len = 0.75 * spacing
+feather_gap = 0.16 * spacing
+feather_len = 0.3 * spacing
 
-# Force high-speed winds at two stations (~54 knots) to demonstrate pennants
-high_indices = [20, 21]
-u[high_indices] = 45.0
-v[high_indices] = 30.0
-
-wind_speed = np.sqrt(u**2 + v**2)
-
-# Wind barb geometry parameters
-barb_length = 8
-barb_spacing = 1.5
-barb_tick_length = 2.5
-
-# Build barb segments and pennant polygons for each station
 segments = []
 pennants = []
-
-for i in range(len(x)):
-    speed = np.sqrt(u[i] ** 2 + v[i] ** 2)
-    angle = np.arctan2(-v[i], -u[i])
-
-    if speed < 2.5:
+for lon, lat, u, v in zip(df[LON], df[LAT], df[U_WIND], df[V_WIND], strict=True):
+    speed = np.hypot(u, v)
+    if speed < CALM_KNOTS:
         continue
+    angle = np.arctan2(-v, -u)  # staff points toward where the wind blows from
+    along = np.array([np.cos(angle), np.sin(angle)])
+    side = np.array([-along[1], along[0]])  # left of the staff, all barbs on one side
+    origin = np.array([lon, lat])
+    segments.append((*origin, *(origin + staff_len * along)))
 
-    cos_a, sin_a = np.cos(angle), np.sin(angle)
-    x_end = x[i] + barb_length * cos_a
-    y_end = y[i] + barb_length * sin_a
+    pos = staff_len - 0.03 * spacing
+    remaining = speed
+    while remaining >= 47.5 and pos > 0:  # pennant: 50 kt
+        tip_base = origin + pos * along
+        pennants.append([tip_base, tip_base + feather_len * side, origin + (pos - 1.5 * feather_gap) * along])
+        remaining -= 50
+        pos -= 1.5 * feather_gap
+    while remaining >= 7.5 and pos > 0:  # full barb: 10 kt
+        base = origin + pos * along
+        segments.append((*base, *(base + feather_len * side)))
+        remaining -= 10
+        pos -= feather_gap
+    if remaining >= CALM_KNOTS and pos > 0:  # half barb: 5 kt
+        base = origin + pos * along
+        segments.append((*base, *(base + 0.5 * feather_len * side)))
 
-    # Main staff
-    segments.append({"x": x[i], "y": y[i], "xend": x_end, "yend": y_end})
-
-    remaining_speed = speed
-    barb_position = barb_length - 0.5
-    perp_angle = angle + np.pi / 2
-
-    # Pennants: 50 knots each (filled triangles)
-    while remaining_speed >= 47.5:
-        bx = x[i] + barb_position * cos_a
-        by = y[i] + barb_position * sin_a
-        tip_x = bx + barb_tick_length * np.cos(perp_angle)
-        tip_y = by + barb_tick_length * np.sin(perp_angle)
-        base_x = x[i] + (barb_position - barb_spacing) * cos_a
-        base_y = y[i] + (barb_position - barb_spacing) * sin_a
-        pennants.append({"x": [bx, tip_x, base_x], "y": [by, tip_y, base_y]})
-        remaining_speed -= 50
-        barb_position -= barb_spacing
-
-    # Full barbs: 10 knots each
-    while remaining_speed >= 7.5:
-        bx = x[i] + barb_position * cos_a
-        by = y[i] + barb_position * sin_a
-        segments.append(
-            {
-                "x": bx,
-                "y": by,
-                "xend": bx + barb_tick_length * np.cos(perp_angle),
-                "yend": by + barb_tick_length * np.sin(perp_angle),
-            }
-        )
-        remaining_speed -= 10
-        barb_position -= barb_spacing
-
-    # Half barb: 5 knots
-    if remaining_speed >= 2.5:
-        bx = x[i] + barb_position * cos_a
-        by = y[i] + barb_position * sin_a
-        segments.append(
-            {
-                "x": bx,
-                "y": by,
-                "xend": bx + barb_tick_length * 0.5 * np.cos(perp_angle),
-                "yend": by + barb_tick_length * 0.5 * np.sin(perp_angle),
-            }
-        )
-
-segment_df = pd.DataFrame(segments)
-station_df = pd.DataFrame({"x": x, "y": y, "speed": wind_speed})
-calm_df = station_df[station_df["speed"] < 2.5].copy()
+segment_df = pd.DataFrame(segments, columns=[LON, LAT, X_END, Y_END])
+pennant_df = pd.DataFrame([(i, *pt) for i, tri in enumerate(pennants) for pt in tri], columns=[PENNANT_ID, LON, LAT])
+speed = np.hypot(df[U_WIND], df[V_WIND])
+calm_df = df[speed < CALM_KNOTS]
+anchor_df = df[speed >= CALM_KNOTS]
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
-    panel_grid_major=element_line(color=GRID_COLOR, size=0.3),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_blank(),
-    axis_title=element_text(color=INK, size=20),
-    axis_text=element_text(color=INK_SOFT, size=16),
+    axis_title=element_text(color=INK, size=14),
+    axis_text=element_text(color=INK_SOFT, size=11),
     axis_line=element_line(color=INK_SOFT),
-    plot_title=element_text(color=INK, size=24),
+    plot_title=element_text(color=INK, size=18),
+    plot_subtitle=element_text(color=INK_SOFT, size=12),
 )
-
-plot = ggplot() + theme_minimal() + anyplot_theme
-
-# Staffs and barb ticks
-if len(segment_df) > 0:
-    plot = plot + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=segment_df, color=BRAND, size=1.2)
-
-# Pennants as filled triangles
-for pennant in pennants:
-    pennant_df = pd.DataFrame({"x": pennant["x"], "y": pennant["y"]})
-    plot = plot + geom_polygon(aes(x="x", y="y"), data=pennant_df, fill=BRAND, color=BRAND, size=0.5)
-
-# Calm wind stations (open circles for speed < 2.5 knots)
-if len(calm_df) > 0:
-    plot = plot + geom_point(aes(x="x", y="y"), data=calm_df, shape=1, size=6, color=BRAND, stroke=1.5)
-
-# Station center dots
-plot = plot + geom_point(aes(x="x", y="y"), data=station_df, size=2, color=BRAND)
 
 plot = (
-    plot
-    + labs(x="Longitude (°E)", y="Latitude (°N)", title="windbarb-basic · python · letsplot · anyplot.ai")
+    ggplot()
+    + theme_minimal()
+    + geom_segment(aes(x=LON, y=LAT, xend=X_END, yend=Y_END), data=segment_df, color=IMPRINT_PALETTE[0], size=0.9)
+    + geom_polygon(
+        aes(x=LON, y=LAT, group=PENNANT_ID),
+        data=pennant_df,
+        fill=IMPRINT_PALETTE[0],
+        color=IMPRINT_PALETTE[0],
+        size=0.4,
+    )
+    + geom_point(aes(x=LON, y=LAT), data=calm_df, shape=1, size=5, color=IMPRINT_PALETTE[0], stroke=1.2)
+    + geom_point(aes(x=LON, y=LAT), data=anchor_df, size=1.6, color=IMPRINT_PALETTE[0])
+    + labs(
+        x=LON,
+        y=LAT,
+        title="windbarb-basic · python · letsplot · anyplot.ai",
+        subtitle="Half barb = 5 kts | full barb = 10 kts | pennant (triangle) = 50 kts",
+    )
     + coord_fixed(ratio=1)
-    + scale_x_continuous(expand=[0.1, 0])
-    + scale_y_continuous(expand=[0.1, 0])
-    + ggsize(1600, 900)
+    + scale_x_continuous(expand=[0.06, 0])
+    + scale_y_continuous(expand=[0.06, 0])
+    + anyplot_theme
 )
 
-ggsave(plot, f"plot-{THEME}.png", path=".", scale=3)
+# Save: a one-panel grid paints the whole canvas in the page colour
+plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
+ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
 ggsave(plot, f"plot-{THEME}.html", path=".")
