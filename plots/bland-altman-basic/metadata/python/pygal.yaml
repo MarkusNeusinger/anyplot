@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: bland-altman-basic
 created: '2025-12-25T13:16:31Z'
-updated: '2026-12-03T02:23:39Z'
+updated: '2026-12-03T02:30:48Z'
 generated_by: claude-sonnet
-workflow_run: 47018516719
+workflow_run: 47019492554
 issue: 2032
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,37 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-alt
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 82
 review:
   strengths:
   - 'Statistically correct construction: bias as the mean difference and limits at
     ±1.96 SD with ddof=1, drawn as pygal XY series spanning the plot'
   - Per-series chart.add options (stroke=True, dots_size=0, stroke_style dasharray)
     give a solid bias line and dashed limits natively in pygal
-  - Theme tokens threaded through Style, including guide_stroke_color from INK_MUTED,
-    so the grid and all text read correctly in both themes while data colors stay
-    identical
-  - dot_opacity=0.65 provides the moderate transparency the spec asks for
+  - Bias and limit values printed on the plot through pygal's per-point {'value',
+    'label'} dicts with print_labels=True, each right under its own line
+  - Theme tokens threaded through Style, including guide_stroke_color and value_label_colors,
+    so grid, labels and all text read correctly in both themes
+  - dot_opacity=0.65 gives the moderate transparency the spec asks for
   - value_formatter gives mmHg values in pygal's native HTML tooltips
   weaknesses:
-  - 'SC-02 (both): the bias and limit values (-1.7, 14.6, -17.9) appear only in the
-    legend below the plot, linked by a small color square, not annotated on the plot
-    at their lines → a value label at the right end of each of the three lines. Likely
-    cause: values only in the chart.add series names; no per-point label (e.g. {"value":
-    (x, y), "label": ...} with print_labels=True) on the line series.'
   - 'Suggestion: the y tick labels repeat "mmHg" on every tick although the axis title
     carries the unit; a y-only formatter without the unit would lighten the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "bland-altman-basic · python · pygal · anyplot.ai" fully visible at top in dark ink. Y title "Difference, Method 1 - Method 2 (mmHg)" on two lines, x title "Mean of Two Methods (mmHg)"; y ticks -20.0 to 12.0 mmHg and x ticks 100-150 all one size and dark. Dotted grey grid subtle but visible; a thin zero axis line.
-      Data: 50 #009E73 points at 0.65 opacity; solid purple (#C475FD) bias line at -1.7, dashed blue (#4467A3) upper LoA at 14.6 and dashed tan (#BD8233) lower LoA at -17.9 spanning the plot. A few points beyond both limits. Bottom legend in two columns names each series with its value.
+      Chrome: Title "bland-altman-basic · python · pygal · anyplot.ai" fully visible at top in dark ink. Y title "Difference, Method 1 - Method 2 (mmHg)" on two lines, x title "Mean of Two Methods (mmHg)"; y ticks -20.0 to 12.0 mmHg and x ticks 100-150, one size, dark. Dotted grey grid subtle but visible; thin zero axis line.
+      Data: 50 #009E73 points at 0.65 opacity; solid purple (#C475FD) bias line at -1.7, dashed blue (#4467A3) upper LoA at 14.6 and dashed tan (#BD8233) lower LoA at -17.9 across the plot. Dark value labels "+1.96 SD 14.6", "Bias -1.7" and "-1.96 SD -17.9" sit just under each line near the right end, clear of points. Bottom two-column legend names each series with its value.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, axis titles, tick labels and legend in light ink, all readable; no dark-on-dark text. Grid from INK_MUTED visible and subtle.
-      Data: Same green points (reading slightly darker through the 0.65 opacity over the dark page), purple bias, blue and tan dashed limits — categorical colors identical to the light render.
+      Chrome: Title, axis titles, tick labels, legend and the three value labels in light ink, all readable; no dark-on-dark text. Grid from INK_MUTED visible and subtle.
+      Data: Same green points (slightly darker through 0.65 opacity on the dark page), purple bias, blue and tan dashed limits; categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit Style sizes (title 66, ticks/major ticks 44, legend 44);
-          all text readable in both themes, y tick labels uniform
+        comment: Explicit Style sizes (title 66, tick labels 44, legend 44, value
+          labels 40); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -88,14 +84,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Descriptive titles with mmHg units
+        comment: Descriptive axis titles with mmHg units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Measurements #009E73, lines in Imprint order, #FAF8F1/#1A1A17 backgrounds,
-          grid from INK_MUTED visible in both themes'
+          grid from INK_MUTED in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -120,7 +116,7 @@ review:
         comment: Data displayed with the spec's lines, no hierarchy chosen beyond
           the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,22 +124,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bland-Altman scatter on pygal.XY with bias and LoA lines only; zero
-          axis line is allowed
+        comment: Bland-Altman scatter on pygal.XY with bias and LoA lines only; the
+          zero axis line is allowed
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Bias solid, LoA dashed, transparency present; the values are only
-          in the legend below the plot, not annotated on the plot at their lines (C3,
-          defect line)
+        passed: true
+        comment: Solid bias, dashed LoA, 0.65 transparency, and each value labelled
+          on the plot under its line through per-point labels (C2, C3, C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = pair mean, y = method1 - method2, all points inside the axes
+        comment: x = pair mean, y = method1 - method2, all points inside the axes,
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,14 +161,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Systolic readings from two sphygmomanometers, mmHg, neutral
+        comment: Systolic readings from two sphygmomanometers in mmHg, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=50; means 96-155 mmHg; bias -1.7 with LoA 14.6/-17.9 symmetric
-          (±16.2) computed with ddof=1
+        comment: n=50; means 96-155 mmHg; bias -1.7 with LoA 14.6/-17.9, symmetric
+          (+/-16.2), computed with ddof=1
     code_quality:
       score: 10
       max: 10
@@ -208,35 +204,34 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, pygal 3 API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Per-series chart.add options (stroke=True, dots_size=0, stroke_style
-          dasharray) turn XY series into reference lines; whole palette via Style
+        comment: Per-series chart.add options (stroke, dots_size=0, stroke_style dasharray)
+          turn XY series into reference lines; the default, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: value_formatter feeds mmHg values to pygal's native HTML tooltips
+        comment: value_formatter feeds mmHg values to the native HTML tooltips; the
+          default, nothing beyond
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T02:19:56Z'
+  rendered_at: '2026-12-03T02:27:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - hover-tooltips
+  - annotations
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
