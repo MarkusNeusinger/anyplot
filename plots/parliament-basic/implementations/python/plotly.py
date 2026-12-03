@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -35,7 +35,7 @@ SEATS = "seats"  # role: seats
 df = pd.DataFrame(
     {
         PARTY: [
-            "Progressive Alliance",
+            "Meadow Alliance",
             "Civic Union",
             "Harbor Union",
             "Lantern Party",
