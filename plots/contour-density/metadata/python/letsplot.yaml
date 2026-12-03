@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/python/letsplot/plot-dark.html
-quality_score: 76
+quality_score: 75
 review:
   strengths:
-  - geom_density2d computes the KDE and draws ten nested contour levels that separate
-    the three clusters cleanly
+  - geom_density2d computes the KDE and draws ten nested contour levels; each of the
+    three clusters sits in its own closed ring set
   - Faint scatter overlay (alpha 0.2) gives context without competing with the contours
   - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
@@ -26,22 +26,22 @@ review:
   - 'SC-04 (both): title ''contour-density · letsplot · anyplot.ai'' omits the language
     segment → ''contour-density · python · letsplot · anyplot.ai''. Likely cause:
     the labs(title=...) string.'
-  - 'CQ-01 (code): line 24 has no column constant for the required roles `x`, `y`,
-    and line 61 types the column names ''temperature'' and ''humidity'' in aes() →
-    one string constant per required column role above the Data block, each with a
-    trailing # role: <role> comment, used in aes(). Likely cause: column names are
-    typed where they are used instead of once, above the block.'
+  - 'DE-02 (both): the panel is framed by a box on all four sides where nothing requires
+    it → left and bottom axis lines only. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 draws lets-plot''s default stroke.'
+  - 'Suggestion: one string constant per column role (x, y) above the Data block,
+    used in aes(), would make the file easier to adapt.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'contour-density · letsplot · anyplot.ai' top-left in dark ink; axis titles 'Temperature (°C)' and 'Relative Humidity (%)' and dense tick labels (8–46 by 2, 35–100 by 5) in dark grey, all readable; subtle grid. Canvas is 4800x2700.
-      Data: ten-level density contours in #009E73 forming three nested ring sets (~22 °C/55 %, ~15 °C/80 %, ~33 °C/75 %); outer contour cut at the top edge at 100 % and at the left edge; faint green points at alpha 0.2.
+      Background: warm off-white #FAF8F1; canvas 4800x2700.
+      Chrome: title 'contour-density · letsplot · anyplot.ai' top-left in dark ink; axis titles 'Temperature (°C)' and 'Relative Humidity (%)' and ticks (8–46 by 2, 35–100 by 5) in dark grey, all readable; subtle major grid; the panel is framed by a box on all four sides.
+      Data: ten-level density contours in #009E73 forming three nested ring sets (~22 °C/55 %, ~15 °C/80 %, ~33 °C/75 %), each with its own closed rings; outer contours cut at the left near 9 °C and at the top at 100 %; faint green points at alpha 0.2.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text.
-      Data: identical #009E73 contours and points; points faint on the dark surface.
+      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; same four-sided panel frame in a light grey.
+      Data: identical #009E73 contours and points; the points are very faint on the dark surface but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 pt, axis titles 20 pt, ticks 16 pt at ggsize 1600x900; all
-          text readable in both themes
+        comment: Title 24 pt, axis titles 20 pt, ticks 16 pt at ggsize 1600x900 x3;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,7 +74,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single brand green, high contrast on both surfaces; no colour-only
+        comment: Single brand green with high contrast on both surfaces; no colour-only
           distinction
       - id: VQ-05
         name: Layout & Canvas
@@ -96,7 +96,7 @@ review:
         comment: '#009E73 for the single series, #FAF8F1 / #1A1A17 backgrounds, data
           colour identical across themes'
     design_excellence:
-      score: 8
+      score: 6
       max: 20
       items:
       - id: DE-01
@@ -104,14 +104,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline (theme tokens, explicit sizes); nothing beyond
-          it
+        comment: Style-guide baseline (theme tokens, explicit sizes, Imprint green);
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 0
         max: 6
         passed: false
-        comment: Spine/grid rules met with a subtle major-only grid; nothing beyond
+        comment: The panel sits in a box with all four spines drawn where nothing
+          requires them (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,23 +129,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D KDE contour plot via geom_density2d
+        comment: Correct 2D KDE contour plot via geom_density2d with the optional
+          scatter overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nested contours per cluster (C1), ten density levels without colour
-          encoding so no legend needed (C2), smoothing separates the three clusters
-          without islands (C3), faint small scatter overlay at exact values (C4);
-          C5 not applicable (no fill)
+        comment: Each of the three clusters sits in its own closed rings (C1), ten
+          levels without colour encoding (C2), smoothing separates the clusters without
+          islands (C3), small faint points at exact values (C4); C5 n/a
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = temperature, y = humidity; all points within axes; marks at their
-          data values
+        comment: x = temperature, y = humidity; all points inside the axes; marks
+          at their data values
       - id: SC-04
         name: Title & Legend
         score: 2
@@ -161,7 +162,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters of differing spread and size show nesting, multiple
+        comment: Three clusters of differing spread and size show nesting, several
           peaks and sparse tails
       - id: DQ-02
         name: Realistic Context
@@ -175,18 +176,17 @@ review:
         max: 4
         passed: true
         comment: No Check values in the spec; checked temperature ~9–45 °C and humidity
-          ~34–100 % RH, all plausible
+          ~33–100 %, all plausible
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Column names typed inline in aes() with no column constants (defect
-          line)
+        passed: true
+        comment: Imports → tokens → Data → Plot → Save, top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Three near-identical cluster blocks, short enough to be taste; KDE
-          computed by geom_density2d
+        comment: Three short near-identical cluster blocks, within taste; KDE computed
+          by geom_density2d
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,8 +221,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Standard grammar-of-graphics composition (ggplot + geoms + labs +
-          theme_minimal + theme); nothing beyond the library prompt
+        comment: Standard grammar-of-graphics composition; nothing beyond the library
+          prompt
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,7 +232,16 @@ review:
           lets-plot feature beyond the mandated HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 17301
+    code: regression
+    note: '#17301 was kept because the review found it worse than the live version
+      here: The diffuse cluster (~32 °C / 77 %) lost its own closed rings; its contours
+      now open into a lobe joined to the 22 °C cluster, so C1 is only partly met (right-hand
+      cluster contours, both renders); A few relative-humidity points now sit above
+      100 %, an impossible value (points above the 100 gridline near 39–40 °C, both
+      renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
