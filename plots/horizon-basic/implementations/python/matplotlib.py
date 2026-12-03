@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -66,11 +66,13 @@ axes = axes.ravel()
 fig.subplots_adjust(hspace=0.10, top=0.865, bottom=0.115, left=0.065, right=0.84)
 
 band_edges = np.linspace(0, 1, N_BANDS + 1)
+# One scale for every row: a band covers the same value range, and a color the same magnitude, in all rows
+shared_scale = max(np.nanmax(np.abs(df[VALUE].to_numpy())), 0.01)
 for ax, (name, rows_of) in zip(axes, groups, strict=True):
     ax.set_facecolor(PAGE_BG)
     x = rows_of[TIME]
     values = rows_of[VALUE].to_numpy()
-    normalized = values / max(np.nanmax(np.abs(values)), 0.01)
+    normalized = values / shared_scale
 
     for band_idx in range(N_BANDS):
         lower, upper = band_edges[band_idx], band_edges[band_idx + 1]

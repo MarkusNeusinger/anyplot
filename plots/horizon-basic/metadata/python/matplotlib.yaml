@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:16:01Z'
-updated: '2026-12-03T03:55:54Z'
+updated: '2026-12-03T04:02:47Z'
 generated_by: claude-sonnet
-workflow_run: 47030618869
+workflow_run: 47031542778
 issue: 1877
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,42 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Faithful horizon technique: three equal-width bands per polarity folded onto
     a zero baseline with fill_between, a higher band layered over the lower ones at
     higher opacity, so darker always means larger magnitude in both themes'
-  - 'Green #009E73 for positive and matte red #AE3030 for negative follows the style
-    guide''s polarity semantic exception; data colors are identical across both renders
-    and all six intensity steps stay distinguishable on both surfaces'
-  - 'Theme-adaptive chrome throughout: title, legend text, series labels and hour-of-day
-    ticks are legible on #FAF8F1 and #1A1A17 with no dark-on-dark text'
-  - Smooth 288-point series (5-minute sampling over 24 h) with daily cycles and localized
-    spikes give eight well-differentiated server-metric rows
-  - 'Idiomatic matplotlib: shared-x subplots, mdates.HourLocator/DateFormatter for
-    clean HH:MM ticks, and path_effects.withStroke halos keeping the bold row labels
-    legible'
+  - One shared scale across all rows, so a band covers the same value range and a
+    color the same magnitude and sign in every series
+  - 'Green #009E73 for positive and matte red #AE3030 for negative per the style guide''s
+    polarity exception; data colors identical across both renders and all six steps
+    distinguishable'
+  - 'Theme-adaptive chrome throughout: title, legend, row labels and HH:MM ticks legible
+    on #FAF8F1 and #1A1A17'
+  - 'Idiomatic matplotlib: shared-x subplots, mdates.HourLocator/DateFormatter, and
+    patheffects.withStroke halos on the bold row labels'
   weaknesses:
-  - 'SC-02 (both): each row is normalized by its own maximum (values / max(abs(values))),
-    so a band covers a different value range in every row and the same color stands
-    for different magnitudes across series, violating the spec''s ''same band ranges
-    and color steps in every row'' property → divide every row by one shared scale
-    (the maximum absolute value over all of df). Likely cause: `normalized = values
-    / max(np.nanmax(np.abs(values)), 0.01)` computed inside the per-row loop.'
   - 'Suggestion: print the shared band edges in value units in the legend labels (e.g.
     ''High + (> 1.0)'') so a reader can read magnitudes off the colors.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 across canvas and all eight row panels.
-      Chrome: Title "horizon-basic · python · matplotlib · anyplot.ai" in dark ink, centered at ~75 % width; framed legend (elevated #FFFDF6 fill, soft border) with six swatches "Low +, Mid +, High +, Low −, Mid −, High −" at 8 pt; bold 10 pt series labels to the right of each row (CPU Load … Threads); single shared bottom axis with HH:MM ticks 00:00–21:00 every 3 h and "Time (Hour of Day)" axis title. All readable.
-      Data: Eight stacked horizon rows, each folding a smooth 288-point series into three green (#009E73-based, increasing opacity) positive bands and three matte red (#AE3030-based) negative bands over a zero baseline; peaks cut flat and continued in darker bands. First series color is #009E73.
+      Chrome: Title "horizon-basic · python · matplotlib · anyplot.ai" in dark ink at ~75 % width; framed legend (#FFFDF6 fill, soft border) with six swatches Low/Mid/High + and − at 8 pt; bold 10 pt row labels right of each row (CPU Load … Threads); one shared bottom axis with HH:MM ticks every 3 h and "Time (Hour of Day)". All readable.
+      Data: Eight horizon rows on one shared scale: green (#009E73-based) positive and matte red (#AE3030-based) negative bands at three opacities over a zero baseline. Rows like Memory, Latency and Threads now sit mostly in the palest band while spiky rows (CPU Load, Requests/s, Queue Depth) reach the darkest band. First series color is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, series labels and axis title flip to light ink, ticks and legend text to soft light grey, legend box on #242420 with a light border; no dark-on-dark text anywhere.
-      Data: Same green and red base hues as the light render (alpha blended onto the dark page, so low bands read as deep green/maroon and high bands as bright green/red); all six intensity steps remain distinguishable.
+      Chrome: Title, row labels and axis title in light ink, ticks and legend text in soft light grey, legend box #242420 with light border; no dark-on-dark text.
+      Data: Same green and red base hues as the light render (alpha blended onto the dark page, so low bands read deep green/maroon and high bands bright green/red); all six steps distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,49 +52,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks and legend 8 pt, bold 10 pt
-          row labels; all readable in both themes
+        comment: Title 12 pt, axis title and bold row labels 10 pt, ticks and legend
+          8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; halo-stroked row labels sit clear of the bands
+        comment: No text collisions; halo-stroked row labels sit right of the plot
+          area, legend clear of the top row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smooth bands at 5-minute resolution, all six intensity steps visible
-          in both themes; legend swatches match the fills
+        comment: Smooth 288-point bands; all six intensity steps visible in both themes;
+          legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green/red polarity per the style guide's semantic exception, with
-          a lightness ramp as a second cue; adequate contrast
+          an opacity/lightness ramp as second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Eight rows fill the 3200x1800 canvas with balanced margins; labels
-          and legend inside the frame
+        comment: 3200x1800; eight rows fill the canvas, labels and legend inside the
+          frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Time (Hour of Day)'' with HH:MM ticks; rows labeled by series
-          name (no value axis is permitted by the spec)'
+          name (no value axis permitted by C6)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 positive / #AE3030 negative (polarity semantic exception);
-          theme-correct backgrounds and chrome in both renders'
+        comment: 'Imprint #009E73 positive / #AE3030 negative (polarity exception);
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 9
       max: 20
@@ -111,15 +105,14 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography and hierarchy, nothing beyond
-          it'
+        comment: Style-guide baseline typography and hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Background-matched halo on row labels and a single shared baseline
-          axis for the stack, beyond the spine rules
+          axis for the whole stack, all other spines removed
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +121,7 @@ review:
         comment: Data displayed; no hierarchy chosen beyond the spec (correct for
           a -basic variant)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,24 +132,25 @@ review:
         comment: Correct horizon chart, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Rows, folding, mirrored hues, increasing intensity present; C4 missed:
-          per-row normalization gives every row its own band range (defect line)'
+        passed: true
+        comment: 'C1-C5 all met: one row per series on a shared time axis, three equal-range
+          folded bands per polarity, mirrored second hue, one shared scale so band
+          ranges and color steps match in every row'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, folded magnitude in bands; marks at their data values;
-          bands start at zero
+        comment: Time on x, folded magnitude from a zero baseline; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match the band semantics
+        comment: Title format exact; legend 'Low/Mid/High +/−' matches the band semantics
     data_quality:
       score: 15
       max: 15
@@ -180,7 +174,7 @@ review:
         max: 4
         passed: true
         comment: 288 points per series (inside 100-1000), 8 series (inside 5-50),
-          normalized values in ±1.5; no Check values in the spec
+          normalized values in ±1.5; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,7 +208,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
     library_mastery:
       score: 6
       max: 10
@@ -224,7 +218,7 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Axes-level fill_between, sharex subplots, mdates HourLocator/DateFormatter
+        comment: Axes-level fill_between layering, sharex subplots, mdates HourLocator/DateFormatter
           for hour-of-day ticks
       - id: LM-02
         name: Distinctive Features
@@ -235,7 +229,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T03:52:25Z'
+  rendered_at: '2026-12-03T03:59:40Z'
 impl_tags:
   dependencies:
   - scipy
@@ -246,10 +240,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - normalization
-  - time-series
   styling:
   - alpha-blending
   - minimal-chrome
