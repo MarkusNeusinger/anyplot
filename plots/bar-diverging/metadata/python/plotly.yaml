@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:36Z'
-updated: '2026-12-03T05:40:31Z'
+updated: '2026-12-03T05:47:50Z'
 generated_by: claude-sonnet
-workflow_run: 47043518169
+workflow_run: 47044442330
 issue: 2009
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
   - 'Polarity is encoded three ways: side of the zero line, green/red under the Imprint
@@ -24,11 +24,6 @@ review:
   - All chrome comes from theme tokens; both renders are theme-correct, and the HTML
     adds a customdata hovertemplate with sentiment and magnitude.
   weaknesses:
-  - 'VQ-01 (dark): the negative value labels (-8, -15, -25, -42) are drawn in matte
-    red #AE3030 on the #1A1A17 page at roughly 2.6:1 contrast and read faint beside
-    the light tick labels → a label color that keeps at least 4.5:1 on the dark page
-    (for example INK_SOFT for the text, keeping red on the bars). Likely cause: textfont
-    color=colors reuses the bar colors for the labels in both themes.'
   - 'Suggestion: the empty -100..-50 stretch could hold a muted ''dissatisfied'' /
     ''satisfied'' side caption under the axis to name the two directions.'
   image_description: |-
@@ -40,23 +35,22 @@ review:
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, readable; subtle gridlines; zero line in light soft ink; extreme-bar outlines switch to light ink. No dark-on-dark text.
-      Data: identical bar colors, hatch and order to the light render. The green value labels read well; the matte red negative value labels are readable but faint at low contrast.
-      Legibility verdict: PASS (red value labels low-contrast, see VQ-01)
+      Chrome: title, subtitle, axis titles and ticks in light ink, readable; subtle gridlines; zero line in light soft ink; extreme-bar outlines switch to light ink. No dark-on-dark text.
+      Data: identical bar colors, hatch and order to the light render. Green value labels read well; the negative value labels (-8, -15, -25, -42) are drawn in light INK_SOFT and read clearly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
+        passed: true
         comment: 'Explicit sizes (title 20, subtitle 13, axis titles 16, ticks 13,
-          value labels 12) all read in the light render; in the dark render the matte-red
-          negative value labels (-8, -15, -25, -42) are faint against #1A1A17 (defect
-          line).'
+          value labels 12) all read in both renders; in the dark render the negative
+          value labels switch to INK_SOFT and read clearly on #1A1A17.'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -98,10 +92,10 @@ review:
         max: 2
         passed: true
         comment: 'Positive = #009E73, negative = #AE3030 under the sentiment/polarity
-          semantic exception; #FAF8F1 / #1A1A17 backgrounds; data colors identical
-          across themes.'
+          semantic exception; #FAF8F1 / #1A1A17 backgrounds; bar colors identical
+          across themes; chrome theme-correct.'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -109,15 +103,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a two-level title with a muted subtitle carrying
-          a computed summary, and value labels colored by their bar''s polarity.'
+        comment: 'Beyond baseline: a two-level title with a muted INK_SOFT subtitle
+          carrying a computed summary, and value labels tied to their bar''s polarity
+          color.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Thin page-colored bar edges separate the bars cleanly, an x-only
-          grid at 25-point steps, a fixed symmetric -100..+100 frame.
+          grid at 25-point steps, a fixed symmetric -100..+100 frame that keeps the
+          empty negative side honest.
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -141,7 +137,7 @@ review:
         max: 4
         passed: true
         comment: Contrasting colors, horizontal orientation, zero line, sorting by
-          value; C1-C4 all shown.
+          value (Notes) and C1-C4 all shown.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -172,7 +168,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Customer satisfaction by department: plausible and neutral.'
+        comment: 'Customer satisfaction by department: plausible and neutral, real-sounding
+          department names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -208,13 +205,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise comprehensions and pandas sort; no fake UI.
+        comment: Concise comprehensions and pandas sort; no fake UI, nothing hand-rolled
+          that a call provides.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image to plot-{THEME}.png and write_html to plot-{THEME}.html.
+        comment: write_image to plot-{THEME}.png and write_html to plot-{THEME}.html,
+          current API.
     library_mastery:
       score: 7
       max: 10
@@ -236,15 +235,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T05:37:22Z'
+  rendered_at: '2026-12-03T05:44:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
   styling:
   - edge-highlighting
-  - grid-styling
