@@ -76,36 +76,19 @@ dep_to   <- c(3, 4, 5, 6, 7, 7, 8, 9)
 # Critical path: Requirements Doc -> UI Wireframes -> Frontend -> API -> Unit Testing -> UAT
 is_critical <- c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE, TRUE, TRUE)
 
-# Build 3-segment L-shaped dependency arrows
-offset_days <- c(3, 7, 3, 3, 3, 3, 3, 3)  # the two links leaving Requirements Doc get separate elbows
-seg1_list <- vector("list", length(dep_from))
-seg2_list <- vector("list", length(dep_from))
-seg3_list <- vector("list", length(dep_from))
-
-for (i in seq_along(dep_from)) {
+# Build one 4-point L-shaped path per link (the two links leaving Requirements Doc get separate elbows)
+offset_days <- c(3, 7, 3, 3, 3, 3, 3, 3)
+links <- do.call(rbind, lapply(seq_along(dep_from), function(i) {
   from_row <- tasks[tasks$task_id == dep_from[i], ]
   to_row   <- tasks[tasks$task_id == dep_to[i], ]
-  x1 <- from_row$end
-  y1 <- from_row$y_pos
-  x2 <- to_row$start
-  y2 <- to_row$y_pos
-  mx <- x1 + offset_days[i]
-  crit <- is_critical[i]
-  seg1_list[[i]] <- data.frame(x = x1, xend = mx, y = y1, yend = y1, critical = crit)
-  seg2_list[[i]] <- data.frame(x = mx, xend = mx, y = y1, yend = y2, critical = crit)
-  seg3_list[[i]] <- data.frame(x = mx, xend = x2, y = y2, yend = y2, critical = crit)
-}
-
-seg1_df <- do.call(rbind, seg1_list)
-seg2_df <- do.call(rbind, seg2_list)
-seg3_df <- do.call(rbind, seg3_list)
-
-seg1_crit  <- seg1_df[seg1_df$critical, ]
-seg1_ncrit <- seg1_df[!seg1_df$critical, ]
-seg2_crit  <- seg2_df[seg2_df$critical, ]
-seg2_ncrit <- seg2_df[!seg2_df$critical, ]
-seg3_crit  <- seg3_df[seg3_df$critical, ]
-seg3_ncrit <- seg3_df[!seg3_df$critical, ]
+  mx <- from_row$end + offset_days[i]
+  data.frame(
+    link = i,
+    x    = c(from_row$end, mx, mx, to_row$start),
+    y    = c(from_row$y_pos, from_row$y_pos, to_row$y_pos, to_row$y_pos),
+    path = if (is_critical[i]) "Critical path" else "Other link"
+  )
+}))
 
 # --- Plot ---
 p <- ggplot() +
@@ -128,41 +111,15 @@ p <- ggplot() +
     alpha = 0.88
   ) +
 
-  # Non-critical dependency connectors (subdued)
-  geom_segment(
-    data = seg1_ncrit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK_SOFT, linewidth = 0.45
+  # Dependency connectors: one path per link, critical path emphasised
+  geom_path(
+    data = links,
+    aes(x = x, y = y, group = link, colour = path, linewidth = path),
+    arrow = arrow(length = unit(0.13, "cm"), type = "closed"),
+    show.legend = FALSE
   ) +
-  geom_segment(
-    data = seg2_ncrit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK_SOFT, linewidth = 0.45
-  ) +
-  geom_segment(
-    data = seg3_ncrit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK_SOFT, linewidth = 0.45,
-    arrow = arrow(length = unit(0.12, "cm"), type = "closed")
-  ) +
-
-  # Critical-path dependency connectors (emphasized)
-  geom_segment(
-    data = seg1_crit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK, linewidth = 0.65
-  ) +
-  geom_segment(
-    data = seg2_crit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK, linewidth = 0.65
-  ) +
-  geom_segment(
-    data = seg3_crit,
-    aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK, linewidth = 0.65,
-    arrow = arrow(length = unit(0.14, "cm"), type = "closed")
-  ) +
+  scale_colour_manual(values = c("Critical path" = INK, "Other link" = INK_SOFT)) +
+  scale_linewidth_manual(values = c("Critical path" = 0.65, "Other link" = 0.45)) +
 
   scale_fill_manual(values = PHASE_COLORS, name = "Phase", breaks = names(PHASE_COLORS)) +
   scale_x_date(
