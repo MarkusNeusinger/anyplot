@@ -2,57 +2,43 @@ library: plotnine
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:52:44Z'
-updated: '2026-08-18T04:52:22Z'
+updated: '2026-12-03T04:22:40Z'
 generated_by: claude-sonnet
-workflow_run: 32100179853
+workflow_run: 47034053123
 issue: 2019
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Correct notched box plot via geom_boxplot(notch=True), which relies on plotnine's
-    built-in ±1.57*IQR/√n notch formula exactly as the spec requests
-  - 'Imprint palette applied in canonical order across all 5 categories, first series
-    is #009E73, identical data colors in both light and dark renders'
-  - 'Both renders are fully theme-adaptive: PAGE_BG, INK, INK_SOFT all correctly switch
-    between #FAF8F1/#1A1A17 surfaces with no dark-on-dark or light-on-light failures'
-  - stat_summary(fun_y=np.mean, geom='point', shape='D') layers a mean-diamond marker
-    over each box, giving genuine data-storytelling value directly relevant to the
-    spec's 'quick visual hypothesis testing' framing (mean-vs-median divergence is
-    visible, e.g. right-skewed Treatment C)
-  - L-shaped spine (panel_border=element_blank() + axis_line only) and subtle low-alpha
-    grid keep focus on the boxes/notches
-  - Canvas gate passed (3200x1800 landscape), no clipping/overflow/overlap in either
-    render
-  - Clean, idiomatic plotnine grammar-of-graphics composition; reproducible via np.random.seed(42);
-    no unused imports
+  - Native notched box via geom_boxplot(notch=True), which applies the spec's ±1.57·IQR/√n
+    notch formula itself
+  - Box outlines, whiskers, medians and outliers drawn in the theme token INK_SOFT,
+    so every box element reads on both backgrounds
+  - Imprint positions 1-5 in canonical order, identical in both renders; chrome threaded
+    through theme tokens
+  - stat_summary mean diamonds next to the notched median show where mean and median
+    diverge (Treatment C)
+  - Category order fixed with scale_x_discrete/scale_fill_manual limits and column
+    constants above the Data block
   weaknesses:
-  - 'Title omits the mandated language token: code has title="box-notched · plotnine
-    · anyplot.ai" but the required format is "{spec-id} · {language} · {library} ·
-    anyplot.ai" — should read "box-notched · python · plotnine · anyplot.ai" (the
-    sibling plots/box-notched/implementations/python/matplotlib.py in the same spec
-    already uses the correct 4-part format, confirming this is a plotnine-specific
-    omission, not a spec ambiguity).'
-  - Design Excellence is solid but not exceptional beyond the mean-diamond storytelling
-    touch — palette/spine/grid choices are baseline style-guide compliance rather
-    than standout aesthetic sophistication; a bit more visual hierarchy (e.g. subtle
-    emphasis on the category with the widest notch gap) would lift DE-01/DE-02 further.
+  - 'Suggestion: a slightly heavier median line would make the narrowest point of
+    each notch stand out more against the outline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "box-notched · plotnine · anyplot.ai" in dark ink, centered, comfortably sized (does not overflow). "Treatment Group" (x-axis) and "Clinical Score" (y-axis) labels in dark ink, balanced in size. Category tick labels (Control, Treatment A, Treatment B, Treatment C, Long-term) and numeric y tick labels (50/75/100) in soft gray — all clearly legible. Only left+bottom axis lines are drawn (L-shaped frame), subtle horizontal gridlines at low opacity.
-      Data: Five notched boxes in Imprint order — green (Control), lavender (Treatment A), blue (Treatment B), ochre (Treatment C), matte red (Long-term) — matching palette positions 1-5 exactly. Each box shows a clear median notch, IQR box, whiskers, gray outlier dots beyond the whiskers, and a dark diamond marker at the group mean layered on top. No overlap between boxes, notches, outlier points, or text.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'box-notched · python · plotnine · anyplot.ai' dark ink, centered; axis titles 'Treatment Group' / 'Clinical Score'; soft-gray tick labels; L-shaped axis lines, subtle grid. All readable.
+      Data: five notched boxes in Imprint order (#009E73 Control, #C475FD Treatment A, #4467A3 Treatment B, #BD8233 Treatment C, #AE3030 Long-term), dark-gray INK_SOFT outlines, whiskers and median lines, translucent gray outlier dots, dark mean diamonds. Notches clearly pinched at each median.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis labels now light near-white; tick labels light gray; axis lines and gridlines flipped to light-on-dark equivalents, at the same low opacity as the light render. No dark-on-dark or light-on-light text found anywhere — every label reads clearly against the dark surface.
-      Data: Box fill colors are pixel-identical to the light render (same green/lavender/blue/ochre/red sequence) — only chrome (background, text, grid, axis lines, mean-diamond outline color which is theme-adaptive INK) changed as expected. Outlier dots remain a legible mid-gray against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text.
+      Data: box fills identical to the light render; outlines, whiskers, medians and outlier dots flip to light gray INK_SOFT and stand out clearly; mean diamonds light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,49 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 12pt, axis title 10pt, tick text
-          8pt) and fully readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between boxes, notches, outliers, or text
+        comment: No text collisions; mean diamonds sit on boxes without hiding the
+          median line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, notches, outlier points (size 2.5), and mean diamonds all
-          clearly visible
+        comment: Box outlines, whiskers, median lines and outliers drawn in INK_SOFT
+          and clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; color redundant with x-axis category
-          position
+        comment: Imprint palette, color redundant with x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title/axis-label proportions balanced; no overflow
+        comment: 3200x1800 canvas well used; balanced axis labels; no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels (Treatment Group / Clinical Score)
+        comment: '''Treatment Group'' / ''Clinical Score'' (score has no unit)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; canonical Imprint order for all 5 groups;
-          correct theme backgrounds in both renders'
+        comment: 'Imprint positions 1-5 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,23 +100,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Baseline style-guide compliance (palette, L-spine); no standout polish
-          beyond that
+        comment: 'Style-guide baseline: theme tokens, Imprint, explicit sizes; nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Spines removed, subtle grid (alpha 0.10/0.05), generous whitespace
+        comment: L-shaped axis lines and subtle grid are the style-guide baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Mean-diamond overlay via stat_summary gives real median-vs-mean visual
-          hierarchy tied to the notch hypothesis-testing theme
+        comment: Mean diamonds against the median line make the skew of Treatment
+          C (mean above median) readable, a focal cue the implementation chose itself
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,27 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_boxplot(notch=True) is a correct notched box plot
+        comment: geom_boxplot(notch=True) notched box plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Notches, quartile box, 1.5*IQR whiskers, individual outlier points,
-          per-category colors all present
+        comment: Notches (C1, C2), Q1-Q3 boxes, 1.5 IQR whiskers, outlier points (C3),
+          color per category on a non-zero shared axis (C4) all present in both renders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=group, y=score; all data represented
+        comment: x=group, y=score; all values and outliers in range, axis fitted to
+          data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title missing the mandated language token — reads 'box-notched ·
-          plotnine · anyplot.ai' instead of 'box-notched · python · plotnine · anyplot.ai'
+        passed: true
+        comment: Title 'box-notched · python · plotnine · anyplot.ai'; legend N/A
+          (color redundant with x labels)
     data_quality:
       score: 15
       max: 15
@@ -168,20 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 categories (spec range 2-8), 95-120 points each (spec range 20-500,
-          n>20 for notch reliability)
+        comment: 5 groups of 95-120 points; differing notch widths, overlapping and
+          non-overlapping notches (Control vs Treatment B), outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinical trial framing, plausible and neutral
+        comment: Clinical trial treatment groups, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Score values in a sensible clinical-score range
+        comment: Scores 35-115 plausible for a clinical score; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -191,7 +179,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Flat Imports → Data → Plot → Save, column constants above the Data
+          block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,45 +192,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every imported name is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Notch math left to geom_boxplot; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5, units='in')
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, ...)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: High-level grammar-of-graphics composition (geom_boxplot + stat_summary
-          + scale_fill_manual + theme)
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: stat_summary layering to overlay a mean marker on the notch box showcases
-          plotnine's layered-stat capability
+        passed: false
+        comment: Grammar-of-graphics layering with scale_x_discrete/scale_fill_manual
+          limits to fix category order instead of reordering the data
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: stat_summary(fun_y=np.mean, geom='point') layers a computed statistic
+          over the boxes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T04:19:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  - column-constants
+  dataprep:
+  - summary-statistics
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

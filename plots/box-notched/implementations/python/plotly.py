@@ -1,12 +1,13 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
-Library: plotly 6.9.0 | Python 3.13.15
-Quality: 95/100 | Updated: 2026-08-18
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,14 +18,17 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette (first series always #009E73)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette (first series always #009E73)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - clinical trial pain-reduction scores (VAS points) across a
-# placebo-controlled dose-escalation study with a standard-care comparator arm.
+# Columns: set these to your table's column names
+ARM = "Treatment Arm"  # role: category
+PAIN_REDUCTION = "Pain Reduction (VAS points)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
+# Clinical trial pain-reduction scores across a placebo-controlled dose-escalation
+# study with a standard-care comparator arm.
 rng = np.random.default_rng(42)
-
-arms = ["Placebo", "Low Dose", "Medium Dose", "High Dose", "Standard Care"]
 arm_params = {
     "Placebo": (72, 8, 9),
     "Low Dose": (78, 22, 11),
@@ -32,19 +36,22 @@ arm_params = {
     "High Dose": (64, 48, 14),
     "Standard Care": (70, 30, 12),
 }
-outcome_data = {arm: rng.normal(mean, sd, n) for arm, (n, mean, sd) in arm_params.items()}
-
-# Add outliers - placebo non-responders (pain worsened) and dose super-responders
-outcome_data["Placebo"] = np.append(outcome_data["Placebo"], [-25, -18])
-outcome_data["High Dose"] = np.append(outcome_data["High Dose"], [92, 88])
-outcome_data["Standard Care"] = np.append(outcome_data["Standard Care"], [-10])
+# Extra outliers: placebo non-responders (pain worsened) and dose super-responders
+extra_outliers = {"Placebo": [-25, -18], "High Dose": [92, 88], "Standard Care": [-10]}
+arm_labels, scores = [], []
+for arm, (n, mean, sd) in arm_params.items():
+    values = np.append(rng.normal(mean, sd, n), extra_outliers.get(arm, []))
+    arm_labels += [arm] * len(values)
+    scores += list(values)
+df = pd.DataFrame({ARM: arm_labels, PAIN_REDUCTION: scores})
 
 
 # Plot
-fig = go.Figure()
+groups = {arm: rows[PAIN_REDUCTION].to_numpy() for arm, rows in df.groupby(ARM, sort=False)}
+arms = list(groups)
 
-for i, arm in enumerate(arms):
-    values = outcome_data[arm]
+fig = go.Figure()
+for i, (arm, values) in enumerate(groups.items()):
     fig.add_trace(
         go.Box(
             y=values,
@@ -55,29 +62,37 @@ for i, arm in enumerate(arms):
             notchwidth=0.4,
             whiskerwidth=0.6,
             quartilemethod="linear",
-            marker=dict(color=IMPRINT_PALETTE[i], size=10, opacity=0.85, line=dict(color=INK, width=1)),
+            marker=dict(
+                color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], size=10, opacity=0.85, line=dict(color=INK, width=1)
+            ),
             line=dict(width=2),
-            fillcolor=IMPRINT_PALETTE[i],
+            fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
             opacity=0.82,
             hovertemplate=f"<b>{arm}</b><br>Pain reduction: %{{y:.1f}} pts<extra></extra>",
         )
     )
 
-# Visual hypothesis test: annotate the Placebo vs. High Dose comparison with a
-# significance bracket whenever the notches (95% CI around the median) don't
-# overlap - the core reason a notched box plot exists.
-placebo_q1, placebo_median, placebo_q3 = np.percentile(outcome_data["Placebo"], [25, 50, 75])
-placebo_half = 1.57 * (placebo_q3 - placebo_q1) / np.sqrt(len(outcome_data["Placebo"]))
-high_dose_q1, high_dose_median, high_dose_q3 = np.percentile(outcome_data["High Dose"], [25, 50, 75])
-high_dose_half = 1.57 * (high_dose_q3 - high_dose_q1) / np.sqrt(len(outcome_data["High Dose"]))
-notches_overlap = (placebo_median + placebo_half) >= (high_dose_median - high_dose_half)
 
-if not notches_overlap:
-    data_span = max(v.max() for v in outcome_data.values()) - min(v.min() for v in outcome_data.values())
-    bracket_y = max(outcome_data["Placebo"].max(), outcome_data["High Dose"].max()) + 0.06 * data_span
+# Notch half-width: 1.57 * IQR / sqrt(n), the 95% CI band around the median
+def notch_interval(values):
+    q1, median, q3 = np.percentile(values, [25, 50, 75])
+    half = 1.57 * (q3 - q1) / np.sqrt(len(values))
+    return median - half, median + half
+
+
+# Visual hypothesis test: bracket the arms with the lowest and highest median
+# whenever their notches (95% CI around the median) don't overlap - the core
+# reason a notched box plot exists.
+ranked = sorted(arms, key=lambda arm: np.median(groups[arm]))
+low_arm, high_arm = ranked[0], ranked[-1]
+notches_overlap = notch_interval(groups[low_arm])[1] >= notch_interval(groups[high_arm])[0]
+
+if len(arms) > 1 and not notches_overlap:
+    data_span = df[PAIN_REDUCTION].max() - df[PAIN_REDUCTION].min()
+    bracket_y = max(groups[low_arm].max(), groups[high_arm].max()) + 0.06 * data_span
     tick = 0.02 * data_span
-    placebo_x, high_dose_x = arms.index("Placebo"), arms.index("High Dose")
-    for x0, x1 in [(placebo_x, placebo_x), (high_dose_x, high_dose_x), (placebo_x, high_dose_x)]:
+    low_x, high_x = arms.index(low_arm), arms.index(high_arm)
+    for x0, x1 in [(low_x, low_x), (high_x, high_x), (low_x, high_x)]:
         fig.add_shape(
             type="line",
             xref="x",
@@ -89,7 +104,7 @@ if not notches_overlap:
             line=dict(color=INK_SOFT, width=1.5),
         )
     fig.add_annotation(
-        x=(placebo_x + high_dose_x) / 2,
+        x=(low_x + high_x) / 2,
         y=bracket_y,
         xref="x",
         yref="y",
@@ -101,7 +116,7 @@ if not notches_overlap:
 
 # Two-line tick labels surface sample size per arm, tying the chart back to the
 # spec's "notch reliability improves with n > 20" note.
-tick_text = [f"{arm}<br>n={len(outcome_data[arm])}" for arm in arms]
+tick_text = [f"{arm}<br>n={len(groups[arm])}" for arm in arms]
 
 # Style
 fig.update_layout(
@@ -112,7 +127,7 @@ fig.update_layout(
         text="box-notched · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"
     ),
     xaxis=dict(
-        title=dict(text="Treatment Arm", font=dict(size=12, color=INK)),
+        title=dict(text=ARM, font=dict(size=12, color=INK)),
         tickmode="array",
         tickvals=list(range(len(arms))),
         ticktext=tick_text,
@@ -121,7 +136,7 @@ fig.update_layout(
         linecolor=INK_SOFT,
     ),
     yaxis=dict(
-        title=dict(text="Pain Reduction (VAS points)", font=dict(size=12, color=INK)),
+        title=dict(text=PAIN_REDUCTION, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         linecolor=INK_SOFT,
