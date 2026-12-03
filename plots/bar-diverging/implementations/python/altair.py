@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -91,7 +91,9 @@ bars = (
             type="nominal",
             title=SENTIMENT,
             scale=alt.Scale(domain=["Positive", "Negative"], range=[POSITIVE_COLOR, NEGATIVE_COLOR]),
-            legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="bottom-right", offset=8),
+            legend=alt.Legend(
+                titleFontSize=10, labelFontSize=10, orient="bottom-right", offset=8, padding=8, symbolStrokeWidth=0
+            ),
         ),
         opacity=alt.Opacity(
             MAGNITUDE.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[0.55, 1.0]), legend=None
