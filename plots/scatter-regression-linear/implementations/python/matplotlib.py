@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-08-05
@@ -8,7 +8,9 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.transforms import blended_transform_factory
+from scipy import stats
 
 
 # Theme tokens (Imprint)
@@ -20,13 +22,22 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 SECONDARY = "#C475FD"  # Imprint palette position 2, for regression line
 
-# Data: study hours vs exam scores (realistic educational context)
+# Columns: set these to your table's column names
+HOURS = "Study Hours (hrs)"  # role: x
+SCORE = "Exam Score (points)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 n_points = 80
-x = np.random.uniform(1, 10, n_points)  # Study hours
+hours = np.random.uniform(1, 10, n_points)  # Study hours
 noise = np.random.normal(0, 8, n_points)
-y = 35 + 6 * x + noise  # Exam scores
-y = np.clip(y, 20, 100)  # Realistic score range
+df = pd.DataFrame({HOURS: hours, SCORE: np.clip(35 + 6 * hours + noise, 20, 100)})  # Realistic score range
+
+# Plot: reads only df and the constants above
+observed = df.dropna(subset=[HOURS, SCORE])  # a missing value has no mark and no weight in the fit
+x = observed[HOURS].to_numpy()
+y = observed[SCORE].to_numpy()
+n_points = len(observed)
 
 # Linear regression using numpy polyfit (leveraging library ecosystem)
 coefficients = np.polyfit(x, y, 1)
@@ -49,11 +60,10 @@ x_mean = np.mean(x)
 ss_xx = np.sum((x - x_mean) ** 2)
 se_y = np.sqrt(ss_res / (n_points - 2))
 se_line = se_y * np.sqrt(1 / n_points + (x_line - x_mean) ** 2 / ss_xx)
-t_val = 1.99  # 95% CI, df ~ 78
+t_val = stats.t.ppf(0.975, n_points - 2)  # 95% CI
 ci_upper = y_line + t_val * se_line
 ci_lower = y_line - t_val * se_line
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -99,8 +109,8 @@ ax.text(
 # Title and axis labels (title short enough to use the default 12pt)
 title = "scatter-regression-linear · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
-ax.set_xlabel("Study Hours (hrs)", fontsize=10, color=INK)
-ax.set_ylabel("Exam Score (points)", fontsize=10, color=INK)
+ax.set_xlabel(HOURS, fontsize=10, color=INK)
+ax.set_ylabel(SCORE, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 # Grid: both axes, subtle (scatter convention)
