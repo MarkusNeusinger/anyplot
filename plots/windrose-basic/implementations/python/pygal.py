@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-08-05
@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Avoid import shadowing: remove script directory and cwd from path
@@ -30,72 +31,69 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette (canonical order)
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data generation
+# Constants
+# Compass sectors clockwise from north, each 45 degrees wide and centered on its bearing
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+# pygal's Radar places category 0 at the top and the rest counter-clockwise, so the
+# spokes are listed N, NW, W, ... for the rendered picture to match true compass bearing
+RADAR_ORDER = [0, *range(len(COMPASS) - 1, 0, -1)]
+SPEED_EDGES = [0, 5, 10, 15, np.inf]  # m/s
+SPEED_LABELS = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"]
+
+# Columns: set these to your table's column names
+DIRECTION = "Wind direction (deg)"  # role: direction
+SPEED = "Wind speed (m/s)"  # role: speed
+FREQUENCY = "Frequency (%)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
 np.random.seed(42)
 n_observations = 8760  # ~1 year of hourly measurements
+shares = [0.35, 0.25, 0.15, 0.25]
+counts = [int(n_observations * share) for share in shares]
 
-# Simulate prevailing winds from SW (225°) and W (270°) with variation
+# Prevailing winds from SW (225 deg) and W (270 deg) with variation
 directions = np.concatenate(
     [
-        np.random.normal(225, 30, int(n_observations * 0.35)),  # SW dominant
-        np.random.normal(270, 25, int(n_observations * 0.25)),  # W secondary
-        np.random.normal(180, 40, int(n_observations * 0.15)),  # S occasional
-        np.random.uniform(0, 360, int(n_observations * 0.25)),  # Random variation
+        np.random.normal(225, 30, counts[0]),  # SW dominant
+        np.random.normal(270, 25, counts[1]),  # W secondary
+        np.random.normal(180, 40, counts[2]),  # S occasional
+        np.random.uniform(0, 360, counts[3]),  # random variation
     ]
 )
-directions = directions % 360  # Normalize to 0-360
-
-# Wind speeds drawn from an exponential distribution per direction cluster
+# Speeds from an exponential distribution per direction cluster
 # (calm sectors decay faster, gustier sectors carry a longer tail)
 speeds = np.concatenate(
     [
-        np.random.exponential(6.0, int(n_observations * 0.35)),  # SW: moderate-strong
-        np.random.exponential(7.0, int(n_observations * 0.25)),  # W: stronger, longer tail
-        np.random.exponential(4.0, int(n_observations * 0.15)),  # S: lighter
-        np.random.exponential(3.0, int(n_observations * 0.25)),  # Others: light
+        np.random.exponential(6.0, counts[0]),  # SW: moderate-strong
+        np.random.exponential(7.0, counts[1]),  # W: stronger, longer tail
+        np.random.exponential(4.0, counts[2]),  # S: lighter
+        np.random.exponential(3.0, counts[3]),  # others: light
     ]
 )
+df = pd.DataFrame({DIRECTION: directions % 360, SPEED: speeds})
 
-# Define 8 direction sectors. pygal's Radar places category index 0 at the
-# top and lays out subsequent categories COUNTER-clockwise, so the labels
-# must be listed counter-clockwise-in-degrees (N, then 315, 270, ...) for the
-# rendered spokes to match true (clockwise) compass bearing.
-direction_labels = ["N", "NW", "W", "SW", "S", "SE", "E", "NE"]
+# Plot
+sector_width = 360 / len(COMPASS)
+sector = ((df[DIRECTION] + sector_width / 2) % 360) // sector_width
+speed_bin = pd.Series(np.searchsorted(SPEED_EDGES[1:-1], df[SPEED], side="right"), index=df.index).where(
+    df[SPEED].notna()
+)
 
-# Define wind speed ranges (m/s)
-speed_bins = [0, 5, 10, 15, np.inf]
-speed_labels = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"]
+# Frequency (% of all observations) per speed bin and sector, spokes in pygal's order
+share = pd.crosstab(speed_bin, sector).reindex(
+    index=range(len(SPEED_LABELS)), columns=range(len(COMPASS)), fill_value=0
+)
+share = share.loc[:, RADAR_ORDER] / share.to_numpy().sum() * 100
+share.index = SPEED_LABELS
+direction_labels = [COMPASS[i] for i in RADAR_ORDER]
 
-# Calculate frequencies for each direction and speed bin
-frequencies = {label: [] for label in speed_labels}
-
-for dir_center in [0, 315, 270, 225, 180, 135, 90, 45]:
-    if dir_center == 0:
-        # North spans 337.5-360 and 0-22.5
-        mask = (directions >= 337.5) | (directions < 22.5)
-    else:
-        low = dir_center - 22.5
-        high = dir_center + 22.5
-        mask = (directions >= low) & (directions < high)
-
-    dir_speeds = speeds[mask]
-
-    # Count frequencies in each speed bin
-    for j, (low_speed, high_speed) in enumerate(zip(speed_bins[:-1], speed_bins[1:], strict=True)):
-        count = np.sum((dir_speeds >= low_speed) & (dir_speeds < high_speed))
-        freq_pct = (count / len(directions)) * 100
-        frequencies[speed_labels[j]].append(round(freq_pct, 2))
-
-# Build cumulative values for proper stacked rendering
-cumulative = {}
-for i, label in enumerate(speed_labels):
-    cumulative[label] = [sum(frequencies[speed_labels[k]][j] for k in range(i + 1)) for j in range(8)]
+# Cumulative values (calmest bin innermost) for stacked rendering
+cumulative = share.cumsum().round(2)
 
 # Round the radial max up to a clean multiple of 5 for a tidier axis
-radial_max = max(cumulative[speed_labels[-1]])
-radial_max = math.ceil(radial_max / 5) * 5
+radial_max = math.ceil(np.nanmax(cumulative.to_numpy()) / 5) * 5
 
 # Custom style — sizing tuned for the 2400x2400 square canvas (see
 # prompts/library/pygal.md "Sizing + Theme for 3200x1800 px"; same pixel
@@ -108,8 +106,10 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=50,
+    major_label_font_size=50,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -123,7 +123,7 @@ chart = pygal.Radar(
     height=2400,
     style=custom_style,
     title="windrose-basic · python · pygal · anyplot.ai",
-    y_title="Frequency (%)",
+    y_title=FREQUENCY,
     show_legend=True,
     legend_at_bottom=False,
     legend_box_size=40,
@@ -144,9 +144,8 @@ chart.x_labels = direction_labels
 
 # Add series from strongest to calmest (drawing order)
 # This creates proper visual stacking with each layer visible
-reversed_labels = list(reversed(speed_labels))  # ["15+ m/s", "10-15 m/s", ...]
-for label in reversed_labels:
-    chart.add(label, cumulative[label])
+for label in reversed(SPEED_LABELS):
+    chart.add(str(label), cumulative.loc[label].tolist())
 
 # Save outputs
 chart.render_to_file(f"plot-{THEME}.html")
