@@ -1,7 +1,7 @@
 """ anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 92/100 | Created: 2026-08-17
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Range1d
 from bokeh.plotting import figure
@@ -28,8 +29,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # ALWAYS first series
 
-# Data — gradient boosting house-price model with a square-footage x age interaction,
-# so predicted price grows faster with square footage for newer houses than older ones.
+# Columns: set these to your table's column names
+FEATURE_VALUE = "Square Footage"  # role: feature_value
+PREDICTION = "Predicted Price ($k)"  # role: prediction
+OBSERVATION_ID = "Observation"  # role: observation_id
+OBSERVED_VALUE = "Observed Square Footage"  # role: extra
+
+# Data: replace this block with your own long table, one row per observation and grid point
+# (a gradient boosting house-price model with a square-footage x age interaction,
+# so predicted price grows faster with square footage for newer houses than older ones)
 np.random.seed(42)
 n_obs = 80
 grid_size = 60
@@ -60,30 +68,40 @@ for i in range(n_obs):
     grid_features[:, 0] = feature_grid
     ice_predictions[i] = model.predict(grid_features)
 
-ice_price_k = ice_predictions / 1000
-pdp_price_k = ice_price_k.mean(axis=0)
+df = pd.DataFrame(
+    {
+        OBSERVATION_ID: np.repeat(np.arange(n_obs), grid_size),
+        FEATURE_VALUE: np.tile(feature_grid, n_obs),
+        PREDICTION: (ice_predictions / 1000).ravel(),
+        OBSERVED_VALUE: np.repeat(square_footage, grid_size),
+    }
+)
 
-y_min, y_max = float(ice_price_k.min()), float(ice_price_k.max())
+# Plot
+lines = [rows for _, rows in df.groupby(OBSERVATION_ID, sort=False)]
+pdp = df.groupby(FEATURE_VALUE, sort=True)[PREDICTION].mean()
+observed = df.groupby(OBSERVATION_ID, sort=False)[OBSERVED_VALUE].first()
+
+y_min, y_max = df[PREDICTION].min(), df[PREDICTION].max()
 y_span = y_max - y_min
 rug_y0 = y_min - 0.09 * y_span
 rug_y1 = y_min - 0.03 * y_span
 
 source = ColumnDataSource(
     data={
-        "xs": [feature_grid.tolist()] * n_obs,
-        "ys": [row.tolist() for row in ice_price_k],
-        "obs_id": list(range(n_obs)),
+        FEATURE_VALUE: [rows[FEATURE_VALUE].tolist() for rows in lines],
+        PREDICTION: [rows[PREDICTION].tolist() for rows in lines],
+        OBSERVATION_ID: [rows[OBSERVATION_ID].iloc[0] for rows in lines],
     }
 )
 
-# Plot
 title = "ice-basic · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Square Footage",
-    y_axis_label="Predicted Price ($k)",
+    x_axis_label=FEATURE_VALUE,
+    y_axis_label=PREDICTION,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -93,17 +111,27 @@ p = figure(
 p.y_range = Range1d(rug_y0 - 0.02 * y_span, y_max + 0.08 * y_span)
 
 ice_renderer = p.multi_line(
-    xs="xs",
-    ys="ys",
-    source=source,
+    xs=FEATURE_VALUE, ys=PREDICTION, source=source, line_color=BRAND, line_alpha=0.25, line_width=1.5
+)
+# Legend key: a stronger, thicker stroke placed outside the y range (so it draws nothing in the plot),
+# keeping the entry visible on the dark legend fill; bokeh draws no key for an empty glyph
+p.line(
+    [df[FEATURE_VALUE].min(), df[FEATURE_VALUE].max()],
+    [y_max * 10] * 2,
     line_color=BRAND,
-    line_alpha=0.25,
-    line_width=1.5,
+    line_alpha=0.7,
+    line_width=5,
     legend_label="Individual houses (ICE)",
 )
-p.line(feature_grid, pdp_price_k, line_color=INK, line_width=6, legend_label="Average effect (PDP)")
+p.line(pdp.index.to_numpy(), pdp.to_numpy(), line_color=INK, line_width=6, legend_label="Average effect (PDP)")
 p.segment(
-    x0=square_footage, y0=rug_y0, x1=square_footage, y1=rug_y1, line_color=INK_SOFT, line_alpha=0.4, line_width=1.5
+    x0=observed.to_numpy(),
+    y0=rug_y0,
+    x1=observed.to_numpy(),
+    y1=rug_y1,
+    line_color=INK_SOFT,
+    line_alpha=0.4,
+    line_width=1.5,
 )
 
 # HoverTool showcases bokeh's distinctive HTML interactivity (toolbar_location=None
@@ -111,7 +139,7 @@ p.segment(
 p.add_tools(
     HoverTool(
         renderers=[ice_renderer],
-        tooltips=[("Observation", "@obs_id"), ("Sq Ft", "$x{0,0}"), ("Price", "$y{0.0}k")],
+        tooltips=[(OBSERVATION_ID, f"@{{{OBSERVATION_ID}}}"), ("Sq Ft", "$x{0,0}"), ("Price", "$y{0.0}k")],
         mode="mouse",
     )
 )
@@ -169,6 +197,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
