@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -121,6 +121,7 @@ chart = (
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
+        padding=8,
         labelColor=INK_SOFT,
         titleColor=INK,
         titleFontSize=12,
