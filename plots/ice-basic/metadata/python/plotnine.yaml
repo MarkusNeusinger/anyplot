@@ -2,132 +2,129 @@ library: plotnine
 language: python
 specification_id: ice-basic
 created: '2026-05-07T16:49:40Z'
-updated: '2026-08-17T22:53:21Z'
+updated: '2026-12-03T03:39:00Z'
 generated_by: claude-sonnet
-workflow_run: 32077278547
+workflow_run: 47028508234
 issue: 5238
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Correct Imprint palette usage: individual ICE curves in brand green (#009E73),
-    PDP overlay in lavender (#C475FD) — exact canonical positions 1-2, identical across
-    both renders'
-  - Theme-adaptive chrome fully threaded through INK/INK_SOFT tokens — both light
-    and dark renders are cleanly readable with no dark-on-dark or light-on-light failures
-  - 'Genuine data storytelling: low-alpha (0.12) individual curves reveal density
-    and heterogeneity while the bold PDP overlay shows the average effect; the annotated
-    ''model split ~1693 sq ft'' callout highlights the tree-based model''s learned
-    discontinuity — a real, non-decorative insight'
-  - Rug plot along the x-axis shows the observed feature-value distribution, matching
-    the spec's suggested enhancement
-  - 'Idiomatic plotnine layer composition: correctly uses inherit_aes=False to overlay
-    PDP and rug layers with distinct datasets/mappings on top of the base ICE layer'
-  - Realistic, neutral housing-price scenario using GradientBoostingRegressor with
-    area/bedrooms/age/location features, matching the spec's own example almost exactly
-  - Explicit font sizing throughout, clean KISS code structure, reproducible via np.random.seed(42),
-    correct 3200x1800 canvas
+  - 120 ICE curves at alpha 0.12 in Imprint green show where curves pile up and how
+    they differ, and the bold lavender PDP (size 2.5) stands out on top in both themes
+  - The 'PDP (avg effect)' direct label sits in clear space beside the PDP's right
+    end, in the PDP's own color, so no legend is needed and no text crosses the line
+    bundle
+  - ICE curves come straight from sklearn.inspection.partial_dependence(kind='both',
+    percentiles=(0, 1)), with no hand-written prediction loop
+  - 'Idiomatic plotnine layering: group aesthetic for per-observation lines, inherit_aes=False
+    overlays for the PDP and the native geom_rug from their own data frames'
+  - Theme tokens PAGE_BG / INK / INK_SOFT threaded through every chrome element; both
+    renders read cleanly
+  - Realistic, neutral house-price GradientBoostingRegressor scenario, the spec's
+    own example; basic-variant scope kept (only the optional rug added)
   weaknesses:
-  - Optional c-ICE (centered ICE) variant and second-feature color-coding suggested
-    in the spec's Notes were not implemented — would deepen the interaction/heterogeneity
-    analysis further
-  - 'Library Mastery is good but not maximal: geom_rug + layered annotate() calls
-    are nice but don''t push further into plotnine-unique territory (e.g. stat layers,
-    faceting) that would be markedly harder to replicate in another library'
-  - Visual hierarchy could go one step further with a second-feature alpha/color gradient
-    on the ICE lines to visualize interaction effects, as the spec notes suggest
+  - 'Suggestion: the x breaks stop at 3000 because np.arange(1000, max+1, 1000) ends
+    below 4000 while the axis runs to about 4,300; extending the breaks to the axis
+    end would give the right quarter a tick.'
+  - 'Suggestion: the centered (c-ICE) variant the Notes allow would make the shapes
+    of the parallel curves easier to compare.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "ice-basic · plotnine · anyplot.ai" in bold dark ink, comfortably sized (~45% of plot width) and fully visible with generous top margin. Axis titles "House Area (sq ft)" and "Predicted Price ($000s)" and tick labels are dark/soft-dark ink, clearly legible against the light background. A subtle horizontal-only grid is visible without competing with the data. Left+bottom (L-shaped) spines only.
-      Data: ~120 individual ICE curves rendered in translucent brand green (#009E73, alpha=0.12), showing density and fan-out/heterogeneity as area increases. A bold lavender PDP curve (#C475FD) overlays the bundle as the average effect, labeled "PDP (avg effect)" in matching color. A dashed gray vertical line marks the model's learned split point (~1693 sq ft) with an italic annotation. A rug plot along the x-axis shows the distribution of observed house areas.
-      Legibility verdict: PASS — all text (title, axis labels, tick labels, annotations) is clearly readable against the light background; no overlap between text and data elements.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'ice-basic · python · plotnine · anyplot.ai' (~47 % of width) in dark ink; axis titles 'House area (sq ft)' and 'Predicted price ($000s)' in dark ink; ticks 1000/2000/3000 and 200–800 in soft dark ink; subtle y-only grid; L-shaped axis lines. All readable.
+      Data: 120 translucent green (#009E73) ICE curves with tree-model steps near 1,700 and 2,650 sq ft, darker where they pile up; bold lavender (#C475FD) PDP curve on top; the 'PDP (avg effect)' label in bold lavender sits in empty space just right of the PDP's end (x≈4,050), clear of all lines; grey rug ticks along the bottom. The x axis runs to about 4,300 to make room for the label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, and tick labels render in light ink (white/off-white), clearly visible against the dark background. Grid lines remain subtle. Same L-shaped spine treatment.
-      Data: Identical colors to the light render — brand green (#009E73) for individual ICE curves and lavender (#C475FD) for the PDP overlay — confirming the categorical data palette is theme-invariant; only chrome (background, text, grid) flips between themes.
-      Legibility verdict: PASS — no dark-on-dark failures found; all title/axis/tick/annotation text is clearly legible against the near-black background, and the "model split" and "PDP (avg effect)" annotations remain fully readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, clearly readable; grid subtle; no dark-on-dark text.
+      Data: same green curves and lavender PDP as the light render (identical colors); the translucent bundle reads as a darker green on the dark surface but remains clearly visible; the PDP label is readable beside the line end; rug in light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via element_text(); readable and well-proportioned
-          in both themes, no overflow
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, PDP label size 7 bold,
+          all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; annotations sit in clear whitespace
+        comment: The PDP label sits in clear space beside the curve's right end; no
+          text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: alpha=0.12 for 120 individual lines appropriately shows density without
-          becoming an unreadable blob; PDP line bold (size=2.5) and prominent
+        comment: 120 lines at alpha 0.12 / size 0.5 show density; PDP at size 2.5
+          dominates; rug visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender distinguishable, CVD-safe, no red-green-only signal
+        comment: Green bundle vs lavender PDP, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins; nothing cut off
+        comment: Landscape 3200x1800; the plot fills the canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: ''House Area (sq ft)'', ''Predicted
-          Price ($000s)'''
+        comment: '''House area (sq ft)'' and ''Predicted price ($000s)'': descriptive,
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, PDP #C475FD (canonical position 2), both renders
-          theme-correct'
+        comment: 'Lines #009E73 (Imprint 1), PDP #C475FD (Imprint 2); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color hierarchy (translucent bundle + bold overlay), clearly
-          above library defaults
+        comment: 'Beyond baseline: the PDP label set bold in the PDP''s own color,
+          a deliberate two-tone hierarchy of translucent bundle and bold average'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid, L-shaped spines, generous whitespace
+        comment: 'Beyond baseline: the direct label is placed past the last grid value
+          where no lines run, with x expansion reserved for it; rug at alpha 0.4 in
+          INK_SOFT stays secondary'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Split annotation and PDP-vs-individual contrast create a clear, immediate
-          insight
+        passed: false
+        comment: The bold PDP over the bundle is what the Notes prescribe; no further
+          hierarchy chosen (default)
     spec_compliance:
       score: 15
       max: 15
@@ -137,52 +134,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ICE plot with PDP overlay
+        comment: Correct ICE plot with PDP overlay; only the rug the Notes allow,
+          no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: feature_value/prediction/observation_id all correctly used; low-alpha
-          lines, bold PDP, rug plot all present
+        comment: Semi-transparent per-observation lines (C1), bold opaque PDP on top
+          (C2), basic-variant scope kept (C5); c-ICE and color-by-feature are optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=feature_value, y=prediction, correctly mapped
+        comment: x = area grid values, y = predictions; axes cover all data; marks
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'ice-basic · plotnine · anyplot.ai'; no legend needed
-          given per-observation grouping, PDP identified via direct annotation
+        comment: Title 'ice-basic · python · plotnine · anyplot.ai' correct; PDP identified
+          by a direct label; single-color bundle needs no key
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows heterogeneity, PDP average, and observed-value distribution;
-          omits optional c-ICE/second-feature coloring
+        comment: Shows heterogeneity, parallel offsets, tree-model steps, the average
+          effect and the observed-value distribution
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic housing-price prediction scenario matching the
-          spec's own example
+        comment: House-price GradientBoostingRegressor on area/bedrooms/age/location,
+          the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Area, price, bedroom, age, location ranges all plausible for the
-          domain
+        comment: 'Area 600–4,000 sq ft, predictions about $200k–$950k: plausible;
+          checked on the axes and in the data code (no Check values in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -192,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports → tokens → data → plot → save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42) and random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,44 +209,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: ICE curves computed with sklearn.inspection.partial_dependence; clean
+          and proportionate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save(), current API
+        comment: 'plot.save(f''plot-{THEME}.png'', dpi=400): current API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic grammar-of-graphics layering with inherit_aes=False for
-          multi-dataset overlays
+        comment: 'Beyond default: group aesthetic for per-observation lines and inherit_aes=False
+          layers each fed from their own data frame'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: geom_rug + layered composition are plotnine/ggplot2-distinctive,
-          though not pushed to the maximum (e.g. stat layers, faceting)
+        comment: 'Beyond default: geom_rug as a native grammar layer for the observed-value
+          distribution; nothing further'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T03:36:06Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
-  - annotations
   - layer-composition
-  - manual-ticks
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
