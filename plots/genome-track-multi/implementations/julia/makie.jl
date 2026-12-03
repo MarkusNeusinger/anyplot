@@ -28,7 +28,7 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Genomic region: chr7, CFTR-like locus (simplified coordinates)
+# Genomic region: chr7, synthetic two-gene locus (illustrative coordinates)
 reg_start = 1_000
 reg_end   = 11_000
 
@@ -71,7 +71,7 @@ reg_els = [
 ]
 
 # Title (60 chars < 67 baseline → default titlesize = 20)
-title_str = "CFTR Locus · genome-track-multi · julia · makie · anyplot.ai"
+title_str = "Synthetic Locus · genome-track-multi · julia · makie · anyplot.ai"
 titlesize = max(14, round(Int, 20 * min(1.0, 67.0 / length(title_str))))
 
 grid_col = RGBAf(INK.r, INK.g, INK.b, 0.12)
@@ -130,7 +130,7 @@ for xp in (ga_gene_start + 500):1000:ga_gene_end
 end
 
 text!(ax_gene, Float64(ga_gene_start), ga_y + 0.72;
-    text = "CFTR-A  (+)", fontsize = 13, color = INK, align = (:left, :center),
+    text = "GENE-A  (+)", fontsize = 13, color = INK, align = (:left, :center),
     font = :bold)
 
 # Gene B — backbone + exon rectangles + strand arrows
@@ -150,7 +150,7 @@ for xp in (gb_gene_end - 400):-1000:gb_gene_start
 end
 
 text!(ax_gene, Float64(gb_gene_end), gb_y - 0.73;
-    text = "CFTR-B  (−)", fontsize = 13, color = INK, align = (:right, :center),
+    text = "GENE-B  (−)", fontsize = 13, color = INK, align = (:right, :center),
     font = :bold)
 
 # ---- Track 2: Read Coverage -------------------------------------------
@@ -170,6 +170,7 @@ ax_cov = Axis(
     xgridvisible       = false,
     ygridcolor         = grid_col,
     yticks             = [0, 25, 50],
+    limits             = (reg_start, reg_end, 0.0, nothing),
 )
 hidexdecorations!(ax_cov; ticks = false, grid = false)
 
@@ -199,12 +200,8 @@ ax_var = Axis(
 )
 hidexdecorations!(ax_var; ticks = false, grid = false)
 
-for (pos, q) in zip(snp_pos, snp_q)
-    lines!(ax_var, [Float64(pos), Float64(pos)], [0.0, Float64(q)];
-        color = INK_SOFT, linewidth = 1.2)
-    scatter!(ax_var, [Float64(pos)], [Float64(q)];
-        color = IMPRINT_PALETTE[5], markersize = 9, strokewidth = 0)
-end
+stem!(ax_var, snp_pos, snp_q;
+    stemcolor = INK_SOFT, stemwidth = 1.2, trunkwidth = 0, color = IMPRINT_PALETTE[5], markersize = 9)
 
 text!(ax_var, Float64(reg_start + 100), 110.0;
     text = "Quality score", fontsize = 13, color = INK_MUTED, align = (:left, :top))
@@ -244,10 +241,6 @@ end
 
 # Link x-axes and enforce shared range
 linkxaxes!(ax_gene, ax_cov, ax_var, ax_reg)
-xlims!(ax_gene, Float64(reg_start), Float64(reg_end))
-xlims!(ax_cov,  Float64(reg_start), Float64(reg_end))
-xlims!(ax_var,  Float64(reg_start), Float64(reg_end))
-xlims!(ax_reg,  Float64(reg_start), Float64(reg_end))
 
 # Row proportions
 rowsize!(fig.layout, 1, Fixed(38))
