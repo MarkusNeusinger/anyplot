@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: pending | Updated: 2026-08-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
