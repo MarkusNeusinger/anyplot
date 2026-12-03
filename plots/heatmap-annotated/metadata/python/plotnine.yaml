@@ -2,57 +2,44 @@ library: plotnine
 language: python
 specification_id: heatmap-annotated
 created: '2025-12-24T21:30:30Z'
-updated: '2026-08-05T09:39:30Z'
+updated: '2026-12-03T00:25:29Z'
 generated_by: claude-sonnet
-workflow_run: 30993486067
+workflow_run: 47002466620
 issue: 1824
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Diverging colormap exactly matches the Imprint imprint_div spec (#AE3030 -> theme-adaptive
-    midpoint -> #4467A3), with the midpoint correctly swapped per theme (#FAF8F1 light
-    / #1A1A17 dark)'
-  - Per-cell text color adapts to its own tile via a computed text_color column +
-    scale_color_identity() (|value| > 0.5 -> light text, else INK) — a genuinely distinctive
-    plotnine technique for solving the classic annotated-heatmap contrast problem
-  - coord_fixed(ratio=1) keeps every tile square regardless of the 8x8 grid, matching
-    the 2400x2400 canvas exactly
-  - Zero clipping at any canvas edge (title, both axis label sets, rotated tick labels,
-    and the colorbar were all verified fully visible with no chopped pixels)
-  - 'Clean minimal theme: grid, panel border, and axis ticks all removed; tile borders
-    painted in PAGE_BG create a subtle separating grid without extra gridline elements'
-  - 'Both renders confirmed theme-correct: identical data colors between light/dark,
-    only chrome (background, ink, grid) flips'
-  - Realistic, neutral correlation-matrix dataset (8 economic indicators) built via
-    a proper symmetric correlation construction (A·Aᵀ normalized, forced symmetric,
-    unit diagonal) with a fixed seed
+  - imprint_div fields ramp built natively with scale_fill_gradient2(low='#AE3030',
+    mid=PAGE_BG, high='#4467A3', midpoint=0, limits=(-1, 1)), so zero sits on the
+    page color in each theme
+  - Per-cell text color comes from a computed column mapped through scale_color_identity(),
+    switching text between ink and light with the cell's saturation
+  - Values printed with geom_text(format_string='{:.2f}'), a uniform 2-decimal format
+    suited to correlations
+  - coord_fixed(ratio=1) keeps every tile square on the 2400x2400 canvas; nothing
+    is clipped
+  - Page-colored tile borders separate the cells without a grid
   weaknesses:
-  - Design Excellence is competent but not exceptional beyond the contrast-text trick
-    — no additional storytelling device (e.g. subtle callout/annotation on the strongest
-    correlation pair, or reordering variables by cluster) to give the viewer an explicit
-    focal point beyond the self-evident diagonal
-  - Library Mastery is solid and idiomatic (geom_tile + geom_text + scale_fill_gradient2
-    + coord_fixed) but doesn't reach for a second distinctive plotnine feature beyond
-    the contrast-text pattern (e.g. facet_wrap for a small-multiples angle, or a custom
-    legend/guide tweak) to push it further above generic usage
+  - 'Suggestion: ordering the indicators by hierarchical clustering would group the
+    correlated blocks and make the matrix structure easier to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "heatmap-annotated · python · plotnine · anyplot.ai" centered at top in dark ink, ~67% of plot width, fully visible with no clipping. Both axis titles ("Economic Indicator") in dark ink. X-axis tick labels (8 indicator names) rotated 45° with right alignment, fully visible above the bottom canvas edge. Y-axis tick labels horizontal, fully visible left of the left canvas edge. Colorbar titled "Correlation" sits at the right with 1.0/0.5/0.0/-0.5/-1.0 tick labels, fully within the canvas.
-      Data: 8x8 tile grid using the Imprint diverging scale (#AE3030 red -> near-neutral -> #4467A3 blue), diagonal cells are solid dark blue (1.00, self-correlation). Each cell is annotated with its correlation value to 2 decimals; text is light/white on saturated (|r|>0.5) cells and dark ink on near-neutral cells — all values read clearly against their own cell.
-      Legibility verdict: PASS — title, both axis titles, both sets of tick labels, colorbar labels, and every one of the 64 cell annotations are readable against their local background; no light-on-light instances found.
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: title 'heatmap-annotated · python · plotnine · anyplot.ai' centered in dark ink (~70% of width); 'Economic Indicator' on both axes; 8 row labels left, 8 column labels rotated 45 degrees; color bar 'Correlation' with ticks -1.0..1.0. All readable, nothing clipped.
+      Data: 8x8 square tiles with thin page-colored gaps, imprint_div fields ramp (red #AE3030 at -1, page color at 0, blue #4467A3 at +1). Every cell carries its value to 2 decimals at about 9 pt; dark ink on pale and mid-tone cells (0.56, 0.66, -0.58, -0.67), light text only on the solid-blue 1.00 diagonal. No categorical series (continuous field).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink/soft-gray, clearly legible against the dark background. Colorbar and its tick labels also flip to light-on-dark and remain fully legible.
-      Data: Identical tile colors to the light render — same #AE3030/#4467A3 diverging scale and identical correlation values per cell, confirming only chrome (not data color) changed between themes. Near-zero-correlation cells blend closer to the dark background by design (their fill approaches the theme's own PAGE_BG midpoint), which is an intentional and correct diverging-scale behavior, not a rendering bug.
-      Legibility verdict: PASS — no dark-on-dark instances; text color logic (text_color column driven by |value| > 0.5) correctly keeps light text on saturated cells and ink-toned text on near-neutral cells in both themes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and color bar labels in light ink / soft grey; no dark-on-dark text.
+      Data: same layout and values; the ramp midpoint flips to the dark page color, strong correlations glow red/blue. All cell text is light (INK light in dark) and readable on every cell at the same ~9 pt.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,75 +50,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, tick labels, colorbar labels, and all 64 cell
-          annotations readable in both themes; contrast-adaptive text color per cell
+        comment: All chrome sizes set explicitly; 64 cell values at geom_text size=9
+          fit their cells and read clearly; dark ink on pale and mid-tone cells, light
+          text only on |r|>0.7 cells; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, cells, or legend
+        comment: No text collides with other text, cells or the color bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8x8 grid well within 5-20 spec range, tiles clearly sized and separated
-          by background-colored borders
+        comment: 8x8 tiles large and separated by page-colored gaps; color bar visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging scale (not red-green), adequate contrast, auto-adaptive
-          annotation text
+        comment: Red-blue diverging map, not red-green; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas correct via figure_size=(6,6); coord_fixed keeps
-          tiles square; zero clipping at any edge; title ~67% width as expected for
-          the mandated title
+        comment: Square 2400x2400 canvas, coord_fixed square tiles, nothing clipped;
+          grid, labels and color bar fill the canvas well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles (Economic Indicator x2); correlation is inherently
-          unitless
+        comment: Both axes titled 'Economic Indicator'; color bar titled 'Correlation'
+          (unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div exactly matched (#AE3030 / theme-adaptive midpoint /
-          #4467A3); PAGE_BG correct in both themes'
+        comment: 'imprint_div fields ramp: #AE3030 -> page-colored midpoint (#FAF8F1
+          / #1A1A17) -> #4467A3, midpoint 0; backgrounds correct in both themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Contrast-adaptive per-cell text (scale_color_identity) is a genuinely
-          distinctive touch beyond generic defaults
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Grid, panel border, axis ticks removed; PAGE_BG-colored tile borders
-          as subtle separation; generous whitespace
+        passed: false
+        comment: 'Beyond the baseline: tiles separated by a thin page-colored border
+          (geom_tile color=PAGE_BG) instead of a grid, axis ticks removed, square
+          tiles via coord_fixed'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diagonal band and saturated-vs-neutral contrast give a clear focal
-          hierarchy, but no explicit narrative device beyond that
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the self-evident diagonal
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated heatmap via geom_tile + geom_text
+        comment: Annotated heatmap via geom_tile + geom_text
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Numeric annotations, contrast-adaptive text, colorbar legend, diverging
-          colormap for signed data — all present
+        comment: Values in every cell (2 decimals), contrast-switching text, color
+          bar, diverging map centered on 0 — Notes and C1–C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 8x8 symmetric matrix shown, all data visible
+        comment: Each tile at its row and column, all 64 cells shown, limits fixed
+          to [-1, 1] with readable color-bar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labeled Correlation
+        comment: Title in the mandated format; color bar titled 'Correlation'
     data_quality:
       score: 15
       max: 15
@@ -170,19 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Correlation matrix, values, colorbar, symmetric structure all shown
+        comment: Full symmetric correlation matrix with both signs, unit diagonal,
+          strong and weak values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral economic-indicator correlation matrix
+        comment: Plausible, neutral set of economic indicators
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values correctly bounded in [-1, 1] with unit diagonal
+        comment: 'Checked: every value in [-1, 1], diagonal exactly 1.00, matrix symmetric
+          (mirrored halves visible in the render); no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,37 +199,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', ...) with current plotnine API
+        comment: plot.save(f'plot-{THEME}.png', dpi=400) with the current plotnine
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_tile + geom_text + scale_fill_gradient2 + coord_fixed is the
-          idiomatic plotnine heatmap pattern
+        passed: false
+        comment: 'Grammar-of-graphics idiom: long-format df, geom_tile + geom_text
+          with format_string, scale_fill_gradient2 with midpoint, coord_fixed'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: scale_color_identity() driven by a computed contrast column is a
-          real plotnine-specific flex, though it's the only distinctive feature used
+        passed: false
+        comment: 'Beyond the default: per-cell text color mapped from a computed column
+          through scale_color_identity()'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T00:22:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   patterns:
   - data-generation
   - matrix-construction
@@ -248,4 +241,3 @@ impl_tags:
   - correlation-matrix
   styling:
   - publication-ready
-  - custom-colormap
