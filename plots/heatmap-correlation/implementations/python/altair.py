@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -20,7 +20,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Constants
-STRONG = 0.6  # |r| above this gets an ink outline and inverted text
+STRONG = 0.6  # |r| above this gets an ink outline
+DARK_CELL = 0.8  # |r| from here the cell is dark enough for inverted text
 
 # Columns: set these to your names
 VARIABLES = "Financial Metrics"  # role: variables
@@ -64,6 +65,8 @@ long = pd.DataFrame(
 
 # Highlight strong correlations with an ink outline for visual hierarchy
 strong = f"abs(datum['{CORRELATION}']) > {STRONG}"
+# Cells dark enough to need inverted text on the light page
+dark_cell = f"abs(datum['{CORRELATION}']) >= {DARK_CELL}"
 
 title = "heatmap-correlation · python · altair · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
@@ -126,7 +129,7 @@ heatmap = base.mark_rect().encode(
 # Correlation value annotations, with contrast-aware text color per cell
 text = base.mark_text(fontSize=12, fontWeight="bold").encode(
     text=alt.Text(CORRELATION, type="quantitative", format=".2f"),
-    color=alt.condition(strong, alt.value(PAGE_BG if THEME == "light" else INK), alt.value(INK)),
+    color=alt.condition(dark_cell, alt.value(PAGE_BG if THEME == "light" else INK), alt.value(INK)),
 )
 
 chart = (
