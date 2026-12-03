@@ -83,7 +83,7 @@ chart = pygal.Pie(
 )
 
 largest = df[VALUE].idxmax()
-for i, (name, value) in enumerate(zip(df[CATEGORY], df[VALUE])):
+for i, (name, value) in enumerate(zip(df[CATEGORY], df[VALUE], strict=True)):
     # Page-colored stroke leaves a clean gap between slices in both themes
     slice_data = {"value": value, "style": f"stroke: {PAGE_BG}; stroke-width: 4"}
     # Pull the largest slice out of the circle for emphasis
