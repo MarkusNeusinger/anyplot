@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -99,6 +99,7 @@ ax.set_xticks(tick_positions)
 ax.set_xticklabels([f"{table.index[i]:%b}'{table.index[i]:%y}" for i in tick_positions], fontsize=8)
 ax.tick_params(axis="x", colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.set_yticks([])
+ax.set_ylabel(f"{HOURS} (layer thickness)", fontsize=10, color=INK)
 
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
