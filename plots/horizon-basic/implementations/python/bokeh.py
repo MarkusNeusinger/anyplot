@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -24,7 +24,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette (canonical order) — see prompts/default-style-guide.md
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -68,10 +67,10 @@ df = pd.concat(rows, ignore_index=True)
 # Canvas — hard rule (prompts/library/bokeh.md): landscape 3200x1800 exactly.
 chart_width = 3200
 total_height = 1800
-LEGEND_HEIGHT = 150
-BASE_PANEL_HEIGHT = 240  # panels without an x-axis (all but the last row)
-LAST_PANEL_HEIGHT = 450  # bottom row reserves extra height for the x-axis stack
-# LEGEND_HEIGHT + 5*BASE_PANEL_HEIGHT + LAST_PANEL_HEIGHT == total_height (1800), no dead strip
+HEADER_HEIGHT = 340  # title, subtitle and legend row
+AXIS_EXTRA = 164  # extra height of the bottom row for the x-axis stack
+BASE_PANEL_HEIGHT = (total_height - HEADER_HEIGHT - AXIS_EXTRA) // df[SERVER].nunique()
+LAST_PANEL_HEIGHT = BASE_PANEL_HEIGHT + AXIS_EXTRA  # every row keeps the same data height
 
 # Imprint diverging ramp, sampled at 3 stops per pole (near-neutral -> saturated
 # pole) instead of hand-picked hex values — keeps the intensity bands on-brand
@@ -93,16 +92,15 @@ groups = sorted(
     reverse=True,
 )
 
+# One band size for every row, so a color stands for the same magnitude everywhere
+band_size = np.nanmax(np.abs(df[LOAD].to_numpy())) / N_BANDS
+
 # Create individual horizon plots
 plots = []
 
 for idx, (name, group) in enumerate(groups):
     values = group[LOAD].to_numpy()
     is_last = idx == len(groups) - 1
-
-    # Normalize values to fit in bands
-    max_abs = np.nanmax(np.abs(values))
-    band_size = max_abs / N_BANDS
 
     panel_height = LAST_PANEL_HEIGHT if is_last else BASE_PANEL_HEIGHT
 
@@ -122,7 +120,7 @@ for idx, (name, group) in enumerate(groups):
 
     # Zebra-striped rows (alternating elevated background) give the stack a
     # subtle rhythm and make it easier to trace a row across its full width.
-    row_bg = ELEVATED_BG if idx % 2 == 1 else PAGE_BG
+    row_bg = ELEVATED_BG if idx % 2 == 0 else PAGE_BG
     p.background_fill_color = row_bg
     p.border_fill_color = row_bg
     p.outline_line_color = None
@@ -154,20 +152,6 @@ for idx, (name, group) in enumerate(groups):
         text_color=INK,
     )
     p.add_layout(label)
-
-    # Peak-magnitude readout on the right — a quick numeric anchor for the row's
-    # most extreme excursion, so the stack tells a story beyond raw shape.
-    peak_val = values[np.nanargmax(np.abs(values))]
-    peak_label = Label(
-        x=x_max - x_span * 0.0125,
-        y=band_size * 0.5,
-        text=f"peak {peak_val:+.1f}",
-        text_font_size="18pt",
-        text_align="right",
-        text_baseline="middle",
-        text_color=INK_MUTED,
-    )
-    p.add_layout(peak_label)
 
     # Add customized HoverTool showing actual values and crosshair for better interactivity
     hover = HoverTool(
@@ -205,83 +189,68 @@ for idx, (name, group) in enumerate(groups):
 
     plots.append(p)
 
-# Add main title to the first plot with enhanced styling for visual hierarchy
-title = Title(
-    text="Server Metrics: Hourly Performance Across 24 Hours", text_font_size="50pt", align="center", text_color=INK
-)
-plots[0].add_layout(title, "above")
-
-# Add subtitle with library and source attribution
-subtitle = Title(
-    text="horizon-basic · python · bokeh · anyplot.ai", text_font_size="24pt", align="center", text_color=INK_SOFT
-)
-plots[0].add_layout(subtitle, "above")
-
-# Create legend figure explaining color bands - refined styling with elevated background
+# Legend strip: one row per sign, swatch with its value range beside it
 legend_fig = figure(
     width=chart_width,
-    height=LEGEND_HEIGHT,
-    x_range=Range1d(0, 100),
-    y_range=Range1d(0, 10),
+    height=HEADER_HEIGHT,
+    x_range=Range1d(0, chart_width),
+    y_range=Range1d(0, 1),
     tools="",
     toolbar_location=None,
+    min_border_left=0,
+    min_border_right=0,
+    min_border_top=10,
+    min_border_bottom=10,
 )
 legend_fig.xaxis.visible = False
 legend_fig.yaxis.visible = False
 legend_fig.grid.visible = False
-# Use elevated background for better visual distinction
-legend_fig.background_fill_color = ELEVATED_BG
-legend_fig.border_fill_color = ELEVATED_BG
+legend_fig.background_fill_color = PAGE_BG
+legend_fig.border_fill_color = PAGE_BG
 legend_fig.outline_line_color = None
 
-# Add legend title with enhanced styling
 legend_fig.add_layout(
-    Label(
-        x=3,
-        y=9.0,
-        text="Color Bands & Intensity Levels",
-        text_font_size="22pt",
-        text_font_style="bold",
-        text_color=INK,
-        text_baseline="top",
-    )
+    Title(
+        text="Server Metrics: Hourly Performance Across 24 Hours", text_font_size="50pt", align="center", text_color=INK
+    ),
+    "above",
+)
+legend_fig.add_layout(
+    Title(
+        text="horizon-basic · python · bokeh · anyplot.ai", text_font_size="24pt", align="center", text_color=INK_SOFT
+    ),
+    "above",
 )
 
-# Positive bands legend (left side) - enhanced visual styling
-legend_fig.add_layout(
-    Label(
-        x=20,
-        y=7.6,
-        text="Positive Values (above zero):",
-        text_font_size="16pt",
-        text_font_style="bold",
-        text_color=INK,
-        text_baseline="top",
-    )
-)
-for i, (color, label_text) in enumerate(zip(pos_colors, ["Low (+)", "Medium (+)", "High (+)"], strict=True)):
-    legend_fig.rect(x=22 + i * 10, y=4.7, width=9, height=5, fill_color=color, line_color=None, fill_alpha=0.95)
+SWATCH = 64
+for heading, colors, sign, x0 in (
+    (f"{LOAD} above zero", pos_colors, "+", 120),
+    (f"{LOAD} below zero", neg_colors, "−", 1700),
+):
     legend_fig.add_layout(
-        Label(x=22 + i * 10, y=2, text=label_text, text_font_size="14pt", text_align="center", text_color=INK_SOFT)
+        Label(
+            x=x0,
+            y=0.5,
+            text=heading,
+            text_font_size="30pt",
+            text_font_style="bold",
+            text_color=INK,
+            text_baseline="middle",
+        )
     )
-
-# Negative bands legend (right side) - enhanced visual styling
-legend_fig.add_layout(
-    Label(
-        x=56,
-        y=7.6,
-        text="Negative Values (below zero):",
-        text_font_size="16pt",
-        text_font_style="bold",
-        text_color=INK,
-        text_baseline="top",
-    )
-)
-for i, (color, label_text) in enumerate(zip(neg_colors, ["Low (−)", "Medium (−)", "High (−)"], strict=True)):
-    legend_fig.rect(x=58 + i * 10, y=4.7, width=9, height=5, fill_color=color, line_color=None, fill_alpha=0.95)
-    legend_fig.add_layout(
-        Label(x=58 + i * 10, y=2, text=label_text, text_font_size="14pt", text_align="center", text_color=INK_SOFT)
-    )
+    for i, color in enumerate(colors):
+        sx = x0 + 560 + i * 330
+        legend_fig.rect(x=sx + SWATCH / 2, y=0.5, width=SWATCH, height=0.5, fill_color=color, line_color=None)
+        legend_fig.add_layout(
+            Label(
+                x=sx + SWATCH + 14,
+                y=0.5,
+                text=f"{sign}{i * band_size:.0f}–{(i + 1) * band_size:.0f}",
+                text_font_size="30pt",
+                text_color=INK_SOFT,
+                text_baseline="middle",
+            )
+        )
 
 # Combine all plots vertically with legend at top
 layout = column(legend_fig, *plots)
