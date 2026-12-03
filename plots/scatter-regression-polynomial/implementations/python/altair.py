@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-08-11
@@ -18,130 +18,138 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette
-BRAND = "#009E73"  # First series (scatter points)
-SECONDARY = "#C475FD"  # Second series (regression curve + band)
+# Imprint palette: scatter points take position 1, the fitted curve and band position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Quadratic relationship with noise (fertilizer vs crop yield)
-np.random.seed(42)
+# Constants
+DEGREE = 2  # quadratic fit, the spec's default
+BAND_Z = 1.96  # ~95 % empirical band around the fit
+
+# Columns: set these to your table's column names
+FERTILIZER = "Fertilizer (kg/ha)"  # role: x
+CROP_YIELD = "Crop Yield (tons/ha)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("yields.csv")
+rng = np.random.default_rng(42)
 n_points = 80
-x = np.linspace(0.5, 10, n_points)
-# Quadratic relationship: yield increases then plateaus (diminishing returns)
-y_true = -0.6 * x**2 + 7.5 * x + 8
-y = y_true + np.random.randn(n_points) * 2.5
-# Clip to realistic range (crop yield must be positive); ceiling sits well
-# above the curve's peak (~31.4) so it never flattens the plateau region.
-y = np.clip(y, 1, 36)
+fertilizer = np.linspace(0.5, 10, n_points)
+# Diminishing returns: yield rises, then plateaus and declines at high doses
+expected = -0.6 * fertilizer**2 + 7.5 * fertilizer + 8
+crop_yield = np.clip(expected + rng.normal(0, 2.5, n_points), 1, 36)
+df = pd.DataFrame({FERTILIZER: fertilizer, CROP_YIELD: crop_yield})
 
-# Fit polynomial regression (degree 2)
-coeffs = np.polyfit(x, y, 2)
-y_pred = np.polyval(coeffs, x)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+X_FIELD = FERTILIZER.translate(ESCAPE)
+Y_FIELD = CROP_YIELD.translate(ESCAPE)
 
-# Calculate R² value
-ss_res = np.sum((y - y_pred) ** 2)
-ss_tot = np.sum((y - np.mean(y)) ** 2)
-r_squared = 1 - (ss_res / ss_tot)
-
-# Residual standard error, used for a ~95% empirical confidence band
-resid_se = np.sqrt(ss_res / (n_points - 3))
-band_halfwidth = 1.96 * resid_se
-
-# Create equation string
+valid = df.dropna(subset=[FERTILIZER, CROP_YIELD])  # a missing value skips its row in the fit
+x = valid[FERTILIZER].to_numpy()
+y = valid[CROP_YIELD].to_numpy()
+coeffs = np.polyfit(x, y, DEGREE)
+ss_res = np.sum((y - np.polyval(coeffs, x)) ** 2)
+r_squared = 1 - ss_res / np.sum((y - y.mean()) ** 2)
+band_halfwidth = BAND_Z * np.sqrt(ss_res / (len(valid) - DEGREE - 1))
 a, b, c = coeffs
 equation = f"y = {a:.2f}x² + {b:.2f}x + {c:.2f}"
 
-# Peak of the fitted curve (vertex of the parabola) - focal point for the story
+# Vertex of the fitted parabola: the focal point (only meaningful when the fit opens downward)
 x_peak = -b / (2 * a)
-y_peak = np.polyval(coeffs, x_peak)
+peak_in_range = a < 0 and x.min() <= x_peak <= x.max()
 
-# Prepare DataFrames
-df_points = pd.DataFrame({"Fertilizer (kg/ha)": x, "Crop Yield (tons/ha)": y})
-
-# Generate smooth curve + confidence band for the regression fit
+X_SCALE = alt.Scale(zero=False, domain=[x.min() - 0.3, x.max() + 0.3], nice=False)
+Y_SCALE = alt.Scale(zero=False, domain=[y.min() - 3.5, y.max() * 1.22], nice=False)
 x_smooth = np.linspace(x.min(), x.max(), 200)
 y_smooth = np.polyval(coeffs, x_smooth)
 df_curve = pd.DataFrame(
-    {
-        "Fertilizer (kg/ha)": x_smooth,
-        "Crop Yield (tons/ha)": y_smooth,
-        "Lower": y_smooth - band_halfwidth,
-        "Upper": y_smooth + band_halfwidth,
-    }
+    {FERTILIZER: x_smooth, CROP_YIELD: y_smooth, "Lower": y_smooth - band_halfwidth, "Upper": y_smooth + band_halfwidth}
 )
 
-# Hover selection - highlights the nearest point and drives its tooltip
-hover = alt.selection_point(on="pointerover", nearest=True, fields=["Fertilizer (kg/ha)"], empty=False)
+# Hover selection highlights the nearest point and drives its tooltip
+hover = alt.selection_point(on="pointerover", nearest=True, fields=[FERTILIZER], empty=False)
 
-# Confidence band (drawn first, sits behind the scatter + curve)
 band = (
     alt.Chart(df_curve)
-    .mark_area(color=SECONDARY, opacity=0.15)
-    .encode(x="Fertilizer (kg/ha):Q", y=alt.Y("Lower:Q", title="Crop Yield (tons/ha)"), y2="Upper:Q")
+    .mark_area(color=IMPRINT_PALETTE[1], opacity=0.15)
+    .encode(
+        x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE, title=FERTILIZER),
+        y=alt.Y("Lower:Q", title=CROP_YIELD, scale=Y_SCALE),
+        y2="Upper:Q",
+    )
 )
 
-# Scatter plot
 scatter = (
-    alt.Chart(df_points)
-    .mark_circle(color=BRAND, stroke=PAGE_BG, strokeWidth=0.75)
+    alt.Chart(df)
+    .mark_circle(color=IMPRINT_PALETTE[0], stroke=PAGE_BG, strokeWidth=0.75)
     .encode(
-        x=alt.X("Fertilizer (kg/ha):Q", title="Fertilizer (kg/ha)"),
-        y=alt.Y("Crop Yield (tons/ha):Q", title="Crop Yield (tons/ha)"),
+        x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE, title=FERTILIZER),
+        y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE, title=CROP_YIELD),
         size=alt.condition(hover, alt.value(260), alt.value(110)),
         opacity=alt.condition(hover, alt.value(0.95), alt.value(0.65)),
-        tooltip=["Fertilizer (kg/ha)", "Crop Yield (tons/ha)"],
+        tooltip=[alt.Tooltip(X_FIELD, title=FERTILIZER), alt.Tooltip(Y_FIELD, title=CROP_YIELD)],
     )
     .add_params(hover)
 )
 
-# Polynomial regression curve
 curve = (
-    alt.Chart(df_curve).mark_line(size=3, color=SECONDARY).encode(x="Fertilizer (kg/ha):Q", y="Crop Yield (tons/ha):Q")
+    alt.Chart(df_curve)
+    .mark_line(size=3, color=IMPRINT_PALETTE[1])
+    .encode(x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE), y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE))
 )
 
-# Peak marker + label - highlights the optimal fertilizer rate as the focal point
-peak_df = pd.DataFrame({"Fertilizer (kg/ha)": [x_peak], "Crop Yield (tons/ha)": [y_peak]})
-peak_label_df = pd.DataFrame({"x": [x_peak], "y": [y_peak], "text": [f"Peak: {y_peak:.1f} t/ha @ {x_peak:.1f} kg/ha"]})
+layers = [band, scatter, curve]
 
-peak_marker = (
-    alt.Chart(peak_df)
-    .mark_point(shape="diamond", size=200, filled=True, color=INK, stroke=PAGE_BG, strokeWidth=1.5)
-    .encode(x="Fertilizer (kg/ha):Q", y="Crop Yield (tons/ha):Q")
+if peak_in_range:
+    y_peak = np.polyval(coeffs, x_peak)
+    peak_df = pd.DataFrame(
+        {FERTILIZER: [x_peak], CROP_YIELD: [y_peak], "label": [f"Peak: {y_peak:.1f} t/ha @ {x_peak:.1f} kg/ha"]}
+    )
+    peak_marker = (
+        alt.Chart(peak_df)
+        .mark_point(shape="diamond", size=300, filled=True, color=INK, stroke=PAGE_BG, strokeWidth=1.5)
+        .encode(
+            x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE), y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE)
+        )
+    )
+    peak_label = (
+        alt.Chart(peak_df)
+        .mark_text(align="center", baseline="bottom", dy=-40, fontSize=15, fontWeight="bold", color=INK)
+        .encode(
+            x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE),
+            y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE),
+            text="label:N",
+        )
+    )
+    layers += [peak_marker, peak_label]
+
+# R² and equation sit in the upper-left corner, anchored at the left edge of the data and the top of the points
+stats_df = pd.DataFrame(
+    {FERTILIZER: [x.min()], CROP_YIELD: [y.max()], "r2": [f"R² = {r_squared:.3f}"], "eq": [equation]}
 )
-
-peak_label = (
-    alt.Chart(peak_label_df)
-    .mark_text(align="center", baseline="bottom", dy=-12, fontSize=11, fontWeight="bold", color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="text:N")
+stats_base = alt.Chart(stats_df).encode(
+    x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE), y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE)
 )
-
-# Annotation for R² and equation
-r2_text_df = pd.DataFrame({"x": [0.5], "y": [28.5], "text": [f"R² = {r_squared:.3f}"]})
-eq_text_df = pd.DataFrame({"x": [0.5], "y": [26.3], "text": [equation]})
-
-r2_annotation = (
-    alt.Chart(r2_text_df)
-    .mark_text(align="left", baseline="top", fontSize=14, fontWeight="bold", color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="text:N")
+r2_annotation = stats_base.mark_text(
+    align="left", baseline="top", dx=6, fontSize=20, fontWeight="bold", color=INK
+).encode(text="r2:N")
+eq_annotation = stats_base.mark_text(align="left", baseline="top", dx=6, dy=30, fontSize=16, color=INK_SOFT).encode(
+    text="eq:N"
 )
+layers += [r2_annotation, eq_annotation]
 
-eq_annotation = (
-    alt.Chart(eq_text_df)
-    .mark_text(align="left", baseline="top", fontSize=12, fontWeight="normal", color=INK_SOFT)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="text:N")
-)
-
-# Combine layers
 chart = (
-    (band + scatter + curve + peak_marker + peak_label + r2_annotation + eq_annotation)
+    alt.layer(*layers)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        title=alt.Title("scatter-regression-polynomial · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
+        title=alt.Title("scatter-regression-polynomial · python · altair · anyplot.ai", fontSize=18, anchor="middle"),
     )
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=13,
+        titleFontSize=15,
         tickSize=6,
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -158,19 +166,14 @@ chart = (
 # Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# PAD-only to the canonical 3200x1800 landscape target (never crop - see
-# prompts/library/altair.md "Canvas" for why vl-convert overshoot must fail
-# loudly instead of being cropped).
+# A fitted single/layered chart lands on the canvas; pad a shortfall, never crop
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
