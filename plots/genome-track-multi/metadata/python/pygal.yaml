@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:04:42Z'
-updated: '2026-11-30T17:24:39Z'
+updated: '2026-12-03T12:03:35Z'
 generated_by: claude-sonnet
-workflow_run: 46471723939
+workflow_run: 47099140610
 issue: 4422
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Four stacked tracks share one bp coordinate mapping and dashed position grid,
@@ -22,20 +22,14 @@ review:
   - Variants drawn as lollipops from a quality-0 baseline with a labelled 0-100 scale,
     SNP and indel told apart by color with matching circle glyphs
   - Regulatory elements drawn as pygal.Histogram (height, start, end) intervals, colored
-    by type with a legend and per-element labels; promoter at the gene's 5' end
-  - 'Theme tokens threaded through every text element: all chrome readable on #FAF8F1
+    by type with a legend and per-element labels
+  - Minus-strand chevrons on the intron line are bold enough to read the strand at
+    a glance; all text at or above the 44 px reference
+  - 'Theme tokens threaded through every text element: chrome readable on #FAF8F1
     and #1A1A17, data colors identical across themes'
   - HTML output keeps pygal's per-point tooltip labels (depth, variant position and
     quality)
   weaknesses:
-  - 'VQ-01 (both): the regulatory element labels (Enhancer/Promoter/CTCF above the
-    bars) and the (−) strand marker are 34 px, below the 44 px tick-label reference,
-    and read small beside the 44 px ticks → 44 px (+10 px). Likely cause: font-size="34"
-    on those text elements.'
-  - 'VQ-03 (both): the minus-strand chevrons are about 16 px wide with a 2 px stroke
-    on the 2.5 px intron line and barely show at full size → about 32 px wide with
-    a 4 px stroke (about 2x). Likely cause: the ±8 px offsets and stroke-width=2 of
-    the chevron <path>.'
   - 'Suggestion: an intermediate quality tick (50) would make lollipop heights easier
     to read.'
   - 'Suggestion: start and end coordinates of BRCA1 next to the gene label would anchor
@@ -43,42 +37,41 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 with elevated #FFFDF6 bands on the Coverage and Regulatory tracks
-      Chrome: bold title 'BRCA1 Gene Region (chr17) · genome-track-multi · python · pygal · anyplot.ai' (~80% width), italic subtitle, bold 56 px track labels Genes/Coverage/Variants/Regulatory, 0x/77x and 0/100 scale ticks plus an italic 'Quality' label, Mb ticks 41.16-41.30 and 'Genomic Position (chr17)' — all dark ink, readable
-      Data: blue #4467A3 BRCA1 exons on an intron line with small left chevrons and (−); brand-green #009E73 coverage area with exon peaks; red SNP and lavender indel lollipops from a baseline with SNP/Indel circle legend; cyan enhancers, ochre promoter at 41.28 Mb, rose CTCF bar with labels and legend
+      Chrome: bold title 'BRCA1 Gene Region (chr17) · genome-track-multi · python · pygal · anyplot.ai' (~80% width), italic subtitle 'BRCA1 — 23 exons, ~83 kb', bold track labels Genes/Coverage/Variants/Regulatory on the left, 0x/77x and 0/100 scale ticks with an italic 'Quality' label, Mb ticks 41.16-41.30 and 'Genomic Position (chr17)' — all dark ink, readable
+      Data: blue #4467A3 BRCA1 exons on an intron line with bold left-pointing chevrons and (−); brand-green #009E73 coverage area with exon peaks to 77x; red SNP and lavender indel lollipops from a baseline with SNP/Indel legend; cyan enhancers, ochre promoter, rose CTCF bars with 44 px labels and a legend
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with #242420 elevated bands
       Chrome: title, subtitle, track labels, scale ticks, axis title and legends in light ink tokens; no dark-on-dark text
-      Data: identical categorical colors to the light render; the blue gene label and chevrons are the lowest-contrast elements but still readable
+      Data: categorical colors identical to the light render; the blue gene label, chevrons and (−) are the lowest-contrast elements but readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes explicitly set; ticks/legends 44 px, track labels and axis
-          title 56 px; regulatory element labels and the (−) marker at 34 px read
-          small (defect line)
+        passed: true
+        comment: 'Sizes explicitly set: ticks, legends, scale and element labels 44
+          px, track labels and axis title 56 px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legends sit top-right clear of the marks, element
-          labels above their bars
+        comment: No text collisions; variant and regulatory legends sit top-right
+          clear of the marks, element labels above their bars
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Exons, coverage area, lollipops and regulatory bars clearly visible;
-          legend glyphs match their marks; the strand chevrons are tiny (defect line)
+        passed: true
+        comment: Exons, coverage area, lollipops, regulatory bars and the 32 px minus-strand
+          chevrons clearly visible; legend glyphs match their marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,25 +84,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, four tracks fill the canvas with balanced margins; nothing
+        comment: 3200x1800; four tracks fill the canvas with balanced margins; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Genomic Position (chr17) with Mb ticks; track labels name each data
-          type; coverage ticks carry the x unit
+        comment: '''Genomic Position (chr17)'' with Mb ticks; track labels name each
+          data type; coverage ticks carry the x unit, variant scale labelled Quality'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Coverage, the first pygal series, is #009E73; all data colors from
-          Imprint (SNP on the semantic red) and identical across themes; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Coverage, the first pygal series, is #009E73; every data color is
+          an Imprint position (SNP on the semantic red) and identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,24 +110,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: alternating elevated track backgrounds, per-track
-          accent strips in the data colors, gradient header rule, italic gene label
-          and contextual subtitle'
+        comment: 'Beyond baseline: alternating elevated track bands, per-track accent
+          strips in the track''s data color, gradient header rule, italic gene label'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Thin low-opacity track separators and a shared dashed 20 kb position
-          grid running through all four tracks; labels placed above their regulatory
-          bars
+        comment: Thin low-opacity track separators and one shared dashed 20 kb grid
+          through all four tracks; element labels placed above their bars
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Subtitle frames the locus; exon-aligned coverage peaks and variants
-          clustered inside the gene give a gene-centred focal point
+        comment: Subtitle frames the locus (23 exons, ~83 kb); exon-aligned coverage
+          peaks and variants inside the gene make the gene the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -144,31 +135,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-track genome browser with four stacked tracks over a shared
-          position axis
+        comment: 'Multi-track genome browser: four stacked tracks over one shared
+          position axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Gene track (exons, intron line, chevrons), filled coverage, variant
-          lollipops from the baseline, regulatory rectangles with legend, track labels:
-          all C1-C5 met'
+        comment: 'Gene track (exons, intron line, strand chevrons), filled coverage,
+          variant lollipops from a baseline, regulatory rectangles with legend, left
+          track labels, optional shading: all C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared bp mapping; coverage from 0x and variant stems from quality
-          0, with 0/100 and 0x/77x scale ticks
+        comment: One bp mapping for all tracks; coverage from 0x and variant stems
+          from quality 0 with 0x/77x and 0/100 scale ticks; features drawn start to
+          end
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'BRCA1 Gene Region (chr17) · genome-track-multi · python ·
-          pygal · anyplot.ai' in the allowed prefix form; variant and regulatory legends
-          name the encodings
+        comment: Title in the allowed prefix form 'BRCA1 Gene Region (chr17) · genome-track-multi
+          · python · pygal · anyplot.ai'; variant and regulatory legends name the
+          encodings
     data_quality:
       score: 15
       max: 15
@@ -185,15 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real BRCA1 locus; promoter at the 5' end (41.278-41.281 Mb) of the
-          minus-strand gene
+        comment: Real BRCA1 locus on chr17; promoter at the 5' end (41.278-41.281
+          Mb) of the minus-strand gene
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 160 kb window around the ~83 kb gene, ~25x baseline with
-          ~77x exon peaks, variant qualities 55-97 — all plausible'
+        comment: 'Checked: 160 kb window around the ~83 kb gene, ~25x background with
+          ~77x exon peaks, variant qualities 55-97 on a 0-100 scale: plausible'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; one short embed_pygal_svg helper above its
-          first use
+        comment: Top-to-bottom script; short helpers track_style, embed_pygal_svg
+          and x_of above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,13 +215,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the composite approach; no fake UI
+        comment: Complexity matches the composite approach; no fake UI; no hand-written
+          algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal/cairosvg
+          calls
     library_mastery:
       score: 5
       max: 10
@@ -239,35 +233,33 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: pygal.XY and Histogram via chart.add with Style objects,
-          composited into a hand-built SVG that also draws the gene track'
+        comment: 'Default: pygal.XY and pygal.Histogram via chart.add with Style objects,
+          embedded in a hand-built composite SVG that also draws the gene track'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Hermite interpolation for the coverage area and Histogram (height,
-          start, end) tuples for interval bars, plus per-point tooltip labels in the
-          HTML
+          start, end) tuples for interval bars, beyond the mandated baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T17:20:43Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T11:59:29Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - layer-composition
   - custom-legend
   - annotations
-  - hover-tooltips
   - html-export
-  - manual-ticks
+  - hover-tooltips
+  - layer-composition
+  - subplots
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - rolling-window
   styling:
-  - alpha-blending
   - grid-styling
