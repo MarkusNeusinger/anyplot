@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: matplotlib 3.11.2 | Python 3.13.15
 Quality: 89/100 | Updated: 2026-10-07
@@ -17,8 +17,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-SPIN_ALLOWED = "#009E73"  # Imprint palette position 1 — ALWAYS first series
-SPIN_FORBIDDEN = "#C475FD"  # Imprint palette position 2
+
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SPIN_ALLOWED = IMPRINT_PALETTE[0]  # position 1 — always the first series
+SPIN_FORBIDDEN = IMPRINT_PALETTE[1]  # position 2
 
 # Data — octahedral Tanabe-Sugano matrices for d² (V³⁺), energies in units of the
 # Racah parameter B with the Racah A dropped as an additive constant. Each block
