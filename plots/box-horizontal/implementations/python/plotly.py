@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-horizontal: Horizontal Box Plot
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 75/100 | Updated: 2026-05-12
@@ -14,88 +14,83 @@ import plotly.graph_objects as go
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Response times (ms) by service type
+# Columns: set these to your table's column names
+SERVICE = "Service type"  # role: categories
+RESPONSE = "Response time (ms)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
 np.random.seed(42)
-
-services = ["Database Query", "API Gateway", "Authentication", "File Storage", "Cache Lookup", "Message Queue"]
-
-# Generate data with different distributions for each service
-data = []
-distributions = [
-    (120, 40, 15),  # Database Query - higher, more spread
-    (85, 25, 8),  # API Gateway - medium
-    (45, 15, 5),  # Authentication - fast, tight
-    (200, 80, 20),  # File Storage - slow, very spread, many outliers
-    (15, 5, 3),  # Cache Lookup - very fast
-    (65, 30, 10),  # Message Queue - medium with spread
-]
-
-for service, (mean, std, n_outliers) in zip(services, distributions):
-    n = 100
-    values = np.random.normal(mean, std, n)
-    # Add some outliers
+distributions = {
+    "Database Query": (120, 40, 15),
+    "API Gateway": (85, 25, 8),
+    "Authentication": (45, 15, 5),
+    "File Storage": (200, 80, 20),
+    "Cache Lookup": (15, 5, 3),
+    "Message Queue": (65, 30, 10),
+}
+rows = []
+for service, (mean, std, n_outliers) in distributions.items():
+    values = np.random.normal(mean, std, 100)
     outliers = np.random.normal(mean + 3 * std, std / 2, n_outliers)
-    all_values = np.concatenate([values, outliers])
-    # Ensure positive values (response times can't be negative)
-    all_values = np.maximum(all_values, 5)
-    for v in all_values:
-        data.append({"Service": service, "Response Time (ms)": v})
+    # Response times cannot be negative
+    values = np.maximum(np.concatenate([values, outliers]), 5)
+    rows.append(pd.DataFrame({SERVICE: service, RESPONSE: values}))
+df = pd.concat(rows, ignore_index=True)
 
-df = pd.DataFrame(data)
-
+# Plot: reads only df and the constants above
 # Sort services by median response time for easier comparison
-median_order = df.groupby("Service")["Response Time (ms)"].median().sort_values()
-services_sorted = median_order.index.tolist()
+order = df.groupby(SERVICE)[RESPONSE].median().sort_values().index
 
-# Create figure with horizontal box plots
 fig = go.Figure()
-
-for i, service in enumerate(services_sorted):
-    service_data = df[df["Service"] == service]["Response Time (ms)"]
+for i, service in enumerate(order):
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     fig.add_trace(
         go.Box(
-            x=service_data,
+            x=df.loc[df[SERVICE] == service, RESPONSE],
             name=service,
             orientation="h",
-            marker=dict(color=IMPRINT[i % len(IMPRINT)], size=8, outliercolor=IMPRINT[i % len(IMPRINT)]),
-            line=dict(color=IMPRINT[i % len(IMPRINT)], width=2),
-            fillcolor=IMPRINT[i % len(IMPRINT)],
-            opacity=0.7,
+            marker=dict(color=color, size=7, opacity=0.8, line=dict(color=INK_SOFT, width=1)),
+            line=dict(color=INK_SOFT, width=1.5),
+            fillcolor=color,
             boxmean=False,
             hovertemplate="<b>%{name}</b><br>Value: %{x:.1f} ms<extra></extra>",
         )
     )
 
-# Layout
 fig.update_layout(
-    title=dict(text="box-horizontal · plotly · anyplot.ai", font=dict(size=28, color=INK), x=0.5, xanchor="center"),
+    title=dict(
+        text="box-horizontal · python · plotly · anyplot.ai", font=dict(size=18, color=INK), x=0.5, xanchor="center"
+    ),
     xaxis=dict(
-        title=dict(text="Response Time (ms)", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text=RESPONSE, font=dict(size=14, color=INK)),
+        tickfont=dict(size=12, color=INK_SOFT),
         gridcolor=GRID,
         gridwidth=1,
         linecolor=INK_SOFT,
-        zerolinecolor=INK_SOFT,
+        zerolinecolor=GRID,
     ),
     yaxis=dict(
-        title=dict(text="Service Type", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text=SERVICE, font=dict(size=14, color=INK)),
+        tickfont=dict(size=12, color=INK_SOFT),
         linecolor=INK_SOFT,
     ),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     showlegend=False,
-    margin=dict(l=180, r=50, t=80, b=80),
+    autosize=False,
+    width=800,
+    height=450,
+    margin=dict(l=100, r=30, t=60, b=60),
     font=dict(color=INK),
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=1600, height=900, scale=3)
+fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
