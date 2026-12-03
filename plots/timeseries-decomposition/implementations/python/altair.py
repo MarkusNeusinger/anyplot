@@ -1,7 +1,7 @@
 """ anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -73,7 +73,7 @@ chart = (
             type="quantitative",
             title=VALUE,
             scale=alt.Scale(zero=False, nice=True),
-            axis=alt.Axis(labelFontSize=9, titleFontSize=10, tickCount=4),
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, tickCount=4),
         ),
         color=alt.Color(
             COMPONENT.translate(ESCAPE),
@@ -89,7 +89,7 @@ chart = (
             alt.Tooltip(COMPONENT.translate(ESCAPE), type="nominal", title=COMPONENT),
         ],
     )
-    .properties(width=690, height=74)
+    .properties(width=690, height=80)
     .facet(
         row=alt.Row(
             COMPONENT.translate(ESCAPE),
