@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -22,32 +22,32 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette (position 1 is ALWAYS #009E73 — see default-style-guide.md)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-RESPONSE_TIME = "Response Time (ms)"  # role: values
-DEPARTMENT = "Department"  # role: group
+LATENCY = "API Latency (ms)"  # role: values
+SERVICE = "Service"  # role: group
 
-# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("api_latency.csv")
 np.random.seed(42)
 df = pd.DataFrame(
     {
-        RESPONSE_TIME: np.concatenate(
+        LATENCY: np.concatenate(
             [
                 np.random.normal(loc=350, scale=80, size=150),
                 np.random.normal(loc=420, scale=100, size=150),
                 np.random.normal(loc=280, scale=60, size=150),
             ]
         ),
-        DEPARTMENT: ["Engineering"] * 150 + ["Sales"] * 150 + ["Support"] * 150,
+        SERVICE: ["Checkout"] * 150 + ["Search"] * 150 + ["Auth"] * 150,
     }
 )
 
 # Plot
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-groups = list(df[DEPARTMENT].unique())
+groups = list(df[SERVICE].unique())
 color_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
 
 # Legend-bound selection — click a swatch to isolate that group's bars/rule
 # (empty selection == everything selected, so the static PNG shows the un-highlighted state)
-legend_highlight = alt.selection_point(fields=[DEPARTMENT], bind="legend", empty=True)
+legend_highlight = alt.selection_point(fields=[SERVICE], bind="legend", empty=True)
 
 # One shared x encoding keeps bin edges aligned across groups. Fill stays semi-transparent so
 # overlaps blend; each bar's own-color stroke traces its boundary through the blended region.
@@ -56,10 +56,10 @@ histograms = (
     .mark_bar(binSpacing=0, cornerRadiusTopLeft=2, cornerRadiusTopRight=2, strokeWidth=1.1)
     .encode(
         x=alt.X(
-            RESPONSE_TIME.translate(ESCAPE),
+            LATENCY.translate(ESCAPE),
             type="quantitative",
             bin=alt.Bin(maxbins=24),
-            title=RESPONSE_TIME,
+            title=LATENCY,
             axis=alt.Axis(labelFontSize=12, titleFontSize=14, grid=False),
         ),
         y=alt.Y(
@@ -70,11 +70,11 @@ histograms = (
             axis=alt.Axis(labelFontSize=12, titleFontSize=14, gridColor=INK, gridOpacity=0.15),
         ),
         color=alt.Color(
-            DEPARTMENT.translate(ESCAPE),
+            SERVICE.translate(ESCAPE),
             type="nominal",
             scale=color_scale,
             legend=alt.Legend(
-                title=DEPARTMENT,
+                title=SERVICE,
                 titleFontSize=12,
                 labelFontSize=12,
                 orient="top-right",
@@ -82,10 +82,10 @@ histograms = (
                 symbolStrokeWidth=0,
             ),
         ),
-        stroke=alt.Stroke(DEPARTMENT.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
+        stroke=alt.Stroke(SERVICE.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
         fillOpacity=alt.condition(legend_highlight, alt.value(0.55), alt.value(0.08)),
         tooltip=[
-            alt.Tooltip(DEPARTMENT.translate(ESCAPE), type="nominal", title=DEPARTMENT),
+            alt.Tooltip(SERVICE.translate(ESCAPE), type="nominal", title=SERVICE),
             alt.Tooltip("count()", title="Count"),
         ],
     )
@@ -97,8 +97,8 @@ mean_rules = (
     alt.Chart(df)
     .mark_rule(strokeDash=[6, 4], strokeWidth=2.5)
     .encode(
-        x=alt.X(f"mean({RESPONSE_TIME.translate(ESCAPE)})", type="quantitative"),
-        color=alt.Color(DEPARTMENT.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
+        x=alt.X(f"mean({LATENCY.translate(ESCAPE)})", type="quantitative"),
+        color=alt.Color(SERVICE.translate(ESCAPE), type="nominal", scale=color_scale, legend=None),
         opacity=alt.condition(legend_highlight, alt.value(0.9), alt.value(0.08)),
     )
 )
