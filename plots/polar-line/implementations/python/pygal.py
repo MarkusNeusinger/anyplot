@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-line: Polar Line Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -42,7 +42,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=54,
+    title_font_size=48,
     label_font_size=40,
     major_label_font_size=40,
     legend_font_size=44,
@@ -65,7 +65,9 @@ chart = pygal.Radar(
     show_dots=True,
     inner_radius=0.1,
     margin=60,
+    range=(0, 11),
 )
+chart.y_labels = [4, 8]
 chart.x_labels = df[HOUR].tolist()
 for day in DAYS:
     chart.add(day, df[day].tolist())
