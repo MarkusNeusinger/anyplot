@@ -1,7 +1,7 @@
 """ anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -35,7 +35,7 @@ METHOD2 = "Handheld meter"  # role: method2
 # Data: replace this block with your own table, for example df = pd.read_csv("glucose.csv")
 np.random.seed(73)
 n_samples = 95
-lab = np.random.normal(120, 35, n_samples)
+lab = np.random.lognormal(np.log(115), 0.3, n_samples)
 handheld = lab - 3.2 + np.random.normal(0, 8, n_samples)
 df = pd.DataFrame({METHOD1: lab, METHOD2: handheld})
 

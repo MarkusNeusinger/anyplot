@@ -1,22 +1,15 @@
 """ anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-11
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
 
-
-# Remove script directory from path to avoid importing self instead of altair package
-script_dir = os.path.dirname(os.path.abspath(__file__))
-while script_dir in sys.path:
-    sys.path.remove(script_dir)
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from PIL import Image  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -25,126 +18,107 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
-LOA_COLOR = "#C475FD"  # Imprint palette position 2 — limits-of-agreement lines
-OUTLIER = "#AE3030"  # Imprint semantic anchor — points outside the limits of agreement
 
-# Data: simulated systolic blood pressure from two sphygmomanometers
+# Imprint palette: position 1 for the points and the bias, position 2 for the limits
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+LOA_SD = 1.96  # limits of agreement: mean difference ± 1.96 SD
+
+# Columns: set these to your table's column names
+METHOD1 = "Method 1 (mmHg)"  # role: method1
+METHOD2 = "Method 2 (mmHg)"  # role: method2
+
+# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
+# Simulated systolic blood pressure from two sphygmomanometers on the same subjects
 np.random.seed(42)
-n = 80
-method1 = np.random.normal(loc=125, scale=15, size=n)
-method2 = method1 + np.random.normal(loc=2.5, scale=5, size=n)
+reference = np.random.normal(loc=125, scale=15, size=80)
+df = pd.DataFrame({METHOD1: reference, METHOD2: reference + np.random.normal(loc=2.5, scale=5, size=80)})
 
-# Bland-Altman statistics
-mean_values = (method1 + method2) / 2
-diff_values = method1 - method2
-mean_diff = np.mean(diff_values)
-std_diff = np.std(diff_values, ddof=1)
-upper_loa = mean_diff + 1.96 * std_diff
-lower_loa = mean_diff - 1.96 * std_diff
+# Plot: reads only df and the constants above
+MEAN = "Mean of two methods (mmHg)"
+DIFF = "Difference: Method 1 − Method 2 (mmHg)"
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
-df = pd.DataFrame({"Mean": mean_values, "Difference": diff_values})
+pairs = pd.DataFrame({MEAN: (df[METHOD1] + df[METHOD2]) / 2, DIFF: df[METHOD1] - df[METHOD2]})
+bias = pairs[DIFF].mean()
+spread = pairs[DIFF].std(ddof=1)
+upper_loa = bias + LOA_SD * spread
+lower_loa = bias - LOA_SD * spread
 
-# Axis ranges with headroom for the limit lines and annotations
-x_min = df["Mean"].min() - 5
-x_max = df["Mean"].max() + 5
-y_min = min(df["Difference"].min(), lower_loa) - 3
-y_max = max(df["Difference"].max(), upper_loa) + 3
+# Axis ranges with headroom for the limit lines and their labels
+x_pad = pairs[MEAN].std() * 0.25
+x_min, x_max = pairs[MEAN].min() - x_pad, pairs[MEAN].max() + x_pad
+y_pad = spread * 0.9
+y_min = min(pairs[DIFF].min(), lower_loa) - y_pad
+y_max = max(pairs[DIFF].max(), upper_loa) + y_pad
+x_scale = alt.Scale(domain=[x_min, x_max], zero=False)
+y_scale = alt.Scale(domain=[y_min, y_max], zero=False)
 
-# Scatter points — flagged red + diamond shape when outside the 95% limits of
-# agreement (redundant shape encoding keeps the flag CVD-safe, not color-only)
-outlier_predicate = f"datum.Difference > {upper_loa} || datum.Difference < {lower_loa}"
+# One point per pair, semi-transparent so that overlapping observations read darker
 scatter = (
-    alt.Chart(df)
-    .mark_point(size=110, filled=True, opacity=0.7)
+    alt.Chart(pairs)
+    .mark_point(size=130, filled=True, opacity=0.65, color=IMPRINT_PALETTE[0])
     .encode(
-        x=alt.X("Mean:Q", title="Mean of Two Methods (mmHg)", scale=alt.Scale(domain=[x_min, x_max], zero=False)),
-        y=alt.Y(
-            "Difference:Q",
-            title="Difference: Method 1 − Method 2 (mmHg)",
-            scale=alt.Scale(domain=[y_min, y_max], zero=False),
-        ),
-        color=alt.condition(outlier_predicate, alt.value(OUTLIER), alt.value(BRAND)),
-        shape=alt.condition(outlier_predicate, alt.value("diamond"), alt.value("circle")),
+        x=alt.X(MEAN.translate(ESCAPE), type="quantitative", title=MEAN, scale=x_scale),
+        y=alt.Y(DIFF.translate(ESCAPE), type="quantitative", title=DIFF, scale=y_scale),
         tooltip=[
-            alt.Tooltip("Mean:Q", format=".1f", title="Mean"),
-            alt.Tooltip("Difference:Q", format=".1f", title="Difference"),
+            alt.Tooltip(MEAN.translate(ESCAPE), type="quantitative", format=".1f", title=MEAN),
+            alt.Tooltip(DIFF.translate(ESCAPE), type="quantitative", format=".1f", title=DIFF),
         ],
     )
 )
 
-# Mean bias line (solid)
-mean_line = (
-    alt.Chart(pd.DataFrame({"y": [mean_diff]}))
-    .mark_rule(strokeWidth=3, color=BRAND)
-    .encode(y=alt.Y("y:Q", scale=alt.Scale(domain=[y_min, y_max], zero=False)))
+# Mean bias (solid) and limits of agreement (dashed)
+bias_line = (
+    alt.Chart(pd.DataFrame({"y": [bias]}))
+    .mark_rule(strokeWidth=3, color=IMPRINT_PALETTE[0])
+    .encode(y=alt.Y("y:Q", scale=y_scale))
 )
-
-# Limits of agreement lines (dashed)
 loa_lines = (
     alt.Chart(pd.DataFrame({"y": [upper_loa, lower_loa]}))
-    .mark_rule(strokeWidth=2, strokeDash=[8, 4], color=LOA_COLOR)
-    .encode(y=alt.Y("y:Q", scale=alt.Scale(domain=[y_min, y_max], zero=False)))
+    .mark_rule(strokeWidth=2.5, strokeDash=[10, 5], color=IMPRINT_PALETTE[1])
+    .encode(y=alt.Y("y:Q", scale=y_scale))
 )
 
-# Annotation labels, framed with an elevated-surface box for legibility over the scatter
-annotation_df = pd.DataFrame(
+# Value labels at the right edge, each set just beside its line inside an elevated box
+x_right = x_max - (x_max - x_min) * 0.01
+label_gap = (y_max - y_min) * 0.045
+labels = pd.DataFrame(
     {
-        "x": [x_max - 2, x_max - 2, x_max - 2],
-        "y": [mean_diff + 1.3, upper_loa + 1.3, lower_loa - 1.7],
-        "text": [f"Mean bias: {mean_diff:.2f}", f"+1.96 SD: {upper_loa:.2f}", f"-1.96 SD: {lower_loa:.2f}"],
+        "y": [bias + label_gap, upper_loa + label_gap, lower_loa - label_gap],
+        "text": [f"Mean bias: {bias:.2f}", f"+{LOA_SD} SD: {upper_loa:.2f}", f"−{LOA_SD} SD: {lower_loa:.2f}"],
     }
+).assign(x=x_right)
+labels = labels.assign(
+    x0=labels["x"] - (x_max - x_min) * 0.215,
+    y0=labels["y"] - (y_max - y_min) * 0.04,
+    y1=labels["y"] + (y_max - y_min) * 0.04,
 )
-box_pad_x = (x_max - x_min) * 0.125
-box_pad_y = (y_max - y_min) * 0.045
-box_df = annotation_df.assign(
-    x0=annotation_df["x"] - 2 * box_pad_x,
-    x1=annotation_df["x"] + 0.3,
-    y0=annotation_df["y"] - box_pad_y,
-    y1=annotation_df["y"] + box_pad_y,
+label_boxes = (
+    alt.Chart(labels)
+    .mark_rect(fill=ELEVATED_BG, stroke=INK_SOFT, strokeWidth=1, cornerRadius=3, opacity=0.95)
+    .encode(x=alt.X("x0:Q", scale=x_scale), x2="x:Q", y=alt.Y("y0:Q", scale=y_scale), y2="y1:Q")
 )
-annotation_boxes = (
-    alt.Chart(box_df)
-    .mark_rect(fill=ELEVATED_BG, stroke=INK_SOFT, strokeWidth=1, cornerRadius=3, opacity=0.92)
-    .encode(
-        x=alt.X("x0:Q", scale=alt.Scale(domain=[x_min, x_max], zero=False)),
-        x2="x1:Q",
-        y=alt.Y("y0:Q", scale=alt.Scale(domain=[y_min, y_max], zero=False)),
-        y2="y1:Q",
-    )
-)
-annotations = (
-    alt.Chart(annotation_df)
-    .mark_text(align="right", fontSize=13, fontWeight="bold", color=INK)
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[x_min, x_max], zero=False)),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[y_min, y_max], zero=False)),
-        text="text:N",
-    )
+label_text = (
+    alt.Chart(labels.assign(x=labels["x"] - (x_max - x_min) * 0.01))
+    .mark_text(align="right", fontSize=15, fontWeight="bold", color=INK)
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale), text="text:N")
 )
 
 # Title — length-based fontsize formula (see prompts/plot-generator.md)
 title_text = "bland-altman-basic · python · altair · anyplot.ai"
 title_fontsize = round(16 * min(1.0, 67 / len(title_text)))
 
-# Combine layers, enable pan/zoom, and apply theme-adaptive chrome.
-# Subtitle spells out the red/diamond = outlier semantics so the encoding is
-# self-explanatory without a separate legend.
 chart = (
-    (annotation_boxes + scatter + mean_line + loa_lines + annotations)
+    (label_boxes + scatter + bias_line + loa_lines + label_text)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        title=alt.Title(
-            title_text,
-            subtitle="Red diamonds mark points outside the 95% limits of agreement",
-            fontSize=title_fontsize,
-            subtitleFontSize=12,
-            subtitleColor=INK_SOFT,
-            anchor="middle",
-            color=INK,
-        ),
+        title=alt.Title(title_text, fontSize=title_fontsize, anchor="middle", color=INK),
     )
     .interactive()
     .configure_view(fill=PAGE_BG, stroke=None)
@@ -155,25 +129,20 @@ chart = (
         gridOpacity=0.12,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=11,
-        titleFontSize=13,
+        labelFontSize=14,
+        titleFontSize=16,
     )
-    .configure_title(color=INK, fontSize=title_fontsize)
 )
 
-# Save PNG then pad to the exact canonical target — never crop (see prompts/library/altair.md)
+# Save PNG; scale to the exact canonical target, never crop (see prompts/library/altair.md)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-TARGET_W, TARGET_H = 3200, 1800
+TW, TH = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-w, h = img.size
-if w > TARGET_W or h > TARGET_H:
-    raise SystemExit(
-        f"altair vl-convert produced {w}x{h}, exceeds target {TARGET_W}x{TARGET_H}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if w < TARGET_W or h < TARGET_H:
-    canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-    canvas.paste(img, ((TARGET_W - w) // 2, (TARGET_H - h) // 2))
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
