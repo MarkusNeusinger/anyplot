@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -74,9 +74,9 @@ y_order = df[INDICATOR_Y].unique().tolist()
 df[INDICATOR_X] = pd.Categorical(df[INDICATOR_X], categories=x_order, ordered=True)
 df[INDICATOR_Y] = pd.Categorical(df[INDICATOR_Y], categories=y_order[::-1], ordered=True)
 
-# Text color must contrast with its own cell: saturated cells get light text,
-# near-neutral (midpoint) cells get the theme's own ink color.
-df["text_color"] = np.where(df[CORRELATION].abs() > 0.5, TEXT_ON_SATURATED, INK)
+# Text color must contrast with its own cell: strongly saturated cells get light text,
+# mid-tone and near-neutral cells get the theme's own ink color.
+df["text_color"] = np.where(df[CORRELATION].abs() > 0.7, TEXT_ON_SATURATED, INK)
 
 # Title — length-scaled per prompts/plot-generator.md "Title fontsize must scale with title length"
 title = "heatmap-annotated · python · plotnine · anyplot.ai"
@@ -86,7 +86,7 @@ title_fontsize = round(12 * min(1.0, 67 / len(title)))
 plot = (
     ggplot(df, aes(x=INDICATOR_X, y=INDICATOR_Y, fill=CORRELATION))
     + geom_tile(color=PAGE_BG, size=0.6)
-    + geom_text(aes(label=CORRELATION, color="text_color"), format_string="{:.2f}", size=3.5)
+    + geom_text(aes(label=CORRELATION, color="text_color"), format_string="{:.2f}", size=9)
     + scale_fill_gradient2(low="#AE3030", mid=PAGE_BG, high="#4467A3", midpoint=0, limits=(-1, 1), name=CORRELATION)
     + scale_color_identity()
     + labs(x=INDICATOR_X, y=INDICATOR_X, title=title)
