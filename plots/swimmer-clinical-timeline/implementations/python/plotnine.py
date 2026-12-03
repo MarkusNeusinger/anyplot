@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -141,9 +141,9 @@ plot = (
     + annotate(
         "label",
         x=x_max - 1,
-        y=3,
+        y=1.5,
         label=f"ORR: {response_rate:.0f}% ({n_responders}/{n_patients})",
-        size=4,
+        size=8,
         color=arm_colors[arm_levels[0]],
         fill=ELEVATED_BG,
         ha="right",
@@ -187,7 +187,7 @@ for i, arm in enumerate(arm_levels):
             x=medians[arm] + 0.5,
             y=2 + 2 * i,
             label=f"Median {arm.split(' (')[0].removeprefix('Arm ')}: {medians[arm]:.0f}w",
-            size=4,
+            size=8,
             color=arm_colors[arm],
             fill=ELEVATED_BG,
             fontweight="bold",
