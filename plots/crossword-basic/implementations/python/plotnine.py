@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 crossword-basic: Crossword Puzzle Grid
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 83/100 | Updated: 2026-05-20
@@ -30,11 +30,18 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Create 15x15 crossword grid with 180-degree rotational symmetry
+# Constants
+BLOCKED = "blocked"  # cell type of a blocking cell
+ENTRY = "entry"  # cell type of a letter cell
+
+# Columns
+COL = "col"  # role: extra
+ROW = "row"  # role: extra
+CELL_TYPE = "cell_type"  # role: extra
+
+# Data: 15x15 grid with 180-degree rotational symmetry; replace with your own cell table
 size = 15
-
 grid = np.zeros((size, size), dtype=int)
-
 black_positions = [
     (0, 4),
     (0, 10),
@@ -42,7 +49,6 @@ black_positions = [
     (1, 10),
     (2, 4),
     (2, 7),
-    (2, 10),
     (3, 0),
     (3, 7),
     (3, 11),
@@ -63,36 +69,37 @@ black_positions = [
     (6, 14),
     (7, 7),
 ]
-
 for r, c in black_positions:
     grid[r, c] = 1
     grid[size - 1 - r, size - 1 - c] = 1
 
-# Build tile DataFrame
-data = []
-for r in range(size):
-    for c in range(size):
-        data.append({"col": c + 1, "row": size - r, "cell_type": "blocked" if grid[r, c] == 1 else "entry"})
+df = pd.DataFrame(
+    [
+        {COL: c + 1, ROW: size - r, CELL_TYPE: BLOCKED if grid[r, c] == 1 else ENTRY}
+        for r in range(size)
+        for c in range(size)
+    ]
+)
 
-df = pd.DataFrame(data)
+# Plot
+n_rows = df[ROW].max()
+n_cols = df[COL].max()
+blocked = {
+    (n_rows - row, col - 1) for col, row, kind in zip(df[COL], df[ROW], df[CELL_TYPE], strict=True) if kind == BLOCKED
+}
 
-# Determine word start positions (cells beginning an across or down word)
-word_starts = {}
-num = 1
-for r in range(size):
-    for c in range(size):
-        if grid[r, c] == 1:
-            continue
-        starts_across = (c == 0 or grid[r, c - 1] == 1) and c < size - 1 and grid[r, c + 1] == 0
-        starts_down = (r == 0 or grid[r - 1, c] == 1) and r < size - 1 and grid[r + 1, c] == 0
-        if starts_across or starts_down:
-            word_starts[(r, c)] = num
-            num += 1
-
+# Word starts (an across or a down word of two or more cells) numbered in reading order
 number_data = []
-for (r, c), clue_num in word_starts.items():
-    number_data.append({"col": c + 1, "row": size - r, "label": str(clue_num)})
-
+num = 1
+for r in range(n_rows):
+    for c in range(n_cols):
+        if (r, c) in blocked:
+            continue
+        starts_across = (c == 0 or (r, c - 1) in blocked) and c < n_cols - 1 and (r, c + 1) not in blocked
+        starts_down = (r == 0 or (r - 1, c) in blocked) and r < n_rows - 1 and (r + 1, c) not in blocked
+        if starts_across or starts_down:
+            number_data.append({COL: c + 1, ROW: n_rows - r, "label": str(num)})
+            num += 1
 numbers_df = pd.DataFrame(number_data)
 
 # Cell fills: crossword convention — entry cells use a warm tint in light mode for visual depth
@@ -100,12 +107,12 @@ ENTRY_FILL = "#F5F3EC" if THEME == "light" else "#FFFFFF"
 BLOCKED_FILL = "#1A1A1A"
 
 plot = (
-    ggplot(df, aes(x="col", y="row", fill="cell_type"))
+    ggplot(df, aes(x=COL, y=ROW, fill=CELL_TYPE))
     + geom_tile(color=INK_SOFT, size=0.4)
-    + scale_fill_manual(values={"entry": ENTRY_FILL, "blocked": BLOCKED_FILL})
+    + scale_fill_manual(values={ENTRY: ENTRY_FILL, BLOCKED: BLOCKED_FILL})
     + geom_text(
         data=numbers_df,
-        mapping=aes(x="col", y="row", label="label"),
+        mapping=aes(x=COL, y=ROW, label="label"),
         size=6,
         ha="left",
         va="top",
@@ -119,7 +126,7 @@ plot = (
     + coord_fixed(ratio=1)
     + labs(
         title="crossword-basic · python · plotnine · anyplot.ai",
-        subtitle="180° rotational symmetry · 79 numbered positions",
+        subtitle=f"180° rotational symmetry · {len(numbers_df)} numbered positions",
     )
     + theme(
         figure_size=(6, 6),
