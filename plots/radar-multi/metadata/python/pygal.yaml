@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:07:54Z'
-updated: '2026-12-03T03:09:07Z'
+updated: '2026-12-03T03:15:56Z'
 generated_by: claude-sonnet
-workflow_run: 47024524709
+workflow_run: 47025570509
 issue: 2026
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-mul
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3) with theme-correct
+    chrome; data colors identical in both renders'
   - Grid rings take guide_stroke_color/major_guide_stroke_color from INK_MUTED, so
-    they stay visible and lighter than the data on both pages
-  - All ring value labels share one size (label_font_size = major_label_font_size
-    = 48)
-  - 'Self-chosen focal point: the highest-average team (computed with table.mean().idxmax())
-    gets a bold solid stroke and larger dots, the others a thinner dashed outline'
-  - Imprint palette in canonical order with theme-correct chrome; data colors identical
-    in both renders
-  - 'Idiomatic pygal: Radar with fill, range=(0,100), inner_radius and per-series
-    stroke_style/dots_size; HTML export keeps native tooltips'
+    they stay visible through the translucent fills and lighter than the data on both
+    pages
+  - 'Self-chosen focal point: the highest-average team (table.mean().idxmax()) gets
+    larger dots and a solid outline while the others recede behind dashed outlines'
+  - Legend swatches are opaque via an inline css rule on top of pygal's default stylesheets,
+    so every series reads clearly in the legend on both backgrounds
+  - 'Idiomatic pygal: Radar with fill, range=(0,100), a full Style object, per-series
+    stroke_style/dots_size, and HTML export with native SVG tooltips'
   weaknesses:
-  - 'VQ-03 (dark): the Gamma Team legend swatch (#4467A3 at 25 % fill) is barely visible
-    on #1A1A17 → a swatch that reads like the series'' outline and dots. Likely cause:
-    the legend swatch takes the series fill opacity=0.25.'
-  - 'DQ-02 (both): the series are labelled Alpha Team, Beta Team and Gamma Team, which
-    read as placeholders → concrete team names (e.g. Platform, Mobile, Data). Likely
-    cause: the scores dict keys.'
-  - 'Suggestion: a distinct title_font_family or a heavier title weight would lift
-    the typography beyond the baseline.'
+  - 'Suggestion: the legend swatches (about 12 px squares) are small beside the 44
+    px legend text; a larger legend_box_size would balance them.'
+  - 'Suggestion: the hero series'' 6 px stroke reads close to a hairline in the PNG;
+    a visibly heavier outline would strengthen the focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'radar-multi · python · pygal · anyplot.ai' dark ink at top; six spoke labels (Communication, Problem Solving, Teamwork, Creativity, Leadership, Technical) at the outer ends, rotated; ring values 0/20/40/60/80/100 all at one size along the Communication spoke; muted gray dashed hexagonal rings; legend Alpha/Beta/Gamma Team in a bottom row. All readable.
-      Data: three translucent filled hexagons - Alpha Team #009E73 with a bold solid stroke and large dots, Beta Team #C475FD and Gamma Team #4467A3 with thin dashed strokes and small dots. Polygons closed, vertices on the spokes.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title 'radar-multi · python · pygal · anyplot.ai' in dark ink at top; six spoke labels (Communication, Technical, Leadership, Creativity, Teamwork, Problem Solving) rotated at the outer spoke ends; ring values 0/20/40/60/80/100 along the Communication spoke (the inner ones tinted by the fills but readable); muted gray dashed hexagonal rings; legend Platform / Mobile / Data in a bottom row with opaque swatches. All text readable.
+      Data: three translucent closed hexagons - Platform #009E73 with large dots, Mobile #C475FD and Data #4467A3 with small dots and dashed outlines; vertices on the spokes at 0-100 values; gridlines visible through the overlapping fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, spoke labels, ring values and legend text in light ink; grid rings in a muted light-gray dash, clearly visible. No dark-on-dark text. Gamma Team legend swatch is faint.
-      Data: same three colors as the light render; fills blend to muted tones on the dark page but stay distinguishable.
+      Chrome: title, spoke labels, ring values and legend text in light ink; dashed rings in muted light gray, clearly visible. No dark-on-dark text. All three legend swatches (including Data blue) are opaque and visible.
+      Data: same three categorical colors as the light render; fills blend to deeper tones on the dark page but stay distinguishable; dots clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set via Style; title, spoke labels, ring values and
-          legend readable in both themes
+        comment: All sizes set via Style (title 66, labels 48, legend 44); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,24 +64,24 @@ review:
           spec (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dots 12/7 px and strokes 6/2.5 px suit 18 vertices; Gamma Team legend
-          swatch faint on the dark page (defect line)
+        comment: Dots 12/7 px suit 18 vertices; opaque legend swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue is CVD-safe; hero stroke and dash pattern add a
-          second channel
+        comment: Green/purple/blue is CVD-safe; dot size and dash pattern add a second
+          channel
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Radar centered on the square canvas, legend in a bottom row, nothing
+        comment: Radar centered on the 2400x2400 canvas, legend in a bottom row, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -100,7 +97,7 @@ review:
         comment: '#009E73 first, Imprint order, #FAF8F1/#1A1A17 backgrounds, data
           colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,15 +111,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Solid-vs-dashed outline styling chosen to separate overlapping series
+        comment: Solid-vs-dashed outline styling chosen to separate overlapping series,
           beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Self-chosen focal point: the highest-average team gets a bold solid
-          stroke and larger dots while the others recede'
+        comment: 'Self-chosen focal point: the highest-average team gets larger dots
+          and a solid outline while the others recede'
     spec_compliance:
       score: 15
       max: 15
@@ -153,7 +150,7 @@ review:
         passed: true
         comment: Mandated title; legend names each team
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,11 +162,11 @@ review:
           series
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Team skill assessment is plausible and neutral, but the teams are
-          labelled Alpha/Beta/Gamma Team (defect line)
+        comment: Team skill assessment with concrete team names (Platform, Mobile,
+          Data); plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -218,19 +215,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: pygal.Radar with a full Style object, x_labels, chart.add per series
+        passed: false
+        comment: pygal.Radar with a full Style object, x_labels, range, chart.add
+          per series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style (dasharray, linejoin) and dots_size, inner_radius,
-          native SVG tooltips in the HTML
+        comment: Per-series stroke_style (dasharray, linejoin) and dots_size, native
+          SVG tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T03:05:31Z'
+  rendered_at: '2026-12-03T03:12:44Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,10 +236,10 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
-  dataprep:
+  - data-generation
   - long-to-wide
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
   - grid-styling
-  - linewidth
