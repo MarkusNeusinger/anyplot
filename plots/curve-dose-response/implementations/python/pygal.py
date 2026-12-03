@@ -1,7 +1,7 @@
 """anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: pygal 3.1.3 | Python 3.13.15
-Quality: 94/100 | Updated: 2026-08-17
+Quality: pending | Updated: 2026-08-17
 """
 
 import os
