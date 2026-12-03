@@ -18,6 +18,7 @@ import pytest
 
 from agents.anyplot.render import harness
 from agents.anyplot.render.runtimes.python import HARNESS_SOURCE
+from tests.catalogue_pin import PINNED_PLOTS
 from tests.libraries import REQUIRE_LIBRARIES_ENV, import_library, skip_or_fail
 
 
@@ -660,7 +661,6 @@ def test_a_library_that_does_not_import_skips_its_case(monkeypatch: pytest.Monke
         import_library("cairosvg")
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
 CATALOGUE_UNDER_GUARD = [
     pytest.param("ice-basic", "matplotlib", id="ice-basic/matplotlib: scikit-learn GradientBoostingRegressor"),
     pytest.param("mosaic-categorical", "matplotlib", id="mosaic-categorical/matplotlib: a statsmodels graphic"),
@@ -699,7 +699,7 @@ def test_catalogue_files_render_under_the_guard(tmp_path: Path, spec_id: str, li
 
     for module in LIBRARY_MODULES.get(library, ()):
         import_library(module)
-    source = REPO_ROOT / "plots" / spec_id / "implementations" / "python" / f"{library}.py"
+    source = PINNED_PLOTS / spec_id / "implementations" / "python" / f"{library}.py"
     if not source.exists():
         skip_or_fail(f"the catalogue file {spec_id}/{library} is absent: pick another case")
     code = normalise(strip_noqa_comments(source.read_text(encoding="utf-8")) or "", library=library)

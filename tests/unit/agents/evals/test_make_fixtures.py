@@ -6,7 +6,6 @@ import io
 import json
 import re
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
@@ -29,6 +28,7 @@ from agents.evals.make_fixtures import (
     case_id,
     render_cases,
 )
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 CASE_KEYS = {"spec_id", "library", "locale", "perturbation", "bindings", "expected", "tags", "source"}
@@ -230,11 +230,10 @@ def test_the_muix_files_split_by_the_version_they_were_written_for() -> None:
     for MUI X 9 (five of the ten then). The smoke case avoids MUI X 7, since the eval harness's preflight renders the
     catalogue file unchanged. The MUI X 9 pass regenerates these files, so the test holds the rules, not the split."""
     settings = AgentSettings(libraries=list(LIBRARIES))
-    plots = Path(__file__).parents[4] / "plots"
     texts: dict[str, str] = {}
     statuses: set[str] = set()
     for spec in SPECS:
-        text = (plots / spec.spec_id / "implementations" / "javascript" / "muix.tsx").read_text(encoding="utf-8")
+        text = (PINNED_PLOTS / spec.spec_id / "implementations" / "javascript" / "muix.tsx").read_text(encoding="utf-8")
         texts[spec.spec_id] = text
         eligibility, _ = assess(snapshot_from_repo(spec.spec_id, "muix"), "muix", settings)
         statuses.add(eligibility.status)

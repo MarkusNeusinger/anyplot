@@ -11,6 +11,7 @@ from agents.anyplot.dev_fixture import DevFixturePlugin, FixtureError, load_case
 from agents.anyplot.services import Services
 from agents.anyplot.session_state import BINDINGS, DATASET_ID, SPEC_ID, read_session
 from agents.anyplot.settings import AgentSettings
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 AGENTS_DIR = Path(__file__).resolve().parents[4] / "agents"
@@ -45,7 +46,7 @@ def test_snapshot_from_repo_matches_the_catalogue_shape() -> None:
 def test_snapshot_from_repo_reads_a_library_under_its_language() -> None:
     """ggplot2's file is `implementations/r/ggplot2.R` and its version in `metadata/r/ggplot2.yaml` (PR 3b)."""
     snapshot = snapshot_from_repo("scatter-basic", "ggplot2")
-    expected = (AGENTS_DIR.parent / "plots/scatter-basic/implementations/r/ggplot2.R").read_text(encoding="utf-8")
+    expected = (PINNED_PLOTS / "scatter-basic/implementations/r/ggplot2.R").read_text(encoding="utf-8")
 
     assert snapshot.code == expected and 'Sys.getenv("ANYPLOT_THEME", "light")' in snapshot.code
     assert snapshot.library_version is not None and snapshot.title == "Basic Scatter Plot"
@@ -56,7 +57,7 @@ def test_snapshot_from_repo_reads_a_library_under_its_language() -> None:
 def test_snapshot_from_repo_reads_makie_under_julia() -> None:
     """Makie's file is `implementations/julia/makie.jl` and its version in `metadata/julia/makie.yaml` (J2b)."""
     snapshot = snapshot_from_repo("scatter-basic", "makie")
-    expected = (AGENTS_DIR.parent / "plots/scatter-basic/implementations/julia/makie.jl").read_text(encoding="utf-8")
+    expected = (PINNED_PLOTS / "scatter-basic/implementations/julia/makie.jl").read_text(encoding="utf-8")
 
     assert snapshot.code == expected and 'get(ENV, "ANYPLOT_THEME", "light")' in snapshot.code
     assert snapshot.library_version is not None and snapshot.title == "Basic Scatter Plot"

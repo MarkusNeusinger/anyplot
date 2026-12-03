@@ -13,6 +13,7 @@ from agents.anyplot.code.profiles.julia.regions import find_regions
 from agents.anyplot.code.profiles.julia.validate import validate_security
 from agents.anyplot.schemas import MAX_NOTE_CHARS as MAX_REASON_CHARS
 from core.spec_roles import MAP_SPECS
+from tests.catalogue_pin import PINNED_PLOTS
 
 from .conftest import JULIA_CATALOGUE_FILES, JULIA_CATALOGUE_NORMALISED, REPO_ROOT, source
 
@@ -213,7 +214,7 @@ def test_catalogue_corpus() -> None:
 
 @pytest.mark.parametrize("spec_id", ["biplot-pca", "contour-decision-boundary"])
 def test_a_dataset_package_is_a_synthetic_data_hint(spec_id: str) -> None:
-    code = normalise((REPO_ROOT / f"plots/{spec_id}/implementations/julia/makie.jl").read_text(encoding="utf-8"))
+    code = normalise((PINNED_PLOTS / f"{spec_id}/implementations/julia/makie.jl").read_text(encoding="utf-8"))
     readiness = scan(code, spec_id=spec_id, enabled_libraries=ENABLED)
 
     assert readiness.status == "coupled"

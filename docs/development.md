@@ -130,6 +130,42 @@ process. Tests must not depend on the order they run in or share a fixed file
 path, because each worker runs a different slice of the suite in its own
 process.
 
+### The pinned catalogue
+
+The unit tests that read catalogue implementations or metadata read them as
+they were at one fixed commit, `PIN` in `tests/catalogue_pin.py`, not from your
+working tree. The pipeline merges regenerated plots at any time, and a pull
+request that changes only `plots/*/implementations/**` and
+`plots/*/metadata/**` starts no "Run Tests" job. A test that read those files
+from the working tree therefore broke with no red check on the pull request
+that broke it, and failed on the next unrelated code pull request instead.
+
+On first use, the tests extract `plots/` of that commit with `git archive` to
+`~/.cache/anyplot/catalogue-<commit>/` (under `$XDG_CACHE_HOME` when you set
+it), which every checkout and worktree shares. If your clone lacks the commit,
+the tests stop with a message that names the fetch command; they never fall
+back to the working tree. Tests that read only `specification.md` or
+`specification.yaml` files still read the working tree, because a change to a
+specification file runs the tests. A catalogue snapshot that the agents tests
+build with `snapshot_from_repo` comes from the pin as a whole, its
+specification text included.
+
+### Re-pin the catalogue
+
+Move the pin in a pull request of its own, when a test needs catalogue files
+newer than the pin or after a large regeneration:
+
+1. Pick a commit on `main`, usually the latest one: `git rev-parse origin/main`.
+2. Set `PIN` in `tests/catalogue_pin.py` to that commit.
+3. Run the unit tests: `uv run pytest tests/unit -n auto`.
+4. Adapt each test that fails to the files as they are at the new commit. A
+   failure shows what the regenerations changed, so read it before you change
+   an assertion.
+5. Add a changelog fragment and open the pull request.
+
+Old `~/.cache/anyplot/catalogue-*` directories are not read again once the pin
+moves; you can delete them.
+
 **Coverage target**: 90%+ on tested modules (`core/`, `api/`, `automation/`, `agentic/workflows/modules/`, `agents/`).
 Coverage config is in `pyproject.toml` (`[tool.coverage]`) and `codecov.yml`. Coverage
 measures through `sys.monitoring` (`core = "sysmon"`), coverage's default on
