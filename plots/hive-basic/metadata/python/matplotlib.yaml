@@ -12,37 +12,60 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 72
 review:
   strengths:
-  - 'Perfect visual quality: all text readable in both themes, excellent spacing,
-    no overlap, all elements visible and accessible'
-  - 'Complete spec compliance: correct hive plot with all required features, proper
-    data mapping, perfect title and legend'
-  - 'Excellent code quality: clean, reproducible, proper matplotlib usage with appropriate
-    complexity'
-  - 'Strong aesthetic design: thoughtful Okabe-Ito color palette application with
-    polish in details like bezier curves and center styling'
-  - 'Real-world plausible data: software module dependency network demonstrates practical
-    value and comprehensive feature coverage'
-  - 'Perfect theme-adaptive implementation: identical data colors across light/dark
-    renders with correct chrome colors for each theme'
-  weaknesses: []
+  - 'Hive layout by fixed rules: angle by module type, radius by order, reproducible'
+  - Edges in one LineCollection, translucent and colored by source axis
+  - Theme tokens threaded through all text and the legend frame; both themes readable
+  weaknesses:
+  - 'VQ-05 (both): canvas is 3295x3593 px, neither 3200x1800 nor 2400x2400, with a
+    large empty band under the hive → 2400x2400 (figsize=(6, 6), dpi=400). Likely
+    cause: figsize=(12, 12) with dpi=300 and bbox_inches="tight".'
+  - 'CQ-05 (code): savefig uses bbox_inches="tight" and dpi=300, which the matplotlib
+    library prompt forbids → default bbox_inches and dpi=400. Likely cause: plt.savefig(...,
+    dpi=300, bbox_inches="tight").'
+  - 'SC-04 (both): title "hive-basic · matplotlib · anyplot.ai" lacks the language
+    segment → "hive-basic · python · matplotlib · anyplot.ai". Likely cause: the ax.set_title
+    string.'
+  - 'SC-03 (both): the four within-group edges (Engine-Config, Engine-Logger, Parser-Validator,
+    API-SDK) are drawn as curves through the origin between two points on the same
+    axis and collapse onto the axis line, invisible → drop links within a group (the
+    basic variant has no duplicated axes for them). Likely cause: the edges list and
+    the Bezier through (0, 0).'
+  - 'SC-02 (both): no caption, legend or note names the property that sets each node''s
+    distance from the center (C2) → a short caption naming it. Likely cause: no text
+    for the order attribute.'
+  - 'SC-02 (both): edges are quadratic Beziers with their control point at the origin,
+    so each curve leaves its node along its own axis and runs over other nodes (Core-to-Interface
+    curves over SDK, CLI and Web), hiding where a band ends (C3) → curves that bow
+    between the two axes (control point at the bisector angle). Likely cause: the
+    zero control point in curve_x / curve_y.'
+  - 'SC-01 (both): an open ring marker is drawn at the hive center, an element the
+    basic variant excludes → remove it. Likely cause: ax.scatter(0, 0, s=200, c=PAGE_BG,
+    edgecolors=INK_SOFT).'
+  - 'VQ-03 (dark): legend handles show white line stubs beside each dot that match
+    no mark → marker-only handles. Likely cause: plt.Line2D(..., color="w").'
+  - 'DQ-01 (both): 13 nodes, below the spec''s 20-100 node range → at least 20 nodes
+    balanced across the axes (+7). Likely cause: the nodes list.'
+  - 'CQ-04 (code): np.random.seed(42) with no random call, and a 2 * (1 - t) * t *
+    0 term that is always zero (lines 24, 115-116) → delete both. Likely cause: leftovers
+    from a template.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), appropriate and clean
-      Chrome: Title "hive-basic · matplotlib · anyplot.ai" in dark text (28pt bold), clearly readable. Axis labels "Core", "Utility", "Interface" in bold dark colors at 24pt, perfectly positioned. Node labels (Engine, Config, Parser, etc.) in dark text at 18pt, well-spaced with individual offsets per axis, no overlap. Legend at bottom with category names and colors, all text readable.
-      Data: Three radial axes in Okabe-Ito colors (#009E73 green, #D55E00 orange, #0072B2 blue). Nodes are large circles (s=400) with white edges for definition. Edges are bezier curves with 40% transparency, allowing visibility of the underlying structure. All colors distinct and easily distinguishable. Center point visible with custom styling.
-      Legibility verdict: PASS - All elements are clearly readable at full resolution
+      Background: warm off-white #FAF8F1; canvas 3295x3593 px with a large empty band below the hive.
+      Chrome: title "hive-basic · matplotlib · anyplot.ai" in dark ink, bold axis labels Core / Utility / Interface in their group hues, dark node labels, framed legend at the bottom; all readable.
+      Data: three radial axes (green #009E73 Core at top, lavender #C475FD Utility lower left, blue #4467A3 Interface lower right), 13 nodes with page-colored outlines, uniform-width translucent Bezier edges colored by source axis, an open ring at the center.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), appropriate and consistent
-      Chrome: Title in light text, perfectly readable. Axis labels in light-colored font, clearly visible. Node labels in light text (#F0EFE8), consistent offsets and positioning as light render, no dark-on-dark failures. Legend with light text on dark background, fully readable.
-      Data: Data colors are identical to light render - same Okabe-Ito palette (#009E73, #D55E00, #0072B2). Nodes, edges, and center point maintain same styling and visibility as light render. Only chrome (backgrounds, text colors) has flipped to dark theme tokens.
-      Legibility verdict: PASS - All elements are clearly readable; theme adaptation is perfect with no legibility issues
+      Background: warm near-black #1A1A17.
+      Chrome: title, node labels and legend text in light ink, no dark-on-dark text; legend handles show white line stubs either side of each dot.
+      Data: same Imprint colors as the light render; edges darker translucent green and purple on the dark surface, still traceable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -50,141 +73,127 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 28pt, axis labels 24pt, node
-          labels 18pt, legend 18pt. Perfectly readable in both themes.'
+        comment: Title, axis-group labels, node labels and legend sized generously;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Title has padding, axis labels positioned
-          with offsets, node labels have conditional alignment, legend at bottom center.
+        comment: Node labels clear of each other and of the axis labels
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Nodes s=400 clearly visible, edges linewidth=2.5 with alpha=0.4 appropriately
-          transparent, axes linewidth=6 very prominent. All elements well-adapted
-          to visualization.
+        passed: false
+        comment: Legend handles carry white line stubs beside each dot (color="w"),
+          visible on the dark background and matching no mark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Okabe-Ito palette with distinct colors: green (#009E73), orange
-          (#D55E00), blue (#0072B2). Good contrast on both backgrounds, CVD-safe,
-          no red-green as sole signal.'
+        comment: Green, lavender, blue separable; group also carried by position
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 0
         max: 4
-        passed: true
-        comment: Square format (12x12) appropriate for symmetric hive plot. Plot fills
-          ~60% of canvas with balanced margins and whitespace. Nothing cut off.
+        passed: false
+        comment: Canvas 3295x3593 px, neither canonical size, with a large empty band
+          under the hive (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis labels descriptive (Core, Utility, Interface). Title in spec
-          format: ''hive-basic · matplotlib · anyplot.ai''.'
+        comment: Axes labeled Core, Utility, Interface
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series: #009E73 (brand green). Second: #D55E00 (Okabe-Ito
-          #2). Third: #0072B2 (Okabe-Ito #3). Backgrounds #FAF8F1 (light) and #1A1A17
-          (dark). Text colors theme-adaptive. Data colors identical in both renders.'
+        comment: 'Imprint positions 1-3, first #009E73; correct backgrounds; identical
+          data colors in both renders'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Intentional Okabe-Ito palette application, bezier curves for edges
-          (more sophisticated than straight lines), rounded line caps, custom center
-          styling. Professional and publication-ready, though design is fairly standard
-          for hive plots.
+        passed: false
+        comment: Axis labels bold in their group's hue give a clear hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed (ax.axis off), clean whitespace, careful margins,
-          edge styling on nodes, legend frame with theme colors. High polish and attention
-          to detail.
+        passed: false
+        comment: Page-colored node outlines and rounded caps, offset by a large unused
+          band under the hive; baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: Core at top, Utility bottom-left, Interface
-          bottom-right shows dependency flow. Color coding by category enhances clarity.
-          Strong structure, good emphasis.'
+        passed: false
+        comment: Edges colored by source axis let the reader follow dependency direction
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Correct hive plot with 3 radial axes, nodes positioned by order property
-          along each axis, proper axis assignment.
+        passed: false
+        comment: Hive plot, with an open ring marker at the center the basic variant
+          excludes (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'All features present: nodes with properties, edges with connections,
-          axis assignment, meaningful positioning.'
+        passed: false
+        comment: 'C2 missed: no caption, legend or note names the property that sets
+          the distance from the center; C3 partly missed: curves through the origin
+          run along the axes over other nodes (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Angle/radius mapping correct, all data visible, axes properly scaled.
+        passed: false
+        comment: Four within-group edges (Engine-Config, Engine-Logger, Parser-Validator,
+          API-SDK) collapse onto their axis line and are invisible (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Title: ''hive-basic · matplotlib · anyplot.ai'' (correct format).
-          Legend with category labels and colors, properly positioned.'
+        passed: false
+        comment: Title hive-basic · matplotlib · anyplot.ai lacks the python language
+          segment (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 12 nodes across 3 balanced categories. 17 edges showing intra- and
-          inter-category dependencies. Demonstrates full hive plot features.
+        passed: false
+        comment: 13 nodes, below the spec's 20-100 range (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real-world scenario: software module dependency network. Concrete
-          module names (core_engine, util_parser, iface_api). Plausible dependencies.
-          Neutral domain.'
+        comment: Software module dependency network, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Node counts per axis proportional (4, 5, 4). Edge count reasonable.
-          Position values sensible. All proportions appropriate.
+        comment: Order values 0.15-0.95; no Check values in the spec
     code_quality:
-      score: 10
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -192,55 +201,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save. Linear flow, no unnecessary functions
-          or classes.
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Data is deterministic.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'Only necessary imports: os, matplotlib, numpy, LineCollection. All
-          used.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, Pythonic, appropriate complexity. No over-engineering or fake
-          functionality.
+        passed: false
+        comment: np.random.seed(42) with no random call, and a 2 * (1 - t) * t * 0
+          term that is always zero (defect line)
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves as plot-{THEME}.png. Uses current matplotlib API.
+        passed: false
+        comment: Saves with bbox_inches="tight" at dpi=300 from a 12x12 figure, which
+          the library prompt forbids (defect line)
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Expert Axes methods usage (ax.scatter, ax.text, ax.plot, add_collection).
-          Follows matplotlib best practices. Proper figure/axes management. Theme-adaptive
-          chrome.
+        passed: false
+        comment: Axes methods and a LineCollection for edges, but one scatter call
+          per node in a loop
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Uses LineCollection with custom bezier curves (distinctive to matplotlib).
-          Leverages matplotlib's flexibility for custom visualizations. Requires matplotlib-specific
-          knowledge.
+        passed: false
+        comment: LineCollection with per-segment colors for the edges
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 17359
+    code: regression
+    note: '#17359 was kept because the review found it worse than the live version
+      here: The "API" node label now touches the "Interface" axis label; in the predecessor
+      the two were clearly separated (Interface axis end, both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

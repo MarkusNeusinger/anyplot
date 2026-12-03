@@ -2,66 +2,60 @@ library: matplotlib
 language: python
 specification_id: bubble-basic
 created: '2025-12-23T01:30:44Z'
-updated: '2026-09-30T12:22:18Z'
+updated: '2026-12-03T07:03:49Z'
 generated_by: claude-sonnet
-workflow_run: 36713040179
+workflow_run: 47053900709
 issue: 755
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - Hand-built size legend on a real `inset_axes` panel from `mpl_toolkits.axes_grid1`,
-    with a theme-adaptive elevated background and frame, placed in the one empty data
-    region (high price, low quality) so it covers no bubbles in either render
-  - Bubble area encoded through matplotlib's native `s=` area semantics combined with
-    alpha 0.5 and 0.8 pt page-colored outlines, so the dense Kitchenware cluster around
-    $50-$90 stays individually readable in both themes
-  - Log-scaled price axis with `NullLocator` minor ticks and a `FuncFormatter` dollar
-    format, which spreads the right-skewed $8-$1,200 price range evenly across the
-    canvas instead of crushing the low-price categories into a clump
-  - Full theme-adaptive chrome threaded through both renders - page and elevated backgrounds,
-    ink tokens for title, axis labels, ticks, grid and both legend frames - with identical
-    Imprint data hues in light and dark
-  - 'First categorical series is #009E73 with Imprint positions 2-4 in canonical order
-    for the remaining three categories, and both legends label the encodings in their
-    own units (Product Category, Sales Volume in K units)'
-  - Explicit per-category bargain/flagship pairs derived from each category's own
-    mean and standard deviation, so every category visibly spans its realistic price
-    and quality range instead of relying on the draw
+  - Area-scaled bubbles at alpha 0.5 with a page-colored outline keep the dense Kitchenware
+    cluster readable in both themes
+  - Size legend is a real inset Axes (inset_axes) with grey reference bubbles in the
+    marks' alpha and outline, titled with units 'Sales Volume (K units)'
+  - Log price axis with FuncFormatter $ labels at 1-3 per decade and NullLocator minor
+    ticks suits the right-skewed retail prices
+  - 'Theme tokens threaded through every element: both renders fully legible, Imprint
+    colors identical across themes'
   weaknesses:
-  - 'VQ-02, VQ-05 (both): in the size legend the "120K units" label runs into and
-    about 5 px past the panel''s right spine (text pixels reach x=2600, spine at x=2595-2598)
-    and the trailing "s" is bisected by the frame line -> keep the label fully inside
-    the panel, by widening the inset to about 24% or moving the text to x~0.50. Likely
-    cause: `legend_ax.text(0.55, y, ...)` inside a `width="20%"` inset.'
-  - 'SC-02 (both): the bubble-size ramp `(v / v.max()) * 380 + 25` makes area affine
-    rather than proportional, so 15K -> 120K is 8x the value but only 5.5x the area
-    (69 -> 376 pt^2) and small bubbles read too large -> scale area proportionally
-    with a smaller floor, about `(v / v.max()) * 395 + 10`. Likely cause: the +25
-    minimum-area offset in `size_scaled`.'
-  - 'Suggestion: the size-legend reference circles use the neutral grey INK_MUTED
-    while the data marks carry the four Imprint category hues; drawing them in the
-    brand green would tie the glyphs more directly to the marks they explain.'
-  - 'Suggestion: the reference circles'' outline is set to PAGE_BG although they sit
-    on the ELEVATED_BG panel surface, so each ring reads as a faint halo; matching
-    the outline to the panel background would be tidier.'
+  - 'VQ-02 (both): the opaque category legend (framealpha=1.0) sits inside the data
+    area at upper right and hides the Electronics and Furniture flagship bubbles (~$760
+    / 8.9, $1,200 / 8.7) and cuts the Outdoor Gear one (~$410 / 9.1) → no bubble covered
+    by a legend; place it outside the data, e.g. bbox_to_anchor beyond the axes or
+    in the empty lower band. Likely cause: ax.legend(loc=''upper right'', framealpha=1.0).'
+  - 'VQ-03 (both): the category legend glyphs copy each group''s first bubble size,
+    so Kitchenware''s glyph is about twice Furniture''s and the color key reads like
+    a size key → equal-size glyphs. Likely cause: ax.legend(markerscale=0.7) without
+    fixing handle sizes (e.g. legend.legend_handles[i].set_sizes([60])).'
+  - 'SC-03 (both): the y-axis runs down to ~1.3 while the lowest bubble sits at ~3.8,
+    an empty band of about 25 % of the plot height across the lower left → limits
+    a little outside the data (about 3.3–10.5). Likely cause: set_ylim(min - 2.9,
+    ...) to make room for the inset size legend.'
+  - 'DQ-03 (code): bargain prices for Electronics, Kitchenware and Outdoor Gear hit
+    max(..., 5) and then the clip at 8, so five bubbles stack at exactly $8 although
+    the comment says they derive from each category''s own mean/std → bargain prices
+    spread inside each category''s range (e.g. a fraction of the mean). Likely cause:
+    max(mean - 2.2*std, 5) followed by np.clip(..., 8, 1200).'
+  - 'Suggestion: drop the +10 pt² area floor or keep it smaller so area is strictly
+    proportional (15K → 120K is 6.7x area for 8x value).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across figure and axes (sampled (250,248,241)) — not pure white.
-      Chrome: Title "Retail Product Portfolio · bubble-basic · python · matplotlib · anyplot.ai" in dark ink, spanning roughly 68% of the canvas width, fully inside the canvas with no clipping. X-axis label "Retail Price ($, log scale)" and Y-axis label "Customer Quality Rating (1–10)" in dark ink; tick labels ($10 / $30 / $100 / $300 / $1,000 and 2 / 4 / 6 / 8 / 10) in soft dark grey. Horizontal gridlines only, faint but visible; all spines removed and tick marks suppressed. Two panels: the "Product Category" legend upper right and a "Sales Volume" inset-axes size legend lower right, both on the elevated off-white surface (#FFFDF6) with dark-grey frames and bold dark titles. Defect noted: inside the size legend the "120K units" label runs into and about 5 px past the panel's right frame line (text pixels reach x=2600, spine at x=2595–2598), so the trailing "s" is bisected by the border.
-      Data: 98 bubbles in four Imprint hues — Electronics #009E73 (first series, brand green), Furniture #C475FD lavender, Kitchenware #4467A3 blue, Outdoor Gear #BD8233 ochre — at alpha 0.5 with 0.8 pt page-colored outlines. Bubble area encodes sales volume; the dense Kitchenware cluster around $50–$90 overlaps heavily but individual bubbles remain distinguishable through their outlines. The size legend's three reference circles (15K / 60K / 120K units) are neutral grey at the same alpha and outline.
-      Legibility verdict: PASS — no light-on-light text; title, both axis labels, all tick labels, both legend titles and all legend entries are clearly readable against the off-white surface.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Retail Product Portfolio · bubble-basic · python · matplotlib · anyplot.ai' in dark ink (~68 % width), x label 'Retail Price ($, log scale)', y label 'Customer Quality Rating (1–10)', tick labels soft grey ($10/$30/$100/$300/$1,000; 2–10). Faint y grid only, no spines. Bold-titled 'Product Category' legend upper right and an inset 'Sales Volume (K units)' size legend (15K/60K/120K) lower right on elevated #FFFDF6 panels; all labels inside their frames.
+      Data: 98 bubbles, alpha 0.5, page-colored outline — Electronics #009E73 (first series), Furniture #C475FD, Kitchenware #4467A3, Outdoor Gear #BD8233. The opaque category legend covers two flagship bubbles and cuts a third; five bubbles stack in a column at $8; the y range leaves an empty band below ~3.8.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 across figure and axes (sampled (26,26,23)) — not pure black.
-      Chrome: Same title, now in near-white ink (#F0EFE8), fully readable. Axis labels in light ink; tick labels in soft light grey (#B8B7B0). Gridlines remain faint but visible on the dark surface. Both panels flip to the dark elevated surface (#242420, sampled (36,36,32)) with light-grey frames, light legend body text and near-white bold legend titles. No dark-on-dark failure anywhere — no element renders in near-black on the near-black page. The same "120K units" overflow past the size-legend panel's right frame is present here too.
-      Data: Identical Imprint hues to the light render — #009E73, #C475FD, #4467A3, #BD8233 — only the chrome flipped. The bubbles composite darker because alpha 0.5 blends against the dark page instead of the light one, which is inherent to the spec-mandated transparency, not a palette change; every category including the brand green stays clearly visible and separable against #1A1A17.
-      Legibility verdict: PASS — all text readable, no dark-on-dark, brand green #009E73 clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels in near-white, tick labels light grey, both legend panels #242420 with light frames and light text; no dark-on-dark anywhere.
+      Data: same Imprint hues as light (only chrome flipped); bubbles composite darker on the dark page but each stays visible; brand green clear. Same legend-over-data issue.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 26
@@ -69,89 +63,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title scaled by length to 11 pt, 10
-          pt axis labels, 9 pt legends, 8 pt ticks); every element readable in both
-          themes and at ~400 px mobile scale
+        comment: All sizes set explicitly (title 11 pt scaled to the 75-char title,
+          labels 10, ticks 8, legends 9-10); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collision; the only blemish is the
-          size legend's '120K units' label crossing the panel's right frame line.
-          Bubble overlap in the dense $50-$90 cluster is permitted by the spec's 'Expected,
-          not a defect' bullet and stays distinguishable through alpha plus outlines
+        comment: The opaque category legend sits on the data region in the upper right
+          and hides the Electronics and Furniture flagship bubbles (~$760 / 8.9 and
+          $1,200 / 8.7) and cuts the Outdoor Gear one at ~$410 / 9.1 (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 'Bubbles span roughly 34-405 pt^2 over 98 points: the largest do
-          not swallow the plot and the smallest stay visible, though the smallest
-          sit at the lower edge of comfortable. Both legends'' glyphs are visible
-          in light and dark'
+        comment: Bubbles well sized for 98 points with alpha 0.5 and page outline;
+          the category legend glyphs inherit each group's first bubble size, so they
+          differ in size (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues separated by both hue and luminance, CVD-safe,
-          no red-green pairing; alpha 0.5 plus page-colored outlines keep overlapping
-          marks distinguishable
+        comment: Four well-separated Imprint hues plus outlines; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced share of the 3200x1800 canvas with both
-          legends near the data and nothing cut off at the canvas edge; deducted for
-          the size-legend label overflowing its own panel frame
+        comment: Plot fills the canvas, balanced margins, all text inside its panels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Retail Price ($, log scale)'' and ''Customer Quality Rating (1-10)''
-          are both descriptive and carry units and scale'
+        comment: '''Retail Price ($, log scale)'', ''Customer Quality Rating (1–10)'',
+          size legend ''Sales Volume (K units)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, categories 2-4 follow canonical Imprint
-          order (#C475FD, #4467A3, #BD8233); backgrounds are #FAF8F1 / #1A1A17 and
-          all chrome is theme-correct in both renders'
+        comment: 'Imprint in canonical order, first series #009E73, identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above a configured default: elevated legend surfaces, bold
-          legend titles against soft body text, custom dollar tick formatter, length-scaled
-          title, coherent ink hierarchy'
+        comment: 'Beyond baseline: bold legend titles over soft body text, elevated
+          panel surfaces for both legends, a log price axis with $-formatted 1-3 ticks
+          chosen for the skewed domain'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed, tick marks suppressed, single-axis grid at alpha
-          0.15, generous margins; short of full marks because the size legend's label
-          is not contained by its own panel
+        comment: 'Beyond baseline: x grid dropped while y grid kept, tick marks removed,
+          minor log ticks suppressed; held back by the legend sitting on data'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Hierarchy comes from the data and design rather than extra layers:
-          the log price axis plus size encoding makes the cheap-high-volume vs premium-low-volume
-          contrast legible at a glance'
+        comment: 'Data choice tells a portfolio story: cheap high-volume Kitchenware
+          vs pricey low-volume Furniture read at a glance'
     spec_compliance:
       score: 14
       max: 15
@@ -161,62 +145,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct bubble chart: x/y position plus a size-encoded third variable.
-          Categorical color is explicitly allowed by the Notes, and there is no color
-          scale, trend or reference line, highlight, band or annotation layer'
+        comment: Bubble chart with optional categorical color as the Notes allow;
+          no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Area scaling via matplotlib's s= semantics, alpha 0.5, size legend
-          in units, optional category color and visible minimum/maximum bubble sizes
-          are all present; deducted because the +25 area floor makes area affine rather
-          than proportional, so a doubled value does not quite double the area
+        comment: Area scaling (s ∝ value with a small 10 pt² floor), alpha 0.5, size
+          legend with units, visible smallest bubbles (C1, C3, C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: x = retail price, y = quality rating, size = sales volume; limits
-          (7-1400 log, 1-10.8) contain the full data range and every bubble sits at
-          its own (x, y) with no jitter, nudge or collision pass
+        comment: Mapping correct, but the y-axis runs to ~1.3 while data starts at
+          ~3.8, leaving an empty band across the lower left (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'Retail Product Portfolio · bubble-basic · python · matplotlib
-          · anyplot.ai', the allowed descriptive prefix on the mandated format; category
-          legend labels match the four categories and the size legend is labeled in
-          K units
+        comment: Title uses the allowed descriptive prefix; legend titles and entries
+          readable
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 98 points across four categories with explicit bargain/flagship pairs,
-          a wide spread of bubble sizes, sparse and dense regions; the very smallest
-          sizes are slightly compressed by the area floor
+        comment: Wide size range, dense and sparse regions, four distinct category
+          profiles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail product portfolio - price versus customer quality rating with
-          sales volume as size - is a real, neutral business scenario
+        comment: 'Retail product portfolio: price, quality rating, sales volume —
+          neutral business scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Prices $8-$1,200, ratings within 1-10, volumes 3K-130K units; the
-          per-category profiles hold up (Furniture pricey and low-volume, Kitchenware
-          cheap and high-volume)
+        comment: 'Checked: ratings in 1-10, volumes 3-130K, prices $8-$1,200; but
+          three categories'' ''bargain'' points and some normal draws clip to exactly
+          $8, a column of five bubbles (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -226,37 +203,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save, no functions or classes
+        comment: Top to bottom; one short bubble_area helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) before all generation
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pyplot, numpy, FuncFormatter, NullLocator and inset_axes are
-          all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 207 lines with no dead code or fake UI; the category-spec table and
-          the outlier injection are verbose but earn their space, and the non-obvious
-          choices (log axis, title scaling, legend placement) are commented
+        comment: Appropriate complexity, no fake UI, nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at figsize 8x4.5 / dpi 400 with bbox_inches
-          left at its default, producing exactly 3200x1800; no deprecated API
+        comment: Saves plot-{THEME}.png at 3200x1800, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -264,39 +237,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-level API throughout, FuncFormatter and NullLocator for tick
-          control, transAxes placement, plt.setp for legend text, subplots_adjust
-          rather than bbox_inches='tight'
+        comment: Axes API, groupby loop of ax.scatter, FuncFormatter + NullLocator
+          for the log axis, transAxes placement
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: The size legend is a real inset Axes built with mpl_toolkits.axes_grid1.inset_locator.inset_axes
-          - a matplotlib-specific toolkit that most libraries have no equivalent for
-  verdict: REJECTED
-  model: claude-opus-5
-  criteria_version: qc-0af6a3cb51.aqr-5ae4f38ad1.sg-7006008fc6.lib-e97ebfa5c3
-  rendered_at: '2026-09-30T12:12:42Z'
+        passed: false
+        comment: Size legend built as an inset Axes via mpl_toolkits inset_axes
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T06:59:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bubble-size-encoding
   - inset-axes
-  - log-scale
-  - custom-legend
-  - tick-formatter
+  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - theme-switching
-  dataprep:
-  - clipping
-  - normalization
-  - outlier-injection
+  - explicit-figure
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
-  - spine-removal
-  - theme-adaptive
-  - custom-palette
+  - edge-highlighting
+  - grid-styling

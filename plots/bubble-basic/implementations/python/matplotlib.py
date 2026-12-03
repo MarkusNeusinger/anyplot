@@ -1,13 +1,14 @@
 """ anyplot.ai
 bubble-basic: Basic Bubble Chart
-Library: matplotlib 3.11.2 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-09-30
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.ticker import FuncFormatter, NullLocator
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
@@ -23,7 +24,18 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — 8 hues, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — retail product portfolio: price vs quality rating, sales volume as bubble size
+# Constants
+MIN_AREA = 10  # marker area (pt^2) added to every bubble so the smallest stays visible
+AREA_SPAN = 395  # extra marker area (pt^2) the largest bubble gets on top of MIN_AREA
+
+# Columns: set these to your table's column names
+PRICE = "Retail Price ($)"  # role: x
+QUALITY = "Customer Quality Rating (1–10)"  # role: y
+SALES = "Sales Volume (K units)"  # role: size
+CATEGORY = "Product Category"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("products.csv")
+# Retail product portfolio: price vs quality rating, sales volume as bubble size
 np.random.seed(42)
 
 category_specs = [
@@ -94,29 +106,34 @@ for spec in category_specs:
     sales_parts.append(sales)
     category_parts.extend([spec["name"]] * (n + 2))
 
-price = np.clip(np.concatenate(price_parts), 8, 1200)
-quality_rating = np.clip(np.concatenate(quality_parts), 1, 10)
-sales_volume = np.clip(np.concatenate(sales_parts), 3, 130)
-category = np.array(category_parts)
+df = pd.DataFrame(
+    {
+        PRICE: np.clip(np.concatenate(price_parts), 8, 1200),
+        QUALITY: np.clip(np.concatenate(quality_parts), 1, 10),
+        SALES: np.clip(np.concatenate(sales_parts), 3, 130),
+        CATEGORY: category_parts,
+    }
+)
 
-category_names = [spec["name"] for spec in category_specs]
-category_colors = IMPRINT_PALETTE[:4]
+# Plot: reads only df and the constants above
+# Bubble area (matplotlib's s= is area in pt^2) grows with the sales value.
+sales_max = df[SALES].max()
 
-# Scale bubble sizes by area for accurate visual perception (tuned for 3200×1800 canvas).
-size_scaled = (sales_volume / sales_volume.max()) * 380 + 25
 
-# Plot
+def bubble_area(value):
+    return value / sales_max * AREA_SPAN + MIN_AREA
+
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for name, color in zip(category_names, category_colors, strict=True):
-    mask = category == name
+for i, (name, rows) in enumerate(df.groupby(CATEGORY, sort=False)):
     ax.scatter(
-        price[mask],
-        quality_rating[mask],
-        s=size_scaled[mask],
+        rows[PRICE],
+        rows[QUALITY],
+        s=bubble_area(rows[SALES]),
         alpha=0.5,
-        color=color,
+        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         edgecolors=PAGE_BG,
         linewidths=0.8,
         label=name,
@@ -125,13 +142,13 @@ for name, color in zip(category_names, category_colors, strict=True):
 
 # Size legend — a real inset panel (matplotlib-native technique), placed in the
 # one clear gap in the data (high price, low quality) so it never covers bubbles
-legend_caps = [15, 60, 120]
+legend_caps = [5 * round(sales_max * share / 5) for share in (0.12, 0.46, 0.92)]
 legend_ax = inset_axes(
     ax,
-    width="20%",
+    width="25%",
     height="30%",
     loc="lower left",
-    bbox_to_anchor=(0.62, 0.04, 1, 1),
+    bbox_to_anchor=(0.61, 0.04, 1, 1),
     bbox_transform=ax.transAxes,
     borderpad=0,
 )
@@ -143,12 +160,12 @@ legend_ax.set_yticks([])
 for spine in legend_ax.spines.values():
     spine.set_color(INK_SOFT)
     spine.set_linewidth(0.8)
-legend_ax.set_title("Sales Volume", fontsize=10, fontweight="bold", color=INK, loc="left", pad=4)
+legend_ax.set_title(SALES, fontsize=9, fontweight="bold", color=INK, loc="left", pad=4)
 for cap, y in zip(legend_caps, (0.18, 0.5, 0.84), strict=True):
     legend_ax.scatter(
-        0.28,
+        0.24,
         y,
-        s=(cap / sales_volume.max()) * 380 + 25,
+        s=bubble_area(cap),
         color=INK_MUTED,
         alpha=0.5,
         edgecolors=PAGE_BG,
@@ -156,7 +173,7 @@ for cap, y in zip(legend_caps, (0.18, 0.5, 0.84), strict=True):
         transform=legend_ax.transAxes,
         clip_on=False,
     )
-    legend_ax.text(0.55, y, f"{cap}K units", fontsize=9, color=INK_SOFT, va="center", transform=legend_ax.transAxes)
+    legend_ax.text(0.46, y, f"{cap}K", fontsize=9, color=INK_SOFT, va="center", transform=legend_ax.transAxes)
 
 # Category color legend — upper right, bold title leads the eye ahead of the body text
 category_legend = ax.legend(
@@ -165,7 +182,7 @@ category_legend = ax.legend(
     framealpha=1.0,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
-    title="Product Category",
+    title=CATEGORY,
     title_fontsize=10,
     markerscale=0.7,
     handletextpad=0.5,
@@ -179,8 +196,8 @@ plt.setp(category_legend.get_texts(), color=INK_SOFT)
 # is tuned for.
 title = "Retail Product Portfolio · bubble-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_xlabel("Retail Price ($, log scale)", fontsize=10, color=INK, labelpad=8)
-ax.set_ylabel("Customer Quality Rating (1–10)", fontsize=10, color=INK, labelpad=8)
+ax.set_xlabel(f"{PRICE[:-1]}, log scale)", fontsize=10, color=INK, labelpad=8)
+ax.set_ylabel(QUALITY, fontsize=10, color=INK, labelpad=8)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=12)
 ax.tick_params(axis="both", labelsize=8, labelcolor=INK_SOFT, length=0)
 
@@ -190,16 +207,16 @@ for spine in ax.spines.values():
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK, zorder=0)
 ax.xaxis.grid(False)
 
-# Log x-axis: retail price is heavily right-skewed (Kitchenware ~$55 mean vs
-# Furniture ~$680 mean), so a linear axis crushes the low-price cluster into an
-# unreadable clump. Log spacing gives that region room to breathe while keeping
-# the high-price tail proportionate.
+# Log x-axis: retail price is heavily right-skewed, so a linear axis crushes the
+# low-price cluster into an unreadable clump. Ticks sit at 1 and 3 per decade.
+price_low, price_high = df[PRICE].min(), df[PRICE].max()
 ax.set_xscale("log")
-ax.set_xlim(7, 1400)
-ax.set_xticks([10, 30, 100, 300, 1000])
+ax.set_xlim(price_low * 0.875, price_high * 1.17)
+decades = range(int(np.floor(np.log10(price_low))), int(np.ceil(np.log10(price_high))) + 1)
+ax.set_xticks([m * 10.0**d for d in decades for m in (1, 3) if price_low <= m * 10.0**d <= price_high])
 ax.xaxis.set_minor_locator(NullLocator())
 ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:,.0f}"))
-ax.set_ylim(1, 10.8)
+ax.set_ylim(df[QUALITY].min() - 2.9, df[QUALITY].max() + 0.9)
 
 fig.subplots_adjust(left=0.09, right=0.97, top=0.92, bottom=0.12)
 
