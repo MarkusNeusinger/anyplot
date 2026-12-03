@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-27
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
