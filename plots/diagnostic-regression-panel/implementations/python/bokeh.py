@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 0/100 | Created: 2026-05-13
@@ -16,8 +16,9 @@ _this_dir = str(Path(__file__).parent.resolve())
 sys.path = [p for p in sys.path if os.path.abspath(p) != _this_dir and p != ""]
 
 import numpy as np
+import pandas as pd
 from bokeh.layouts import column, gridplot
-from bokeh.models import Div, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, Div, LabelSet, Range1d, Span
 from bokeh.plotting import figure, output_file, save
 from scipy.stats import probplot
 from selenium import webdriver
@@ -33,317 +34,206 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND = "#009E73"  # Okabe-Ito pos 1 — scatter points
-ACCENT = "#C475FD"  # Okabe-Ito pos 2 — LOWESS / Q-Q reference line
-BLUE = "#4467A3"  # Okabe-Ito pos 3 — Cook's distance contours
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Drug-response study — standardised predictors for controlled leverage
+# Constants
+COOK_LEVELS = [(0.5, "dashed"), (1.0, "dotted")]  # Cook's distance contours the spec names
+N_LABELED = 3  # most influential observations labeled in every panel
+
+# Columns: set these to your table's column names
+FITTED = "Fitted values"  # role: fitted
+RESIDUALS = "Residuals"  # role: residuals
+STD_RESIDUALS = "Standardized residuals"  # role: std_residuals
+LEVERAGE = "Leverage"  # role: leverage
+COOKS_D = "Cook's distance"  # role: cooks_d
+
+# Data: replace this block with your own table, for example df = pd.read_csv("model_diagnostics.csv")
+# Drug-response study: a linear model of response on log-dose, body-mass index and age
 np.random.seed(42)
 n = 200
-# Standardised predictors (zero mean, unit variance in the bulk)
-log_dose = np.random.normal(0, 1, n)  # log-dose (standardised)
-body_mass = np.random.normal(0, 1, n)  # body-mass index (standardised)
-age_std = np.random.normal(0, 1, n)  # patient age (standardised)
-
-# Two points at 2.5–3 SD from centre in predictor space → leverage ≈ 0.12–0.17
-log_dose[0] = 3.0
-body_mass[0] = 2.5
-age_std[0] = -2.0
-log_dose[1] = -2.8
-body_mass[1] = -2.2
-age_std[1] = 2.5
-
-X = np.column_stack([log_dose, body_mass, age_std])
-n_params = X.shape[1] + 1
-X_design = np.column_stack([np.ones(n), X])
-
-noise_sd = 4.0
-response = 50 + 8 * log_dose - 5 * body_mass + 3 * age_std + np.random.normal(0, noise_sd, n)
-response[0] += 14.0  # 3.5-sigma residual at high leverage → Cook's D > 0.5
-response[1] -= 11.0  # 2.75-sigma residual at moderate leverage
+log_dose = np.random.normal(0, 1, n)
+body_mass = np.random.normal(0, 1, n)
+age = np.random.normal(0, 1, n)
+# Two observations far out in predictor space give high leverage
+log_dose[:2] = [3.0, -2.8]
+body_mass[:2] = [2.5, -2.2]
+age[:2] = [-2.0, 2.5]
+predictors = np.column_stack([log_dose, body_mass, age])
+response = 50 + 8 * log_dose - 5 * body_mass + 3 * age + np.random.normal(0, 4.0, n)
+response[0] += 14.0  # large residual at high leverage: the influential point
+response[1] -= 11.0  # moderate residual at moderate leverage
 response[70] += 10.0  # residual outlier at low leverage
 
-# Fit linear regression
-model = LinearRegression().fit(X, response)
-fitted = model.predict(X)
-residuals = response - fitted
-
-# Leverage (hat matrix diagonal)
-H_mat = X_design @ np.linalg.inv(X_design.T @ X_design) @ X_design.T
-leverage = np.diag(H_mat)
-
-# Standardised residuals
-mse = np.sum(residuals**2) / (n - n_params)
-std_residuals = residuals / np.sqrt(mse * (1 - leverage))
-
-# Cook's distance
-cooks_d = (std_residuals**2 * leverage) / (n_params * (1 - leverage))
-
-# LOWESS smoothers for panels 1 and 3
-sqrt_abs_std = np.sqrt(np.abs(std_residuals))
-lowess_1 = lowess(residuals, fitted, frac=0.5, return_sorted=True)
-lowess_3 = lowess(sqrt_abs_std, fitted, frac=0.5, return_sorted=True)
-
-# Q-Q plot data
-(th_q, samp_q), (qq_slope, qq_intercept, _) = probplot(std_residuals, dist="norm")
-
-# Top 3 most influential observations by Cook's distance
-top3 = np.argsort(cooks_d)[-3:][::-1]
-
-# Map observation index → position in sorted std_residuals (for Q-Q labels)
-rank_map = {int(obs): rank for rank, obs in enumerate(np.argsort(std_residuals))}
-
-PW, PH = 2400, 1310  # per-panel pixel dimensions
-
-# ── Panel 1: Residuals vs Fitted ──────────────────────────────────────────────
-p1 = figure(
-    width=PW,
-    height=PH,
-    title="Residuals vs Fitted",
-    x_axis_label="Fitted values",
-    y_axis_label="Residuals",
-    background_fill_color=PAGE_BG,
-    border_fill_color=PAGE_BG,
-    outline_line_color=INK_SOFT,
-    toolbar_location=None,
+model = LinearRegression().fit(predictors, response)
+design = np.column_stack([np.ones(n), predictors])
+hat = np.diag(design @ np.linalg.inv(design.T @ design) @ design.T)
+resid = response - model.predict(predictors)
+n_params = predictors.shape[1] + 1
+studentized = resid / np.sqrt(np.sum(resid**2) / (n - n_params) * (1 - hat))
+df = pd.DataFrame(
+    {
+        FITTED: model.predict(predictors),
+        RESIDUALS: resid,
+        STD_RESIDUALS: studentized,
+        LEVERAGE: hat,
+        COOKS_D: studentized**2 * hat / (n_params * (1 - hat)),
+    }
 )
-p1.title.text_font_size = "22pt"
-p1.title.text_color = INK
-p1.title.text_font_style = "bold"
-p1.xaxis.axis_label_text_font_size = "18pt"
-p1.yaxis.axis_label_text_font_size = "18pt"
-p1.xaxis.major_label_text_font_size = "15pt"
-p1.yaxis.major_label_text_font_size = "15pt"
-p1.xaxis.axis_label_text_color = INK
-p1.yaxis.axis_label_text_color = INK
-p1.xaxis.major_label_text_color = INK_SOFT
-p1.yaxis.major_label_text_color = INK_SOFT
-p1.xaxis.axis_line_color = INK_SOFT
-p1.yaxis.axis_line_color = INK_SOFT
-p1.xaxis.major_tick_line_color = INK_SOFT
-p1.yaxis.major_tick_line_color = INK_SOFT
-p1.xgrid.grid_line_color = INK
-p1.ygrid.grid_line_color = INK
-p1.xgrid.grid_line_alpha = 0.10
-p1.ygrid.grid_line_alpha = 0.10
 
-p1.scatter(fitted, residuals, color=BRAND, size=9, alpha=0.65, line_color=PAGE_BG, line_width=0.5)
-p1.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_dash="dashed", line_width=2))
-p1.line(lowess_1[:, 0], lowess_1[:, 1], color=ACCENT, line_width=3)
-for idx in top3:
-    p1.add_layout(
-        Label(
-            x=float(fitted[idx]),
-            y=float(residuals[idx]),
-            text=str(int(idx)),
-            text_font_size="14pt",
-            text_color=INK_SOFT,
-            x_offset=6,
-            y_offset=6,
+# Plot: reads only df and the constants above
+n_params = int(round(df[LEVERAGE].sum()))  # the hat matrix has trace equal to the parameter count
+SQRT_ABS = f"√|{STD_RESIDUALS}|"
+THEORETICAL = "Theoretical quantiles"
+OBS = "Observation"
+
+(theoretical, _), (qq_slope, qq_intercept, _) = probplot(df[STD_RESIDUALS], dist="norm")
+quantile_of_row = np.empty(len(df))
+quantile_of_row[np.argsort(df[STD_RESIDUALS].to_numpy())] = theoretical
+
+diag = df.copy()
+diag[SQRT_ABS] = np.sqrt(df[STD_RESIDUALS].abs())
+diag[THEORETICAL] = quantile_of_row
+diag[OBS] = diag.index.astype(str)
+source = ColumnDataSource(diag)
+top = ColumnDataSource(diag.nlargest(N_LABELED, COOKS_D))
+
+smooth_resid = lowess(df[RESIDUALS], df[FITTED], frac=0.5)
+smooth_scale = lowess(diag[SQRT_ABS], df[FITTED], frac=0.5)
+
+W, H = 3200, 1800
+TITLE_H = 110
+PANEL_W, PANEL_H = W // 2, (H - TITLE_H) // 2
+
+panels = [
+    ("Residuals vs Fitted", FITTED, RESIDUALS, FITTED, RESIDUALS),
+    ("Normal Q-Q", THEORETICAL, STD_RESIDUALS, THEORETICAL, STD_RESIDUALS),
+    ("Scale-Location", FITTED, SQRT_ABS, FITTED, SQRT_ABS),
+    ("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS, LEVERAGE, STD_RESIDUALS),
+]
+figs = []
+for name, x_col, y_col, x_label, y_label in panels:
+    p = figure(
+        width=PANEL_W,
+        height=PANEL_H,
+        title=name,
+        x_axis_label=x_label,
+        y_axis_label=y_label,
+        background_fill_color=PAGE_BG,
+        border_fill_color=PAGE_BG,
+        outline_line_color=None,
+        toolbar_location=None,
+        min_border_left=140,
+        min_border_bottom=110,
+        min_border_top=20,
+        min_border_right=40,
+    )
+    p.title.text_font_size = "32pt"
+    p.title.text_color = INK
+    p.title.text_font_style = "bold"
+    for axis in (p.xaxis, p.yaxis):
+        axis.axis_label_text_font_size = "26pt"
+        axis.axis_label_text_color = INK
+        axis.axis_label_text_font_style = "normal"
+        axis.major_label_text_font_size = "22pt"
+        axis.major_label_text_color = INK_SOFT
+        axis.axis_line_color = INK_SOFT
+        axis.major_tick_line_color = INK_SOFT
+        axis.minor_tick_line_color = None
+    for grid in (p.xgrid, p.ygrid):
+        grid.grid_line_color = INK
+        grid.grid_line_alpha = 0.10
+    p.scatter(
+        x_col, y_col, source=source, color=IMPRINT_PALETTE[0], size=11, alpha=0.7, line_color=PAGE_BG, line_width=1
+    )
+    p.add_layout(
+        LabelSet(
+            x=x_col,
+            y=y_col,
+            text=OBS,
+            source=top,
+            x_offset=12,
+            y_offset=10,
+            text_font_size="22pt",
+            text_font_style="bold",
+            text_color=INK,
         )
     )
+    figs.append(p)
+p_fit, p_qq, p_scale, p_lev = figs
 
-# ── Panel 2: Normal Q-Q ───────────────────────────────────────────────────────
-p2 = figure(
-    width=PW,
-    height=PH,
-    title="Normal Q-Q",
-    x_axis_label="Theoretical quantiles",
-    y_axis_label="Standardized residuals",
-    background_fill_color=PAGE_BG,
-    border_fill_color=PAGE_BG,
-    outline_line_color=INK_SOFT,
-    toolbar_location=None,
-)
-p2.title.text_font_size = "22pt"
-p2.title.text_color = INK
-p2.title.text_font_style = "bold"
-p2.xaxis.axis_label_text_font_size = "18pt"
-p2.yaxis.axis_label_text_font_size = "18pt"
-p2.xaxis.major_label_text_font_size = "15pt"
-p2.yaxis.major_label_text_font_size = "15pt"
-p2.xaxis.axis_label_text_color = INK
-p2.yaxis.axis_label_text_color = INK
-p2.xaxis.major_label_text_color = INK_SOFT
-p2.yaxis.major_label_text_color = INK_SOFT
-p2.xaxis.axis_line_color = INK_SOFT
-p2.yaxis.axis_line_color = INK_SOFT
-p2.xaxis.major_tick_line_color = INK_SOFT
-p2.yaxis.major_tick_line_color = INK_SOFT
-p2.xgrid.grid_line_color = INK
-p2.ygrid.grid_line_color = INK
-p2.xgrid.grid_line_alpha = 0.10
-p2.ygrid.grid_line_alpha = 0.10
+# Zero lines and smoothers
+for p in (p_fit, p_lev):
+    p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_dash="dashed", line_width=3))
+p_fit.line(smooth_resid[:, 0], smooth_resid[:, 1], color=IMPRINT_PALETTE[1], line_width=5)
+p_scale.line(smooth_scale[:, 0], smooth_scale[:, 1], color=IMPRINT_PALETTE[1], line_width=5)
 
-p2.scatter(th_q, samp_q, color=BRAND, size=9, alpha=0.65, line_color=PAGE_BG, line_width=0.5)
-qq_x_line = np.array([th_q.min(), th_q.max()])
-p2.line(qq_x_line, qq_slope * qq_x_line + qq_intercept, color=ACCENT, line_width=2, line_dash="dashed")
-for idx in top3:
-    rank = rank_map[int(idx)]
-    p2.add_layout(
-        Label(
-            x=float(th_q[rank]),
-            y=float(samp_q[rank]),
-            text=str(int(idx)),
-            text_font_size="14pt",
-            text_color=INK_SOFT,
-            x_offset=6,
-            y_offset=6,
-        )
+# Q-Q reference line
+qq_x = np.array([theoretical.min(), theoretical.max()])
+p_qq.line(qq_x, qq_slope * qq_x + qq_intercept, color=IMPRINT_PALETTE[1], line_width=4, line_dash="dashed")
+
+# Cook's distance contours, mirrored above and below zero
+y_lim = df[STD_RESIDUALS].abs().max() * 1.5
+# Extend the leverage axis until the highest contour has risen to 85 % of the residual range
+inner = COOK_LEVELS[-1][0] * n_params
+lev_max = max(df[LEVERAGE].max() * 1.15, inner / ((0.85 * y_lim) ** 2 + inner))
+p_lev.x_range = Range1d(0, lev_max)
+p_lev.y_range = Range1d(-y_lim, y_lim)
+lev_grid = np.linspace(lev_max / 1000, lev_max, 500)
+for level, dash in COOK_LEVELS:
+    contour = np.sqrt(level * n_params * (1 - lev_grid) / lev_grid)
+    p_lev.line(
+        lev_grid, contour, color=IMPRINT_PALETTE[2], line_width=4, line_dash=dash, legend_label=f"Cook's D = {level}"
     )
+    p_lev.line(lev_grid, -contour, color=IMPRINT_PALETTE[2], line_width=4, line_dash=dash)
+p_lev.legend.location = "center_right"
+p_lev.legend.background_fill_color = ELEVATED_BG
+p_lev.legend.border_line_color = INK_SOFT
+p_lev.legend.label_text_color = INK
+p_lev.legend.label_text_font_size = "22pt"
+p_lev.legend.glyph_width = 60
+p_lev.legend.glyph_height = 30
+p_lev.legend.label_standoff = 14
+p_lev.legend.spacing = 8
+p_lev.legend.padding = 16
 
-# ── Panel 3: Scale-Location ───────────────────────────────────────────────────
-p3 = figure(
-    width=PW,
-    height=PH,
-    title="Scale-Location",
-    x_axis_label="Fitted values",
-    y_axis_label="√|Standardized residuals|",
-    background_fill_color=PAGE_BG,
-    border_fill_color=PAGE_BG,
-    outline_line_color=INK_SOFT,
-    toolbar_location=None,
-)
-p3.title.text_font_size = "22pt"
-p3.title.text_color = INK
-p3.title.text_font_style = "bold"
-p3.xaxis.axis_label_text_font_size = "18pt"
-p3.yaxis.axis_label_text_font_size = "18pt"
-p3.xaxis.major_label_text_font_size = "15pt"
-p3.yaxis.major_label_text_font_size = "15pt"
-p3.xaxis.axis_label_text_color = INK
-p3.yaxis.axis_label_text_color = INK
-p3.xaxis.major_label_text_color = INK_SOFT
-p3.yaxis.major_label_text_color = INK_SOFT
-p3.xaxis.axis_line_color = INK_SOFT
-p3.yaxis.axis_line_color = INK_SOFT
-p3.xaxis.major_tick_line_color = INK_SOFT
-p3.yaxis.major_tick_line_color = INK_SOFT
-p3.xgrid.grid_line_color = INK
-p3.ygrid.grid_line_color = INK
-p3.xgrid.grid_line_alpha = 0.10
-p3.ygrid.grid_line_alpha = 0.10
-
-p3.scatter(fitted, sqrt_abs_std, color=BRAND, size=9, alpha=0.65, line_color=PAGE_BG, line_width=0.5)
-p3.line(lowess_3[:, 0], lowess_3[:, 1], color=ACCENT, line_width=3)
-for idx in top3:
-    p3.add_layout(
-        Label(
-            x=float(fitted[idx]),
-            y=float(sqrt_abs_std[idx]),
-            text=str(int(idx)),
-            text_font_size="14pt",
-            text_color=INK_SOFT,
-            x_offset=6,
-            y_offset=6,
-        )
-    )
-
-# ── Panel 4: Residuals vs Leverage ────────────────────────────────────────────
-p4 = figure(
-    width=PW,
-    height=PH,
-    title="Residuals vs Leverage",
-    x_axis_label="Leverage",
-    y_axis_label="Standardized residuals",
-    background_fill_color=PAGE_BG,
-    border_fill_color=PAGE_BG,
-    outline_line_color=INK_SOFT,
-    toolbar_location=None,
-)
-p4.title.text_font_size = "22pt"
-p4.title.text_color = INK
-p4.title.text_font_style = "bold"
-p4.xaxis.axis_label_text_font_size = "18pt"
-p4.yaxis.axis_label_text_font_size = "18pt"
-p4.xaxis.major_label_text_font_size = "15pt"
-p4.yaxis.major_label_text_font_size = "15pt"
-p4.xaxis.axis_label_text_color = INK
-p4.yaxis.axis_label_text_color = INK
-p4.xaxis.major_label_text_color = INK_SOFT
-p4.yaxis.major_label_text_color = INK_SOFT
-p4.xaxis.axis_line_color = INK_SOFT
-p4.yaxis.axis_line_color = INK_SOFT
-p4.xaxis.major_tick_line_color = INK_SOFT
-p4.yaxis.major_tick_line_color = INK_SOFT
-p4.xgrid.grid_line_color = INK
-p4.ygrid.grid_line_color = INK
-p4.xgrid.grid_line_alpha = 0.10
-p4.ygrid.grid_line_alpha = 0.10
-
-# Constrain y-axis so Cook's D contours are visible even when outliers are extreme
-p4_ylim = max(4.0, float(np.percentile(np.abs(std_residuals), 96))) * 1.15
-p4.y_range = Range1d(-p4_ylim, p4_ylim)
-
-p4.scatter(leverage, std_residuals, color=BRAND, size=9, alpha=0.65, line_color=PAGE_BG, line_width=0.5)
-p4.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_dash="dashed", line_width=2))
-
-lev_range = np.linspace(1e-4, min(float(leverage.max()) * 1.3, 0.99), 400)
-for cook_level, dash, leg_lbl in [(0.5, "dashed", "Cook's D = 0.5"), (1.0, "dotted", "Cook's D = 1.0")]:
-    cook_y = np.sqrt(np.abs(cook_level * n_params * (1 - lev_range) / lev_range))
-    # Clip to visible range to avoid rendering artifacts
-    visible = cook_y <= p4_ylim * 1.05
-    if np.any(visible):
-        p4.line(lev_range[visible], cook_y[visible], color=BLUE, line_width=2, line_dash=dash, legend_label=leg_lbl)
-        p4.line(lev_range[visible], -cook_y[visible], color=BLUE, line_width=2, line_dash=dash)
-
-for idx in top3:
-    sr = float(std_residuals[idx])
-    # Only label if within the visible y-range
-    if abs(sr) <= p4_ylim:
-        p4.add_layout(
-            Label(
-                x=float(leverage[idx]),
-                y=sr,
-                text=str(int(idx)),
-                text_font_size="14pt",
-                text_color=INK_SOFT,
-                x_offset=6,
-                y_offset=6,
-            )
-        )
-
-p4.legend.background_fill_color = ELEVATED_BG
-p4.legend.border_line_color = INK_SOFT
-p4.legend.label_text_color = INK_SOFT
-p4.legend.label_text_font_size = "14pt"
-
-# ── Assemble and export ───────────────────────────────────────────────────────
-grid = gridplot([[p1, p2], [p3, p4]], merge_tools=False)
-
+# Layout: one shared title above the 2x2 grid
+grid = gridplot([[p_fit, p_qq], [p_scale, p_lev]], toolbar_location=None)
 title_div = Div(
     text=(
-        f'<div style="font-family: sans-serif; font-size: 28px; font-weight: 500;'
-        f' color: {INK}; background-color: {PAGE_BG}; padding: 18px 24px 6px 24px; margin: 0;">'
-        f"diagnostic-regression-panel · bokeh · anyplot.ai</div>"
+        f'<div style="font-family: sans-serif; font-size: 44pt; font-weight: 600; color: {INK};'
+        f' background-color: {PAGE_BG}; padding: 24px 40px 0 40px; margin: 0; height: {TITLE_H - 24}px;">'
+        f"diagnostic-regression-panel · python · bokeh · anyplot.ai</div>"
     ),
-    width=4800,
-    height=90,
+    width=W,
+    height=TITLE_H,
 )
 
-layout = column(title_div, grid)
+# Save
 output_file(f"plot-{THEME}.html")
-save(layout)
+save(column(title_div, grid, spacing=0))
 
-W_SCR, H_SCR = 4800, 2750
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W_SCR},{H_SCR}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W_SCR, H_SCR)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-driver.execute_script(
-    f"document.body.style.backgroundColor='{PAGE_BG}';"
-    f"document.body.style.margin='0';"
-    f"document.documentElement.style.backgroundColor='{PAGE_BG}';"
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0];"
+    "document.body.style.background = arguments[0]; document.body.style.margin = '0';",
+    PAGE_BG,
+)
+time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
