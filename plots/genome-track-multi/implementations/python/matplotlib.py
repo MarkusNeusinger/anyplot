@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -31,7 +31,9 @@ TRACK_NAMES = {"coverage": "Coverage\n(depth)", "variants": "Variants\n(quality)
 VARIANT_COLORS = [IMPRINT_PALETTE[1], IMPRINT_PALETTE[3]] + IMPRINT_PALETTE[4:]  # SNP lavender, indel ochre, then rest
 VARIANT_MARKERS = ["o", "D", "s", "^", "v", "P"]  # shape repeats the color encoding for color-vision safety
 REGULATORY_COLORS = IMPRINT_PALETTE[4:]  # promoter red, enhancer cyan, insulator rose, then rest
-HEIGHT_RATIOS = {"structure": 2, "depth": 2.5, "lollipop": 1.5, "interval": 1.9}
+STRUCTURE, DEPTH, LOLLIPOP, INTERVAL = "structure", "depth", "lollipop", "interval"  # track kinds
+HEIGHT_RATIOS = {STRUCTURE: 2, DEPTH: 2.5, LOLLIPOP: 1.5, INTERVAL: 1.9}
+FORWARD = "+"  # forward-strand symbol
 
 # Columns: set these to your table's column names
 CHROMOSOME = "chromosome"  # role: chromosome
@@ -125,12 +127,13 @@ value_sizes = [len(rows) for _, rows in tracks if rows[VALUE].notna().any()]
 kinds = []
 for _, rows in tracks:
     if rows[STRAND].fillna("").astype(str).str.strip().ne("").any():
-        kinds.append("structure")
+        kinds.append(STRUCTURE)
     elif not rows[VALUE].notna().any():
-        kinds.append("interval")
+        kinds.append(INTERVAL)
     else:
-        kinds.append("depth" if len(rows) == max(value_sizes) else "lollipop")
-exon_rows = pd.concat([rows for (_, rows), kind in zip(tracks, kinds, strict=True) if kind == "structure"])
+        kinds.append(DEPTH if len(rows) == max(value_sizes) else LOLLIPOP)
+exon_rows = pd.concat([rows for (_, rows), kind in zip(tracks, kinds, strict=True) if kind == STRUCTURE])
+exon_spans = exon_rows[[START, END]].drop_duplicates()
 
 fig, axes = plt.subplots(
     len(tracks),
@@ -148,7 +151,7 @@ fig.subplots_adjust(left=0.115, right=0.97, top=0.90, bottom=0.14, hspace=0.12)
 # Subtle exon guide bands across all tracks connect peaks, variants and elements to the gene exons
 for ax in axes:
     ax.set_facecolor(PAGE_BG)
-    for exon_s, exon_e in zip(exon_rows[START], exon_rows[END], strict=True):
+    for exon_s, exon_e in zip(exon_spans[START], exon_spans[END], strict=True):
         ax.axvspan(exon_s, exon_e, alpha=0.05, color=GENE_COLOR, zorder=0)
 
 for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
@@ -161,14 +164,14 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
     )
     ax.tick_params(axis="x", which="both", bottom=False)
 
-    if kind == "structure":
+    if kind == STRUCTURE:
         # Exons as rectangles, introns as thin lines spanning each gene, chevrons for strand direction
         yc = 0.5
-        for name, exons in rows.groupby(LABEL, sort=False):
+        for name, exons in rows.drop_duplicates([START, END, LABEL]).groupby(LABEL, sort=False):
             g_start, g_end, strand = exons[START].min(), exons[END].max(), exons[STRAND].iloc[0]
             ax.plot([g_start, g_end], [yc, yc], color=GENE_COLOR, linewidth=1.5, solid_capstyle="butt", alpha=0.45)
             n_chevrons = max(2, int((g_end - g_start) / 3000))
-            dx = 600 if strand == "+" else -600
+            dx = 600 if strand == FORWARD else -600
             for cx in np.linspace(g_start + 1500, g_end - 1500, n_chevrons):
                 ax.plot([cx - dx, cx, cx - dx], [yc - 0.12, yc, yc + 0.12], color=GENE_COLOR, linewidth=1.0, alpha=0.55)
             for exon_s, exon_e in zip(exons[START], exons[END], strict=True):
@@ -185,7 +188,7 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
             txt = ax.text(
                 (g_start + g_end) / 2,
                 yc + 0.48,
-                f"{name} {'▶' if strand == '+' else '◀'}",
+                f"{name} {'▶' if strand == FORWARD else '◀'}",
                 fontsize=8,
                 va="bottom",
                 ha="center",
@@ -198,7 +201,7 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
         for spine in ax.spines.values():
             spine.set_visible(False)
 
-    elif kind == "depth":
+    elif kind == DEPTH:
         # Filled area of read depth rising from the track's zero baseline
         ax.set_axisbelow(True)
         ax.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
@@ -206,7 +209,7 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
         ax.plot(rows[START], rows[VALUE], color=COVERAGE_COLOR, linewidth=1.2, alpha=0.85)
         ax.set_ylim(0, rows[VALUE].max() * 1.15)
 
-    elif kind == "lollipop":
+    elif kind == LOLLIPOP:
         # Lollipops: stem height is the quality score measured from the track baseline
         ax.set_axisbelow(True)
         ax.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
@@ -273,12 +276,12 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
         ax.set_ylim(0, 1.7)
         ax.set_yticks([])
 
-    if kind in ("depth", "lollipop"):
+    if kind in (DEPTH, LOLLIPOP):
         ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
         for side in ("top", "right", "bottom"):
             ax.spines[side].set_visible(False)
         ax.spines["left"].set_color(INK_SOFT)
-    elif kind == "interval":
+    elif kind == INTERVAL:
         for side in ("top", "right", "left"):
             ax.spines[side].set_visible(False)
         ax.spines["bottom"].set_color(INK_SOFT)
