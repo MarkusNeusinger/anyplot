@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 icicle-basic: Basic Icicle Chart
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 63/100 | Updated: 2026-05-13
@@ -6,12 +6,12 @@ Quality: 63/100 | Updated: 2026-05-13
 
 import os
 import sys
-import xml.etree.ElementTree as ET
 
 
 sys.path.pop(0)
 
-import cairosvg
+import pandas as pd
+import pygal
 from pygal.style import Style
 
 
@@ -19,224 +19,131 @@ from pygal.style import Style
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Okabe-Ito palette
-IMPRINT = (
-    "#009E73",  # bluish green (brand)
-    "#C475FD",  # vermillion
-    "#4467A3",  # blue
-    "#BD8233",  # reddish purple
-    "#AE3030",  # orange
-    "#2ABCCD",  # sky blue
-    "#954477",  # yellow
+# Imprint palette: one color per hierarchy level, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+LABEL_INK_DARK = "#1A1A17"  # label ink on the green, purple and ochre fills
+LABEL_INK_LIGHT = "#FAF8F1"  # label ink on the blue fill
+CHAR_PX = 24  # approximate pixel width of one label character at the value font size
+LABEL_PAD_PX = 30  # horizontal room a label needs beyond its characters
+PLOT_PX = 2900  # approximate drawable width of the plot area on the 3200 px canvas
+
+# Columns: set these to your table's column names
+NAME = "name"  # role: name
+PARENT = "parent"  # role: parent
+VALUE = "Headcount"  # role: value
+LEVEL = "Hierarchy level"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("hierarchy.csv")
+# Organizational hierarchy: company -> divisions -> departments -> teams (leaf value = headcount)
+df = pd.DataFrame(
+    [
+        ("TechCorp", None, 0, "Company"),
+        ("Engineering", "TechCorp", 0, "Division"),
+        ("Operations", "TechCorp", 0, "Division"),
+        ("Sales", "TechCorp", 0, "Division"),
+        ("Backend", "Engineering", 0, "Department"),
+        ("Frontend", "Engineering", 0, "Department"),
+        ("DevOps", "Engineering", 0, "Department"),
+        ("HR", "Operations", 0, "Department"),
+        ("Finance", "Operations", 0, "Department"),
+        ("APAC", "Sales", 0, "Department"),
+        ("EMEA", "Sales", 0, "Department"),
+        ("APIs", "Backend", 45, "Team"),
+        ("Databases", "Backend", 50, "Team"),
+        ("Services", "Backend", 40, "Team"),
+        ("Web", "Frontend", 35, "Team"),
+        ("Mobile", "Frontend", 30, "Team"),
+        ("Infrastructure", "DevOps", 55, "Team"),
+        ("Recruiting", "HR", 25, "Team"),
+        ("Payroll", "HR", 15, "Team"),
+        ("Accounting", "Finance", 35, "Team"),
+        ("Planning", "Finance", 25, "Team"),
+        ("Enterprise", "APAC", 60, "Team"),
+        ("SMB", "APAC", 40, "Team"),
+        ("EMEA Enterprise", "EMEA", 70, "Team"),
+        ("EMEA SMB", "EMEA", 50, "Team"),
+    ],
+    columns=[NAME, PARENT, VALUE, LEVEL],
 )
 
-# Data: Organizational hierarchy (Company -> Divisions -> Departments -> Teams)
-hierarchy_data = [
-    ("TechCorp", None, 0),
-    ("Engineering", "TechCorp", 0),
-    ("Operations", "TechCorp", 0),
-    ("Sales", "TechCorp", 0),
-    ("Backend", "Engineering", 0),
-    ("Frontend", "Engineering", 0),
-    ("DevOps", "Engineering", 0),
-    ("HR", "Operations", 0),
-    ("Finance", "Operations", 0),
-    ("APAC", "Sales", 0),
-    ("EMEA", "Sales", 0),
-    ("APIs", "Backend", 45),
-    ("Databases", "Backend", 50),
-    ("Services", "Backend", 40),
-    ("Web", "Frontend", 35),
-    ("Mobile", "Frontend", 30),
-    ("Infrastructure", "DevOps", 55),
-    ("Recruiting", "HR", 25),
-    ("Payroll", "HR", 15),
-    ("Accounting", "Finance", 35),
-    ("Planning", "Finance", 25),
-    ("Enterprise", "APAC", 60),
-    ("SMB", "APAC", 40),
-    ("EMEA_Enterprise", "EMEA", 70),
-    ("EMEA_SMB", "EMEA", 50),
-]
+# Plot: reads only df and the constants above
+kids = {}
+for name, parent in zip(df[NAME], df[PARENT], strict=True):
+    kids.setdefault(parent if pd.notna(parent) else None, []).append(name)
 
-# Build tree structure
-nodes = {}
-children = {}
+# Pre-order walk: siblings stay in table order, so each row of the icicle reads left to right
+order, depth, stack = [], {}, [(kids[None][0], 0)]
+while stack:
+    node, d = stack.pop()
+    order.append(node)
+    depth[node] = d
+    stack.extend((child, d + 1) for child in reversed(kids.get(node, [])))
 
-for name, parent, value in hierarchy_data:
-    nodes[name] = {"name": name, "parent": parent, "value": value}
-    if parent is not None:
-        if parent not in children:
-            children[parent] = []
-        children[parent].append(name)
+# Each node spans the sum of its leaves
+total = df.set_index(NAME)[VALUE].astype(float).to_dict()
+for node in reversed(order):
+    if node in kids:
+        total[node] = sum(total[child] for child in kids[node])
+root_total = total[order[0]]
+n_levels = max(depth.values()) + 1
+level_names = df.groupby(df[NAME].map(depth), sort=True)[LEVEL].first().tolist()
 
-# Calculate total values bottom-up
-node_depths = {"TechCorp": 0}
-queue = ["TechCorp"]
-depth_order = []
-while queue:
-    current = queue.pop(0)
-    depth_order.append(current)
-    if current in children:
-        for child in children[current]:
-            node_depths[child] = node_depths[current] + 1
-            queue.append(child)
-
-node_values = {}
-for node_name in reversed(depth_order):
-    if node_name not in children:
-        node_values[node_name] = nodes[node_name]["value"]
-    else:
-        node_values[node_name] = sum(node_values[child] for child in children[node_name])
-
-# Calculate positions (horizontal icicle layout)
-positions = {}
-positions["TechCorp"] = {"x_start": 0, "x_end": 1, "depth": 0, "value": node_values["TechCorp"]}
-
-for node_name in depth_order:
-    if node_name in children:
-        pos = positions[node_name]
-        current_x = pos["x_start"]
-        total_value = node_values[node_name]
-        for child in children[node_name]:
-            child_value = node_values[child]
-            child_width = (child_value / total_value) * (pos["x_end"] - pos["x_start"])
-            positions[child] = {
-                "x_start": current_x,
-                "x_end": current_x + child_width,
-                "depth": pos["depth"] + 1,
-                "value": child_value,
-            }
-            current_x += child_width
-
-max_depth = max(pos["depth"] for pos in positions.values())
-
-# Chart dimensions
-WIDTH = 4800
-HEIGHT = 2700
-MARGIN_TOP = 140
-MARGIN_BOTTOM = 120
-MARGIN_LEFT = 60
-MARGIN_RIGHT = 200
-PLOT_WIDTH = WIDTH - MARGIN_LEFT - MARGIN_RIGHT
-PLOT_HEIGHT = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM
-
-# Color by depth using Okabe-Ito subset with brand as primary
-DEPTH_COLORS = [IMPRINT[i % len(IMPRINT)] for i in range(max_depth + 1)]
-
-# Create pygal style for metadata extraction
+# One series per node; stacked in pre-order it tiles every row with adjacent, value-wide blocks
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
-    title_font_size=28,
-    label_font_size=22,
-    major_label_font_size=18,
-    legend_font_size=16,
+    colors=IMPRINT_PALETTE,
+    title_font_size=66,
+    label_font_size=44,
+    major_label_font_size=44,
+    value_font_size=36,
+    value_label_font_size=36,
+    value_colors=tuple(LABEL_INK_DARK if depth[n] != 2 else LABEL_INK_LIGHT for n in order),
+    opacity="1",
+    opacity_hover="0.85",
 )
 
-# Build SVG manually (icicle requires custom rendering)
-svg_ns = "http://www.w3.org/2000/svg"
-ET.register_namespace("", svg_ns)
+chart = pygal.HorizontalStackedBar(
+    width=3200,
+    height=1800,
+    style=custom_style,
+    title="icicle-basic · python · pygal · anyplot.ai",
+    show_legend=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    print_values=True,
+    print_values_position="center",
+    x_labels=level_names[::-1],
+    y_title=LEVEL,
+    margin=40,
+    spacing=0,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.rect {{ stroke: {PAGE_BG}; stroke-width: 4; }} .axis.x text, .axis.x .guides {{ display: none; }}",
+    ],
+)
 
-svg_root = ET.Element("svg", xmlns=svg_ns, width=str(WIDTH), height=str(HEIGHT), viewBox=f"0 0 {WIDTH} {HEIGHT}")
-svg_root.set("style", f"background-color: {PAGE_BG};")
+for node in order:
+    color = IMPRINT_PALETTE[depth[node]]
+    share = total[node] / root_total if root_total else 0.0
+    fits = share * PLOT_PX > len(str(node)) * CHAR_PX + LABEL_PAD_PX
+    points = [None] * n_levels
+    points[n_levels - 1 - depth[node]] = {
+        "value": total[node],
+        "color": color,
+        "label": f"{node}: {total[node]:.0f}",
+        "formatter": (lambda _, text=node if fits else "": text),
+    }
+    chart.add(node, points, formatter=lambda _: "")
 
-# Add title
-title_elem = ET.SubElement(svg_root, "text")
-title_elem.set("x", str(WIDTH / 2))
-title_elem.set("y", "90")
-title_elem.set("text-anchor", "middle")
-title_elem.set("fill", INK)
-title_elem.set("font-size", "28")
-title_elem.set("font-family", "sans-serif")
-title_elem.set("font-weight", "500")
-title_elem.text = "icicle-basic · pygal · anyplot.ai"
-
-# Create main group for rectangles
-g = ET.SubElement(svg_root, "g")
-g.set("class", "icicle-chart")
-
-# Draw rectangles
-row_height = PLOT_HEIGHT / (max_depth + 1)
-gap = 2
-
-for node_name, pos in positions.items():
-    depth = pos["depth"]
-    x_start = pos["x_start"]
-    x_end = pos["x_end"]
-    width = x_end - x_start
-
-    # Calculate pixel positions
-    px_x = MARGIN_LEFT + x_start * PLOT_WIDTH
-    px_width = width * PLOT_WIDTH - gap
-    px_y = MARGIN_TOP + depth * row_height
-    px_height = row_height - gap
-
-    # Color by depth from Okabe-Ito
-    color = DEPTH_COLORS[depth % len(DEPTH_COLORS)]
-
-    # Create rectangle
-    rect = ET.SubElement(g, "rect")
-    rect.set("x", f"{px_x:.1f}")
-    rect.set("y", f"{px_y:.1f}")
-    rect.set("width", f"{max(0, px_width):.1f}")
-    rect.set("height", f"{px_height:.1f}")
-    rect.set("fill", color)
-    rect.set("stroke", PAGE_BG)
-    rect.set("stroke-width", "2")
-
-    # Add tooltip
-    title = ET.SubElement(rect, "title")
-    title.text = f"{node_name}: {pos['value']}"
-
-    # Add label if rectangle is wide enough
-    if px_width > 70:
-        label = node_name.replace("_", " ")
-        max_chars = max(3, int(px_width / 24))
-        if len(label) > max_chars:
-            label = label[: max_chars - 2] + ".."
-
-        fontsize = min(22, max(14, int(px_width / 7)))
-
-        text = ET.SubElement(g, "text")
-        text.set("x", f"{px_x + px_width / 2:.1f}")
-        text.set("y", f"{px_y + px_height / 2 + fontsize / 3:.1f}")
-        text.set("text-anchor", "middle")
-        text.set("dominant-baseline", "central")
-        text.set("fill", INK)
-        text.set("font-size", str(fontsize))
-        text.set("font-family", "sans-serif")
-        text.set("font-weight", "500")
-        text.text = label
-
-# Add depth level legend on right
-level_labels = ["Company", "Division", "Department", "Team", "Function"]
-labels_g = ET.SubElement(svg_root, "g")
-labels_g.set("class", "level-labels")
-
-for depth in range(max_depth + 1):
-    y_pos = MARGIN_TOP + depth * row_height + row_height / 2
-    level_label = level_labels[depth] if depth < len(level_labels) else f"Level {depth}"
-
-    text = ET.SubElement(labels_g, "text")
-    text.set("x", str(MARGIN_LEFT + PLOT_WIDTH + 30))
-    text.set("y", f"{y_pos + 6:.1f}")
-    text.set("fill", INK_SOFT)
-    text.set("font-size", "16")
-    text.set("font-family", "sans-serif")
-    text.text = level_label
-
-# Write SVG to file and render PNG
-svg_output = ET.tostring(svg_root, encoding="unicode")
-
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(svg_output)
-
-cairosvg.svg2png(bytestring=svg_output.encode("utf-8"), write_to=f"plot-{THEME}.png")
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
