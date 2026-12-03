@@ -2,54 +2,49 @@ library: plotly
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:15:59Z'
-updated: '2026-09-27T03:14:18Z'
+updated: '2026-12-03T06:43:35Z'
 generated_by: claude-sonnet
-workflow_run: 36290275546
+workflow_run: 47051251802
 issue: 5249
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - 'Correct spine-plot construction: bar widths are exactly proportional to marginal
-    channel counts (widths = counts / total), segments stack to 100%, and bars are
-    perfectly adjacent (bargap=0) per the spec''s core requirement'
-  - Thoughtful semantic color mapping (Active=brand green, On Trial=amber, Cancelled=matte
-    red) that follows the Imprint style guide's status/quality semantic-exception
-    rule, with a code comment explaining the reasoning
-  - Storytelling annotations calling out the highest-cancellation and best-retention
-    channels give the chart a clear focal point and immediate insight (DE-03)
-  - Sample sizes (n=NNN) baked into the x-axis tick labels add real context without
-    cluttering the legend or adding a separate data table
-  - In-segment percentage labels are conditionally suppressed below 9% to avoid clutter
-    in thin segments -- a smart, spec-aligned 'when space permits' heuristic
-  - 'Both renders are clean: identical data colors between themes, correctly flipped
-    chrome, fully legible text, and canvas dimensions land exactly on the 3200x1800
-    landscape target'
+  - 'Correct spine construction with native plotly: variable-width go.Bar traces stacked
+    with barmode=''stack'' and bargap=0, widths = marginal counts / total and centers
+    from a cumsum, so the five bars span the full 0-1 axis without gaps'
+  - 'Semantic status mapping per the Imprint exception: Active = #009E73, On Trial
+    = amber anchor #DDCC77, Cancelled = matte red #AE3030, identical in both renders;
+    in-segment labels use dark ink on amber and white on green/red, so every label
+    reads in both themes'
+  - Tick labels centered under each variable-width bar with the bold channel name
+    over its n=, which makes the width encoding readable at a glance
+  - Callout targets (highest cancellation, best retention) are computed from the data
+    with idxmax rather than hard-coded, and the legend sits below them with clear
+    space
+  - Per-point hovertemplate arrays give channel, status share and n in the HTML output
   weaknesses:
-  - 'Title omits the required language token: renders as ''Subscription Outcomes by
-    Channel · bar-spine · plotly · anyplot.ai'' but the mandated format is ''{Descriptive
-    Title} · {spec-id} · {language} · {library} · anyplot.ai'' -- ''python'' is missing
-    between ''bar-spine'' and ''plotly'' in the title.text string inside update_layout()'
-  - Legend and both annotation boxes draw visible borders (bordercolor/borderwidth=1),
-    which is a minor departure from the style guide's 'remove box frames around legends'
-    guidance -- consider a borderless legend or a much lighter divider
+  - 'Suggestion: the legend and both callout boxes carry a 1 px INK_SOFT frame; a
+    borderless legend would lighten the right-hand chrome.'
+  - 'Suggestion: the Referral Cancelled segment (6%) stays unlabeled; the hover covers
+    it, and a direct label is not needed.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "Subscription Outcomes by Channel · bar-spine · plotly · anyplot.ai" in dark ink, centered, fully visible with no clipping. X-axis tick labels are bold channel names ("Direct", "Organic Search", etc.) with a lighter "n=NNN" line underneath, centered under each variable-width bar. Y-axis shows 0%-100% in dark ink with "Proportion of Customers" title. Legend box (titled "Status") sits to the right of the plot with a light border, listing Active/On Trial/Cancelled with matching color swatches. Two callout annotation boxes ("32% churned", "77% active") sit above the bars with light fills and dark text, connected to their target segments by thin arrows.
-      Data: Five variable-width stacked bars (Direct, Organic Search, Social Media, Email, Referral), widths proportional to channel size. Segments colored brand green (#009E73, Active), amber (#DDCC77, On Trial), and matte red (#AE3030, Cancelled) bottom-to-top. In-segment percentage labels are white on green/red and dark ink on amber, all readable. Bars are adjacent with no gaps.
-      Legibility verdict: PASS -- all text (title, axis titles, tick labels, legend, annotations, in-bar percentage labels) is clearly readable against the light background.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title "Subscription Outcomes by Channel · bar-spine · python · plotly · anyplot.ai" centered in dark ink, fully visible; y-axis "Proportion of customers" with 0%-100% ticks; x-axis "Acquisition channel" with bold channel names over "n=NNN" centered under each bar; legend "Status" (Active, On Trial, Cancelled) at the right below the callouts; two framed callouts "32% churned / highest cancellation" over Social Media and "77% active / best retention" over Referral with arrows to the 100% line. All readable.
+      Data: five adjacent variable-width bars (Direct 400, Organic Search 620, Social Media 830, Email 310, Referral 240), each stacked to 100%: green #009E73 Active bottom, amber #DDCC77 On Trial, matte red #AE3030 Cancelled. White percentage labels on green/red, dark labels on amber; the 6% Referral cancelled segment stays unlabeled.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title, now rendered in light ink (#F0EFE8), fully visible. Axis titles and tick labels flipped to light ink / soft light gray. Legend box background flipped to the dark elevated tone (#242420) with a light border; legend text is light-colored. Annotation boxes also flipped to the dark elevated fill with light text and light arrows.
-      Data: Data colors are identical to the light render -- brand green, amber, and matte red segments unchanged, confirming only chrome (not data colors) adapts to theme. In-segment percentage labels remain white on green/red and now light-ink on amber (correctly re-derived per theme, since TEXT_COLOR for "On Trial" uses the theme-adaptive INK token).
-      Legibility verdict: PASS -- no dark-on-dark failures observed; every title, axis label, tick label, legend entry, and annotation is clearly readable against the near-black background. Brand green remains vivid and distinguishable on the dark surface.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; legend and callout boxes on the dark elevated fill with light text and light borders/arrows. No dark-on-dark text.
+      Data: green, amber and red identical to the light render; amber segment labels remain dark ink and read well on the amber fill; white labels on green/red.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,78 +55,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16, axis titles 12, ticks/legend
-          10-11); readable and well-proportioned in both themes, no overflow
+        comment: All text readable in both themes; amber segment labels use dark ink
+          in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, annotations, legend, ticks, or in-bar
-          labels
+        comment: Legend placed below the callouts; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five bar segments clearly visible and distinguishable at this data
-          density
+        comment: Five bars and all segments clearly visible; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; in-segment text color adapts per background (white
-          on green/red, ink on amber)
+        comment: Green/amber/red differ in lightness and are named in the legend and
+          labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, headroom above bars used productively for storytelling
-          annotations rather than wasted
+        comment: Balanced margins, 3200x1800, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; y-axis expressed as percentage format acting
-          as the unit
+        comment: Descriptive axis titles, percent ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint semantic-exception mapping (green/amber/matte-red
-          for Active/On Trial/Cancelled); theme-correct backgrounds and chrome in
-          both renders
+        comment: Imprint semantic exception (green/amber anchor/matte red) for literal
+          statuses; theme-correct backgrounds
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic palette, intentional hierarchy via callouts and
-          sample-size context -- clearly above defaults but not fully publication-level
+        comment: Two-level tick labels (bold name over n=), per-fill label ink chosen
+          for contrast
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Legend positioned under the callout row, no x grid on the width axis
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtle/invisible grid, minimal spines, generous whitespace, but legend
-          and annotation boxes carry visible borders that add slight chrome
-      - id: DE-03
-        name: Data Storytelling
-        score: 6
-        max: 6
-        passed: true
-        comment: Two targeted annotations immediately surface the highest-churn and
-          best-retention channels
+        comment: Data-derived callouts mark the highest-churn and best-retention channels
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,28 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine plot: width-by-marginal, height-normalized-to-100%,
-          conditional stacking'
+        comment: Correct spine plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Proportional widths, no gaps, distinct colors + legend, centered
-          tick labels, conditional percentage labels all present
+        comment: 'C1-C5 met: proportional widths, no gaps, 100% bars, legend, centered
+          labels, percentage labels in large segments'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = channel (width-encoded), Y = proportion 0-100%, correctly assigned
+        comment: Widths and heights match the counts; axis 0-100% untruncated
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title omits the required 'python' language token between spec-id
-          and library name; legend labels are otherwise correct
+        passed: true
+        comment: Title in the mandated format with descriptive prefix; legend titled
+          Status
     data_quality:
       score: 15
       max: 15
@@ -170,21 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full range from best retention (77% active) to worst (32%
-          cancelled)
+        comment: Very different widths and shifting conditional proportions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic SaaS subscription/acquisition-channel scenario
+        comment: Neutral subscription-churn scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cancellation and channel-size figures are plausible for a subscription
-          business
+        comment: Plausible counts; checked labels against counts, e.g. Social Media
+          265/830 = 32%, Referral 185/240 = 77%
     code_quality:
       score: 10
       max: 10
@@ -194,59 +180,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> compute -> plot -> save, no functions/classes
+        comment: Imports, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects, both used
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a manual variable-width spine construction;
-          no fake functionality
+        comment: pivot_table, div and cumsum compute the layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with correct width/height/scale plus plot-{THEME}.html
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Variable-width go.Bar traces with barmode=stack is the standard plotly
-          technique for mosaic/spine-style charts
+        comment: Variable-width go.Bar with barmode='stack', bargap=0 and array tickmode
+          is plotly's idiomatic spine construction
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point hovertemplate arrays and arrow-annotations are reasonably
-          plotly-idiomatic, though replicable with some effort in other interactive
-          libraries
+        passed: false
+        comment: Per-point hovertemplate arrays and arrow annotations anchored in
+          data coordinates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T06:40:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
+  - long-to-wide
   - normalization
-  styling: []
+  - cumulative-sum
+  styling:
+  - publication-ready
+  - minimal-chrome
