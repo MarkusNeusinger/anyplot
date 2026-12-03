@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-nested: Nested Donut Chart
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 92/100 | Updated: 2026-08-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-03
 """
 
 import os
@@ -11,6 +11,7 @@ from math import pi
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LabelSet
 from bokeh.plotting import figure
@@ -24,7 +25,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Data: Budget allocation by department and expense categories
 # Inner ring: departments, outer ring: expense categories within each department
 data = {
     "Engineering": {"Salaries": 450, "Equipment": 120, "Training": 80, "Cloud": 150},
@@ -33,8 +33,41 @@ data = {
     "Operations": {"Facilities": 180, "IT Support": 95, "Utilities": 55},
 }
 
-# Imprint palette, positions 1-4 (one hue per department)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one hue per parent in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+LABEL_MIN_ANGLE = 0.25  # radians (~14 degrees): smaller outer segments go to the legend
+
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: level_1
+CATEGORY = "Expense category"  # role: level_2
+BUDGET = "Budget (thousand USD)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Engineering"] * 4 + ["Marketing"] * 3 + ["Sales"] * 3 + ["Operations"] * 3,
+        CATEGORY: [
+            "Salaries",
+            "Equipment",
+            "Training",
+            "Cloud",
+            "Advertising",
+            "Events",
+            "Content",
+            "Salaries",
+            "Travel",
+            "Tools",
+            "Facilities",
+            "IT Support",
+            "Utilities",
+        ],
+        BUDGET: [450, 120, 80, 150, 280, 90, 60, 320, 85, 45, 180, 95, 55],
+    }
+)
+
+# Plot: reads only df and the constants above
 
 
 def hex_to_rgb01(hex_color):
@@ -43,7 +76,8 @@ def hex_to_rgb01(hex_color):
 
 
 def rgb01_to_hex(rgb):
-    return "#{:02X}{:02X}{:02X}".format(*(round(max(0.0, min(1.0, c)) * 255) for c in rgb))
+    r, g, b = (round(max(0.0, min(1.0, c)) * 255) for c in rgb)
+    return f"#{r:02X}{g:02X}{b:02X}"
 
 
 def tint_family(base_hex, count):
@@ -57,19 +91,16 @@ def tint_family(base_hex, count):
 
 def contrast_ink(hex_color):
     # Outer-ring tints run pale regardless of theme (data colors never flip),
-    # so pick label ink from the wedge's own luminance rather than the theme
-    # token — a theme-only INK_SOFT washes out against the palest tints.
+    # so pick label ink from the wedge's own luminance rather than the theme token.
     r, g, b = hex_to_rgb01(hex_color)
     luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
     return "#1A1A17" if luminance > 0.55 else "#F0EFE8"
 
 
-color_palettes = {dept: tint_family(IMPRINT_PALETTE[i], len(cats)) for i, (dept, cats) in enumerate(data.items())}
-
-# Calculate totals and angles
-dept_totals = {dept: sum(cats.values()) for dept, cats in data.items()}
-total = sum(dept_totals.values())
-largest_dept = max(dept_totals, key=dept_totals.get)
+departments = list(df[DEPARTMENT].unique())
+dept_totals = df.groupby(DEPARTMENT, sort=False)[BUDGET].sum()
+total = dept_totals.sum()
+largest_dept = dept_totals.idxmax()
 
 # Ring radii (inner ring = departments, outer ring = expense categories)
 inner_radius_inner, inner_radius_outer = 0.35, 0.60
@@ -90,17 +121,18 @@ outer_x, outer_y = [], []
 
 current_angle = pi / 2  # start at top
 
-for dept, categories in data.items():
+for d, dept in enumerate(departments):
+    rows = df[df[DEPARTMENT] == dept]
     dept_total = dept_totals[dept]
     dept_angle = 2 * pi * (dept_total / total)
-    is_largest = dept == largest_dept
-    bump = emphasis_bump if is_largest else 0.0
+    bump = emphasis_bump if dept == largest_dept else 0.0
+    dept_colors = tint_family(IMPRINT_PALETTE[d % len(IMPRINT_PALETTE)], len(rows))
 
     # Inner ring segment
     inner_start_angle.append(current_angle)
     inner_end_angle.append(current_angle + dept_angle)
     inner_outer_radius.append(inner_radius_outer + bump)
-    inner_colors.append(color_palettes[dept][0])
+    inner_colors.append(dept_colors[0])
     inner_labels.append(dept)
     inner_values.append(dept_total)
 
@@ -112,13 +144,13 @@ for dept, categories in data.items():
 
     # Outer ring segments (categories within this department)
     cat_start = current_angle
-    for i, (cat, val) in enumerate(categories.items()):
+    for i, (cat, val) in enumerate(zip(rows[CATEGORY], rows[BUDGET], strict=True)):
         cat_angle = 2 * pi * (val / total)
 
         outer_start_angle.append(cat_start)
         outer_end_angle.append(cat_start + cat_angle)
         outer_outer_radius.append(outer_radius_outer + bump)
-        outer_colors.append(color_palettes[dept][i % len(color_palettes[dept])])
+        outer_colors.append(dept_colors[i])
         outer_labels.append(cat)
         outer_values.append(val)
         outer_dept.append(dept)
@@ -222,9 +254,9 @@ outer_glyph = p.annular_wedge(
 # Hover tooltips — genuinely interactive in the saved HTML (inspect tools stay
 # live without a toolbar button), naming the exact department/category + value.
 p.add_tools(
-    HoverTool(renderers=[inner_glyph], tooltips=[("Department", "@label"), ("Budget", "$@value{0,0}K")]),
+    HoverTool(renderers=[inner_glyph], tooltips=[(DEPARTMENT, "@label"), ("Budget", "$@value{0,0}K")]),
     HoverTool(
-        renderers=[outer_glyph], tooltips=[("Category", "@label"), ("Department", "@dept"), ("Budget", "$@value{0,0}K")]
+        renderers=[outer_glyph], tooltips=[(CATEGORY, "@label"), (DEPARTMENT, "@dept"), ("Budget", "$@value{0,0}K")]
     ),
 )
 
@@ -256,8 +288,8 @@ for label, value, x, y, start, end, color in zip(
     outer_labels, outer_values, outer_x, outer_y, outer_start_angle, outer_end_angle, outer_colors, strict=True
 ):
     segment_angle = abs(end - start)
-    # Only label segments larger than 0.25 radians (~14 degrees)
-    if segment_angle > 0.25:
+    # Only label segments wide enough to hold their text
+    if segment_angle > LABEL_MIN_ANGLE:
         outer_label_text.append(f"{label}\n${value}K")
         outer_label_x.append(x)
         outer_label_y.append(y)
@@ -287,7 +319,7 @@ below_threshold = [
     for label, value, dept, start, end, color in zip(
         outer_labels, outer_values, outer_dept, outer_start_angle, outer_end_angle, outer_colors, strict=True
     )
-    if abs(end - start) <= 0.25
+    if abs(end - start) <= LABEL_MIN_ANGLE
 ]
 
 if below_threshold:
@@ -355,6 +387,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
