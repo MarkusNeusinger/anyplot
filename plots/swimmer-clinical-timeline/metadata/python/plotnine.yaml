@@ -2,149 +2,133 @@ library: plotnine
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:14Z'
-updated: '2026-06-08T06:17:36Z'
+updated: '2026-12-03T17:41:37Z'
 generated_by: claude-sonnet
-workflow_run: 27118981337
+workflow_run: 47163540543
 issue: 4670
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Correct swimmer plot with horizontal bars sorted longest-at-top, using geom_segment
-    layered with geom_point event markers — fully spec-compliant
-  - 'Imprint palette applied correctly with semantic assignments: #009E73 (Arm A),
-    #C475FD (Arm B), #4467A3 (PR), #BD8233 (CR), #AE3030 (PD) and INK_MUTED for Ongoing'
-  - Theme-adaptive chrome works perfectly in both renders — INK/INK_SOFT tokens thread
-    through all text, ELEVATED_BG for annotation boxes, correct PAGE_BG backgrounds
-  - 'Strong data storytelling: ORR annotation (68%), median reference lines for both
-    arms (dashed vs. dotted), monospace patient IDs, and sorted bar order create an
-    immediately readable clinical narrative'
-  - White stroke on event markers (color='white', stroke=0.5) provides definition
-    against the colored bars — thoughtful detail for readability
-  - 'Clean grammar-of-graphics composition: geom_segment + geom_point + geom_vline
-    + annotate layers compose elegantly with guide_legend override_aes for polished
-    legend'
-  - np.random.seed(42) ensures reproducibility; all font sizes explicitly set; no
-    unused imports; KISS structure throughout
+  - 'Correct swimmer layout in layered plotnine grammar: geom_segment bars from 0
+    to duration, sorted longest at top, with geom_point events at their times'
+  - Shape and fill scales share one name and limits, so plotnine merges them into
+    a single 'Clinical Event' legend in clinical order (PR, CR, PD, Ongoing)
+  - 'Semantic Imprint use: arms on positions 1-2, progression on the matte red, ongoing
+    on the muted ink token; white marker outlines keep events readable on both bar
+    colors'
+  - Theme tokens thread through every text element, legend box and label fill; both
+    renders read cleanly
+  - Monospace patient IDs align the y axis into a clean column
   weaknesses:
-  - Median annotation text (size=2.5 mm) is at the minimum of the recommended 2.5–4
-    range — slightly small at mobile width; bumping to size=3.0 would improve readability
-    without crowding
-  - LM-02 relies on grammar-of-graphics layering and guide_legend override_aes which
-    are ggplot2 idioms shared by R users — no feature that is truly plotnine-exclusive
-    beyond these cross-platform patterns
+  - 'VQ-01 (both): the ''Median A'', ''Median B'' and ''ORR'' label text renders at
+    roughly 4 pt, about half the 8 pt tick labels, and reads small → about 8 pt in
+    the rendered PNG (roughly +4 pt). Likely cause: annotate(..., size=4) on all three
+    labels.'
+  - 'Suggestion: placing the ORR and median labels from the data (for example near
+    the top of each median line) instead of fixed row indices y=2/3/4 would keep them
+    clear of bars for any cohort.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "swimmer-clinical-timeline · python · plotnine · anyplot.ai" in bold dark ink, spans ~85% of width (expected for this length). X-axis label "Time on Study (weeks)" and Y-axis label "Patient ID" both at 10pt dark ink. Tick labels at 8-9pt in INK_SOFT (#4A4A44) — all clearly visible. Monospace font on Y-axis patient IDs is an intentional and effective typographic choice.
-      Data: 25 horizontal bars sorted longest-at-top (PT-001 ~47w at top, PT-025 ~4w at bottom). Green (#009E73) bars for Arm A (Combo), lavender (#C475FD) for Arm B (Mono). Event markers with white stroke: blue triangles (Partial Response), ochre diamonds (Complete Response), red squares (Progressive Disease), gray right-arrows (Ongoing). Dashed green and dotted purple vertical lines mark median durations. Three annotation label boxes: "Median A: 17w" (bottom area, green text), "Median B: 29w" (lower-middle, purple text), "ORR: 68% (17/25)" (upper-right, green text on ELEVATED_BG box).
-      Legibility verdict: PASS — all primary text fully readable; annotation callout text is small (size=2.5 mm) but legible at full resolution
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'swimmer-clinical-timeline · python · plotnine · anyplot.ai' at ~67 % width; 'Time on Study (weeks)' and 'Patient ID' axis titles in dark ink; ticks 0-50 in steps of 10; monospace PT-001..PT-025 on y; faint vertical grid; boxed legend right with 'Treatment Arm' and 'Clinical Event' sections. Three small boxed labels (Median A: 17w, Median B: 29w, ORR: 68% (17/25)) in the empty lower-right area, legible but small.
+      Data: 25 horizontal bars sorted longest at top, Arm A #009E73 and Arm B #C475FD; blue triangles (PR), ochre diamonds (CR), red squares (PD) and gray right-pointing arrows (Ongoing) with white outlines; dashed green and dotted lavender median lines.
+      Legibility verdict: PASS (annotation text small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: All text flips to light — title, axis labels, tick labels, and legend text are all rendered in light INK_SOFT/INK tones against the dark background. No "dark-on-dark" failures observed. Legend background shows ELEVATED_BG (#242420) with light legend text. Annotation boxes use #242420 fill with colored text (green/purple/green) matching the respective treatment arms.
-      Data: Bar colors (#009E73 green, #C475FD lavender) are identical to the light render. Event marker colors (blue, ochre, red, muted gray) unchanged. Dashed/dotted median lines visible. ORR annotation box visible in upper right.
-      Legibility verdict: PASS — theme-adaptive chrome works correctly in both renders; no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend text flip to light ink; legend box on #242420; no dark-on-dark text. Annotation labels on #242420 with arm-colored text, small but readable.
+      Data: bar and event colors identical to the light render; Ongoing arrows lighter (INK_MUTED dark token), as theme-adaptive neutrals should be.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title 12pt, axis titles 10pt, ticks
-          8-9pt, legend 8pt). Well-proportioned in both themes. Minor: annotation
-          callout text at size=2.5mm is at the minimum recommended range — small at
-          mobile scale.'
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks 8-9 pt, legend 8 pt read well
+          in both themes; the three annotation labels (Median A, Median B, ORR) at
+          annotate size=4 render at roughly 4 pt and read small next to the 8 pt ticks
+          (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap. Inherent marker proximity in dense event
-          rows (e.g. PT-017 PD+Ongoing markers close together) but each marker remains
-          distinguishable. Legend outside plot area, no data overlap.
+        comment: No text collides with text or data; the ORR and median labels sit
+          in empty space right of the short bottom bars. Close event markers (PT-017
+          PD + Ongoing) are permitted by the spec.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Bars at size=4 are prominent and clear. Event markers at size=3
-          with white stroke are visible against bars. Ongoing arrows clearly readable.
-          Minor: at 25 patients, the bars are moderately dense but all visible.'
+        comment: Bars at size=4 fill the rows, markers at size=3 with a white outline
+          read clearly on both bar colors and both backgrounds; legend glyphs match
+          the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Green+purple arm colors are distinguishable
-          under deuteranopia. Shape encoding redundantly encodes all event types.
-          White stroke provides contrast on markers.
+        comment: Event types double-encoded by shape and color; green/lavender arms
+          separate under CVD.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used well. 25 patient rows fill the plot height
-          appropriately. Legend positioned right, near the data. No wasted space.
-          All text within canvas bounds — no AR-09 clipping.
+        comment: 3200x1800 canvas, panel fills the width with the legend at right;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Time on Study (weeks)'' — descriptive with units. Y-axis:
-          ''Patient ID''. Title matches required format exactly.'
+        comment: '''Time on Study (weeks)'' with units, ''Patient ID''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series #009E73 (Arm A) correct. Arm B uses #C475FD
-          (position 2). Events use positions 3/4/5 with semantic assignment (red for
-          PD — appropriate bad-outcome semantic). Ongoing uses INK_MUTED (semantic
-          muted anchor). Backgrounds #FAF8F1 light / #1A1A17 dark correct. Data colors
-          identical across both renders. Chrome flips correctly.'
+        comment: 'Arm A #009E73 first, Arm B #C475FD; events #4467A3/#BD8233/#AE3030
+          and INK_MUTED for Ongoing; backgrounds #FAF8F1/#1A1A17; data colors identical
+          in both renders.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design clearly above defaults: semantic palette assignments
-          with clear rationale, white-stroke technique on markers, monospace font
-          for patient IDs, colored annotation text matching arm colors, dashed vs.
-          dotted median lines. Intentional hierarchy throughout.'
+        passed: false
+        comment: Monospace patient IDs, semantic event colors (red for progression),
+          white marker outlines and arm-colored label text are typographic and color
+          decisions beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal() base + panel_border=element_blank() + y-axis grid
-          removed + subtle x-axis grid (alpha=0.12, size=0.2) + custom legend background
-          with ELEVATED_BG. Very polished refinement — only the x-axis grid presence
-          (even subtle) prevents a perfect 6.
+        passed: false
+        comment: Y grid removed for the row layout, a very faint x grid, the legend
+          boxed on the elevated surface.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear clinical narrative: sorted bars show duration distribution
-          instantly, two-arm color coding reveals treatment allocation, ORR annotation
-          quantifies response rate, median lines enable arm comparison. Viewer immediately
-          identifies that ~68% responded and Arm B has longer median duration. Strong
-          storytelling.'
+        passed: false
+        comment: Per-arm median duration lines (dashed vs dotted) and an ORR callout
+          give the viewer an arm comparison beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -154,34 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct swimmer plot: horizontal bars per patient with event markers,
-          sorted by duration, ongoing markers, treatment arm color coding.'
+        comment: 'Swimmer plot: one horizontal bar per patient from 0 to duration.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: horizontal bars sorted by duration, distinct
-          markers per event type (triangle PR, diamond CR, square PD, right-arrow
-          Ongoing), ongoing visually distinguished with arrow, legend for symbols
-          and color coding, x-axis with weeks, patient IDs on y-axis, color-coded
-          by treatment arm.'
+        comment: 'C1-C5 all met: sorted longest at top, distinct markers per event
+          type, ongoing arrow at the bar end, arm color coding, legend for arms and
+          every event symbol, weeks on x, IDs on y.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = time on study in weeks (correct). Y = patient IDs (correct).
-          All 25 patients shown. Event markers at correct time positions. Duration
-          bars from 0 to patient's total time.
+        comment: Bars start at 0, markers at their event times, all 25 patients shown,
+          x axis 0-50 with readable 10-week ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''swimmer-clinical-timeline · python · plotnine · anyplot.ai''
-          — exact required format. Legend shows Treatment Arm (Arm A/B with color
-          swatches) and Clinical Event (4 event types with correct shapes).'
+        comment: Title in the mandated format; legend titles 'Treatment Arm' and 'Clinical
+          Event', entries in clinical order.
     data_quality:
       score: 15
       max: 15
@@ -191,26 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all swimmer plot features: varying duration bars, multiple
-          event types (PR/CR/PD/Ongoing), two treatment arms, mix of ongoing/off-study
-          patients, summary statistics (ORR, medians).'
+        comment: Two arms, all four event kinds, patients with none and with several
+          events, ongoing and off-study patients.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with realistic clinical terminology
-          (PT-001 patient IDs, Arm A Combo/Arm B Mono nomenclature, clinical event
-          names). Neutral medical science context. 25 patients within spec's 15-60
-          range.
+        comment: Simulated Phase II oncology trial, combo vs mono arms, neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Duration 4-48 weeks plausible for Phase II oncology. ORR 68% within
-          realistic range for targeted therapies. Median durations ~17w vs. ~29w:
-          credible arm difference. Seed=42 ensures reproducibility.'
+        comment: 'Durations 4-48 weeks, ORR 68 %, medians 17 w and 29 w: plausible
+          for a Phase II study. No Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -220,67 +194,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: imports → theme tokens → data generation
-          → plot assembly → save. No functions or classes.'
+        comment: Imports, tokens, constants, Data block ending in df, plot, save;
+          the median loop is plain top-level code.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random operations.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used. No unused symbols imported.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic plotnine code. No fake interactivity. Appropriate
-          complexity for a sophisticated swimmer plot with annotations.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dpi=400, width=8, height=4.5,
-          units='in'. No deprecated API.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400) with current API.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expertly uses plotnine grammar: geom_segment for bars, geom_point
-          with shape+fill aesthetics, geom_vline for reference lines, annotate(''label'')
-          for callout boxes, guides() with guide_legend(order, override_aes), coord_cartesian,
-          scale_*_manual — all idiomatic.'
+        passed: false
+        comment: 'Layered grammar: geom_segment bars + geom_point events sharing shape
+          and fill scales merged into one legend, scale limits for order, guides(override_aes),
+          coord_cartesian, annotate(''label'').'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses grammar-of-graphics layer composition and guide_legend(override_aes)
-          which are ggplot2-paradigm features. The white-stroke technique (color='white',
-          stroke=0.5 on geom_point) is plotnine-specific. However, most patterns have
-          direct ggplot2 equivalents — nothing exclusively plotnine.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the idioms are shared
+          with ggplot2.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T17:37:32Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome
