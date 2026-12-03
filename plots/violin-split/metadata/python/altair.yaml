@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: violin-split
 created: '2025-12-26T10:05:27Z'
-updated: '2026-12-03T17:06:21Z'
+updated: '2026-12-03T17:13:27Z'
 generated_by: claude-sonnet
-workflow_run: 47157095254
+workflow_run: 47158759014
 issue: 1949
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,35 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Whole split violin built natively in Vega-Lite: transform_density per department
     and group, joinaggregate peak scaling, horizontal mark_area with x/x2 meeting
     at a shared center line'
+  - Each half is cut to its own group's min-max via transform_lookup + transform_filter,
+    so tails end near the data instead of trailing to the global range
   - Quartiles computed in-chart with transform_aggregate q1/median/q3, drawn as INK
     IQR rules and page-filled diamond medians inside the half they describe, readable
     on both fills in both themes
-  - Single shared value axis for all four departments, not forced to zero, at exactly
-    3200x1800 via autosize fit
+  - Single shared value axis for all departments, not forced to zero, at exactly 3200x1800
+    via autosize fit
   - Theme tokens threaded through axes, title and an elevated framed legend; Imprint
-    positions 1-2 identical in both renders
-  - HTML output keeps Vega-Lite interactivity alongside the PNG
+    positions 1-2 identical in both renders; HTML output keeps Vega-Lite interactivity
   weaknesses:
-  - 'SC-02 (both): every half trails as a hairline down to 30 (e.g. Engineering and
-    HR Treatment below about 55, HR Control below about 45) and is cut flat at 100,
-    far beyond most groups'' own data → end each half near its own min–max. Likely
-    cause: transform_density without a per-group extent, so Vega samples every group
-    over the global data range [30, 100]; filter the density samples outside each
-    group''s own range (for example a joinaggregate of min/max per group carried via
-    a lookup, or dropping samples below a small fraction of the group''s peak).'
   - 'Suggestion: a direct label of the median value beside each diamond could aid
     reading exact scores.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'violin-split · python · altair · anyplot.ai' bold dark, y-axis 'Score (%)' 30-100 in 10-point ticks, x category labels Engineering/Marketing/Sales/HR without ticks or domain, subtle horizontal grid, framed elevated legend 'Group' at right. All text readable.
-      Data: four split violins, Control #009E73 left, Treatment #C475FD right of a shared center line at alpha 0.75; near-black IQR rules with page-filled diamond medians inside each half; all halves trail as hairlines to 30 and are flat at 100.
+      Chrome: bold dark title 'violin-split · python · altair · anyplot.ai', y-axis 'Score (%)' 30-100 in steps of 10, category labels Engineering/Marketing/Sales/HR without ticks or domain, subtle horizontal grid, framed elevated legend 'Group' (Control, Treatment) at right. All text readable.
+      Data: four split violins, Control #009E73 left and Treatment #C475FD right of a shared center line at alpha 0.75; each half ends at its own data range (e.g. Engineering Treatment from about 66 to 100, HR Treatment about 57-100, Engineering Control about 41-94); near-black IQR rules with page-filled diamond medians inside each half.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,46 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 18, axis title 13, ticks 11, legend 12/13);
-          all text readable in both themes
+        comment: Explicit sizes (title 18, axis title 13, ticks 11, category labels
+          12, legend 12/13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend padded 10 px inside its frame
+        comment: No text collisions; quartile markers sit inside their halves; legend
+          clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Halves at alpha 0.75; INK IQR rules and page-filled diamond medians
-          stand out on both fills in both themes; legend swatches match
+          stand out on both fills in both themes; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair CVD-safe; quartile markers in neutral ink
+        comment: Green/purple pair is CVD-safe; quartile markers in neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 via autosize fit; single shared view uses the canvas well
+        comment: Exactly 3200x1800 via autosize fit; the single shared view fills
+          the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Score (%)'' with unit; category axis self-explanatory'
+        comment: '''Score (%)'' with unit; department categories self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Control #009E73, Treatment #C475FD; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+          chrome theme-correct in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -107,16 +103,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: neutral ink quartile markers with page-colored
-          diamond faces that invert per theme, framed elevated legend with clear title
-          hierarchy'
+        comment: 'Above default: neutral ink quartile markers with page-colored diamond
+          faces that invert per theme, framed elevated legend with a clear title hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: x domain, ticks and vertical grid removed so categories
-          read as labels only; horizontal grid only'
+        comment: 'Above default: category axis stripped of ticks, domain and vertical
+          grid so departments read as labels; horizontal grid only'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +119,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,14 +127,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct split violin, one violin per category with two half densities
+        comment: 'Correct split violin: one violin per department made of two half
+          densities'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1-C4 met; C5 missed: halves trail as hairlines to the global data
-          minimum of 30 (defect line)'
+        passed: true
+        comment: 'C1-C5 met: distinct colors with legend, halves meet at the center
+          line, quartile markers inside each half, tails end at each group''s own
+          data range'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four categories with differing shifts and spreads show the comparison
-          fully
+        comment: Four departments with differing shifts, spreads and lengths show
+          the comparison fully
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 30-100 %, effects of 5-13 points plausible; quartiles computed
-          by Vega aggregate
+        comment: 'Checked: scores clipped to 30-100 %, treatment effects of 5-13 points
+          plausible; quartiles computed by Vega aggregate (no Check values in the
+          spec)'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Quartiles via transform_aggregate q1/median/q3; density via transform_density
+        comment: Density via transform_density, quartiles via transform_aggregate
+          q1/median/q3; per-group extent via pandas agg + transform_lookup
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +211,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,28 +220,28 @@ review:
         max: 5
         passed: false
         comment: 'Above default: whole pipeline in Vega-Lite transforms (density,
-          joinaggregate, calculate, aggregate) on one layered chart with shared data'
+          lookup, filter, joinaggregate, calculate, aggregate) on one layered chart
+          with shared data'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Above default: horizontal area with x/x2 and Vega expressions (indexof,
-          labelExpr) to place halves on a quantitative category axis'
+        comment: 'Above default: horizontal mark_area with x/x2 and Vega expressions
+          (indexof, labelExpr) placing halves on a quantitative category axis'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T17:02:31Z'
+  rendered_at: '2026-12-03T17:10:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - grid-styling
