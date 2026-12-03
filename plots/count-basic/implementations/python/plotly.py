@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 count-basic: Basic Count Plot
-Library: plotly 7.1.0 | Python 3.13.15
-Quality: pending | Updated: 2026-09-27
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
