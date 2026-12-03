@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -145,8 +145,8 @@ plot = (
     )
     + geom_path(data=path_df, mapping=aes(x="x", y="y", color=TEMP), size=2.5)
     + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)], name=TEMP)
-    + geom_text(data=year_df, mapping=aes(x="x", y="y", label="label"), color=INK, size=9)
-    + geom_text(data=month_df, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=8)
+    + geom_text(data=year_df, mapping=aes(x="x", y="y", label="label"), color=INK, size=5.5)
+    + geom_text(data=month_df, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=5)
     + coord_fixed()
     + labs(title=title)
     + anyplot_theme
