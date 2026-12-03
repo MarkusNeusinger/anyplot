@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -21,7 +21,6 @@ from lets_plot import (
     ggsize,
     labs,
     scale_color_manual,
-    stat_summary,
     theme,
     theme_minimal,
 )
@@ -64,11 +63,6 @@ df = pd.DataFrame(data)
 plot = (
     ggplot(df, aes(x=DEPARTMENT, y=SCORE))
     + geom_jitter(aes(color=DEPARTMENT), size=4, alpha=0.65, width=0.25, height=0, seed=42, show_legend=False)
-    # Mean + interquartile reference per department - draws the eye to the
-    # Engineering-vs-Sales spread/level contrast that the raw jitter alone hides
-    + stat_summary(
-        aes(x=DEPARTMENT, y=SCORE), fun="mean", fun_min="lq", fun_max="uq", geom="pointrange", color=INK, size=1.1
-    )
     + scale_color_manual(values=IMPRINT_PALETTE)
     + labs(title="strip-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
