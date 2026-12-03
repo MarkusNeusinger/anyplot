@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -28,16 +28,13 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 LOADING_SCALE = 2.5  # one common factor that brings the arrows to the scale of the scores
 LABEL_PUSH = 1.15  # variable names sit slightly beyond the arrow tips
-WIDTH, HEIGHT = 620, 320  # inner view size; the saved PNG is padded to 3200 x 1800
+WIDTH, HEIGHT = 800, 450  # whole chart; autosize "fit" shrinks the view to make room for axes and legend
+VIEW_W, VIEW_H = 640, 340  # approximate plotting area, used only to rotate the arrowheads
 TARGET = (3200, 1800)
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal Length"  # role: features
-SEPAL_WIDTH = "Sepal Width"  # role: features
-PETAL_LENGTH = "Petal Length"  # role: features
-PETAL_WIDTH = "Petal Width"  # role: features
+FEATURES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  # role: features
 SPECIES = "Species"  # role: labels
-FEATURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = load_iris()
@@ -74,7 +71,7 @@ arrow_df = pd.concat(
 )
 
 # Arrowhead rotation in pixel space (clockwise from "up"), so heads follow the drawn shaft
-loadings_df["angle"] = np.degrees(np.arctan2(loadings_df[PC1] / x_lim * WIDTH, loadings_df[PC2] / y_lim * HEIGHT))
+loadings_df["angle"] = np.degrees(np.arctan2(loadings_df[PC1] / x_lim * VIEW_W, loadings_df[PC2] / y_lim * VIEW_H))
 loadings_df["label_x"] = loadings_df[PC1] * LABEL_PUSH
 loadings_df["label_y"] = loadings_df[PC2] * LABEL_PUSH
 
@@ -119,19 +116,26 @@ arrowheads = (
 )
 
 # Push the name of an arrow whose tip sits close to another tip up or down, so neighbours stay legible
-tip_px = np.column_stack([loadings_df[PC1] / x_lim * WIDTH, loadings_df[PC2] / y_lim * HEIGHT])
+tip_px = np.column_stack([loadings_df[PC1] / x_lim * VIEW_W, loadings_df[PC2] / y_lim * VIEW_H])
 gaps = np.linalg.norm(tip_px[:, None] - tip_px[None], axis=2) + np.eye(len(tip_px)) * 1e9
 nearest = gaps.argmin(axis=1)
 close = gaps.min(axis=1) < 40
 push_px = np.where(close, np.where(loadings_df[PC2] >= loadings_df[PC2].to_numpy()[nearest], 7, -7), 0)
-loadings_df["label_y"] = loadings_df["label_y"] + push_px / HEIGHT * 2 * y_lim
+loadings_df["label_y"] = loadings_df["label_y"] + push_px / VIEW_H * 2 * y_lim
 
 label_base = alt.Chart(loadings_df).encode(x="label_x:Q", y="label_y:Q", text=f"{VARIABLE}:N")
 label_parts = []
 for side, dx, cond in (("left", 4, f"datum['{PC1}'] >= 0"), ("right", -4, f"datum['{PC1}'] < 0")):
     # a page-colored halo under the ink text keeps names readable over score points
     halo = label_base.mark_text(
-        fontSize=10, fontWeight="bold", color=PAGE_BG, stroke=PAGE_BG, strokeWidth=3, align=side, dx=dx
+        fontSize=10,
+        fontWeight="bold",
+        color=PAGE_BG,
+        stroke=PAGE_BG,
+        strokeWidth=1.5,
+        strokeOpacity=0.6,
+        align=side,
+        dx=dx,
     )
     text = label_base.mark_text(fontSize=10, fontWeight="bold", color=INK, align=side, dx=dx)
     label_parts += [halo.transform_filter(cond), text.transform_filter(cond)]
@@ -148,6 +152,8 @@ chart = (
     .properties(
         width=WIDTH,
         height=HEIGHT,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("biplot-pca · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
