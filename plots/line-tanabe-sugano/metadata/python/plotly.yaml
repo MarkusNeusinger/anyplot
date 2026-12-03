@@ -12,117 +12,108 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
   - Term energies come from diagonalizing the Tanabe-Sugano 2x2 matrices with np.linalg.eigvalsh
-    over a stacked (N,2,2) array (lines 30-38), so the avoided crossing inside the
-    1T2g pair emerges from the physics instead of a hand-fitted spline, exactly as
-    the Notes demand; the numbers check out against the textbook d2 diagram (3P-3F
-    gap is exactly 15 B at delta_o/B = 0, 3A2g reaches 58 at delta_o/B = 30).
-  - 'Spin class is encoded three times over and CVD-safely: spin-allowed terms are
-    Imprint #009E73 solid at width 3.0, spin-forbidden #C475FD dashed at width 1.8,
-    and the in-plot caption names the convention, so the two classes are separable
-    in both themes without relying on hue alone.'
-  - Direct right-margin labelling via paper-referenced annotations (xref='paper',
-    lines 70-79) with plotly's <sup>/<sub> markup typesets true term symbols (3T1g(F),
-    1A1g(G)) and removes the need for a legend box sitting over the curves.
-  - Theme chrome is fully tokenised (PAGE_BG / INK / INK_SOFT / GRID, lines 14-18),
-    so the two renders carry identical data colours and flip only background, text,
-    grid and axis lines - the dark render has no dark-on-dark element anywhere.
-  - The interactive HTML companion keeps plotly's native hover and zoom, which is
-    how this diagram is actually used - matching observed band-energy ratios against
-    the curves to read off delta_o and B (5e).
-  - Square 2400x2400 canvas with a near-square plot area, x anchored at 0 and the
-    ground term 3T1g(F) drawn as a visible flat line along E/B = 0 rather than an
-    omitted baseline, as the Notes ask.
+    over a stacked array, so the 1T2g avoided crossing emerges from the physics; check
+    values 3T1g(P)=15, 1A1g(G) 21→34.9, 1D=14, 1G=21 reproduce.
+  - 'Spin class is coded by colour (Imprint #009E73 vs #C475FD), dash and width (3.0
+    solid vs 1.8 dashed), with the convention stated in the caption — separable in
+    both themes without hue.'
+  - Right-margin labels as paper-referenced plotly annotations using <sup>/<sub> markup
+    typeset true term symbols, with label ink following the spin-class hierarchy.
+  - 'Theme chrome fully tokenised (PAGE_BG, INK, INK_SOFT, GRID): both renders flip
+    only background, text, grid and axis lines.'
+  - The ground term 3T1g(F) is drawn as a visible flat line at E/B = 0 on 0-based
+    axes with a near-square plot area.
+  - The HTML companion keeps plotly's native hover and zoom for reading band ratios
+    off the curves.
   weaknesses:
-  - 'VQ-01 (both): axis tick labels sit at size 10 against 12 pt axis titles and 13
-    pt term labels, and in the 400 px preview the x ticks ''10''/''20''/''30'' are
-    barely legible -> about 12 (+2). Likely cause: tickfont=dict(size=10) on both
-    xaxis and yaxis (lines 107, 118).'
-  - 'Suggestion: hovermode=''x unified'' would let a reader pick one delta_o/B in
-    the HTML view and see every term''s E/B at once - the exact reading operation
-    the Description describes.'
-  - 'Suggestion: a hovertemplate naming the term and the two reduced coordinates would
-    make the HTML hover label as informative as the printed diagram, since showlegend=False
-    means the trace name is the only hover text today.'
+  - 'SC-02 (both): two in-range roots are not drawn — 1Eg(G), the upper root of the
+    1Eg block (E/B 21 at Δo/B = 0, about 55 at 20, leaving the top near 32), and 1A1g(S),
+    the upper root of the 1A1g block (53.5 at 0, about 79 at 20) — so the 1A1g(G)/1A1g(S)
+    and 1Eg(D)/1Eg(G) avoided crossings show one curve each, against the Notes (''draw
+    both curves of an avoided crossing'') and C1 → draw both as dashed spin-forbidden
+    curves, 11 curves in total. Likely cause: only e_1eg[:, 0] and e_1a1[:, 0] enter
+    the terms list; e_1eg[:, 1] and e_1a1[:, 1] are computed but dropped.'
+  - 'SC-03 (both): the curves render as straight chords with visible corners (3T1g(P)
+    bends near Δo/B ≈ 3, 6, 10 and 16; 1A1g(G) likewise) instead of the smooth computed
+    functions → draw every computed sample. Likely cause: plotly''s default line simplification
+    (line.simplify=True) dropping near-collinear points; set line=dict(..., simplify=False).'
+  - 'Suggestion: hovermode=''x unified'' with a hovertemplate naming the term would
+    let a reader read every E/B at one Δo/B in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across both paper and plot area — not pure white, not dark. Square 2400x2400 canvas with a near-square plot area.
-      Chrome: Centred title "line-tanabe-sugano · python · plotly · anyplot.ai" in near-black #1A1A17 at the top, spanning roughly 55% of the canvas width — clearly readable, no clipping. X-axis title "Δo/B  (reduced ligand-field strength)" below the axis, Y-axis title "E/B  (reduced term energy)" rotated at the left — both dark and fully legible. Tick labels 0/10/20/30/40 on x and 0/10/.../80 on y in muted #4A4A44; readable at full size, small but still legible at the 400 px preview. A two-line caption inside the upper-left of the plot area reads "d² (V³⁺) in an octahedral field, C/B = 4.5" and "solid: spin-allowed (triplet) · dashed: spin-forbidden (singlet)" in the same muted ink, overlapping nothing. Grid lines at 10-unit intervals are faint and sit behind the curves. No tick marks; left and bottom axis lines only.
-      Data: Nine term curves. Four spin-allowed (triplet) terms in Imprint position 1 #009E73, solid, thick: ³T1g(F) flat at E/B = 0 along the x-axis, ³T2g rising to ~38, ³T1g(P) from 15 at Δo/B = 0 to ~50, ³A2g steepest to ~78. Five spin-forbidden (singlet) terms in Imprint position 2 #C475FD, dashed, thinner: ¹T2g(D) and ¹Eg(D) near-flat around 14–16, ¹A1g(G) curving from 21 to ~35, ¹T2g(G) and ¹T1g(G) rising to ~55 and ~59. First categorical series is #009E73. Every curve is labelled in the right margin with a typeset term symbol (true superscript multiplicity, true subscript Mulliken label), spin-allowed labels in dark ink and spin-forbidden in soft ink. All nine labels sit fully inside the canvas with margin to spare — no clipping.
-      Legibility verdict: PASS — title, both axis titles, all tick labels, the caption and all nine term labels are clearly dark-on-light; no light-on-light element anywhere.
+      Background: warm off-white #FAF8F1 for paper and plot area; square 2400x2400 canvas, near-square plot area.
+      Chrome: title 'line-tanabe-sugano · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Δo/B (reduced ligand-field strength)' and 'E/B (reduced term energy)' dark and legible; tick labels 0-40 and 0-80 in muted ink at size 10; two-line caption upper left ('d2 (V3+) in an octahedral field, C/B = 4.5' / 'solid: spin-allowed (triplet) · dashed: spin-forbidden (singlet)'); faint grid behind the curves; no tick marks.
+      Data: four spin-allowed curves in #009E73 solid thick (3T1g(F) flat at 0, 3T2g to ~38, 3T1g(P) 15→~50, 3A2g to ~78) and five spin-forbidden in #C475FD dashed thinner (1T2g(D), 1Eg(D) near 14-16; 1A1g(G) 21→~35; 1T2g(G) and 1T1g(G) to ~55 and ~59). First series is #009E73. Typeset right-margin labels for all nine. Curves show slight straight-chord corners (e.g. 3T1g(P) near Δo/B 3, 6, 10, 16); 1Eg(G) and 1A1g(S) are absent.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 across paper and plot area — not pure black, not light. Same square 2400x2400 canvas and same layout.
-      Chrome: Title in light #F0EFE8, clearly readable against the near-black surface. Both axis titles in the same light ink, fully legible. Tick labels in muted light #B8B7B0 — readable, no dark-on-dark anywhere. The two-line caption in the upper-left renders in the same muted light ink and reads cleanly. Grid lines are light at 15% alpha — subtle but visible, still behind the curves. No dark-on-dark failures found.
-      Data: Identical to the light render — the four spin-allowed curves are the same #009E73 (the brand green reads well on the dark surface) and the five spin-forbidden curves the same #C475FD, at the same widths and the same dash pattern. Only background, text, grid and axis-line colours flipped; no data colour changed. The nine right-margin term labels flip to light ink (#F0EFE8 for spin-allowed, #B8B7B0 for spin-forbidden) and all remain readable and unclipped.
-      Legibility verdict: PASS — every text element is light-on-dark and readable; the ground-term line at E/B = 0 and all eight other curves are clearly distinguishable from the background.
+      Background: warm near-black #1A1A17; same layout.
+      Chrome: title and axis titles in light ink, ticks and caption in muted light ink — all readable, no dark-on-dark.
+      Data: same #009E73 and #C475FD curves at the same widths and dashes as the light render; labels flip to light inks and stay readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16, axis titles 12, ticks 10,
-          term labels 13) and every element is readable in both themes. Tick labels
-          at size 10 are the one element that gets tight at the 400 px preview.
+        comment: All font sizes set explicitly (title 16, axis titles 12, ticks 10,
+          term labels and caption 13); every element reads clearly in both themes.
+          Ticks are at or above the plotly prompt's size-10 reference.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or with data. The nine right-margin term
-          labels are each separated vertically; the upper-left caption sits in empty
-          canvas well above every curve at that x range.
+        comment: 'No text collides with text or data: the nine right-margin labels
+          are separated (nudges keep 1Eg(D)/1T2g(D) apart) and the caption sits in
+          empty space above all curves. The near-coincident 1D dashed pair is permitted
+          by the spec.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Spin-allowed curves at width 3.0 solid and spin-forbidden at 1.8
-          dashed are both clearly visible against #FAF8F1 and #1A1A17; the two classes
-          are told apart at a glance in both themes.'
+        comment: Spin-allowed curves at width 3.0 solid and spin-forbidden at 1.8
+          dashed are clearly visible on both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple is a CVD-safe pair, and spin class is redundantly encoded
-          by dash pattern and line width, so colour is never the sole signal. No red-green
-          coding.
+        comment: Green/purple is CVD-safe and spin class is also coded by dash and
+          width; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 (canvas gate passed), near-square plot area as the
-          Notes ask, title at about 55% of width, x and y axis titles balanced at
-          12 pt, explicit margins leave room for the right-margin labels with nothing
-          overflowing.
+        comment: Square 2400x2400 canvas with a near-square plot area; margins sized
+          for the right-margin labels; nothing overflows.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axis titles name the reduced quantity and gloss it in plain
-          words: ''Delta_o/B (reduced ligand-field strength)'' and ''E/B (reduced
-          term energy)''.'
+        comment: 'Axis titles name the reduced quantities and gloss them: ''Δo/B (reduced
+          ligand-field strength)'', ''E/B (reduced term energy)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series is Imprint #009E73, second is #C475FD;
-          backgrounds are exactly #FAF8F1 (light) and #1A1A17 (dark); data colours
-          identical between renders with only chrome flipping.'
+        comment: 'First series Imprint #009E73, second #C475FD; backgrounds #FAF8F1
+          / #1A1A17; data colours identical across themes.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -130,29 +121,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above the default on evidence: typeset term symbols via sup/sub
-          markup, a restrained two-colour semantic scheme, an in-plot caption instead
-          of a legend box, and fully tokenised theme chrome. Stops short of a striking
-          composition.'
+        comment: 'Raised one: typeset term symbols with a two-ink label hierarchy
+          (INK for spin-allowed, INK_SOFT for spin-forbidden) and an in-plot caption
+          key in place of a legend box.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Tick marks removed (ticks=''), grid at 15% alpha stays behind the
-          curves, axis lines in INK_SOFT, zerolines off, generous explicit margins.
-          Clean rather than lavish.
+        comment: 'Raised one: tick marks removed, the right margin sized precisely
+          for the term labels, and per-label nudges that keep the near-degenerate
+          1D labels separate.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear hierarchy: thick solid green spin-allowed terms dominate,
-          thin dashed purple spin-forbidden terms recede, label ink follows the same
-          split (INK vs INK_SOFT), and the ground term anchors the read along the
-          x-axis.'
+        comment: 'Raised one: label ink weight repeats the line-weight hierarchy so
+          the spin-allowed (observable) bands lead the read.'
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -160,38 +148,35 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A genuine Tanabe-Sugano diagram: term energies as continuous functions
-          of reduced ligand-field strength, one curve per term, for a single d-n configuration.'
+        comment: 'A genuine Tanabe-Sugano diagram: continuous term energies against
+          reduced field strength for one dn configuration.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'Every Notes bullet met: one configuration with C/B stated in the
-          caption; energies from diagonalized Tanabe-Sugano matrices, not splines;
-          ground term drawn as a visible flat line at E/B = 0; spin-allowed thicker
-          and solid, spin-forbidden thinner and dashed; each curve labelled near the
-          right edge with true superscript/subscript markup; the 1T2g(D)/1T2g(G) avoided
-          crossing stays a curved near-touch; near-square plot area with a light grid.
-          No crossover line is required outside d4-d7, which the spec names as expected.'
+        comment: 'Most Notes met (matrix diagonalization, flat ground term, solid/dashed
+          spin classes, typeset right-edge labels, configuration and C/B in a caption,
+          0-based axes, light grid), but two in-range roots are missing: 1Eg(G) (upper
+          root of the 1Eg block, 21 at Δo/B=0, ~55 at 20) and 1A1g(S) (upper root
+          of the 1A1g block, 53.5 at 0, ~79 at 20) — violates the Notes'' ''every
+          root of a block'' and C1 (defect line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: x is Delta_o/B over the full 0-40 range, y is E/B measured from the
-          ground term, and the values are physically right (3P-3F = 15 B at zero field,
-          3A2g = 58 at Delta_o/B = 30, 1D = 14 B and 1G = 21 B at C/B = 4.5). Curves
-          sit at their computed values; the label nudges move annotations only, never
-          the data.
+        comment: x and y correct, axes from 0, values right; but plotly's default
+          line simplification turns the gently curving lines into visible straight
+          chords with corners (e.g. 3T1g(P) near Δo/B ≈ 3, 6, 10, 16), so curves are
+          not shown smooth (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'line-tanabe-sugano · python · plotly · anyplot.ai'.
-          Direct labelling replaces a legend and every label matches its curve's term
-          symbol; the caption supplies the solid/dashed key.
+        comment: Title is 'line-tanabe-sugano · python · plotly · anyplot.ai'; direct
+          labels match each curve and the caption keys solid/dashed.
     data_quality:
       score: 15
       max: 15
@@ -201,25 +186,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Nine curves exercise every aspect available for this configuration:
-          the flat ground term, both spin classes, an avoided crossing within the
-          1T2g pair, a near-degenerate 1T2g(D)/1Eg(D) pair, and strongly contrasting
-          slopes across the full field range.'
+        comment: Shows flat ground term, both spin classes, an avoided crossing (1T2g
+          pair), near-degenerate terms and contrasting slopes. The missing roots are
+          scored in SC-02.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: d2 V(III) in an octahedral field at C/B = 4.5 is a real, standard
-          and entirely neutral textbook system.
+        comment: d2 V(III) at C/B = 4.5, a standard neutral textbook system.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Delta_o/B spans 0-40 at 320 samples and E/B spans 0-80, all inside
-          the spec's stated ranges and at the conventional magnitudes for a Tanabe-Sugano
-          chart.
+        comment: 'Checked: (1) 3T1g(P) at E/B = 15 at Δo/B = 0 (render and eigvalsh);
+          (3) 1A1g(G) from 21 (=12+2·4.5) to ~34.9 at 40, 1G terms at 21, 1D terms
+          at 14. (2) does not apply to d2. The 1S value (53.5) cannot be checked because
+          that curve is not drawn (SC-02).'
     code_quality:
       score: 10
       max: 10
@@ -229,40 +213,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Straight-line script: tokens, data, one loop over the term list,
-          layout, save. No functions or classes.'
+        comment: Straight top-to-bottom script; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — the curves are computed from closed-form matrices,
-          with no randomness to seed.
+        comment: Deterministic closed-form computation.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy and plotly.graph_objects, all three used.
+        comment: os, numpy, plotly.graph_objects — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'No hand-rolled algorithm where a call exists: np.linalg.eigvalsh
-          does the diagonalization, and the np.array([[a, off], [off, b]]).T idiom
-          builds the whole stack of 2x2 matrices in one expression. No fake UI, no
-          dead code.'
+        comment: np.linalg.eigvalsh over stacked 2x2 matrices; no hand-rolled algorithm,
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png at width=600, height=600, scale=4 (the square
-          2400x2400 target) plus plot-{THEME}.html; autosize=False with explicit margins
-          per the library prompt.
+        comment: Writes plot-{THEME}.png (600x600, scale 4) and plot-{THEME}.html;
+          current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -270,23 +249,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Clean graph_objects usage — go.Figure with add_trace, dict-based
-          line and font styling, a single update_layout, and the theme-adaptive chrome
-          mapping from the library prompt applied verbatim.
+        comment: 'Raised one: clean graph_objects usage — add_trace per term with
+          dict line styles, one update_layout, paper-referenced annotations (xref=''paper'')
+          for labels outside the axes.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Raised above the default for paper-referenced annotations placing
-          labels outside the axes and plotly's HTML text markup typesetting real term
-          symbols, plus the interactive HTML companion. Does not reach for the interaction
-          features this chart type would benefit most from (unified hover, hovertemplate,
-          spike lines).
+        passed: false
+        comment: 'Raised one: plotly''s HTML text markup (<sup>/<sub>) typesets real
+          term symbols; interactive HTML keeps native hover/zoom.'
   verdict: APPROVED
-  model: claude-opus-5
-  criteria_version: qc-08c3141e4a.aqr-cfd364e1ff.sg-7006008fc6.lib-212804a6a0
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   rendered_at: '2026-10-01T19:46:48Z'
+  last_kept:
+    pr: 17192
+    code: no_visible_improvement
+    note: '#17192 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
