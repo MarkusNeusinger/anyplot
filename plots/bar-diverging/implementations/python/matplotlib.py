@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -85,7 +85,8 @@ for val, y in zip(values_sorted, y_pos, strict=True):
 
 # Set x-axis limits with padding
 max_abs = df[SCORE].abs().max()
-ax.set_xlim(-max_abs - 25, max_abs + 25)
+pad = 0.15 * (df[SCORE].max() - df[SCORE].min())
+ax.set_xlim(min(df[SCORE].min(), 0) - pad, max(df[SCORE].max(), 0) + pad)
 
 # Remove top and right spines for cleaner look
 ax.spines["top"].set_visible(False)
