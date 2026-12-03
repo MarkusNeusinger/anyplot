@@ -2,55 +2,44 @@ library: letsplot
 language: python
 specification_id: bland-altman-basic
 created: '2025-12-25T13:18:27Z'
-updated: '2026-08-11T11:15:33Z'
+updated: '2026-12-03T02:22:45Z'
 generated_by: claude-sonnet
-workflow_run: 31484393471
+workflow_run: 47018235169
 issue: 2032
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Correct Bland-Altman construction: x = mean of the two methods, y = method1 -
-    method2, sample SD (ddof=1) for the LOA calculation'
-  - 'All three attempt-1 weaknesses fully resolved: title now reads ''bland-altman-basic
-    · python · letsplot · anyplot.ai'', the ''Mean bias'' label is anchored at a fixed
-    x (data max + 3x padding) with a clear visible gap from the nearest point, and
-    major gridlines now use a subtle rgba(...,0.15) token instead of full-opacity
-    ink'
-  - 'Full required feature set: solid mean-bias line, dashed ±1.96 SD limits-of-agreement
-    lines, shaded agreement band, and numeric annotations for all three reference
-    values'
-  - 'Imprint palette used correctly (#009E73 bias/points, #C475FD LOA) and pixel-identical
-    across light/dark renders; only chrome flips'
-  - Theme-adaptive chrome correctly threaded through backgrounds, grid, text, and
-    label fills in both renders
-  - Moderate point transparency (alpha=0.7) as the spec explicitly requests
-  - Interactive hover tooltips exposing method1/method2/mean/diff per point, useful
-    in the HTML detail view
-  - Clean, reproducible, single-pass script with only used imports and correct theme-suffixed
-    output filenames
+  - 'Correct Bland-Altman construction: x = mean of the methods, y = method1 - method2,
+    limits at bias +/- 1.96 SD with sample SD'
+  - Each value label is a rounded geom_label box in its line's color on the elevated
+    surface, right-aligned in one column past the data
+  - 'Imprint palette (#009E73, #C475FD) identical in both themes; theme tokens threaded
+    through background, grid, text and label fills'
+  - layer_tooltips() exposes both method readings, the mean and the difference per
+    point in the HTML output
+  - Moderate transparency (alpha 0.7) on the points, as the Notes ask
   weaknesses:
-  - Aesthetic sophistication is good (shaded band, color-coordinated annotation boxes)
-    but still reads closer to a well-executed default than a highly distinctive design
-  - 'Library-distinctive usage stays moderate: layer_tooltips() and rounded geom_label
-    boxes are nice, but the implementation doesn''t otherwise lean on letsplot-specific
-    features beyond standard grammar-of-graphics layering'
+  - 'Suggestion: give the value labels a few pixels more vertical offset so their
+    box borders do not merge with the dashed limit lines.'
+  - 'Suggestion: a slightly larger label_padding would keep the ''+'' of ''+1.96 SD''
+    off the box border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title reads "bland-altman-basic · python · letsplot · anyplot.ai" (correct mandated format, fixed from attempt 1) in dark ink, fully legible and not clipped at the top edge. Both axis titles ("Mean of Two Methods (mmHg)" and "Difference (Method 1 - Method 2) (mmHg)") render in dark ink and are fully visible. Tick labels are a softer dark gray, clearly readable. Gridlines are now subtle (rgba ink at ~15% alpha) — visible but no longer competing with data, an improvement over attempt 1's full-opacity grid.
-      Data: 80 semi-transparent green (#009E73) points, a solid green "Mean bias: -2.55 mmHg" line, two dashed purple (#C475FD) LOA lines ("+1.96 SD: 7.84 mmHg" / "-1.96 SD: -12.93 mmHg"), and a pale lavender shaded band between the LOA lines. All annotation label boxes are right-aligned at a fixed x position past the data range (previously anchored to the data max and overlapping the rightmost point) — zoomed inspection confirms a clear visible gap between the nearest data point and the "Mean bias" label box, so the attempt-1 overlap is resolved. No text overlaps data or other text; no elements are clipped at any canvas edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bland-altman-basic · python · letsplot · anyplot.ai' in dark ink top-left; axis titles 'Mean of Two Methods (mmHg)' and 'Difference (Method 1 - Method 2) (mmHg)' dark; tick labels soft dark gray; subtle grid; all readable, nothing clipped.
+      Data: 80 semi-transparent #009E73 points; solid green bias line at -2.55 with a green-bordered 'Mean bias: -2.55 mmHg' box; dashed #C475FD limit lines at 7.84 and -12.93 with purple-bordered value boxes right-aligned past the data (x axis extends to ~168). No band between the limits. A few points outside the limits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and axis titles switch to light ink and remain clearly legible against the dark surface — no dark-on-dark failures anywhere. Gridlines are thin and light, subtle against the dark panel, matching the same low-alpha treatment as the light render.
-      Data: Green points, green bias line, and purple LOA lines/band are pixel-identical to the light render — confirmed, only chrome (background, grid, text) flips. Label boxes use the dark elevated-surface fill with colored borders and stay legible; same fixed-anchor gap from the rightmost point as in the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; label boxes use the dark elevated fill.
+      Data: points, bias line and limit lines in the same #009E73 / #C475FD as the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,73 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title fixed to include 'python' language segment; all text readable
-          in both themes at full size
+        comment: Title 16, axis titles 12, ticks 10 (scaled 4x) set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Mean bias label now anchored at a fixed x past the data range with
-          a clear visible gap from the nearest point, resolving attempt-1's overlap
+        comment: No text collides with other text or with points; value labels sit
+          beside their lines, never on points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 80 points at alpha=0.7 with moderate size clearly visible without
-          overplotting
+        comment: 80 points at size 2.5, alpha 0.7 clearly visible; bias and limit
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing has adequate contrast, not solely red-green
+        comment: Green points/bias against purple limits, distinguishable also by
+          line style (solid vs dashed)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, no cropping, good proportions, canvas
-          gate passed
+        comment: 3200x1800 landscape, panel fills the canvas; right headroom on x
+          holds the value labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (mmHg)
+        comment: Descriptive axis titles with units (mmHg)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series, #C475FD secondary, correct theme-adaptive
-          backgrounds in both renders'
+        comment: '#009E73 first series, #C475FD second Imprint position; #FAF8F1 /
+          #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Shaded agreement band + color-coordinated annotation boxes go beyond
-          generic defaults
+        passed: false
+        comment: 'Beyond baseline: each value label is a rounded box on the elevated
+          surface in its own line''s color, tying label to line'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Grid now uses a subtle rgba(...,0.15) token per the style guide,
-          fixed from attempt 1's full-opacity ink
+        passed: false
+        comment: 'Beyond baseline: value labels right-aligned in a single column past
+          the data range, panel border removed'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Shaded band + bold bias line create a clear focal point on the agreement
-          zone
+        passed: false
+        comment: 'Default: bias/limit hierarchy is what the Notes prescribe; no further
+          focal point chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman construction
+        comment: Correct Bland-Altman plot; only the bias, limit lines and value labels
+          the Notes ask for (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bias line, dashed LOA lines, annotations all present
+        comment: Bias line, dashed +/-1.96 SD lines, value annotations and point transparency
+          all present (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean, y = method1 - method2, correct per spec
+        comment: x = (m1+m2)/2, y = m1-m2, no jitter or displacement; axes cover all
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now matches mandated '{spec-id} · python · letsplot · anyplot.ai'
-          format, fixed from attempt 1
+        comment: Title in the mandated format; single series needs no legend, lines
+          are directly labelled
     data_quality:
       score: 15
       max: 15
@@ -167,19 +160,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows points, bias, LOA lines, band, and value annotations
+        comment: Shows points, bias, both limits, a few points outside the limits
+          and a non-zero bias
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible sphygmomanometer blood-pressure comparison, neutral domain
+        comment: Plausible systolic blood-pressure comparison of two sphygmomanometers,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=80, realistic mmHg ranges and bias/SD magnitudes
+        comment: 'Checked: bias -2.55, limits 7.84 / -12.93 are computed (mean +/-
+          1.96*SD, ddof=1) and symmetric about the bias (+10.39 / -10.38); BP range
+          90-160 mmHg realistic'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,19 +198,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current ggsave/ggsize API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with ggsave
     library_mastery:
       score: 6
       max: 10
@@ -222,27 +219,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Good grammar-of-graphics layering (geom_rect + geom_point + geom_hline
-          + geom_label)
+        passed: false
+        comment: 'Grammar-of-graphics layering: geom_point + geom_hline + geom_label
+          with theme(); raised one for layer_tooltips with formatted lines'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() hover detail and rounded geom_label boxes are nice
-          touches but usage stays fairly generic overall
+        comment: layer_tooltips() per-point hover with both methods, mean and difference
+          (lets-plot specific); raised one
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T02:19:17Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
