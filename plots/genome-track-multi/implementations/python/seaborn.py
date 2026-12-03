@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -61,8 +61,8 @@ LABEL = "Label"  # role: label
 np.random.seed(42)
 region_start, region_end = 55_000, 105_000
 genes = [
-    ("GENEA", "+", [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)]),
-    ("GENEB", "-", [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)]),
+    ("CDK6", "+", [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)]),
+    ("PIK3CG", "-", [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)]),
 ]
 bins = np.arange(region_start, region_end, 100)
 depth = np.random.poisson(25, len(bins)).astype(float)
