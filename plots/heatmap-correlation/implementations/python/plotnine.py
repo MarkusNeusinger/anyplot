@@ -1,13 +1,14 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_rgb
 from plotnine import (
     aes,
     coord_fixed,
@@ -41,39 +42,14 @@ DARK_TEXT = "#1A1A17"
 LIGHT_TEXT = "#F0EFE8"
 
 
-def _hex_to_rgb(hex_color):
-    hex_color = hex_color.lstrip("#")
-    return tuple(int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4))
+# Cell fill as the scale draws it, so the annotation ink can be judged against the real background
+fill_cmap = LinearSegmentedColormap.from_list("imprint_div", [DIV_LOW, PAGE_BG, DIV_HIGH])
 
 
-def _lerp_hex(hex_a, hex_b, t):
-    ra, ga, ba = _hex_to_rgb(hex_a)
-    rb, gb, bb = _hex_to_rgb(hex_b)
-    r = round((ra + (rb - ra) * t) * 255)
-    g = round((ga + (gb - ga) * t) * 255)
-    b = round((ba + (bb - ba) * t) * 255)
-    return f"#{r:02x}{g:02x}{b:02x}"
-
-
-def _relative_luminance(hex_color):
-    def channel(c):
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
-    r, g, b = _hex_to_rgb(hex_color)
-    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-
-
-def cell_fill_hex(value):
-    """Mirror scale_fill_gradient2's low/mid/high interpolation so annotation
-    text color can be judged against the cell's actual rendered background
-    rather than against the page-level theme token."""
-    if value <= 0:
-        return _lerp_hex(DIV_LOW, PAGE_BG, value + 1)
-    return _lerp_hex(PAGE_BG, DIV_HIGH, value)
-
-
-def text_color_for(hex_color):
-    return DARK_TEXT if _relative_luminance(hex_color) > 0.5 else LIGHT_TEXT
+def text_color_for(background):
+    """Dark ink on light fills, light ink on dark fills (switch at the luminance where both inks contrast equally)."""
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(background))
+    return DARK_TEXT if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 else LIGHT_TEXT
 
 
 # Columns: set these to your table's labels
@@ -81,20 +57,20 @@ ASSET = "Portfolio Asset"  # role: variables
 
 # Data: replace this block with your own labeled square correlation matrix, for example
 # df = pd.read_csv("correlations.csv", index_col=0)
-variables = ["Stock_A", "Stock_B", "Stock_C", "Bonds", "Gold", "Real_Estate", "Oil", "Tech_Index"]
+variables = ["US Large Cap", "Intl Equity", "Small Cap", "Bonds", "Gold", "Real Estate", "Oil", "Tech Index"]
 
 # Realistic correlation matrix: positive correlations among stocks, negative
 # correlations for bonds vs. stocks, and near-zero correlations for gold.
 df = pd.DataFrame(
     [
-        [1.00, 0.85, 0.72, -0.35, -0.15, 0.42, 0.28, 0.91],  # Stock_A
-        [0.85, 1.00, 0.68, -0.28, -0.22, 0.38, 0.31, 0.82],  # Stock_B
-        [0.72, 0.68, 1.00, -0.18, -0.08, 0.52, 0.45, 0.75],  # Stock_C
+        [1.00, 0.85, 0.72, -0.35, -0.15, 0.42, 0.28, 0.91],  # US Large Cap
+        [0.85, 1.00, 0.68, -0.28, -0.22, 0.38, 0.31, 0.82],  # Intl Equity
+        [0.72, 0.68, 1.00, -0.18, -0.08, 0.52, 0.45, 0.75],  # Small Cap
         [-0.35, -0.28, -0.18, 1.00, 0.45, 0.12, -0.25, -0.32],  # Bonds
         [-0.15, -0.22, -0.08, 0.45, 1.00, 0.08, 0.35, -0.18],  # Gold
-        [0.42, 0.38, 0.52, 0.12, 0.08, 1.00, 0.22, 0.48],  # Real_Estate
+        [0.42, 0.38, 0.52, 0.12, 0.08, 1.00, 0.22, 0.48],  # Real Estate
         [0.28, 0.31, 0.45, -0.25, 0.35, 0.22, 1.00, 0.32],  # Oil
-        [0.91, 0.82, 0.75, -0.32, -0.18, 0.48, 0.32, 1.00],  # Tech_Index
+        [0.91, 0.82, 0.75, -0.32, -0.18, 0.48, 0.32, 1.00],  # Tech Index
     ],
     index=pd.Index(variables, name=ASSET),
     columns=variables,
@@ -112,7 +88,7 @@ for i, var1 in enumerate(labels):
         if i >= j:
             value = df.iloc[i, j]
             is_diagonal = i == j
-            fill_hex = INK_MUTED if is_diagonal else cell_fill_hex(value)
+            fill_hex = INK_MUTED if is_diagonal else fill_cmap((value + 1) / 2)
             rows.append(
                 {
                     "Var1": var1,
@@ -136,7 +112,7 @@ plot = (
     ggplot(long_df, aes(x="Var2", y="Var1"))
     + geom_tile(aes(fill="Correlation_fill"), color=INK_SOFT, size=0.5)
     + geom_tile(data=strong_df, mapping=aes(x="Var2", y="Var1"), fill=None, color=INK, size=1.6)
-    + geom_text(aes(label="Correlation", color="text_color"), format_string="{:.2f}", size=6.5)
+    + geom_text(aes(label="Correlation", color="text_color"), format_string="{:.2f}", size=8)
     + scale_fill_gradient2(
         low=DIV_LOW,
         mid=PAGE_BG,
