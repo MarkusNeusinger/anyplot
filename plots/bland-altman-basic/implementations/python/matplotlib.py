@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-08-11
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import matplotlib.transforms as transforms
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -16,33 +17,33 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1 — first categorical series
-ACCENT2 = "#C475FD"  # Okabe-Ito position 2 — for limits of agreement lines
+BRAND = "#009E73"  # Imprint palette position 1 — first categorical series
+ACCENT2 = "#C475FD"  # Imprint palette position 2 — for limits of agreement lines
 
-# Data: Simulated blood pressure readings from two sphygmomanometers
+# Columns: set these to your table's column names
+METHOD1 = "Method 1"  # role: method1
+METHOD2 = "Method 2"  # role: method2
+
+# Data: simulated blood pressure readings (mmHg) from two sphygmomanometers; replace with your own table, e.g. pd.read_csv("readings.csv")
 np.random.seed(42)
 n_samples = 80
+reference = np.random.normal(120, 15, n_samples)
+# The new device: constant bias plus error that widens at higher readings
+# (mild heteroscedasticity), the pattern Bland-Altman plots are meant to expose
+error_scale = 4.0 + 0.08 * (reference - reference.min())
+new_device = reference + 2.5 + np.random.normal(0, 1, n_samples) * error_scale
+df = pd.DataFrame({METHOD1: reference, METHOD2: new_device})
 
-# Method 1: Reference sphygmomanometer
-method1 = np.random.normal(120, 15, n_samples)
-
-# Method 2: New sphygmomanometer — constant bias plus error that widens at
-# higher pressure readings (mild heteroscedasticity), the proportional-bias
-# pattern Bland-Altman plots are specifically designed to expose
-bias_true = 2.5
-error_scale = 4.0 + 0.08 * (method1 - method1.min())
-method2 = method1 + bias_true + np.random.normal(0, 1, n_samples) * error_scale
-
+# Plot: reads only df and the constants above
 # Bland-Altman calculations
-mean_values = (method1 + method2) / 2
-differences = method1 - method2
+mean_values = (df[METHOD1] + df[METHOD2]) / 2
+differences = df[METHOD1] - df[METHOD2]
 
-mean_diff = np.mean(differences)
-std_diff = np.std(differences, ddof=1)
+mean_diff = differences.mean()
+std_diff = differences.std(ddof=1)
 upper_loa = mean_diff + 1.96 * std_diff
 lower_loa = mean_diff - 1.96 * std_diff
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -94,7 +95,7 @@ for loa_value, loa_label in ((upper_loa, f"+1.96 SD: {upper_loa:.2f}"), (lower_l
 
 # Labels and title
 ax.set_xlabel("Mean of Two Methods (mmHg)", fontsize=10, color=INK)
-ax.set_ylabel("Difference (Method 1 - Method 2) (mmHg)", fontsize=10, color=INK)
+ax.set_ylabel(f"Difference ({METHOD1} - {METHOD2}) (mmHg)", fontsize=10, color=INK)
 ax.set_title("bland-altman-basic · python · matplotlib · anyplot.ai", fontsize=12, color=INK, fontweight="medium")
 
 # Tick parameters
