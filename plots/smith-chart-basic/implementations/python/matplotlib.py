@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -84,11 +84,11 @@ for r in [0, *RESISTANCE_VALUES]:
         ax.text(center - radius, -0.025, f"{r:g}", fontsize=8, color=INK_SOFT, ha="center", va="top")
 
 # Constant reactance arcs, clipped to the unit disk
-arc_theta = np.linspace(0, np.pi, 500)
 for x in REACTANCE_VALUES:
     radius = 1 / x
-    x_arc = 1 + radius * np.cos(arc_theta + np.pi)
-    for y_arc in (radius + radius * np.sin(arc_theta + np.pi), -radius + radius * np.sin(arc_theta)):
+    # Full arc circles centered at (1, ±1/x); the mask keeps the part inside the unit disk
+    x_arc = 1 + radius * np.cos(theta)
+    for y_arc in (radius + radius * np.sin(theta), -radius + radius * np.sin(theta)):
         inside = x_arc**2 + y_arc**2 <= 1.001
         ax.plot(np.where(inside, x_arc, np.nan), np.where(inside, y_arc, np.nan), **grid_style)
     if x in LABELED_REACTANCE:
