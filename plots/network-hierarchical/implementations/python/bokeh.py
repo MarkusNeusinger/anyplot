@@ -1,11 +1,12 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pandas as pd
@@ -23,11 +24,30 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: one position per hierarchy level
+# Imprint palette (levels use the sequential marks ramp below, since depth is ordered)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp for marks: (position, hex) stops, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Columns: set these to your table's column names
-EDGE_COLUMNS = ["Parent", "Child"]  # role: edges
+PARENT = "Parent"  # role: edges
+CHILD = "Child"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("reports_to.csv")
 # Software company org chart, 24 people over 4 management levels (parent -> child)
@@ -43,10 +63,11 @@ reports = {
     "IT Manager": ["IT Support 1", "IT Support 2"],
     "HR Manager": ["HR Spec 1", "HR Spec 2", "Recruiter"],
 }
-df = pd.DataFrame([(parent, child) for parent, children in reports.items() for child in children], columns=EDGE_COLUMNS)
+df = pd.DataFrame(
+    [(parent, child) for parent, children in reports.items() for child in children], columns=[PARENT, CHILD]
+)
 
 # Plot: reads only df and the constants above
-PARENT, CHILD = EDGE_COLUMNS
 # Depth of each node below the root (the one node that is never a child), in order of appearance
 root = next(p for p in df[PARENT].unique() if p not in set(df[CHILD]))
 depth = {root: 0}
@@ -60,23 +81,19 @@ SPACING = 1.6
 Y_STEP = 2.0
 nodes["y"] = -nodes["level"] * Y_STEP
 children = df.groupby(PARENT, sort=False)[CHILD].apply(list).to_dict()
-x_of = {}
-
-
-def place(name):
-    """Leaves take the next slot left to right; a parent sits over the mean of its children."""
-    if name not in children:
-        x_of[name] = sum(1 for n in x_of if n not in children) * SPACING
-    else:
-        x_of[name] = sum(place(c) for c in children[name]) / len(children[name])
-    return x_of[name]
-
-
-place(root)
+# Leaves take consecutive slots in depth-first order; parents sit over the mean of their children
+order, stack = [], [root]
+while stack:
+    node = stack.pop()
+    order.append(node)
+    stack.extend(reversed(children.get(node, [])))
+x_of = {name: i * SPACING for i, name in enumerate(n for n in order if n not in children)}
+for name in sorted(children, key=depth.get, reverse=True):
+    x_of[name] = sum(x_of[c] for c in children[name]) / len(children[name])
 centre = (max(x_of.values()) + min(x_of.values())) / 2
 nodes["x"] = [x_of[label] - centre for label in nodes["label"]]
 nodes["size"] = 70 - 7 * nodes["level"]
-nodes["color"] = [IMPRINT_PALETTE[lvl] for lvl in nodes["level"]]
+nodes["color"] = [ramp_color(SEQ_MARKS, lvl / max(n_levels - 1, 1)) for lvl in nodes["level"]]
 pos = nodes.set_index("label")[["x", "y"]]
 
 edges = pd.DataFrame(
@@ -142,7 +159,7 @@ for lvl in range(n_levels):
 legend = Legend(
     items=legend_items,
     location="top_right",
-    label_text_font_size="24pt",
+    label_text_font_size="34pt",
     label_text_color=INK_SOFT,
     glyph_height=40,
     glyph_width=40,
@@ -166,6 +183,8 @@ p.add_layout(
         text_color=INK,
         text_align="center",
         y_offset=42,
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=1.0,
     )
 )
 p.add_tools(HoverTool(tooltips=[("Role", "@label"), ("Level", "@level")]))
@@ -193,6 +212,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

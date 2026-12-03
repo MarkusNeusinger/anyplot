@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: network-hierarchical
 created: '2026-01-08T21:55:25Z'
-updated: '2026-11-22T03:24:30Z'
+updated: '2026-12-03T13:16:04Z'
 generated_by: claude-sonnet
-workflow_run: 44979891111
+workflow_run: 47112718672
 issue: 3343
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,107 +12,95 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/bokeh/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Edges drawn with Bokeh's vectorised segment glyph from one ColumnDataSource, nodes
+  - Edges drawn with Bokeh's vectorised segment glyph from one ColumnDataSource; nodes
     as one scatter renderer per level wired into an explicit Legend of LegendItems
-  - Tree layout places every parent over the mean of its children, so siblings group
-    under their parent and the tree is centered on the canvas
-  - Both themes thread the tokens through title, labels, legend frame and edges; data
-    colors identical between renders
+  - Tree layout places leaves in depth-first slots and every parent over the mean
+    of its children, so siblings group under their parent and the tree is centred
+    on the canvas
+  - Depth levels, an ordered category, take four steps of the imprint_seq marks ramp
+    with each theme's own stops, and the legend lists them in level order
+  - LabelSet with a page-coloured background masks the incoming edge, so every node
+    label reads cleanly above its own node in both themes
+  - 'Node size shrinking with depth and a legend entry naming the root (''Level 0:
+    CEO'') make the root the focal point'
   - HoverTool exposes role and level in the interactive HTML
-  - Realistic 24-person org chart over four levels with varied branching
+  - Realistic 24-person software-company org chart over four levels with branching
+    factors of 2 and 3
   weaknesses:
-  - 'VQ-02 (both): the incoming edge of each node passes through that node''s label,
-    which sits 42 px straight above it — e.g. ''PM 1'', ''BE Dev 1'', ''FE Dev 2'',
-    ''Frontend Dir.'', ''Backend Dir.'', ''IT Support 1'' are struck through by a
-    line → labels free of the edge strokes (an opaque PAGE_BG label background, or
-    labels placed where no edge runs). Likely cause: LabelSet y_offset=42 with no
-    background_fill_color, edges entering each node from above.'
-  - 'VQ-01 (both): legend text at 24pt reads small against the style guide''s 34pt
-    legend reference → 34pt (+10 pt). Likely cause: Legend label_text_font_size="24pt".'
-  - 'VQ-07 (both): hierarchy levels 0-3 are ordered categories but take categorical
-    Imprint positions 1-4 (green, lavender, blue, ochre), presenting depth as unrelated
-    groups → four ordered steps of imprint_seq (#009E73 → #4467A3) in level order.
-    Likely cause: nodes["color"] = IMPRINT_PALETTE[lvl].'
-  - 'CQ-01 (code): lines 57-63 define the recursive helper function place() for the
-    leaf-slot layout → compute the same x positions inline (leaves numbered in depth-first
-    order, then parents as the mean of their children, iterating levels bottom-up),
-    with no function. Likely cause: recursion chosen for the post-order traversal.'
-  - 'CQ-01 (code): line 30 assigns `EDGE_COLUMNS` the value `["Parent", "Child"]`,
-    not a column-name string → one string constant per required column role above
-    the Data block, each with a trailing # role: <role> comment naming a spec role.
-    Likely cause: the agent rewrites the constant''s string from its bindings.'
-  - 'Suggestion: the 44pt title fills only about 43 % of the width; the style guide''s
-    50pt default would still fit comfortably.'
+  - 'Suggestion: Bokeh''s GraphRenderer with a StaticLayoutProvider (node_renderer
+    / edge_renderer) would carry the same tree layout as a native network renderer,
+    with node-and-edge hover in the HTML.'
+  - 'Suggestion: the legend keys render as small dots of about 16 px beside the 34pt
+    labels; a fixed legend glyph size closer to the 40 px key would match the nodes
+    better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame; canvas 3200x1800.
-      Chrome: bold dark title "network-hierarchical · python · bokeh · anyplot.ai" centered at top (~43 % width); axes and grid hidden; legend top right ("Level 0: CEO", "Level 1", "Level 2", "Level 3") in INK_SOFT on an elevated box with border. Node labels in dark ink above each node.
-      Data: CEO #009E73 (largest node), three VPs #C475FD, six directors #4467A3, fourteen leaves #BD8233; node size shrinks with depth; grey straight edges, no arrows. Parents centered over children, tree fills the width; incoming edges cross the child labels.
+      Background: warm off-white #FAF8F1 edge to edge, 3200x1800, no frame.
+      Chrome: bold dark title "network-hierarchical · python · bokeh · anyplot.ai" centred at the top; axes and grid hidden; legend top right ("Level 0: CEO", "Level 1", "Level 2", "Level 3") at 34pt in INK_SOFT on an elevated box with a soft border. Node labels in dark ink at 22pt above each node, each on a page-coloured box that cuts the incoming edge, so no label is struck through.
+      Data: 24 nodes in four rows, root at the top; level colours are steps of the light imprint_seq marks ramp: CEO #009E73 (largest node), VPs teal, directors dark blue, 14 leaves deep purple #351E45; node size shrinks with depth; straight grey edges at low alpha, no arrows; parents centred over their children.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, node labels and legend text light (INK / INK_SOFT); legend box #242420 with light border; no dark-on-dark text.
-      Data: node colors identical to the light render; edges light grey at low alpha, outlines light; brand green clearly visible.
+      Background: warm near-black #1A1A17 edge to edge, no light frame.
+      Chrome: title, node labels and legend text light (INK / INK_SOFT); legend box #242420 with a light border; no dark-on-dark text.
+      Data: same layout; level colours take the dark imprint_seq marks stops (olive root #6F7E20, green VPs, teal-blue directors, pale periwinkle leaves #CDD9FF), as the ordered-category rule asks; edges light grey at low alpha; label boxes in the dark page colour mask the edges.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 44pt, node labels 22pt, legend 24pt, all explicit and readable
-          in both themes; the legend text sits below the style guide's 34pt legend
-          reference (defect line)
+        passed: true
+        comment: Title 44pt, legend 34pt (the bokeh reference), node labels 22pt,
+          all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Incoming edges run through the child labels drawn directly above
-          each node (defect line)
+        passed: true
+        comment: Page-coloured LabelSet backgrounds cut the incoming edges; leaf labels
+          stay apart on the crowded bottom row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node sizes graded 70/63/56/49 px with ink outlines, edges 3 px at
-          alpha 0.45; legend glyphs match the node fills in both themes
+        comment: Nodes 70/63/56/49 px with ink outlines, edges 3 px at alpha 0.45;
+          legend glyphs match the node fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues on both surfaces; depth is also
-          carried by row position, so color is never the sole signal
+        comment: Ramp steps separated by lightness; depth is also carried by row position,
+          so colour is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; tree centered and spans the width; legend top right
-          clear of the nodes
+        comment: 3200x1800; tree centred and spans the width; legend top right clear
+          of the nodes; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes hidden for a layout-positioned network; title correct'
+        comment: 'N/A: axes hidden for a layout-positioned tree; title correct'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct; but depth levels 0-3 are ordered
-          categories drawn in categorical positions 1-4 instead of steps of imprint_seq
-          (defect line)
+        passed: true
+        comment: 'Ordered depth levels in four steps of the imprint_seq marks ramp
+          with each theme''s stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -121,23 +109,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Node size decreasing with depth and a legend that names the root
-          (''Level 0: CEO'') build a deliberate visual hierarchy beyond the baseline'
+        passed: true
+        comment: Node size decreasing with depth and a legend that names the root
+          build a deliberate hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Style-guide baseline (no axes, no grid, soft edges); nothing beyond
-          it
+        comment: Style-guide baseline (no axes, no grid, soft edges); the label masks
+          fix overlap, scored in VQ-02
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Root as focal point through the largest brand-green node and the
-          size gradient down the levels
+        passed: true
+        comment: Root as focal point through the largest node and the size gradient
+          down the levels
     spec_compliance:
       score: 15
       max: 15
@@ -153,9 +141,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Root at top, one row per level (C1), parents centered over their
-          children with siblings grouped (C2), straight edges without arrows thinner
-          than nodes (C3), leaves evenly spaced with labels on their own node (C4)
+        comment: C1 one row per level, C2 parents over children with siblings grouped
+          and no axes, C3 straight edges without arrows thinner and lighter than nodes,
+          C4 leaves spaced with labels on their own node
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -168,7 +156,7 @@ review:
         max: 3
         passed: true
         comment: Title 'network-hierarchical · python · bokeh · anyplot.ai'; legend
-          labels readable
+          keys every level colour
     data_quality:
       score: 15
       max: 15
@@ -184,27 +172,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible software-company org chart with realistic role titles,
-          neutral
+        comment: Plausible, neutral software-company org chart with real role titles
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes, inside the spec's 10-50 range; 1/3/6/14 per level is a
-          sensible span of control
+        comment: 24 nodes, inside the 10-50 range; 1/3/6/14 per level is a sensible
+          span of control; no check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: A recursive helper function place() and a list-valued EDGE_COLUMNS
-          constant break the linear structure and the column-constant contract (defect
-          lines)
+        passed: true
+        comment: Top to bottom; only the library prompt's short ramp_color helper;
+          the layout is an inline stack traversal
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,25 +209,24 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; no available call computes a tree layout
-          (networkx not installed)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Bokeh 3
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Bokeh
+          3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: ColumnDataSource per level, segment glyph for edges, LabelSet, Legend
-          with explicit LegendItems
+        passed: true
+        comment: ColumnDataSource per level, segment glyph, LabelSet, Legend with
+          LegendItems; correct but not Bokeh's GraphRenderer
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -250,22 +235,22 @@ review:
         comment: HoverTool with role and level tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T03:20:21Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T13:11:51Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
-  - annotations
   - custom-legend
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
   - alpha-blending
+  - minimal-chrome
