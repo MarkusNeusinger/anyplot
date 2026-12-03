@@ -25,6 +25,7 @@ from agents.anyplot.code.validate import (
 from agents.anyplot.render.runtimes import runtime_for
 from agents.anyplot.schemas import MAX_NOTE_CHARS
 from core.utils import strip_noqa_comments
+from tests.catalogue_pin import PINNED_PLOTS
 
 from .conftest import CATALOGUE_FILES, REPO_ROOT, source
 
@@ -424,7 +425,7 @@ def test_over_the_catalogue_the_entries_differ_only_on_built_in_dataset_lines() 
 def test_the_hint_reaches_the_adapter_from_a_catalogue_file() -> None:
     """A real file of the 2026-11-23 count (contour-decision-boundary in matplotlib, `make_moons`): eligible, coupled,
     with the hint on its import and its generator call."""
-    path = REPO_ROOT / "plots/contour-decision-boundary/implementations/python/matplotlib.py"
+    path = PINNED_PLOTS / "contour-decision-boundary/implementations/python/matplotlib.py"
     if "make_moons" not in path.read_text(encoding="utf-8"):
         pytest.skip("the catalogue file no longer loads make_moons")
     normalised = normalise(strip_noqa_comments(path.read_text(encoding="utf-8")) or "", library="matplotlib")

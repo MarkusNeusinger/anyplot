@@ -1,7 +1,13 @@
-"""Shared fixtures for the code-handling tests: a catalogue-style source and the catalogue files."""
+"""Shared fixtures for the code-handling tests: a catalogue-style source and the catalogue files.
+
+The catalogue files are those of the pinned catalogue (`tests/catalogue_pin.py`), never the working tree's, so a
+regeneration merged without a test run cannot change what these tests read.
+"""
 
 import textwrap
 from pathlib import Path
+
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -9,15 +15,13 @@ CODE_LIBRARIES = ("matplotlib", "seaborn", "plotnine", "altair", "pygal", "letsp
 """The libraries with a Python code profile (`normalise.SUPPORTED_LIBRARIES`), in the corpus order; plotly and bokeh
 since PB-2a (2026-10-31)."""
 CATALOGUE_FILES = [
-    path
-    for library in CODE_LIBRARIES
-    for path in sorted(REPO_ROOT.glob(f"plots/*/implementations/python/{library}.py"))
+    path for library in CODE_LIBRARIES for path in sorted(PINNED_PLOTS.glob(f"*/implementations/python/{library}.py"))
 ]
-R_CATALOGUE_FILES = sorted(REPO_ROOT.glob("plots/*/implementations/r/ggplot2.R"))
+R_CATALOGUE_FILES = sorted(PINNED_PLOTS.glob("*/implementations/r/ggplot2.R"))
 """The ggplot2 catalogue files, which the R profile (`agents/anyplot/code/profiles/r/`) reads."""
-JULIA_CATALOGUE_FILES = sorted(REPO_ROOT.glob("plots/*/implementations/julia/makie.jl"))
+JULIA_CATALOGUE_FILES = sorted(PINNED_PLOTS.glob("*/implementations/julia/makie.jl"))
 """The Makie catalogue files, which the Julia profile (`agents/anyplot/code/profiles/julia/`) reads."""
-JS_CATALOGUE_FILES = sorted(REPO_ROOT.glob("plots/*/implementations/javascript/*.*"))
+JS_CATALOGUE_FILES = sorted(PINNED_PLOTS.glob("*/implementations/javascript/*.*"))
 """The Chart.js, D3, ECharts, Highcharts (`.js`) and MUI X (`.tsx`) catalogue files, which the JavaScript profile
 (`agents/anyplot/code/profiles/javascript/`) reads."""
 
@@ -30,8 +34,9 @@ def js_library(path: Path) -> str:
 def merged_specs(language: str, library: str) -> set[str]:
     """The specs with a merged implementation in `language` by `library`: impl-merge writes
     `plots/<spec>/metadata/<language>/<library>.yaml` with every one, so the catalogue's file globs can be held to
-    this second record instead of to a count that every new spec moves."""
-    return {path.parents[2].name for path in REPO_ROOT.glob(f"plots/*/metadata/{language}/{library}.yaml")}
+    this second record instead of to a count that every new spec moves. Read in the pinned catalogue, as the file
+    globs are."""
+    return {path.parents[2].name for path in PINNED_PLOTS.glob(f"*/metadata/{language}/{library}.yaml")}
 
 
 def source(text: str) -> str:
