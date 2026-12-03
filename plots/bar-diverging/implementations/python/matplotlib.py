@@ -1,13 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: 93/100 | Updated: 2026-08-18
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import Patch
 
 
@@ -18,35 +19,43 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Product satisfaction survey scores (-100 to +100)
-categories = [
-    "Customer Support",
-    "Product Quality",
-    "Pricing",
-    "Website Experience",
-    "Delivery Speed",
-    "Return Policy",
-    "Mobile App",
-    "Product Range",
-    "Payment Options",
-    "Brand Trust",
-    "Sustainability",
-    "Loyalty Program",
-]
-
-# Net satisfaction scores (positive = satisfied, negative = dissatisfied)
-values = np.array([45, 72, -38, 28, -15, 55, -52, 33, 61, 85, -8, 18])
-
-# Sort by value for better pattern recognition
-sorted_indices = np.argsort(values)
-categories_sorted = [categories[i] for i in sorted_indices]
-values_sorted = values[sorted_indices]
-
 # Imprint palette: brand green for positive (sentiment positive -> green),
-# matte-red semantic anchor for negative (sentiment negative -> red)
-colors = ["#009E73" if v >= 0 else "#AE3030" for v in values_sorted]
+# matte-red semantic anchor (position 5) for negative (sentiment negative -> red)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+POSITIVE_COLOR = IMPRINT_PALETTE[0]
+NEGATIVE_COLOR = IMPRINT_PALETTE[4]
+
+CATEGORY = "Survey area"  # role: category
+SCORE = "Net Satisfaction Score"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Customer Support",
+            "Product Quality",
+            "Pricing",
+            "Website Experience",
+            "Delivery Speed",
+            "Return Policy",
+            "Mobile App",
+            "Product Range",
+            "Payment Options",
+            "Brand Trust",
+            "Sustainability",
+            "Loyalty Program",
+        ],
+        SCORE: [45, 72, -38, 28, -15, 55, -52, 33, 61, 85, -8, 18],
+    }
+)
 
 # Plot
+# Sort by value for better pattern recognition
+table = df.sort_values(SCORE).reset_index(drop=True)
+categories_sorted = table[CATEGORY].tolist()
+values_sorted = table[SCORE].to_numpy()
+colors = [POSITIVE_COLOR if v >= 0 else NEGATIVE_COLOR for v in values_sorted]
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -60,7 +69,7 @@ ax.axvline(x=0, color=INK_SOFT, linewidth=1, alpha=0.8)
 # Styling
 ax.set_yticks(y_pos)
 ax.set_yticklabels(categories_sorted, fontsize=8, color=INK_SOFT)
-ax.set_xlabel("Net Satisfaction Score", fontsize=10, color=INK)
+ax.set_xlabel(SCORE, fontsize=10, color=INK)
 ax.set_title("bar-diverging · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
 
@@ -72,10 +81,10 @@ ax.set_axisbelow(True)
 for val, y in zip(values_sorted, y_pos, strict=True):
     offset = 3 if val >= 0 else -3
     ha = "left" if val >= 0 else "right"
-    ax.text(val + offset, y, f"{val:+d}", va="center", ha=ha, fontsize=7, color=INK, fontweight="bold")
+    ax.text(val + offset, y, f"{val:+.0f}", va="center", ha=ha, fontsize=7, color=INK, fontweight="bold")
 
 # Set x-axis limits with padding
-max_abs = max(abs(values_sorted.min()), abs(values_sorted.max()))
+max_abs = df[SCORE].abs().max()
 ax.set_xlim(-max_abs - 25, max_abs + 25)
 
 # Remove top and right spines for cleaner look
@@ -116,8 +125,8 @@ ax.annotate(
 
 # Add legend
 legend_elements = [
-    Patch(facecolor="#009E73", edgecolor=INK_SOFT, label="Positive (Satisfied)"),
-    Patch(facecolor="#AE3030", edgecolor=INK_SOFT, label="Negative (Dissatisfied)"),
+    Patch(facecolor=POSITIVE_COLOR, edgecolor=INK_SOFT, label="Positive (Satisfied)"),
+    Patch(facecolor=NEGATIVE_COLOR, edgecolor=INK_SOFT, label="Negative (Dissatisfied)"),
 ]
 leg = ax.legend(handles=legend_elements, loc="lower right", fontsize=8)
 if leg:
