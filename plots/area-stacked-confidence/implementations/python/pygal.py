@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -30,9 +30,9 @@ LAYER_OPACITY = 0.85
 
 # Columns: set these to your table's column names
 QUARTER = "Quarter"  # role: x
-REVENUE = ["Product A", "Product B", "Product C"]  # role: y
-LOWER = ["Product A lower", "Product B lower", "Product C lower"]  # role: y_lower
-UPPER = ["Product A upper", "Product B upper", "Product C upper"]  # role: y_upper
+REVENUE = ["Cloud Services", "Hardware", "Consulting"]  # role: y
+LOWER = ["Cloud Services lower", "Hardware lower", "Consulting lower"]  # role: y_lower
+UPPER = ["Cloud Services upper", "Hardware upper", "Consulting upper"]  # role: y_upper
 UNIT = "Revenue ($M)"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("forecast.csv")
@@ -70,13 +70,11 @@ band_high = edge + (above - centers)
 top = np.nanmax(band_high.to_numpy())
 
 
-def lighter(color, share):
-    channels = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(c + (255 - c) * share):02X}" for c in channels)
-
-
 layer_colors = [IMPRINT_PALETTE[i] for i in range(len(products))]
-band_colors = [lighter(c, BAND_TINT) for c in layer_colors]
+band_colors = [
+    "#" + "".join(f"{round(int(c[i : i + 2], 16) * (1 - BAND_TINT) + 255 * BAND_TINT):02X}" for i in (1, 3, 5))
+    for c in layer_colors
+]
 
 # Series in drawing order, back to front: layers (top series first), band edges, then the central edges.
 # pygal's Style hands out colors by series index, so the color list follows that order.
@@ -119,6 +117,7 @@ chart = pygal.Line(
     range=(0, top * 1.06),
     margin=60,
     truncate_legend=-1,
+    legend_box_size=40,
 )
 chart.x_labels = centers.index.tolist()
 
