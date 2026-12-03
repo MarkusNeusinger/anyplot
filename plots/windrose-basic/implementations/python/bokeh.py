@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-08-05
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, Legend, LegendItem
 from bokeh.plotting import figure
@@ -24,54 +25,68 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (canonical order) for speed bins, low to high
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per speed bin in order (calm to strong)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Generate realistic wind data for a coastal weather station
+# Constants
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # 8 sectors of 45 degrees, clockwise from north
+SPEED_EDGES = [0, 3, 6, 9, 12]  # m/s; the last bin is open-ended
+RING_STEP = 5  # percent between frequency rings
+
+# Columns: set these to your table's column names
+DIRECTION = "Wind direction (degrees)"  # role: direction
+SPEED = "Wind speed (m/s)"  # role: speed
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
+# Observations from a coastal weather station, winds favoring SW, W and NW
 np.random.seed(42)
 n_observations = 5000
-
-# Direction distribution favoring SW and W winds (common for coastal areas)
 direction_weights = [0.08, 0.06, 0.05, 0.08, 0.10, 0.18, 0.25, 0.20]  # N, NE, E, SE, S, SW, W, NW
-directions_idx = np.random.choice(8, size=n_observations, p=direction_weights)
-direction_noise = np.random.uniform(-22.5, 22.5, n_observations)
-directions = directions_idx * 45 + direction_noise
-directions = directions % 360
+sector = np.random.choice(8, size=n_observations, p=direction_weights)
+df = pd.DataFrame(
+    {
+        DIRECTION: (sector * 45 + np.random.uniform(-22.5, 22.5, n_observations)) % 360,
+        SPEED: np.random.weibull(2.2, n_observations) * 6,
+    }
+)
 
-# Wind speed with Weibull distribution (realistic for wind data)
-speeds = np.random.weibull(2.2, n_observations) * 6  # Scale for m/s
+# Plot: reads only df and the constants above
+n_sectors = len(COMPASS)
+sector_width = 2 * np.pi / n_sectors
+# Sector k is centred on k * 45 degrees, so north spans 337.5 to 22.5
+obs = df[[DIRECTION, SPEED]].dropna()  # a row with a missing value cannot be placed in a bin
+dir_indices = (((obs[DIRECTION] + 180 / n_sectors) % 360) // (360 / n_sectors)).astype(int).to_numpy()
+speed_indices = np.digitize(obs[SPEED].to_numpy(), SPEED_EDGES) - 1
+n_bins = len(SPEED_EDGES)
+speed_labels = [f"{lo}-{hi} m/s" for lo, hi in zip(SPEED_EDGES[:-1], SPEED_EDGES[1:], strict=True)] + [
+    f">{SPEED_EDGES[-1]} m/s"
+]
 
-# Define bins
-direction_bins = np.linspace(0, 360, 9)  # 8 direction sectors
-direction_labels = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-speed_bins = [0, 3, 6, 9, 12, np.inf]  # m/s ranges
-speed_labels = ["0-3 m/s", "3-6 m/s", "6-9 m/s", "9-12 m/s", ">12 m/s"]
+# Percentage of all observations per direction/speed bin
+frequencies = np.zeros((n_sectors, n_bins))
+np.add.at(frequencies, (dir_indices, speed_indices), 1)
+frequencies = frequencies / len(obs) * 100
 
-# Aggregate data into direction/speed bins
-dir_indices = np.digitize(directions, direction_bins) - 1
-dir_indices = np.clip(dir_indices, 0, 7)
-speed_indices = np.digitize(speeds, speed_bins) - 1
-speed_indices = np.clip(speed_indices, 0, len(speed_bins) - 2)
-
-# Calculate frequencies for each direction/speed combination
-frequencies = np.zeros((8, len(speed_bins) - 1))
-for d_idx in range(8):
-    for s_idx in range(len(speed_bins) - 1):
-        frequencies[d_idx, s_idx] = np.sum((dir_indices == d_idx) & (speed_indices == s_idx))
-
-# Convert to percentages
-frequencies = frequencies / n_observations * 100
+# Stack each direction's speed bins from the center outward
+center_angles = np.pi / 2 - np.arange(n_sectors) * sector_width  # North = up, clockwise
+outer_radii = np.cumsum(frequencies, axis=1)
+inner_radii = outer_radii - frequencies
+max_ring = int(np.ceil(outer_radii[:, -1].max() / RING_STEP)) * RING_STEP
+rings = list(range(RING_STEP, max_ring + 1, RING_STEP))
+label_radius = max_ring + RING_STEP
+extent = label_radius * 7 / 6
 
 # Create figure - square format for polar-like display
 p = figure(
     width=2400,
     height=2400,
     title="windrose-basic · python · bokeh · anyplot.ai",
-    x_range=(-35, 35),
-    y_range=(-35, 35),
+    x_range=(-extent, extent),
+    y_range=(-extent, extent),
     match_aspect=True,  # keep wedges/circles round even though the legend eats frame width
     tools="",
     toolbar_location=None,
+    min_border_right=100,
 )
 
 # Style title and overall appearance
@@ -90,47 +105,37 @@ p.yaxis.visible = False
 p.xgrid.visible = False
 p.ygrid.visible = False
 
-# Draw concentric circles for reference (grid sits below the data)
-sector_width = 2 * np.pi / 8  # 45 degrees in radians
-for radius in [5, 10, 15, 20, 25]:
-    theta_circle = np.linspace(0, 2 * np.pi, 100)
-    x_circle = radius * np.cos(theta_circle)
-    y_circle = radius * np.sin(theta_circle)
-    p.line(x_circle, y_circle, line_color=INK_SOFT, line_width=1.5, line_alpha=0.2)
+# Concentric frequency rings (grid sits below the data)
+theta_circle = np.linspace(0, 2 * np.pi, 100)
+for radius in rings:
+    p.line(
+        radius * np.cos(theta_circle),
+        radius * np.sin(theta_circle),
+        line_color=INK_SOFT,
+        line_width=1.5,
+        line_alpha=0.2,
+    )
 
-# Draw direction spokes (grid sits below the data)
-for i in range(8):
-    angle = np.pi / 2 - i * sector_width  # Start from North (top), go clockwise
-    x_spoke = [0, 28 * np.cos(angle)]
-    y_spoke = [0, 28 * np.sin(angle)]
-    p.line(x_spoke, y_spoke, line_color=INK_SOFT, line_width=1.5, line_alpha=0.15)
+# Direction spokes (grid sits below the data)
+for angle in center_angles:
+    p.line(
+        [0, (max_ring + 3) * np.cos(angle)],
+        [0, (max_ring + 3) * np.sin(angle)],
+        line_color=INK_SOFT,
+        line_width=1.5,
+        line_alpha=0.15,
+    )
 
-# Stack each direction's speed bins from the center outward
-center_angles = np.pi / 2 - np.arange(8) * sector_width  # North = up, clockwise
-inner_radii = np.zeros((8, len(speed_labels)))
-outer_radii = np.zeros((8, len(speed_labels)))
-cumulative = np.zeros(8)
-for speed_idx in range(len(speed_labels)):
-    inner_radii[:, speed_idx] = cumulative
-    cumulative = cumulative + frequencies[:, speed_idx]
-    outer_radii[:, speed_idx] = cumulative
-total_freq = cumulative  # total stacked height per direction
-
-# Draw each speed bin as one vectorized annular_wedge glyph (bokeh's native
-# polar/radial primitive) spanning all 8 directions, instead of hand-built
-# polygons — a single ColumnDataSource + glyph call per bin.
+# One vectorized annular_wedge glyph per speed bin, spanning all directions
 legend_items = []
 gap = 0.02  # radians of separation between neighboring direction sectors
-for speed_idx in range(len(speed_labels)):
-    mask = frequencies[:, speed_idx] > 0.1  # only draw significant bins
-    if not mask.any():
-        continue
+for speed_idx in range(n_bins):
     source = ColumnDataSource(
         data={
-            "inner_radius": inner_radii[mask, speed_idx],
-            "outer_radius": outer_radii[mask, speed_idx],
-            "start_angle": center_angles[mask] - sector_width / 2 + gap,
-            "end_angle": center_angles[mask] + sector_width / 2 - gap,
+            "inner_radius": inner_radii[:, speed_idx],
+            "outer_radius": outer_radii[:, speed_idx],
+            "start_angle": center_angles - sector_width / 2 + gap,
+            "end_angle": center_angles + sector_width / 2 - gap,
         }
     )
     renderer = p.annular_wedge(
@@ -141,49 +146,29 @@ for speed_idx in range(len(speed_labels)):
         start_angle="start_angle",
         end_angle="end_angle",
         source=source,
-        fill_color=IMPRINT[speed_idx],
+        fill_color=IMPRINT_PALETTE[speed_idx],
         fill_alpha=0.85,
         line_color=PAGE_BG,
         line_width=1.5,
     )
     legend_items.append(LegendItem(label=speed_labels[speed_idx], renderers=[renderer]))
 
-# Highlight the dominant direction with a thin accent ring just outside its
-# stack — a deliberate emphasis technique beyond the data's natural sizing.
-dominant_idx = int(np.argmax(total_freq))
-dominant_angle = center_angles[dominant_idx]
-p.arc(
-    x=0,
-    y=0,
-    radius=total_freq[dominant_idx] + 1.2,
-    start_angle=dominant_angle - sector_width / 2 + gap,
-    end_angle=dominant_angle + sector_width / 2 - gap,
-    line_color=INK,
-    line_width=4,
-    line_alpha=0.6,
-)
-
-# Frequency and direction labels are added last so they render on top of the
-# wedges — added earlier, bokeh's default draw order let the wedges paint over
-# the grid text wherever a sector's stacked height reached that far outward.
-for radius in [5, 10, 15, 20, 25]:
+# Frequency and direction labels are added last so they render on top of the wedges
+# (the ring labels sit just above the east spoke, in the empty strip between wedges)
+for radius in rings:
     p.text(
-        x=[radius + 0.5],
-        y=[0.5],
+        x=[radius + 0.8],
+        y=[0.8],
         text=[f"{radius}%"],
         text_font_size="34pt",
         text_color=INK_SOFT,
         text_baseline="bottom",
     )
 
-for i, label in enumerate(direction_labels):
-    angle = np.pi / 2 - i * sector_width  # Start from North (top), go clockwise
-    label_radius = 30
-    x_label = label_radius * np.cos(angle)
-    y_label = label_radius * np.sin(angle)
+for angle, label in zip(center_angles, COMPASS, strict=True):
     p.text(
-        x=[x_label],
-        y=[y_label],
+        x=[label_radius * np.cos(angle)],
+        y=[label_radius * np.sin(angle)],
         text=[label],
         text_font_size="42pt",
         text_font_style="bold",
@@ -192,7 +177,7 @@ for i, label in enumerate(direction_labels):
         text_baseline="middle",
     )
 
-# Add legend with theme-adaptive styling
+# Legend with theme-adaptive styling
 legend = Legend(
     items=legend_items,
     location="center",
@@ -200,6 +185,7 @@ legend = Legend(
     label_text_color=INK_SOFT,
     spacing=14,
     padding=20,
+    margin=60,
     background_fill_alpha=0.95,
     background_fill_color=ELEVATED_BG,
     border_line_color=INK_SOFT,
@@ -207,11 +193,11 @@ legend = Legend(
 )
 p.add_layout(legend, "right")
 
-# Add subtitle with data info
+# Subtitle naming the legend's quantity
 p.text(
     x=[0],
-    y=[-33],
-    text=["Wind Speed (m/s)"],
+    y=[-(extent - 2)],
+    text=[SPEED],
     text_font_size="26pt",
     text_color=INK_MUTED,
     text_align="center",
@@ -241,6 +227,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
