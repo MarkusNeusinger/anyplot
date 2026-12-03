@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-02
@@ -43,67 +43,74 @@ sns.set_theme(
     },
 )
 
+# Constants
+FORWARD = "+"  # strand value that points a gene arrow to the right
+
+# Columns: set these to your table's column names
+CHROM = "Chromosome"  # role: chromosome
+START = "Start (bp)"  # role: start
+END = "End (bp)"  # role: end
+TRACK = "Track"  # role: track
+FEATURE = "Feature type"  # role: feature_type
+VALUE = "Value"  # role: value
+STRAND = "Strand"  # role: strand
+LABEL = "Label"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
+# One row per feature, tracks listed top to bottom: gene exons, coverage bins, variants, regulatory elements.
 np.random.seed(42)
-
-# Genomic region: chr7, 50 kb window around a kinase gene cluster
-chrom = "chr7"
-region_start = 55_000
-region_end = 105_000
-
-# Gene track — two protein-coding genes on opposite strands
+region_start, region_end = 55_000, 105_000
 genes = [
-    {
-        "name": "GENEA",
-        "strand": "+",
-        "start": 58_000,
-        "end": 82_000,
-        "exons": [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)],
-    },
-    {
-        "name": "GENEB",
-        "strand": "-",
-        "start": 86_000,
-        "end": 101_000,
-        "exons": [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)],
-    },
+    ("GENEA", "+", [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)]),
+    ("GENEB", "-", [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)]),
 ]
-
-# Coverage track — read depth with exon-correlated peaks (RNA-seq)
-positions = np.arange(region_start, region_end, 100)
-base_coverage = np.random.poisson(25, len(positions)).astype(float)
-for gene in genes:
-    for exon_start, exon_end in gene["exons"]:
-        mask = (positions >= exon_start) & (positions <= exon_end)
-        base_coverage[mask] += np.random.poisson(40, mask.sum())
-coverage = np.convolve(base_coverage, np.ones(5) / 5, mode="same")
-coverage_df = pd.DataFrame({"position": positions, "depth": coverage})
-
-# Variant track — SNPs and indels with GATK quality scores
-variant_df = pd.DataFrame(
-    {
-        "position": [59_200, 65_300, 71_800, 79_500, 87_600, 93_200, 99_400, 61_000, 75_000, 95_500],
-        "type": ["SNP", "SNP", "SNP", "SNP", "SNP", "SNP", "SNP", "Indel", "Indel", "Indel"],
-        "quality": [95, 78, 88, 42, 91, 65, 85, 72, 55, 80],
-    }
-)
-
-# Regulatory track — promoters and enhancers from ChIP-seq peaks
+bins = np.arange(region_start, region_end, 100)
+depth = np.random.poisson(25, len(bins)).astype(float)
+for _, _, exons in genes:
+    for exon_start, exon_end in exons:
+        in_exon = (bins >= exon_start) & (bins <= exon_end)
+        depth[in_exon] += np.random.poisson(40, in_exon.sum())
+depth = np.convolve(depth, np.ones(5) / 5, mode="same")
+variants = [
+    (59_200, "SNP", 95),
+    (65_300, "SNP", 78),
+    (71_800, "SNP", 88),
+    (79_500, "SNP", 42),
+    (87_600, "SNP", 91),
+    (93_200, "SNP", 65),
+    (99_400, "SNP", 85),
+    (61_000, "Indel", 72),
+    (75_000, "Indel", 55),
+    (95_500, "Indel", 80),
+]
 regulatory = [
-    {"type": "Promoter", "start": 56_000, "end": 58_000},
-    {"type": "Enhancer", "start": 67_000, "end": 69_500},
-    {"type": "Promoter", "start": 84_000, "end": 86_000},
-    {"type": "Enhancer", "start": 94_500, "end": 97_500},
+    ("Promoter", 56_000, 58_000),
+    ("Enhancer", 67_000, 69_500),
+    ("Promoter", 84_000, 86_000),
+    ("Enhancer", 94_500, 97_500),
 ]
+rows = [("Genes", name, "exon", s, e, np.nan, strand) for name, strand, exons in genes for s, e in exons]
+rows += [("Coverage (read depth)", "", "bin", b, b + 100, d, ".") for b, d in zip(bins, depth, strict=True)]
+rows += [("Variants (quality)", "", kind, pos, pos + 1, q, ".") for pos, kind, q in variants]
+rows += [("Regulatory", "", kind, s, e, np.nan, ".") for kind, s, e in regulatory]
+df = pd.DataFrame(rows, columns=[TRACK, LABEL, FEATURE, START, END, VALUE, STRAND])
+df[CHROM] = "chr7"
 
-# Track colors from Imprint palette
-gene_color = BRAND  # #009E73 — first series
-snp_color = IMPRINT_PALETTE[1]  # #C475FD
-indel_color = IMPRINT_PALETTE[2]  # #4467A3
-promoter_color = IMPRINT_PALETTE[4]  # #AE3030
-enhancer_color = IMPRINT_PALETTE[5]  # #2ABCCD
+# Plot: reads only df and the constants above
+x_pad = 0.02 * (df[END].max() - df[START].min())
+x_limits = (df[START].min() - x_pad, df[END].max() + x_pad)
+# Tracks run top to bottom in the table's order; a missing track stays an empty panel
+track_names = [*df[TRACK].unique(), "", "", "", ""][:4]
+exon_df, cov_df, var_df, reg_df = (df[df[TRACK] == track] for track in track_names)
 
-# Plot — landscape 3200×1800, 4 stacked tracks
-fig, axes = plt.subplots(4, 1, figsize=(8, 4.5), dpi=400, height_ratios=[2.5, 3, 2, 1.8], facecolor=PAGE_BG)
+# Colors: genes and coverage take the brand green, then variant and regulatory types continue the Imprint order
+var_types = list(var_df[FEATURE].unique())
+reg_types = list(reg_df[FEATURE].unique())
+var_colors = dict(zip(var_types, IMPRINT_PALETTE[1:], strict=False))
+reg_colors = dict(zip(reg_types, IMPRINT_PALETTE[1 + len(var_types) :], strict=False))
+var_markers = dict(zip(var_types, ["o", "D", "s", "^"], strict=False))
+
+fig, axes = plt.subplots(4, 1, figsize=(8, 4.5), dpi=400, height_ratios=[2.4, 3, 2, 2.4], facecolor=PAGE_BG)
 fig.subplots_adjust(hspace=0.06, left=0.14, right=0.97, top=0.92, bottom=0.10)
 
 title = "genome-track-multi · python · seaborn · anyplot.ai"
@@ -114,46 +121,46 @@ fig.suptitle(title, fontsize=title_fs, fontweight="medium", color=INK, y=0.97)
 # -- Track 1: Gene annotations --
 ax_gene = axes[0]
 ax_gene.set_facecolor(PAGE_BG)
-ax_gene.set_ylim(-1.5, 2.5)
-ax_gene.set_xlim(region_start - 1_000, region_end + 1_000)
-
-for i, gene in enumerate(genes):
+gene_names = exon_df[LABEL].unique()
+ax_gene.set_ylim(-1.5, 1.2 * (len(gene_names) - 1) + 1.3)
+for i, name in enumerate(gene_names):
+    exons = exon_df[exon_df[LABEL] == name]
+    gene_start, gene_end = exons[START].min(), exons[END].max()
+    strand = exons[STRAND].iloc[0]
     y_center = 1.2 * i
-    ax_gene.plot(
-        [gene["start"], gene["end"]], [y_center, y_center], color=gene_color, linewidth=1.5, solid_capstyle="butt"
-    )
-    for exon_start, exon_end in gene["exons"]:
+    ax_gene.plot([gene_start, gene_end], [y_center, y_center], color=BRAND, linewidth=1.5, solid_capstyle="butt")
+    for _, exon in exons.iterrows():
         rect = mpatches.Rectangle(
-            (exon_start, y_center - 0.35),
-            exon_end - exon_start,
+            (exon[START], y_center - 0.35),
+            exon[END] - exon[START],
             0.7,
-            facecolor=gene_color,
+            facecolor=BRAND,
             edgecolor=PAGE_BG,
             linewidth=0.8,
         )
         ax_gene.add_patch(rect)
-    arrow_x = gene["end"] + 800 if gene["strand"] == "+" else gene["start"] - 800
-    arrow_dx = 1_200 if gene["strand"] == "+" else -1_200
+    direction = 1 if strand == FORWARD else -1
+    arrow_x = gene_end + 800 if direction > 0 else gene_start - 800
+    arrow_dx = 1_200 * direction
     ax_gene.annotate(
         "",
         xy=(arrow_x + arrow_dx, y_center),
         xytext=(arrow_x, y_center),
-        arrowprops={"arrowstyle": "->", "color": gene_color, "lw": 1.5},
+        arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 1.5},
     )
-    label_x = gene["end"] + 2_500 if gene["strand"] == "+" else gene["start"] - 2_500
-    ha = "left" if gene["strand"] == "+" else "right"
+    label_x = gene_end + 2_500 if direction > 0 else gene_start - 2_500
     ax_gene.text(
         label_x,
         y_center,
-        f"{gene['name']} ({gene['strand']})",
+        f"{name} ({strand})",
         fontsize=8,
         fontweight="bold",
-        color=gene_color,
+        color=BRAND,
         va="center",
-        ha=ha,
+        ha="left" if direction > 0 else "right",
     )
-
-ax_gene.set_ylabel("Genes", fontsize=10, fontweight="medium", color=INK)
+ax_gene.set_xlim(x_limits)
+ax_gene.set_ylabel(track_names[0], fontsize=10, fontweight="medium", color=INK)
 ax_gene.set_yticks([])
 ax_gene.set_xticks([])
 sns.despine(ax=ax_gene, left=True, bottom=True)
@@ -161,57 +168,52 @@ sns.despine(ax=ax_gene, left=True, bottom=True)
 # -- Track 2: Coverage (seaborn lineplot with filled area) --
 ax_cov = axes[1]
 ax_cov.set_facecolor(ELEVATED_BG)
-sns.lineplot(data=coverage_df, x="position", y="depth", color=gene_color, linewidth=1.2, ax=ax_cov)
-ax_cov.fill_between(coverage_df["position"], coverage_df["depth"], alpha=0.3, color=gene_color)
-ax_cov.set_xlim(region_start - 1_000, region_end + 1_000)
-ax_cov.set_ylabel("Coverage\n(read depth)", fontsize=10, fontweight="medium", color=INK)
-ax_cov.set_ylim(0, coverage.max() * 1.15)
+sns.lineplot(data=cov_df, x=START, y=VALUE, color=BRAND, linewidth=1.2, ax=ax_cov)
+ax_cov.fill_between(cov_df[START], cov_df[VALUE], alpha=0.3, color=BRAND)
+ax_cov.set_xlim(x_limits)
+ax_cov.set_ylabel(track_names[1].replace(" (", "\n("), fontsize=10, fontweight="medium", color=INK)
+ax_cov.set_ylim(0, (cov_df[VALUE].max() if len(cov_df) else 1) * 1.15)
 ax_cov.set_xlabel("")
 ax_cov.set_xticks([])
 ax_cov.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
 ax_cov.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 sns.despine(ax=ax_cov, bottom=True)
 
-# -- Track 3: Variants — seaborn scatterplot with hue, style, and size encoding --
+# -- Track 3: Variants — stems plus a seaborn scatterplot with hue, style and size encoding --
 ax_var = axes[2]
 ax_var.set_facecolor(PAGE_BG)
-for _, row in variant_df.iterrows():
-    clr = snp_color if row["type"] == "SNP" else indel_color
-    ax_var.plot([row["position"], row["position"]], [0, row["quality"]], color=clr, linewidth=1.2, alpha=0.6)
-# size="quality" encodes confidence as marker area — a distinctive seaborn feature
+ax_var.vlines(
+    var_df[START], 0, var_df[VALUE], colors=var_df[FEATURE].map(var_colors).tolist(), linewidth=1.2, alpha=0.6
+)
+# size=VALUE encodes confidence as marker area — a distinctive seaborn feature
 sns.scatterplot(
-    data=variant_df,
-    x="position",
-    y="quality",
-    hue="type",
-    style="type",
-    size="quality",
+    data=var_df,
+    x=START,
+    y=VALUE,
+    hue=FEATURE,
+    style=FEATURE,
+    size=VALUE,
     sizes=(60, 200),
-    markers={"SNP": "o", "Indel": "D"},
-    palette={"SNP": snp_color, "Indel": indel_color},
+    markers=var_markers,
+    palette=var_colors,
     edgecolor=PAGE_BG,
     linewidth=0.8,
     zorder=3,
     ax=ax_var,
     legend=False,
 )
-snp_handle = mlines.Line2D(
-    [], [], color=snp_color, marker="o", markersize=6, linewidth=0, markeredgecolor=PAGE_BG, label="SNP"
-)
-indel_handle = mlines.Line2D(
-    [], [], color=indel_color, marker="D", markersize=6, linewidth=0, markeredgecolor=PAGE_BG, label="Indel"
-)
+var_handles = [
+    mlines.Line2D(
+        [], [], color=var_colors[t], marker=var_markers[t], markersize=6, linewidth=0, markeredgecolor=PAGE_BG, label=t
+    )
+    for t in var_types
+]
 ax_var.legend(
-    handles=[snp_handle, indel_handle],
-    fontsize=8,
-    loc="upper right",
-    framealpha=0.85,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
+    handles=var_handles, fontsize=8, loc="upper right", framealpha=0.85, facecolor=ELEVATED_BG, edgecolor=INK_SOFT
 )
-ax_var.set_xlim(region_start - 1_000, region_end + 1_000)
-ax_var.set_ylabel("Variants\n(quality)", fontsize=10, fontweight="medium", color=INK)
-ax_var.set_ylim(0, 115)
+ax_var.set_xlim(x_limits)
+ax_var.set_ylabel(track_names[2].replace(" (", "\n("), fontsize=10, fontweight="medium", color=INK)
+ax_var.set_ylim(0, (var_df[VALUE].max() if len(var_df) else 1) * 1.2)
 ax_var.set_xlabel("")
 ax_var.set_xticks([])
 ax_var.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
@@ -222,29 +224,28 @@ sns.despine(ax=ax_var, bottom=True)
 ax_reg = axes[3]
 ax_reg.set_facecolor(ELEVATED_BG)
 ax_reg.set_ylim(-0.5, 1.5)
-for reg in regulatory:
-    clr = promoter_color if reg["type"] == "Promoter" else enhancer_color
+for _, reg in reg_df.iterrows():
     rect = mpatches.Rectangle(
-        (reg["start"], 0.15), reg["end"] - reg["start"], 0.7, facecolor=clr, edgecolor=PAGE_BG, linewidth=0.8, alpha=0.9
+        (reg[START], 0.15),
+        reg[END] - reg[START],
+        0.7,
+        facecolor=reg_colors[reg[FEATURE]],
+        edgecolor=PAGE_BG,
+        linewidth=0.8,
+        alpha=0.9,
     )
     ax_reg.add_patch(rect)
-prom_handle = mpatches.Patch(color=promoter_color, label="Promoter")
-enh_handle = mpatches.Patch(color=enhancer_color, label="Enhancer")
+reg_handles = [mpatches.Patch(color=reg_colors[t], label=t) for t in reg_types]
 ax_reg.legend(
-    handles=[prom_handle, enh_handle],
-    fontsize=8,
-    loc="upper right",
-    framealpha=0.85,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
+    handles=reg_handles, fontsize=8, loc="upper right", framealpha=0.85, facecolor=ELEVATED_BG, edgecolor=INK_SOFT
 )
-ax_reg.set_xlim(region_start - 1_000, region_end + 1_000)
-ax_reg.set_ylabel("Regulatory", fontsize=10, fontweight="medium", color=INK)
+ax_reg.set_xlim(x_limits)
+ax_reg.set_ylabel(track_names[3], fontsize=10, fontweight="medium", color=INK)
 ax_reg.set_yticks([])
 sns.despine(ax=ax_reg, left=True)
 
 # Shared x-axis — shown on bottom track only
-ax_reg.set_xlabel(f"Genomic Position ({chrom})", fontsize=10, color=INK)
+ax_reg.set_xlabel(f"Genomic Position ({df[CHROM].iloc[0]})", fontsize=10, color=INK)
 ax_reg.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
 ax_reg.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x / 1000:.0f}kb"))
 
