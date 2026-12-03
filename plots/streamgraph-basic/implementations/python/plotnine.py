@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 91/100 | Created: 2026-08-05
@@ -31,49 +31,63 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: monthly streaming hours by music genre over two years
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: time
+GENRE = "Genre"  # role: category
+HOURS = "Streaming hours"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("streaming.csv")
 np.random.seed(42)
-
-months = np.arange(24)
+months = pd.date_range("2023-01-01", periods=24, freq="MS")
 genres = ["Pop", "Hip-Hop", "Electronic", "Rock", "Jazz"]
-n_months = len(months)
-n_genres = len(genres)
-
-data_values = {}
+rows = []
 for i, genre in enumerate(genres):
     base = 100 + i * 20
-    trend = np.sin(np.linspace(0, 4 * np.pi, n_months) + i) * 30
-    noise = np.random.randn(n_months) * 10
-    data_values[genre] = np.maximum(base + trend + noise, 20)
+    trend = np.sin(np.linspace(0, 4 * np.pi, len(months)) + i) * 30
+    noise = np.random.randn(len(months)) * 10
+    rows.append(pd.DataFrame({MONTH: months, GENRE: genre, HOURS: np.maximum(base + trend + noise, 20)}))
+df = pd.concat(rows, ignore_index=True)
 
-values_matrix = np.column_stack([data_values[g] for g in genres])
-totals = values_matrix.sum(axis=1)
-baseline = -totals / 2
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=MONTH, columns=GENRE, values=HOURS, sort=False, dropna=False)
+# A gap in a layer is bridged by its neighbours, so the stack stays continuous
+table = table.interpolate(limit_direction="both")
+degree = min(3, len(table) - 1)
+groups = table.columns.tolist()
+n_months = len(table)
+month_idx = np.arange(n_months)
+values_matrix = table.to_numpy()
+baseline = -values_matrix.sum(axis=1) / 2
 
-y_bottom = np.zeros((n_months, n_genres))
-y_top = np.zeros((n_months, n_genres))
-for i in range(n_genres):
-    y_bottom[:, i] = baseline if i == 0 else y_top[:, i - 1]
-    y_top[:, i] = y_bottom[:, i] + values_matrix[:, i]
+# Stack the layers on a symmetric baseline: each layer's thickness is its value
+edges = np.column_stack([baseline, baseline[:, None] + np.cumsum(values_matrix, axis=1)])
 
 # Upsample onto a fine grid with a cubic B-spline for the organic, flowing
 # streamgraph curve the spec requires (geom_ribbon otherwise draws straight
-# segments between the 24 monthly points).
-months_fine = np.linspace(months.min(), months.max(), 240)
-plot_data = []
-for i, genre in enumerate(genres):
-    bottom_smooth = make_interp_spline(months, y_bottom[:, i], k=3)(months_fine)
-    top_smooth = make_interp_spline(months, y_top[:, i], k=3)(months_fine)
-    for month_val, ymin, ymax in zip(months_fine, bottom_smooth, top_smooth, strict=True):
-        plot_data.append({"month": month_val, "genre": genre, "ymin": ymin, "ymax": ymax})
+# segments between the monthly points).
+months_fine = np.linspace(0, n_months - 1, 10 * n_months)
+frames = []
+for i, genre in enumerate(groups):
+    frames.append(
+        pd.DataFrame(
+            {
+                "month": months_fine,
+                "genre": genre,
+                "ymin": make_interp_spline(month_idx, edges[:, i], k=degree)(months_fine),
+                "ymax": make_interp_spline(month_idx, edges[:, i + 1], k=degree)(months_fine),
+            }
+        )
+    )
+df_plot = pd.concat(frames, ignore_index=True)
 
-df_plot = pd.DataFrame(plot_data)
-df_plot["genre"] = pd.Categorical(df_plot["genre"], categories=genres, ordered=True)
+tick_idx = month_idx[::6]
+tick_labels = table.index[tick_idx].strftime("%b '%y").tolist()
 
 title = "streamgraph-basic · python · plotnine · anyplot.ai"
 
+# Style
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     text=element_text(size=7),
@@ -97,9 +111,9 @@ anyplot_theme = theme(
 plot = (
     ggplot(df_plot, aes(x="month", ymin="ymin", ymax="ymax", fill="genre"))
     + geom_ribbon(alpha=0.9)
-    + scale_fill_manual(values=IMPRINT_PALETTE)
-    + scale_x_continuous(breaks=list(range(0, 24, 6)), labels=["Jan '23", "Jul '23", "Jan '24", "Jul '24"])
-    + labs(x="Month", y="", title=title, fill="Genre")
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
+    + scale_x_continuous(breaks=tick_idx.tolist(), labels=tick_labels)
+    + labs(x=MONTH, y="", title=title, fill=GENRE)
     + theme_minimal()
     + anyplot_theme
 )
