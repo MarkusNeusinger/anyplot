@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 67/100 | Updated: 2026-05-09
@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from mizani.breaks import breaks_extended
 from plotnine import (
     aes,
     element_blank,
@@ -15,12 +16,15 @@ from plotnine import (
     element_rect,
     element_text,
     facet_grid,
-    geom_density,
+    geom_line,
     geom_point,
+    geom_ribbon,
     ggplot,
     labs,
     scale_color_manual,
     scale_fill_manual,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -33,95 +37,154 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris-like data for multivariate visualization
+# Constants
+DENSITY_HEIGHT = 0.85  # the tallest diagonal curve reaches this share of the variable's range
+
+# Columns: set these to your table's column names
+SEPAL_LENGTH = "Sepal Length (cm)"  # role: variables
+SEPAL_WIDTH = "Sepal Width (cm)"  # role: extra
+PETAL_LENGTH = "Petal Length (cm)"  # role: extra
+PETAL_WIDTH = "Petal Width (cm)"  # role: extra
+SPECIES = "Species"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
-
-species = np.repeat(["setosa", "versicolor", "virginica"], 50)
-
-data = {
-    "Sepal Length (cm)": np.concatenate(
-        [np.random.normal(5.0, 0.35, 50), np.random.normal(5.9, 0.5, 50), np.random.normal(6.6, 0.6, 50)]
-    ),
-    "Sepal Width (cm)": np.concatenate(
-        [np.random.normal(3.4, 0.4, 50), np.random.normal(2.8, 0.3, 50), np.random.normal(3.0, 0.3, 50)]
-    ),
-    "Petal Length (cm)": np.concatenate(
-        [np.random.normal(1.5, 0.2, 50), np.random.normal(4.3, 0.5, 50), np.random.normal(5.5, 0.5, 50)]
-    ),
-    "Petal Width (cm)": np.concatenate(
-        [np.random.normal(0.25, 0.1, 50), np.random.normal(1.3, 0.2, 50), np.random.normal(2.0, 0.3, 50)]
-    ),
-    "Species": species,
+groups = ["setosa", "versicolor", "virginica"]
+# (mean, standard deviation) per group, one entry per variable
+params = {
+    SEPAL_LENGTH: [(5.0, 0.35), (5.9, 0.5), (6.6, 0.6)],
+    SEPAL_WIDTH: [(3.4, 0.4), (2.8, 0.3), (3.0, 0.3)],
+    PETAL_LENGTH: [(1.5, 0.2), (4.3, 0.5), (5.5, 0.5)],
+    PETAL_WIDTH: [(0.25, 0.1), (1.3, 0.2), (2.0, 0.3)],
 }
+columns = {SPECIES: np.repeat(groups, 50)}
+for name, per_group in params.items():
+    columns[name] = np.concatenate([np.random.normal(mean, sd, 50) for mean, sd in per_group])
+df = pd.DataFrame(columns)
 
-df = pd.DataFrame(data)
+# Plot: reads only df and the constants above
+VARIABLES = [c for c in df.columns if c != SPECIES]
+order = df[SPECIES].unique().tolist()
+spans = {v: (df[v].min(), df[v].max()) for v in VARIABLES}
 
-variables = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]
-
-# Create long-form data for faceted scatter matrix
-scatter_data = []
-for var_y in variables:
-    for var_x in variables:
-        for idx in range(len(df)):
-            scatter_data.append(
-                {
-                    "x": df[var_x].iloc[idx],
-                    "y": df[var_y].iloc[idx],
-                    "var_x": var_x,
-                    "var_y": var_y,
-                    "Species": df["Species"].iloc[idx],
-                    "is_diag": var_x == var_y,
-                }
-            )
-
-plot_df = pd.DataFrame(scatter_data)
-
-# Set categorical type with explicit order for consistent row/column ordering
-plot_df["var_x"] = pd.Categorical(plot_df["var_x"], categories=variables, ordered=True)
-plot_df["var_y"] = pd.Categorical(plot_df["var_y"], categories=variables, ordered=True)
-
-scatter_df = plot_df[~plot_df["is_diag"]]
-diag_df = plot_df[plot_df["is_diag"]]
-
-# Theme-adaptive styling
-anyplot_theme = theme(
-    figure_size=(14, 14),
-    plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
-    panel_grid_minor=element_blank(),
-    panel_border=element_rect(color=INK_SOFT, fill=None, size=0.4),
-    axis_title=element_text(size=20, color=INK),
-    axis_text=element_text(size=16, color=INK_SOFT),
-    axis_line=element_line(color=INK_SOFT, size=0.4),
-    axis_ticks=element_line(color=INK_SOFT, size=0.3),
-    plot_title=element_text(size=22, face="bold", ha="center", color=INK),
-    strip_text_x=element_text(size=13, face="bold", color=INK),
-    strip_text_y=element_text(size=13, face="bold", angle=0, color=INK),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
-    legend_text=element_text(size=13, color=INK_SOFT),
-    legend_title=element_text(size=14, color=INK),
-    legend_position="right",
-    panel_spacing=0.12,
-    axis_title_x=element_blank(),
-    axis_title_y=element_blank(),
+# Off-diagonal cells: one block of (x, y) pairs per ordered pair of variables
+scatter_df = pd.concat(
+    [
+        pd.DataFrame({"x": df[vx], "y": df[vy], "var_x": vx, "var_y": vy, SPECIES: df[SPECIES]})
+        for vy in VARIABLES
+        for vx in VARIABLES
+        if vx != vy
+    ]
 )
 
-# Create scatter matrix using facet_grid
+
+def kde(values, grid):
+    """Gaussian kernel density on a grid, bandwidth by Scott's rule."""
+    bandwidth = values.std(ddof=1) * len(values) ** (-1 / 5)
+    z = (grid[:, None] - values[None, :]) / bandwidth
+    return np.exp(-0.5 * z**2).sum(axis=1) / (len(values) * bandwidth * np.sqrt(2 * np.pi))
+
+
+# Diagonal cells: each variable's density per group, rescaled into the variable's own range
+diag_blocks = []
+for v in VARIABLES:
+    lo, hi = spans[v]
+    grid = np.linspace(lo, hi, 200)
+    dens = {g: kde(df.loc[df[SPECIES] == g, v].to_numpy(), grid) for g in order}
+    peak = max(d.max() for d in dens.values())
+    for g in order:
+        diag_blocks.append(
+            pd.DataFrame(
+                {
+                    "x": grid,
+                    "y": lo + dens[g] / peak * DENSITY_HEIGHT * (hi - lo),
+                    "base": lo,
+                    "var_x": v,
+                    "var_y": v,
+                    SPECIES: g,
+                }
+            )
+        )
+diag_df = pd.concat(diag_blocks)
+
+# Keep the data's variable order for rows and columns
+for frame in (scatter_df, diag_df):
+    frame["var_x"] = pd.Categorical(frame["var_x"], categories=VARIABLES, ordered=True)
+    frame["var_y"] = pd.Categorical(frame["var_y"], categories=VARIABLES, ordered=True)
+
+# Style
+title = "scatter-matrix · python · plotnine · anyplot.ai"
+sparse_breaks = breaks_extended(n=3)
+anyplot_theme = theme(
+    figure_size=(6, 6),
+    plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+    panel_grid_major=element_line(color=INK, size=0.2, alpha=0.12),
+    panel_grid_minor=element_blank(),
+    panel_border=element_rect(color=INK_SOFT, fill="none", size=0.4),
+    axis_line=element_blank(),
+    axis_text=element_text(size=7, color=INK_SOFT),
+    axis_ticks=element_line(color=INK_SOFT, size=0.3),
+    axis_title=element_blank(),
+    plot_title=element_text(size=13, face="bold", color=INK),
+    strip_text=element_blank(),
+    strip_background=element_blank(),
+    plot_margin_left=0.07,
+    plot_margin_bottom=0.07,
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_text=element_text(size=8, color=INK_SOFT),
+    legend_title=element_text(size=9, color=INK),
+    legend_position="right",
+    panel_spacing=0.012,
+)
+
 plot = (
-    ggplot(scatter_df, aes(x="x", y="y", color="Species"))
-    + geom_point(size=3.5, alpha=0.7)
-    + geom_density(aes(x="x", fill="Species", color="Species"), data=diag_df, alpha=0.4)
-    + facet_grid("var_y ~ var_x", scales="free", labeller="label_value")
-    + scale_color_manual(values=IMPRINT)
-    + scale_fill_manual(values=IMPRINT)
-    + labs(title="scatter-matrix · plotnine · anyplot.ai", x="", y="")
+    ggplot(scatter_df, aes(x="x", y="y", color=SPECIES))
+    + geom_point(size=0.9, alpha=0.55, stroke=0)
+    + geom_ribbon(aes(x="x", ymin="base", ymax="y", fill=SPECIES), data=diag_df, alpha=0.35, color="none")
+    + geom_line(aes(x="x", y="y", color=SPECIES), data=diag_df, size=0.6)
+    + facet_grid("var_y ~ var_x", scales="free")
+    + scale_x_continuous(breaks=sparse_breaks)
+    + scale_y_continuous(breaks=sparse_breaks)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=order)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=order)
+    + labs(title=title, color=SPECIES, fill=SPECIES)
     + theme_minimal()
     + anyplot_theme
 )
 
-# Save the plot
-plot.save(f"plot-{THEME}.png", dpi=300, width=14, height=14, verbose=False)
+# Save: variable names go along the left and bottom edges, outside the tick labels
+fig = plot.draw()
+# Panel block in figure fractions (left, right, bottom, top) as the layout above produces it
+left, right, bottom, top = 0.092, 0.823, 0.098, 0.949
+gap = 0.012  # the theme's panel_spacing
+n = len(VARIABLES)
+cell_w = (right - left - (n - 1) * gap) / n
+cell_h = (top - bottom - (n - 1) * gap) / n
+for k, name in enumerate(VARIABLES):
+    fig.text(
+        left + cell_w / 2 + k * (cell_w + gap),
+        0.04,
+        name,
+        ha="center",
+        va="center",
+        fontsize=7,
+        fontweight="bold",
+        color=INK,
+    )
+    fig.text(
+        0.035,
+        top - cell_h / 2 - k * (cell_h + gap),
+        name,
+        ha="center",
+        va="center",
+        rotation=90,
+        fontsize=7,
+        fontweight="bold",
+        color=INK,
+    )
+fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
