@@ -2,139 +2,138 @@ library: bokeh
 language: python
 specification_id: network-transport-static
 created: '2026-01-10T01:58:03Z'
-updated: '2026-05-18T14:28:02Z'
-generated_by: claude-haiku
-workflow_run: 26039420157
+updated: '2026-12-03T13:26:59Z'
+generated_by: claude-sonnet
+workflow_run: 47113500584
 issue: 3463
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/bokeh/plot-dark.html
-quality_score: 68
+quality_score: 84
 review:
   strengths:
-  - Every station sits at its provided coordinates, and arrows are shortened so the
-    VeeHead arrowhead lands at the destination node
-  - Route labels rotate along their edges and stay upright, with a backing box that
-    keeps them legible in both themes
-  - Route colors derived from route type in Imprint order, identical across both renders
+  - Every station sits at its provided coordinates on a canvas that maps one data
+    unit to one pixel, and edges are trimmed so the VeeHead lands at the destination
+    node's border
+  - Route labels are a LabelSet with column-driven angles, rotated along their own
+    edge and kept reading left to right, on backing boxes that stay legible in both
+    themes
+  - Native bokeh legend from legend_label on one segment glyph per service type, colored
+    in Imprint order and identical in both renders
+  - HoverTool bound to the route segments shows route, service, journey and times
+    in the HTML output
   weaknesses:
-  - 'VQ-05 (both): the saved PNG is 4800x2561 instead of a canonical canvas → 3200x1800
-    (−1600 × −761). Likely cause: figure(width=4800, height=2700) and a Selenium window
-    of the same size without the Emulation.setDeviceMetricsOverride viewport pin,
-    so the headless title bar crops the height.'
-  - 'VQ-01 (both): the title at 28pt, and the station and route labels at 18pt, on
-    a 4800-px canvas read small and fill only about a fifth of the width (title) →
-    on a 3200x1800 canvas the bokeh references, title 50pt and label text near 34pt.
-    Likely cause: p.title.text_font_size="28pt" and the 18pt Label/LabelSet sizes.'
-  - 'VQ-02, SC-02 (both): Central Station, East Junction and Downtown share y=1350,
-    so the EX 1 Central Station→Downtown edge runs through the East Junction node
-    and over both RE 30 edges, and its label runs into RE 30 | 06:30→07:00 as one
-    string → an edge and label each route plainly owns (C4). Likely cause: the collinear
-    station coordinates in the data.'
-  - 'SC-02 (code): no hover tooltips with full route details although the Notes ask
-    for them where supported and bokeh supports them → a HoverTool over the route
-    edges. Likely cause: tools="" and edges as Arrow annotations, which carry no hover.'
-  - 'CQ-04, LM-01 (code): a sys.path workaround needing five noqa comments (lines
-    13–21) and a legend hand-built from scatter + Label pairs at typed coordinates
-    (lines 217–231) → drop the workaround and use legend_label on one glyph per route
-    type. Likely cause: the script was named bokeh.py and the native legend was not
-    used.'
-  - 'Suggestion: emphasize the hub station with a larger node to give the diagram
-    a focal point.'
+  - 'VQ-02 (both): the ''Industrial Park'' name sits left of its node between the
+    incoming RE 30 and RE 40 arrowheads, which touch its last letter, and its backing
+    box masks about the last 20 px of the RE 30 edge → a name clear of every incoming
+    edge and arrowhead by at least 10 px. Likely cause: the side-picking loop (lines
+    181–199) rejects the right side by the canvas-width test and keeps only the left
+    side, which two edges enter.'
+  - 'CQ-04 (code): lines 244–256 add one Arrow annotation per route in a Python loop,
+    and line 193 carries a dead `- 0` comparison → one Arrow(source=ColumnDataSource(rows),
+    x_start=..., y_start=..., x_end="x1", y_end="y1") per service type with the head
+    start in columns, and drop the dead term. Likely cause: Arrow used with scalar
+    coordinates instead of its source.'
+  - 'Suggestion: emphasize the Central Station hub, where five routes meet, to give
+    the diagram a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800x2561
-      Chrome: small 28pt title centered at the top, dark bold station names below each node, a hand-built legend (three colored dots with labels) in the top-right corner; all text dark and readable but small for the canvas
-      Data: 12 station nodes as off-white circles with dark outlines; 19 directed arrows colored by type, RE #009E73, S-Bahn #C475FD, EX #4467A3, each with a rotated 'route | dep→arr' label; Central Station, East Junction and Downtown lie on one line, so the EX 1 edge runs through East Junction and its label runs into the RE 30 label
-      Legibility verdict: PASS (text readable, but small)
+      Background: warm off-white #FAF8F1, 3200x1800, no axes or grid
+      Chrome: bold 50pt title centered at the top; a framed horizontal legend 'Service type' (Regional Express, S-Bahn, Express) on an elevated box below it; bold dark station names beside each node; all text dark and readable
+      Data: 12 off-white station nodes with dark outlines at schematic positions; 19 directed edges, Regional Express #009E73, S-Bahn #C475FD, Express #4467A3, each with a VeeHead at the destination border and a rotated 'route | dep→arr' label on a light backing box along its own edge. The 'Industrial Park' name sits between two incoming arrowheads and masks the end of the RE 30 edge
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a faint frame line around the plot area
-      Chrome: title, station names and legend labels in light ink, all readable; no dark-on-dark text
-      Data: same colors and geometry as the light render; label backings in the elevated dark tone
+      Background: warm near-black #1A1A17
+      Chrome: title, station names and route labels in light ink, legend labels in soft light ink on the #242420 legend box; no dark-on-dark text
+      Data: same geometry and the same three categorical colors as the light render; nodes filled with the elevated dark tone and light outlines; label backings dark
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes, but the title (28pt) and the station and
-          route labels (18pt) on a 4800-px canvas are far below the bokeh references
-          and read small (defect line)
+        comment: Title 50pt, legend 34pt, station names 28pt bold, route labels 22pt
+          bold on backing boxes; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: true
-        comment: On the straight Central Station–East Junction–Downtown line the EX
-          1 edge runs through the East Junction node and over both RE 30 edges, and
-          the labels RE 30 | 06:30→07:00 and EX 1 | 07:00→07:20 run together into
-          one string (defect line)
+        comment: The Industrial Park name sits between the RE 30 and RE 40 arrowheads
+          and its backing box masks the end of the RE 30 edge (defect line); all other
+          labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes, edges, arrowheads and legend dots clearly visible
+        comment: 7 px edges, 38 px VeeHeads, 72 px nodes and legend line glyphs clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lilac and blue distinguishable and well contrasted
+        comment: Green, lilac and blue distinguishable; every edge also carries its
+          route id as text
       - id: VQ-05
         name: Layout & Canvas
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Saved PNG is 4800x2561, not a canonical canvas; the title fills only
-          about a fifth of the width at 28pt (defect line)
+        passed: true
+        comment: 3200x1800; the network spans the width, legend centered under the
+          title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a schematic network; the mandated title is present'
+        comment: 'N/A: schematic network without axes; mandated title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'RE #009E73 first, S #C475FD, EX #4467A3 in Imprint order; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical in both renders'
+        comment: 'Regional Express #009E73 first, S-Bahn #C475FD, Express #4467A3
+          in Imprint order; #FAF8F1 / #1A1A17 backgrounds; data colors identical in
+          both renders'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline only
+        comment: A chosen type hierarchy (title > legend > station names > route labels)
+          with elevated backing boxes for route labels and page-colored backings for
+          station names
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spines, axes and grid removed per the style guide; nothing beyond
-          it
+        comment: Station names placed on the side away from their routes; route labels
+          rotated along their edges and kept reading left to right
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed by route type; no focal point
+        comment: Data displayed by service type; no focal point chosen beyond the
+          Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,28 +141,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed transport network
+        comment: Directed transport network with labeled stations and timed route
+          edges
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: The EX 1 Central Station→Downtown route is drawn over the RE 30 edges
-          and through East Junction, so its edge and label are not plainly its own
-          (C4); no hover tooltips although bokeh supports them (defect lines)
+        comment: C1 stations at their coordinates, C2 names beside nodes, C3 arrowheads
+          at the destination border, C4 'route | dep→arr' labels on their own edges
+          clear of nodes, C5 colors by service type with a legend (no shared station
+          pair in the data, so offsets are not needed); hover tooltips with route
+          details
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every station at its provided coordinates; arrows point in travel
+        comment: Every station at its x/y, one data unit per pixel; arrows in travel
           direction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend entries name the route types
+        comment: Title in the required format; legend titled 'Service type' with reader-facing
+          entries
     data_quality:
       score: 15
       max: 15
@@ -173,21 +176,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub, crossings, three route types, different edge lengths; no station
-          pair with several routes, which the conditional Note does not require
+        comment: 12 stations, 19 routes, a hub, crossings, three service types, edges
+          of different length; no shared station pair, which the conditional Note
+          does not require
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible regional rail network with a morning timetable
+        comment: Plausible regional rail network with a morning timetable and RE/S/EX
+          line ids
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the times: arrivals after departures, connections consistent,
-          travel times 15–35 min'
+        comment: 'Checked every pair: arrivals after departures, travel times 15-35
+          min, connections consistent (A→C 07:00, C→L 07:05)'
     code_quality:
       score: 9
       max: 10
@@ -197,7 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, no functions or classes; the lambda is a key passed
+          to min()
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,46 +220,49 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: A sys.path workaround with five noqa comments, and the legend hand-built
-          from scatter + Label pairs at typed coordinates instead of bokeh's legend_label
-          (defect line)
+        passed: false
+        comment: One Arrow annotation per route in a Python loop where one source-backed
+          Arrow per service type does it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern,
+          current API
     library_mastery:
-      score: 3
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource per service group, segment glyphs with legend_label,
+          LabelSet with column-driven angle and per-row offsets
+      - id: LM-02
+        name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ColumnDataSource, LabelSet and Arrow/VeeHead are idiomatic, but the
-          legend is a hand-built stand-in for bokeh's native Legend (defect line)
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: HoverTool bound to the segment renderers with a Journey tooltip;
+          VeeHead arrow annotations
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T13:19:49Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
+  - columndatasource
   dataprep: []
   styling:
-  - publication-ready
+  - alpha-blending

@@ -1,24 +1,20 @@
 """ anyplot.ai
 network-transport-static: Static Transport Network Diagram
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 68/100 | Updated: 2026-05-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
 import time
 from pathlib import Path
 
-
-# Remove the current directory from sys.path to avoid circular imports with bokeh.py
-sys.path = [p for p in sys.path if p not in ("", ".", os.getcwd(), os.path.dirname(__file__))]
-
-import numpy as np  # noqa: E402
-from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import Arrow, ColumnDataSource, Label, LabelSet, VeeHead  # noqa: E402
-from bokeh.plotting import figure  # noqa: E402
-from selenium import webdriver  # noqa: E402
-from selenium.webdriver.chrome.options import Options  # noqa: E402
+import numpy as np
+import pandas as pd
+from bokeh.io import output_file, save
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, LabelSet, VeeHead
+from bokeh.plotting import figure
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
 
 
 # Theme tokens
@@ -28,214 +24,310 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette - first series is always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions, one per route type in order of appearance
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Columns: set these to your tables' column names
+STATION_ID = "Station ID"  # role: stations
+STATION = "Station"  # role: extra
+X = "x"  # role: extra
+Y = "y"  # role: extra
+SOURCE = "From"  # role: extra
+TARGET = "To"  # role: extra
+ROUTE = "Route"  # role: routes
+DEPARTURE = "Departure"  # role: extra
+ARRIVAL = "Arrival"  # role: extra
+SERVICE = "Service type"  # role: extra
 
-# Data: Regional rail network with stations and routes
-# Scaled coordinates for 4800x2700 canvas with margins
-stations = [
-    {"id": "A", "label": "Central Station", "x": 500, "y": 1350},
-    {"id": "B", "label": "North Terminal", "x": 1100, "y": 2100},
-    {"id": "C", "label": "East Junction", "x": 1900, "y": 1350},
-    {"id": "D", "label": "South Hub", "x": 1100, "y": 600},
-    {"id": "E", "label": "Airport", "x": 2700, "y": 1900},
-    {"id": "F", "label": "University", "x": 2700, "y": 800},
-    {"id": "G", "label": "Industrial Park", "x": 3600, "y": 1350},
-    {"id": "H", "label": "Harbor", "x": 700, "y": 2300},
-    {"id": "I", "label": "Stadium", "x": 700, "y": 400},
-    {"id": "J", "label": "Tech Campus", "x": 3200, "y": 2100},
-    {"id": "K", "label": "Medical Center", "x": 3200, "y": 600},
-    {"id": "L", "label": "Downtown", "x": 2300, "y": 1350},
-]
+# Data: replace this block with your own tables, for example nodes = pd.read_csv("stations.csv")
+# and df = pd.read_csv("routes.csv"). Coordinates are schematic canvas units, not geography.
+nodes = pd.DataFrame(
+    {
+        STATION_ID: list("ABCDEFGHIJKL"),
+        STATION: [
+            "Central Station",
+            "North Terminal",
+            "East Junction",
+            "South Hub",
+            "Airport",
+            "University",
+            "Industrial Park",
+            "Harbor",
+            "Stadium",
+            "Tech Campus",
+            "Medical Center",
+            "Downtown",
+        ],
+        X: [480, 850, 1400, 850, 2200, 2200, 2850, 250, 250, 2850, 2850, 1500],
+        Y: [720, 1260, 495, 225, 1305, 270, 720, 1260, 225, 1260, 225, 990],
+    }
+)
+df = pd.DataFrame(
+    {
+        SOURCE: list("AAABBCCDDEFFLLJKAHI"),
+        TARGET: list("BDCHELFIFJGKEGGGLAA"),
+        ROUTE: [
+            "RE 10",
+            "RE 20",
+            "RE 30",
+            "S1",
+            "RE 10",
+            "RE 30",
+            "RE 40",
+            "S2",
+            "RE 20",
+            "RE 10",
+            "RE 40",
+            "RE 20",
+            "EX 1",
+            "RE 30",
+            "RE 10",
+            "RE 20",
+            "EX 1",
+            "S1",
+            "S2",
+        ],
+        DEPARTURE: [
+            "06:00",
+            "06:15",
+            "06:30",
+            "06:35",
+            "06:40",
+            "07:05",
+            "07:10",
+            "06:45",
+            "06:50",
+            "07:25",
+            "07:45",
+            "07:35",
+            "07:30",
+            "07:25",
+            "07:50",
+            "08:05",
+            "07:00",
+            "05:30",
+            "05:45",
+        ],
+        ARRIVAL: [
+            "06:25",
+            "06:35",
+            "07:00",
+            "06:50",
+            "07:15",
+            "07:20",
+            "07:35",
+            "07:00",
+            "07:25",
+            "07:40",
+            "08:10",
+            "07:55",
+            "07:50",
+            "08:00",
+            "08:15",
+            "08:25",
+            "07:20",
+            "05:55",
+            "06:10",
+        ],
+        SERVICE: [
+            "Regional Express",
+            "Regional Express",
+            "Regional Express",
+            "S-Bahn",
+            "Regional Express",
+            "Regional Express",
+            "Regional Express",
+            "S-Bahn",
+            "Regional Express",
+            "Regional Express",
+            "Regional Express",
+            "Regional Express",
+            "Express",
+            "Regional Express",
+            "Regional Express",
+            "Regional Express",
+            "Express",
+            "S-Bahn",
+            "S-Bahn",
+        ],
+    }
+)
 
-station_lookup = {s["id"]: s for s in stations}
+# Plot: reads only df, nodes and the constants above
+W, H = 3200, 1800
+BORDER_L, BORDER_R, BORDER_T, BORDER_B = 70, 70, 290, 60
+NODE_SIZE = 72  # circle diameter in px; the canvas maps one data unit to one px
 
-# Routes: Train services with departure and arrival times
-routes = [
-    {"source_id": "A", "target_id": "B", "route_id": "RE 10", "departure_time": "06:00", "arrival_time": "06:25"},
-    {"source_id": "A", "target_id": "D", "route_id": "RE 20", "departure_time": "06:15", "arrival_time": "06:35"},
-    {"source_id": "A", "target_id": "C", "route_id": "RE 30", "departure_time": "06:30", "arrival_time": "07:00"},
-    {"source_id": "B", "target_id": "H", "route_id": "S1", "departure_time": "06:35", "arrival_time": "06:50"},
-    {"source_id": "B", "target_id": "E", "route_id": "RE 10", "departure_time": "06:40", "arrival_time": "07:15"},
-    {"source_id": "C", "target_id": "L", "route_id": "RE 30", "departure_time": "07:05", "arrival_time": "07:20"},
-    {"source_id": "C", "target_id": "F", "route_id": "RE 40", "departure_time": "07:10", "arrival_time": "07:35"},
-    {"source_id": "D", "target_id": "I", "route_id": "S2", "departure_time": "06:45", "arrival_time": "07:00"},
-    {"source_id": "D", "target_id": "F", "route_id": "RE 20", "departure_time": "06:50", "arrival_time": "07:25"},
-    {"source_id": "E", "target_id": "J", "route_id": "RE 10", "departure_time": "07:25", "arrival_time": "07:40"},
-    {"source_id": "F", "target_id": "G", "route_id": "RE 40", "departure_time": "07:45", "arrival_time": "08:10"},
-    {"source_id": "F", "target_id": "K", "route_id": "RE 20", "departure_time": "07:35", "arrival_time": "07:55"},
-    {"source_id": "L", "target_id": "E", "route_id": "EX 1", "departure_time": "07:30", "arrival_time": "07:50"},
-    {"source_id": "L", "target_id": "G", "route_id": "RE 30", "departure_time": "07:25", "arrival_time": "08:00"},
-    {"source_id": "J", "target_id": "G", "route_id": "RE 10", "departure_time": "07:50", "arrival_time": "08:15"},
-    {"source_id": "K", "target_id": "G", "route_id": "RE 20", "departure_time": "08:05", "arrival_time": "08:25"},
-    {"source_id": "A", "target_id": "L", "route_id": "EX 1", "departure_time": "07:00", "arrival_time": "07:20"},
-    {"source_id": "H", "target_id": "A", "route_id": "S1", "departure_time": "05:30", "arrival_time": "05:55"},
-    {"source_id": "I", "target_id": "A", "route_id": "S2", "departure_time": "05:45", "arrival_time": "06:10"},
-]
+# Edges run from the border of the source node to the border of the target node
+pos = nodes.set_index(STATION_ID)
+start = pos.loc[df[SOURCE], [X, Y]].to_numpy(dtype=float)
+end = pos.loc[df[TARGET], [X, Y]].to_numpy(dtype=float)
+unit = (end - start) / np.linalg.norm(end - start, axis=1, keepdims=True)
+gap = NODE_SIZE / 2 + 6
+edges = df.assign(
+    x0=start[:, 0] + unit[:, 0] * gap,
+    y0=start[:, 1] + unit[:, 1] * gap,
+    x1=end[:, 0] - unit[:, 0] * gap,
+    y1=end[:, 1] - unit[:, 1] * gap,
+    angle=np.arctan2(unit[:, 1] * np.sign(unit[:, 0] + 1e-9), np.abs(unit[:, 0])),  # reads left to right
+    label=df[ROUTE] + " | " + df[DEPARTURE] + "→" + df[ARRIVAL],
+    origin=pos.loc[df[SOURCE], STATION].to_numpy(),
+    dest=pos.loc[df[TARGET], STATION].to_numpy(),
+)
+edges["xm"] = (edges["x0"] + edges["x1"]) / 2
+edges["ym"] = (edges["y0"] + edges["y1"]) / 2
 
-# Create figure
+# Station names go on the side (above, below, left or right) that is farthest from every route at the station
+name_dx, name_dy = [], []
+for sid, name in zip(nodes[STATION_ID], nodes[STATION], strict=True):
+    here = pos.loc[sid, [X, Y]].to_numpy(dtype=float)
+    ends = pd.concat([df.loc[df[SOURCE] == sid, TARGET], df.loc[df[TARGET] == sid, SOURCE]])
+    vec = pos.loc[ends, [X, Y]].to_numpy(dtype=float) - here
+    vec /= np.linalg.norm(vec, axis=1, keepdims=True)
+    reach = NODE_SIZE / 2 + 34
+    half = 11 * len(name)  # half the width of the bold name at 28pt
+    sides = [(0, reach), (0, -reach)]
+    for sign in (-1, 1):  # left or right of the node, only where the whole name stays on the canvas
+        if (
+            0 < here[0] + sign * (NODE_SIZE / 2 + 24 + 2 * half) < W - BORDER_L - BORDER_R - 40
+            and abs(here[0] + sign * (NODE_SIZE / 2 + 12 + half) - 0) > half
+        ):
+            sides.append((sign * (NODE_SIZE / 2 + 12 + half), 0))
+    # the side whose direction is least aligned with its closest route wins
+    best = min(sides, key=lambda s: (vec @ (np.array(s) / np.linalg.norm(s))).max())
+    name_dx.append(best[0])
+    name_dy.append(best[1])
+nodes = nodes.assign(name_dx=name_dx, name_dy=name_dy)
+
 p = figure(
-    width=4800,
-    height=2700,
+    width=W,
+    height=H,
     title="network-transport-static · python · bokeh · anyplot.ai",
-    x_range=(100, 4100),
-    y_range=(100, 2550),
+    x_range=(0, W - BORDER_L - BORDER_R),
+    y_range=(0, H - BORDER_T - BORDER_B),
     tools="",
     toolbar_location=None,
+    min_border_left=BORDER_L,
+    min_border_right=BORDER_R,
+    min_border_top=BORDER_T,
+    min_border_bottom=BORDER_B,
 )
 
-# Style the figure - scaled for 4800x2700 canvas with theme-adaptive colors
-p.title.text_font_size = "28pt"
+# Style
+p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.title.align = "center"
-p.xgrid.visible = False
-p.ygrid.visible = False
-p.xaxis.visible = False
-p.yaxis.visible = False
-p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.min_border_left = 80
-p.min_border_right = 80
-p.min_border_top = 100
-p.min_border_bottom = 80
+p.outline_line_color = None
+p.grid.visible = False
+p.axis.visible = False
 
-# Draw routes as arrows with labels
-for route in routes:
-    src = station_lookup[route["source_id"]]
-    tgt = station_lookup[route["target_id"]]
-
-    # Calculate direction vector
-    dx = tgt["x"] - src["x"]
-    dy = tgt["y"] - src["y"]
-    length = np.sqrt(dx**2 + dy**2)
-
-    # Normalize direction
-    if length > 0:
-        nx, ny = dx / length, dy / length
-    else:
-        nx, ny = 0, 0
-
-    # Offset for multiple routes between same stations (perpendicular offset)
-    # Find how many routes share this pair
-    pair_key = tuple(sorted([route["source_id"], route["target_id"]]))
-    same_pair_routes = [r for r in routes if tuple(sorted([r["source_id"], r["target_id"]])) == pair_key]
-    pair_index = same_pair_routes.index(route)
-    num_routes = len(same_pair_routes)
-
-    # Perpendicular vector
-    perp_x, perp_y = -ny, nx
-    offset_amount = (pair_index - (num_routes - 1) / 2) * 80
-
-    # Start and end points with offset and shortened to not overlap nodes
-    node_radius = 120
-    start_x = src["x"] + nx * node_radius + perp_x * offset_amount
-    start_y = src["y"] + ny * node_radius + perp_y * offset_amount
-    end_x = tgt["x"] - nx * node_radius + perp_x * offset_amount
-    end_y = tgt["y"] - ny * node_radius + perp_y * offset_amount
-
-    route_id = route["route_id"]
-    if route_id.startswith("RE"):
-        color = IMPRINT[0]
-    elif route_id.startswith("S"):
-        color = IMPRINT[1]
-    elif route_id.startswith("EX"):
-        color = IMPRINT[2]
-    else:
-        color = IMPRINT[3]
-
-    # Draw arrow - scaled for large canvas
-    p.add_layout(
-        Arrow(
-            end=VeeHead(size=35, fill_color=color, line_color=color),
-            x_start=start_x,
-            y_start=start_y,
-            x_end=end_x,
-            y_end=end_y,
+# Routes: one segment glyph per service type (legend and hover), an arrowhead on each route
+segments = []
+for i, service in enumerate(edges[SERVICE].unique()):
+    rows = edges[edges[SERVICE] == service]
+    color = IMPRINT_PALETTE[i]
+    segments.append(
+        p.segment(
+            x0="x0",
+            y0="y0",
+            x1="x1",
+            y1="y1",
+            source=ColumnDataSource(rows),
             line_color=color,
-            line_width=6,
-            line_alpha=0.85,
+            line_width=7,
+            line_alpha=0.9,
+            legend_label=str(service),
         )
     )
-
-    # Route label at midpoint
-    mid_x = (start_x + end_x) / 2 + perp_x * 40
-    mid_y = (start_y + end_y) / 2 + perp_y * 40
-
-    label_text = f"{route['route_id']} | {route['departure_time']}→{route['arrival_time']}"
-
-    # Calculate angle for label rotation
-    angle = np.arctan2(dy, dx)
-    if angle > np.pi / 2:
-        angle -= np.pi
-    elif angle < -np.pi / 2:
-        angle += np.pi
-
-    p.add_layout(
-        Label(
-            x=mid_x,
-            y=mid_y,
-            text=label_text,
-            text_font_size="18pt",
-            text_color=color,
-            text_font_style="bold",
-            text_align="center",
-            text_baseline="middle",
-            angle=angle,
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.9,
+    for r in rows.itertuples():
+        direction = np.arctan2(r.y1 - r.y0, r.x1 - r.x0)
+        p.add_layout(
+            Arrow(
+                end=VeeHead(size=38, fill_color=color, line_color=color),
+                x_start=r.x1 - 60 * np.cos(direction),
+                y_start=r.y1 - 60 * np.sin(direction),
+                x_end=r.x1,
+                y_end=r.y1,
+                line_color=color,
+                line_width=7,
+            )
         )
+p.add_tools(
+    HoverTool(
+        renderers=segments,
+        tooltips=[
+            (ROUTE, f"@{{{ROUTE}}} (@{{{SERVICE}}})"),
+            ("Journey", "@origin → @dest"),
+            (DEPARTURE, f"@{{{DEPARTURE}}}"),
+            (ARRIVAL, f"@{{{ARRIVAL}}}"),
+        ],
     )
-
-# Draw station nodes
-station_x = [s["x"] for s in stations]
-station_y = [s["y"] for s in stations]
-station_labels = [s["label"] for s in stations]
-
-station_source = ColumnDataSource(data={"x": station_x, "y": station_y, "label": station_labels})
-
-# Draw station circles - larger for visibility
-p.scatter(x="x", y="y", source=station_source, size=100, fill_color=ELEVATED_BG, line_color=INK_SOFT, line_width=6)
-
-# Station labels - positioned below nodes for clarity
-labels = LabelSet(
-    x="x",
-    y="y",
-    text="label",
-    source=station_source,
-    text_font_size="18pt",
-    text_font_style="bold",
-    text_color=INK,
-    text_align="center",
-    text_baseline="top",
-    y_offset=-70,
 )
-p.add_layout(labels)
 
-# Add legend - positioned and scaled for large canvas
-legend_x = 3750
-legend_y = 2400
-legend_items = [
-    ("Regional Express (RE)", IMPRINT[0]),
-    ("S-Bahn Local (S)", IMPRINT[1]),
-    ("Express (EX)", IMPRINT[2]),
-]
-
-for i, (label, color) in enumerate(legend_items):
-    y_pos = legend_y - i * 150
-    p.scatter(x=[legend_x], y=[y_pos], size=40, fill_color=color, line_color=color)
-    p.add_layout(
-        Label(x=legend_x + 70, y=y_pos, text=label, text_font_size="24pt", text_color=INK, text_baseline="middle")
+# Route labels sit on their own edge, rotated along it
+p.add_layout(
+    LabelSet(
+        x="xm",
+        y="ym",
+        text="label",
+        angle="angle",
+        source=ColumnDataSource(edges),
+        text_font_size="22pt",
+        text_font_style="bold",
+        text_color=INK,
+        text_align="center",
+        text_baseline="middle",
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.95,
+        border_line_color=INK_SOFT,
+        border_line_alpha=0.5,
     )
+)
 
-# Save HTML
+# Stations: nodes at their coordinates, names beside them
+node_source = ColumnDataSource(nodes)
+p.scatter(x=X, y=Y, source=node_source, size=NODE_SIZE, fill_color=ELEVATED_BG, line_color=INK_SOFT, line_width=6)
+p.add_layout(
+    LabelSet(
+        x=X,
+        y=Y,
+        text=STATION,
+        x_offset="name_dx",
+        y_offset="name_dy",
+        source=node_source,
+        text_font_size="28pt",
+        text_font_style="bold",
+        text_color=INK,
+        text_align="center",
+        text_baseline="middle",
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.85,
+    )
+)
+
+# Legend
+p.legend.title = SERVICE
+p.legend.orientation = "horizontal"
+p.legend.location = "top_center"
+p.legend.label_text_font_size = "34pt"
+p.legend.title_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 70
+p.legend.label_standoff = 16
+p.legend.spacing = 30
+p.legend.padding = 20
+p.legend.background_fill_color = ELEVATED_BG
+p.legend.border_line_color = INK_SOFT
+p.legend.label_text_color = INK_SOFT
+p.legend.title_text_color = INK
+p.add_layout(p.legend[0], "above")
+
+# Save HTML + PNG
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome
-W, H = 4800, 2700
 opts = Options()
 for arg in (
     "--headless=new",
@@ -249,6 +341,12 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
