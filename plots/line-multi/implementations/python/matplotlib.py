@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -29,7 +29,7 @@ MARKERS = ["o", "s", "^", "D"]
 
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: x
-PRODUCTS = ["Product A (Electronics)", "Product B (Appliances)", "Product C (Software)"]  # role: y
+PRODUCTS = ["Laptops", "Washing Machines", "Cloud Suite"]  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
