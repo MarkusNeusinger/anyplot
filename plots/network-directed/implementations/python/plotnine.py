@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-03
@@ -112,7 +112,7 @@ positions = {}
 for row, tier in enumerate(TIER_ORDER):
     members = tier_rows[tier]
     count = len(members)
-    xs = np.linspace(0.03, 0.97, count) if count > 1 else np.array([0.5])
+    xs = np.linspace(0.03, 0.8, count) if count > 1 else np.array([0.5])
     y = 0.06 + row * (0.88 / (len(TIER_ORDER) - 1))
     for module_id, x in zip(members, xs, strict=True):
         positions[module_id] = (float(x), float(y))
@@ -178,13 +178,15 @@ plot = (
         data=node_df,
         mapping=aes(x=X, y=Y, label=NODE),
         color=INK,
-        size=4.2,
+        size=8,
         fontweight="bold",
-        nudge_y=0.046,
-        va="bottom",
+        nudge_x=0.02,
+        nudge_y=-0.03,
+        ha="left",
+        va="top",
     )
     + scale_color_manual(values=tier_colors, name=TIER)
-    + coord_cartesian(xlim=(-0.03, 1.03), ylim=(-0.03, 1.0))
+    + coord_cartesian(xlim=(-0.03, 1.0), ylim=(-0.03, 1.0))
     + labs(title="network-directed · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(8, 4.5),
