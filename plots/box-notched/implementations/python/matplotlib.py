@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -14,7 +14,6 @@ import pandas as pd
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -93,23 +92,6 @@ ax.spines["right"].set_visible(False)
 for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
-
-# Add annotation explaining notches; xytext uses axes-fraction coords so the
-# callout stays clear of the title above the axes regardless of data range
-# Callout target: the box with the highest median
-medians = [np.median(v) for v in data]
-top = int(np.argmax(medians))
-ax.annotate(
-    "Non-overlapping notches suggest\nsignificant median difference",
-    xy=(top + 1, medians[top]),
-    xycoords="data",
-    xytext=(0.2, 0.9),
-    textcoords="axes fraction",
-    fontsize=8,
-    color=INK,
-    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.2},
-    bbox={"boxstyle": "round,pad=0.5", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
-)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
