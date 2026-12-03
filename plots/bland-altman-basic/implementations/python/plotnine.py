@@ -1,20 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-08-11
 """
 
 import os
-import pathlib
-import sys
 
-
-script_dir = str(pathlib.Path(__file__).parent)
-sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.abspath(script_dir)]
-
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from plotnine import (  # noqa: E402
+import numpy as np
+import pandas as pd
+from plotnine import (
     aes,
     element_blank,
     element_line,
@@ -26,44 +20,56 @@ from plotnine import (  # noqa: E402
     ggplot,
     ggsave,
     labs,
-    scale_fill_manual,
     theme,
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+
+# Imprint palette: single series, brand green
 BRAND = "#009E73"
-OUTLIER = "#AE3030"
 
-# Data
+# Constants
+LIMIT_SD = 1.96  # 95% limits of agreement
+
+# Columns: set these to your table's column names
+METHOD1 = "Method 1 (mmHg)"  # role: method1
+METHOD2 = "Method 2 (mmHg)"  # role: method2
+MEAN = "Mean of Two Methods (mmHg)"  # role: extra
+DIFFERENCE = "Difference (Method 1 - Method 2, mmHg)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 np.random.seed(42)
-n = 100
-method1 = np.random.normal(loc=130, scale=15, size=n)
-method2 = method1 + np.random.normal(loc=2, scale=8, size=n)
+method1 = np.random.normal(loc=130, scale=15, size=100)
+method2 = method1 + np.random.normal(loc=2, scale=8, size=100)
+df = pd.DataFrame({METHOD1: method1, METHOD2: method2})
 
-mean_values = (method1 + method2) / 2
-differences = method1 - method2
+# Plot: reads only df and the constants above
+pairs = df.copy()
+pairs[MEAN] = (df[METHOD1] + df[METHOD2]) / 2
+pairs[DIFFERENCE] = df[METHOD1] - df[METHOD2]
+mean_diff = pairs[DIFFERENCE].mean()
+sd_diff = pairs[DIFFERENCE].std(ddof=1)
+lines = pd.DataFrame(
+    {
+        "y": [mean_diff, mean_diff + LIMIT_SD * sd_diff, mean_diff - LIMIT_SD * sd_diff],
+        "label": [
+            f"Mean: {mean_diff:.2f}",
+            f"+{LIMIT_SD} SD: {mean_diff + LIMIT_SD * sd_diff:.2f}",
+            f"-{LIMIT_SD} SD: {mean_diff - LIMIT_SD * sd_diff:.2f}",
+        ],
+        "linetype": ["solid", "dashed", "dashed"],
+        "nudge": [1, 1, -1],
+    }
+)
+lines["x"] = pairs[MEAN].min()
+lines["y_text"] = lines["y"] + lines["nudge"] * 0.05 * (pairs[DIFFERENCE].max() - pairs[DIFFERENCE].min())
 
-mean_diff = np.mean(differences)
-std_diff = np.std(differences, ddof=1)
-upper_limit = mean_diff + 1.96 * std_diff
-lower_limit = mean_diff - 1.96 * std_diff
-
-outside_limits = (differences > upper_limit) | (differences < lower_limit)
-agreement = np.where(outside_limits, "Outside limits of agreement", "Within limits of agreement")
-
-df = pd.DataFrame({"mean": mean_values, "difference": differences, "agreement": agreement})
-
-label_x = np.min(df["mean"]) * 0.98
-n_outside = int(outside_limits.sum())
-pct_outside = 100 * n_outside / n
-
-# Plot — Imprint palette: brand green for in-range pairs, matte red (semantic
-# "error / outside tolerance" anchor) for pairs outside the 95% limits of agreement
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG),
@@ -75,48 +81,17 @@ anyplot_theme = theme(
     axis_title=element_text(size=10, color=INK),
     axis_text=element_text(size=8, color=INK_SOFT),
     plot_title=element_text(size=12, color=INK),
-    plot_subtitle=element_text(size=9, color=INK_SOFT),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-    legend_text=element_text(size=8, color=INK_SOFT),
-    legend_title=element_blank(),
-    legend_position="right",
     figure_size=(8, 4.5),
 )
 
 plot = (
-    ggplot(df, aes(x="mean", y="difference"))
-    + geom_point(aes(fill="agreement"), color=ELEVATED_BG, stroke=0.35, size=3.0, alpha=0.7)
-    + geom_hline(yintercept=mean_diff, color=INK_SOFT, linetype="solid", size=1)
-    + geom_hline(yintercept=upper_limit, color=INK_SOFT, linetype="dashed", size=0.8, alpha=0.7)
-    + geom_hline(yintercept=lower_limit, color=INK_SOFT, linetype="dashed", size=0.8, alpha=0.7)
-    + geom_text(
-        aes(x=label_x, y=mean_diff), label=f"Mean: {mean_diff:.2f}", size=3.5, color=INK_SOFT, ha="left", nudge_y=1.3
-    )
-    + geom_text(
-        aes(x=label_x, y=upper_limit),
-        label=f"+1.96 SD: {upper_limit:.2f}",
-        size=3.5,
-        color=INK_SOFT,
-        ha="left",
-        nudge_y=1.3,
-    )
-    + geom_text(
-        aes(x=label_x, y=lower_limit),
-        label=f"-1.96 SD: {lower_limit:.2f}",
-        size=3.5,
-        color=INK_SOFT,
-        ha="left",
-        nudge_y=-1.3,
-    )
-    + scale_fill_manual(values={"Within limits of agreement": BRAND, "Outside limits of agreement": OUTLIER})
-    + labs(
-        x="Mean of Two Methods (mmHg)",
-        y="Difference (Method 1 - Method 2, mmHg)",
-        title="bland-altman-basic · python · plotnine · anyplot.ai",
-        subtitle=f"{n_outside}/{n} pairs ({pct_outside:.0f}%) fall outside the limits of agreement",
-    )
+    ggplot(pairs, aes(x=MEAN, y=DIFFERENCE))
+    + geom_point(color=ELEVATED_BG, fill=BRAND, stroke=0.35, size=3.0, alpha=0.7)
+    + geom_hline(aes(yintercept="y"), data=lines.iloc[:1], color=INK_SOFT, linetype="solid", size=1)
+    + geom_hline(aes(yintercept="y"), data=lines.iloc[1:], color=INK_SOFT, linetype="dashed", size=0.8, alpha=0.7)
+    + geom_text(aes(x="x", y="y_text", label="label"), data=lines, size=9, color=INK_SOFT, ha="left")
+    + labs(title="bland-altman-basic · python · plotnine · anyplot.ai")
     + anyplot_theme
 )
 
-output_path = os.path.join(os.path.dirname(__file__), f"plot-{THEME}.png")
-ggsave(plot, filename=output_path, dpi=400, width=8, height=4.5)
+ggsave(plot, filename=f"plot-{THEME}.png", dpi=400, width=8, height=4.5)
