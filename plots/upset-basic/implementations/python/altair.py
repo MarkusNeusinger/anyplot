@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 67/100 | Created: 2026-05-13
@@ -14,293 +14,223 @@ if script_dir in sys.path:
     sys.path.remove(script_dir)
 
 import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from PIL import Image  # noqa: E402
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"
-C2 = "#C475FD"
-C3 = "#4467A3"
-C4 = "#BD8233"
-C5 = "#AE3030"
 
-# Data — gene sets from 5 genomic experiments
-np.random.seed(42)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
 
-set_names = ["Exp A", "Exp B", "Exp C", "Exp D", "Exp E"]
-n_sets = len(set_names)
+# Columns: set these to your table's column names
+ELEMENT = "Gene"  # role: element
+SETS = "Experiments"  # role: sets
 
-# Generate membership with realistic overlap structure
-n_genes = 600
-memberships = {s: set() for s in set_names}
+SET_SEP = "; "  # separates the sets of one element in its cell
 
-# Seed unique members per set
-base_sizes = [220, 180, 160, 140, 120]
-gene_id = 0
-for s, sz in zip(set_names, base_sizes, strict=True):
-    for _ in range(sz):
-        memberships[s].add(f"g{gene_id}")
-        gene_id += 1
-
-# Add overlapping genes
-overlap_groups = [
-    (["Exp A", "Exp B"], 60),
-    (["Exp A", "Exp C"], 40),
-    (["Exp B", "Exp C"], 35),
-    (["Exp A", "Exp B", "Exp C"], 25),
-    (["Exp B", "Exp D"], 30),
-    (["Exp C", "Exp D"], 20),
-    (["Exp A", "Exp D"], 18),
-    (["Exp D", "Exp E"], 22),
-    (["Exp A", "Exp B", "Exp D"], 15),
-    (["Exp A", "Exp B", "Exp C", "Exp D"], 10),
-    (["Exp A", "Exp E"], 12),
-    (["Exp B", "Exp C", "Exp E"], 8),
-    (["Exp A", "Exp B", "Exp C", "Exp D", "Exp E"], 5),
+# Data: replace this block with your own table, one row per element with the list of sets it belongs to
+experiments = ["RNA-seq", "ATAC-seq", "ChIP-seq", "Proteomics", "Methylation"]
+unique_sizes = [220, 180, 160, 140, 120]
+shared_groups = [
+    ([0, 1], 60),
+    ([0, 2], 40),
+    ([1, 2], 35),
+    ([0, 1, 2], 25),
+    ([1, 3], 30),
+    ([2, 3], 20),
+    ([0, 3], 18),
+    ([3, 4], 22),
+    ([0, 1, 3], 15),
+    ([0, 1, 2, 3], 10),
+    ([0, 4], 12),
+    ([1, 2, 4], 8),
+    ([0, 1, 2, 3, 4], 5),
 ]
+memberships = [[i] for i, size in enumerate(unique_sizes) for _ in range(size)]
+memberships += [members for members, count in shared_groups for _ in range(count)]
+df = pd.DataFrame(
+    {
+        ELEMENT: [f"g{i}" for i in range(len(memberships))],
+        SETS: [SET_SEP.join(experiments[i] for i in members) for members in memberships],
+    }
+)
 
-for sets_in_group, count in overlap_groups:
-    for _ in range(count):
-        gid = f"g{gene_id}"
-        gene_id += 1
-        for s in sets_in_group:
-            memberships[s].add(gid)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+INTERSECTION = "Intersection"
+SIZE = "Intersection Size (genes)"
+SET_SIZE = "Set Size (genes)"
+DEGREE = "Degree"
+ROW = "Row"
 
-# Build element→sets mapping
-all_genes = set()
-for s in set_names:
-    all_genes |= memberships[s]
+membership = df.dropna(subset=[SETS]).copy()
+membership[SETS] = membership[SETS].str.split(SET_SEP)
+exploded = membership.explode(SETS)
+set_order = exploded[SETS].drop_duplicates().tolist()
+n_sets = len(set_order)
+set_sizes = exploded.groupby(SETS)[ELEMENT].nunique().reindex(set_order)
+set_df = pd.DataFrame({SETS: set_order, SET_SIZE: set_sizes.to_numpy(), ROW: range(n_sets)})
 
-records = []
-for g in all_genes:
-    belongs = tuple(sorted(s for s in set_names if g in memberships[s]))
-    records.append({"gene": g, "combo": belongs})
+combo_counts = membership.copy()
+combo_counts[SETS] = combo_counts[SETS].map(tuple)
+combo_counts = combo_counts.groupby(SETS, sort=False)[ELEMENT].nunique().rename(SIZE).reset_index()
+combo_counts = combo_counts.sort_values(SIZE, ascending=False, kind="stable").reset_index(drop=True)
+combo_counts[INTERSECTION] = combo_counts.index
+combo_counts[DEGREE] = combo_counts[SETS].map(len)
+combo_counts["Label"] = combo_counts[SETS].map(lambda members: " ∩ ".join(members))
+n_cols = len(combo_counts)
 
-df_elements = pd.DataFrame(records)
+row_of = dict(zip(set_order, range(n_sets), strict=True))
+dots = pd.DataFrame(
+    [
+        {INTERSECTION: r[INTERSECTION], ROW: row_of[s], SETS: s, DEGREE: r[DEGREE], "Member": s in r[SETS]}
+        for _, r in combo_counts.iterrows()
+        for s in set_order
+    ]
+)
+links = pd.DataFrame(
+    [
+        {
+            INTERSECTION: r[INTERSECTION],
+            "Top": min(row_of[s] for s in r[SETS]),
+            "Bottom": max(row_of[s] for s in r[SETS]),
+        }
+        for _, r in combo_counts.iterrows()
+        if r[DEGREE] > 1
+    ]
+)
 
-# Compute intersection sizes
-combo_counts = df_elements.groupby("combo").size().reset_index(name="size")
-combo_counts = combo_counts.sort_values("size", ascending=False).reset_index(drop=True)
-combo_counts["col_idx"] = range(len(combo_counts))
+# Layout of the compound chart (each view's width/height, in px before the 4x scale)
+BAR_H = 190
+ROW_H = 30
+MATRIX_H = ROW_H * n_sets
+COL_W = 31
+MAIN_W = COL_W * n_cols
+SET_W = 120
+TITLE_EXTENT = 16  # the rotated count-axis title sits outside the axis extent and shifts the top panel right
+AXIS_EXTENT = 78  # the same left extent for the count axis and the set names keeps both panels aligned
 
-# Keep top 14 intersections for readability
-top_n = 14
-combo_counts = combo_counts.head(top_n).reset_index(drop=True)
-combo_counts["col_idx"] = range(len(combo_counts))
+x_col = alt.X(f"{INTERSECTION}:O", axis=None, scale=alt.Scale(paddingInner=0.3, paddingOuter=0.15))
+row_scale = alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=True, nice=False)
+degree_color = alt.Color(
+    f"{DEGREE}:O",
+    title=DEGREE,
+    scale=alt.Scale(domain=sorted(combo_counts[DEGREE].unique().tolist()), range=IMPRINT_PALETTE),
+    legend=alt.Legend(orient="right", symbolSize=140, labelFontSize=11, titleFontSize=12, offset=4),
+)
+axis_style = {
+    "labelColor": INK_SOFT,
+    "titleColor": INK,
+    "domainColor": INK_SOFT,
+    "tickColor": INK_SOFT,
+    "gridColor": INK,
+    "gridOpacity": 0.1,
+    "labelFontSize": 11,
+    "titleFontSize": 12,
+}
 
-# Compute set sizes
-set_sizes = {s: len(memberships[s]) for s in set_names}
-set_df = pd.DataFrame([{"set": s, "size": set_sizes[s]} for s in set_names])
-set_df["row_idx"] = range(n_sets)
-
-# Build dot matrix data
-dot_rows = []
-for _, row in combo_counts.iterrows():
-    sets_in = set(row["combo"])
-    for s_idx, s in enumerate(set_names):
-        dot_rows.append(
-            {"col_idx": row["col_idx"], "row_idx": s_idx, "set": s, "active": s in sets_in, "degree": len(sets_in)}
-        )
-
-dot_df = pd.DataFrame(dot_rows)
-
-# Build connector (vertical line) data for each intersection column
-conn_rows = []
-for _, row in combo_counts.iterrows():
-    sets_in = sorted([set_names.index(s) for s in row["combo"]])
-    if len(sets_in) >= 2:
-        conn_rows.append({"col_idx": row["col_idx"], "y_min": sets_in[0], "y_max": sets_in[-1]})
-
-conn_df = pd.DataFrame(conn_rows)
-
-# Add intersection labels for bar chart
-combo_counts["label"] = combo_counts["combo"].apply(lambda c: " ∩ ".join(c) if len(c) <= 2 else f"{len(c)}-way")
-
-# --- Chart dimensions ---
-W = 1600
-H = 900
-bar_top_h = 320
-matrix_h = 260
-bar_left_w = 200
-main_w = W - bar_left_w - 20
-
-col_step = main_w // top_n
-row_step = matrix_h // n_sets
-
-# Altair uses data-space coordinates, so we work with col_idx / row_idx directly
-# and set explicit step sizes via scale
-
-# 1. Top intersection bar chart
-bar_top = (
+bars = (
     alt.Chart(combo_counts)
-    .mark_bar(color=BRAND, stroke=PAGE_BG, strokeWidth=1)
+    .mark_bar(color=BRAND)
     .encode(
-        x=alt.X("col_idx:O", axis=None, scale=alt.Scale(paddingInner=0.25)),
+        x=x_col,
         y=alt.Y(
-            "size:Q",
-            title="Intersection Size",
-            axis=alt.Axis(
-                titleFontSize=22,
-                labelFontSize=18,
-                titleColor=INK,
-                labelColor=INK_SOFT,
-                domainColor=INK_SOFT,
-                tickColor=INK_SOFT,
-                gridColor=INK,
-                gridOpacity=0.10,
-            ),
+            f"{SIZE.translate(ESCAPE)}:Q",
+            title=SIZE,
+            axis=alt.Axis(minExtent=AXIS_EXTENT, maxExtent=AXIS_EXTENT, tickCount=5, **axis_style),
         ),
-        tooltip=[alt.Tooltip("label:N", title="Intersection"), alt.Tooltip("size:Q", title="Genes")],
+        tooltip=[alt.Tooltip("Label:N", title="Intersection"), alt.Tooltip(f"{SIZE.translate(ESCAPE)}:Q", title=SIZE)],
     )
-    .properties(width=main_w, height=bar_top_h)
 )
-
-# Count labels on top of each bar to highlight key intersections
-bar_labels = (
-    alt.Chart(combo_counts)
-    .mark_text(dy=-10, fontSize=16, fontWeight="bold")
-    .encode(
-        x=alt.X("col_idx:O", axis=None, scale=alt.Scale(paddingInner=0.25)),
-        y=alt.Y("size:Q"),
-        text=alt.Text("size:Q", format="d"),
-        color=alt.value(INK_SOFT),
-    )
-    .properties(width=main_w, height=bar_top_h)
+bar_labels = bars.mark_text(dy=-6, fontSize=10, fontWeight="bold", color=INK_SOFT).encode(
+    text=alt.Text(f"{SIZE.translate(ESCAPE)}:Q", format="d")
 )
+top_panel = alt.layer(bars, bar_labels).properties(width=MAIN_W, height=BAR_H)
 
-bar_top_chart = alt.layer(bar_top, bar_labels)
-
-# 2. Dot matrix — inactive dots
-dot_inactive = (
-    alt.Chart(dot_df[dot_df["active"] == False])  # noqa: E712
-    .mark_circle(size=120, opacity=0.18)
-    .encode(
-        x=alt.X("col_idx:O", axis=None, scale=alt.Scale(paddingInner=0.25)),
-        y=alt.Y("row_idx:O", scale=alt.Scale(reverse=False), axis=None),
-        color=alt.value(INK_SOFT),
-    )
-    .properties(width=main_w, height=matrix_h)
+# Dot matrix: dots and links share one quantitative row scale
+row_axis = alt.Axis(
+    values=list(range(n_sets)),
+    labels=False,
+    ticks=False,
+    grid=False,
+    domain=False,
+    title=None,
+    orient="right",
+    minExtent=AXIS_EXTENT,
+    maxExtent=AXIS_EXTENT,
 )
-
-# Active dots colored by degree
-degree_colors = {1: BRAND, 2: C2, 3: C3, 4: C4, 5: C5}
-dot_df["dot_color"] = dot_df["degree"].map(degree_colors)
-
-dot_active = (
-    alt.Chart(dot_df[dot_df["active"] == True])  # noqa: E712
-    .mark_circle(size=200)
-    .encode(
-        x=alt.X("col_idx:O", axis=None, scale=alt.Scale(paddingInner=0.25)),
-        y=alt.Y("row_idx:O", scale=alt.Scale(reverse=False), axis=None),
-        color=alt.Color(
-            "degree:O",
-            scale=alt.Scale(domain=[1, 2, 3, 4, 5], range=[BRAND, C2, C3, C4, C5]),
-            legend=alt.Legend(
-                title="Degree",
-                titleColor=INK,
-                labelColor=INK_SOFT,
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                labelFontSize=16,
-                titleFontSize=16,
-                orient="bottom-right",
-            ),
-        ),
-        tooltip=[alt.Tooltip("set:N", title="Set"), alt.Tooltip("degree:Q", title="Degree")],
-    )
-    .properties(width=main_w, height=matrix_h)
+row_y = alt.Y(f"{ROW}:Q", scale=row_scale, axis=None)
+dots_chart = alt.Chart(dots)
+inactive = (
+    dots_chart.transform_filter("!datum.Member")
+    .mark_circle(size=130, color=INK_SOFT, opacity=0.22)
+    .encode(x=x_col, y=row_y)
 )
-
-# Connector lines — thicker for visibility at canvas scale
-conn_chart = (
-    alt.Chart(conn_df)
-    .mark_rule(strokeWidth=5)
-    .encode(
-        x=alt.X("col_idx:O", axis=None, scale=alt.Scale(paddingInner=0.25)),
-        y=alt.Y("y_min:Q", axis=None, scale=alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=False)),
-        y2=alt.Y2("y_max:Q"),
-        color=alt.value(INK_SOFT),
-    )
-    .properties(width=main_w, height=matrix_h)
+active = (
+    dots_chart.transform_filter("datum.Member")
+    .mark_circle(size=190, opacity=1)
+    .encode(x=x_col, y=row_y, color=degree_color, tooltip=[alt.Tooltip(f"{SETS}:N", title="Set")])
 )
+connectors = (
+    alt.Chart(links)
+    .mark_rule(strokeWidth=3.5, color=INK_SOFT)
+    .encode(x=x_col, y=alt.Y("Top:Q", scale=row_scale, axis=None), y2="Bottom:Q")
+)
+matrix = alt.layer(inactive, connectors, active).properties(width=MAIN_W, height=MATRIX_H)
 
-matrix_layer = alt.layer(dot_inactive, conn_chart, dot_active)
-
-# 3. Set size bar (horizontal, left side) — BRAND green to visually link to intersection bars
-set_bar = (
+# Set-size bars share the same row positions as the matrix
+set_bars = (
     alt.Chart(set_df)
-    .mark_bar(color=BRAND, opacity=0.75)
+    .mark_rule(color=BRAND, opacity=0.85, strokeWidth=ROW_H * 0.6, strokeCap="butt")
     .encode(
-        y=alt.Y(
-            "row_idx:O",
-            scale=alt.Scale(reverse=False),
-            axis=alt.Axis(
-                labels=True,
-                labelExpr="datum.value == 0 ? 'Exp A' : datum.value == 1 ? 'Exp B' : datum.value == 2 ? 'Exp C' : datum.value == 3 ? 'Exp D' : 'Exp E'",
-                labelFontSize=18,
-                labelColor=INK_SOFT,
-                domainColor=INK_SOFT,
-                tickColor=INK_SOFT,
-                titleColor=INK,
-                title=None,
-            ),
-        ),
+        y=alt.Y(f"{ROW}:Q", scale=row_scale, axis=row_axis),
+        x2=alt.X2(datum=0),
         x=alt.X(
-            "size:Q",
-            title="Set Size",
-            sort="descending",
-            axis=alt.Axis(
-                titleFontSize=22,
-                labelFontSize=18,
-                titleColor=INK,
-                labelColor=INK_SOFT,
-                domainColor=INK_SOFT,
-                tickColor=INK_SOFT,
-                gridColor=INK,
-                gridOpacity=0.10,
-            ),
+            f"{SET_SIZE.translate(ESCAPE)}:Q",
+            title=SET_SIZE,
             scale=alt.Scale(reverse=True),
+            axis=alt.Axis(tickCount=3, **axis_style),
         ),
-        tooltip=[alt.Tooltip("set:N", title="Set"), alt.Tooltip("size:Q", title="Genes")],
+        tooltip=[alt.Tooltip(f"{SETS}:N", title="Set"), alt.Tooltip(f"{SET_SIZE.translate(ESCAPE)}:Q", title=SET_SIZE)],
     )
-    .properties(width=bar_left_w, height=matrix_h)
 )
-
-# Set name labels on the right of the set bar (in the matrix row axis)
-set_label = (
+set_names = (
     alt.Chart(set_df)
-    .mark_text(align="left", dx=4, fontSize=18)
-    .encode(y=alt.Y("row_idx:O", axis=None), text=alt.Text("set:N"), color=alt.value(INK_SOFT))
-    .properties(width=20, height=matrix_h)
+    .mark_text(align="left", dx=8, fontSize=11, color=INK_SOFT)
+    .encode(y=alt.Y(f"{ROW}:Q", scale=row_scale), x=alt.X(datum=0), text=f"{SETS}:N")
 )
+set_panel = alt.layer(set_bars, set_names).properties(width=SET_W, height=MATRIX_H)
 
-# Spacer chart for top-left corner alignment
-spacer_top = (
+spacer = (
     alt.Chart(pd.DataFrame({"x": [0]}))
     .mark_point(opacity=0)
     .encode(x=alt.X("x:Q", axis=None))
-    .properties(width=bar_left_w, height=bar_top_h)
+    .properties(width=SET_W - TITLE_EXTENT, height=BAR_H, view=alt.ViewConfig(stroke=None))
 )
 
-# Compose layout: [spacer | bar_top] / [set_bar | matrix]
-top_row = alt.hconcat(spacer_top, bar_top_chart, spacing=4)
-bottom_row = alt.hconcat(set_bar, matrix_layer, spacing=4)
-
+title = "upset-basic · python · altair · anyplot.ai"
 chart = (
-    alt.vconcat(top_row, bottom_row, spacing=8)
-    .properties(
-        title=alt.Title("upset-basic · altair · anyplot.ai", fontSize=28, color=INK, anchor="start"), background=PAGE_BG
-    )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
-    .configure_concat(spacing=4)
+    alt.vconcat(alt.hconcat(spacer, top_panel, spacing=0), alt.hconcat(set_panel, matrix, spacing=0), spacing=6)
+    .properties(title=alt.Title(title, fontSize=18, color=INK, anchor="start"), background=PAGE_BG, padding=10)
+    .configure_view(fill=PAGE_BG, stroke=None)
+    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=6)
 )
 
 # Save
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 3200, 1800
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
