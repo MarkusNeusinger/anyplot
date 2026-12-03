@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-03
@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.transforms import Affine2D
 
 
 # Theme tokens
@@ -50,6 +51,8 @@ sns.set_theme(
 # Constants
 CARDINAL_HOURS = {0: "12am", 6: "6am", 12: "12pm", 18: "6pm"}  # labelled angular positions of a 24-hour clock
 
+HOLE = 1.5  # empty radius at the centre, in ring widths, so the inner rings keep readable cell widths
+
 # Columns: set these to your table's column names
 HOUR = "Hour of day"  # role: angular
 DAY = "Day of week"  # role: radial
@@ -75,14 +78,21 @@ df = pd.DataFrame({DAY: np.repeat(day_names, 24), HOUR: np.tile(np.arange(24), l
 table = df.pivot_table(index=DAY, columns=HOUR, values=VISITS, sort=False)
 n_rings, n_sectors = table.shape
 theta_edges = np.linspace(0, 2 * np.pi, n_sectors + 1)
-r_edges = np.arange(n_rings + 1, dtype=float)
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="polar")
 ax.set_facecolor(PAGE_BG)
-mesh = ax.pcolormesh(
-    theta_edges, r_edges, table.to_numpy(), cmap=imprint_seq, shading="flat", edgecolor=PAGE_BG, linewidth=0.3
-)
+# sns.heatmap cannot draw on a polar axes (it despines top/right), so it lays the cells out on a scratch
+# rectangular axes (x = hour index, y = ring index); the mesh then moves to the polar axes, with x rescaled
+# from hour units to radians
+scratch = fig.add_axes((0, 0, 0.1, 0.1))
+sns.heatmap(table, ax=scratch, cmap=imprint_seq, linewidths=0.3, linecolor=PAGE_BG, cbar=False)
+mesh = scratch.collections[0]
+mesh.remove()
+scratch.remove()
+mesh.set_transform(Affine2D().scale(2 * np.pi / n_sectors, 1) + ax.transData)
+ax.add_collection(mesh)
+mesh.set_clip_on(False)  # the cells stay inside ylim; the scratch axes clip would hide them
 
 # Clock orientation: midnight at the top, clockwise
 ax.set_theta_zero_location("N")
@@ -93,16 +103,16 @@ hours = table.columns.to_numpy()
 cardinal = [h for h in hours if h in CARDINAL_HOURS]
 ax.set_xticks(theta_edges[:-1][np.isin(hours, cardinal)])
 ax.set_xticklabels([CARDINAL_HOURS[h] for h in cardinal], fontsize=11, color=INK, fontweight="medium")
-ax.tick_params(axis="x", pad=16)
+ax.tick_params(axis="x", pad=8)
 
 # Ring labels: unboxed, centred in each ring on the seam between 11pm and midnight, outlined for contrast
 ax.set_yticks(np.arange(n_rings) + 0.5)
-ax.set_yticklabels(table.index, fontsize=9, color=INK, fontweight="bold")
+ax.set_yticklabels(table.index, fontsize=8, color=INK, fontweight="bold")
 ax.set_rlabel_position(0)
 ax.tick_params(axis="y", length=0)
 for label in ax.get_yticklabels():
-    label.set_path_effects([pe.withStroke(linewidth=2.2, foreground=PAGE_BG)])
-ax.set_ylim(0, n_rings)
+    label.set_path_effects([pe.withStroke(linewidth=1.6, foreground=PAGE_BG)])
+ax.set_ylim(-HOLE, n_rings)
 ax.grid(False)
 ax.set_axisbelow(False)
 for label in ax.get_yticklabels():
@@ -110,14 +120,12 @@ for label in ax.get_yticklabels():
 ax.spines["polar"].set_visible(False)
 
 # Colorbar
-cbar = fig.colorbar(mesh, ax=ax, pad=0.16, fraction=0.035, shrink=0.7)
+cbar = fig.colorbar(mesh, ax=ax, pad=0.1, fraction=0.035, shrink=0.7)
 cbar.set_label(VISITS, fontsize=11, color=INK)
 cbar.ax.tick_params(labelsize=9, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
-ax.set_title(
-    "Website Traffic · heatmap-polar · python · seaborn · anyplot.ai", fontsize=11, fontweight="medium", pad=14
-)
+ax.set_title("Website Traffic · heatmap-polar · python · seaborn · anyplot.ai", fontsize=11, fontweight="medium", pad=6)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
