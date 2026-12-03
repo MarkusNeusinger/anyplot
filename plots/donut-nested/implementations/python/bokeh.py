@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -100,12 +100,10 @@ def contrast_ink(hex_color):
 departments = list(df[DEPARTMENT].unique())
 dept_totals = df.groupby(DEPARTMENT, sort=False)[BUDGET].sum()
 total = dept_totals.sum()
-largest_dept = dept_totals.idxmax()
 
 # Ring radii (inner ring = departments, outer ring = expense categories)
-inner_radius_inner, inner_radius_outer = 0.35, 0.60
-outer_radius_inner, outer_radius_outer = 0.65, 0.90
-emphasis_bump = 0.04  # nudges the largest department's wedge outward
+inner_radius_inner, inner_radius_outer = 0.30, 0.62
+outer_radius_inner, outer_radius_outer = 0.66, 0.98
 
 # Build data for inner ring (departments)
 inner_start_angle, inner_end_angle = [], []
@@ -125,20 +123,19 @@ for d, dept in enumerate(departments):
     rows = df[df[DEPARTMENT] == dept]
     dept_total = dept_totals[dept]
     dept_angle = 2 * pi * (dept_total / total)
-    bump = emphasis_bump if dept == largest_dept else 0.0
     dept_colors = tint_family(IMPRINT_PALETTE[d % len(IMPRINT_PALETTE)], len(rows))
 
     # Inner ring segment
     inner_start_angle.append(current_angle)
     inner_end_angle.append(current_angle + dept_angle)
-    inner_outer_radius.append(inner_radius_outer + bump)
+    inner_outer_radius.append(inner_radius_outer)
     inner_colors.append(dept_colors[0])
     inner_labels.append(dept)
     inner_values.append(dept_total)
 
     # Label position for inner ring
     mid_angle = current_angle + dept_angle / 2
-    label_radius = (inner_radius_outer + inner_radius_inner) / 2 + bump / 2
+    label_radius = (inner_radius_outer + inner_radius_inner) / 2
     inner_x.append(label_radius * np.cos(mid_angle))
     inner_y.append(label_radius * np.sin(mid_angle))
 
@@ -149,7 +146,7 @@ for d, dept in enumerate(departments):
 
         outer_start_angle.append(cat_start)
         outer_end_angle.append(cat_start + cat_angle)
-        outer_outer_radius.append(outer_radius_outer + bump)
+        outer_outer_radius.append(outer_radius_outer)
         outer_colors.append(dept_colors[i])
         outer_labels.append(cat)
         outer_values.append(val)
@@ -157,7 +154,7 @@ for d, dept in enumerate(departments):
 
         # Label position for outer ring
         cat_mid_angle = cat_start + cat_angle / 2
-        cat_label_radius = (outer_radius_outer + outer_radius_inner) / 2 + bump / 2
+        cat_label_radius = (outer_radius_outer + outer_radius_inner) / 2
         outer_x.append(cat_label_radius * np.cos(cat_mid_angle))
         outer_y.append(cat_label_radius * np.sin(cat_mid_angle))
 
@@ -172,14 +169,14 @@ p = figure(
     width=2400,
     height=2400,
     title=title_text,
-    x_range=(-1.35, 1.35),
-    y_range=(-1.35, 1.35),
+    x_range=(-1.08, 1.08),
+    y_range=(-1.08, 1.08),
     tools="",
     toolbar_location=None,
-    min_border_top=90,
-    min_border_bottom=40,
-    min_border_left=40,
-    min_border_right=40,
+    min_border_top=110,
+    min_border_bottom=30,
+    min_border_left=30,
+    min_border_right=30,
 )
 
 # Style the figure
@@ -276,7 +273,7 @@ inner_labels_set = LabelSet(
     source=inner_label_source,
     text_align="center",
     text_baseline="middle",
-    text_font_size="20pt",
+    text_font_size="32pt",
     text_color="ink",
     text_font_style="bold",
 )
@@ -306,53 +303,40 @@ outer_labels_set = LabelSet(
     source=outer_label_source,
     text_align="center",
     text_baseline="middle",
-    text_font_size="16pt",
+    text_font_size="30pt",
     text_color="ink",
 )
 p.add_layout(outer_labels_set)
 
-# Compact legend for outer segments below the on-chart label threshold — the
-# spec calls for "use legend for smaller ones" so no wedge is left
-# unidentifiable in the static PNG.
-below_threshold = [
-    (label, value, dept, color)
-    for label, value, dept, start, end, color in zip(
-        outer_labels, outer_values, outer_dept, outer_start_angle, outer_end_angle, outer_colors, strict=True
-    )
-    if abs(end - start) <= LABEL_MIN_ANGLE
+# Native legend for outer segments below the on-chart label threshold: the
+# spec calls for a legend for the small ones, so no wedge is unidentifiable.
+small = [
+    i
+    for i, (start, end) in enumerate(zip(outer_start_angle, outer_end_angle, strict=True))
+    if end - start <= LABEL_MIN_ANGLE
 ]
-
-if below_threshold:
-    legend_x, legend_row_h = -1.32, 0.09
-    legend_top_y = -1.35 + legend_row_h * len(below_threshold)
-
-    legend_swatch_source = ColumnDataSource(
-        data={
-            "x": [legend_x] * len(below_threshold),
-            "y": [legend_top_y - i * legend_row_h for i in range(len(below_threshold))],
-            "color": [color for _, _, _, color in below_threshold],
-        }
+if small:
+    legend = Legend(
+        items=[
+            LegendItem(
+                label=f"{outer_dept[i]} · {outer_labels[i]} ${outer_values[i]}K", renderers=[outer_glyph], index=i
+            )
+            for i in small
+        ],
+        location="bottom_left",
+        glyph_width=44,
+        glyph_height=44,
+        label_text_font_size="30pt",
+        label_text_color=INK,
+        label_height=44,
+        spacing=10,
+        padding=16,
+        margin=0,
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.0,
+        border_line_color=None,
     )
-    p.scatter(x="x", y="y", source=legend_swatch_source, marker="square", size=16, color="color", line_color=None)
-
-    legend_label_source = ColumnDataSource(
-        data={
-            "x": [legend_x + 0.04] * len(below_threshold),
-            "y": [legend_top_y - i * legend_row_h for i in range(len(below_threshold))],
-            "text": [f"{dept} · {label} (${value}K)" for label, value, dept, _ in below_threshold],
-        }
-    )
-    legend_labels_set = LabelSet(
-        x="x",
-        y="y",
-        text="text",
-        source=legend_label_source,
-        text_align="left",
-        text_baseline="middle",
-        text_font_size="16pt",
-        text_color=INK,
-    )
-    p.add_layout(legend_labels_set)
+    p.add_layout(legend)
 
 # Center text showing the grand total
 p.text(
@@ -361,7 +345,7 @@ p.text(
     text=[f"Total\n${total}K"],
     text_align="center",
     text_baseline="middle",
-    text_font_size="26pt",
+    text_font_size="34pt",
     text_font_style="bold",
     text_color=INK,
 )
