@@ -2,101 +2,97 @@ library: plotnine
 language: python
 specification_id: heatmap-polar
 created: '2026-05-13T20:06:25Z'
-updated: '2026-05-13T20:31:27Z'
+updated: '2026-12-03T12:08:51Z'
 generated_by: claude-sonnet
-workflow_run: 25822671941
+workflow_run: 47101595038
 issue: 5244
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 83
 review:
   strengths:
-  - Cyclic angular axis closes with no seam, hours clockwise from the top
-  - Wedges built as geom_polygon cells give equal angular widths and concentric rings
-    with Mon innermost
-  - Theme tokens threaded through all chrome
+  - Cells built as geom_polygon ring segments of equal angular width, 24 per ring,
+    tiling seven concentric rings with Mon innermost and each ring labelled along
+    the 12am spoke
+  - 'The angular axis closes on itself: 11pm sits directly against 12am with no seam,
+    hours run clockwise from the top with 12am/6am/12pm/6pm labels'
+  - Imprint sequential ramp (imprint_seq fields stops per theme) through scale_fill_gradientn
+    with a Visits/hr colour bar; the weekday 9am peak reads as the darkest cells in
+    light and the palest in dark
+  - Data-driven peak caption located from the maximum cell (idxmax) rather than a
+    hard-coded angle
+  - Column-role constants and a plot block that reads only df keep the script adaptable
+    to a user's own table
   weaknesses:
-  - 'VQ-07 (both): continuous traffic is colored with scale_fill_cmap(''viridis''),
-    a forbidden colormap → imprint_seq, scale_fill_gradient(low=''#009E73'', high=''#4467A3'').
-    Likely cause: scale_fill_cmap(cmap_name=''viridis'').'
-  - 'VQ-05 (both): canvas is 3600x3600, not a canonical size → 2400x2400 (-1200 x
-    -1200); stray axis tick marks show at the left edge and bottom → none. Likely
-    cause: figure_size=(12, 12) with dpi=300, and axis_ticks not set to element_blank().'
-  - 'SC-04 (both): title ''Website Traffic · heatmap-polar · plotnine · anyplot.ai''
-    lacks the language segment → ''… · heatmap-polar · python · plotnine · anyplot.ai''.
-    Likely cause: labs(title=...).'
-  - 'VQ-01 (light): ring labels Sun, Sat and Thu in dark ink over dark-purple cells
-    read faintly, and the peak caption at size 12 sits below the 16 pt hour labels
-    → a contrasting ink or plate for ring labels, caption at the tick-label size (+4).
-    Likely cause: geom_text(color=INK) and annotate(size=12).'
-  - 'Suggestion: a stronger typographic hierarchy between title, hour labels and ring
-    labels.'
+  - 'Suggestion: the ''Peak Mon 9am'' caption sits outside the outermost (Sun) ring
+    while the peak cell is in the innermost Mon ring; a leader toward the inner ring
+    would tie the caption to its cell.'
+  - 'Suggestion: the four near-identical annotate() calls for the cardinal hour labels
+    could be folded into a loop over the cardinals list.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3600x3600.
-      Chrome: title 'Website Traffic · heatmap-polar · plotnine · anyplot.ai' in dark ink; hour labels 12am/6am/12pm/6pm in INK_SOFT; Mon-Sun plain dark text along the 12am spoke; colorbar 'Visits/hr' at right; small stray axis tick marks at the left edge and bottom.
-      Data: 168 wedges in viridis — dark purple overnight to yellow at the weekday 9am-1pm peak; thin light borders; caption 'Peak 9am–1pm weekdays' outside the disc.
-      Legibility verdict: PASS with reservations (Sun/Sat/Thu labels faint on dark-purple cells)
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'Website Traffic · heatmap-polar · python · plotnine · anyplot.ai' in dark ink, centred; hour labels 12am (top), 6am (right), 12pm (bottom), 6pm (left) in INK_SOFT; ring labels Mon..Sun in dark ink along the 12am spoke, readable on the mint/green cells; colour bar 'Visits/hr' (200/400/600) on an elevated panel at right. No axis ticks or stray marks.
+      Data: 168 ring-segment cells, 24 per ring, seven rings around a small centre hole, Mon innermost; Imprint sequential fields ramp pale mint -> #009E73 -> deep blue -> dark violet; the weekday 8-10am peak is dark violet, the 12-1pm band deep blue, nights and weekends pale mint; thin #FFFDF6 borders stay subordinate; 'Peak Mon 9am' caption outside the disc at the 9am angle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, hour labels, ring labels and colorbar text in light ink; no dark-on-dark text; faint stray tick marks at left and bottom.
-      Data: identical viridis cell colors; borders dark.
+      Chrome: title, ring labels in light ink; hour labels and colour bar ticks in INK_SOFT; colour bar panel #242420; no dark-on-dark text.
+      Data: same layout with the dark fields stops (dark olive -> #009E73 -> pale blue): the peak cells now pale blue, nights dark olive — the continuous ramp flips per theme as required; borders dark and subordinate.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Ring labels Sun/Sat/Thu in dark ink over dark-purple viridis cells
-          read faintly in the light render; peak caption below the tick-label size
-          (defect line)
+        comment: Explicit sizes; title, ring, hour and colour-bar text readable in
+          both themes; ring labels contrast with the cells in both ramps
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring labels overlay cells without hiding them
+        comment: No text collisions; ring labels sit on cells without hiding them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 168 cells visible; borders subordinate
+        comment: All 168 cells visible; borders thin and subordinate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe
+        comment: Lightness-monotone sequential ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3600x3600, not a canonical size (hard rule); stray axis tick
-          marks left and bottom (defect line)
+        passed: true
+        comment: 2400x2400 square; disc, labels and colour bar fit with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Hour labels, ring labels and colorbar title present
+        comment: Hour and day labels plus 'Visits/hr' colour-bar title
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: scale_fill_cmap('viridis') — not imprint_seq, forbidden (defect line)
+        passed: true
+        comment: imprint_seq fields stops for each theme; correct backgrounds
     design_excellence:
       score: 9
       max: 20
@@ -106,22 +102,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Baseline theme tokens and explicit sizes, nothing decided beyond
+        comment: 'Style-guide baseline: theme tokens, ink/ink-soft hierarchy; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Axis chrome removed — baseline
+        comment: Axis chrome removed and subtle borders — baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: ''Peak 9am–1pm weekdays'' caption points to the focal
-          peak'
+        comment: Data-located 'Peak Mon 9am' caption gives a focal point beyond the
+          Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -129,26 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar heatmap with hours angular, days radial
+        comment: 'Polar heatmap: hours angular, days radial'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cyclic closure, ring labels, cardinal hour labels, sequential colormap,
-          colorbar, borders
+        comment: Cyclic closure (C2), labelled concentric rings with Mon innermost
+          (C1), sequential ramp with colour bar (C3), equal-width tiling with subordinate
+          borders (C4), readable hour intervals
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Wedges at their hour and day
+        comment: Each cell at its hour and day; colour bar ticks readable
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the language segment 'python' (defect line)
+        comment: Title has descriptive prefix and the mandated segments; colour-bar
+          title readable
     data_quality:
       score: 15
       max: 15
@@ -158,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekday vs weekend patterns, overnight lows across the seam
+        comment: Weekday morning/lunch/evening peaks vs flatter weekends; overnight
+          lows across the 12am seam show the cyclic continuity
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic — neutral
+        comment: Hourly website visits — neutral, plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~120-760 visits/hr plausible; peak caption matches the generated
-          9h/13h peaks
+        comment: ~120-750 visits/hr; peak caption computed from idxmax matches the
+          generated 9am weekday peak
     code_quality:
       score: 10
       max: 10
@@ -181,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Top-to-bottom script; hour_label is a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,13 +199,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate polygon construction
+        comment: Polygon wedges are necessary since plotnine has no coord_polar
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 2400x2400
     library_mastery:
       score: 4
       max: 10
@@ -215,28 +215,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: geom_polygon + coord_equal grammar — default level
+        comment: geom_polygon + coord_equal + scale_fill_gradientn grammar — default
+          level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the mandated API
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-bf70a1c05e
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T12:04:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - polar-projection
   - colorbar
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - coordinate-transform
   styling:
-  - minimal-chrome
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
