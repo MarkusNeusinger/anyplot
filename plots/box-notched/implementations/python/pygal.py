@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -64,7 +64,7 @@ stats = pd.DataFrame(rows, index=groups)
 lo, hi = df[RESPONSE].min(), df[RESPONSE].max()
 span = hi - lo
 y_min = np.floor((lo - 0.05 * span) / 10) * 10
-y_max = np.ceil((hi + 0.22 * span) / 10) * 10
+y_max = np.ceil((hi + 0.05 * span) / 10) * 10
 
 half = 0.3  # half box width, in category units
 indent = 0.09  # how far the notch pinches inward
@@ -93,18 +93,6 @@ for i, group in enumerate(groups):
     lower_whisker = [(x - cap, s["whisker_low"]), (x + cap, s["whisker_low"]), (x, s["whisker_low"]), (x, s["q1"])]
     for part in (box, median_line, upper_whisker, lower_whisker):
         parts.append((group, part, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]))
-
-# Significance brackets: neighbouring notches that share no range on the value axis
-bracket_y = max(stats["whisker_high"].max(), df[RESPONSE].max()) + 0.07 * span
-bracket_drop = 0.035 * span
-
-for i, (a, b) in enumerate(zip(groups, groups[1:], strict=False)):
-    sa, sb = stats.loc[a], stats.loc[b]
-    if sa["notch_high"] < sb["notch_low"] or sb["notch_high"] < sa["notch_low"]:
-        xa, xb = i + 1 + 0.12, i + 2 - 0.12
-        bracket = [(xa, bracket_y - bracket_drop), (xa, bracket_y), (xb, bracket_y), (xb, bracket_y - bracket_drop)]
-        parts.append(("Notches do not overlap", bracket, INK))
-
 
 style = Style(
     background=PAGE_BG,
