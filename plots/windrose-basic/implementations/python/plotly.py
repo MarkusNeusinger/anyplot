@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -26,7 +26,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 DIR_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # compass sectors, clockwise from north
 SPEED_EDGES = [0, 3, 6, 9, 12]  # lower edges of the speed bins (m/s); the last bin is open-ended
-MIN_VISIBLE = 0.5  # smallest drawn segment (% of observations) so the rarest tier stays perceptible
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction (deg)"  # role: direction
@@ -49,8 +48,12 @@ df = pd.DataFrame(
 n_dir = len(DIR_LABELS)
 n_speed = len(SPEED_EDGES)
 speed_labels = [f"{SPEED_EDGES[i]}-{SPEED_EDGES[i + 1]} m/s" for i in range(n_speed - 1)] + [f">{SPEED_EDGES[-1]} m/s"]
-# Speed is an ordered magnitude: Imprint sequential ramp, brand green (calm) -> blue (strong)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Speed is an ordered magnitude: Imprint sequential ramp (marks stops), brand green (calm) -> strong
+imprint_seq = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 speed_colors = sample_colorscale(imprint_seq, [i / (n_speed - 1) for i in range(n_speed)])
 
 # Sectors are centred on their compass label (N covers 337.5-22.5 degrees)
@@ -60,7 +63,6 @@ speed_idx = np.digitize(obs[SPEED], SPEED_EDGES[1:])
 counts = np.zeros((n_dir, n_speed))
 np.add.at(counts, (dir_idx, speed_idx), 1)
 frequencies_pct = counts / len(obs) * 100
-frequencies_pct = np.where((frequencies_pct > 0) & (frequencies_pct < MIN_VISIBLE), MIN_VISIBLE, frequencies_pct)
 r_max = np.ceil(frequencies_pct.sum(axis=1).max() / 5) * 5
 
 # Create wind rose using barpolar
@@ -78,7 +80,6 @@ for s in range(n_speed):
             marker_color=speed_colors[s],
             marker_line_color=PAGE_BG,
             marker_line_width=2,
-            opacity=0.92,
             hovertemplate=f"<b>%{{theta}}</b><br>{speed_labels[s]}: %{{r:.1f}}%<extra></extra>",
         )
     )
@@ -106,9 +107,10 @@ fig.update_layout(
             "showticklabels": True,
             "tickfont": {"size": 11, "color": INK_SOFT},
             "ticksuffix": "%",
-            "angle": 112.5,
-            "tickangle": 112.5,
-            "dtick": 5,
+            "angle": 67.5,
+            "tickangle": 67.5,
+            "side": "counterclockwise",
+            "tickvals": list(range(10, int(r_max) + 1, 5)),
             "range": [0, r_max],
             "title": {"text": "Frequency (%)", "font": {"size": 13, "color": INK}},
             "gridcolor": GRID,
