@@ -1,108 +1,127 @@
 """ anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 65/100 | Updated: 2026-05-14
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
 
-
-# Fix sys.path to avoid circular import: remove current dir and script location
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir and os.path.abspath(p) != os.getcwd()]
-sys.path.insert(0, "/usr/lib/python3.13")
-sys.path.insert(0, "/usr/local/lib/python3.13/dist-packages")
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from statsmodels.tsa.seasonal import seasonal_decompose  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
+from statsmodels.tsa.seasonal import seasonal_decompose
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (component colors)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per component in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Monthly airline passengers
+# Constants
+SEASONAL_PERIOD = 12  # observations per seasonal cycle (monthly data, yearly cycle)
+COMPONENTS = ["Original", "Trend", "Seasonal", "Residual"]
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+VALUE = "Passengers (k)"  # role: value
+COMPONENT = "Component"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("passengers.csv")
 np.random.seed(42)
-dates = pd.date_range("2018-01-01", periods=96, freq="MS")
-trend = np.linspace(100, 180, 96)
-seasonal = 30 * np.sin(2 * np.pi * np.arange(96) / 12)
-noise = np.random.normal(0, 8, 96)
-values = trend + seasonal + noise
-
-# Decompose time series
-series = pd.Series(values, index=dates)
-decomposition = seasonal_decompose(series, model="additive", period=12)
-
-# Create dataframe with all components
-df_decomp = pd.DataFrame(
+n_months = 96
+df = pd.DataFrame(
     {
-        "date": dates,
-        "Original": values,
-        "Trend": decomposition.trend,
-        "Seasonal": decomposition.seasonal,
-        "Residual": decomposition.resid,
+        DATE: pd.date_range("2018-01-01", periods=n_months, freq="MS"),
+        VALUE: (
+            np.linspace(100, 180, n_months)
+            + 30 * np.sin(2 * np.pi * np.arange(n_months) / 12)
+            + np.random.normal(0, 8, n_months)
+        ),
     }
 )
 
-# Melt for faceted plotting
-df_long = df_decomp.melt(id_vars=["date"], var_name="component", value_name="value")
-
-# Component order
-component_order = ["Original", "Trend", "Seasonal", "Residual"]
-
-# Color mapping using Okabe-Ito palette
-color_map = {component: IMPRINT[i] for i, component in enumerate(component_order)}
-
-# Base chart with encoding
-base_chart = (
-    alt.Chart(df_long)
-    .mark_line(strokeWidth=2.5)
-    .encode(
-        x=alt.X(
-            "date:T", title="Date", axis=alt.Axis(labelFontSize=18, titleFontSize=22, labelAngle=-45, tickCount=12)
-        ),
-        y=alt.Y("value:Q", title="", axis=alt.Axis(labelFontSize=16, titleFontSize=18)),
-        color=alt.Color(
-            "component:N", scale=alt.Scale(domain=component_order, range=list(color_map.values())), legend=None
-        ),
-        tooltip=["date:T", "value:Q", "component:N"],
-    )
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+series = df.set_index(DATE)[VALUE]
+period = max(2, min(SEASONAL_PERIOD, len(series) // 2))  # a short table still holds two full cycles
+decomposition = seasonal_decompose(series.interpolate(limit_direction="both"), model="additive", period=period)
+parts = [series, decomposition.trend, decomposition.seasonal, decomposition.resid]
+df_long = pd.concat(
+    [
+        pd.DataFrame({DATE: df[DATE].to_numpy(), VALUE: part.to_numpy(), COMPONENT: name})
+        for name, part in zip(COMPONENTS, parts, strict=True)
+    ]
 )
 
-# Create faceted chart with grid lines
 chart = (
-    base_chart.properties(width=1600, height=200)
+    alt.Chart(df_long)
+    .mark_line(strokeWidth=1.8)
+    .encode(
+        x=alt.X(
+            DATE.translate(ESCAPE),
+            type="temporal",
+            title=DATE,
+            axis=alt.Axis(format="%Y", tickCount="year", labelAngle=0, labelFontSize=10, titleFontSize=12),
+        ),
+        y=alt.Y(
+            VALUE.translate(ESCAPE),
+            type="quantitative",
+            title=VALUE,
+            scale=alt.Scale(zero=False, nice=True),
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, tickCount=4),
+        ),
+        color=alt.Color(
+            COMPONENT.translate(ESCAPE),
+            type="nominal",
+            title=COMPONENT,
+            sort=None,
+            scale=alt.Scale(domain=COMPONENTS, range=IMPRINT_PALETTE),
+            legend=None,
+        ),
+        tooltip=[
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE),
+            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE),
+            alt.Tooltip(COMPONENT.translate(ESCAPE), type="nominal", title=COMPONENT),
+        ],
+    )
+    .properties(width=690, height=80)
     .facet(
         row=alt.Row(
-            "component:N",
-            sort=component_order,
+            COMPONENT.translate(ESCAPE),
+            type="nominal",
+            sort=COMPONENTS,
             title=None,
-            header=alt.Header(
-                labelFontSize=22, labelFontWeight="bold", labelOrient="left", labelAlign="left", labelPadding=10
-            ),
+            header=alt.Header(labelFontSize=12, labelFontWeight="bold", labelOrient="left", labelColor=INK),
         )
     )
-    .properties(title=alt.Title("timeseries-decomposition · altair · anyplot.ai", fontSize=28, anchor="middle", dy=-10))
-    .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure_facet(spacing=20)
-    .configure_axis(
-        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.12, labelColor=INK_SOFT, titleColor=INK
+    .properties(
+        background=PAGE_BG,
+        padding=10,
+        title=alt.Title("timeseries-decomposition · python · altair · anyplot.ai", fontSize=15, anchor="middle"),
     )
-    .configure_title(color=INK, fontSize=28)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_view(strokeWidth=0, fill=PAGE_BG)
+    .configure_facet(spacing=8)
+    .configure_axis(
+        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.15, labelColor=INK_SOFT, titleColor=INK
+    )
+    .configure_title(color=INK)
     .resolve_scale(y="independent")
     .interactive()
 )
 
 # Save
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 3200, 1800
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
