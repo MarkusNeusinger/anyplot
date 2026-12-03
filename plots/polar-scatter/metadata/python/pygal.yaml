@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: polar-scatter
 created: '2026-05-09T10:46:29Z'
-updated: '2026-12-03T14:11:18Z'
+updated: '2026-12-03T14:19:22Z'
 generated_by: claude-sonnet
-workflow_run: 47121897353
+workflow_run: 47124067721
 issue: 2023
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,38 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-sca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'A true polar frame built from pygal XY series: rings every 5 m/s and spokes every
-    45°, in a muted tone lighter than the markers'
+    45°, in a muted INK_MUTED tone lighter than the markers'
   - Ring step and rim derived from the data (1-2-5 rule), so the radius axis starts
-    at 0 and reaches past the largest speed
-  - Frame series added with a None title stay out of the legend; the legend names
-    only the three times of day
+    at 0 at the center and reaches past the largest speed (rim 20 over an 18 m/s maximum)
+  - Equal xrange and range keep the frame circular and every marker at its own angle
+    and radius
+  - Frame series added with a None title stay out of the legend; the legend, now centered
+    under the frame, names only the three times of day
   - Theme tokens threaded through Style (guide strokes, value colors); both renders
     theme-correct with identical Imprint data colors
   - Interactive HTML keeps pygal's native hover tooltips
   weaknesses:
-  - 'VQ-05 (both): the legend row starts near the left margin (about x=300 px of 2400)
-    instead of centered under the polar frame, and an empty band of about 230 px stays
-    below it, so the lower part reads unbalanced → center the legend under the frame
-    and give the freed height to the frame. Likely cause: legend_at_bottom with pygal''s
-    left-aligned legend columns and margin_left/right=290 against margin=40.'
+  - 'VQ-02 (both): the degree labels on the left half sit on the frame lines: ''180°''
+    starts over the rim stroke, the 135° spoke runs into the ''135°'' label and ''225°''
+    touches the rim → keep every degree label clear of the rim and spoke ends by at
+    least a few pixels. Likely cause: every label anchored at rim * 1.07 with text
+    drawn rightward from the anchor, so labels on the left side extend back toward
+    the rim.'
   - 'Suggestion: use the compass convention (0° at the top, clockwise) for wind direction.'
-  - 'Suggestion: place each radius label on its ring instead of just inside it, so
+  - 'Suggestion: place each radius label on its ring rather than just inside it, so
     the ring it belongs to is unambiguous.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 2400x2400 canvas
-      Chrome: dark title 'polar-scatter · python · pygal · anyplot.ai' at top; four concentric rings (5, 10, 15, 20 m/s, labels on the 112.5° bearing) and eight spokes labeled 0°-315° outside the rim, all in muted grey; axis title 'Wind speed (m/s) · Wind direction (°)' and a legend row Morning / Afternoon / Evening below; all text readable
-      Data: 110 translucent dots: Morning #009E73 around 315° (lower right), Afternoon #C475FD around 45° (upper right), Evening #4467A3 around 180° (left)
+      Chrome: dark title 'polar-scatter · python · pygal · anyplot.ai' at the top; four concentric rings (5, 10, 15, 20 m/s, labeled on the 112.5° bearing) and eight spokes labeled 0°-315° outside the rim, all in muted grey; axis title 'Wind speed (m/s) · Wind direction (°)' and a centered legend row Morning / Afternoon / Evening below; all text readable. The '180°', '135°' and '225°' labels touch the rim or spoke ends
+      Data: 110 dots: Morning #009E73 around 315° (lower right), Afternoon #C475FD around 45° (upper right), Evening #4467A3 around 180° (left); the frame fills most of the canvas
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, axis title and legend text; rings, spokes and their labels in a light muted grey, clearly visible; no dark-on-dark text
-      Data: identical colors and positions to the light render; legend swatches slightly darker from the opacity but visible
+      Data: identical categorical colors and positions to the light render; legend swatches slightly darker from the opacity but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,18 +62,18 @@ review:
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collisions; radius labels on the 112.5° bearing sit clear
-          of the markers
+        passed: false
+        comment: Left-side degree labels (180°, 135°, 225°) touch the rim or spoke
+          ends (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 px dots for 110 points at 0.72 opacity, clearly visible; legend
-          swatches match the marks in both themes
+        comment: 15 px dots for 110 points, clearly visible; legend swatches match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,11 +82,11 @@ review:
         comment: Green, purple and blue Imprint hues, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Polar frame centered on the 2400x2400 canvas, but the legend row
-          is left-aligned and an empty band remains below it (defect line)
+        passed: true
+        comment: Polar frame fills most of the square canvas; legend row centered
+          under it, small band below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,24 +102,23 @@ review:
         comment: 'Morning #009E73 first, Imprint order; #FAF8F1 / #1A1A17 backgrounds;
           frame in INK_MUTED in both themes'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Frame drawn in a muted tone clearly lighter than the markers, ring
-          step derived to a nice 1-2-5 value, compact title against a larger axis
-          title gives a clear hierarchy
+        comment: 'The style-guide baseline: muted frame, explicit sizes; nothing decided
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Degree labels pushed outside the rim at 1.07 x rim with room reserved
-          (reach 1.16), radius labels placed on one bearing between the clusters
+        comment: Degree labels pushed outside the rim with room reserved (reach 1.16
+          x rim) and radius labels placed on one bearing between the clusters
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,15 +142,14 @@ review:
         max: 4
         passed: true
         comment: Rings every 5 m/s, spokes every 45° labeled in degrees, color by
-          time of day with a legend, radius from 0 past the maximum, translucent markers
-          (C1-C5 met)
+          time of day with a legend, radius from 0 past the maximum (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Equal x/y range keeps angles true; every marker at its own angle
-          and radius; rim at 20 above the 18 m/s maximum
+          and radius; rim 20 above the 18 m/s maximum
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,7 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds 5-18 m/s, directions 0-360°, plausible for surface wind
+        comment: Speeds 5-18 m/s, directions 0-360°, plausible for surface wind; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -236,21 +238,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T14:07:00Z'
+  rendered_at: '2026-12-03T14:16:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
-  - hover-tooltips
+  - custom-legend
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - coordinate-transform
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
