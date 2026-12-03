@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -83,10 +83,10 @@ custom_style = Style(
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
-    legend_font_size=40,
+    legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
-    opacity=0.9,
+    opacity=1,
     opacity_hover=1,
 )
 
