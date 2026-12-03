@@ -1,35 +1,28 @@
 """ anyplot.ai
 bar-horizontal: Horizontal Bar Chart
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-05
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
-import sys
-from importlib import import_module
 
-
-remove_paths = {os.path.dirname(os.path.abspath(__file__)), os.getcwd()}
-sys.path[:] = [p for p in sys.path if os.path.abspath(p) not in remove_paths]  # noqa: E402
-
-import pandas as pd  # noqa: E402
-
-
-pn = import_module("plotnine")
-aes = pn.aes
-coord_flip = pn.coord_flip
-element_blank = pn.element_blank
-element_line = pn.element_line
-element_rect = pn.element_rect
-element_text = pn.element_text
-geom_bar = pn.geom_bar
-geom_text = pn.geom_text
-ggplot = pn.ggplot
-labs = pn.labs
-scale_alpha_manual = pn.scale_alpha_manual
-scale_y_continuous = pn.scale_y_continuous
-theme = pn.theme
-theme_minimal = pn.theme_minimal
+import pandas as pd
+from plotnine import (
+    aes,
+    coord_flip,
+    element_blank,
+    element_line,
+    element_rect,
+    element_text,
+    geom_bar,
+    geom_text,
+    ggplot,
+    labs,
+    scale_alpha_manual,
+    scale_y_continuous,
+    theme,
+    theme_minimal,
+)
 
 
 # Theme tokens
@@ -37,26 +30,32 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 
-# Data: Top 10 programming languages by popularity (survey results)
-data = {
-    "language": ["JavaScript", "Python", "Java", "TypeScript", "C#", "C++", "PHP", "Go", "Rust", "Swift"],
-    "users_percent": [65.6, 49.3, 35.4, 34.8, 29.7, 23.0, 18.4, 14.3, 13.1, 6.6],
-}
+# Imprint palette: position 1 carries the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-df = pd.DataFrame(data)
+# Columns: set these to your table's column names
+LANGUAGE = "Programming Language"  # role: category
+USERS = "Developer Usage (%)"  # role: value
 
-# Sort by value and convert to categorical for proper ordering
-df = df.sort_values("users_percent", ascending=True)
-df["language"] = pd.Categorical(df["language"], categories=df["language"], ordered=True)
-df["value_label"] = df["users_percent"].map(lambda v: f"{v:.1f}%")
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+df = pd.DataFrame(
+    {
+        LANGUAGE: ["JavaScript", "Python", "Java", "TypeScript", "C#", "C++", "PHP", "Go", "Rust", "Swift"],
+        USERS: [65.6, 49.3, 35.4, 34.8, 29.7, 23.0, 18.4, 14.3, 13.1, 6.6],
+    }
+)
 
-# Emphasis layer: the top-ranked bar (highest usage) is drawn at full opacity,
-# the rest at reduced opacity, sharpening the ranking's focal point.
-df["highlight"] = df["users_percent"] == df["users_percent"].max()
+# Plot: reads only df and the constants above
+# Ascending order plus coord_flip puts the largest bar at the top
+df = df.sort_values(USERS, ascending=True)
+df[LANGUAGE] = pd.Categorical(df[LANGUAGE], categories=df[LANGUAGE], ordered=True)
+df["label"] = df[USERS].map(lambda v: f"{v:.1f}%")
 
-# Theme-adaptive styling
+# Emphasis: the top-ranked bar at full opacity, the rest reduced, one hue throughout
+df["highlight"] = df[USERS] == df[USERS].max()
+top = df[USERS].max()
+
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     text=element_text(size=7),
@@ -75,18 +74,22 @@ anyplot_theme = theme(
     plot_title=element_text(size=12, color=INK, weight="bold"),
 )
 
-# Plot — value labels at bar ends (spec: "Value labels can be placed at the end of bars")
-# The top-ranked bar is highlighted via alpha; every bar keeps the same brand hue.
 plot = (
-    ggplot(df, aes(x="language", y="users_percent"))
+    ggplot(df, aes(x=LANGUAGE, y=USERS))
     + geom_bar(
-        aes(alpha="highlight"), stat="identity", fill=BRAND, color=PAGE_BG, size=0.3, width=0.7, show_legend=False
+        aes(alpha="highlight"),
+        stat="identity",
+        fill=IMPRINT_PALETTE[0],
+        color=PAGE_BG,
+        size=0.3,
+        width=0.7,
+        show_legend=False,
     )
     + scale_alpha_manual(values={True: 1.0, False: 0.45})
-    + geom_text(aes(label="value_label"), nudge_y=1.6, ha="left", size=3.5, color=INK_SOFT)
+    + geom_text(aes(label="label"), nudge_y=top * 0.02, ha="left", size=4.5, color=INK_SOFT)
     + coord_flip()
-    + scale_y_continuous(expand=(0, 0, 0.12, 3))
-    + labs(x="Programming Language", y="Developer Usage (%)", title="bar-horizontal · python · plotnine · anyplot.ai")
+    + scale_y_continuous(expand=(0, 0, 0.12, top * 0.046))
+    + labs(title="bar-horizontal · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
 )
