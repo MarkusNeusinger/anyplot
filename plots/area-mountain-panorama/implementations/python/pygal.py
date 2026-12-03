@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -30,39 +30,36 @@ SILHOUETTE = "#2E3B37" if THEME == "light" else "#3F514B"
 DEPTH_RANGE = "#A9B5B0" if THEME == "light" else "#2A3430"
 
 # Constants
-COMPASS = ["W", "SW", "S", "SE", "E"]  # bearing labels, spread evenly over the viewing range
+COMPASS = {135.0: "SE", 157.5: "SSE", 180.0: "S", 202.5: "SSW"}  # compass labels on the bearing axis
 LABEL_OFFSETS = [76, 236, 396, 556]  # label tiers in meters above the tallest summit
 FOCAL_TIER = 3  # the anchor summit takes the topmost tier
 
 # Columns: set these to your table's column names
 ANGLE = "Bearing (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
-SUMMIT = "Summit elevation (m)"  # role: peaks
+PEAK = "Peak"  # role: peak
+SUMMIT = "Summit elevation (m)"  # role: extra
 DEPTH = "Background range (m)"  # role: extra
 FOCAL = "Anchor summit"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("panorama.csv")
 # One row per skyline sample; summit rows carry the peak name, the anchor summit is flagged.
 rng = np.random.default_rng(42)
-peaks = [  # Bernese Oberland (Switzerland), thirteen peaks viewed W → E from the north
-    ("Gspaltenhorn", 15, 3437),
-    ("Blümlisalp", 32, 3660),
-    ("Doldenhorn", 50, 3638),
-    ("Balmhorn", 67, 3698),
-    ("Altels", 82, 3629),
-    ("Wildstrubel", 105, 3244),
-    ("Schreckhorn", 135, 4078),
-    ("Finsteraarhorn", 158, 4274),
-    ("Eiger", 192, 3967),
-    ("Mönch", 210, 4107),
-    ("Jungfrau", 230, 4158),
-    ("Silberhorn", 248, 3695),
-    ("Grosshorn", 265, 3754),
+peaks = [  # Bernese Oberland (Switzerland), compass bearings (°) of ten peaks seen from the Niederhorn, looking south
+    ("Schreckhorn", 114.9, 4078),
+    ("Finsteraarhorn", 123.8, 4274),
+    ("Eiger", 127.3, 3967),
+    ("Mönch", 132.4, 4107),
+    ("Jungfrau", 141.2, 4158),
+    ("Grosshorn", 146.1, 3754),
+    ("Gspaltenhorn", 173.6, 3437),
+    ("Blümlisalp", 181.2, 3660),
+    ("Altels", 188.2, 3629),
+    ("Wildstrubel", 208.7, 3244),
 ]
 # Asymmetric tent functions: a distinct right/left slope ratio per summit
-asym = [0.60, 0.80, 0.55, 0.75, 0.65, 0.85, 0.50, 0.70, 0.60, 0.90, 0.65, 0.75, 0.80]
-view = (0.0, 280.0)
+asym = [0.60, 0.80, 0.55, 0.75, 0.65, 0.85, 0.50, 0.70, 0.60, 0.90]
+view = (105.0, 215.0)
 base = np.linspace(*view, 1025)
 angle = np.union1d(base, [pos for _, pos, _ in peaks])
 
@@ -83,12 +80,12 @@ def midpoint_displacement(start, end, amp):
 
 ridge = np.clip(midpoint_displacement(3100.0, 3000.0, 310.0), 2750.0, 3450.0)
 for (_, pos, elev), ratio in zip(peaks, asym, strict=False):
-    left_w = 7.0 + (elev - 3000) / 200.0
+    left_w = 3.0 + (elev - 3000) / 450.0
     width = np.where(angle <= pos, left_w, left_w * ratio)
     ridge = np.maximum(ridge, 2600.0 + (elev - 2600.0) * np.maximum(0.0, 1.0 - np.abs(angle - pos) / width))
 ridge += rng.normal(size=len(angle)) * 18.0
 for _, pos, elev in peaks:  # keep each summit the local apex despite the noise
-    near = np.abs(angle - pos) < 1.5
+    near = np.abs(angle - pos) < 0.6
     ridge[near] = np.minimum(ridge[near], elev - 2.0)
 depth = np.clip(midpoint_displacement(3300.0, 3200.0, 240.0), 3050.0, 3650.0) + rng.normal(size=len(angle)) * 10.0
 
@@ -103,13 +100,17 @@ x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
 tallest = summits[ELEVATION].max()
 y_floor = np.floor((min(df[ELEVATION].min(), df[DEPTH].min()) - 300) / 100) * 100
 y_ceil = tallest + LABEL_OFFSETS[-1] + 260
-subtitle = f"{len(summits)} peaks of the Swiss Bernese Oberland, viewed W → E from the north"
+subtitle = f"{len(summits)} peaks of the Swiss Bernese Oberland, seen from the Niederhorn looking south"
 focal = summits[summits[FOCAL]]
 if len(focal):
     subtitle += f" · {focal[PEAK].iloc[0]} ({focal[ELEVATION].iloc[0]:,.0f} m) is the anchor summit"
 
 CANVAS_W, CANVAS_H = 3200, 1800
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
+# Title: font size shrinks with the length of the mandated string
+title_str = "Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai"
+title_fs = max(44, round(66 * 67 / len(title_str)))
+GRID = "#DDDBD3" if THEME == "light" else "#34342F"  # the grid as a soft tint of the page, pygal has no alpha
 custom_style = Style(
     background=PAGE_BG,
     plot_background="transparent",
@@ -122,7 +123,11 @@ custom_style = Style(
     label_font_family=font,
     major_label_font_family=font,
     tooltip_font_family=font,
-    title_font_size=66,
+    guide_stroke_color=GRID,
+    major_guide_stroke_color=GRID,
+    guide_stroke_dasharray="100,0",
+    major_guide_stroke_dasharray="100,0",
+    title_font_size=title_fs,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
@@ -138,16 +143,20 @@ chart = pygal.XY(
     height=CANVAS_H,
     style=custom_style,
     show_legend=False,
-    show_x_labels=False,
-    show_y_labels=False,
+    title=title_str,
+    y_title=ELEVATION,
     show_x_guides=False,
-    show_y_guides=False,
-    margin_left=220,
-    margin_right=80,
-    margin_top=190,
-    margin_bottom=140,
+    show_y_guides=True,
+    x_labels=[{"value": v, "label": name} for v, name in COMPASS.items()],
+    y_labels=list(range(int(np.ceil(y_floor / 500) * 500), int(y_ceil), 500)),
+    value_formatter=lambda v: f"{v:,.0f}",
+    margin_left=60,
+    margin_right=60,
+    margin_top=70,
+    margin_bottom=40,
     xrange=(x_min, x_max),
     range=(y_floor, y_ceil),
+    zero=y_floor,
     fill=True,
     show_dots=False,
     stroke_style={"width": 2},
@@ -183,63 +192,30 @@ y_scale = (p2y - p1y) / (last[ELEVATION] - first[ELEVATION])
 shift_x, shift_y = (float(v) for v in re.search(r'translate\(([-\d.]+), ([-\d.]+)\)" class="plot"', base_svg).groups())
 x_off = p1x + shift_x - first[ANGLE] * x_scale
 y_off = p1y + shift_y - first[ELEVATION] * y_scale
-plot_left, plot_right = x_min * x_scale + x_off, x_max * x_scale + x_off
-plot_top, plot_bottom = y_ceil * y_scale + y_off, y_floor * y_scale + y_off
-plot_w, plot_h = plot_right - plot_left, plot_bottom - plot_top
+# The sky and the frame follow pygal's own plot box, which the grid fills
+box_w, box_h = (
+    float(v) for v in re.search(r'class="plot"><rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', base_svg).groups()
+)
+plot_left, plot_top = shift_x, shift_y
+plot_right, plot_bottom = shift_x + box_w, shift_y + box_h
+plot_w, plot_h = box_w, box_h
 
 # Chrome injected before pygal's plot group: sky, axes, title, labels
 svg_parts = [
-    f'<rect x="0" y="0" width="{CANVAS_W}" height="{CANVAS_H}" fill="{PAGE_BG}" stroke="none"/>',
     f"""<defs>
         <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="{SKY_TOP}"/>
             <stop offset="100%" stop-color="{PAGE_BG}"/>
         </linearGradient>
-        <clipPath id="plotClip">
-            <rect x="{plot_left - shift_x:.2f}" y="{plot_top - shift_y:.2f}" width="{plot_w:.2f}" height="{plot_h:.2f}"/>
-        </clipPath>
     </defs>""",
     f'<rect x="{plot_left:.2f}" y="{plot_top:.2f}" width="{plot_w:.2f}" height="{plot_h:.2f}" '
     f'fill="url(#skyGrad)" stroke="none"/>',
 ]
 
-# Title: font size shrinks with the length of the mandated string
-title_str = "Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai"
-title_fs = max(44, round(66 * 67 / len(title_str)))
 svg_parts.append(
-    f'<text x="{CANVAS_W / 2:.2f}" y="100" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:{title_fs}px;font-weight:500;font-family:{font}">{title_str}</text>'
-)
-svg_parts.append(
-    f'<text x="{CANVAS_W / 2:.2f}" y="152" text-anchor="middle" fill="{INK_SOFT}" '
+    f'<text x="{CANVAS_W / 2:.2f}" y="{plot_top - 20:.2f}" text-anchor="middle" fill="{INK_SOFT}" '
     f'style="font-size:36px;font-family:{font}">{subtitle}</text>'
 )
-
-# Y axis: gridlines, tick labels and title
-for v in range(int(np.ceil(y_floor / 500) * 500), int(y_ceil), 500):
-    ty = v * y_scale + y_off
-    svg_parts.append(
-        f'<text x="{plot_left - 16:.2f}" y="{ty + 14:.2f}" text-anchor="end" fill="{INK_SOFT}" '
-        f'style="font-size:44px;font-family:{font}">{v:,}</text>'
-    )
-    svg_parts.append(
-        f'<line x1="{plot_left:.2f}" y1="{ty:.2f}" x2="{plot_right:.2f}" y2="{ty:.2f}" '
-        f'stroke="{INK}" stroke-opacity="0.10" stroke-width="1.2"/>'
-    )
-y_title_x, y_title_y = plot_left - 150, plot_top + plot_h / 2
-svg_parts.append(
-    f'<text x="{y_title_x:.2f}" y="{y_title_y:.2f}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-family:{font}" '
-    f'transform="rotate(-90,{y_title_x:.2f},{y_title_y:.2f})">{ELEVATION}</text>'
-)
-
-# Compass bearings along the x axis
-for k, label in enumerate(COMPASS):
-    tx = (x_min + (x_max - x_min) * (k + 0.5) / len(COMPASS)) * x_scale + x_off
-    svg_parts.append(
-        f'<text x="{tx:.2f}" y="{plot_bottom + 56:.2f}" text-anchor="middle" fill="{INK_SOFT}" '
-        f'style="font-size:40px;font-family:{font}">{label}</text>'
-    )
 
 # L-shaped axis frame
 svg_parts.append(
@@ -278,7 +254,6 @@ for i, (_, row) in enumerate(summits.iterrows()):
 plot_idx = base_svg.find('class="plot"')
 insert_idx = base_svg.rfind("<g", 0, plot_idx)
 output_svg = base_svg[:insert_idx] + "\n".join(svg_parts) + "\n" + base_svg[insert_idx:]
-output_svg = output_svg.replace('class="plot"', 'class="plot" clip-path="url(#plotClip)"', 1)
 
 cairosvg.svg2png(bytestring=output_svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=CANVAS_W)
 
