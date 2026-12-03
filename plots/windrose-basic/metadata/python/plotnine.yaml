@@ -12,158 +12,171 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - Frequencies now sum to ~100.1% across all 8 directions x 5 speed bins (verified
-    by direct calculation), resolving the prior DQ-03 deduction and giving the distribution
-    real-world credibility
-  - The '5%'/'10%'/'15%' radial gridline labels were repositioned into the narrow
-    angular gap between the E and NE wedges, no longer overlapping the N wedge's colored
-    segment
-  - Dead np.random.seed(42) call (never used since all data is a hardcoded literal)
-    was removed, resolving the CQ-04 code elegance deduction
-  - Data-driven subtitle ('N-S corridor carries 37% of observations...') is computed
-    directly from the plotted frequencies rather than being a generic caption
-  - Cool-to-warm speed-bin ramp (blue to cyan to green to amber to red) matches the
-    spec's meteorological convention and every color is a valid Imprint/amber token
-  - Clean minimal chrome (blank axis ticks/lines/text, subtle dashed radial gridlines,
-    generous whitespace) with no dark-on-dark or light-on-light failures in either
-    theme
-  - Legend clearly labeled 'Wind Speed (m/s)' with all 5 ranges; background/border
-    correctly adapts between light and dark surfaces
+  - Stacked segments radially proportional to each bin's frequency from a zero center,
+    north at top running clockwise, with labeled 5/10/15% rings and a speed legend
+    that keeps the bin order
+  - Thin page-colored outlines and an angular inset per wedge keep stack levels and
+    neighbouring sectors distinct in both themes
+  - 'Theme chrome threaded through tokens: compass labels, ring labels, legend panel
+    and rings all adapt cleanly between #FAF8F1 and #1A1A17'
+  - Frequencies sum to 100.1% of a year of airport observations with a plausible N/S
+    prevailing pattern
   weaknesses:
-  - 'Library mastery remains generic: the wind rose is still built entirely from geom_polygon/geom_path/geom_text
-    primitives available in any ggplot-style API, with no plotnine-distinctive feature
-    (e.g. after_stat, faceting, geom_rect with coord_polar) showcased — this was flagged
-    in the prior review and not addressed in this attempt'
-  - Manual polygon construction (20-point arcs per wedge, per-segment stacking loop)
-    is a defensible workaround for plotnine's lack of a robust polar bar geometry,
-    but it means the implementation doesn't demonstrate idiomatic plotnine stacking
-    (e.g. geom_col + coord_polar) even where that might have been feasible
+  - 'VQ-07 (both): the ordered speed bins (0-5 ... 20+ m/s) are colored with five
+    hand-picked hues, Imprint blue #4467A3, cyan #2ABCCD, green #009E73, the amber
+    anchor #DDCC77 and red #AE3030, so the order rests on hue alone instead of on
+    ordered steps of one Imprint ramp → color them with steps of one Imprint marks
+    ramp in their natural order (for example the imprint_div marks ramp, blue #4467A3
+    → grey midpoint → red #AE3030, which keeps the spec''s cool-to-warm tradition),
+    with the theme''s stops. Likely cause: SPEED_RAMP lists categorical hues plus
+    the amber anchor.'
+  - 'VQ-02 (both): the ''10%'' ring label''s ''%'' glyph sits on the outer amber/red
+    tip of the NE spoke, about 15 px into the segment → keep every ring label on blank
+    background (move the label angle to the middle of the inter-sector gap or shrink
+    the label so it fits the gap). Likely cause: ring_label_angle on the sector boundary
+    with a left-aligned 10 pt bold label that widens into the NE wedge.'
+  - 'SC-01 (both): the subtitle ''N–S corridor carries 37% of observations, the strongest
+    axis in the record'' is a computed callout on the prevailing direction, which
+    the basic variant excludes (C5) → remove the subtitle. Likely cause: the corridor_share
+    subtitle block and labs(subtitle=...).'
+  - 'Suggestion: ''Frequency (%)'' sits slightly left of center just above the ''N''
+    label; centering it, or placing it next to the ring labels, would read more clearly.'
+  - 'Suggestion: direction angles, ring radii (5/10/15) and the plot limits (±25)
+    are hardcoded for this sample; deriving them from the data would carry the chart
+    to other wind records.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec — not pure white, not dark.
-      Chrome: Bold dark title "windrose-basic · python · plotnine · anyplot.ai" at top, italic gray subtitle below it naming the N-S corridor share (37%). Compass labels (N, NE, E, SE, S, SW, W, NW) in large bold dark text ring the outside of the rose, all clearly legible against the light background and none clipped at the canvas edge. Dashed radial gridlines at 5%/10%/15% with dark-gray percentage labels now sitting in the angular gap between the N and NE wedges, on blank background rather than on top of a colored segment. An italic "Frequency (%)" label sits above the N label. Bottom legend "Wind Speed (m/s)" with 5 labeled color swatches, elevated cream background, thin border, fully contained within the canvas.
-      Data: Stacked wedges for all 8 compass directions, colored navy (0-5) -> cyan (5-10) -> green (10-15) -> amber (15-20) -> red (20+) from inner to outer ring. N and S petals are visibly the tallest, consistent with the "N-S corridor" narrative and the underlying frequency values. First data color at innermost stack is Imprint blue rather than #009E73, but this is a deliberate cool-to-warm speed-domain ordering matching the spec's own convention, not a generic categorical series.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 over the whole canvas, not pure white.
+      Chrome: bold dark title 'windrose-basic · python · plotnine · anyplot.ai' at top, italic muted subtitle 'N–S corridor carries 37% of observations, the strongest axis in the record', italic 'Frequency (%)' above the N label, bold dark compass labels N/NE/E/SE/S/SW/W/NW around the rim, dark-grey bold ring labels 5%/10%/15% between the NE and E spokes (the '%' of '10%' touches the NE spoke's outer amber/red tip), thin grey spokes and dashed rings; bottom legend 'Wind Speed (m/s)' on a cream panel with a thin border. All readable.
+      Data: 8 stacked wedges with thin gaps, page-colored segment outlines; speed bins navy-blue #4467A3 (0-5), cyan #2ABCCD (5-10), green #009E73 (10-15), amber #DDCC77 (15-20), red #AE3030 (20+) from center outward; N and S spokes longest (~18-20%), E and W shortest. First series is blue, not #009E73 (ordered categories; ramp handled under VQ-07).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec — not pure black, not light.
-      Chrome: Same title/subtitle now in white/light-gray text, clearly visible. Compass labels flip to bold white/off-white text, fully legible against the dark background. Gridlines remain subtle dashed gray, still visible but unobtrusive; the repositioned 5%/10%/15% labels sit in the same blank angular gap and read clearly in light gray/white. Legend background flips to a dark elevated panel with a visible border; legend text is light gray, readable.
-      Data: Identical wedge colors and stacking to the light render (navy/cyan/green/amber/red) — the data palette does not shift between themes, only chrome (background, text, gridlines, legend panel) changes.
-      Legibility verdict: PASS — no dark-on-dark failures found; all title, direction labels, gridline labels, and legend text remain clearly visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, compass labels in off-white; subtitle, axis note and ring labels in light grey; spokes and dashed rings subtle grey; legend panel dark elevated with a light border and light-grey text. No dark-on-dark text anywhere.
+      Data: identical wedge geometry and the same five speed colors as the light render; segment outlines now dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; compass labels are large/bold but
-          functional as the primary categorical axis
+        comment: 'All text set explicitly and readable in both themes: bold 16 pt
+          compass labels, 12 pt title, ring labels in INK_SOFT, legend text at the
+          style-guide size; no dark-on-dark or light-on-light'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Gridline percentage labels were repositioned into the gap between
-          the N and NE wedges and no longer overlap any colored segment
+        passed: false
+        comment: The '10%' ring label's '%' sits on the outer amber/red tip of the
+          NE spoke (defect line); the other labels sit on blank background
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 8 direction wedges and 5 speed-bin segments are distinguishable,
-          sized appropriately for the data magnitude
+        comment: All 8 spokes and 5 speed segments visible; thin outer 20+ segments
+          in rare sectors are permitted by the spec; legend swatches match the wedge
+          fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 5-color cool-to-warm ramp varies hue and lightness together, not
-          solely red/green adjacency
+        comment: Neighbouring speed bins differ in lightness as well as hue; no red-green
+          as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, centered composition, title within bounds,
-          no overflow or clipping
+        comment: 2400x2400 square canvas, rose centered with compass labels, title,
+          subtitle and legend all inside the canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Frequency (%)'' label and compass directions clearly identify
-          both axes'
+        comment: Compass labels name the angular axis and 'Frequency (%)' names the
+          radial axis; legend title carries the unit (m/s)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: All 5 speed-bin colors are valid Imprint/amber tokens; cool-to-warm
-          ordering is a documented semantic exception; backgrounds correct in both
-          themes
+        passed: false
+        comment: Backgrounds and chrome theme-correct; but the ordered speed bins
+          take five hand-picked hues (categorical blue, cyan, green, the amber anchor,
+          red) instead of ordered steps of one Imprint ramp (defect line)
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom Imprint-derived palette, clear title/subtitle/legend hierarchy,
-          intentional radial composition
+        passed: false
+        comment: 'Beyond the baseline: a clear typographic hierarchy (bold compass
+          labels, italic muted subtitle and axis note, bold ring labels) and page-colored
+          segment outlines that separate the stack levels'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axis ticks/lines/text blanked, subtle dashed gridlines, generous
-          whitespace, soft legend border
+        passed: false
+        comment: 'Beyond the baseline: thin angular insets leave a gap between wedges,
+          dashed low-alpha rings, ring labels placed in the inter-sector gap instead
+          of on data'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Data-driven subtitle names the dominant N-S corridor and its computed
-          share, giving the chart a clear focal point
+        passed: false
+        comment: 'Default: the only focal device is the corridor subtitle, which is
+          a callout the basic variant excludes and earns no credit'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Correct polar stacked histogram / wind rose
+        passed: false
+        comment: Correct wind rose, but the subtitle is a computed callout on the
+          prevailing N-S direction, which the basic variant (C5) excludes (defect
+          line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 8 direction sectors, 5 stacked speed bins, legend, radial frequency
-          axis, N at top — all present
+        comment: '8 equal sectors with N at top running clockwise, compass labels,
+          stacked speed bins in the same order, labeled 5/10/15% rings from a zero
+          center, speed legend: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Direction correctly maps to angle (N at top, clockwise), frequency
-          correctly maps to radius
+        comment: Direction maps to angle and frequency to radius linearly from zero;
+          each segment's radial length equals its bin frequency; rings at round steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'windrose-basic · python · plotnine · anyplot.ai';
-          legend labels match the 5 speed bins
+        comment: Title 'windrose-basic · python · plotnine · anyplot.ai' correct;
+          legend 'Wind Speed (m/s)' with readable bin ranges
     data_quality:
       score: 15
       max: 15
@@ -173,20 +186,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 8 directions and all 5 speed bins represented
+        comment: '8 directions x 5 speed bins, lopsided prevailing pattern, thin rare-speed
+          segments: all aspects of a wind rose shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Airport wind climatology is plausible and neutral
+        comment: Airport wind climatology over a year, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequencies now sum to ~100.1% across all direction/speed bins, matching
-          a full-year distribution — prior deduction resolved
+        comment: 'Checked: the 40 bin frequencies sum to 100.1% (a year of observations),
+          spoke totals 8.4-19.7%, speed bins 0-5 ... 20+ m/s sensible; N+S = 37.4%
+          matches the subtitle'
     code_quality:
       score: 10
       max: 10
@@ -196,51 +211,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Top to bottom with plain loops building the wedge, ring, spoke and
+          label frames; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported name is used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vestigial np.random.seed(42) call removed; no dead code remains
+        comment: Straightforward hand-built arc polygons (necessary in plotnine, which
+          has no polar coordinates); no dead code or replaceable algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via plot.save with correct dpi/dimensions
+        comment: Saves plot-{THEME}.png via plot.save; current plotnine API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Reasonable ggplot-style layering; manual polygon geometry is a defensible
-          workaround for plotnine's lack of a robust polar coord for stacked wind
-          roses
+        passed: false
+        comment: 'Default: ggplot grammar layering with geom_polygon/geom_path/geom_text
+          and scale_fill_manual; the polygon route is required because plotnine has
+          no polar coordinate system'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: No plotnine-specific feature beyond generic geom_polygon/geom_path/geom_text
-          composition; not addressed since the prior review
+        comment: 'Default: nothing beyond generic geoms and the mandated theme'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 16903
+    code: no_visible_improvement
+    note: '#16903 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
