@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -40,18 +40,28 @@ sns.set_theme(
 
 # Constants
 FACES_PER_ROW = 5  # faces side by side in one grid row
-FEATURES = ["Face width", "Face height", "Eye size", "Mouth curve"]  # facial feature driven by each variable, in order
+FEATURES = [
+    "Face width",
+    "Face height",
+    "Eye size",
+    "Mouth curve",
+    "Brow slant",
+    "Nose length",
+]  # facial feature driven by each variable, in order
 
 # Columns: set these to your table's column names
 OBSERVATION = "Wine"  # role: observation_id
 WINE_CLASS = "Wine class"  # role: extra
-VARIABLES = ["Alcohol", "Flavanoids", "Color intensity", "Proline"]  # role: variable_
+VARIABLES = ["Alcohol", "Flavanoids", "Color intensity", "Proline", "Total phenols", "Malic acid"]  # role: variable_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wines.csv")
 wine = load_wine()
 np.random.seed(42)
 picked = np.concatenate([np.random.choice(np.where(wine.target == cls)[0], size=5, replace=False) for cls in range(3)])
-source_columns = [wine.feature_names.index(name) for name in ["alcohol", "flavanoids", "color_intensity", "proline"]]
+source_columns = [
+    wine.feature_names.index(name)
+    for name in ["alcohol", "flavanoids", "color_intensity", "proline", "total_phenols", "malic_acid"]
+]
 df = pd.DataFrame(wine.data[picked][:, source_columns], columns=VARIABLES)
 df[WINE_CLASS] = [f"Class {cls + 1}" for cls in wine.target[picked]]
 df[OBSERVATION] = [f"{cls} #{i % 5 + 1}" for i, cls in enumerate(df[WINE_CLASS])]
@@ -73,7 +83,7 @@ grid = fig.add_gridspec(n_rows, n_cols, left=0.03, right=0.97, top=0.88, bottom=
 
 for i, (_, row) in enumerate(df.iterrows()):
     ax = fig.add_subplot(grid[i // n_cols, i % n_cols])
-    width_f, height_f, eye_f, mouth_f = scaled.iloc[i].fillna(0.5).to_numpy()
+    width_f, height_f, eye_f, mouth_f, brow_f, nose_f = scaled.iloc[i].fillna(0.5).to_numpy()
     color = class_colors[row[WINE_CLASS]]
 
     face_w = 0.8 + 0.5 * width_f
@@ -82,6 +92,7 @@ for i, (_, row) in enumerate(df.iterrows()):
     eye_h = eye_w * 0.7
     eye_dx = 0.2 * face_w
     eye_y = 0.14 * face_h
+    brow_slant = (brow_f - 0.5) * 0.1  # positive: inner ends lower (stern), negative: raised
     curve = -1 + 2 * mouth_f
 
     ax.add_patch(mpatches.Ellipse((0, 0), face_w, face_h, facecolor=color, edgecolor=INK, linewidth=1.4))
@@ -93,20 +104,22 @@ for i, (_, row) in enumerate(df.iterrows()):
         )
         ax.add_patch(mpatches.Circle((side * eye_dx, eye_y), eye_h * 0.28, facecolor=INK, zorder=4))
         brow_y = eye_y + eye_h * 0.5 + 0.05
-        ax.plot(
-            [side * eye_dx - 0.06, side * eye_dx + 0.06],
-            [brow_y + side * 0.02, brow_y - side * 0.02],
+        sns.lineplot(
+            x=[side * eye_dx - 0.06, side * eye_dx + 0.06],
+            y=[brow_y - side * brow_slant, brow_y + side * brow_slant],
             color=INK,
             linewidth=1.8,
             solid_capstyle="round",
             zorder=3,
+            ax=ax,
         )
 
-    nose_w = 0.04 + 0.02 * width_f
+    nose_w = 0.05
+    nose_bottom = -(0.06 + 0.12 * nose_f) * face_h
     nose_color = tuple(c * 0.7 for c in to_rgb(color))
     ax.add_patch(
         mpatches.Polygon(
-            [[0, -0.02 * face_h], [-nose_w, -0.14 * face_h], [nose_w, -0.14 * face_h]],
+            [[0, -0.02 * face_h], [-nose_w, nose_bottom], [nose_w, nose_bottom]],
             facecolor=nose_color,
             edgecolor=INK,
             linewidth=0.8,
@@ -117,7 +130,7 @@ for i, (_, row) in enumerate(df.iterrows()):
     mouth_half = 0.14 * face_w
     mouth_x = np.linspace(-mouth_half, mouth_half, 25)
     mouth_y = -0.28 * face_h + curve * 0.09 * (mouth_x / mouth_half) ** 2
-    ax.plot(mouth_x, mouth_y, color=INK, linewidth=1.8, solid_capstyle="round", zorder=3)
+    sns.lineplot(x=mouth_x, y=mouth_y, color=INK, linewidth=1.8, solid_capstyle="round", zorder=3, ax=ax)
 
     ax.text(0, -0.68, row[OBSERVATION], ha="center", va="top", fontsize=7.5, fontweight="bold", color=INK)
     ax.set_xlim(-0.7, 0.7)
@@ -144,7 +157,10 @@ key_lines = [f"{feature} ← {VARIABLES[i]}" for i, feature in enumerate(FEATURE
 fig.text(
     0.03,
     0.02,
-    "Key\n" + "   |   ".join(key_lines[:2]) + "\n" + "   |   ".join(key_lines[2:]),
+    "Key\n"
+    + "   |   ".join(key_lines[: len(key_lines) // 2])
+    + "\n"
+    + "   |   ".join(key_lines[len(key_lines) // 2 :]),
     ha="left",
     va="bottom",
     fontsize=8,
