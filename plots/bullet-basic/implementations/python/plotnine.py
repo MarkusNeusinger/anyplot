@@ -1,7 +1,7 @@
 """ anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-27
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -56,9 +56,7 @@ ACTUAL_HEIGHT = 0.28  # measure bar height in row units
 LABEL = "Metric"  # role: label
 ACTUAL = "Actual"  # role: actual
 TARGET = "Target"  # role: target
-POOR_LIMIT = "Poor limit"  # role: ranges
-SATISFACTORY_LIMIT = "Satisfactory limit"  # role: ranges
-GOOD_LIMIT = "Good limit"  # role: ranges
+RANGES = ["Poor limit", "Satisfactory limit", "Good limit"]  # role: range_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
 # Four business KPIs with mixed above/below-target performance
@@ -67,16 +65,16 @@ df = pd.DataFrame(
         LABEL: ["Revenue ($K)", "Profit (%)", "New Orders", "Satisfaction"],
         ACTUAL: [275, 22, 1050, 4.5],
         TARGET: [250, 26, 1100, 4.2],
-        POOR_LIMIT: [150, 15, 600, 2.5],
-        SATISFACTORY_LIMIT: [225, 22.5, 900, 3.5],
-        GOOD_LIMIT: [300, 30, 1200, 5.0],
+        RANGES[0]: [150, 15, 600, 2.5],
+        RANGES[1]: [225, 22.5, 900, 3.5],
+        RANGES[2]: [300, 30, 1200, 5.0],
     }
 )
 
 # Plot: reads only df and the constants above
 # Every metric is normalized to 0-100 (share of its top range) so one x-axis aligns all bullets
 n = len(df)
-limits = df[[POOR_LIMIT, SATISFACTORY_LIMIT, GOOD_LIMIT]]
+limits = df[RANGES]
 top = limits.iloc[:, -1]
 bounds = pd.concat([pd.Series(0.0, index=df.index), limits.div(top, axis=0) * 100], axis=1)
 bounds.columns = range(len(bounds.columns))
