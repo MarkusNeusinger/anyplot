@@ -2,144 +2,145 @@ library: bokeh
 language: python
 specification_id: line-stress-strain
 created: '2026-03-20T21:23:53Z'
-updated: '2026-08-17T19:48:38Z'
+updated: '2026-12-03T03:22:57Z'
 generated_by: claude-sonnet
-workflow_run: 32060311515
+workflow_run: 47025996230
 issue: 4413
-language_version: 3.13.15
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'Idiomatic, feature-rich bokeh usage: HoverTool with formatted per-region tooltips,
-    BoxAnnotation for the necking zone, Span reference lines, an Arrow/VeeHead leader,
-    and a manually constructed Legend/LegendItem'
-  - 'Thoughtful semantic color mapping beyond canonical order: brand green for the
-    curve, amber for the yield threshold, matte red for the fracture point (matches
-    the style guide''s bad/failure semantic anchor), lavender for UTS'
-  - 'All spec-required features present: labeled elastic / strain-hardening / necking
-    regions, 0.2%-offset yield point, UTS, fracture point, Young''s modulus text annotation,
-    and an offset line correctly parallel to the elastic slope'
-  - The necking region is subtly shaded as an underlay band, creating a clear focal
-    point that guides the eye toward the fracture outcome (good data storytelling)
-  - Key points use distinct marker shapes (circle / triangle / square) in addition
-    to color, giving redundant encoding
-  - Clean KISS-structured, deterministic code; correct theme-adaptive chrome in both
-    renders; PNG + HTML artifacts saved per the library convention
+  - 'Native bokeh model layer used for every annotation: BoxAnnotation underlay for
+    the necking zone, Span reference levels, Arrow/VeeHead leader, Label annotations
+    and a hand-assembled Legend/LegendItem'
+  - HoverTool in vline mode with formatted strain/stress and a per-sample region column
+    reads the tidy ColumnDataSource by its column-name constants (braced names with
+    spaces)
+  - Yield point is computed with the 0.2% offset method (least-squares modulus through
+    the origin, linear interpolation of the first crossing), so the marker sits exactly
+    where the offset line meets the curve; UTS and fracture come from argmax and the
+    last sample
+  - 'Semantic color and shape mapping: brand green curve, amber threshold for yield,
+    matte red for fracture, plus distinct circle/triangle/square markers as a redundant
+    encoding'
+  - 'Light-theme labels for the amber and lavender points switch to soft ink, keeping
+    all annotation text readable on #FAF8F1 while the dark render keeps the colored
+    text'
+  - Theme-correct chrome in both renders, including painting the browser page in PAGE_BG
+    so no light edge line appears around the dark canvas
   weaknesses:
-  - The 'Elastic Slope (E)' reference line (dashed, in the legend) is drawn almost
-    exactly on top of the real near-vertical elastic segment and is very short, so
-    it is practically invisible as its own element in the rendered PNG despite having
-    a dedicated legend entry — extend it further past the curve or offset it slightly
-    so both lines read as distinct.
-  - 'Light-theme contrast: the amber ''Yield Point (250 MPa)'' label (~1.5:1 against
-    #FAF8F1) and the lavender ''UTS (400 MPa)'' label (~2.7:1) both fall well under
-    the WCAG 3:1 threshold for large text — exactly the amber/lavender-on-cream gap
-    called out in the style guide. Since both mark a critical threshold, add the recommended
-    thin ink-color stroke/halo to the text on the light render (dark-theme contrast
-    is already fine).'
-  - The gray leader arrow from the 'Elastic' label to the curve is drawn at an arbitrary
-    shallow slope with no physical meaning; since it is far more visually prominent
-    than the (barely visible) actual elastic-slope reference line, a reader could
-    mistake the arrow itself for a slope indicator. Consider a shorter, clearly pointer-style
-    arrow so it reads unambiguously as a label leader.
+  - 'VQ-01 (both): legend labels are set at 20pt, below the 34pt legend reference
+    for bokeh, and read small beside the 34pt tick labels → 34pt (+14pt). Likely cause:
+    legend.label_text_font_size = "20pt".'
+  - 'VQ-03 (both): the legend keys for Yield Point, Ultimate Tensile Strength and
+    Fracture Point render as specks of about 10 px beside the 26 px markers they explain
+    → keys about as large as the plotted markers. Likely cause: glyph_height/glyph_width
+    = 34, which bokeh shrinks for scatter keys; raise them (about 60) or enlarge the
+    key area.'
+  - 'VQ-04 (light): the amber #DDCC77 0.2% offset line and yield marker sit at about
+    1.5:1 contrast on #FAF8F1, so the dashed offset line reads faint beside the green
+    curve → at least 3:1, e.g. the style guide''s thin ink outline pattern for amber
+    on the light page. Likely cause: color_yield drawn on the light page without an
+    outline.'
+  - 'Suggestion: move the ''Yield Point (268 MPa)'' label closer to its marker so
+    it does not sit below the elbow, detached from the point it names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-stress-strain · python · bokeh · anyplot.ai" in dark ink, fully visible with generous top margin. Axis titles "Engineering Strain (mm/mm)" / "Engineering Stress (MPa)" in dark ink, tick labels in a softer gray. Subtle gridlines at ~15% alpha. Legend box (cream elevated fill, thin gray border) sits inside the necking-shaded region at lower right, near the fracture point it explains.
-      Data: Brand-green (#009E73) stress-strain curve rising steeply (elastic), curving through strain hardening, peaking at the lavender UTS triangle (400 MPa), then descending through the rose-tinted necking band to the red fracture square. Amber circle marks the yield point (250 MPa) with a dashed amber 0.2%-offset line parallel to the elastic segment. A short dashed green "Elastic Slope (E)" reference line sits almost exactly on top of the real curve near the origin — hard to see as a separate element. A gray leader arrow with "Elastic" text points at the near-vertical segment. Region labels ("Elastic", "Strain Hardening", "Necking") and point labels ("Yield Point", "UTS", "Fracture", "E = 210 GPa") are placed with no overlap.
-      Legibility verdict: PASS overall. The amber and lavender annotation text (Yield Point / UTS labels) have low mathematical contrast against the cream background (~1.5:1 and ~2.7:1, both under WCAG's 3:1) but remain visually parseable at this bold weight/size — flagged as a weakness rather than a hard failure.
+      Background: warm off-white #FAF8F1 (pixel-checked 250,248,241), not pure white.
+      Chrome: title "line-stress-strain · python · bokeh · anyplot.ai" in dark ink at top left; italic axis titles "Engineering Strain (mm/mm)" and "Engineering Stress (MPa)" in dark ink; tick labels 0–0.35 and 0–400 in soft ink; subtle 15% grid; cream legend box with thin gray border at right, inside the faintly red-tinted necking band. All readable.
+      Data: brand-green #009E73 curve rising almost vertically from the origin, bending at about 250–270 MPa, hardening to the lavender UTS triangle at 0.22 / 400 MPa, then falling through the necking band to the matte-red fracture square at 0.35 / 320 MPa. Amber circle yield marker at 268 MPa on the curve where the amber dashed 0.2% offset line (faint on cream) meets it; dashed translucent green elastic-slope line from the origin to 400 MPa; dotted amber/lavender Span levels at yield and UTS. Labels: italic "Elastic" (with gray leader arrow to the elastic segment), "Strain Hardening", "Necking"; bold "E = 210 GPa" in green, "Yield Point (268 MPa)" and "UTS (400 MPa)" in soft ink, "Fracture" in red. No text overlaps. Legend labels at 20pt read small; legend marker keys are tiny.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as light — title and axis titles now in light ink (#F0EFE8), tick labels in a lighter soft gray, gridlines at ~15% alpha against the dark surface. Legend box uses the dark elevated fill (#242420) with a light-gray border; fully legible.
-      Data: All data colors are pixel-identical to the light render — same brand-green curve, same amber/lavender/red markers and offset/reference lines, same rose-tinted necking band (now reads as a warm dark-maroon tint against the near-black background). Only the chrome flipped.
-      Legibility verdict: PASS. No dark-on-dark failures — every title, axis label, tick label, and annotation is clearly readable against the near-black surface. The amber and lavender annotation text actually have good contrast here (~11:1 and ~6.5:1) since they're light colors against a dark background, so the light-theme contrast weakness does not apply in this render.
+      Background: warm near-black #1A1A17, not pure black; no light edge line around the canvas.
+      Chrome: title and axis titles in light ink, tick labels in light soft gray, subtle grid, dark elevated legend box with light border. No dark-on-dark text.
+      Data: identical categorical colors to the light render (green curve, amber yield, lavender UTS, red fracture); the necking band reads as a dark maroon tint. Yield and UTS labels use their amber and lavender colors here, readable on the dark surface; the amber offset line is clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
         passed: true
-        comment: All font sizes explicitly set (24-50pt); readable and well-proportioned
-          in both themes; no overflow or clipping
+        comment: Title, axis and tick text at the bokeh reference sizes and readable
+          in both themes; legend labels at 20pt sit below the 34pt legend reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions observed
+        comment: No text collides with text or data; labels placed in free space
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Curve, offset line, and key-point markers are well sized, but the
-          dedicated 'Elastic Slope (E)' reference line is nearly invisible, overlapping
-          the real curve almost exactly
+        comment: Curve (6 px) and 26 px key markers are prominent; legend marker keys
+          are ~10 px specks (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 1
         max: 2
         passed: true
-        comment: Amber and lavender annotation text on the light-theme cream background
-          fall under WCAG's 3:1 threshold (~1.5:1 and ~2.7:1) — the known amber/lavender-on-cream
-          gap from the style guide; no ink-stroke applied to threshold labels
+        comment: Redundant marker shapes help, labels switch to ink on light; the
+          amber offset line and yield marker stay at ~1.5:1 on the light page (defect
+          line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced portion of the 3200x1800 canvas; legend
-          sits near the data it explains; nothing cut off
+        comment: 3200x1800, data fills the plot area, legend in free space, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels are descriptive with units (MPa, mm/mm)
+        comment: Engineering Strain (mm/mm), Engineering Stress (MPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; fracture point uses matte red as an intentional
-          failure-semantic exception; backgrounds and chrome are theme-correct in
-          both renders'
+        comment: 'First series #009E73; lavender position 2, matte red for fracture
+          (failure semantics), amber anchor for the yield threshold; theme-correct
+          backgrounds and chrome in both renders'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color choices and layered annotations clearly
-          above library defaults, short of fully publication-ready due to the elastic-line/arrow
-          ambiguity
+        comment: 'Typographic hierarchy chosen beyond the baseline: italic soft-ink
+          region names vs bold point labels, semantic color+shape per critical point'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, elevated legend box; minor deduction
-          for the visually busy elastic-region annotations
+        comment: Translucent dashed slope line and faint dotted level spans keep construction
+          lines behind the curve; elevated legend placed in empty necking space
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Shaded necking band and labeled critical points create a clear focal
-          point and narrative toward fracture
+        comment: Necking band underlay shaded toward fracture creates a focal end
+          of the story beyond what the Notes ask
     spec_compliance:
       score: 15
       max: 15
@@ -149,27 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct engineering stress-strain line chart
+        comment: Engineering stress-strain line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Elastic/plastic/necking regions labeled, yield/UTS/fracture marked,
-          elastic modulus annotated, 0.2% offset line drawn parallel to elastic slope
+        comment: Elastic/strain-hardening/necking labeled at their parts (C2), yield
+          at the offset intersection, UTS at max, fracture at last point (C3), offset
+          line parallel shifted 0.002 from the axis (C4), E as slope line plus text
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on x, stress on y; full curve visible within axis bounds
+        comment: Strain on x, stress on y; ranges derived from data with small margins;
+          all marks at data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          plotted series
+        comment: Mandated title; legend entries name every mark and line style
     data_quality:
       score: 15
       max: 15
@@ -179,21 +182,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, yield plateau, strain hardening, and necking-to-fracture
-          are all represented
+        comment: Elastic, yielding, strain hardening, necking and fracture all shown;
+          single material is allowed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible mild-steel tensile test scenario
+        comment: Mild steel tensile test, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E=210 GPa, yield=250 MPa, UTS=400 MPa, ~35% fracture strain are all
-          realistic mild-steel values within the spec's suggested strain range
+        comment: 'Checked: E computed 210 GPa, offset yield 268 MPa computed from
+          the curve, UTS 400 MPa at 0.22, fracture 320 MPa at 0.35 strain — realistic
+          mild steel, strain within 0–0.5'
     code_quality:
       score: 10
       max: 10
@@ -203,63 +207,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, data, plot, save'
+        comment: Flat Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42); data otherwise deterministic
+        comment: Deterministic data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (numpy, bokeh, selenium)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the richness of the visualization, no
-          fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html; current bokeh API
+        comment: plot-{THEME}.png and .html via Selenium per library prompt
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expert use of figure(), ColumnDataSource, and bokeh's model/layout
-          API
+        comment: ColumnDataSource keyed by column-name constants, braced tooltip field
+          names, models added with add_layout
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: HoverTool, BoxAnnotation, Span, Arrow/VeeHead, and a hand-built Legend
-          are bokeh-distinctive and not trivially replicated elsewhere
+        comment: HoverTool vline mode with region column, BoxAnnotation underlay,
+          Span, Arrow/VeeHead, Legend/LegendItem models
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T03:18:46Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
   - custom-legend
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
