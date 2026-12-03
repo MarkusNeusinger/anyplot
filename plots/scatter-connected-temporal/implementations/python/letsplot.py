@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-Library: letsplot 4.11.0 | Python 3.13.16
-Quality: pending | Updated: 2026-10-08
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
