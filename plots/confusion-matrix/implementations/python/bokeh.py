@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -6,6 +6,7 @@ Quality: 84/100 | Updated: 2026-11-21
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -21,40 +22,37 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential ramp runs from position 1 to position 3
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for filled cells (style guide, "Continuous Data"), (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-def lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (round(a + (z - a) * t) for a, z in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-def luminance(color):
-    channels = []
-    for i in (1, 3, 5):
-        c = int(color[i : i + 2], 16) / 255
-        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-
-
-SEQ_RAMP = [lerp_hex(IMPRINT_PALETTE[0], IMPRINT_PALETTE[2], t / 255) for t in range(256)]
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+SEQ_RAMP = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
 # Columns: set these to your labels
 TRUE_LABEL = "True Label"  # role: true_labels
 PRED_LABEL = "Predicted Label"  # role: predicted_labels
-CLASS_NAMES = "Class"  # role: class_names
 COUNT = "Count"  # role: extra
 
 # Data: replace this block with your own matrix, for example df = pd.crosstab(y_true, y_pred)
 # Sentiment classifier results: rows are the true class, columns the predicted class
-class_names = ["Negative", "Neutral", "Positive", "Very Positive"]  # the CLASS_NAMES axis labels
+class_names = ["Negative", "Neutral", "Positive", "Very Positive"]
 df = pd.DataFrame(
     [
         [142, 23, 8, 2],  # Negative: mostly correct, some confused with Neutral
@@ -76,14 +74,12 @@ long["text"] = long[COUNT].map(lambda v: f"{v:.0f}")
 mapper = LinearColorMapper(palette=SEQ_RAMP, low=0, high=top)
 
 
-def cell_color(value):
-    fill = SEQ_RAMP[round(255 * value / top)]
-    lum = luminance(fill) + 0.05
-    # WCAG contrast against white versus against the dark ink
-    return "#FFFFFF" if 1.05 / lum >= lum / (luminance("#1A1A17") + 0.05) else "#1A1A17"
-
-
-long["text_color"] = long[COUNT].map(cell_color)
+# Cell ink by WCAG contrast: white or the dark ink, whichever contrasts more with the cell's fill
+rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in SEQ_RAMP]) / 255
+fill_lum = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722] + 0.05
+fill_lum = fill_lum[(long[COUNT] / top * 255).round().astype(int)]
+DARK_INK_LUM = 0.0103 + 0.05  # relative luminance of #1A1A17, plus the WCAG offset
+long["text_color"] = np.where(1.05 / fill_lum >= fill_lum / DARK_INK_LUM, "#FFFFFF", "#1A1A17")
 source = ColumnDataSource(long)
 
 p = figure(
@@ -193,6 +189,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
