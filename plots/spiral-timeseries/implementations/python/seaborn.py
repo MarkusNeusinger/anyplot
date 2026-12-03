@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-03
@@ -17,7 +17,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 
@@ -87,15 +86,9 @@ temp = df[TEMPERATURE].to_numpy()
 
 # Archimedean spiral: theta increases 2π per cycle, r grows with each revolution
 theta = 2 * np.pi * np.arange(n) / DAYS_PER_CYCLE
-r = R_MIN + ARM_SPACING * (theta / (2 * np.pi))
-
-# Build colored line segments for the spiral
-points = np.column_stack([theta, r]).reshape(-1, 1, 2)
-segments = np.concatenate([points[:-1], points[1:]], axis=1)
+radius = R_MIN + ARM_SPACING * (theta / (2 * np.pi))
 
 norm = Normalize(vmin=np.nanmin(temp), vmax=np.nanmax(temp))
-lc = LineCollection(segments, cmap=imprint_seq, norm=norm, linewidth=4.5, alpha=0.92, zorder=3)
-lc.set_array(temp[:-1])
 
 # Square canvas: spiral (left) beside two seaborn-native supplementary panels (right)
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -120,7 +113,21 @@ ax_season = fig.add_subplot(gs[1, 1])
 ax.set_facecolor(PAGE_BG)
 ax.set_theta_zero_location("N")
 ax.set_theta_direction(-1)
-ax.add_collection(lc)
+sns.scatterplot(
+    x=theta,
+    y=radius,
+    hue=temp,
+    hue_norm=norm,
+    palette=imprint_seq,
+    s=34,
+    linewidth=0,
+    alpha=1,
+    legend=False,
+    ax=ax,
+    zorder=3,
+)
+ax.set_xlabel("")
+ax.set_ylabel("")
 
 # Radial limits
 r_outer = R_MIN + ARM_SPACING * n_years + 0.8
@@ -139,22 +146,19 @@ ax.tick_params(axis="x", pad=14, length=0)
 ax.set_rticks([])
 ax.set_yticklabels([])
 
-# Year labels just outside the outer edge of each spiral arm (past Jan 1, clockwise);
-# a background swatch means contrast never depends on the local spiral color.
-year_label_angle = np.radians(10)
+# Year labels in the gap between the arm that starts the year and the next arm
+year_label_angle = np.radians(8)
 for yr in range(n_years):
-    yr_r = R_MIN + ARM_SPACING * yr + 0.4
     ax.text(
         year_label_angle,
-        yr_r,
+        R_MIN + ARM_SPACING * (yr + 0.5),
         str(first_year + yr),
-        ha="left",
+        ha="center",
         va="center",
-        fontsize=10,
+        fontsize=9,
         color=INK,
         fontweight="bold",
         zorder=6,
-        bbox={"boxstyle": "round,pad=0.12", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.85},
     )
 
 # Show only spoke grid lines (months), hide concentric r-circles
@@ -181,8 +185,8 @@ sns.regplot(
     line_kws={"linewidth": 2.5},
 )
 ax_trend.set_title("Annual Warming Trend", fontsize=10, color=INK, pad=6)
-ax_trend.set_xlabel("Year", fontsize=9, color=INK)
-ax_trend.set_ylabel(TEMPERATURE, fontsize=9, color=INK)
+ax_trend.set_xlabel("Year", fontsize=10, color=INK)
+ax_trend.set_ylabel(TEMPERATURE, fontsize=10, color=INK)
 ax_trend.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax_trend.set_xticks(first_year + np.arange(n_years))
 sns.despine(ax=ax_trend)
@@ -191,8 +195,8 @@ ax_trend.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 # Supplementary panel: seasonal cycle (seaborn lineplot aggregates mean ± sd across years)
 sns.lineplot(x=day_of_year, y=temp, ax=ax_season, color=BRAND, errorbar="sd", linewidth=2.5)
 ax_season.set_title("Seasonal Cycle", fontsize=10, color=INK, pad=6)
-ax_season.set_xlabel("Month", fontsize=9, color=INK)
-ax_season.set_ylabel(TEMPERATURE, fontsize=9, color=INK)
+ax_season.set_xlabel("Month", fontsize=10, color=INK)
+ax_season.set_ylabel(TEMPERATURE, fontsize=10, color=INK)
 ax_season.set_xticks(MONTH_START_DAYS[::2])
 ax_season.set_xticklabels(MONTH_NAMES[::2])
 ax_season.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
