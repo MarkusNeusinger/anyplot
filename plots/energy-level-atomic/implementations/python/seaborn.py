@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-27
@@ -49,7 +49,7 @@ UPPER = "Upper level"  # role: level
 ENERGY = "Upper energy (eV)"  # role: energy
 LOWER = "Lower level"  # role: extra
 LOWER_ENERGY = "Lower energy (eV)"  # role: extra
-SERIES = "Series"  # role: transitions
+SERIES = "Series"  # role: extra
 WAVELENGTH = "Wavelength (nm)"  # role: extra
 
 # Data: replace this block with your own table, one row per transition, for example df = pd.read_csv("transitions.csv")
@@ -86,9 +86,18 @@ levels = (
     .reset_index(drop=True)
 )
 
-# Nonlinear visual y-position: square root of the level's rank, so the converging upper levels stay readable
+# Nonlinear energy scale: y is a monotone function of energy (square root of the binding energy),
+# so the converging upper levels stay readable and the ionization limit (0 eV) sits at the top
 Y_TOP = 10.5  # height of the ionization limit in plot units
-levels["y"] = Y_TOP * np.sqrt(levels.index / len(levels))
+E_MIN = levels["energy"].min()
+
+
+def energy_to_y(energy):
+    """Plot position of an energy in eV: 0 at the ground state, Y_TOP at the 0 eV ionization limit."""
+    return Y_TOP * (1 - np.sqrt(-np.asarray(energy, dtype=float) / -E_MIN))
+
+
+levels["y"] = energy_to_y(levels["energy"])
 visual_y = dict(zip(levels["level"], levels["y"], strict=True))
 energy_of = dict(zip(levels["level"], levels["energy"], strict=True))
 df["y_top"] = df[UPPER].map(visual_y)
@@ -115,7 +124,7 @@ for name, color in series_colors.items():
         series_bg[name] = sns.dark_palette(color, n_colors=8, reverse=True)[1]
 
 # Schematic x layout: arrows of one series side by side, a wider gap between series
-ARROW_STEP, SERIES_GAP, X_START = 0.078, 0.11, 0.16
+ARROW_STEP, SERIES_GAP, X_START = 0.125, 0.09, 0.09
 x_cursor = X_START
 for series in series_names:
     mask = df[SERIES] == series
@@ -126,22 +135,23 @@ for series in series_names:
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 # Reserve right margin for energy value labels (clip_on=False text extends here)
-fig.subplots_adjust(left=0.04, right=0.66, top=0.90, bottom=0.04)
+fig.subplots_adjust(left=0.09, right=0.78, top=0.90, bottom=0.05)
 
-line_xmin, line_xmax = 0.06, 0.95
+line_xmin, line_xmax = 0.04, 1.11
 
 # Background column tints
 for series in series_names:
     x_pos = df.loc[df[SERIES] == series, "x_pos"]
     alpha = 0.12 if THEME == "light" else 0.10
-    ax.axvspan(x_pos.min() - 0.028, x_pos.max() + 0.042, alpha=alpha, color=series_bg[series], zorder=0)
+    ax.axvspan(x_pos.min() - 0.02, x_pos.max() + 0.075, alpha=alpha, color=series_bg[series], zorder=0)
 
 # Energy level lines via sns.lineplot (DataFrame-driven)
 level_df = pd.concat(
     [
         pd.DataFrame({"x": line_xmin, "y": levels["y"], "level": levels["level"]}),
         pd.DataFrame({"x": line_xmax, "y": levels["y"], "level": levels["level"]}),
-    ]
+    ],
+    ignore_index=True,
 )
 
 sns.lineplot(
@@ -190,17 +200,19 @@ for _, row in df.iterrows():
         arrowprops={"arrowstyle": "->,head_width=0.28,head_length=0.18", "color": color, "linewidth": 1.8},
         zorder=2,
     )
+    # Label beside the arrow, in the widest open span between two levels it covers, so no level line crosses it
+    spans = levels[(levels["y"] >= row["y_bot"] - 1e-9) & (levels["y"] <= row["y_top"] + 1e-9)]["y"].to_numpy()
+    spans = spans if len(spans) > 1 else np.array([row["y_bot"], row["y_top"]])
+    widest = np.argmax(np.diff(spans))
     ax.text(
-        row["x_pos"] + 0.012,
-        (row["y_top"] + row["y_bot"]) / 2,
+        row["x_pos"] + 0.008,
+        (spans[widest] + spans[widest + 1]) / 2,
         f"{row[WAVELENGTH]} nm",
         fontsize=8,
         color=color,
         va="center",
         ha="left",
-        rotation=90,
         zorder=5,
-        bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
     )
 
 # Series labels and spectral region subtitles
@@ -213,33 +225,26 @@ for series in series_names:
         x_center,
         Y_TOP * 1.021,
         f"({spectral_region(float(rows[WAVELENGTH].astype(float).median()))})",
-        fontsize=7,
+        fontsize=8,
         ha="center",
         color=color,
-        alpha=0.75,
         style="italic",
     )
 
-# Energy direction arrow (left margin indicator)
-ax.annotate(
-    "",
-    xy=(0.02, Y_TOP * 1.03),
-    xytext=(0.02, -0.03 * Y_TOP),
-    arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "linewidth": 1.2},
-)
-ax.text(0.027, Y_TOP / 2, "Energy", fontsize=8.5, rotation=90, va="center", ha="left", color=INK_SOFT)
-
 # Axes cleanup
-ax.set_xlim(-0.01, 1.2)
+ax.set_xlim(0, 1.16)
 ax.set_ylim(-0.05 * Y_TOP, 1.16 * Y_TOP)
 
 title = "energy-level-atomic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
 ax.set_xticks([])
-ax.set_yticks([])
+tick_energies = [E_MIN, -8, -4, -2, -1, 0]
+ax.set_yticks(energy_to_y(tick_energies))
+ax.set_yticklabels([f"{e:g}".replace("-", "−") for e in tick_energies])
+ax.tick_params(axis="y", labelsize=9, length=4, color=INK_SOFT, labelcolor=INK_SOFT)
 ax.set_xlabel("")
-ax.set_ylabel("")
-sns.despine(ax=ax, left=True, bottom=True)
+ax.set_ylabel("Energy (eV, square-root scale)", fontsize=10)
+sns.despine(ax=ax, bottom=True)
 
 # Save — no bbox_inches so canvas stays at exactly 3200 × 1800
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
