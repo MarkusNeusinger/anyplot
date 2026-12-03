@@ -19,6 +19,8 @@ from agents.anyplot.code.validate import Finding
 from .conftest import R_CATALOGUE_FILES, R_CATALOGUE_NORMALISED, source
 
 
+FONT = 'font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")\n'
+"""The one font a glyph reader may open, as sequence-logo-basic binds it."""
 SAVE = (
     'ggsave(filename = sprintf("plot-%s.png", THEME), plot = p, device = ragg::agg_png, '
     'width = 8, height = 4.5, units = "in", dpi = 400)\n'
@@ -126,6 +128,22 @@ def test_a_minimal_program_passes() -> None:
         ('x <- systemfonts:::match_fonts("Sans")', "banned-import"),
         ('x <- do.call(systemfonts::match_fonts, list("Sans"))', "banned-call"),
         ("x <- environment(systemfonts::match_fonts)$add_fonts", "banned-name"),
+        ("f <- systemfonts::match_fonts", "banned-call"),
+        ('x <- lapply("x.ttf", systemfonts::glyph_outline, glyph = 1L)', "banned-call"),
+        # the glyph readers open the file `path` names: only the font match_fonts() found
+        ('i <- systemfonts::glyph_info("A", path = "x.ttf", index = 0)', "banned-call"),
+        ('i <- systemfonts::glyph_info("A", path = "data.csv", index = 0)', "banned-call"),
+        ("o <- systemfonts::glyph_outline(1L, size = 100)", "banned-call"),
+        (FONT + 'o <- systemfonts::glyph_outline(1L, "x.ttf", 0)', "banned-call"),
+        (FONT + 'o <- systemfonts::glyph_outline(1L, pa = "x.ttf", index = font$index)', "banned-call"),
+        (
+            FONT + 'font$path <- "x.ttf"\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
+            "banned-call",
+        ),
+        (
+            'font <- list(path = "x.ttf", index = 0)\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
+            "banned-call",
+        ),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
@@ -175,8 +193,9 @@ def test_refused(body: str, rule: str) -> None:
         'x <- tools::toTitleCase("a title")',
         "g <- gridExtra::arrangeGrob(p, q)",
         'font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")',
-        'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
-        "o <- systemfonts::glyph_outline(i, path = font$path, index = font$index, size = 100)",
+        FONT + 'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
+        FONT + "o <- systemfonts::glyph_outline(1L, path = font$path, index = font$index, size = 100)",
+        FONT + "f <- function(l) systemfonts::glyph_outline(l, path = font$path, index = font$index)",
         "x <- Sys.time()",
         'x <- format(Sys.Date(), "%Y")',
         "x <- !TRUE",

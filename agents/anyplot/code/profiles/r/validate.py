@@ -64,8 +64,10 @@ SECURITY rules (rule ids in parentheses):
   `gridExtra::arrangeGrob` only, owner decision of 2026-10-29; `ragg::agg_png` only as the
   protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`
   only, the font lookup and glyph outlines a plot that draws letters as shapes needs, and
-  none of the package's font downloads or registrations), and its name passes the
-  denied-name rule; `:::` is refused.
+  none of the package's font downloads or registrations: each only where it is called,
+  and the two glyph readers, which open the file their `path` names, only on the font a
+  `match_fonts()` call found, `GLYPH_FONT_FIELDS`), and its name passes the denied-name
+  rule; `:::` is refused.
 * **Callees and functions** (`banned-call`): a call names its function. Refused callees
   (review of 2026-10-29, after measuring the catalogue): a string (`"system"("id")`, which
   R's parser turns into a call of `system`), a parenthesised value, a function literal
@@ -219,6 +221,15 @@ NAMESPACE_FUNCTIONS: dict[str, frozenset[str]] = {
 the denied-name rule passes. `ragg::agg_png` only as the protected save's device. `systemfonts` (installed with ragg)
 only for the font lookup and the glyph outlines of a plot that draws letters as shapes; `library(systemfonts)` stays
 refused, so `pkg::name` reaches no other function of the package (font downloads, registrations)."""
+FONT_FINDER = "systemfonts::match_fonts"
+"""The call whose result alone may name the font file a glyph reader opens."""
+GLYPH_FONT_FIELDS = ("path", "index")
+"""The arguments of `systemfonts::glyph_info` and `glyph_outline` that select the font file: each one only as
+`<font>$<field>` of a name bound once, at the top level, to a `FONT_FINDER` call, since both open the file `path`
+names and the plot code may name no file of its own."""
+GLYPH_ARGUMENTS = frozenset({*GLYPH_FONT_FIELDS, "size"})
+"""The named arguments a glyph reader takes, besides its one positional glyph: an exact list, because R matches a
+partial argument name (`pa = `) to `path`."""
 NAMESPACES = LIBRARY_ALLOWLIST | frozenset(NAMESPACE_FUNCTIONS)
 LOGGED_PACKAGES = NAMESPACES | frozenset(
     {
@@ -1060,11 +1071,52 @@ class _Scan:
             if not self.is_protected_device(node):
                 self.add("savefig-target", f"{SAVE_DEVICE} is only the device of the final ggsave", node)
             return
+        if package == "systemfonts":
+            self.check_font_call(visit, name)
+            return
         callee = visit.parent is not None and visit.parent.type == "call" and visit.field == "function"
         if name == SAVE_NAME and not callee:
             self.add("savefig-target", "ggsave is only ever called where it is named, as the final save", node)
         if denied(name) and not (name == "pdf" and self.is_null_device(visit)):
             self.add("banned-name", f"'{package}::{name}' is not allowed: {self.reason(name)}", node)
+
+    def check_font_call(self, visit: Visit, name: str) -> None:
+        """`systemfonts::<name>` only where it is called, and a glyph reader only on the font `FONT_FINDER` found: one
+        positional glyph, then `GLYPH_ARGUMENTS` by their full names, `path` and `index` from that font."""
+        call = visit.parent if visit.parent is not None and visit.parent.type == "call" else None
+        if call is None or visit.field != "function":
+            self.add("banned-call", f"'systemfonts::{name}' is only ever called where it is named", visit.node)
+            return
+        if f"systemfonts::{name}" == FONT_FINDER:
+            return
+        arguments = r_arguments(self.source, call)
+        positional = [argument for argument in arguments if argument.name is None]
+        named = {argument.name: argument for argument in arguments if argument.name is not None}
+        from_font = all(field in named and self.is_font_field(named[field].value, field) for field in GLYPH_FONT_FIELDS)
+        if len(positional) > 1 or not set(named) <= GLYPH_ARGUMENTS or not from_font:
+            self.add(
+                "banned-call",
+                f"'systemfonts::{name}' reads only the font {FONT_FINDER}() found: one glyph, then "
+                "path = <font>$path, index = <font>$index and size",
+                call,
+            )
+
+    def is_font_field(self, value: Node | None, field: str) -> bool:
+        """Whether `value` is `<font>$<field>` of a top-level name bound exactly once (no replacement form either) to
+        a `FONT_FINDER` call."""
+        if value is None:
+            return False
+        value = r_unwrap(value)
+        lhs, operator, rhs = (value.child_by_field_name(part) for part in ("lhs", "operator", "rhs"))
+        if value.type != "extract_operator" or lhs is None or operator is None or rhs is None:
+            return False
+        if self.source.text(operator) != "$" or lhs.type != "identifier" or r_identifier(self.source, rhs) != field:
+            return False
+        bound = self.bindings.get(r_identifier(self.source, lhs) or "", [])
+        if len(bound) != 1 or not bound[0].top_level or bound[0].value is None:
+            return False
+        found = r_unwrap(bound[0].value)
+        return found.type == "call" and r_callee(self.source, found) == FONT_FINDER
 
     def is_protected_device(self, node: Node) -> bool:
         save = self.regions.save
