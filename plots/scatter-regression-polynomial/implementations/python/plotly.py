@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-11
@@ -7,6 +7,7 @@ Quality: 91/100 | Updated: 2026-08-11
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,28 +20,33 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
 # Imprint palette - first series is always #009E73
-BRAND = "#009E73"
-ACCENT = "#C475FD"
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Temperature vs Energy Consumption (environmental/building efficiency)
+# Columns: set these to your table's column names
+TEMPERATURE = "Outdoor Temperature (°C)"  # role: x
+ENERGY = "Energy Consumption (kWh/day)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
+# Heating/cooling season: consumption follows a U-shaped curve (heating in winter, cooling in summer)
 np.random.seed(42)
-# Simulate heating/cooling season data where energy consumption follows a U-shaped curve
-# (more energy needed for both heating in winter and cooling in summer)
-outdoor_temp = np.linspace(-10, 40, 100)
-base_consumption = 30
-energy_consumption = 0.12 * (outdoor_temp - 15) ** 2 + base_consumption + np.random.normal(0, 5, len(outdoor_temp))
+_temp = np.linspace(-10, 40, 100)
+df = pd.DataFrame({TEMPERATURE: _temp, ENERGY: 0.12 * (_temp - 15) ** 2 + 30 + np.random.normal(0, 5, len(_temp))})
+
+# Plot
+outdoor_temp = df[TEMPERATURE].to_numpy()
+energy_consumption = df[ENERGY].to_numpy()
 
 # Polynomial regression (degree 2 - quadratic, capturing the U-shaped curve)
-coeffs = np.polyfit(outdoor_temp, energy_consumption, 2)
+valid = ~(np.isnan(outdoor_temp) | np.isnan(energy_consumption))  # rows with a missing value stay out of the fit
+coeffs = np.polyfit(outdoor_temp[valid], energy_consumption[valid], 2)
 poly = np.poly1d(coeffs)
-x_fit = np.linspace(outdoor_temp.min(), outdoor_temp.max(), 200)
+x_fit = np.linspace(np.nanmin(outdoor_temp), np.nanmax(outdoor_temp), 200)
 y_fit = poly(x_fit)
 
 # Calculate R²
-y_pred = poly(outdoor_temp)
-residuals = energy_consumption - y_pred
+residuals = energy_consumption[valid] - poly(outdoor_temp[valid])
 ss_res = np.sum(residuals**2)
-ss_tot = np.sum((energy_consumption - np.mean(energy_consumption)) ** 2)
+ss_tot = np.sum((energy_consumption[valid] - np.mean(energy_consumption[valid])) ** 2)
 r_squared = 1 - (ss_res / ss_tot)
 
 # 95% confidence band around the fit, from the residual spread
@@ -82,7 +88,7 @@ fig.add_trace(
         y=energy_consumption,
         mode="markers",
         name="Measured Data",
-        marker={"size": 10, "color": BRAND, "opacity": 0.6, "line": {"width": 1, "color": PAGE_BG}},
+        marker={"size": 10, "color": IMPRINT_PALETTE[0], "opacity": 0.6, "line": {"width": 1, "color": PAGE_BG}},
         hovertemplate="%{x:.1f}°C, %{y:.1f} kWh/day<extra></extra>",
     )
 )
@@ -94,7 +100,7 @@ fig.add_trace(
         y=y_fit,
         mode="lines",
         name="Polynomial Fit (degree 2)",
-        line={"color": ACCENT, "width": 3.5},
+        line={"color": IMPRINT_PALETTE[1], "width": 3.5},
         hovertemplate="Fit: %{x:.1f}°C, %{y:.1f} kWh/day<extra></extra>",
     )
 )
@@ -107,13 +113,15 @@ fig.add_trace(
         mode="markers",
         name="Balance Point",
         showlegend=False,
-        marker={"size": 13, "symbol": "diamond", "color": INK, "line": {"width": 2, "color": ACCENT}},
+        marker={"size": 13, "symbol": "diamond", "color": INK, "line": {"width": 2, "color": IMPRINT_PALETTE[1]}},
         hovertemplate=f"Balance point: {vertex_x:.1f}°C, {vertex_y:.1f} kWh/day<extra></extra>",
     )
 )
 
 # Title fontsize scaled from the 16px/67-char baseline
-title_text = "Energy vs. Temperature: Quadratic Regression · scatter-regression-polynomial · plotly · anyplot.ai"
+title_text = (
+    "Energy vs. Temperature: Quadratic Regression · scatter-regression-polynomial · python · plotly · anyplot.ai"
+)
 title_fontsize = max(round(16 * 67 / len(title_text)), 11)
 
 # Layout with theme-adaptive chrome
@@ -121,7 +129,7 @@ fig.update_layout(
     autosize=False,
     title={"text": title_text, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Outdoor Temperature (°C)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridwidth": 1,
@@ -130,7 +138,7 @@ fig.update_layout(
         "zeroline": False,
     },
     yaxis={
-        "title": {"text": "Energy Consumption (kWh/day)", "font": {"size": 12, "color": INK}},
+        "title": {"text": ENERGY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridwidth": 1,
@@ -138,7 +146,7 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "zeroline": False,
     },
-    legend={"font": {"size": 10, "color": INK_SOFT}, "x": 0.02, "y": 0.98, "bgcolor": ELEVATED_BG, "borderwidth": 0},
+    legend={"font": {"size": 10, "color": INK_SOFT}, "x": 0.36, "y": 0.98, "bgcolor": ELEVATED_BG, "borderwidth": 0},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
