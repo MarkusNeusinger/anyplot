@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-asymmetric: Asymmetric Error Bars Plot
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 76/100 | Updated: 2026-05-13
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -16,60 +17,74 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1
 
-# Data: Monthly sales performance with asymmetric confidence intervals
-np.random.seed(42)
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"]
-sales = np.array([42, 55, 48, 61, 73, 68, 82, 78])
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Asymmetric errors: lower bound smaller (more confident), upper larger (more uncertain)
-error_lower = np.array([5, 8, 6, 9, 7, 10, 8, 6])
-error_upper = np.array([12, 15, 10, 18, 14, 20, 16, 12])
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+SALES = "Sales (thousands USD)"  # role: y
+ERROR_LOWER = "Lower error (thousands USD)"  # role: error_lower
+ERROR_UPPER = "Upper error (thousands USD)"  # role: error_upper
 
-# Plot
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+# Monthly sales with asymmetric 10th-90th percentile bounds: shorter lower arms, longer upper arms
+df = pd.DataFrame(
+    {
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"],
+        SALES: [42, 55, 48, 61, 73, 68, 82, 78],
+        ERROR_LOWER: [5, 8, 6, 9, 7, 10, 8, 6],
+        ERROR_UPPER: [12, 15, 10, 18, 14, 20, 16, 12],
+    }
+)
+
+# Plot: reads only df and the constants above
+x = np.arange(len(df))
+low = df[SALES] - df[ERROR_LOWER]
+high = df[SALES] + df[ERROR_UPPER]
+pad = (high.max() - low.min()) * 0.08
+
+title = "errorbar-asymmetric · python · matplotlib · anyplot.ai"
+title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Error bars with asymmetric magnitudes
 ax.errorbar(
-    months,
-    sales,
-    yerr=[error_lower, error_upper],
+    x,
+    df[SALES],
+    yerr=[df[ERROR_LOWER], df[ERROR_UPPER]],
     fmt="o",
-    markersize=22,
-    color=BRAND,
-    ecolor=BRAND,
-    elinewidth=3,
-    capsize=10,
-    capthick=3,
+    markersize=11,
+    color=IMPRINT_PALETTE[0],
+    ecolor=IMPRINT_PALETTE[0],
+    elinewidth=1.8,
+    capsize=5,
+    capthick=1.8,
     alpha=0.9,
     label="Median with 10th-90th percentile bounds",
 )
 
 # Subtle fill to show confidence region
-x_positions = np.arange(len(months))
-ax.fill_between(x_positions, sales - error_lower, sales + error_upper, alpha=0.15, color=BRAND)
+ax.fill_between(x, low, high, alpha=0.15, color=IMPRINT_PALETTE[0])
 
-# Style
-ax.set_xlabel("Month", fontsize=20, color=INK)
-ax.set_ylabel("Sales (thousands USD)", fontsize=20, color=INK)
-ax.set_title("errorbar-asymmetric · matplotlib · anyplot.ai", fontsize=24, color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
+ax.set_xticks(x, df[MONTH])
+ax.set_ylim(low.min() - pad, high.max() + pad)
+ax.set_xlabel(MONTH, fontsize=10, color=INK)
+ax.set_ylabel(SALES, fontsize=10, color=INK)
+ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
-ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK_SOFT)
+ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
+ax.set_axisbelow(True)
 
-# Legend
-leg = ax.legend(fontsize=16, loc="upper left", framealpha=0.95)
-if leg:
-    leg.get_frame().set_facecolor(ELEVATED_BG)
-    leg.get_frame().set_edgecolor(INK_SOFT)
-    for text in leg.get_texts():
-        text.set_color(INK_SOFT)
+leg = ax.legend(fontsize=8, loc="upper left", framealpha=0.95)
+leg.get_frame().set_facecolor(ELEVATED_BG)
+leg.get_frame().set_edgecolor(INK_SOFT)
+plt.setp(leg.get_texts(), color=INK_SOFT)
 
-ax.set_ylim(0, 120)
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
