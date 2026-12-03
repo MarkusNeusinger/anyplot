@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
