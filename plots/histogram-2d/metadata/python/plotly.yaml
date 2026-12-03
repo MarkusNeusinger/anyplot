@@ -2,56 +2,54 @@ library: plotly
 language: python
 specification_id: histogram-2d
 created: '2025-12-25T20:10:41Z'
-updated: '2026-05-08T05:19:24Z'
-generated_by: claude-haiku
-workflow_run: 25538175103
+updated: '2026-12-03T12:15:22Z'
+generated_by: claude-sonnet
+workflow_run: 47102699440
 issue: 2012
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/plotly/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - Native go.Histogram2d binning with make_subplots shared axes for top and right
-    marginals that sit over the bins they summarize
-  - Gap-free heatmap with the color bar sized to the heatmap panel and titled Count
-  - 'Theme-token chrome readable in both renders; marginals in brand green #009E73'
-  - Neutral, plausible customer age vs annual purchases scenario with descriptive
-    axis titles
+  - Native go.Histogram2d binning with explicit xbins/ybins dicts shared by both go.Histogram
+    marginals, so the marginal bars sit exactly over the heatmap columns and rows
+    they summarize
+  - make_subplots with shared_xaxes/shared_yaxes links the top and right marginals
+    to the heatmap axes; zoom in the HTML keeps them in sync
+  - 'Imprint fields ramp with the theme''s own stops: mint→green→blue→violet on light,
+    olive→green→pale blue on dark, low bins still distinct from the page in both themes'
+  - Color bar titled Count, sized and centred on the heatmap panel, outline removed,
+    round ticks 0–25
+  - Rejection sampling keeps draws inside realistic ranges without boundary pile-ups;
+    neutral customer-age vs annual-purchases scenario with sentence-case axis titles
+    and units
+  - Column constants and a replaceable Data block make the file adaptable to a user's
+    table
   weaknesses:
-  - 'VQ-07 (both): the heatmap uses the Viridis colorscale, outside the allowed imprint_seq/imprint_div
-    → imprint_seq [[0, ''#009E73''], [1, ''#4467A3'']]. Likely cause: go.Histogram2d(colorscale=''Viridis'').'
-  - 'VQ-05 (both): canvas is 4800×2700, not a canonical size → 3200×1800 (−1600 ×
-    −900). Likely cause: write_image(width=1600, height=900, scale=3) instead of width=800,
-    height=450, scale=4.'
-  - 'SC-04 (both): title ''histogram-2d · plotly · anyplot.ai'' omits the language
-    segment → ''histogram-2d · python · plotly · anyplot.ai''. Likely cause: the title
-    text string.'
-  - 'DQ-03 (both): np.clip pushes every out-of-range draw onto the boundary, creating
-    artificial pile-ups in the first age bin at 18 and the first purchases bin at
-    0 in both marginals → no boundary spike; draw from a distribution that respects
-    the bounds instead of clipping. Likely cause: np.clip(data[:, 0], 18, 85) and
-    np.clip(data[:, 1], 0, 80).'
-  - 'Suggestion: slightly narrower marginal panels (0.2 → ~0.15) would give the heatmap
-    more room.'
+  - 'Suggestion: with 5000 points over 40×40 bins the dense core shows some single-bin
+    speckle (isolated 25-count cells); about 30 bins per axis would read as a smoother
+    gradient.'
+  - 'Suggestion: a light count scale on the marginal histograms'' value axes would
+    let a reader read the marginal totals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "histogram-2d · plotly · anyplot.ai" centered in dark ink; axis titles "Customer Age (years)" and "Annual Purchases (count)" dark, tick labels soft gray; subtle grid; color bar "Count" 0–35 aligned to the heatmap panel. All readable.
-      Data: gap-free ~35×35 heatmap in Viridis (dark purple for empty/low bins to yellow peak ~35 near age 47 / 30 purchases); top and right marginal histograms in #009E73 aligned with the heatmap bins; boundary spikes at age 18 and 0 purchases. Canvas 4800×2700.
+      Background: warm off-white #FAF8F1 across paper and plot areas, 3200×1800.
+      Chrome: centred title "histogram-2d · python · plotly · anyplot.ai" in dark ink (~41 % of width); axis titles "Customer age (years)" and "Annual purchases (count)" dark, tick labels soft grey; subtle grid; color bar "Count" with ticks 0–25 aligned beside the right marginal. All text readable.
+      Data: 40×40 gap-free heatmap in the Imprint fields ramp (pale mint for empty/low bins → brand green → deep blue → dark violet at the 25-count peaks near age 45 / 22–26 purchases); top marginal (age) and right marginal (purchases) in #009E73 sharing the heatmap's bin edges; no boundary spikes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and color bar text in light ink/gray; no dark-on-dark text.
-      Data: identical Viridis heatmap and #009E73 marginals; the dark purple empty bins sit close to the page tone but the heatmap block stays distinct.
+      Chrome: title, axis titles, tick labels and color-bar text in light ink/grey; grid subtle; no dark-on-dark text.
+      Data: same bins with the dark fields stops (dark olive low → brand green → pale blue peaks); olive low bins distinct from the page; marginals identical #009E73 to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,8 +57,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 28, axis titles 22, ticks 18 at 1600 px wide);
-          all text readable in both themes
+        comment: Title 18, axis titles 13, ticks 11, color bar 12/10 set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,13 +76,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe
+        comment: Ramp changes monotonically in lightness and hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 4800×2700, not a canonical size (defect line)
+        passed: true
+        comment: 3200×1800; heatmap with marginals fills the canvas; free top-right
+          corner is the marginal layout's
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,11 +92,11 @@ review:
         comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Heatmap uses Viridis, a colormap outside imprint_seq/imprint_div
-          (defect line); marginals #009E73 and backgrounds correct'
+        passed: true
+        comment: 'Imprint SEQ_FIELDS with the theme''s stops; marginals #009E73; backgrounds
+          correct'
     design_excellence:
       score: 9
       max: 20
@@ -107,23 +106,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: Style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Color bar sized and centered to the heatmap panel, marginal axes
-          stripped of tick labels
+        comment: Color bar sized and centred to the heatmap panel with outline removed
+          and slim thickness; marginal panels stripped of tick labels with tight spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with marginals the Notes allow; no hierarchy chosen
+        comment: Data displayed with the marginals the Notes allow; no hierarchy chosen
           beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,28 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D histogram heatmap with optional marginals
+        comment: 2D histogram heatmap with optional marginals
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, sequential map, bins tiling without gaps and aligned marginals
-          present
+        comment: Color bar, sequential ramp, gap-free regular bins (C1), low bins
+          distinct (C2), 40 bins showing the shape (C3), marginals on shared bins
+          (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age on x, purchases on y, full data range shown
+        comment: Age on x, purchases on y, axes fitted to the data, color bar ticks
+          at round values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title omits the mandated language segment 'python' (defect line)
+        passed: true
+        comment: Mandated title format; color bar titled Count
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,20 +161,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Joint density, tilt, tails and both marginals shown
+        comment: Joint density, mild positive tilt, tails and both marginals shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer age vs annual purchases, neutral and plausible
+        comment: Customer age vs annual purchases, neutral market-research scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Ranges plausible; checked the boundary bins: clipping creates pile-ups
-          at age 18 and 0 purchases (defect line)'
+        passed: true
+        comment: 'Checked: ages 18–83, purchases 0–58 on the axes; rejection sampling
+          (lines 45–48) leaves no boundary pile-ups in the marginals'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +184,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native binning
+        comment: Native binning; nothing written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current API
+        comment: plot-{THEME}.png at 800×450×4 and .html
     library_mastery:
       score: 6
       max: 10
@@ -217,24 +218,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native go.Histogram2d binning with make_subplots
+        comment: go.Histogram2d / go.Histogram with shared xbins/ybins dicts in make_subplots
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: make_subplots with shared_xaxes/shared_yaxes for linked marginal
-          panels
+        comment: make_subplots shared_xaxes/shared_yaxes linking marginal panels;
+          client-side binned traces
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-dd574aaf58
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T12:11:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - colorbar
+  - subplots
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - custom-colormap
