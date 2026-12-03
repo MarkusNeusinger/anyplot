@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -55,7 +55,7 @@ first_row, last_row = df.iloc[0], df.iloc[-1]
 line_source = ColumnDataSource(df)
 endpoint_source = ColumnDataSource(pd.DataFrame([first_row, last_row]))
 extreme_source = ColumnDataSource(
-    pd.DataFrame([min_row, max_row]).assign(color=[IMPRINT_PALETTE[1], IMPRINT_PALETTE[0]])
+    pd.DataFrame([min_row, max_row]).assign(color=[IMPRINT_PALETTE[1], IMPRINT_PALETTE[2]])
 )
 
 pad = 0.08 * (df[SESSIONS].max() - df[SESSIONS].min())
