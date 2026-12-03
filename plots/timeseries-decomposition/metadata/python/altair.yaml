@@ -2,76 +2,67 @@ library: altair
 language: python
 specification_id: timeseries-decomposition
 created: '2025-12-31T10:55:23Z'
-updated: '2026-05-14T22:57:26Z'
-generated_by: claude-haiku
-workflow_run: 25889764984
+updated: '2026-12-03T15:50:12Z'
+generated_by: claude-sonnet
+workflow_run: 47141961627
 issue: 2992
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/altair/plot-dark.html
-quality_score: 65
+quality_score: 82
 review:
   strengths:
-  - Idiomatic long-form facet(row=...) with bold left row headers labels each component
-  - resolve_scale(y='independent') gives the seasonal and residual panels their own
-    scales with readable ticks
+  - Idiomatic long-form facet(row=...) over a melted component frame, with bold left
+    row headers naming Original / Trend / Seasonal / Residual in spec order
+  - resolve_scale(y='independent') with zero=False fits every panel to its own component,
+    so the trend fills its panel and the seasonal and residual panels are not flattened
+  - Single shared temporal axis at the bottom with year ticks; every date lines up
+    from Original down to Residual
+  - 'Whole canvas on #FAF8F1 / #1A1A17 via background=PAGE_BG and theme-token chrome;
+    all text readable in both renders'
   - Uses statsmodels seasonal_decompose directly; edge-unestimated trend and residual
     shown honestly
-  - HTML output keeps tooltips and zoom/pan via interactive()
+  - 'Clean adaptable structure: column constants, one Data block, escaped fields with
+    explicit type and title; tooltips and zoom/pan in the HTML via interactive()'
   weaknesses:
-  - 'VQ-01 (dark): the title, x tick labels and the ''Date'' axis title are drawn
-    in light ink on a pale frame outside the panels and are nearly invisible → the
-    whole canvas on #1A1A17 so the light ink reads. Likely cause: no chart background
-    set; add .properties(background=PAGE_BG).'
-  - 'VQ-07 (both): the area around the panels (title band, axis margins) stays the
-    renderer''s pale default instead of #FAF8F1 / #1A1A17 → page colour across the
-    whole canvas. Likely cause: only configure_view(fill=PAGE_BG) is set, no chart
-    background.'
-  - 'VQ-05 (both): the canvas is 5034x3054, neither 3200x1800 nor 2400x2400 → 3200x1800
-    (-1834 × -1254). Likely cause: width=1600, height=200 per panel at scale_factor=3.0
-    and no pad-to-target step.'
-  - 'SC-02 (both): the Original and Trend panels start at 0, so the trend sits as
-    a nearly flat line in the top third of its panel (C3) → scales fitted to each
-    component. Likely cause: alt.Scale(zero=True) default on y.'
-  - 'SC-04 (both): the title reads ''timeseries-decomposition · altair · anyplot.ai''
-    without the language → ''timeseries-decomposition · python · altair · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'VQ-06 (both): no y axis names the value or its unit → name passengers (thousands)
-    once, e.g. on the Original panel. Likely cause: y title=''''.'
-  - 'CQ-01 (code): no # Data / # Plot zone markers and no column constants for the
-    date and value roles → one Data block binding df and one constant per column role
-    above it. Likely cause: column names typed inline.'
-  - 'CQ-04 (code): lines 11-15 rewrite sys.path with hard-coded interpreter paths
-    and force noqa: E402 on every import, and configure_legend styles a legend the
-    chart does not have → delete both. Likely cause: an environment workaround left
-    in the script.'
+  - 'VQ-01 (both): the y axis titles ''Passengers (k)'' are set at 10 px and the y
+    tick labels at 9 px, below altair''s 12 px / 10 px reference, and read small beside
+    the 12 px ''Date'' title → titleFontSize=12 (+2 px), labelFontSize=10 (+1 px).
+    Likely cause: alt.Axis(labelFontSize=9, titleFontSize=10) on y.'
+  - 'VQ-05 (both): the y axis titles and ticks are smaller than the x axis ones (10/9
+    px vs 12/10 px), and the faceted chart leaves empty page bands of roughly 7 %
+    above the title and 8 % below the ''Date'' title → equal x/y font sizes and taller
+    facet cells (height about 80 instead of 74) so the chart fills the 1800 px height.
+    Likely cause: properties(height=74) per cell and the smaller y axis fonts.'
+  - 'Suggestion: show the ''Passengers (k)'' y title once (e.g. only on the Original
+    panel) to reduce the four-fold repetition.'
   image_description: |-
     Light render (plot-light.png):
-      Background: panel views are #FAF8F1, but the area around them (title band, axis margins) is a paler default white, not the page colour; canvas is 5034x3054.
-      Chrome: title "timeseries-decomposition · altair · anyplot.ai" in dark ink; bold rotated row headers Original / Trend / Seasonal / Residual; x axis with year ticks rotated -45° and title "Date"; y ticks on every panel (Original and Trend 0-200 from a zero baseline, Seasonal -30..30, Residual -20..20); subtle grid. Text readable.
-      Data: Original #009E73, Trend #C475FD, Seasonal #4467A3, Residual #BD8233 lines; trend squeezed into the upper part of its panel by the zero baseline.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, including title band and margins.
+      Chrome: centred bold title "timeseries-decomposition · python · altair · anyplot.ai" in dark ink; bold left row headers Original / Trend / Seasonal / Residual; each panel has y title "Passengers (k)" and 3-4 y ticks (Original 100-200, Trend 120-160, Seasonal -20..20, Residual -20..20); one shared x axis at the bottom with year ticks 2018-2025 and title "Date"; subtle horizontal and vertical grid in every panel. All text readable; y titles/ticks slightly small.
+      Data: Original #009E73, Trend #C475FD, Seasonal #4467A3, Residual #BD8233 lines at 1.8 px; trend rises smoothly from ~107 to ~175 and stops ~6 months short of each end; seasonal repeats a ±31 cycle eight times; irregular residual within ±17.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: panel views are #1A1A17, but the frame around them stays pale/near-white.
-      Chrome: title, x tick labels and the "Date" axis title are drawn in light ink on that pale frame and are nearly invisible; row headers and y ticks also sit on the pale frame (headers dark enough, y ticks faint).
-      Data: line colours identical to the light render.
-      Legibility verdict: FAIL - title and bottom axis text light-on-light
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: title, row headers, axis titles and tick labels in light ink, all clearly readable; grid subtle light lines; no dark-on-dark text.
+      Data: the four line colours are identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 7
         max: 8
-        passed: false
-        comment: 'Dark render: title, x tick labels and x title are light text on
-          a pale frame and cannot be read (defect line)'
+        passed: true
+        comment: All text readable in both themes; y titles 10 px and y ticks 9 px
+          below the 12/10 px reference read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -83,32 +74,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px lines clearly visible
+        comment: 1.8 px lines clearly visible for 96 monthly points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Panels separated by position; CVD-safe
+        comment: Panels separated by position; CVD-safe Imprint colours
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
-        passed: false
-        comment: Canvas 5034x3054, neither canonical size (defect line)
+        passed: true
+        comment: Canvas 3200x1800; x/y axis font imbalance and empty bands above and
+          below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: No y axis names the value or unit (defect line)
+        passed: true
+        comment: '''Passengers (k)'' and ''Date'' name value and unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Chart background not set: pale frame around the panels in both renders,
-          wrong-theme in dark (defect line)'
+        passed: true
+        comment: 'First series #009E73, Imprint order, correct backgrounds in both
+          themes'
     design_excellence:
       score: 8
       max: 20
@@ -117,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -130,9 +122,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,23 +135,23 @@ review:
         comment: Four stacked decomposition panels
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 partly missed: Original and Trend scales start at 0, flattening
-          the trend (defect line)'
+        passed: true
+        comment: 'C1-C5 all met: order, labels, shared axis, fitted y scales, light
+          grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared time axis, all data visible
+        comment: Shared time axis, all data visible, scales fitted
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the python language segment (defect line)
+        passed: true
+        comment: Mandated title; legend N/A, row headers label each colour
     data_quality:
       score: 15
       max: 15
@@ -169,7 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, 8 seasonal cycles, irregular residual
+        comment: Rising trend, eight seasonal cycles, irregular residual
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,17 +173,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plausible magnitudes; no Check values in the spec
+        comment: Plausible magnitudes 80-210k; no Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot zone markers and no column constants (defect line)
+        passed: true
+        comment: Imports, constants, Data, Plot, Save top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,17 +198,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: sys.path rewriting with hard-coded interpreter paths and noqa comments,
-          plus a configure_legend for a chart with no legend (defect line)
+        passed: true
+        comment: seasonal_decompose for the computation; mandated fit-to-canvas block
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html
+        comment: plot-{THEME}.png + .html, current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -226,25 +217,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-form facet(row=...) with left row headers
+        comment: Long-form facet(row=...) with alt.Header, escaped fields with explicit
+          types
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: resolve_scale(y='independent') across facets
+        comment: resolve_scale(y='independent') across facets plus interactive() zoom/pan
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T15:46:25Z'
 impl_tags:
   dependencies:
   - statsmodels
+  - pillow
   techniques:
   - faceting
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - wide-to-long
   dataprep:
   - time-series
-  styling: []
+  styling:
+  - minimal-chrome
+  - grid-styling
