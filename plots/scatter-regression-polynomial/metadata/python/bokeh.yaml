@@ -2,58 +2,47 @@ library: bokeh
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:12:58Z'
-updated: '2026-08-11T13:00:32Z'
+updated: '2026-12-03T02:37:10Z'
 generated_by: claude-sonnet
-workflow_run: 31492626664
+workflow_run: 47020008879
 issue: 2028
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Directly addresses the attempt-1 feedback: a shaded ''Diminishing returns'' zone
-    (BoxAnnotation + Label) derived from the curve''s own marginal-gain math gives
-    the plot a genuine focal point and storytelling hook tied to the spec''s economics
-    application, not just a generic band+annotation baseline'
-  - New live marginal-gain readout (Span crosshair + Label + js_on_event(MouseMove,
-    CustomJS)) is a real bokeh-distinctive feature — the HTML detail view lets a reader
-    probe dy/dx = 2ax+b anywhere along the curve, something a static-image library
-    cannot offer
-  - 'All spec-required and optional features present: prominent R² annotation, visible
-    polynomial equation, degree-2 curve visually distinct in Imprint lavender against
-    the green scatter, and a semi-transparent 95% prediction band with a subtle dashed
-    edge for a defined silhouette'
-  - 'Theme handling is correct and complete in both renders: identical data colors
-    (#009E73 scatter, #C475FD curve), only chrome (background, text, grid, legend,
-    annotation boxes) flips, and all text — including the two new annotations — remains
-    legible against both the light and dark backgrounds'
-  - Canvas dimension gate passed (3200x1800), title follows the exact required format,
-    deterministic data generation (np.random.seed), clean ColumnDataSource usage,
-    current bokeh API (p.scatter, not deprecated p.circle)
+  - R² and the fitted equation sit in a themed box in open space below the cloud,
+    clear of every point and of the curve in both renders
+  - Y range is fitted to the prediction band with padding (Range1d), so the whole
+    semi-transparent band is visible inside the axes
+  - Native Band model draws the interval from a ColumnDataSource; scatter source is
+    built straight from the DataFrame
+  - HTML output adds a HoverTool and a js_on_event(MouseMove, CustomJS) live marginal-gain
+    readout
+  - 'Theme tokens threaded through all chrome: identical #009E73 / #C475FD data colors,
+    all text legible on #FAF8F1 and #1A1A17'
   weaknesses:
-  - Visual refinement is still close to style-guide defaults beyond the new band dashed-edge
-    treatment — grid alpha, legend frame, and plot outline are unchanged from a standard
-    baseline recipe; a subtler outline or refined legend frame would lift DE-02 further
-  - 'The ''Marginal gain: 0.84%/$k at $35k (hover to probe)'' label sits directly
-    over the semi-transparent confidence band, giving it slightly lower effective
-    contrast than the rest of the chrome text in both themes — still legible, but
-    worth nudging to a clearer patch of background or adding a small background_fill
-    on the Label'
+  - 'VQ-01 (both): the ''Diminishing returns'' and ''Marginal gain: …'' captions are
+    set at 22 pt, below the 34 pt tick-label reference, and read small beside the
+    rest of the chart text → about 28-30 pt (+6 to +8 pt). Likely cause: text_font_size="22pt"
+    on zone_label and marginal_label.'
+  - 'Suggestion: a one-word caption on the dashed crosshair would tie it to the marginal-gain
+    readout in the static PNG.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "scatter-regression-polynomial · bokeh · anyplot.ai" fully visible at top. Italic dark axis titles "Investment (thousands $)" / "Efficiency Gain (%)". Tick labels in softer muted ink. Faint gridlines. Legend (top-left, "Data Points" / "Polynomial Fit (degree 2)") on a light elevated background with a thin border. New elements: a faintly shaded "Diminishing returns" zone (right portion of the plot) with an italic gray label at the top, and a dashed vertical crosshair line near x=35 with a "Marginal gain: 0.84%/$k at $35k (hover to probe)" label beneath it. All chrome text is clearly readable against the light background, including the new annotations.
-      Data: Green (#009E73) scatter points trace a clear diminishing-returns curve; a lavender (#C475FD) polynomial curve overlays a soft gray confidence band with a faint dashed lavender edge. R²/equation annotation box ("R² = 0.9765", "y = -0.0047x² + 1.17x + 20.07") sits in open space above the curve on the right, background-filled so it doesn't visually collide with any point.
+      Background: Warm off-white #FAF8F1, not pure white; a faint warm-gray shaded region from about x=67 to the right edge with an italic gray "Diminishing returns" caption near its top.
+      Chrome: Bold dark title "scatter-regression-polynomial · python · bokeh · anyplot.ai" at top left; italic dark axis titles "Investment (thousands $)" and "Efficiency Gain (%)"; soft-ink tick labels 20-100 and 30-90; subtle grid; legend top left ("Data Points", "Polynomial Fit (degree 2)") on an elevated box with clearly visible glyphs. R² = 0.9765 and y = -0.0047x² + 1.17x + 20.07 in a boxed label in open space at lower right; a dashed vertical crosshair at x≈35 and a "Marginal gain: 0.84%/$k at $35k (hover to probe)" caption at the bottom left below the band. All text readable; the two captions are smaller than the tick labels.
+      Data: 100 translucent #009E73 points following a concave rise; smooth lavender #C475FD quadratic curve; gray semi-transparent prediction band with a faint dashed edge, fully inside the axes, points inside it visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and axis titles now rendered in light/off-white ink, tick labels in soft light gray, legend on a dark elevated background — all clearly legible, no dark-on-dark failures. The diminishing-returns shading and marginal-gain crosshair/label are present and legible in the same positions as the light render, with light-gray/white text against the dark surface.
-      Data: Scatter and curve colors identical to the light render (#009E73 / #C475FD confirmed unchanged — only chrome flipped). Confidence band fill and R²/legend/annotation boxes use theme-adaptive elevated dark backgrounds with light-ink text, fully readable.
+      Background: Warm near-black #1A1A17, not pure black; the diminishing-returns region is a slightly lighter dark shade.
+      Chrome: Title, axis titles, tick labels, legend text and both captions in light ink, all readable; no dark-on-dark text. Legend and R²/equation boxes on the dark elevated surface with light text.
+      Data: Points #009E73 and curve #C475FD identical to the light render; band in the muted ink token, lighter on the dark surface; only chrome flipped. Same layout and positions as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,74 +54,78 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All text readable in both themes, including new annotations; marginal-gain
-          label over the confidence band has slightly lower contrast
+        comment: Title 50 pt, axis titles 42 pt, ticks and legend 34 pt, all readable
+          in both themes; the 'Diminishing returns' and marginal-gain captions at
+          22 pt read small beside the 34 pt tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, legend, or annotation boxes in
-          either render
+        comment: R²/equation box sits in open space below the cloud, marginal-gain
+          label sits below the band, legend clear of data; no text collides with points
+          or the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size and alpha appropriate for 100-point density; curve and
-          band clearly distinguishable
+        comment: 100 points at size 12 with alpha 0.65, 3.5 px curve, 40 px legend
+          glyphs that match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is not a red-green pair; adequate contrast
-          in both themes
+        comment: Green points vs lavender curve, no red-green pair; good contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title/axis proportions balanced,
-          nothing cut off
+        comment: Canvas gate passed (3200x1800); y range fitted to the band with padding
+          so nothing is cut at the plot frame; balanced axis text
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (thousands $, %)
+        comment: Investment (thousands $) and Efficiency Gain (%), descriptive with
+          units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical order); theme-correct
-          backgrounds in both renders'
+        comment: 'Imprint #009E73 first series, #C475FD second; band and zone in the
+          muted ink token; backgrounds #FAF8F1 / #1A1A17, data colors identical across
+          themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Diminishing-returns zone derived from the curve's own math is a genuine
-          original idea beyond boilerplate
+        comment: Clean style-guide baseline with themed elevated boxes for legend
+          and annotation; nothing typographically beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dashed band edge is a deliberate touch, but grid/outline remain close
-          to style-guide defaults
+        comment: Faint dashed edge on the band gives it a silhouette; annotation boxes
+          placed in the open lower-right and lower-left space
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Shaded diminishing-returns regime gives the plot a clear focal point
-          tied to the spec's domain application
+        comment: A diminishing-returns region derived from the fitted slope gives
+          the right part of the plot a focal point tied to the domain
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + polynomial regression curve, correct type
+        comment: Scatter plus degree-2 polynomial fit
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² prominent, equation annotated, degree-2 curve visually distinct,
-          confidence band, moderate scatter alpha
+        comment: R² and equation clear of points and curve (C3), solid contrasting
+          smooth curve (C1), quadratic without wiggles (C2), semi-transparent band
+          with points visible (C4), alpha 0.65
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Investment, y=Efficiency Gain, axes show full data range
+        comment: x = investment, y = efficiency gain; all points and the full band
+          inside the axes; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match plotted series
+        comment: Title 'scatter-regression-polynomial · python · bokeh · anyplot.ai';
+          legend labels match the marks
     data_quality:
       score: 15
       max: 15
@@ -171,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, curve, band, R², equation, and now a domain-relevant annotated
-          zone
+        comment: Clear curved pattern with scatter on both sides of the fit, R², equation
+          and band
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing investment vs. efficiency gain — plausible, neutral
-          domain
+        comment: Investment vs efficiency gain with diminishing returns, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Investment $10k-100k, efficiency 30-90% — sensible ranges
+        comment: $10k-100k investment, 30-90 % gain; R² = 0.9765 and coefficients
+          computed by polyfit, not placed
     code_quality:
       score: 10
       max: 10
@@ -195,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: 'Flat script: imports, column constants, Data block, plot, save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,21 +205,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used, none extraneous
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, real CustomJS interactivity
+        comment: np.polyfit/poly1d for the fit, no hand-rolled algorithm, real CustomJS
+          interactivity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current bokeh API
+        comment: plot-{THEME}.html and plot-{THEME}.png via current bokeh 3 API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -229,16 +228,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Broad, idiomatic use of ColumnDataSource, Band, BoxAnnotation, Span,
-          Label, HoverTool
+        comment: ColumnDataSource straight from the DataFrame, Band model for the
+          interval, BoxAnnotation, Span and Label annotation models
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: js_on_event(MouseMove, CustomJS) live derivative readout is a genuine
-          bokeh-distinctive capability
+        comment: js_on_event(MouseMove, CustomJS) live derivative readout plus HoverTool
+          in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T02:33:05Z'
 impl_tags:
   dependencies:
   - selenium
@@ -246,6 +248,7 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource

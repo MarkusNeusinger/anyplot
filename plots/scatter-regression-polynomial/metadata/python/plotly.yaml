@@ -2,70 +2,59 @@ library: plotly
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:13:20Z'
-updated: '2026-08-11T12:57:18Z'
+updated: '2026-12-03T02:34:03Z'
 generated_by: claude-sonnet
-workflow_run: 31492458671
+workflow_run: 47019708225
 issue: 2028
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - 'Polynomial equation double-sign bug from attempt 1 is fixed: explicit sign_b/sign_c
-    branching now renders ''y = 0.1215x² - 3.63x + 56.3'' instead of the previous
-    ''+ -3.63x'' artifact'
-  - New 95% confidence band (fill='toself' around the fit, lavender at 15% opacity)
-    adds a genuinely distinctive plotly technique and reinforces the regression's
-    uncertainty visually
-  - New 'Balance point' annotation + diamond marker highlights the curve's vertex
-    (minimum energy temperature) — directly elevates data storytelling by surfacing
-    the real-world insight instead of leaving the fit as a bare line
-  - Legend and callout boxes now use borderwidth=0 with an elevated-bg fill instead
-    of the previous bordered rectangles, matching the style guide's Decoration Removal
-    Checklist
-  - 'Title now reads ''Energy vs. Temperature: Quadratic Regression · ...'', so the
-    descriptive prefix itself references polynomial/quadratic regression as the spec
-    asks, not just the spec-id substring'
-  - Y-axis label now specifies 'Energy Consumption (kWh/day)', resolving the prior
-    ambiguous time-base unit
-  - 'Theme-adaptive chrome correct in both renders: #FAF8F1/#1A1A17 backgrounds, all
-    text legible, data colors (#009E73 green scatter, #C475FD lavender fit) identical
-    across themes'
-  - R² (0.9633) and the polynomial equation are displayed prominently in a callout,
-    satisfying the spec's core requirement
-  - Clean, reproducible KISS-structured code — np.random.seed(42), only necessary
-    imports (numpy, plotly.graph_objects, os), correct plot-{THEME}.png/.html output
-    naming
+  - Legend placed in the empty top-center region and R² callout in the empty bottom-right
+    corner, both clear of points and curve
+  - Fit computed with np.polyfit / np.poly1d and drawn smoothly over 200 x values;
+    R² and a sign-correct equation (y = 0.1215x² - 3.63x + 56.3) shown in a borderless
+    callout clear of the data
+  - Band drawn as a plotly fill='toself' polygon trace, tinted from the fit color
+    at 15% opacity so the points inside stay visible in both themes
+  - Per-trace hovertemplates with units (°C, kWh/day) give useful hover detail in
+    the HTML output
+  - 'Vertex marked as a ''Balance point'' diamond with a label: a focal point that
+    turns the fit into a real-world insight'
+  - 'Theme tokens threaded through all chrome; Imprint colors #009E73 / #C475FD identical
+    in both renders'
+  - Clean, reproducible top-to-bottom code with column constants, seed 42 and correct
+    plot-{THEME}.png/.html output
   weaknesses:
-  - With ~100 points, markers still visibly cluster/overlap in the mid-curve trough
-    region (unchanged from attempt 1) — a slightly smaller marker size or lower opacity
-    there would keep the density read cleaner
-  - 'Library Mastery is still moderate: aside from the new fill=''toself'' confidence
-    band and hovertemplate strings, the scatter+line construction remains close to
-    what most other libraries would produce with minor syntax changes'
-  - Design Excellence, while improved by the confidence band and balance-point emphasis,
-    still stops short of top-tier polish — e.g. no secondary visual cue (like a subtle
-    vertical reference line at the vertex x-position) tying the annotation back to
-    the axis
+  - 'SC-04 (both): the semi-transparent lavender band around the fit has no legend
+    entry or label, so a reader cannot tell what it shows → give it a key, e.g. a
+    legend entry ''95% band (±1.96 σ residual)''. Likely cause: showlegend=False on
+    the band trace.'
+  - 'Suggestion: the band is ±1.96 × residual standard deviation (a prediction-style
+    band), while the code comment calls it a confidence band; naming it for what it
+    is would make the key accurate.'
+  - 'Suggestion: px.scatter on df with the column constants would read the table directly,
+    as the library prompt shows, with the fit added as a go trace.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target — not pure white, not dark.
-      Chrome: Title "Energy vs. Temperature: Quadratic Regression · scatter-regression-polynomial · plotly · anyplot.ai" is centered at top in dark ink, fully visible with no clipping. Axis titles "Outdoor Temperature (°C)" and "Energy Consumption (kWh/day)" are dark and clearly readable. Tick labels are a softer gray, still legible. A borderless legend (top-left, cream elevated-bg fill) lists "Measured Data" and "Polynomial Fit (degree 2)". A borderless callout (bottom-right) shows "R² = 0.9633" and the corrected equation "y = 0.1215x² - 3.63x + 56.3" (no double-sign artifact). A small "Balance point" annotation with an arrow points to a black diamond marker near the curve's minimum. Subtle light-gray gridlines run on both axes.
-      Data: Green (#009E73) circular markers with a thin light-colored edge trace a clear U-shaped cloud from ~(-10°C, ~100 kWh/day) down to a trough near (15°C, ~30 kWh/day) and back up to ~(40°C, ~105 kWh/day). A lavender/purple (#C475FD) line traces the degree-2 fit through the cloud, with a matching semi-transparent lavender confidence band around it, clearly distinct in hue and weight from the scatter.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Energy vs. Temperature: Quadratic Regression · scatter-regression-polynomial · python · plotly · anyplot.ai' centered in dark ink, fully visible; axis titles 'Outdoor Temperature (°C)' and 'Energy Consumption (kWh/day)' dark and readable; tick labels soft gray and legible; subtle gridlines. Borderless cream legend at top center ('Measured Data', 'Polynomial Fit (degree 2)') sits in empty space above the trough. Borderless callout bottom right: 'R² = 0.9633' and 'y = 0.1215x² - 3.63x + 56.3'. 'Balance point' label with an arrow to a black diamond with a lavender edge at the vertex (~15 °C, ~29 kWh/day).
+      Data: 100 #009E73 translucent points with a thin page-colored outline forming a U from ~108 kWh/day at -10 °C to ~29 at 15 °C and ~104 at 40 °C; smooth #C475FD quadratic fit, 3.5 px; lavender band at 15% opacity around it with points visible inside.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target — not pure black, not light.
-      Chrome: Title and axis titles render in light off-white ink, fully visible. Tick labels are a lighter warm-gray, still legible against the dark surface. The legend and callout flip to a dark elevated fill (#242420-ish), text rendered light-colored, still borderless. The "Balance point" annotation and diamond marker (now light-colored with lavender edge) remain clearly visible against the dark confidence band. Gridlines are faint light lines at low opacity, visible but subtle.
-      Data: Scatter markers and regression line are unchanged — same #009E73 green and #C475FD lavender as the light render, confirming the data-color-identity rule holds across themes; the confidence band is the same lavender at low opacity, reading correctly on the dark surface.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element (title, axis labels, ticks, legend, annotation, callout) is clearly readable against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, ticks in light warm gray, all readable; legend and callout on dark elevated fill with light text; 'Balance point' label light on dark; diamond flips to light fill with lavender edge. Gridlines faint but visible. No dark-on-dark text.
+      Data: point green #009E73 and fit lavender #C475FD identical to the light render; band the same lavender at low opacity, reading as a muted purple on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,77 +62,83 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title scaled via length formula);
-          readable in both themes, well-proportioned
+        comment: All font sizes set explicitly (title scaled to length, 12 px axis
+          titles, 10 px ticks, legend and annotations at 10-11 px); every text element
+          reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions, including the new Balance
-          point annotation
+        comment: No text collisions; the legend sits in the empty top-center region
+          and the R² callout in the empty bottom-right corner, both clear of points
+          and curve
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers visible and appropriately sized for ~100 points, but some
-          clustering/overlap persists in the trough region
+        comment: 100 points at size 10 with 0.6 opacity and a page-colored outline
+          suit the density; the 3.5 px fit line and the legend glyphs are visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender is CVD-safe and high-contrast
+        comment: Green points against a lavender fit are CVD-safe and high-contrast;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas verified at 3200x1800; balanced margins, plot fills most of
-          the canvas, legend/callout/annotation sit within the plot area, nothing
-          cut off
+        comment: Canvas 3200x1800; the plot fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles include units (°C, kWh/day) — time base now specified
+        comment: 'Outdoor Temperature (°C) and Energy Consumption (kWh/day): descriptive,
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, fit line uses canonical position 2 (#C475FD);
-          backgrounds and chrome theme-correct in both renders'
+        comment: 'Points #009E73 (Imprint position 1), fit #C475FD (position 2); backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct in both renders, data colors identical'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Confidence band and balance-point emphasis raise polish above the
-          prior generic fit-line-only look, still short of top-tier
+        comment: 'Above the baseline: the band tinted from the fit color, borderless
+          elevated-bg boxes for legend and R² callout, a two-level text hierarchy
+          (ink titles, soft ticks)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Legend/callout/annotation are now borderless elevated-bg fills per
-          the Decoration Removal Checklist; grid subtle, whitespace generous
+        comment: 'Refined beyond the baseline: legend and R² callout placed in the
+          two empty regions of the U, page-colored point outlines separating overlapping
+          markers, borderless boxes'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Balance point annotation + diamond marker gives the chart a clear
-          real-world focal point (optimal temperature), directly addressing the prior
-          review's storytelling gap
+        comment: 'The implementation chose a focal point itself: the curve''s vertex
+          marked as a diamond with a ''Balance point'' label, turning the fit into
+          a real-world insight (the temperature of minimum energy use)'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -151,27 +146,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with polynomial regression curve, correct subtype
+        comment: 'Scatter with a fitted quadratic polynomial curve: the right plot
+          type'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R², corrected equation annotation, moderate-alpha points, distinct
-          fit line, and optional confidence band all present
+        comment: R² and the equation on the plot, translucent points (0.6), solid
+          contrasting fit, title mentions 'Quadratic Regression', optional semi-transparent
+          band with points visible inside it; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=temperature, Y=consumption, full data range visible
+        comment: X = temperature, Y = consumption; axes fitted to the data with round
+          ticks; marks at their data values
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches mandated format; descriptive prefix now explicitly
-          names 'Quadratic Regression'; legend labels match the two series
+        passed: false
+        comment: Title format correct with descriptive prefix; legend entries match.
+          The shaded band has no legend entry or label, so a reader cannot tell what
+          it represents (defect line)
     data_quality:
       score: 15
       max: 15
@@ -181,21 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full U-shaped curve with realistic noise, confidence band, and vertex
-          highlight cover all aspects of the plot type
+        comment: 'A clear U-shaped cloud with noise on both sides, the vertex inside
+          the range and both arms covered: shows every aspect of a quadratic fit'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Building heating/cooling energy vs. outdoor temperature is a real,
-          neutral, comprehensible scenario
+        comment: 'Building energy use against outdoor temperature (heating and cooling):
+          a real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Value ranges plausible; kWh/day now removes the prior time-base ambiguity
+        comment: 'Checked: 20-108 kWh/day for a building over -10 to 40 °C is plausible;
+          R² 0.9633 and equation 0.1215x² - 3.63x + 56.3 are computed by np.polyfit,
+          vertex ≈ 15 °C matches the generator''s (x-15)² term'
     code_quality:
       score: 10
       max: 10
@@ -205,7 +206,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → data → fit → plot → save, no functions/classes
+        comment: 'Reads top to bottom: imports, theme tokens, column constants, data,
+          fit, traces, layout, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,20 +219,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, plotly.graph_objects, os — all used
+        comment: 'os, numpy, pandas, plotly.graph_objects: all used'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Double-sign equation bug fixed with explicit sign_b/sign_c branching
+        comment: np.polyfit / np.poly1d for the fit; no hand-rolled algorithm; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{THEME}.png/.html naming, current write_image/write_html
-          API
+        comment: Saves plot-{THEME}.png (800x450 at scale 4 = 3200x1800) and plot-{THEME}.html
+          with the current write_image / write_html API
     library_mastery:
       score: 6
       max: 10
@@ -240,21 +243,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct graph_objects usage with proper trace/layout separation and
-          custom hovertemplates
+        comment: 'Above default: graph_objects traces with per-trace hovertemplates
+          carrying units, and the band as a fill=''toself'' trace instead of a layer
+          drawn by hand'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: fill='toself' confidence band and per-trace hovertemplate customization
-          are genuinely plotly-specific, but overall construction is still close to
-          a generic scatter+line
+        passed: true
+        comment: Plotly-specific fill='toself' polygon band and hovertemplate-driven
+          hover detail in the HTML output; beyond that the construction is a generic
+          scatter + line
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T02:30:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
