@@ -134,6 +134,8 @@ def test_a_minimal_program_passes() -> None:
         ('i <- systemfonts::glyph_info("A", path = "x.ttf", index = 0)', "banned-call"),
         ('i <- systemfonts::glyph_info("A", path = "data.csv", index = 0)', "banned-call"),
         ("o <- systemfonts::glyph_outline(1L, size = 100)", "banned-call"),
+        (FONT + "o <- systemfonts::glyph_outline(path = font$path, index = font$index)", "banned-call"),
+        (FONT + "o <- systemfonts::glyph_outline(, path = font$path, index = font$index)", "banned-call"),
         (FONT + 'o <- systemfonts::glyph_outline(1L, "x.ttf", 0)', "banned-call"),
         (FONT + 'o <- systemfonts::glyph_outline(1L, pa = "x.ttf", index = font$index)', "banned-call"),
         (

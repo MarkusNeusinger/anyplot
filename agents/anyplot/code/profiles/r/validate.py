@@ -1093,7 +1093,8 @@ class _Scan:
         positional = [argument for argument in arguments if argument.name is None]
         named = {argument.name: argument for argument in arguments if argument.name is not None}
         from_font = all(field in named and self.is_font_field(named[field].value, field) for field in GLYPH_FONT_FIELDS)
-        if len(positional) > 1 or not set(named) <= GLYPH_ARGUMENTS or not from_font:
+        one_glyph = len(positional) == 1 and positional[0].value is not None
+        if not one_glyph or not set(named) <= GLYPH_ARGUMENTS or not from_font:
             self.add(
                 "banned-call",
                 f"'systemfonts::{name}' reads only the font {FONT_FINDER}() found: one glyph, then "
