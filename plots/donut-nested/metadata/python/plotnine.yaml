@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:05:07Z'
-updated: '2026-12-03T04:48:36Z'
+updated: '2026-12-03T04:57:55Z'
 generated_by: claude-sonnet
-workflow_run: 47037124150
+workflow_run: 47038098554
 issue: 2015
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,93 +12,84 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - Two concentric rings with children aligned exactly to each parent's arc and an
-    even gap between the rings, as the spec's characteristic section asks
+    even gap between the rings
   - 'One Imprint hue family per region (North America #009E73 first) with lighter
     tints for its product lines, identical in both themes'
-  - Labels on larger segments, legend rows for the three slices too small to label,
-    fitted with real font metrics
+  - 'Every label fits inside its own wedge: outer labels fitted with real font metrics
+    and an inset, falling back to the legend when they do not fit'
+  - Inner-ring and outer-ring text ink chosen from each fill's brightness, so labels
+    stay readable in both themes
   - 'Idiomatic layered grammar: grouped geom_polygon layers with their own data=,
     identity scales, coord_fixed for true circles'
   weaknesses:
-  - 'VQ-01, VQ-02 (both): several outer labels are wider than their wedge and cross
-    its outline onto the page: Europe ''Cloud Services'' (its ''C'' on the page, near-invisible
-    light-on-light in the light render), Europe ''Hardware'' (''H'' dark-on-dark in
-    the dark render), North America ''Cloud Services'' (first and last letter over
-    the stroke) and Asia Pacific ''Consulting'' (''g'' over the stroke) → every label''s
-    box inside its wedge with a few units of inset, else the label goes to the legend.
-    Likely cause: label_fits() checks the box against the full wedge polygon with
-    no inset for the outline stroke, and text_extents_units() underestimates the rendered
-    width.'
-  - 'VQ-01 (both): inner-ring value labels drawn in the page''s INK_SOFT read with
-    low contrast on their fill: ''$1,050M · 32%'' gray on #009E73 and ''$760M · 23%''
-    gray on #4467A3 in the light render, ''$890M · 27%'' light gray on the purple
-    in the dark render → ink chosen from the fill brightness, as contrast_text_color()
-    already does for the outer labels. Likely cause: geom_text(color=INK_SOFT) on
-    the inner value layers.'
-  - 'VQ-05 (both): an empty band of roughly 13 % of the canvas between title and donut,
-    and an empty lower-right corner beside the legend, keep the donut at about 70
-    % of the width → tighten the y limits above the outer radius or place the legend
-    beside the donut so the rings can grow. Likely cause: scale_y_continuous(limits=(-200,
-    180)) with 30 unused units above the 150-unit outer radius.'
-  - 'Suggestion: the small-share inner labels ''Latin America'' and ''MEA'' sit partly
-    in the ring gap; a shorter name or a leader could keep them on their own segments.'
+  - 'VQ-01 (light): Europe ''Cloud Services'' is drawn in light ink #F0EFE8 on its
+    mid-blue tint (about #7790B5 after alpha) at the smallest fitted size, about 2.8:1
+    contrast → dark ink or a tint whose brightness clears the threshold (≥ 4.5:1).
+    Likely cause: contrast_text_color() switches at brightness 0.55 on the unblended
+    hex, while the polygon alpha=0.9 lightens it on the light page.'
+  - 'CQ-04 (code): the legend for the unlabeled slices is hand-built from geom_point
+    swatches and geom_text rows with hand-placed coordinates (lines 305-333, 359-360)
+    → a native legend from the outer polygon layer, e.g. scale_fill_identity(guide=''legend'',
+    breaks=small_colors, labels=small_names) with legend_position set. Likely cause:
+    legend_position=''none'' plus manual swatch frames.'
+  - 'Suggestion: a slightly larger minimum outer-label size (the 5-pt fallback) would
+    keep all outer names closer in weight.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: title 'donut-nested · python · plotnine · anyplot.ai' in dark ink at top center; bold region names and soft-ink '$M · %' value lines on the inner ring; outer labels in contrast-chosen ink; three legend rows bottom-left. Readable, except Europe 'Cloud Services' whose 'C' spills off its wedge onto the page, and low-contrast gray value labels on the green and blue segments.
-      Data: inner ring North America #009E73, Asia Pacific purple, Europe blue, Latin America amber, MEA red; outer ring tints of each hue; even ring gap.
-      Legibility verdict: PASS (minor spill and contrast issues)
+      Chrome: title 'donut-nested · python · plotnine · anyplot.ai' in dark ink at top center; inner ring bold region names (North America, Asia Pacific, Europe, LatAm, MEA) over '$M · %' value lines, all inside their segments in fill-contrast ink; outer product labels inside their wedges; four legend rows bottom-left (Asia Pacific · Consulting/Support, MEA · Cloud Services/Support). All readable; Europe 'Cloud Services' light-on-mid-blue is the weakest contrast.
+      Data: inner ring North America #009E73, Asia Pacific purple, Europe blue, Latin America amber, MEA red; outer ring tints of each hue; even ring gap and segment gaps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, region names and legend text flip to light ink; outlines dark. No dark-on-dark chrome; Europe 'Hardware' 'H' and NA 'Cloud Services' first/last letters cross their wedge edge, and 'Consulting' g touches the stroke.
-      Data: categorical colors identical to the light render.
-      Legibility verdict: PASS (minor spill issues)
+      Chrome: title and legend text flip to light ink; wedge outlines dark gray; in-wedge labels keep fill-chosen ink. No dark-on-dark text.
+      Data: categorical colors identical to the light render (slightly deeper through the polygon alpha over the dark page).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 7
         max: 8
         passed: false
-        comment: Font sizes explicit and title/legend legible in both themes, but
-          several outer labels spill past their wedge onto the page and some inner
-          value labels read with low contrast on their fill (defect lines)
+        comment: Explicit sizes, title/legend/inner labels legible in both themes;
+          Europe 'Cloud Services' light ink on a mid-blue tint at low contrast in
+          the light render (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No text-on-text collisions; several outer labels cross their segment's
-          outline stroke (defect line)
+        passed: true
+        comment: No text collisions; every label inside its own wedge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All segments, including the thinnest MEA and Asia Pacific slices,
-          visible in both themes; legend swatches match the wedges
+        comment: All segments incl. the thinnest MEA and Asia Pacific slices visible
+          in both themes; legend swatches match their wedges
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues per parent, color is backed by text labels
+        comment: Distinct Imprint hues per parent; color backed by text labels and
+          legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square 2400x2400 canvas; a wide empty band between title and donut
-          and an empty lower-right corner beside the legend leave the donut smaller
-          than it could be (defect line)
+        passed: true
+        comment: Square canvas well used; donut fills most of the width, legend in
+          the lower-left margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,9 +101,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First parent #009E73, canonical Imprint order, tints of each hue
-          for children, #FAF8F1/#1A1A17 backgrounds, data colors identical across
-          themes'
+        comment: 'First parent #009E73, canonical Imprint order, tints per hue for
+          children, #FAF8F1/#1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -122,23 +112,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy decided beyond baseline: bold region name
-          over a soft-ink ''$M · %'' value line, per-wedge contrast-chosen ink on
-          outer labels'
+        comment: 'Typographic hierarchy beyond baseline: bold region name over a ''$M
+          · %'' value line, per-wedge contrast-chosen ink'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Segment gaps plus an even ring gap and page-colored outlines give
-          clean separation; label fitting by font metrics
+        comment: Segment gaps, even ring gap and page-colored outlines; labels fitted
+          by real font metrics with an inset
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Inner ring carries absolute value and share per region, giving a
-          clear reading order from region totals to product split
+          reading order from region totals to product split
     spec_compliance:
       score: 15
       max: 15
@@ -155,8 +144,7 @@ review:
         max: 4
         passed: true
         comment: Color families per parent, children aligned to parent arcs, labels
-          on larger segments and a legend for small ones, spacing between rings (C1-C5
-          all met)
+          on larger segments and a legend for small ones, ring spacing (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -170,7 +158,7 @@ review:
         max: 3
         passed: true
         comment: Title 'donut-nested · python · plotnine · anyplot.ai'; legend entries
-          'Region · Product' for the three unlabeled slices
+          'Region · Product' for the unlabeled slices
     data_quality:
       score: 15
       max: 15
@@ -180,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 parents with 2-5 children each, unequal shares, both labeled and
-          legend-only slices
+        comment: 5 parents with 2-5 children, unequal shares, labeled and legend-only
+          slices
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -193,10 +181,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: parent totals 1,050/890/760/320/310 $M sum to 3,330 and
-          shares 32/27/23/10/9 % match the render'
+        comment: 'Checked: parent totals 1,050/890/760/320/310 $M sum to 3,330; shares
+          32/27/23/10/9 % match the render'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -205,7 +193,7 @@ review:
         max: 3
         passed: true
         comment: Top-level ggplot composition; short pure helpers (tint, ink, text
-          extents, polygon fit, annular segment) above use
+          extents, polygon fit, annular segment) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,28 +208,29 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Polygon geometry needed since plotnine has no polar coordinate; no
-          fake UI
+        passed: false
+        comment: Hand-built legend (geom_point swatches + geom_text rows) where a
+          native plotnine legend would serve (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save
+        comment: Saves plot-{THEME}.png via plot.save at 2400x2400
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: 'Layered grammar: geom_polygon grouped by segment with per-layer
-          data=, scale_fill/color/size_identity, coord_fixed'
+          data=, identity scales, coord_fixed; legend hand-built rather than from
+          a scale'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -251,15 +240,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T04:45:21Z'
+  rendered_at: '2026-12-03T04:53:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
+  - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
   - minimal-chrome
