@@ -2,138 +2,133 @@ library: altair
 language: python
 specification_id: scatter-text
 created: '2026-01-09T14:24:37Z'
-updated: '2026-05-17T23:40:11Z'
-generated_by: claude-haiku
-workflow_run: 26005815739
+updated: '2026-12-03T14:47:22Z'
+generated_by: claude-sonnet
+workflow_run: 47127903808
 issue: 3482
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/altair/plot-dark.html
-quality_score: 62
+quality_score: 87
 review:
   strengths:
-  - Every label centered on its exact (x, y) coordinate
-  - Theme tokens threaded through axis, title and legend chrome
-  - selection_point(on='pointerover', nearest=True) hover highlight with tooltips
-    in the HTML
-  - Real, neutral programming-language scenario
+  - Every language is drawn as a bold, centered text mark on its exact (age, popularity)
+    value, so the word itself marks the position
+  - Popularity uses the imprint_seq marks stops per theme via Scale(domain=..., range=...,
+    interpolate='rgb'), so every label stays legible as text on both pages
+  - Language ages are correct for 2026 for all 28 languages, and the tooltip's year
+    created follows from them
+  - selection_point(on='pointerover', nearest=True) enlarges the nearest label and
+    the tooltip shows language, age, popularity and year in the HTML
+  - Axis domains are derived from the data with 6 % padding and the chart fits the
+    3200x1800 canvas through autosize fit
   weaknesses:
-  - 'VQ-05 (both): canvas is 5349x3003, not a canonical size → 3200x1800 (-2149 x
-    -1203). Likely cause: properties(width=1600, height=900) with save scale_factor=3.0
-    and no pad-to-target step.'
-  - 'VQ-07 (both): continuous popularity color uses scheme=''viridis'', outside imprint_seq
-    / imprint_div → scale=alt.Scale(range=[''#009E73'', ''#4467A3'']). Likely cause:
-    Scale(scheme=''viridis'').'
-  - 'VQ-01, VQ-03, VQ-04, SC-02 (dark): the low-popularity labels (Clojure, Elixir,
-    Haskell, Erlang, COBOL, Lisp, Fortran) in viridis dark purple nearly vanish on
-    #1A1A17 and cannot be read → a ramp whose every color is legible as text on both
-    pages. Likely cause: the viridis scheme''s dark end.'
-  - 'SC-04 (both): title reads ''scatter-text · Python · altair · anyplot.ai'' → lowercase
-    ''python''. Likely cause: the Title text literal.'
-  - 'DQ-03 (code): language ages are counted to about 2024 and several are wrong for
-    their creation year (TypeScript 8 vs 14, Java 26 vs 31, Dart 18 vs 15), and year_created
-    = 2026 - ages carries the errors into the tooltip → ages that match the creation
-    years for 2026. Likely cause: the ages array.'
-  - 'CQ-01 (code): line 22 opens the Data block with no column-0 # Plot marker after
-    it → one block between column-0 # Data and # Plot markers that ends by binding
-    df, with no plotting, styling or theme token inside and no plotting call above
-    it. Likely cause: the plot code is not separated from the data generation.'
-  - 'CQ-01 (code): has no column constant for the required roles `x`, `y`, `label`
-    → one string constant per required column role above the Data block, each with
-    a trailing # role: <role> comment naming a spec role. Likely cause: column names
-    are typed where they are used instead of once, above the block.'
-  - 'Suggestion: np.random.seed(42) seeds nothing; the data is fixed, so the seed
-    and that use of numpy can go.'
+  - 'Suggestion: a fillOpacity of about 0.85 on the text marks would let the Fortran/Lisp/COBOL
+    cluster show through where the words cross, as the Notes suggest for overlapping
+    labels.'
+  - 'Suggestion: the hover highlight colors the label #009E73, which is also the ramp''s
+    low end, so a hovered low-popularity label only changes size; an INK highlight
+    would stand out on every label.'
+  - 'Suggestion: color repeats the y value; the year created or a paradigm category
+    would add information as the Notes intend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 5349x3003 canvas.
-      Chrome: title 'scatter-text · Python · altair · anyplot.ai' at the top edge; axis titles 'Language Age (Years Since Creation)' and 'Relative Popularity Score'; x ticks every 2 from -2 to 74, y ticks every 5; subtle grid; color bar 'Popularity' pressed against the right edge, its frame cut there.
-      Data: 28 bold language names centered on their (age, popularity) points, colored with viridis from dark purple (COBOL, Lisp) to yellow (Python). Readable on light.
+      Background: warm off-white #FAF8F1 on a 3200x1800 canvas.
+      Chrome: centered bold title 'scatter-text · python · altair · anyplot.ai' in dark ink; axis titles 'Language age (years since creation)' and 'Relative popularity score'; x ticks 10-70 every 5, y ticks 0-100 every 10 in soft ink; subtle grid; framed 'Popularity' color bar on an elevated panel at the right. All readable.
+      Data: 28 bold language names centered on their (age, popularity) values, colored by the imprint_seq marks ramp from brand green #009E73 (COBOL, Lisp, Fortran, Clojure) through deep blue to dark violet (Python). Fortran, Lisp and COBOL partly overlap at 65-69 years but each word can be made out.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks, readable.
-      Data: same viridis colors; the dark-purple low-popularity labels (Clojure, Elixir, Haskell, Erlang, COBOL, Lisp, Fortran) nearly disappear against the dark page.
-      Legibility verdict: FAIL (dark-purple labels unreadable)
+      Chrome: title, axis titles and ticks in light ink, readable; legend panel #242420 with light text; no dark-on-dark text.
+      Data: same positions; the ramp uses the dark marks stops, olive (COBOL) through brand green to pale blue (Python), so the low end is olive instead of green as the theme's stops require; every label, the olive ones included, is readable on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 13
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Low-popularity labels (Clojure, Elixir, Haskell, COBOL, Lisp, Fortran)
-          in viridis dark purple are near-unreadable on the #1A1A17 background (defect
-          line)'
+        passed: true
+        comment: Explicit sizes (title 16, axis titles 13, ticks 11, label marks 12
+          bold) at or above the altair references; every label readable in both themes,
+          the olive low end included
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; COBOL/Lisp/Fortran stay apart
+        comment: No chrome collisions; Fortran/Lisp/COBOL partly overlap at their
+          own coordinates, which the spec's C5 permits, and all three can still be
+          made out
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The dark-purple labels nearly vanish in the dark render (defect line)
+        passed: true
+        comment: 28 bold labels at 12 px, prominent for sparse data; color bar gradient
+          visible on both pages
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Viridis dark end has almost no contrast against the dark page (defect
-          line)
+        passed: true
+        comment: Marks ramp keeps 3:1 against each page; lightness carries the value,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5349x3003, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800 via autosize fit; plot area fills the canvas, legend panel
+          at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: '''Language age (years since creation)'' and ''Relative popularity
+          score'' are descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous color uses viridis, outside imprint_seq / imprint_div
-          (defect line)
+        passed: true
+        comment: 'imprint_seq marks stops per theme with sRGB interpolation; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 6
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 2
+        score: 5
         max: 8
-        passed: false
-        comment: Outside the Imprint palette, so short of the baseline
+        passed: true
+        comment: Bold label weight chosen so the words read as marks, with a clear
+          title > axis title > tick hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle grid, no view stroke; dense 2-unit x ticks; baseline at most
+        passed: true
+        comment: Domains padded 6 % from the data with nice=False, so the labels sit
+          clear of the frame without empty negative axis range
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed without a chosen focal point
+        passed: true
+        comment: Data displayed; color repeats the y value, so no focal point chosen
+          beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,29 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter of text labels in place of markers
+        comment: mark_text in place of markers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: the dark-purple label colors are not legible against
-          the dark page (defect line)'
+        passed: true
+        comment: C1 centered labels at exact (x, y); C2 readable in both themes; C3
+          dense cluster still made out; C4 color bar with every ramp color legible
+          as text
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Labels centered at their (x, y); axes cover all data
+        comment: Labels at their data values, axes fitted to the data, readable 5/10-unit
+          ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title capitalizes 'Python' instead of the mandated lowercase 'python'
-          (defect line)
+        passed: true
+        comment: Title 'scatter-text · python · altair · anyplot.ai'; color bar titled
+          'Popularity'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,56 +168,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sparse and dense regions, numeric color variable
+        comment: 28 labels with sparse regions, a close cluster (Fortran/Lisp/COBOL)
+          and a numeric color variable
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real programming languages, neutral
+        comment: Programming languages by age and popularity, neutral technology topic
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Ages mostly two years short of 2026 and TypeScript (8 vs 14), Java
-          (26 vs 31), Dart (18 vs 15) off; year_created = 2026 - ages inherits the
-          errors (defect line)
+        passed: true
+        comment: Checked all 28 ages against creation years for 2026 (Python 1991=35,
+          TypeScript 2012=14, Fortran 1957=69, Dart 2011=15); popularity ranking plausible;
+          no check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Data block without the # Plot marker and no column constants for
-          x, y, label (defect line)'
+        passed: true
+        comment: Imports, tokens, column constants, Data, Plot, Save top to bottom;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fixed data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, altair, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Ramp stops mapped to the data domain in one comprehension; nothing
+          written out that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; Altair 6
+          API
     library_mastery:
       score: 7
       max: 10
@@ -229,23 +229,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Declarative encodings, conditional color/size on a selection
+        passed: true
+        comment: Declarative encodings with type= and escaped fields, Scale(domain,
+          range, interpolate='rgb') for the stop positions, configure_* chrome
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: selection_point(on='pointerover', nearest=True) hover highlight
+        passed: true
+        comment: selection_point(on='pointerover', nearest=True) driving alt.condition
+          on color and text size, plus multi-field tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T14:35:53Z'
 impl_tags:
   dependencies: []
   techniques:
+  - colorbar
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - custom-colormap
+  - grid-styling
