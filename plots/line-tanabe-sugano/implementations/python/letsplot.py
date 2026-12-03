@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-Library: letsplot 4.11.0 | Python 3.13.15
-Quality: 90/100 | Created: 2026-10-01
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -49,7 +49,7 @@ SPIN_FORBIDDEN = "#C475FD"  # Imprint palette position 2
 # the sign of Dq reversed, the electron-hole relation between the two configurations.
 C_OVER_B = 4.5
 DELTA_MAX = 40.0
-ENERGY_MAX = 100.0  # drops the runaway 1A1g(S) term, which leaves the frame above E/B = 120
+ENERGY_MAX = 100.0  # top of the frame: the runaway 1A1g(S) term is clipped here instead of dropped
 LABEL_GAP = 4.2  # minimum vertical spacing between two term labels in the gutter
 
 delta_over_b = np.linspace(0.0, DELTA_MAX, 301)
@@ -98,20 +98,22 @@ curves = pd.concat(
             }
         )
         for term, energy in levels.items()
-        if (energy - ground).max() <= ENERGY_MAX
     ],
     ignore_index=True,
 )
+curves = curves[curves["energy_over_b"] <= ENERGY_MAX]
 spin_allowed = curves[curves["term"].str.startswith("3")]
 spin_forbidden = curves[curves["term"].str.startswith("1")]
 
 # Term labels sit in a gutter at the right edge, nudged apart where two curves converge
-tips = curves[curves["delta_over_b"] == DELTA_MAX].sort_values("energy_over_b").reset_index(drop=True)
-label_y = tips["energy_over_b"].to_numpy(copy=True)
+tips = curves.groupby("term").tail(1).sort_values("energy_over_b").reset_index(drop=True)
+reaches_edge = tips["delta_over_b"] == DELTA_MAX
+label_y = tips.loc[reaches_edge, "energy_over_b"].to_numpy(copy=True)
 for position in range(1, len(label_y)):
     label_y[position] = max(label_y[position], label_y[position - 1] + LABEL_GAP)
-tips["label_y"] = label_y
-tips["label_x"] = DELTA_MAX + 1.2
+tips["label_y"] = tips["energy_over_b"] - 3.0
+tips.loc[reaches_edge, "label_y"] = label_y
+tips["label_x"] = np.where(reaches_edge, DELTA_MAX + 1.2, tips["delta_over_b"] - 6.5)
 tips["symbol"] = tips["term"].str.replace(r"^(\d)([A-Z])(\d?)g", r"\\(^{\1}\2_{\3g}\\)", regex=True)
 classes = ["Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)"]
 
@@ -127,7 +129,9 @@ plot = (
     + geom_segment(aes(x="x", y="y", xend="xend", yend="y"), data=grid_y, color=GRID, size=0.5)
     + geom_line(aes(color="multiplicity", linetype="multiplicity", group="term"), data=spin_forbidden, size=0.9)
     + geom_line(aes(color="multiplicity", linetype="multiplicity", group="term"), data=spin_allowed, size=1.9)
-    + geom_segment(aes(xend="label_x", yend="label_y", color="multiplicity"), data=tips, size=0.4, show_legend=False)
+    + geom_segment(
+        aes(xend="label_x", yend="label_y", color="multiplicity"), data=tips[reaches_edge], size=0.4, show_legend=False
+    )
     + geom_text(
         aes("label_x", "label_y", label="symbol", color="multiplicity"),
         data=tips,
@@ -162,9 +166,11 @@ plot = (
         plot_title=element_text(size=16, color=INK),
         plot_subtitle=element_text(size=12, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=GRID),
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_blank(),
         legend_position="bottom",
+        legend_box_spacing=14,
     )
 )
 
