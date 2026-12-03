@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T01:22:56Z'
-updated: '2026-12-02T11:02:40Z'
+updated: '2026-12-03T22:02:25Z'
 generated_by: claude-sonnet
-workflow_run: 46861736629
+workflow_run: 47211358550
 issue: 5365
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,48 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - Native Vega-Lite linear gradient object as the sky rect's color, with theme-adaptive
-    stops and an alpenglow rim along the ridge
-  - 'Ridgeline built from summed asymmetric tent functions: sharp apexes, steep flanks,
-    unnamed sub-peaks and cols, no bell curves'
-  - Every label sits beside its leader on a chosen side, so 16 labels in tight clusters
-    stay free of text-on-text collisions
+    dusk stops behind the silhouette
+  - 'Ridgeline built from summed asymmetric tent functions: sharp apexes, steep linear
+    flanks, unnamed sub-peaks and cols, no bell curves'
+  - 'Dark solid silhouette (#0B3B30 / #0E4A3B) with a brand-green ridge line and alpenglow
+    rim stands out against the sky in both themes'
   - 'Matterhorn reads as the focal point: topmost label, larger type and a heavier
     ink leader'
-  - All 16 Wallis summits with their real elevations; area clipped to the axis domain
+  - All 16 Wallis summits with their real elevations; labels beside their leaders
+    in staggered tiers
   weaknesses:
-  - 'VQ-02 (both): Zinalrothorn''s leader line (bearing 22°) runs straight through
-    the Ober Gabelhorn name and its 4063 m label → no leader through another label.
-    Likely cause: clashes() weights a crossing at 1 against the depth penalty, so
-    the search settles with one crossing left (best_cost >= 1).'
-  - 'VQ-05 (both): the label stack pushes the y domain to about 7,700 m, so the silhouette
-    occupies only the bottom third of the plot and leaders run up to two thirds of
-    its height → about half the plot for the labels (tier_step about 220 m instead
-    of 340, or fewer depths). Likely cause: tier_step=340 with up to 9 depths and
-    the +1.3 tier headroom in y_hi.'
-  - 'SC-02 (both): C2 asks for the area below the ridgeline in a dark solid color;
-    the silhouette is mid-tone brand green #009E73 → a dark solid tone that still
-    stands out against both skies. Likely cause: mark_area(color=IMPRINT_PALETTE[0]).'
+  - 'VQ-02 (both): Castor''s leader line (bearing 88°) runs straight through the Liskamm
+    name and its 4527 m label → no leader through another label. Likely cause: clashes()
+    weighs a crossing at 3 against 5 for text overlap and has no hard constraint,
+    so the annealing settles with one crossing left.'
+  - 'SC-02 (both): C1 asks for small irregular notches along the ridges; every named
+    flank is one straight line from apex to saddle, with notches only at Pollux–Castor
+    and Alphubel → add small irregular jaggedness along the flanks (e.g. midpoint-displacement
+    noise). Likely cause: the 65 random sub-tents reach at most base_elev + 320 =
+    3270 m, below most flanks, and the summit tents carry no noise.'
   - 'Suggestion: a lighter background ridge behind the foreground, as the Notes allow,
     would add photographic depth.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; plot area filled with a dusk gradient (violet zenith → rose → peach horizon)
-      Chrome: title "Wallis Panorama · area-mountain-panorama · python · altair · anyplot.ai" and subtitle top-left in dark ink; "Elevation (m)" axis title and ticks 3,000-4,500 readable; x axis hidden
-      Data: brand-green #009E73 jagged silhouette with a gold alpenglow rim in the bottom third; 16 thin grey leaders to name/elevation labels staggered in tiers; Matterhorn on the top tier with a thick ink leader and larger type. Zinalrothorn's leader crosses the Ober Gabelhorn label
+      Background: warm off-white #FAF8F1 page; plot area filled with a dusk gradient (violet zenith -> rose -> peach horizon)
+      Chrome: title "Wallis Panorama · area-mountain-panorama · python · altair · anyplot.ai" and grey subtitle top-left in dark ink; "Elevation (m)" axis title and ticks 3,000-4,500 readable; x axis hidden
+      Data: dark green solid silhouette (#0B3B30) filling the lower half, edged by a #009E73 ridge line with a gold alpenglow rim; 16 jagged triangular summits with straight flanks; thin grey leaders up to name/elevation labels in staggered tiers; Matterhorn on the top tier with larger type and a thick ink leader. Castor's leader crosses the Liskamm label
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot gradient near-black navy → aubergine → copper horizon
+      Background: warm near-black #1A1A17 page; plot gradient near-black navy -> aubergine -> copper horizon
       Chrome: title, subtitle, axis title and ticks in light ink, all readable; no dark-on-dark
-      Data: silhouette #009E73 identical to light; rim turns rose-copper; leaders and labels in light ink, Matterhorn leader near-white; same layout as light
+      Data: ridge line #009E73 identical to light; silhouette a slightly lighter dark green (#0E4A3B) that still separates from the sky; rim turns rose-copper; leaders and labels in light ink, Matterhorn leader near-white; same layout as light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,21 +59,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, subtitle 13, labels 10, focal 15/12; all readable in
-          both themes, no dark-on-dark
+        comment: Title 16 px, subtitle 13, labels 10, focal label 15/12; all text
+          readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: Zinalrothorn's leader runs through the Ober Gabelhorn / 4063 m label
-          (defect line); every other label is clear
+        comment: Castor's leader runs through the Liskamm name and 4527 m label (defect
+          line); every other label is clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, alpenglow rim and leaders all visible in both themes
+        comment: Silhouette, alpenglow rim, green ridge line and leaders all visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,11 +84,11 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Label headroom takes about two thirds of the plot; the silhouette
-          sits in the bottom third (defect line)
+        passed: true
+        comment: Labels take about the upper half of the plot, the silhouette the
+          lower half; canvas well used
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,33 +100,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Silhouette #009E73; backgrounds #FAF8F1 / #1A1A17; sky gradient
+        comment: 'Ridge line #009E73; backgrounds #FAF8F1 / #1A1A17; sky gradient
           is spec-authorized chrome'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: false
-        comment: Theme-adaptive dusk gradient with an alpenglow rim along the ridge;
-          subtitle hierarchy under the title
+        comment: Theme-adaptive dusk gradient with an alpenglow rim along the ridge,
+          subtitle hierarchy under the title, focal typography scale
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Labels hang beside their leaders on a chosen side, giving a clean
-          staggered stack with no text collisions
+        comment: Labels hang beside their leaders on a chosen side, view stroke and
+          grid removed so the panorama reads like a photograph
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Matterhorn focal treatment is what the Notes ask; the subtitle summarises
-          the 16 summits over 4000 m
+        comment: Subtitle frames the 16 summits over 4000 m; Matterhorn focal treatment
+          is what the Notes ask
     spec_compliance:
       score: 14
       max: 15
@@ -143,21 +142,23 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 'C2 missed: the silhouette is mid-tone brand green, not the dark
-          solid color the Notes ask for (defect line). C1, C3, C4, C5 met'
+        comment: 'C1 partly missed: flanks are straight from apex to saddle with few
+          irregular notches (defect line). C2 (dark solid silhouette), C3, C4, C5
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Apexes sit at each summit's bearing and elevation; area clipped to
-          the axis domain
+          the axis domain; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; no legend needed
+        comment: Descriptive prefix + mandated title; single series, no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -180,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All 16 label elevations match the spec's list (e.g. Matterhorn 4478,
-          Monte Rosa 4634); y axis 3,000-4,500 m
+        comment: 'Checked all 16 label elevations against the spec list (Matterhorn
+          4478, Monte Rosa 4634, Dom 4545, Weisshorn 4506 ...): all match; y axis
+          3,000-4,500 m'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; clashes() is a short layout helper
+        comment: Top-to-bottom script; clashes() is a short helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +212,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label search is long but has no available call to replace it in Vega-Lite
+        comment: Label search is long but Vega-Lite has no call that replaces it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +221,7 @@ review:
         comment: plot-{THEME}.png and .html; fit autosize and canvas guard as the
           library prompt asks
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,25 +233,30 @@ review:
           clip=True on the area
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Native Vega-Lite linear gradient object as the rect color; tooltips
-          in HTML
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T10:58:31Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T21:58:32Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
+  - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - gradient-fill
+  - custom-colormap
+  - edge-highlighting
+  - minimal-chrome
