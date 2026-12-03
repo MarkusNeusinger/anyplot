@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: bokeh 3.10.0 | Python 3.13.15
 Quality: 89/100 | Created: 2026-09-30
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, Range1d
 from bokeh.plotting import figure
@@ -27,55 +28,58 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
 
-# Data — City metrics: population density vs median income, bubble = green space per capita
-# Green space inversely correlated with density (denser cities have less green space)
+# Columns: set these to your table's column names
+DENSITY = "Population Density (people/km²)"  # role: x
+INCOME = "Median Income (thousands USD)"  # role: y
+GREEN_SPACE = "Green Space (m²/capita)"  # role: size
+
+# Constants
+SIZE_MIN, SIZE_MAX = 16, 80  # bubble diameter in px for the smallest and largest value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("cities.csv")
+# City metrics: denser cities tend to have less green space, but with wide scatter
 np.random.seed(42)
 n_cities = 55
+density = np.random.uniform(500, 12000, n_cities)
+income = 30 + density / 400 + np.random.normal(0, 4, n_cities)
+density_share = (density - density.min()) / (density.max() - density.min())
+green_space = 85 - density_share * 45 + np.random.normal(0, 18, n_cities)
+df = pd.DataFrame({DENSITY: density, INCOME: income, GREEN_SPACE: np.clip(green_space, 10, 100)})
 
-population_density = np.random.uniform(500, 12000, n_cities)  # people per km²
-median_income = 30 + population_density / 400 + np.random.normal(0, 4, n_cities)  # thousands USD
-density_norm = (population_density - population_density.min()) / (population_density.max() - population_density.min())
-green_space = 100 - density_norm * 90 + np.random.normal(0, 5, n_cities)
-green_space = np.clip(green_space, 10, 100)  # m² per capita
+# Plot
+# Area-proportional bubble sizes: diameter² grows linearly with the value
+BUBBLE = "bubble diameter"
+green_min, green_max = df[GREEN_SPACE].min(), df[GREEN_SPACE].max()
 
-# Area-proportional bubble sizes: size² ∝ data value, so size ∝ sqrt(data)
-size_min, size_max = 16, 80
-green_norm = (green_space - green_space.min()) / (green_space.max() - green_space.min())
-bubble_size = np.sqrt(size_min**2 + (size_max**2 - size_min**2) * green_norm)
 
-source = ColumnDataSource(
-    data={
-        "density": population_density,
-        "income": median_income,
-        "size": bubble_size,
-        "density_display": np.round(population_density).astype(int),
-        "income_display": np.round(median_income, 1),
-        "green_display": np.round(green_space, 1),
-    }
-)
+def diameter(value):
+    """Bubble diameter in px whose area grows linearly with the value."""
+    share = (value - green_min) / (green_max - green_min)
+    return np.sqrt(SIZE_MIN**2 + (SIZE_MAX**2 - SIZE_MIN**2) * share)
 
-# Modest, symmetric axis padding — the size legend below lives inside the
-# naturally sparse bottom-right corner (high density + low income is rare
-# given the positive density-income correlation), so no extra headroom needs
-# to be reserved just to make room for it.
-x_pad = (population_density.max() - population_density.min()) * 0.07
-y_pad = (median_income.max() - median_income.min()) * 0.07
-x_start = population_density.min() - x_pad * 1.3
-x_end = population_density.max() + x_pad * 1.3
-y_start = median_income.min() - y_pad
-y_end = median_income.max() + y_pad * 2.2
 
+plot_df = df.copy()
+plot_df[BUBBLE] = diameter(df[GREEN_SPACE])
+source = ColumnDataSource(plot_df)
+
+# Modest, symmetric axis padding; the size legend lives in the naturally
+# sparse bottom-right corner (high density + low income is rare).
+x_pad = (df[DENSITY].max() - df[DENSITY].min()) * 0.07
+y_pad = (df[INCOME].max() - df[INCOME].min()) * 0.07
+x_start = df[DENSITY].min() - x_pad * 1.3
+x_end = df[DENSITY].max() + x_pad * 1.3
+y_start = df[INCOME].min() - y_pad
+y_end = df[INCOME].max() + y_pad * 2.2
 x_range = x_end - x_start
 y_range = y_end - y_start
 
-# Plot
 title = "bubble-basic · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Population Density (people/km²)",
-    y_axis_label="Median Income (thousands USD)",
+    x_axis_label=DENSITY,
+    y_axis_label=INCOME,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -86,9 +90,9 @@ p.x_range = Range1d(start=x_start, end=x_end)
 p.y_range = Range1d(start=y_start, end=y_end)
 
 main_renderer = p.scatter(
-    x="density",
-    y="income",
-    size="size",
+    x=DENSITY,
+    y=INCOME,
+    size=BUBBLE,
     source=source,
     fill_color=BRAND,
     fill_alpha=0.65,
@@ -106,9 +110,9 @@ main_renderer = p.scatter(
 hover = HoverTool(
     renderers=[main_renderer],
     tooltips=[
-        ("Density", "@density_display{,} people/km²"),
-        ("Income", "$@income_display{0.0}k"),
-        ("Green Space", "@green_display m²/capita"),
+        ("Density", f"@{{{DENSITY}}}{{0,0}} people/km²"),
+        ("Income", f"$@{{{INCOME}}}{{0.0}}k"),
+        ("Green Space", f"@{{{GREEN_SPACE}}}{{0.0}} m²/capita"),
     ],
     mode="mouse",
 )
@@ -154,9 +158,8 @@ legend_cx = x_end - x_range * 0.20
 legend_top = y_start + y_range * 0.34
 y_step = y_range * 0.07
 
-ref_green = [green_space.min(), (green_space.min() + green_space.max()) / 2, green_space.max()]
-ref_norm = [(v - green_space.min()) / (green_space.max() - green_space.min()) for v in ref_green]
-ref_sizes = [np.sqrt(size_min**2 + (size_max**2 - size_min**2) * n) for n in ref_norm]
+ref_green = [green_min, (green_min + green_max) / 2, green_max]
+ref_sizes = [diameter(v) for v in ref_green]
 ref_labels = [f"{v:.0f} m²/capita" for v in ref_green]
 
 legend_box = BoxAnnotation(
@@ -186,9 +189,16 @@ p.add_layout(
 
 for i, (sz, lbl) in enumerate(zip(ref_sizes, ref_labels, strict=True)):
     ly = legend_top - y_step * (i + 0.85)
-    ref_src = ColumnDataSource(data={"x": [legend_cx - x_range * 0.04], "y": [ly], "size": [sz]})
+    ref_src = ColumnDataSource(data={DENSITY: [legend_cx - x_range * 0.04], INCOME: [ly], BUBBLE: [sz]})
     p.scatter(
-        x="x", y="y", size="size", source=ref_src, fill_color=BRAND, fill_alpha=0.65, line_color=PAGE_BG, line_width=2
+        x=DENSITY,
+        y=INCOME,
+        size=BUBBLE,
+        source=ref_src,
+        fill_color=BRAND,
+        fill_alpha=0.65,
+        line_color=PAGE_BG,
+        line_width=2,
     )
     p.add_layout(
         Label(
@@ -224,6 +234,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
