@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: matplotlib 3.11.2 | Python 3.13.15
 Quality: 91/100 | Updated: 2026-09-27
@@ -15,9 +15,9 @@ import sys
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here and p != ""]
 
-mpatches = importlib.import_module("matplotlib.patches")
 plt = importlib.import_module("matplotlib.pyplot")
 np = importlib.import_module("numpy")
+pd = importlib.import_module("pandas")
 
 
 # Theme tokens
@@ -27,56 +27,68 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Titanic survival data by passenger class (classic contingency table)
-classes = ["1st Class", "2nd Class", "3rd Class", "Crew"]
-survived_counts = np.array([203, 118, 178, 212])
-died_counts = np.array([122, 167, 528, 673])
-class_totals = survived_counts + died_counts
+# Imprint palette: all eight positions, one per fill category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+PASSENGER_CLASS = "Passenger Class"  # role: x_category
+OUTCOME = "Outcome"  # role: fill_category
+PASSENGERS = "Passengers"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("contingency.csv")
+# Titanic survival by passenger class (classic contingency table)
+df = pd.DataFrame(
+    {
+        PASSENGER_CLASS: ["1st Class", "2nd Class", "3rd Class", "Crew"] * 2,
+        OUTCOME: ["Survived"] * 4 + ["Did Not Survive"] * 4,
+        PASSENGERS: [203, 118, 178, 212, 122, 167, 528, 673],
+    }
+)
+
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=PASSENGER_CLASS, columns=OUTCOME, values=PASSENGERS, aggfunc="sum", sort=False)
+class_totals = table.sum(axis=1)
 
 # Marginal proportions → bar widths (width encodes class size)
-grand_total = class_totals.sum()
-bar_widths = class_totals / grand_total
-
-# Conditional proportions within each bar (height encodes survival rate)
-prop_survived = survived_counts / class_totals
-prop_died = died_counts / class_totals
-
+bar_widths = (class_totals / class_totals.sum()).to_numpy()
+# Conditional proportions within each bar (height encodes the outcome share)
+shares = table.div(class_totals, axis=0)
 # Left-edge positions for adjacent bars
 x_left = np.concatenate([[0], np.cumsum(bar_widths)[:-1]])
+center_positions = x_left + bar_widths / 2
 
-# Colors: Imprint palette positions 1 and 2
-COLOR_SURVIVED = "#009E73"
-COLOR_DIED = "#C475FD"
-
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-survived_bars = ax.bar(
-    x_left, prop_survived, width=bar_widths, bottom=0, align="edge", color=COLOR_SURVIVED, linewidth=0
-)
-died_bars = ax.bar(
-    x_left, prop_died, width=bar_widths, bottom=prop_survived, align="edge", color=COLOR_DIED, linewidth=0
-)
-
-# Thin page-color separators between adjacent bars
-for x in x_left[1:]:
-    ax.axvline(x, color=PAGE_BG, linewidth=2.5, zorder=5)
-
-# Percentage labels centered within each segment (blank when too small to hold text)
-survived_labels = [f"{p:.0%}" if p > 0.08 else "" for p in prop_survived]
-died_labels = [f"{p:.0%}" if p > 0.08 else "" for p in prop_died]
-ax.bar_label(
-    survived_bars, labels=survived_labels, label_type="center", fontsize=8, fontweight="bold", color="white", zorder=6
-)
-ax.bar_label(died_bars, labels=died_labels, label_type="center", fontsize=8, fontweight="bold", color="white", zorder=6)
+bottom = np.zeros(len(table))
+for i, outcome in enumerate(table.columns):
+    segment = shares[outcome].to_numpy()
+    bars = ax.bar(
+        x_left,
+        segment,
+        width=bar_widths,
+        bottom=bottom,
+        align="edge",
+        color=IMPRINT_PALETTE[i],
+        edgecolor=PAGE_BG,
+        linewidth=0.8,
+        label=outcome,
+    )
+    # Percentage labels centered within each segment (blank when too small to hold text)
+    ax.bar_label(
+        bars,
+        labels=[f"{p:.0%}" if p > 0.08 else "" for p in segment],
+        label_type="center",
+        fontsize=8,
+        fontweight="bold",
+        color="white",
+    )
+    bottom = bottom + segment
 
 # X-axis: centered tick labels under variable-width bars
-center_positions = x_left + bar_widths / 2
 ax.set_xticks(center_positions)
-ax.set_xticklabels(classes, fontsize=8, color=INK_SOFT)
+ax.set_xticklabels(table.index, fontsize=8, color=INK_SOFT)
 ax.tick_params(axis="x", length=0, labelcolor=INK_SOFT)
 
 # Y-axis: percentage scale
@@ -87,12 +99,14 @@ ax.tick_params(axis="y", length=0, labelcolor=INK_SOFT)
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 
-# Annotation: highlight 1st-class survival advantage over crew
-cx_1st = x_left[0] + bar_widths[0] / 2
+# Annotation: contrast the first bar's first-outcome share with the last bar's
+first_outcome = table.columns[0]
 ax.annotate(
-    f"1st class: {prop_survived[0]:.0%} survival\nvs. {prop_survived[-1]:.0%} for crew",
-    xy=(cx_1st, prop_survived[0]),
+    f"{table.index[0]}: {shares[first_outcome].iloc[0]:.0%} {first_outcome.lower()}\n"
+    f"vs. {shares[first_outcome].iloc[-1]:.0%} for {table.index[-1].lower()}",
+    xy=(center_positions[0], shares[first_outcome].iloc[0]),
     xytext=(0.28, 0.88),
+    textcoords="axes fraction",
     fontsize=7,
     color=INK_SOFT,
     ha="center",
@@ -103,7 +117,7 @@ ax.annotate(
 )
 
 # Style
-ax.set_xlabel("Passenger Class", fontsize=10, color=INK)
+ax.set_xlabel(PASSENGER_CLASS, fontsize=10, color=INK)
 ax.set_ylabel("Proportion of Passengers", fontsize=10, color=INK)
 ax.set_title("bar-spine · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
@@ -113,14 +127,16 @@ for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 
 ax.yaxis.grid(True, alpha=0.18, linewidth=0.8, color=INK)
+ax.set_axisbelow(True)
 
-# Legend
-survived_patch = mpatches.Patch(color=COLOR_SURVIVED, label="Survived")
-died_patch = mpatches.Patch(color=COLOR_DIED, label="Did Not Survive")
-leg = ax.legend(handles=[survived_patch, died_patch], fontsize=8, loc="upper right", framealpha=1.0)
+# Legend: outside the plot area, to the right, so it covers no bar
+leg = ax.legend(
+    title=OUTCOME, fontsize=8, title_fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5), framealpha=1.0
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
+leg.get_title().set_color(INK)
 
 plt.tight_layout()
 plt.savefig(os.path.join(_OUT, f"plot-{THEME}.png"), dpi=400, facecolor=PAGE_BG)
