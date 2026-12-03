@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -91,7 +91,7 @@ for spec in category_specs:
     # Explicit outlier pair per category — a bargain-bin low and a flagship
     # high, derived from that category's own mean/std — so every category
     # visibly spans its full realistic range instead of relying on luck.
-    bargain_price = max(spec["price_mean"] - 2.2 * spec["price_std"], 5)
+    bargain_price = max(spec["price_mean"] - 2.2 * spec["price_std"], spec["price_mean"] * 0.25)
     flagship_price = spec["price_mean"] + 2.6 * spec["price_std"]
     prices = np.append(prices, [bargain_price, flagship_price])
     qualities = np.append(
@@ -141,14 +141,14 @@ for i, (name, rows) in enumerate(df.groupby(CATEGORY, sort=False)):
     )
 
 # Size legend — a real inset panel (matplotlib-native technique), placed in the
-# one clear gap in the data (high price, low quality) so it never covers bubbles
+# right margin below the category legend so it never covers bubbles
 legend_caps = [5 * round(sales_max * share / 5) for share in (0.12, 0.46, 0.92)]
 legend_ax = inset_axes(
     ax,
-    width="25%",
+    width="28%",
     height="30%",
     loc="lower left",
-    bbox_to_anchor=(0.61, 0.04, 1, 1),
+    bbox_to_anchor=(1.03, 0.0, 1, 1),
     bbox_transform=ax.transAxes,
     borderpad=0,
 )
@@ -175,19 +175,22 @@ for cap, y in zip(legend_caps, (0.18, 0.5, 0.84), strict=True):
     )
     legend_ax.text(0.46, y, f"{cap}K", fontsize=9, color=INK_SOFT, va="center", transform=legend_ax.transAxes)
 
-# Category color legend — upper right, bold title leads the eye ahead of the body text
+# Category color legend — outside the axes, right of the data, bold title leads the eye ahead of the body text
 category_legend = ax.legend(
     fontsize=9,
-    loc="upper right",
+    loc="upper left",
+    bbox_to_anchor=(1.03, 1.0),
+    borderaxespad=0,
     framealpha=1.0,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
     title=CATEGORY,
     title_fontsize=10,
-    markerscale=0.7,
     handletextpad=0.5,
     borderpad=0.7,
 )
+for handle in category_legend.legend_handles:
+    handle.set_sizes([60])
 plt.setp(category_legend.get_title(), color=INK, fontweight="bold")
 plt.setp(category_legend.get_texts(), color=INK_SOFT)
 
@@ -216,9 +219,9 @@ decades = range(int(np.floor(np.log10(price_low))), int(np.ceil(np.log10(price_h
 ax.set_xticks([m * 10.0**d for d in decades for m in (1, 3) if price_low <= m * 10.0**d <= price_high])
 ax.xaxis.set_minor_locator(NullLocator())
 ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:,.0f}"))
-ax.set_ylim(df[QUALITY].min() - 2.9, df[QUALITY].max() + 0.9)
+ax.set_ylim(df[QUALITY].min() - 0.5, df[QUALITY].max() + 0.5)
 
-fig.subplots_adjust(left=0.09, right=0.97, top=0.92, bottom=0.12)
+fig.subplots_adjust(left=0.09, right=0.74, top=0.92, bottom=0.12)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
