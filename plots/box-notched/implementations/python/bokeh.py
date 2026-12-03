@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -117,7 +117,7 @@ p.title.text_font_size = "50pt"
 p.title.text_font_style = "bold"
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
-p.xaxis.major_label_text_font_size = "30pt"
+p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
 
 # Theme-adaptive chrome
@@ -156,44 +156,22 @@ for pos, s in enumerate(stats):
     notch_indent = box_width / 4
     cap_width = box_width / 3
 
-    # Lower box (q1 to notch_lower)
-    p.quad(
-        top=[nl],
-        bottom=[q1],
-        left=[i - half_width],
-        right=[i + half_width],
-        fill_color=color,
-        fill_alpha=0.88,
-        line_color=INK_SOFT,
-        line_width=2,
-    )
-
-    # Upper box (notch_upper to q3)
-    p.quad(
-        top=[q3],
-        bottom=[nu],
-        left=[i - half_width],
-        right=[i + half_width],
-        fill_color=color,
-        fill_alpha=0.88,
-        line_color=INK_SOFT,
-        line_width=2,
-    )
-
-    # Left notch triangle
+    # One closed outline per box: full width at q1, pinched inward to the
+    # median between notch_lower and notch_upper, full width again up to q3
     p.patch(
-        x=[i - half_width, i - notch_indent, i - half_width],
-        y=[nl, q2, nu],
-        fill_color=color,
-        fill_alpha=0.88,
-        line_color=INK_SOFT,
-        line_width=2,
-    )
-
-    # Right notch triangle
-    p.patch(
-        x=[i + half_width, i + notch_indent, i + half_width],
-        y=[nl, q2, nu],
+        x=[
+            i - half_width,
+            i + half_width,
+            i + half_width,
+            i + notch_indent,
+            i + half_width,
+            i + half_width,
+            i - half_width,
+            i - half_width,
+            i - notch_indent,
+            i - half_width,
+        ],
+        y=[q1, q1, nl, q2, nu, q3, q3, nu, q2, nl],
         fill_color=color,
         fill_alpha=0.88,
         line_color=INK_SOFT,
