@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -49,7 +49,6 @@ def ramp_color(stops, t):
 
 # Constants
 CYCLE_DAYS = 365.25  # one revolution = one year
-SMOOTH_DAYS = 11  # rolling window that assigns each stretch of the spiral its color
 N_BUCKETS = 16
 
 DATE = "date"  # role: date
@@ -80,18 +79,18 @@ radius = R_START + R_STEP * revolutions
 x_vals = radius * np.sin(angle)
 y_vals = radius * np.cos(angle)
 
-# One color per temperature bucket, assigned from an 11-day rolling mean so a color run is a
-# contiguous arc instead of scattered noisy days; consecutive runs share an end point.
+# One color per temperature bucket, assigned from the daily value itself. Each stretch of
+# consecutive same-bucket days is one series, and every run includes the next point so
+# consecutive runs join without a gap.
 t_lo, t_hi = np.percentile(df[TEMP], [1, 99])
-smooth = df[TEMP].rolling(SMOOTH_DAYS, center=True, min_periods=1).mean().to_numpy()
-bucket = np.clip(((smooth - t_lo) / (t_hi - t_lo) * N_BUCKETS).astype(int), 0, N_BUCKETS - 1)
+bucket = np.clip(((df[TEMP].to_numpy() - t_lo) / (t_hi - t_lo) * N_BUCKETS).astype(int), 0, N_BUCKETS - 1)
 bucket_colors = [ramp_color(SEQ_MARKS, (b + 0.5) / N_BUCKETS) for b in range(N_BUCKETS)]
 
 date_labels = df[DATE].dt.strftime("%b %d, %Y").to_numpy()
 run_starts = [0] + [i for i in range(1, len(df)) if bucket[i] != bucket[i - 1]] + [len(df)]
 runs = []
 for start, stop in pairwise(run_starts):
-    end = min(stop + 1, len(df))  # include the next point so arcs join without a gap
+    end = min(stop + 1, len(df))
     points = [
         {"value": (float(x_vals[i]), float(y_vals[i])), "label": f"{date_labels[i]}: {df[TEMP].iloc[i]:.1f}°C"}
         for i in range(start, end)
@@ -155,7 +154,7 @@ chart = pygal.XY(
 )
 
 for idx, (_, points) in enumerate(runs):
-    chart.add(f"arc {idx}", points)
+    chart.add(f"run {idx}", points)
 chart.add("Month grid", spoke_points, stroke_style={"width": 1.5, "dasharray": "4,8"})
 
 # Colorbar and labels below/around the plot, added to pygal's SVG as plain text and rects
