@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -101,6 +101,7 @@ POINTS = {"color": BRAND, "opacity": 0.65, "size": 22}
 TEXT = {"color": INK, "fontSize": 10, "fontWeight": "bold", "dx": 5, "dy": -6}
 labeled = df[df[LABEL] != ""]
 fit_axis = alt.Axis(format="$~s", tickCount=5)
+fit_scale = alt.Scale(zero=False)
 
 
 def panel_title(text):
@@ -153,7 +154,7 @@ def guide(data, y):
 zero = pd.DataFrame({RESIDUAL: [0.0], STD_RESID: [0.0]})
 
 chart_resid = (
-    points(df, FITTED, RESIDUAL, fit_axis)
+    points(df, FITTED, RESIDUAL, fit_axis, fit_scale)
     + guide(zero, RESIDUAL)
     + smoother(loess_resid, RESIDUAL)
     + labels(labeled, FITTED, RESIDUAL)
@@ -168,7 +169,9 @@ chart_qq = (
 ).properties(width=W, height=H, title=panel_title("Normal Q–Q"))
 
 chart_scale = (
-    points(df, FITTED, SQRT_ABS, fit_axis) + smoother(loess_scale, SQRT_ABS) + labels(labeled, FITTED, SQRT_ABS)
+    points(df, FITTED, SQRT_ABS, fit_axis, fit_scale)
+    + smoother(loess_scale, SQRT_ABS)
+    + labels(labeled, FITTED, SQRT_ABS)
 ).properties(width=W, height=H, title=panel_title("Scale–Location"))
 
 lev_scale = alt.Scale(domain=[0, lev_max], nice=False)
