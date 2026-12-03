@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -10,6 +10,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
+from scipy.spatial import ConvexHull
 
 
 # Theme tokens (see prompts/default-style-guide.md)
@@ -61,17 +62,13 @@ cloud_df[SHARPE] = (cloud_df[RETURN] - RISK_FREE) / cloud_df[RISK]
 
 # Efficient frontier: the upper convex hull of the cloud, from its lowest-risk portfolio
 # up to its highest-return portfolio (no portfolio of the sample lies above it)
-ordered = cloud_df.sort_values([RISK, RETURN])[[RISK, RETURN]].to_numpy()
-hull = []
-for point in ordered:
-    while len(hull) >= 2:
-        a, b = hull[-1] - hull[-2], point - hull[-2]
-        if a[0] * b[1] - a[1] * b[0] < 0:
-            break
-        hull.pop()
-    hull.append(point)
-frontier_df = pd.DataFrame(hull, columns=[RISK, RETURN])
-frontier_df = frontier_df.iloc[: frontier_df[RETURN].argmax() + 1]
+points = cloud_df[[RISK, RETURN]].to_numpy()
+hull_df = cloud_df.iloc[ConvexHull(points).vertices].sort_values(RISK)
+top_risk = hull_df.loc[hull_df[RETURN].idxmax(), RISK]
+left = hull_df.iloc[0]
+top = hull_df.loc[hull_df[RETURN].idxmax()]
+chord = left[RETURN] + (hull_df[RISK] - left[RISK]) * (top[RETURN] - left[RETURN]) / (top[RISK] - left[RISK])
+frontier_df = hull_df[(hull_df[RISK] <= top_risk) & (hull_df[RETURN] >= chord)][[RISK, RETURN]].reset_index(drop=True)
 
 min_risk_point = frontier_df.iloc[0]
 tangent_idx = ((frontier_df[RETURN] - RISK_FREE) / frontier_df[RISK]).idxmax()
@@ -98,6 +95,7 @@ x_enc = alt.X(
     type="quantitative",
     title=RISK,
     scale=alt.Scale(domain=[0, curves_df[RISK].max() * 1.05], nice=False),
+    axis=alt.Axis(format=".0%"),
 )
 y_enc = alt.Y(
     RETURN.translate(ESCAPE),
@@ -109,7 +107,7 @@ y_enc = alt.Y(
 
 cloud = (
     alt.Chart(cloud_df)
-    .mark_circle(size=45, opacity=0.65)
+    .mark_circle(size=25, opacity=0.6)
     .encode(
         x=x_enc,
         y=y_enc,
@@ -138,7 +136,7 @@ curves = (
             CURVE,
             type="nominal",
             title=None,
-            scale=alt.Scale(domain=["Efficient frontier", "Capital market line"], range=[INK, IMPRINT_PALETTE[4]]),
+            scale=alt.Scale(domain=["Efficient frontier", "Capital market line"], range=[INK, IMPRINT_PALETTE[0]]),
             legend=alt.Legend(symbolType="stroke", symbolStrokeWidth=3),
         ),
         strokeDash=alt.StrokeDash(
@@ -161,9 +159,7 @@ key_points = (
             PORTFOLIO,
             type="nominal",
             title="Key portfolios",
-            scale=alt.Scale(
-                domain=key_df[PORTFOLIO].tolist(), range=[IMPRINT_PALETTE[1], IMPRINT_PALETTE[3], IMPRINT_PALETTE[5]]
-            ),
+            scale=alt.Scale(domain=key_df[PORTFOLIO].tolist(), range=IMPRINT_PALETTE[1:4]),
             legend=alt.Legend(symbolType="diamond"),
         ),
         shape=alt.Shape(
@@ -185,13 +181,14 @@ chart = (
     alt.layer(cloud, curves, key_points)
     .resolve_scale(color="independent", shape="independent", strokeDash="independent")
     .properties(
-        width=580,
-        height=390,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        padding=10,
         title=alt.Title(title, fontSize=16, anchor="middle"),
     )
-    .configure_view(continuousWidth=580, continuousHeight=390, fill=PAGE_BG, stroke=INK_SOFT)
+    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
