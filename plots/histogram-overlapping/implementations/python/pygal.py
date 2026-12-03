@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 91/100 | Updated: 2026-08-18
@@ -11,6 +11,7 @@ import sys
 sys.path = [p for p in sys.path if not p.endswith("python")]
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -24,29 +25,37 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — first series is always brand green
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data - checkout completion time (seconds) for an A/B test on a streamlined
-# checkout flow. Control keeps the current multi-step form; Treatment trims it
-# to one page. Times are clipped at 5s — a real checkout can't complete faster.
-np.random.seed(42)
-control_times = np.clip(np.random.normal(52, 14, 200), 5, None)
-treatment_times = np.clip(np.random.normal(41, 11, 200), 5, None)
+# Columns: set these to your table's column names
+CHECKOUT_TIME = "Checkout Time (seconds)"  # role: values
+FLOW = "Flow"  # role: group
 
-# Histogram parameters - shared bin edges for a fair overlap comparison
-bin_min = 0
-bin_max = 100
+# Data: replace this block with your own table, for example df = pd.read_csv("checkout.csv")
+# Checkout completion time (seconds) for an A/B test on a streamlined checkout
+# flow. Control keeps the current multi-step form; Treatment trims it to one
+# page. Times are clipped at 5s — a real checkout can't complete faster.
+np.random.seed(42)
+df = pd.DataFrame(
+    {
+        CHECKOUT_TIME: np.concatenate(
+            [np.clip(np.random.normal(52, 14, 200), 5, None), np.clip(np.random.normal(41, 11, 200), 5, None)]
+        ),
+        FLOW: ["Control (current flow)"] * 200 + ["Treatment (streamlined flow)"] * 200,
+    }
+)
+
+# Plot: reads only df and the constants above
+# Shared bin edges for a fair overlap comparison: 20 bins from 0 to the next ten above the data
 n_bins = 20
-bin_edges = np.linspace(bin_min, bin_max, n_bins + 1)
+bin_edges = np.linspace(0, np.ceil(df[CHECKOUT_TIME].max() / 10) * 10, n_bins + 1)
 
 # Pygal Histogram expects tuples of (count, start, end)
-hist_control, _ = np.histogram(control_times, bins=bin_edges)
-hist_treatment, _ = np.histogram(treatment_times, bins=bin_edges)
-
-control_data = [(int(count), float(bin_edges[i]), float(bin_edges[i + 1])) for i, count in enumerate(hist_control)]
-treatment_data = [(int(count), float(bin_edges[i]), float(bin_edges[i + 1])) for i, count in enumerate(hist_treatment)]
-
-# Mean shift, worked into the legend labels below, tells the A/B story at a glance
-control_mean = float(control_times.mean())
-treatment_mean = float(treatment_times.mean())
+series = {}
+for flow, times in df.groupby(FLOW, sort=False)[CHECKOUT_TIME]:
+    counts, _ = np.histogram(times, bins=bin_edges)
+    series[flow] = (
+        [(int(c), float(bin_edges[i]), float(bin_edges[i + 1])) for i, c in enumerate(counts)],
+        float(times.mean()),
+    )
 
 # Style — theme-adaptive chrome, Imprint palette, sizing tuned for 3200x1800
 custom_style = Style(
@@ -65,7 +74,7 @@ custom_style = Style(
     opacity_hover=0.75,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -79,7 +88,7 @@ chart = pygal.Histogram(
     height=1800,
     style=custom_style,
     title="histogram-overlapping · python · pygal · anyplot.ai",
-    x_title="Checkout Time (seconds)",
+    x_title=CHECKOUT_TIME,
     y_title="Frequency",
     show_legend=True,
     legend_at_bottom=True,
@@ -100,9 +109,9 @@ chart = pygal.Histogram(
 )
 
 # Add data series - mean shift folded into the legend labels tells the A/B
-# story directly (Treatment moves the mean ~21% faster than Control)
-chart.add(f"Control (current flow, mean {control_mean:.0f}s)", control_data)
-chart.add(f"Treatment (streamlined flow, mean {treatment_mean:.0f}s)", treatment_data)
+# story directly
+for flow, (data, mean) in series.items():
+    chart.add(f"{flow.removesuffix(')')}, mean {mean:.0f}s)", data)
 
 # Save outputs
 chart.render_to_png(f"plot-{THEME}.png")
