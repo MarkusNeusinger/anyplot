@@ -7,12 +7,20 @@ import pytest
 
 from agents.anyplot.code.profiles.r.coupling import DATASET_PACKAGES
 from agents.anyplot.code.profiles.r.normalise import normalise
-from agents.anyplot.code.profiles.r.validate import LIBRARY_ALLOWLIST, denied, validate_adaptation, validate_security
+from agents.anyplot.code.profiles.r.validate import (
+    LIBRARY_ALLOWLIST,
+    NAMESPACE_FUNCTIONS,
+    denied,
+    validate_adaptation,
+    validate_security,
+)
 from agents.anyplot.code.validate import Finding
 
 from .conftest import R_CATALOGUE_FILES, R_CATALOGUE_NORMALISED, source
 
 
+FONT = 'font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")\n'
+"""The one font a glyph reader may open, as sequence-logo-basic binds it."""
 SAVE = (
     'ggsave(filename = sprintf("plot-%s.png", THEME), plot = p, device = ragg::agg_png, '
     'width = 8, height = 4.5, units = "in", dpi = 400)\n'
@@ -26,6 +34,12 @@ def program(body: str) -> str:
 
 def rules(findings: list[Finding]) -> set[str]:
     return {finding.rule for finding in findings}
+
+
+def test_systemfonts_admits_the_font_lookup_and_the_glyph_outlines_alone() -> None:
+    """A new systemfonts name is a security decision, never a stray: the package also downloads and registers fonts."""
+    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline"}
+    assert "systemfonts" not in LIBRARY_ALLOWLIST
 
 
 def test_the_normalised_catalogue_file_in_miniature_passes() -> None:
@@ -101,6 +115,37 @@ def test_a_minimal_program_passes() -> None:
         ("library(readr)", "banned-import"),
         ('library("httr")', "banned-import"),
         ("library(ggplot2, character.only = TRUE)", "banned-import"),
+        # systemfonts: the font lookup and glyph outlines only, never a download, a registration or the package attached
+        ('x <- systemfonts::get_from_google_fonts("Roboto")', "banned-import"),
+        ('x <- systemfonts::require_font("Roboto")', "banned-import"),
+        ('systemfonts::register_font("x", "x.ttf")', "banned-import"),
+        ('x <- systemfonts::font_info(path = "x.ttf")', "banned-import"),
+        ('x <- systemfonts::add_fonts("x.ttf")', "banned-import"),
+        ("f <- systemfonts::register_font", "banned-import"),
+        ("x <- lapply(1, systemfonts::add_fonts)", "banned-import"),
+        ("library(systemfonts)", "banned-import"),
+        ("require(systemfonts)", "banned-import"),
+        ('x <- systemfonts:::match_fonts("Sans")', "banned-import"),
+        ('x <- do.call(systemfonts::match_fonts, list("Sans"))', "banned-call"),
+        ("x <- environment(systemfonts::match_fonts)$add_fonts", "banned-name"),
+        ("f <- systemfonts::match_fonts", "banned-call"),
+        ('x <- lapply("x.ttf", systemfonts::glyph_outline, glyph = 1L)', "banned-call"),
+        # the glyph readers open the file `path` names: only the font match_fonts() found
+        ('i <- systemfonts::glyph_info("A", path = "x.ttf", index = 0)', "banned-call"),
+        ('i <- systemfonts::glyph_info("A", path = "data.csv", index = 0)', "banned-call"),
+        ("o <- systemfonts::glyph_outline(1L, size = 100)", "banned-call"),
+        (FONT + "o <- systemfonts::glyph_outline(path = font$path, index = font$index)", "banned-call"),
+        (FONT + "o <- systemfonts::glyph_outline(, path = font$path, index = font$index)", "banned-call"),
+        (FONT + 'o <- systemfonts::glyph_outline(1L, "x.ttf", 0)', "banned-call"),
+        (FONT + 'o <- systemfonts::glyph_outline(1L, pa = "x.ttf", index = font$index)', "banned-call"),
+        (
+            FONT + 'font$path <- "x.ttf"\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
+            "banned-call",
+        ),
+        (
+            'font <- list(path = "x.ttf", index = 0)\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
+            "banned-call",
+        ),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
@@ -149,6 +194,10 @@ def test_refused(body: str, rule: str) -> None:
         "x <- utils::head(d, 3)",
         'x <- tools::toTitleCase("a title")',
         "g <- gridExtra::arrangeGrob(p, q)",
+        'font <- systemfonts::match_fonts("Liberation Sans", weight = "bold")',
+        FONT + 'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
+        FONT + "o <- systemfonts::glyph_outline(1L, path = font$path, index = font$index, size = 100)",
+        FONT + "f <- function(l) systemfonts::glyph_outline(l, path = font$path, index = font$index)",
         "x <- Sys.time()",
         'x <- format(Sys.Date(), "%Y")',
         "x <- !TRUE",
@@ -508,16 +557,13 @@ KNOWN_FINDINGS: dict[str, frozenset[str]] = {
     "map-projections": frozenset({"banned-import"}),
     "maze-circular": frozenset({"banned-statement"}),
     "qrcode-basic": frozenset({"banned-import", "url-literal"}),
-    "sequence-logo-basic": frozenset({"banned-import"}),
     "violin-swarm": frozenset({"banned-call"}),
 }
 """The ggplot2 files the SECURITY profile flags, each for a real reason (6 files on 2026-10-29, after the owner's
 narrowing of the denied-name rule): four map specs install or load geodata packages (`maps`, `requireNamespace`,
 `install.packages`, a download URL), qrcode-basic loads the qrcode package and encodes a URL, and maze-circular
 assigns with `<<-`. violin-swarm (#14253, 2026-11-24) calls the function it is handed (`swarm_offsets` calls its
-parameter `half_width_at`), the higher-order call the profile refuses whatever the function does. sequence-logo-basic
-draws its letters from glyph outlines through `systemfonts`, a package the renderer installs and the generator may use,
-but which the profile does not admit. A regeneration may take a file off the list (flowmap-origin-destination's of 2026-11-09, #12862,
+parameter `half_width_at`), the higher-order call the profile refuses whatever the function does. A regeneration may take a file off the list (flowmap-origin-destination's of 2026-11-09, #12862,
 dropped `maps`); a file on it for another rule, or one not on it, is a false refusal until shown otherwise. The 7
 flow files that name a column `source` and the 2 dataset-package files pass SECURITY."""
 COMMENT = re.compile(r"(?:^|(?<=\s))#.*$", re.MULTILINE)
