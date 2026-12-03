@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
