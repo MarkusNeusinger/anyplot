@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-split: Split Violin Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -68,9 +68,21 @@ y_scale = alt.Scale(zero=False, nice=False, padding=12)
 position = f"indexof({categories}, datum['{DEPARTMENT}'])"
 side = f"datum['{GROUP}'] === '{splits[0]}' ? -1 : 1"
 
+# Each half ends at its own data range: the density is sampled over the global range, then cut to the group's min-max
+extents = (
+    df.groupby([DEPARTMENT, GROUP])[SCORE]
+    .agg(range_lo="min", range_hi="max")
+    .reset_index()
+    .assign(key=lambda t: t[DEPARTMENT] + "|" + t[GROUP])
+)
+group_key = f"datum['{DEPARTMENT}'] + '|' + datum['{GROUP}']"
+
 violin = (
     alt.Chart()
     .transform_density(density=SCORE.translate(ESCAPE), as_=["value", "density"], groupby=[dept_field, group_field])
+    .transform_calculate(key=group_key)
+    .transform_lookup(lookup="key", from_=alt.LookupData(extents, "key", ["range_lo", "range_hi"]))
+    .transform_filter("datum.value >= datum.range_lo && datum.value <= datum.range_hi")
     .transform_joinaggregate(peak="max(density)")
     .transform_calculate(center=position, edge=f"({position}) + ({side}) * 0.44 * datum.density / datum.peak")
     .mark_area(orient="horizontal", opacity=0.75, line=False)
