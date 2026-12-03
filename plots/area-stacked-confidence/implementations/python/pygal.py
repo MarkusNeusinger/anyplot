@@ -1,13 +1,11 @@
 """ anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
-import re
 
-import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -62,6 +60,8 @@ centers = table[REVENUE]
 below = table[LOWER].set_axis(REVENUE, axis=1)
 above = table[UPPER].set_axis(REVENUE, axis=1)
 products = list(REVENUE)
+quarters = table.index.tolist()
+x = list(range(len(quarters)))
 
 # Stacked edge of every series, and its band moved onto that edge
 edge = centers.cumsum(axis=1)
@@ -70,18 +70,25 @@ band_high = edge + (above - centers)
 top = np.nanmax(band_high.to_numpy())
 
 
-layer_colors = [IMPRINT_PALETTE[i] for i in range(len(products))]
-band_colors = [
-    "#" + "".join(f"{round(int(c[i : i + 2], 16) * (1 - BAND_TINT) + 255 * BAND_TINT):02X}" for i in (1, 3, 5))
-    for c in layer_colors
-]
+def polygon(upper, lower):
+    """Closed outline of the region between two edges: along the upper one, back along the lower one."""
+    return list(zip(x, upper, strict=True)) + list(zip(x[::-1], lower[::-1], strict=True))
 
-# Series in drawing order, back to front: layers (top series first), band edges, then the central edges.
+
+def mix(color, share, alpha):
+    """rgba() of a hex color with `share` of white mixed in, so a band is a lighter shade of its layer."""
+    r, g, b = (round(int(color[i : i + 2], 16) * (1 - share) + 255 * share) for i in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alpha})"
+
+
+# Series in drawing order, back to front: layers (top series first), then bands, then the central edges.
 # pygal's Style hands out colors by series index, so the color list follows that order.
 n = len(products)
 order = list(range(n))[::-1]
 series_colors = (
-    [layer_colors[i] for i in order] + [band_colors[i] for i in order for _ in range(2)] + [INK for _ in order]
+    [mix(IMPRINT_PALETTE[i], 0, LAYER_OPACITY) for i in order]
+    + [mix(IMPRINT_PALETTE[i], BAND_TINT, BAND_OPACITY) for i in order]
+    + [INK for _ in order]
 )
 
 custom_style = Style(
@@ -93,6 +100,8 @@ custom_style = Style(
     guide_stroke_color=INK_SOFT,
     major_guide_stroke_color=INK_SOFT,
     colors=tuple(series_colors),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -101,7 +110,7 @@ custom_style = Style(
     stroke_width=4,
 )
 
-chart = pygal.Line(
+chart = pygal.XY(
     fill=True,
     width=3200,
     height=1800,
@@ -115,42 +124,23 @@ chart = pygal.Line(
     legend_at_bottom=True,
     legend_at_bottom_columns=n,
     range=(0, top * 1.06),
+    xrange=(0, len(quarters) - 1),
+    x_labels=x,
+    x_value_formatter=lambda v: quarters[int(round(v))],
     margin=60,
     truncate_legend=-1,
     legend_box_size=40,
+    stroke_style={"width": 0},
 )
-chart.x_labels = centers.index.tolist()
 
 for i in order:
-    chart.add(products[i], edge[products[i]].tolist(), fill=True)
+    lower_edge = edge[products[i]] - centers[products[i]]
+    chart.add(products[i], polygon(edge[products[i]].tolist(), lower_edge.tolist()))
 for i in order:
-    chart.add(f"{products[i]} 90% interval", band_high[products[i]].tolist(), fill=True)
-    chart.add(None, band_low[products[i]].tolist(), fill=True)
+    chart.add(f"{products[i]} 90% interval", polygon(band_high[products[i]].tolist(), band_low[products[i]].tolist()))
 for i in order:
-    chart.add(None, edge[products[i]].tolist(), fill=False)
-
-svg = chart.render().decode()
-
-# Each band is the region between its upper and lower edge, so the two fill-to-zero paths of a
-# series become one closed polygon; layers and bands get their own opacity.
-paths = list(re.finditer(r'<path d="(M[^"]*)" class="line reactive[^"]*"\s*/>', svg))
-series_paths = paths[: 3 * n]
-patched = svg
-for k in reversed(range(n)):
-    up, lo = series_paths[n + 2 * k], series_paths[n + 2 * k + 1]
-    pts_up = re.findall(r"(-?[\d.]+) (-?[\d.]+)", up.group(1).replace("M", "L"))[1:-1]
-    pts_lo = re.findall(r"(-?[\d.]+) (-?[\d.]+)", lo.group(1).replace("M", "L"))[1:-1]
-    polygon = "M" + " L".join(f"{x} {y}" for x, y in pts_up + pts_lo[::-1]) + " Z"
-    patched = patched.replace(lo.group(0), "").replace(
-        up.group(0),
-        up.group(0).replace(up.group(1), polygon).replace("/>", f'style="fill-opacity:{BAND_OPACITY};stroke:none" />'),
-    )
-for k in range(n):
-    m = series_paths[k]
-    patched = patched.replace(
-        m.group(0), m.group(0).replace("/>", f'style="fill-opacity:{LAYER_OPACITY};stroke:none" />')
-    )
+    chart.add(None, list(zip(x, edge[products[i]].tolist(), strict=True)), fill=False, stroke_style={"width": 4})
 
 with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(patched.encode())
-cairosvg.svg2png(bytestring=patched.encode(), write_to=f"plot-{THEME}.png")
+    f.write(chart.render())
+chart.render_to_png(f"plot-{THEME}.png")
