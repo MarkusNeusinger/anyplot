@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-horizontal: Horizontal Bar Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -86,7 +86,7 @@ plot = (
         show_legend=False,
     )
     + scale_alpha_manual(values={True: 1.0, False: 0.45})
-    + geom_text(aes(label="label"), nudge_y=top * 0.02, ha="left", size=4.5, color=INK_SOFT)
+    + geom_text(aes(label="label"), nudge_y=top * 0.02, ha="left", size=8, color=INK_SOFT)
     + coord_flip()
     + scale_y_continuous(expand=(0, 0, 0.12, top * 0.046))
     + labs(title="bar-horizontal · python · plotnine · anyplot.ai")
