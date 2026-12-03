@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -46,11 +46,12 @@ df = pd.DataFrame(
         SEATS: [98, 87, 76, 65, 48, 26],
     }
 )
-df[COLOR] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
 
 # Plot: reads only df and the constants above
 # Layout: seats per arc grow with the arc radius
-total_seats = int(df[SEATS].sum())
+df[COLOR] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
+seats = df[SEATS].fillna(0).round().astype(int).to_numpy()
+total_seats = int(seats.sum())
 radii = INNER_RADIUS + np.arange(N_ROWS) * ROW_GAP
 seats_per_row = np.round(radii / radii.sum() * total_seats).astype(int)
 seats_per_row[-1] += total_seats - seats_per_row.sum()
@@ -62,16 +63,22 @@ seat_angle = np.concatenate([np.linspace(np.pi - ANGLE_MARGIN, ANGLE_MARGIN, n) 
 order = np.argsort(-seat_angle, kind="stable")
 seat_x = (seat_radius * np.cos(seat_angle))[order]
 seat_y = (seat_radius * np.sin(seat_angle))[order]
-seat_party = np.repeat(np.arange(len(df)), df[SEATS].fillna(0).to_numpy().astype(int))
+seat_party = np.repeat(np.arange(len(df)), seats)
 majority = total_seats // 2 + 1
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for i, (party, seats, color) in enumerate(zip(df[PARTY], df[SEATS], df[COLOR], strict=True)):
+for i, (party, n_seats) in enumerate(zip(df[PARTY], seats, strict=True)):
     mask = seat_party == i
     ax.scatter(
-        seat_x[mask], seat_y[mask], color=color, s=40, edgecolors=PAGE_BG, linewidth=0.3, label=f"{party} ({seats})"
+        seat_x[mask],
+        seat_y[mask],
+        color=df[COLOR].iloc[i],
+        s=40,
+        edgecolors=PAGE_BG,
+        linewidth=0.3,
+        label=f"{party} ({n_seats})",
     )
 
 ax.set_xlim(seat_x.min() * 1.05, seat_x.max() * 1.05)
