@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: smith-chart-basic
 created: '2026-01-15T21:51:40Z'
-updated: '2026-12-03T15:01:42Z'
+updated: '2026-12-03T15:10:15Z'
 generated_by: claude-sonnet
-workflow_run: 47131902957
+workflow_run: 47133816926
 issue: 3792
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,51 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
   - 'Correct Smith geometry: resistance circles all tangent at Γ = 1, reactance arcs
-    drawn over their full in-disc extent, |Γ| = 1 boundary a true circle via coord_fixed,
-    impedance normalized to Z0 = 50 before mapping to Γ'
-  - Labelled frequency points are ringed so each label has a visible point, and the
-    labels sit in empty grid space clear of the locus
-  - Resistance values sit just below the real axis at each circle's own left crossing
+    over their full in-disc extent, |Γ| = 1 boundary a true circle via coord_fixed,
+    impedance normalized to Z0 = 50'
+  - Each frequency label sits within about 0.1 of its ringed point, so the sweep direction
+    1.0 → 2.6 → 4.4 → 6.0 GHz reads directly
   - Grid layered by weight (boundary solid, resistance circles alpha 0.6, reactance
     arcs 0.4) keeps the green locus in front in both themes
+  - Resistance values sit just below the real axis at each circle's own left crossing
   - Fully theme-adaptive chrome through INK / INK_SOFT / INK_MUTED tokens; data colors
     identical across renders
   weaknesses:
-  - 'SC-02 (both): the ''2.6 GHz'' label sits about 0.28 in Γ units above its ringed
-    point, with the upper stretch of the locus between label and point, so it reads
-    as belonging to the wrong part of the sweep (C3) → keep every label within about
-    0.12 of its point on the side away from other locus segments. Likely cause: the
-    placement search allows reach 0.28 and only scores clearance, so it accepts the
-    far spot.'
-  - 'VQ-05 (both): the view of ±1.3 around the unit disc leaves an empty band on every
-    side that no label uses; the disc spans only about two thirds of the 2400 px canvas
-    width → about ±1.1 (−0.2) so the chart fills the canvas. Likely cause: VIEW =
-    1.3.'
-  - 'DQ-02 (both): per-point noise of 3 Ω on resistance and 2 Ω on reactance turns
-    the sweep into a zigzag with back-tracking spikes, where a measured patch-antenna
-    S11 locus is smooth → about 0.5 Ω noise or none. Likely cause: np.random.randn(n_points)
-    * 3 and * 2 in the data block.'
   - 'Suggestion: label a few reactance values (±0.5j, ±1j, ±2j) at the boundary so
     the arcs can be read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; square 2400x2400 canvas.
-      Chrome: bold dark title 'smith-chart-basic · python · plotnine · anyplot.ai' centered at top; resistance values 0.2/0.5/1/2/5 in muted gray just below the real axis at each circle's left crossing; frequency labels 1.0/2.6/4.4/6.0 GHz in bold dark ink above their points; no Cartesian axes. All readable.
-      Data: impedance locus in #009E73 (thick path plus semi-transparent markers) running from lower right (1.0 GHz) down and around through the left (4.4 GHz) and up to 6.0 GHz in the upper right; the four labelled points carry dark rings; purple #C475FD dot at the matched center. Grid: solid dark boundary circle, resistance circles medium gray, reactance arcs lighter and all reaching the boundary. '2.6 GHz' floats well above its ring with the upper locus stretch in between.
+      Background: warm off-white #FAF8F1; square 2400x2400 canvas, disc fills most of it.
+      Chrome: bold dark title 'smith-chart-basic · python · plotnine · anyplot.ai' at top; resistance values 0.2/0.5/1/2/5 muted gray below the real axis; frequency labels 1.0/2.6/4.4/6.0 GHz bold dark ink beside their ringed points; no Cartesian axes. All readable.
+      Data: smooth #009E73 locus (path plus translucent markers) from 1.0 GHz lower right, around the capacitive half, through the matched region, out to 4.4 GHz on the left and up to 6.0 GHz upper right; dark rings on the four labelled points; #C475FD dot at the center. Grid: solid boundary, gray resistance circles, lighter reactance arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, frequency labels, rings and boundary in light ink #F0EFE8; resistance values in light gray; grid in light gray at low alpha, traceable. No dark-on-dark text.
-      Data: locus green #009E73 and center dot #C475FD identical to the light render; only chrome flipped.
+      Background: warm near-black #1A1A17.
+      Chrome: title, frequency labels, rings and boundary in light ink; resistance values light gray; grid light gray at low alpha, traceable. No dark-on-dark text.
+      Data: locus #009E73 and center dot #C475FD identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,42 +50,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, frequency labels bold, resistance values muted;
-          all sizes set explicitly and readable in both themes
+        comment: Title 12 pt bold, frequency labels 9 pt bold, resistance values 8
+          pt muted; all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Frequency labels sit in empty grid space; resistance values below
-          the real axis are clear of the locus and the center mark
+        comment: Frequency labels sit in empty grid space beside their ringed points;
+          resistance values below the real axis clear of the locus and the center
+          mark
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 50 points with prominent markers and a 1.5 line; labelled points
-          ringed; grid traceable in both themes
+        comment: 50 points with prominent markers on a 1.5 line; labelled points ringed;
+          grid traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green locus against a neutral grid, purple center mark; no red-green
-          signal
+        comment: Green locus on a neutral grid, purple center mark; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The ±1.3 view leaves an empty band around the disc that nothing uses;
-          the disc fills only about two thirds of the canvas width (defect line)
+        comment: The ±1.1 view lets the disc fill most of the square canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a Smith chart has no Cartesian axes; title correct'
+        comment: 'N/A: a Smith chart has no Cartesian axes (C6); title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,31 +94,33 @@ review:
         comment: 'Locus #009E73, center mark #C475FD (Imprint 2), backgrounds #FAF8F1
           / #1A1A17, chrome theme-adaptive'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, bold title and labels, muted
-          resistance values'
+        comment: 'Ink hierarchy chosen for this chart: heavy INK boundary, resistance
+          circles weightier than reactance arcs, muted resistance values, bold frequency
+          labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Grid layered by weight: boundary solid INK, resistance circles alpha
-          0.6, reactance arcs alpha 0.4, so the locus stays in front'
+        passed: false
+        comment: Grid layered by weight and alpha (boundary solid, circles 0.6, arcs
+          0.4) so the locus stays in front; no Cartesian chrome at all
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Rings on the labelled points make the sweep's key frequencies the
+          focal points, a hierarchy beyond the Notes' labels
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,15 +128,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Smith impedance chart with one locus and a center mark;
-          no excluded layers
+        comment: Standard Smith impedance chart with one locus and a matched-center
+          mark; no admittance grid or other excluded layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1, C2, C4, C5 met; C3 in part: ''2.6 GHz'' sits about 0.28 above
-          its ring with another stretch of the locus in between (defect line)'
+        comment: 'C1-C5 met: each frequency label within about 0.1 of its ringed point'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,9 +148,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed for a single locus
+        comment: Title in the mandated format; single locus needs no legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,15 +158,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus crosses inductive and capacitive halves and passes near the
-          matched center
+        comment: Locus crosses the inductive and capacitive halves, loops and passes
+          near the matched center
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Patch-antenna S11 1-6 GHz is plausible, but the per-point noise makes
-          the sweep zigzag where a VNA trace is smooth (defect line)
+        comment: Patch-antenna S11 1-6 GHz with small measurement noise; the sweep
+          is smooth like a VNA trace
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -231,8 +218,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Layered geom_path / geom_point / geom_text with coord_fixed; standard
-          grammar
+        comment: Layered geom_path / geom_point / geom_text with per-layer data and
+          coord_fixed; standard grammar, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -242,7 +229,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T14:56:58Z'
+  rendered_at: '2026-12-03T15:06:48Z'
 impl_tags:
   dependencies: []
   techniques:

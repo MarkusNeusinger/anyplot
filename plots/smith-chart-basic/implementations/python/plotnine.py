@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -41,7 +41,7 @@ Z0 = 50  # reference impedance in ohms, the Smith chart's normalization
 R_VALUES = [0.2, 0.5, 1, 2, 5]  # normalized resistance circles of the standard grid
 X_VALUES = [0.2, 0.5, 1, 2, 5]  # normalized reactance arcs, drawn for + and -
 N_LABELS = 4  # frequency labels along the locus
-VIEW = 1.3  # half-width of the view around the unit disc |Γ| <= 1
+VIEW = 1.1  # half-width of the view around the unit disc |Γ| <= 1
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (GHz)"  # role: frequency
@@ -60,8 +60,8 @@ freq_ghz = np.linspace(1, 6, n_points)
 df = pd.DataFrame(
     {
         FREQUENCY: freq_ghz,
-        Z_REAL: 50 + 30 * np.sin(2 * np.pi * freq_ghz / 2.5) + np.random.randn(n_points) * 3,
-        Z_IMAG: 20 * np.cos(2 * np.pi * freq_ghz / 3) + 15 * (freq_ghz - 3) + np.random.randn(n_points) * 2,
+        Z_REAL: 50 + 30 * np.sin(2 * np.pi * freq_ghz / 2.5) + np.random.randn(n_points) * 0.5,
+        Z_IMAG: 20 * np.cos(2 * np.pi * freq_ghz / 3) + 15 * (freq_ghz - 3) + np.random.randn(n_points) * 0.4,
     }
 )
 
@@ -105,17 +105,19 @@ r_labels = pd.DataFrame(
 # Each label sits beside its point, in the vertical or diagonal direction that stays farthest from the locus
 # and from the resistance values (printed just below the real axis)
 r_text = r_labels[[GAMMA_RE, GAMMA_IM]].to_numpy() + np.array([0.0, -0.06])
-path = np.vstack([locus[[GAMMA_RE, GAMMA_IM]].to_numpy(), r_text, [[0.0, 0.0]]])
+dense = np.linspace(0, len(locus) - 1, 10 * len(locus))
+locus_dense = np.column_stack([np.interp(dense, np.arange(len(locus)), locus[c]) for c in (GAMMA_RE, GAMMA_IM)])
+path = np.vstack([locus_dense, r_text, [[0.0, 0.0], [0.04, 0.0], [-0.04, 0.0], [0.0, 0.04], [0.0, -0.04]]])
 # rough extent of a label on the chart: wide, and a little tall
-text_span = np.array([[dx, dy] for dx in (-0.14, -0.07, 0.0, 0.07, 0.14) for dy in (-0.03, 0.03)])
+text_span = np.array([[dx, dy] for dx in np.linspace(-0.12, 0.12, 13) for dy in (-0.03, -0.015, 0.0, 0.015, 0.03)])
 directions = [(0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1), (1, 0), (-1, 0)]
 spots = []
 for point in key_pts[[GAMMA_RE, GAMMA_IM]].to_numpy():
-    offsets = [reach * np.array(d) for reach in (0.12, 0.2, 0.28) for d in directions]
+    offsets = [reach * np.array(d) for reach in (0.08, 0.1, 0.12) for d in directions]
     # enough clearance is as good as more; among those, the nearest label wins
     score = [
-        min(np.linalg.norm((point + o + text_span)[:, None, :] - path[None, :, :], axis=2).min(), 0.05)
-        - 0.2 * np.linalg.norm(o)
+        min(np.linalg.norm((point + o + text_span)[:, None, :] - path[None, :, :], axis=2).min(), 0.07)
+        - 0.3 * np.linalg.norm(o)
         for o in offsets
     ]
     spots.append(point + offsets[int(np.argmax(score))])
