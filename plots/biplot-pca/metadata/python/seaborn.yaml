@@ -2,61 +2,61 @@ library: seaborn
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:19:44Z'
-updated: '2026-05-17T17:38:38Z'
-generated_by: claude-haiku
-workflow_run: 25997685006
+updated: '2026-12-03T22:55:27Z'
+generated_by: claude-sonnet
+workflow_run: 47220370196
 issue: 3417
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 68
+quality_score: 80
 review:
   strengths:
-  - Scores drawn by sns.scatterplot with hue and the first Imprint positions; one
-    common scale for all loading arrows (C4)
-  - Equal aspect keeps arrow directions true
-  - Theme tokens applied; chrome flips cleanly with identical class colors
+  - Scores drawn by sns.scatterplot with hue and Imprint positions 1-3; one common
+    factor scales all 13 loading arrows (C4) and set_aspect('equal') keeps their directions
+    true
+  - Readable feature names, long ones wrapped with textwrap, on bold elevated plates
+    that flip cleanly with the theme tokens
+  - 2400x2400 square canvas with symmetric ±4.6 limits fitted to scores and arrow
+    tips; legend in the free lower-right corner
+  - 'Axis labels carry the variance explained: PC1 (36.2% of variance), PC2 (19.2%
+    of variance)'
   weaknesses:
-  - 'VQ-05 (both): canvas is 2584x2653, not a canonical size, and the ±6.5 axes leave
-    empty bands above and below the data → 2400x2400 square (-184 x -253 px). Likely
-    cause: figsize=(16, 9) with dpi=300 and bbox_inches=''tight'' on savefig.'
-  - 'VQ-02 (both): the total_phenols label is hidden behind the proanthocyanins plate,
-    and the flavanoids and alcalinity_of_ash labels are partly covered by neighbouring
-    plates → no label over another. Likely cause: labels at 1.12x the tip in 12 pt
-    bordered plates with no spacing for bunched arrows.'
-  - 'SC-02 (both): the covered total_phenols label cannot be attributed to its arrow
-    (C3) → each name readable at its own tip. Likely cause: the same label placement.'
-  - 'SC-04 (both): title ''biplot-pca · seaborn · anyplot.ai'' lacks the language
-    segment → ''biplot-pca · python · seaborn · anyplot.ai''. Likely cause: the set_title
-    string.'
-  - 'DQ-02 (both): the groups are labelled ''Class 0'', ''Class 1'', ''Class 2'' →
-    name them as the three cultivars. Likely cause: the class_names list.'
-  - 'VQ-03 (both): 178 points drawn at s=200 merge into blobs in the cluster cores
-    → s=50-100 (about -120). Likely cause: scatterplot s=200.'
-  - 'SC-03 (both): both axes run to ±6.5 while scores and arrows stay within ±4.3,
-    leaving a third of the plot empty → limits about ±5 (−1.5). Likely cause: max_range
-    = max(...) * 1.25 with loading_scale already 1.2x the score max.'
-  - 'CQ-04 (code): line 22 comment ''# Okabe-Ito palette'' labels the Imprint list
-    → ''# Imprint palette''. Likely cause: a stale comment.'
-  - 'Suggestion: readable feature names instead of raw identifiers such as od280/od315_of_diluted_wines.'
+  - 'VQ-02 (both): the name plates (alpha 0.85) sit over score points — ''nonflavanoid
+    phenols'' covers about six Cultivar 3 points near (2.3, -0.4), ''proanthocyanins'',
+    ''flavanoids'' and ''total phenols'' cover Cultivar 1/2 points near (-2.3, 0)
+    — and the proline arrowhead ends inside the ''magnesium'' plate → no plate over
+    a data mark or arrowhead. Likely cause: 8 pt bold plates with pad 0.2 placed 4
+    pt past each tip and the spacing pass (lines 154-166) only checking plates against
+    plates.'
+  - 'SC-02 (both): C3 partly missed — the magnesium arrow ends near (-0.5, -1.15)
+    with no name at its tip while its ''magnesium'' plate sits on the proline arrowhead
+    at (-1.1, -1.4), and ''proline'' is pushed below it, so the two names cannot be
+    told apart by their arrows → each name at its own tip. Likely cause: the spacing
+    pass moving later plates vertically only, away from their arrows.'
+  - 'CQ-04 (code): lines 69-76 write PCA out as np.linalg.eigh of the covariance matrix
+    plus sorting and projection → sklearn.decomposition.PCA(n_components=2).fit(X_scaled)
+    with components_.T and explained_variance_ratio_. Likely cause: hand-rolled eigendecomposition.'
+  - 'Suggestion: a unit circle for the correlation-biplot scaling the Notes mention
+    would give the arrow lengths a reference.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 2584x2653 (not canonical)
-      Chrome: title 'biplot-pca · seaborn · anyplot.ai', axis labels 'PC1 (36.2%)' / 'PC2 (19.2%)', ticks -6..6, subtle grid, dashed zero lines, legend 'Wine Class' lower right; all chrome readable
-      Data: 178 large score points (s=200) in #009E73, #C475FD, #4467A3 with outline; 13 dark-grey arrows with raw-identifier labels in bordered plates; total_phenols hidden behind the proanthocyanins plate, flavanoids and alcalinity_of_ash partly covered; empty bands above 4 and below -4
-      Legibility verdict: PASS for chrome; one data label unreadable through overlap
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas
+      Chrome: title 'biplot-pca · python · seaborn · anyplot.ai', axis labels 'PC1 (36.2% of variance)' / 'PC2 (19.2% of variance)', ticks -4..4 in soft ink, subtle grid, dashed zero lines, legend 'Cultivar' lower right; all text dark and readable
+      Data: 178 score points (s=38, alpha 0.75) in #009E73 (Cultivar 1), #C475FD (Cultivar 2), #4467A3 (Cultivar 3); 13 dark-grey loading arrows from the origin with bold names on light plates; plates cover some points (nonflavanoid phenols over Cultivar 3, proanthocyanins/flavanoids/total phenols over Cultivar 1); proline arrowhead ends in the magnesium plate
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light ink title, labels, ticks and legend; no dark-on-dark
-      Data: class colors identical to light; light arrows and plates; same label overlap
-      Legibility verdict: PASS for chrome; one data label unreadable through overlap
+      Chrome: light title, axis labels, ticks and legend text; no dark-on-dark
+      Data: categorical colors identical to the light render; light-grey arrows and dark elevated plates with light names; same plate overlaps
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -64,68 +64,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, all visible text readable in both themes
+        comment: Explicit sizes (title 12, axis labels 10, ticks and arrow names 8
+          pt on a 6x6 in canvas at 400 dpi); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Label plates hide total_phenols and cover flavanoids and alcalinity_of_ash
-          (defect line)
+        comment: Label plates cover score points and the proline arrowhead ends inside
+          the magnesium plate (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: s=200 markers too large for 178 points (defect line)
+        comment: 178 points at s=38 with alpha 0.75 and a page-colored outline; arrows
+          and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-distinguishable Imprint positions
+        comment: Imprint positions 1-3 are CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Non-canonical 2584x2653 canvas (defect line)
+        passed: true
+        comment: 2400x2400 square canvas; symmetric ±4.6 axes fill it; legend in the
+          empty lower-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1 (36.2%) / PC2 (19.2%)
+        comment: PC1 (36.2% of variance) / PC2 (19.2% of variance)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint 1-3, identical across themes, correct backgrounds
+        comment: 'Imprint #009E73, #C475FD, #4467A3 identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Beyond baseline: long names wrapped with textwrap, bold names on
+          elevated plates over soft-ink arrows give a clear hierarchy between scores,
+          loadings and chrome'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: 'Beyond baseline: equal aspect with symmetric limits sized to scores
+          and tips, legend placed in the free corner, a spacing pass separating the
+          name plates'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: No hierarchy beyond the Notes
+        comment: Groups and arrows shown as the Notes ask; no focal point chosen beyond
+          them
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,27 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct PCA biplot
+        comment: 'Correct PCA biplot: scores plus loading arrows from the origin'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: 'C3 missed: total_phenols label covered (defect line)'
+        comment: 'C3 partly missed: the magnesium and proline names are not at their
+          own tips (defect line); C1, C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Axes ±6.5 around data within ±4.3 (defect line)
+        passed: true
+        comment: Scores at their PC coordinates, one common loading factor, axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title 'biplot-pca · python · seaborn · anyplot.ai'; legend 'Cultivar'
+          with Cultivar 1-3
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -161,19 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All biplot aspects shown
+        comment: Scores, groups, 13 loading arrows, variance percentages all shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Real wine data, groups 'Class 0/1/2' (defect line)
+        passed: true
+        comment: Real UCI wine data with three cultivars and readable chemical feature
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values; checked: 36.2 % / 19.2 % fall out of the eigendecomposition'
+        comment: 'No check values in the spec; checked: 36.2% / 19.2% fall out of
+          the eigendecomposition of the correlation matrix'
     code_quality:
       score: 9
       max: 10
@@ -183,13 +197,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom, imports -> data -> plot -> save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: 'Deterministic: built-in dataset, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,13 +215,14 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Palette comment contradicts the code (defect line)
+        comment: PCA written out with np.linalg.eigh where sklearn.decomposition.PCA
+          computes it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
       score: 4
       max: 10
@@ -216,34 +231,31 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Default
+        passed: false
+        comment: 'sns.scatterplot with hue and set_theme rc: default idiomatic use'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Default
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 17262
-    code: criterion_below
-    note: '#17262 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-01 7 < 8: Sizes explicit; loading labels at 6.5 pt below
-      the 8 pt reference (defect line). Do not score lower than the live version on
-      them.'
+  rendered_at: '2026-12-03T22:51:17Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - dataset-loading
   - explicit-figure
   dataprep:
   - pca
+  - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling

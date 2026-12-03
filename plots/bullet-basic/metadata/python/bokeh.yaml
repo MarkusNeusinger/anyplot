@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bullet-basic
 created: '2025-12-23T09:18:59Z'
-updated: '2026-11-27T21:33:06Z'
+updated: '2026-12-03T22:54:50Z'
 generated_by: claude-sonnet
-workflow_run: 46070137659
+workflow_run: 47221128370
 issue: 999
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Exactly the three basic layers per bullet with one #009E73 measure color and
@@ -26,14 +26,12 @@ review:
   - HoverTool bound to the measure renderer exposes actual, target and percent in
     the HTML
   weaknesses:
-  - 'Suggestion: the x-axis line still runs from -26 to 118 beyond the 0-100 bands;
-    a Range1d tied to the label width would end it closer to the data.'
-  - 'Suggestion: label the bullets with a FactorRange y-axis instead of floating Labels
-    so the layout follows the data.'
+  - 'Suggestion: the x-axis line runs from -26 to 118 beyond the 0-100 bands; ending
+    it at the band edges would tie the axis to the data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered bold title 'bullet-basic · python · bokeh · anyplot.ai'; metric labels (Revenue ($K), Profit ($K), Orders, Customers, Satisfaction (/5)) right-aligned left of the bullets in dark ink; x ticks 0-100 and italic label '% of Maximum Range'; bold value labels 275, 85, 320, 1450, 4.2 right of the bands; native horizontal legend Poor / Satisfactory / Good / Target below the axis label. All readable.
+      Chrome: centered bold title 'bullet-basic · python · bokeh · anyplot.ai'; metric labels (Revenue ($K), Profit ($K), Orders, Customers, Satisfaction (/5)) right-aligned left of the bullets in dark ink; x ticks 0-100 and italic label '% of Maximum Range'; bold value labels 275, 85, 320, 1450, 4.2 right of the bands; horizontal legend Poor / Satisfactory / Good / Target below. All readable.
       Data: five stacked bullets; bands dark gray (Poor #8A8A8A) to light gray (Good #DEDEDE); narrow #009E73 measure bars; thin near-black target markers.
       Legibility verdict: PASS
 
@@ -52,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 50pt, axis label 42pt, ticks 34pt, labels
-          30pt); all text reads in both themes
+        comment: Sizes set explicitly (title 50pt, axis label 42pt, ticks 34pt, metric/value
+          labels and legend 30pt); all text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,21 +64,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars, targets and the three bands visible in both themes; native
-          legend below the axis glyphs match the marks
+        comment: Measure bars, target markers and all three bands visible in both
+          themes; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single measure color, grayscale bands, ink target; no red-green signal
+        comment: One measure color, grayscale bands, ink target; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: x-range -26 brings the bullets close to the left; layout uses the
-          canvas well, legend below the axis
+        comment: Bullets fill the canvas width, legend below the axis label, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,26 +91,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Measure bar #009E73, grayscale bands, #FAF8F1 / #1A1A17 backgrounds,
-          theme-correct chrome'
+        comment: 'Measure bar #009E73 in both themes, grayscale bands re-stepped per
+          theme, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline typography and theme tokens, nothing decided
-          beyond it
+        passed: true
+        comment: Centered title, bold value column against regular metric labels gives
+          a clear typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Value labels aligned in one bold column past the bands, clear of
-          every target; y-axis chrome dropped in favour of direct metric labels
+        passed: true
+        comment: Y-axis chrome dropped for direct metric labels; values aligned in
+          one column past the bands; vertical-only grid
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -205,7 +203,7 @@ review:
         max: 2
         passed: true
         comment: Native Legend from legend_label, reordered and placed below with
-          add_layout; no hand-rolled parts
+          add_layout; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,33 +219,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'ColumnDataSource, rect glyphs, Range1d, add_layout Labels: the library
           default level'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: HoverTool bound to the measure renderer exposes metric, actual, target
           and percent in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-27T21:29:58Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T22:51:51Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
-  - annotations
   - html-export
-  - layer-composition
+  - annotations
   - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
-  - iteration-over-groups
   - columndatasource
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
