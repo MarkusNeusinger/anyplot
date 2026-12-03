@@ -1,7 +1,7 @@
 """anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: altair 6.1.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import calendar
