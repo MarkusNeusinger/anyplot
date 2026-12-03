@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-multi: Multi-Line Comparison Plot
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-08-05
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,55 +19,55 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette for categorical data
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Monthly sales for 4 product lines over 24 months
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+PRODUCTS = ["Electronics", "Furniture", "Clothing", "Books"]  # role: y
+PRODUCT = "Product Line"  # role: extra
+SALES = "Sales (thousands USD)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
-
-months = pd.date_range(start="2023-01-01", periods=24, freq="ME")
-products = ["Electronics", "Furniture", "Clothing", "Books"]
-
-# Distinct trends per product line; Electronics is the hero series (brand green, strongest growth)
 base = np.linspace(100, 150, 24)
-electronics = base + np.cumsum(np.random.randn(24) * 5) + 50
-furniture = base * 0.8 + np.cumsum(np.random.randn(24) * 4)
-clothing = base * 1.1 + np.sin(np.linspace(0, 4 * np.pi, 24)) * 20 + np.random.randn(24) * 3
-books = base * 0.6 + np.cumsum(np.random.randn(24) * 3) - 20
-
 df = pd.DataFrame(
     {
-        "Month": np.tile(months, 4),
-        "Sales (thousands)": np.concatenate([electronics, furniture, clothing, books]),
-        "Product": np.repeat(products, 24),
+        MONTH: pd.date_range(start="2023-01-01", periods=24, freq="ME"),
+        PRODUCTS[0]: base + np.cumsum(np.random.randn(24) * 5) + 50,
+        PRODUCTS[1]: base * 0.8 + np.cumsum(np.random.randn(24) * 4),
+        PRODUCTS[2]: base * 1.1 + np.sin(np.linspace(0, 4 * np.pi, 24)) * 20 + np.random.randn(24) * 3,
+        PRODUCTS[3]: base * 0.6 + np.cumsum(np.random.randn(24) * 3) - 20,
     }
 )
 
-is_hero = alt.datum.Product == "Electronics"
+# Plot: reads only df and the constants above
+long = df.melt(id_vars=MONTH, value_vars=PRODUCTS, var_name=PRODUCT, value_name=SALES)
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+month_f, sales_f, product_f = MONTH.translate(ESCAPE), SALES.translate(ESCAPE), PRODUCT.translate(ESCAPE)
+series = list(PRODUCTS)
 
-# Shared encodings; strokeWidth/opacity condition on the hero series to build
-# a visual hierarchy instead of treating all four lines equally.
-base_chart = alt.Chart(df).encode(
+# The hero series is the one that ends highest: bold stroke, full opacity, markers, end label
+last_rows = long.sort_values(MONTH).groupby(PRODUCT, sort=False).tail(1)
+hero_row = last_rows.loc[[last_rows[SALES].idxmax()]].copy()
+hero = hero_row[PRODUCT].iloc[0]
+is_hero = alt.datum[PRODUCT] == hero
+hero_row["Label"] = hero_row[SALES].round(0).astype(int).astype(str) + "k"
+
+base_chart = alt.Chart(long).encode(
     x=alt.X(
-        "Month:T",
-        title="Month",
+        month_f,
+        type="temporal",
+        title=MONTH,
         axis=alt.Axis(
-            grid=False,
-            labelFontSize=10,
-            titleFontSize=12,
-            format="%b %Y",
-            labelColor=INK_SOFT,
-            titleColor=INK,
-            domainColor=INK_SOFT,
-            tickColor=INK_SOFT,
+            grid=False, format="%b %Y", labelColor=INK_SOFT, titleColor=INK, domainColor=INK_SOFT, tickColor=INK_SOFT
         ),
     ),
     y=alt.Y(
-        "Sales (thousands):Q",
-        title="Sales (thousands USD)",
+        sales_f,
+        type="quantitative",
+        title=SALES,
         axis=alt.Axis(
-            labelFontSize=10,
-            titleFontSize=12,
             labelColor=INK_SOFT,
             titleColor=INK,
             domainColor=INK_SOFT,
@@ -77,13 +77,13 @@ base_chart = alt.Chart(df).encode(
         ),
     ),
     color=alt.Color(
-        "Product:N",
-        scale=alt.Scale(domain=products, range=IMPRINT),
+        product_f,
+        type="nominal",
+        title=PRODUCT,
+        sort=None,
+        scale=alt.Scale(domain=series, range=IMPRINT_PALETTE),
         legend=alt.Legend(
-            title="Product Line",
-            titleFontSize=10,
             titleColor=INK,
-            labelFontSize=10,
             labelColor=INK_SOFT,
             orient="right",
             symbolStrokeWidth=3,
@@ -94,51 +94,48 @@ base_chart = alt.Chart(df).encode(
     ),
     strokeWidth=alt.condition(is_hero, alt.value(3.4), alt.value(1.8)),
     opacity=alt.condition(is_hero, alt.value(1.0), alt.value(0.7)),
-    tooltip=["Month:T", "Sales (thousands):Q", "Product:N"],
+    tooltip=[
+        alt.Tooltip(month_f, type="temporal", title=MONTH),
+        alt.Tooltip(sales_f, type="quantitative", title=SALES),
+        alt.Tooltip(product_f, type="nominal", title=PRODUCT),
+    ],
 )
 
 lines = base_chart.mark_line()
-hero_points = base_chart.transform_filter(is_hero).mark_point(size=70, filled=True)
-
-# Direct-label callout on the hero series' final point (data storytelling)
-hero_last = df[df["Product"] == "Electronics"].iloc[[-1]].copy()
-hero_last["Label"] = hero_last["Sales (thousands)"].round(0).astype(int).astype(str) + "k"
+hero_points = base_chart.transform_filter(is_hero).mark_point(size=50, filled=True)
 hero_label = (
-    alt.Chart(hero_last)
-    .mark_text(align="center", dy=-16, fontSize=11, fontWeight="bold", color=IMPRINT[0])
-    .encode(x="Month:T", y="Sales (thousands):Q", text="Label:N")
+    alt.Chart(hero_row)
+    .mark_text(align="center", dy=-16, fontSize=11, fontWeight="bold", color=IMPRINT_PALETTE[series.index(hero)])
+    .encode(
+        x=alt.X(month_f, type="temporal"), y=alt.Y(sales_f, type="quantitative"), text=alt.Text("Label", type="nominal")
+    )
 )
 
 chart = (
     (lines + hero_points + hero_label)
     .properties(
-        width=620,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(text="line-multi · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
+        title=alt.Title(text="line-multi · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
+    .configure_axis(labelFontSize=10, titleFontSize=12)
+    .configure_legend(labelFontSize=10, titleFontSize=10)
 )
 
-# Save as PNG — hard target 3200x1800 (landscape), see prompts/library/altair.md
+# Save: hard target 3200x1800 (landscape)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    # vl-convert overshot the inner-view target — a real bug in the chart
-    # definition. Fail loudly so impl-repair triggers; never crop (clips
-    # title/axis labels and trips the AR-09 edge-clipping auto-reject).
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
-# Save as HTML for interactivity
 chart.interactive().save(f"plot-{THEME}.html")

@@ -12,133 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Imprint palette used exactly per spec: Electronics = #009E73 (brand green, always-first
-    rule), Clothing/Home & Garden/Sports follow canonical positions 2-4 (#C475FD,
-    #4467A3, #BD8233) with identical hexes across both renders.'
-  - 'Redundant encoding beyond color: each series also gets a distinct marker shape
-    (circle/square/diamond/triangle-up) and line dash (solid/solid/dash/dot), which
-    exceeds the style guide''s 3-4-series recommendation and helps CVD accessibility.'
-  - 'Theme-adaptive chrome is threaded through completely — title, axis titles, tick
-    labels, grid, legend box and annotation callout all flip correctly between the
-    #FAF8F1 light and #1A1A17 dark surfaces with no dark-on-dark or light-on-light
-    failures.'
-  - Direct end-of-line value labels (colored to match each series) plus a callout
-    annotation on the Electronics trend add genuine data storytelling value without
-    cluttering the chart.
-  - Canvas renders at the exact target 3200x1800 landscape size; margins are pinned
-    (autosize=False) so nothing drifts.
-  - 'Clean, reproducible, KISS-structured code: np.random.seed(42), only used imports,
-    no functions/classes, correct write_image/write_html output naming.'
+  - Every series keeps one Imprint color, marker symbol and dash pattern throughout,
+    set per go.Scatter trace; data colors identical in both themes.
+  - Series-colored end-of-line values in paper coordinates give closing values without
+    a legend lookup.
+  - Theme tokens thread through title, ticks, axis lines, legend and callout boxes;
+    both renders pass the readability check.
+  - hovermode='x unified' with per-trace hovertemplate for monthly comparison in the
+    HTML.
+  - Flat, seeded script with only used imports and correct plot-{THEME} outputs.
   weaknesses:
-  - The 'Electronics up 52% since Jan' callout is computed from the Dec (last) value
-    (155.0 -> 235.5 = +52.0%) but the arrow is anchored to the Sep data point (225.7,
-    only +45.7% since Jan) — the labeled percentage doesn't match the point it visually
-    points at. Either move the annotation to the December endpoint or compute the
-    percentage from the Sep value so the number and the anchored point agree.
-  - Both xaxis and yaxis have showgrid=True. The style guide's Grid Guidelines call
-    for Y-axis-only grid on line/bar charts (both-axis grid is reserved for scatter
-    plots) — the vertical gridlines add clutter without encoding extra information
-    here; set xaxis showgrid=False.
-  - Y-axis range is manually clamped to [30, 300] rather than starting near zero;
-    defensible for a trend-focused line chart (all series stay well above 30) but
-    worth a second look since it does compress the visual magnitude of differences
-    between series.
+  - 'DQ-03 (both): the callout says ''Electronics up 52% since Jan'', computed from
+    the December value (155→236), but its arrow marks the September point (226, +46%)
+    → anchor the arrow at the December point the percentage is computed from. Likely
+    cause: x=months[8], y=electronics[8] in the callout annotation.'
+  - 'DE-02 (both): vertical x gridlines are drawn on a line chart, against the style
+    guide''s y-only grid for line charts → turn the x grid off. Likely cause: xaxis
+    showgrid=True.'
+  - 'LM-01 (code): the y range is typed as [30, 300] instead of taken from the data
+    as the library prompt requires → derive both limits from the data, a little outside
+    min and max. Likely cause: yaxis range=[30, 300].'
+  - 'Suggestion: the end-of-line value labels could carry the series name in small
+    type.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "line-multi · python · plotly · anyplot.ai" centered at top in dark ink, clearly legible. X-axis title "Month" and Y-axis title "Sales (Units)" in dark ink, tick labels (Jan-Dec, 50-300) in softer gray-brown ink, all clearly readable. Grid lines (both horizontal and vertical) are subtle light-gray, present but not competing with data. Legend box (top-left, cream-elevated fill with thin border) lists Electronics/Clothing/Home & Garden/Sports with matching marker+line swatches, fully readable and does not overlap any data line. A bordered callout box reads "Electronics up 52% since Jan" with an arrow pointing to the Electronics line's September point; text is dark ink on the elevated cream fill, legible. Colored end-of-line value labels (236 green, 143 lavender, 116 blue, 72 ochre) sit in the right margin, matching each line's color, not clipped by the canvas edge.
-      Data: Four lines with distinct Imprint colors (green #009E73 Electronics, lavender #C475FD Clothing, blue #4467A3 Home & Garden, ochre #BD8233 Sports), each with a distinct marker shape (circle/square/diamond/triangle) and dash pattern (solid/solid/dash/dot). Electronics is first series and is the brand green as required.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'line-multi · python · plotly · anyplot.ai' in dark ink; 'Month' and 'Sales (Units)' axis titles; ticks Jan–Dec and 50–300; subtle grid on both axes (vertical and horizontal); legend top-left in a cream bordered box; callout 'Electronics up 52% since Jan' with an arrow to the September Electronics point; series-colored end values 236/143/116/72 in the right margin. All readable, nothing clipped.
+      Data: Electronics #009E73 solid circles, Clothing #C475FD solid squares, Home & Garden #4467A3 dashed diamonds, Sports #BD8233 dotted triangles; first series brand green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, and tick labels all switch to light ink (near-white for primary text, light warm-gray for secondary/tick text) and remain fully legible against the dark surface. Grid lines are a faint light-on-dark rgba, still subtle. Legend box and annotation callout box switch to the dark-elevated fill (#242420-ish) with light text, fully readable, no dark-on-dark failures anywhere. End-of-line value labels are recolored per-series but keep the same hues as the light render, plainly visible against the dark background.
-      Data: Colors are pixel-identical to the light render (same green/lavender/blue/ochre hues, same marker shapes and dash patterns) — only chrome elements changed between renders, exactly as required.
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title and axis titles, light gray ticks, faint light grid on both axes, dark elevated legend and callout boxes with light text; no dark-on-dark.
+      Data: same hues, markers and dashes as the light render; marker outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at target sizes matching the style-guide
-          defaults (title 16px, axis 12px, tick/legend 10px).
+        comment: Title 16, axis titles 12, ticks/legend 10, end labels 14, callout
+          13 — all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, callout, and end-of-line labels are all placed clear of the
-          data and each other in both renders.
+        comment: Legend, callout, end labels and lines clear of each other in both
+          renders.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (12 points/series) gets prominent 12px markers and 3.5px
-          lines — correct density adaptation.
+        comment: '12 points per series: 12 px markers and 3.5 px lines suit the sparse
+          data; legend swatches match line, dash and marker.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette (CVD-safe) plus redundant marker-shape and dash-style
-          encoding beyond color.
+        comment: Imprint hues plus distinct markers and dash patterns; no red-green
+          reliance.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, pinned margins, no clipped or overflowing
-          elements.
+        comment: 3200x1800, plot area fills the canvas, nothing clipped or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' and ''Sales (Units)'' are descriptive with units.'
+        comment: '''Month'' and ''Sales (Units)'' descriptive with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for series 2-4, correct theme-adaptive
-          backgrounds, identical data colors across themes.'
+        comment: 'Electronics #009E73, then Imprint positions 2–4; correct backgrounds;
+          data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom palette, per-series marker+dash pairing, direct end-labels
-          — well above generic defaults.
+        comment: 'Beyond baseline: per-series color+marker+dash pairing and series-colored
+          direct end values in the margin.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: Spines implicitly L-shaped, generous whitespace, subtle grid opacity
-          — but both-axis grid (vertical gridlines) deviates from the line-chart Y-axis-only
-          grid guideline, adding avoidable clutter.
+        passed: false
+        comment: x and y grid both on; style guide asks y-only grid for line charts
+          (defect line).
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point on Electronics via color prominence, end-labels,
-          and callout — but the callout's '52%' figure is computed from December while
-          the arrow points at September, an internal inconsistency that undercuts
-          the story.
+        comment: Electronics callout and closing values give a focal point, but the
+          callout's +52% (Dec) points at the September point.
     spec_compliance:
       score: 15
       max: 15
@@ -148,30 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison chart.
+        comment: Multi-line comparison chart on one shared axis pair.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, varying line styles, markers all present
-          per spec notes.
+        comment: Distinct colors, legend, varied line styles and markers all present;
+          C1–C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = shared months, Y = sales values, all data visible within the
-          axis range.
+        comment: X/Y mapped correctly; ticks every 50 from 50 to 300 cover the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'line-multi · python · plotly · anyplot.ai'; legend
-          labels match series names.
+        comment: Title exact; legend names every series with matching swatches.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -179,20 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 series (within 2-6 recommended), markers + line styles + end labels
-          showcase the plot type fully.
+        comment: Four series that cross, rise, fall and stay flat — levels, trends
+          and divergences all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral monthly product-category sales in units.
+        comment: Neutral monthly product-category sales in units.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Values (60-240 units) are sensible for the stated domain.
+        passed: false
+        comment: Callout text says +52% (Jan→Dec) while its arrow marks September
+          (+46%) — label misstates the marked point (defect line).
     code_quality:
       score: 10
       max: 10
@@ -202,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script.
+        comment: Flat Imports → Data → Plot → Save; no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,38 +200,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects, all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, real plotly interactivity.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image/write_html with plot-{THEME} naming, current API.
+        comment: write_image plot-{THEME}.png and write_html plot-{THEME}.html; current
+          API.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: go.Figure + add_trace loop is the right idiomatic choice for per-series
-          marker/dash control.
+        comment: Idiomatic go.Scatter traces, but the y range is typed numbers [30,
+          300] against the library prompt's data-derived range rule (defect line).
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: hovermode='x unified', paper-coordinate end-of-line annotations,
-          and a data-driven callout are distinctive plotly-specific touches.
+        comment: hovermode='x unified' with per-trace hovertemplate and xref='paper'
+          margin labels.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16845
+    code: regression
+    note: '#16845 was kept because the review found it worse than the live version
+      here: Lowest labelled y tick is now 100 while Sports runs down to ~59; the predecessor
+      labelled 50, so the low Sports values can no longer be read off a tick (y axis
+      below 100, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
