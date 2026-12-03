@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-08-11
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,9 +9,10 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.events import MouseMove
 from bokeh.io import output_file, save
-from bokeh.models import Band, BoxAnnotation, ColumnDataSource, CustomJS, HoverTool, Label, Span
+from bokeh.models import Band, BoxAnnotation, ColumnDataSource, CustomJS, HoverTool, Label, Range1d, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -31,46 +32,58 @@ BRAND = IMPRINT_PALETTE[0]  # data points - always first series
 ACCENT = IMPRINT_PALETTE[1]  # regression curve - lavender, second series
 MUTED = INK_MUTED  # confidence band fill - "other" semantic anchor
 
-# Data - Manufacturing efficiency curve (diminishing returns pattern)
+# Columns: set these to your table's column names
+INVESTMENT = "Investment (thousands $)"  # role: x
+GAIN = "Efficiency Gain (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("investments.csv")
 np.random.seed(42)
 n_points = 100
-
-# Investment amount (thousands of dollars)
-x = np.linspace(10, 100, n_points)
+investment = np.linspace(10, 100, n_points)
 # Efficiency gains follow a quadratic pattern with diminishing returns
-# True relationship: y = -0.005x^2 + 1.2x + 20 + noise
-y = -0.005 * x**2 + 1.2 * x + 20 + np.random.normal(0, 3, n_points)
+gain = -0.005 * investment**2 + 1.2 * investment + 20 + np.random.normal(0, 3, n_points)
+df = pd.DataFrame({INVESTMENT: investment, GAIN: gain})
+
+# Plot: reads only df and the constants above
+x = df[INVESTMENT].to_numpy()
+y = df[GAIN].to_numpy()
 
 # Polynomial regression (degree 2 - quadratic)
-coeffs = np.polyfit(x, y, 2)
+observed = np.isfinite(x) & np.isfinite(y)
+coeffs = np.polyfit(x[observed], y[observed], 2)
 poly = np.poly1d(coeffs)
 
 # Calculate R-squared
 y_pred = poly(x)
-ss_res = np.sum((y - y_pred) ** 2)
-ss_tot = np.sum((y - np.mean(y)) ** 2)
+ss_res = np.nansum((y - y_pred) ** 2)
+ss_tot = np.nansum((y - np.nanmean(y)) ** 2)
 r_squared = 1 - (ss_res / ss_tot)
 
-# Create smooth curve for regression line + a 95% prediction band from the
+# Smooth curve for the regression line + a 95% prediction band from the
 # residual spread (approximate, but conveys fit uncertainty at a glance)
-residual_std = np.std(y - y_pred)
-x_smooth = np.linspace(x.min(), x.max(), 200)
+residual_std = np.nanstd(y - y_pred)
+x_smooth = np.linspace(np.nanmin(x), np.nanmax(x), 200)
 y_smooth = poly(x_smooth)
 y_lower = y_smooth - 1.96 * residual_std
 y_upper = y_smooth + 1.96 * residual_std
 
 # Format polynomial equation
 a, b, c = coeffs
-equation = f"y = {a:.4f}x² + {b:.2f}x + {c:.2f}"
+equation = f"y = {a:.4f}x\u00b2 + {b:.2f}x + {c:.2f}"
 
-# Marginal gain dy/dx = 2ax + b — the story this curve is telling. Mark where
-# the marginal gain has fallen to half its value at x.min(): everything past
+# Marginal gain dy/dx = 2ax + b - the story this curve is telling. Mark where
+# the marginal gain has fallen to half its value at np.nanmin(x): everything past
 # that point is the "diminishing returns" regime the spec's domain is about.
-marginal_at_xmin = 2 * a * x.min() + b
+x_span = np.nanmax(x) - np.nanmin(x)
+y_pad = 0.06 * (y_upper.max() - y_lower.min())
+y_bottom = y_lower.min() - y_pad
+y_top = y_upper.max() + y_pad
+y_height = y_top - y_bottom
+marginal_at_xmin = 2 * a * np.nanmin(x) + b
 zone_start = (0.5 * marginal_at_xmin - b) / (2 * a)
 
-# Create data sources
-scatter_source = ColumnDataSource(data={"x": x, "y": y})
+# Data sources
+scatter_source = ColumnDataSource(df)
 line_source = ColumnDataSource(data={"x": x_smooth, "y": y_smooth})
 band_source = ColumnDataSource(data={"x": x_smooth, "lower": y_lower, "upper": y_upper})
 
@@ -79,10 +92,11 @@ band_source = ColumnDataSource(data={"x": x_smooth, "lower": y_lower, "upper": y
 p = figure(
     width=3200,
     height=1800,
-    title="scatter-regression-polynomial · bokeh · anyplot.ai",
-    x_axis_label="Investment (thousands $)",
-    y_axis_label="Efficiency Gain (%)",
+    title="scatter-regression-polynomial · python · bokeh · anyplot.ai",
+    x_axis_label=INVESTMENT,
+    y_axis_label=GAIN,
     toolbar_location=None,
+    y_range=Range1d(y_bottom, y_top),
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
@@ -94,8 +108,8 @@ p = figure(
 box = BoxAnnotation(left=zone_start, fill_color=MUTED, fill_alpha=0.07, line_color=None, level="underlay")
 p.add_layout(box)
 zone_label = Label(
-    x=zone_start + 1.5,
-    y=93,
+    x=zone_start + 0.015 * x_span,
+    y=y_top - 0.07 * y_height,
     text="Diminishing returns",
     text_font_size="22pt",
     text_font_style="italic",
@@ -122,20 +136,20 @@ band.level = "underlay"
 p.add_layout(band)
 
 # Plot scatter points
-p.scatter(x="x", y="y", source=scatter_source, size=12, color=BRAND, alpha=0.65, legend_label="Data Points")
+p.scatter(x=INVESTMENT, y=GAIN, source=scatter_source, size=12, color=BRAND, alpha=0.65, legend_label="Data Points")
 
 # Plot polynomial regression curve
 p.line(x="x", y="y", source=line_source, line_width=3.5, color=ACCENT, legend_label="Polynomial Fit (degree 2)")
 
 # Add HoverTool for interactivity
-hover = HoverTool(tooltips=[("Investment", "@x{0.0}"), ("Efficiency", "@y{0.0}")])
+hover = HoverTool(tooltips=[(INVESTMENT, f"@{{{INVESTMENT}}}{{0.0}}"), (GAIN, f"@{{{GAIN}}}{{0.0}}")])
 p.add_tools(hover)
 
 # Add R² and equation annotation
 annotation_text = f"R² = {r_squared:.4f}\n{equation}"
 annotation = Label(
-    x=68,
-    y=78,
+    x=np.nanmin(x) + 0.64 * x_span,
+    y=y_bottom + 0.2 * y_height,
     text=annotation_text,
     text_font_size="30pt",
     text_color=INK,
@@ -151,14 +165,16 @@ p.add_layout(annotation)
 # detail view lets a reader probe exactly where the curve is still climbing
 # vs. already flattening — a live derivative isn't something a static-image
 # library can offer.
-crosshair_x = 35.0
+crosshair_x = np.nanmin(x) + 0.28 * x_span
 marginal_initial = 2 * a * crosshair_x + b
 crosshair = Span(location=crosshair_x, dimension="height", line_color=INK_SOFT, line_dash="dashed", line_width=2)
 p.add_layout(crosshair)
 marginal_label = Label(
-    x=13,
-    y=34,
-    text=f"Marginal gain: {marginal_initial:.2f}%/$k at $35k (hover to probe)",
+    x=np.nanmin(x) + 0.03 * x_span,
+    y=y_bottom + 0.03 * y_height,
+    text=f"Marginal gain: {marginal_initial:.2f}%/$k at ${crosshair_x:.0f}k (hover to probe)",
+    background_fill_color=ELEVATED_BG,
+    background_fill_alpha=0.9,
     text_font_size="22pt",
     text_color=INK_SOFT,
 )
@@ -171,15 +187,15 @@ p.js_on_event(
             "label": marginal_label,
             "a": float(a),
             "b": float(b),
-            "xmin": float(x.min()),
-            "xmax": float(x.max()),
+            "xmin": float(np.nanmin(x)),
+            "xmax": float(np.nanmax(x)),
         },
         code="""
         const px = cb_obj.x
         if (px < xmin || px > xmax) { return }
         span.location = px
         const marginal = 2 * a * px + b
-        label.x = px < (xmin + xmax) / 2 ? px + 1 : px - 24
+        label.x = px < (xmin + xmax) / 2 ? px + 0.011 * (xmax - xmin) : px - 0.27 * (xmax - xmin)
         label.text = `Marginal gain: ${marginal.toFixed(2)}%/$k at $${px.toFixed(0)}k (hover to probe)`
         """,
     ),
@@ -222,6 +238,9 @@ p.legend.border_line_width = 1.5
 p.legend.padding = 16
 p.legend.spacing = 10
 p.legend.margin = 20
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 
 # Background and outline
 p.background_fill_color = PAGE_BG
@@ -251,6 +270,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless; pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
