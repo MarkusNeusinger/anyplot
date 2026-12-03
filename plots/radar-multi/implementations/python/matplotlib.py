@@ -1,7 +1,7 @@
 """anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
