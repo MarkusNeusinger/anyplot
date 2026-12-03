@@ -2,136 +2,130 @@ library: seaborn
 language: python
 specification_id: heatmap-annotated
 created: '2025-12-24T21:30:34Z'
-updated: '2026-08-05T09:38:57Z'
+updated: '2026-12-03T00:17:31Z'
 generated_by: claude-sonnet
-workflow_run: 30992906112
+workflow_run: 47001074369
 issue: 1824
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Seaborn's native per-cell contrast handling makes every annotation readable regardless
-    of background luminance in both themes
-  - 'Correct theme-adaptive Imprint diverging colormap (imprint_div: matte-red ↔ theme
-    midpoint ↔ blue) appropriately chosen for signed correlation data'
-  - 'Thoughtful data storytelling: a bordered rectangle highlights the strongest off-diagonal
-    correlation (Stocks-Crypto, 0.65), giving the plot a clear focal point without
-    faking interactivity'
-  - Enclosed four-spine heatmap grid is the correct style-guide exception, styled
-    thin and theme-adaptive, with subtle background-colored cell gridlines that keep
-    the grid unobtrusive
-  - Realistic, neutral financial correlation dataset (7 asset classes) with plausible
-    directional relationships (e.g., Stocks-Bonds negative, Bonds-Cash positive)
+  - sns.heatmap with annot=True and fmt='.2f' prints every correlation in one consistent
+    format, and seaborn switches the cell text between dark and light ink with the
+    cell's luminance, so every value reads at both ends of the map in both themes
+  - imprint_div built with the page color as its fields midpoint and centered at 0
+    with vmin/vmax -1..1, so near-zero cells merge with the page and the colorbar
+    shows the full correlation scale
+  - 11 pt bold cell values fit every cell, including the five-character negatives,
+    with clear margins
+  - Global sns.set_theme rc overrides thread the theme tokens through all chrome;
+    enclosed thin frame is the style guide's heatmap exception
+  - Column constants above a Data block that ends in df, so the matrix can be swapped
+    for a user's own CSV
   weaknesses:
-  - Title omits the mandated language segment — currently 'heatmap-annotated · seaborn
-    · anyplot.ai', should be 'heatmap-annotated · python · seaborn · anyplot.ai' per
-    the SC-04 title format
-  - No y-axis label is set (only ax.set_xlabel('Asset Class') is called) — the y-axis
-    carries no label, creating an axis-label imbalance
-  - Data doesn't exercise the full negative range of the diverging colormap — the
-    weakest correlation is only -0.25 on a [-1, 1] scale, so the red end of imprint_div
-    stays pale in both renders; a moderately-strong negative correlation (e.g., -0.5
-    to -0.7) would better demonstrate the diverging encoding
+  - 'Suggestion: the most negative correlation is -0.25, so the red arm of imprint_div
+    stays pale; a plausible stronger negative pair (for example Stocks-Bonds in a
+    risk-off regime, about -0.5) would show the diverging encoding at full strength.'
+  - 'Suggestion: the colorbar is drawn a little shorter than the heatmap (shrink=0.6);
+    matching its height to the grid would align the two blocks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Bold dark-ink title "heatmap-annotated · seaborn · anyplot.ai" at top (missing the "python" language segment). X-axis label "Asset Class" at bottom in dark ink; rotated 45° tick labels (Stocks, Bonds, Gold, Real Estate, Crypto, Commodities, Cash) on both axes in soft grey ink. Colorbar on the right labeled "Correlation" with ticks -1 to 1, thin theme-adaptive outline. All chrome clearly readable against the light background.
-      Data: 7x7 correlation matrix. Diagonal cells (1.00) render in the strongest blue; off-diagonal cells range from pale red (weak negative, e.g. -0.25) through near-background (near zero) to strong blue (strong positive, e.g. 0.65). Each cell has a bold numeric annotation whose text color automatically switches between black and white for contrast against its own cell's background. The strongest off-diagonal correlation (Stocks-Crypto, 0.65) is boxed with a black-edged highlight rectangle.
-      Legibility verdict: PASS — no light-on-light or unreadable text observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark-ink title 'heatmap-annotated · python · seaborn · anyplot.ai' (~67 % of width); y-axis title 'Asset class' (rotated) and x-axis title 'Asset class' in dark ink; asset tick labels (Stocks, Bonds, Gold, Real Estate, Crypto, Commodities, Cash) in soft grey, x labels rotated 45°; colorbar right of the grid titled 'Correlation' with ticks -1.0 to 1.0 in 0.5 steps. All readable.
+      Data: 7x7 symmetric correlation matrix as tiles separated by page-colored lines; diagonal 1.00 in strong blue, positives in lighter blues, negatives (-0.25 to -0.10) in pale reds, near-zero cells near the page color. Every cell shows its value at 2 decimals in bold 11 pt, white on the darker blue cells and near-black elsewhere; all values fit their cells. Stocks-Crypto 0.65 boxed with a near-black border in both halves.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Same title and axis label, now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary for ticks). Colorbar label and ticks legible in light grey against the dark background. The highlight rectangle's edge color switches to the light-ink token, remaining visible against the dark cell fills.
-      Data: Identical cell colors and values to the light render — diagonal blue at 1.00, same red/blue diverging spread for off-diagonal correlations, same per-cell auto-contrast annotation text (white on darker cells, near-black on lighter cells). Confirms the diverging colormap's data-color anchors are unchanged between themes; only chrome flipped.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, axis, tick, and colorbar text remain clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and colorbar title in light ink, ticks in light grey; no dark-on-dark text.
+      Data: same layout and values; the diverging map uses the dark fields midpoint, so near-zero cells sit close to the page color, positives deepen to the same #4467A3 blue pole and negatives to dark reds; cell values all in white and legible; the peak box is drawn in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 11pt, xlabel 12pt, annotations 13pt
-          bold, ticks 10pt); readable in both themes; minor deduction for missing
-          y-axis label creating slight asymmetry
+        comment: Explicit sizes (title 10 pt bold, axis titles 12 pt, ticks 10 pt,
+          cell values 11 pt bold, colorbar 9/11 pt); everything reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: Every cell value fits inside its cell with clear margins, including
+          the five-character negatives; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cell annotations at size 13 bold are prominent and clearly readable
-          for a 7x7 grid
+        comment: 7x7 cells, page-colored separators and colorbar all clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue with automatic per-cell contrast text color; numeric
-          labels give redundant encoding beyond hue
+        comment: Red/blue diverging pair (CVD-safe) with the printed values as redundant
+          encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Heatmap + colorbar + labels occupy a large, well-balanced share of
-          the square canvas
+        comment: Square 2400x2400 canvas, heatmap plus colorbar fill it well; nothing
+          cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X-axis labeled 'Asset Class' but no y-axis label present
+        passed: true
+        comment: Both axes titled 'Asset class', colorbar titled 'Correlation'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div correctly used for diverging correlation data; identical
-          data colors across themes; theme-correct #FAF8F1/#1A1A17 backgrounds and
-          chrome'
+        comment: 'imprint_div with the fields stops (#AE3030 / page color / #4467A3)
+          for each theme, centered at 0; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom Imprint diverging colormap, bold annotation typography, and
-          an intentional highlight rectangle for the peak correlation show real design
-          thought beyond library defaults
+        comment: 'Bold cell values under a lighter tick hierarchy, a shortened colorbar
+          with matched thin outline and theme-ink label: a considered typographic
+          hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Thin theme-colored cell gridlines and the full-but-thin spine frame
-          (correct exception for enclosed heatmap grids) give a polished, restrained
-          look
+        comment: Page-colored cell separators that make each cell a tile, colorbar
+          ticks thinned to 0.5 steps, enclosed frame styled thin in INK_SOFT
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The bordered highlight box around the strongest correlation gives
-          the plot a clear focal point and directs the viewer's eye
+        comment: An ink-bordered box marks the strongest off-diagonal pair (Stocks-Crypto
+          0.65) in both halves, a focal point the implementation chose itself
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,54 +133,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated heatmap
+        comment: Annotated heatmap of a correlation matrix
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Numeric annotations, colorbar legend, diverging colormap for signed
-          data, and auto-contrast text all present per spec notes
+        comment: 'All Notes and C1-C4 met: values in every cell at 2 decimals, auto-contrasting
+          text, diverging map centered on 0, colorbar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes correctly show all 7 asset classes; symmetric matrix fully
-          visible
+        comment: All 7x7 cells at their row/column, colorbar spans the full -1..1
+          correlation range with readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title omits the mandated language segment — reads 'heatmap-annotated
-          · seaborn · anyplot.ai' instead of 'heatmap-annotated · python · seaborn
-          · anyplot.ai'
+        passed: true
+        comment: Title 'heatmap-annotated · python · seaborn · anyplot.ai'; colorbar
+          labelled
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Good spread of positive/negative/near-zero correlations, but the
-          negative side is shallow (min -0.25) so the diverging colormap's red end
-          is never strongly exercised
+        comment: Positive, negative, near-zero and unit-diagonal values exercise both
+          arms of the diverging map and both text colors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral financial correlation matrix
+        comment: Neutral asset-class correlation matrix with plausible relationships
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All correlation values plausible and internally consistent (symmetric
-          matrix, diagonal=1, believable asset-class relationships)
+        comment: 'Checked in code and render: all values in [-1, 1], diagonal 1.00,
+          matrix symmetric (filled both ways)'
     code_quality:
       score: 10
       max: 10
@@ -196,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme → data → plot → save, no functions/classes
+        comment: 'Top to bottom: theme tokens, constants, Data block ending in df,
+          plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; matrix construction otherwise deterministic
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,43 +207,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Seaborn computes annotations and contrast; short peak-finding with
+          numpy; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with current sns.heatmap API
+        comment: Saves plot-{THEME}.png at 400 dpi without bbox_inches, current seaborn
+          0.13 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic sns.heatmap usage with cbar_kws, annot_kws, and sns.set_theme
-          rc overrides
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Leverages seaborn's built-in annotation with automatic per-cell text-contrast,
-          a heatmap feature not trivially replicated in bare matplotlib
+        comment: sns.heatmap on a labelled DataFrame with annot/fmt/center/vmin/vmax/cbar_kws/annot_kws
+          and global sns.set_theme rc styling
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: heatmap's center= and square= arguments and cbar_kws pass-through
+          give the centered square tile grid without manual work
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T00:13:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - patches
   patterns:
-  - data-generation
   - matrix-construction
-  dataprep:
-  - correlation-matrix
+  - explicit-figure
+  dataprep: []
   styling:
   - custom-colormap
   - edge-highlighting

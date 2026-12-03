@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:30:25Z'
-updated: '2026-12-03T00:05:01Z'
+updated: '2026-12-03T00:12:33Z'
 generated_by: claude-sonnet
-workflow_run: 46998867328
+workflow_run: 47000459462
 issue: 1825
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
   - Shared ColumnDataSource(df) feeds every line and scatter glyph by column name;
     categorical x_range keeps months in data order
-  - HoverTool per series with the $name / @$name tooltip pattern and a click-to-hide
+  - Per-series HoverTool with the $name / @$name tooltip pattern and a click-to-hide
     legend give real Bokeh interactivity in the HTML
-  - Data-driven focal series (highest at the period end) with thicker line, larger
+  - Data-driven focal series (highest at the period end) with a thicker line, larger
     markers and an end value label placed clear above its marker
   - Color plus solid/dashed/dotted styles; theme tokens flip chrome correctly while
-    data colors stay identical
+    data colors stay identical across both renders
   weaknesses:
-  - 'VQ-03 (both): the non-focal lines at line_width=3 with line_alpha=0.75 read faint
-    on the 3200x1800 canvas, the dotted Groceries and dashed Furniture lines most
-    (Furniture #4467A3 nearly sinks into the #1A1A17 dark background) → line_width
-    about 4 (+1) and alpha about 0.9 (+0.15) so every series can be followed end to
-    end. Likely cause: line_width=3 / line_alpha=0.75 for non-focal series.'
-  - 'Suggestion: a slightly larger marker on the non-focal series would let the dotted
-    Groceries line carry its points more clearly.'
+  - 'Suggestion: the legend''s line samples are short and thin, so the dotted Groceries
+    swatch reads lighter than its line; a wider glyph_width would show the dash pattern
+    more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no outer frame.
-      Chrome: bold centered title "line-multi · python · bokeh · anyplot.ai" in dark ink; italic axis titles "Month" and "Sales (thousands $)"; tick labels Jan-Dec and 10-80 in soft dark gray; faint grid. Legend top-left in an elevated off-white box with the italic title "Product line". All readable.
-      Data: Electronics #009E73 solid, thicker, larger markers, rising 48 -> 80 with a bold green "$80k" label clear above the December marker; Clothing #C475FD solid, falling to ~11 in Aug then recovering; Furniture #4467A3 dashed, flat ~23-28; Groceries #BD8233 dotted, ~55 -> 49. Lines cross in Feb-Mar and Jun. Non-focal lines are thin and somewhat faint.
+      Chrome: bold centered title "line-multi · python · bokeh · anyplot.ai" in dark ink; italic axis titles "Month" and "Sales (thousands $)"; tick labels Jan-Dec and 10-80 in soft dark gray; faint grid. Legend top-left in an elevated off-white box titled "Product line". All readable.
+      Data: Electronics #009E73 solid, thickest, larger markers, rising 48 -> 80 with a bold green "$80k" label above the December marker; Clothing #C475FD solid, falling to ~11 in Aug then recovering to ~17; Furniture #4467A3 dashed, ~23-28; Groceries #BD8233 dotted, ~55 -> 49. Non-focal lines are clearly visible end to end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend text in light ink, all readable; legend in an elevated dark box; no dark-on-dark text.
-      Data: identical colors and dash patterns to the light render; the "$80k" label reads in green. The dashed Furniture blue line is low-contrast on the dark surface but visible.
+      Data: identical colors and dash patterns to the light render; the dashed Furniture blue line and dotted Groceries line remain followable on the dark surface; "$80k" label in green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,29 +56,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: the ''$80k'' label sits clear above the December
-          marker; legend clear of the lines'
+        comment: No text collisions; the '$80k' label sits clear above the December
+          marker, legend clear of the lines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers suit 12 sparse points, but the non-focal dashed/dotted lines
-          at line_width=3 and alpha 0.75 read faint, Furniture most on dark (defect
-          line)
+        passed: true
+        comment: Markers sized for 12 sparse points; non-focal lines at width 4 and
+          alpha 0.9 can be followed end to end in both themes, dashed Furniture included
+          on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus solid/dashed/dotted dash pattern; no red-green signal
+        comment: Color plus solid/dashed/dotted dash patterns; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; balanced margins, legend inside
-          the frame near the data
+        comment: Plot fills the 3200x1800 canvas with balanced margins; legend inside
+          the frame in empty space
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,26 +100,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: legend title in INK above INK_SOFT labels,
-          elevated legend fill, value label in the focal series'' color, focal line
-          weight hierarchy'
+        passed: false
+        comment: 'Beyond the baseline: legend title in INK over INK_SOFT labels, elevated
+          legend fill, value label in the focal series'' color, line-weight hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: no outer frame, grid alpha lowered to 0.10,
-          end label placed above its marker, categorical padding gives both end months
-          breathing room'
+        passed: false
+        comment: 'Beyond the baseline: no outer frame, grid alpha 0.10, categorical
+          range padding gives the end months breathing room, end label placed above
+          its marker'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Implementation-chosen focal point: the series that closes highest
-          gets full opacity, a thicker line, larger markers and the end value label;
-          the others recede'
+        passed: false
+        comment: 'Implementation-chosen, data-driven focal series (highest at period
+          end): thicker line, larger markers, end value label; others recede slightly'
     spec_compliance:
       score: 15
       max: 15
@@ -140,21 +134,21 @@ review:
         max: 4
         passed: true
         comment: Distinct colors, legend, varied line styles, markers at the sparse
-          points; C1-C5 all shown
+          points; C1-C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months in order on x, sales on y, full range visible; marks at their
-          values
+        comment: Months in data order on x, sales on y, full range visible; marks
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names every series with matching
-          color and dash
+        comment: Mandated title format; legend titled 'Product line' names every series
+          with matching color and dash
     data_quality:
       score: 15
       max: 15
@@ -165,20 +159,20 @@ review:
         max: 6
         passed: true
         comment: Rising, falling, flat and V-shaped series with crossings (Electronics/Groceries
-          in Feb-Mar, Clothing/Furniture in Jun)
+          Feb-Mar, Clothing/Furniture Jun)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral monthly sales by product line
+        comment: Neutral monthly sales of four product lines
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales of 10k-80k per month per product line are plausible; no Check
-          values in the spec
+        comment: 10k-80k per month per product line is plausible; the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -188,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, imports -> data -> plot -> save; no functions or classes
+        comment: 'Flat script: imports, data, plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,26 +216,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: One ColumnDataSource(df) shared by all glyphs, columns named through
-          constants, categorical x_range from the data, p.text glyph from a source
+        passed: false
+        comment: One ColumnDataSource(df) shared by all glyphs, columns named by constants,
+          categorical x_range from the data, p.text glyph from a source
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'HoverTool tooltips per series and legend click_policy=''hide'':
-          real Bokeh interactivity in the HTML'
+        passed: false
+        comment: 'Per-series HoverTool with the $name/@$name tooltip pattern and legend
+          click_policy=''hide'': Bokeh-native interactivity in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T00:01:31Z'
+  rendered_at: '2026-12-03T00:09:43Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - annotations
   - hover-tooltips
+  - annotations
   - html-export
   patterns:
   - data-generation
@@ -251,4 +245,3 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
