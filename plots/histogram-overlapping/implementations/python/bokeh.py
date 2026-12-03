@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-overlapping: Overlapping Histograms
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 93/100 | Updated: 2026-08-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -15,6 +15,7 @@ import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from bokeh.io import output_file, save  # noqa: E402
 from bokeh.models import ColumnDataSource, HoverTool, Span  # noqa: E402
 from bokeh.plotting import figure  # noqa: E402
@@ -30,50 +31,37 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (canonical order)
-BRAND = "#009E73"  # Position 1 - first series
-COLOR_2 = "#C475FD"  # Position 2
-COLOR_3 = "#4467A3"  # Position 3
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - network latency (ms) across cloud regions
+# Columns: set these to your table's column names
+LATENCY = "Latency (ms)"  # role: values
+REGION = "Region"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("latency.csv")
 rng = np.random.default_rng(7)
-us_east = rng.normal(38, 9, 220)
-eu_west = rng.normal(64, 14, 220)
-ap_south = rng.normal(96, 18, 220)
+df = pd.DataFrame(
+    {
+        LATENCY: np.concatenate([rng.normal(38, 9, 220), rng.normal(64, 14, 220), rng.normal(96, 18, 220)]),
+        REGION: ["US-East"] * 220 + ["EU-West"] * 220 + ["AP-South"] * 220,
+    }
+)
 
-# Compute histogram bins (aligned across all groups)
-all_data = np.concatenate([us_east, eu_west, ap_south])
-bins = np.linspace(all_data.min() - 5, all_data.max() + 5, 32)
+# Plot: reads only df and the constants above
+groups = list(df[REGION].unique())
 
-# Compute histogram values
-us_hist, edges = np.histogram(us_east, bins=bins)
-eu_hist, _ = np.histogram(eu_west, bins=bins)
-ap_hist, _ = np.histogram(ap_south, bins=bins)
+# Bin edges shared by all groups so bars cover the same intervals
+bins = np.linspace(df[LATENCY].min() - 5, df[LATENCY].max() + 5, 32)
+counts = {g: np.histogram(df.loc[df[REGION] == g, LATENCY], bins=bins)[0] for g in groups}
+means = {g: float(df.loc[df[REGION] == g, LATENCY].mean()) for g in groups}
 
-# Prepare data for ColumnDataSource
-bin_centers = (edges[:-1] + edges[1:]) / 2
-
-# Per-group means, used for the dashed focal-point markers below
-us_mean = float(us_east.mean())
-eu_mean = float(eu_west.mean())
-ap_mean = float(ap_south.mean())
-
-data = {
-    "bin_left": edges[:-1],
-    "bin_right": edges[1:],
-    "bin_center": bin_centers,
-    "us_count": us_hist,
-    "eu_count": eu_hist,
-    "ap_count": ap_hist,
-}
-
-source = ColumnDataSource(data)
+source = ColumnDataSource({"bin_left": bins[:-1], "bin_right": bins[1:], **counts})
 
 # Create figure (3200 x 1800 px, canonical landscape canvas)
 p = figure(
     width=3200,
     height=1800,
     title="histogram-overlapping · python · bokeh · anyplot.ai",
-    x_axis_label="Latency (ms)",
+    x_axis_label=LATENCY,
     y_axis_label="Frequency",
     tools="pan,wheel_zoom,box_zoom,reset,hover",
     toolbar_location=None,  # default toolbar adds ~30-50px above the plot,
@@ -84,67 +72,41 @@ p = figure(
     min_border_right=50,
 )
 
-# Plot overlapping histograms
-us_render = p.quad(
-    top="us_count",
-    bottom=0,
-    left="bin_left",
-    right="bin_right",
-    source=source,
-    fill_color=BRAND,
-    fill_alpha=0.5,
-    line_color=BRAND,
-    line_width=2,
-    line_alpha=0.8,
-    legend_label="US-East",
-    muted_alpha=0.05,
-)
-
-eu_render = p.quad(
-    top="eu_count",
-    bottom=0,
-    left="bin_left",
-    right="bin_right",
-    source=source,
-    fill_color=COLOR_2,
-    fill_alpha=0.5,
-    line_color=COLOR_2,
-    line_width=2,
-    line_alpha=0.8,
-    legend_label="EU-West",
-    muted_alpha=0.05,
-)
-
-ap_render = p.quad(
-    top="ap_count",
-    bottom=0,
-    left="bin_left",
-    right="bin_right",
-    source=source,
-    fill_color=COLOR_3,
-    fill_alpha=0.5,
-    line_color=COLOR_3,
-    line_width=2,
-    line_alpha=0.8,
-    legend_label="AP-South",
-    muted_alpha=0.05,
-)
+# Overlapping histograms, one semi-transparent quad layer per group
+for i, g in enumerate(groups):
+    p.quad(
+        top=g,
+        bottom=0,
+        left="bin_left",
+        right="bin_right",
+        source=source,
+        fill_color=IMPRINT_PALETTE[i],
+        fill_alpha=0.5,
+        line_color=IMPRINT_PALETTE[i],
+        line_width=2,
+        line_alpha=0.8,
+        legend_label=str(g),
+        name=str(g),
+        muted_alpha=0.05,
+    )
 
 # Dashed mean markers - a subtle focal point per region, distinguishing the
 # central tendency of each distribution beyond the raw overlapping bars
-for mean_val, color in ((us_mean, BRAND), (eu_mean, COLOR_2), (ap_mean, COLOR_3)):
+for i, g in enumerate(groups):
     p.add_layout(
-        Span(location=mean_val, dimension="height", line_color=color, line_dash="dashed", line_width=3, line_alpha=0.9)
+        Span(
+            location=means[g],
+            dimension="height",
+            line_color=IMPRINT_PALETTE[i],
+            line_dash="dashed",
+            line_width=3,
+            line_alpha=0.9,
+        )
     )
 
 # Configure hover tool
 hover = p.select_one(HoverTool)
-hover.tooltips = [
-    ("Range", "@bin_left ms - @bin_right ms"),
-    ("US-East", "@us_count"),
-    ("EU-West", "@eu_count"),
-    ("AP-South", "@ap_count"),
-]
+hover.tooltips = [("Group", "$name"), ("Range", "@bin_left ms - @bin_right ms"), ("Count", "@$name")]
 
 # Configure text sizes for the 3200x1800 canvas
 p.title.text_font_size = "50pt"
@@ -214,6 +176,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless; pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# paint the page in the theme colour so the anti-aliased canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
