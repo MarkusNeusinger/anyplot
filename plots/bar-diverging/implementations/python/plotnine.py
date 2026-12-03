@@ -1,110 +1,109 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 89/100 | Updated: 2026-08-18
 """
 
-import importlib.util
 import os
-import sys
 
 import pandas as pd
+from plotnine import (
+    aes,
+    coord_flip,
+    element_line,
+    element_rect,
+    element_text,
+    geom_bar,
+    geom_hline,
+    geom_text,
+    ggplot,
+    labs,
+    scale_fill_manual,
+    theme,
+    theme_minimal,
+)
 
 
-# Handle import conflicts: remove current dir and cache
-sys.path = [p for p in sys.path if not p.endswith("python")]
-if "plotnine" in sys.modules:
-    del sys.modules["plotnine"]
-
-# Import plotnine explicitly from site-packages
-plotnine_spec = importlib.util.find_spec("plotnine")
-plotnine = importlib.util.module_from_spec(plotnine_spec)
-sys.modules["plotnine"] = plotnine
-plotnine_spec.loader.exec_module(plotnine)
-
-aes = plotnine.aes
-coord_flip = plotnine.coord_flip
-element_line = plotnine.element_line
-element_rect = plotnine.element_rect
-element_text = plotnine.element_text
-geom_bar = plotnine.geom_bar
-geom_hline = plotnine.geom_hline
-geom_text = plotnine.geom_text
-ggplot = plotnine.ggplot
-labs = plotnine.labs
-scale_fill_manual = plotnine.scale_fill_manual
-theme = plotnine.theme
-theme_minimal = plotnine.theme_minimal
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Customer satisfaction survey across product categories
-categories = [
-    "Mobile App",
-    "Customer Service",
-    "Website",
-    "Delivery Speed",
-    "Product Quality",
-    "Pricing",
-    "Return Policy",
-    "Packaging",
-    "Email Support",
-    "Chat Support",
-    "Documentation",
-    "Warranty",
-]
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-values = [72, 45, 38, 25, 18, 8, -5, -12, -22, -35, -48, -62]
+# Constants
+POSITIVE_COLOR = IMPRINT_PALETTE[0]  # semantic exception: green for above zero
+NEGATIVE_COLOR = IMPRINT_PALETTE[4]  # semantic exception: red for below zero
+LABEL_GAP = 0.04  # value label distance from the bar end, as a share of the value range
 
-df = pd.DataFrame({"category": categories, "value": values})
+# Columns: set these to your table's column names
+CATEGORY = "Product Category"  # role: category
+VALUE = "Net Satisfaction Score (%)"  # role: value
+SENTIMENT = "Sentiment"  # role: extra
+LABEL = "Label"  # role: extra
+LABEL_POS = "Label position"  # role: extra
 
-# Sort by value for better pattern recognition
-df = df.sort_values("value", ascending=True).reset_index(drop=True)
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Mobile App",
+            "Customer Service",
+            "Website",
+            "Delivery Speed",
+            "Product Quality",
+            "Pricing",
+            "Return Policy",
+            "Packaging",
+            "Email Support",
+            "Chat Support",
+            "Documentation",
+            "Warranty",
+        ],
+        VALUE: [72, 45, 38, 25, 18, 8, -5, -12, -22, -35, -48, -62],
+    }
+)
 
-# Create ordered categorical for proper sorting in plot
-df["category"] = pd.Categorical(df["category"], categories=df["category"], ordered=True)
+# Plot: reads only df and the constants above
+df = df.sort_values(VALUE, ascending=True).reset_index(drop=True)
+df[CATEGORY] = pd.Categorical(df[CATEGORY], categories=df[CATEGORY], ordered=True)
+df[SENTIMENT] = ["Positive" if v >= 0 else "Negative" for v in df[VALUE]]
 
-# Color based on positive/negative (Imprint palette, semantic red/green anchors)
-df["sentiment"] = df["value"].apply(lambda x: "Positive" if x >= 0 else "Negative")
+# Signed value labels: a color-independent cue for direction and magnitude
+gap = (df[VALUE].max() - df[VALUE].min()) * LABEL_GAP
+df[LABEL] = [f"{v:+.0f}" for v in df[VALUE]]
+df[LABEL_POS] = [v + gap if v >= 0 else v - gap for v in df[VALUE]]
+is_positive = df[VALUE] >= 0
 
-# Value labels give a redundant, color-independent cue for direction/magnitude
-# (not just hue) and call out the standout categories (+72 leader, -62 laggard).
-pos_df = df[df["value"] >= 0].copy()
-pos_df["label"] = pos_df["value"].apply(lambda v: f"+{v}")
-neg_df = df[df["value"] < 0].copy()
-neg_df["label"] = neg_df["value"].apply(lambda v: f"{v}")
-
-# Plot
 plot = (
-    ggplot(df, aes(x="category", y="value", fill="sentiment"))
+    ggplot(df, aes(x=CATEGORY, y=VALUE, fill=SENTIMENT))
     + geom_bar(stat="identity", width=0.7)
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.8)
-    + geom_text(pos_df, aes(y="value + 3", label="label"), color=INK_SOFT, size=7, ha="left")
-    + geom_text(neg_df, aes(y="value - 3", label="label"), color=INK_SOFT, size=7, ha="right")
+    + geom_text(df[is_positive], aes(y=LABEL_POS, label=LABEL), color=INK_SOFT, size=7, ha="left")
+    + geom_text(df[~is_positive], aes(y=LABEL_POS, label=LABEL), color=INK_SOFT, size=7, ha="right")
     + coord_flip()
-    + scale_fill_manual(values={"Positive": "#009E73", "Negative": "#AE3030"})
-    + labs(
-        x="Product Category",
-        y="Net Satisfaction Score (%)",
-        title="bar-diverging · python · plotnine · anyplot.ai",
-        fill="Sentiment",
+    + scale_fill_manual(
+        values={"Positive": POSITIVE_COLOR, "Negative": NEGATIVE_COLOR}, limits=["Positive", "Negative"]
     )
+    + labs(title="bar-diverging · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
+        figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major_y=element_line(color=INK, size=0.3, alpha=0.10),
+        panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
+        axis_line=element_line(color=INK_SOFT),
         plot_title=element_text(color=INK, size=12),
-        legend_background=element_rect(fill=PAGE_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(color=INK_SOFT, size=8),
         legend_title=element_text(color=INK, size=9),
-        figure_size=(8, 4.5),
     )
 )
 
