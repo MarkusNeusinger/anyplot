@@ -2,125 +2,123 @@ library: plotly
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:56:39Z'
-updated: '2026-08-18T08:51:54Z'
+updated: '2026-12-03T05:04:44Z'
 generated_by: claude-sonnet
-workflow_run: 32117303446
+workflow_run: 47038958789
 issue: 2017
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 89
 review:
   strengths:
-  - Imprint palette applied correctly and consistently (green/lavender/blue for Junior/Mid-Level/Senior),
-    identical data colors across light and dark renders
-  - 'Exceeds the spec''s minimum box-plot feature set: notched boxes (median confidence
-    interval), boxmean="sd" mean/SD overlay, and outlier points beyond whiskers'
-  - 'Clear data storytelling via a "Company target: 75" benchmark line and an "Engineering:
-    strongest overall performance" callout, without cluttering the chart'
-  - Theme-adaptive chrome correctly threaded through title, axis labels, tick labels,
-    gridlines, legend, and annotations — both renders pass the light/dark legibility
-    check
-  - Idiomatic plotly grouped-box pattern (go.Box per subcategory + boxmode="group")
-    matching the library's own documentation, with the correct canonical 3200x1800
-    canvas via width/height/scale
+  - 'Idiomatic plotly grouped boxes: one go.Box trace per experience level with boxmode=''group'',
+    so the clusters, the colors and the legend come from the library'
+  - notched=True and boxmean='sd' add median confidence notches and a mean/SD overlay
+    on top of the required quartile box, whiskers and outliers
+  - Imprint palette in canonical order with identical data colors in both themes;
+    all chrome threaded through theme tokens and readable on both surfaces
+  - The dashed company target at 75 with its label in the gap between the Sales and
+    Engineering clusters gives every box a reference line, clear of the data
+  - Column constants and a single df-building Data block make the data easy to swap
   weaknesses:
-  - Y-axis title claims "Performance Score (0-100)" but the Sales/Senior box's upper
-    whisker extends to roughly 104-105 in both renders, exceeding the stated bound
-    — clip the generated data to [0, 100] (or drop the explicit range from the axis
-    title) so the axis label matches what's actually plotted.
+  - 'Suggestion: the cap at 100 ends five whiskers exactly on the 100 gridline; a
+    slightly lower mean or spread for the top groups would keep the ceiling from reading
+    as a pile-up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — correct light-theme surface.
-      Chrome: Title "box-grouped · python · plotly · anyplot.ai" in dark ink, centered, clearly legible. Axis titles "Department" (x) and "Performance Score (0-100)" (y) in dark ink. Tick labels in soft dark gray. Subtle horizontal gridlines at 40/60/80/100. Legend "Experience Level" (Junior/Mid-Level/Senior) with matching colored swatches, elevated off-white box, no border. Callout annotation "★ Engineering: strongest overall performance" and dashed "Company target: 75" benchmark line both rendered in dark/soft-dark ink, fully readable, no overlap with data or other text.
-      Data: Four departments (Sales, Engineering, Marketing, Support) each with three side-by-side notched boxes — Junior (brand green #009E73), Mid-Level (lavender #C475FD), Senior (blue #4467A3). Median lines, quartile boxes, notches, whiskers, and outlier dots all visible; markers have a subtle light-colored edge for definition.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'box-grouped · python · plotly · anyplot.ai' in dark ink; axis titles 'Department' and 'Performance Score (points)'; ticks 30-100 in steps of 10; subtle horizontal grid, no vertical grid; legend 'Experience Level' (Junior / Mid-Level / Senior) in an elevated box at the right; boxed callout '★ Engineering: strongest overall performance' between title and plot; dashed dark-gray target line at 75 labelled 'Target: 75' in the gap right of the Sales cluster. All text readable.
+      Data: Sales, Engineering, Marketing, Support, each with three notched side-by-side boxes: Junior #009E73, Mid-Level #C475FD, Senior #4467A3 with translucent fills, medians, dotted mean/SD diamonds, whiskers and outlier dots with page-colored edges. All values at or below 100; several top whiskers end exactly on 100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — correct dark-theme surface.
-      Chrome: Title, axis titles, and callout/benchmark annotations rendered in light ink (near-white), tick labels in a lighter soft-gray — all clearly legible against the dark background, no dark-on-dark text anywhere. Gridlines are faint light lines, still visible but subtle. Legend uses a dark-elevated box with light text, fully readable.
-      Data: Same three colors as the light render (green/lavender/blue) for Junior/Mid-Level/Senior — confirmed identical hues across themes, only chrome (background, text, grid, legend, callout box) flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend title near-white; ticks and legend entries soft light gray; faint light grid; legend panel #242420; callout with light border and text; light-gray dashed target line. No dark-on-dark text.
+      Data: identical green, lavender and blue as the light render; fills read darker through transparency; medians, notches and whiskers clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit font sizes; annotation
-          text at 10px is small but legible at full resolution
+        comment: Explicit sizes (title 16, axis titles 12, ticks, legend and annotations
+          10) at scale 4; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, annotations, ticks, or data
+        comment: '''Target: 75'' label sits in the gap right of the Sales cluster;
+          no text collides with data or other text'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box widths, outlier markers, and whiskers all clearly visible for
-          ~50-point groups
+        comment: Boxes, whiskers and outlier dots with page-colored edges clearly
+          visible; legend swatches match the boxes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue distinguishable, CVD-safe Imprint hues, no red-green
-          sole encoding
+        comment: Green, lavender and blue Imprint hues are CVD-distinguishable; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good margins, title well within bounds,
-          nothing clipped
+        comment: 3200x1800 canvas well used; nothing clipped; legend outside the plot
+          at the right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Department" and "Performance Score (0-100)" are descriptive with
-          units'
+        comment: '''Department'' and ''Performance Score (points)'' are reader text
+          with a unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for positions 2-3; backgrounds
-          #FAF8F1/#1A1A17 correct; both renders theme-correct'
+        comment: '#009E73, #C475FD, #4467A3 in canonical order, identical in both
+          themes; #FAF8F1 / #1A1A17 surfaces; theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Notched boxes, mean/SD overlay, benchmark line, and callout annotation
-          show intentional polish beyond a bare box plot
+        comment: Translucent box fills with solid outlines and page-colored outlier
+          edges, an elevated legend panel; a step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, borderless legend, generous whitespace
+        comment: Vertical grid switched off so the clusters read as groups, target
+          label placed in a cluster gap
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Benchmark target line + "strongest performance" callout create a
-          clear takeaway
+        comment: The dashed company target at 75 and the starred Engineering callout
+          give the comparison a reference and a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -130,28 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot
+        comment: Grouped box plot with boxmode='group'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side boxes, distinct colors, legend, consistent widths, median/quartile/whiskers/outliers
-          all present
+        comment: Side-by-side boxes per department, distinct colors, legend, equal
+          widths, median, quartiles, 1.5 IQR whiskers and outliers (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=category, y=value, color=subcategory, all data shown
+        comment: x = department, y = score, color = level; shared y axis not forced
+          to zero; outliers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match subcategory names
+        comment: Mandated title; legend 'Experience Level' with Junior / Mid-Level
+          / Senior
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -159,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Median, quartiles, notches, whiskers, and outliers all represented
+        comment: Varied medians, spreads and skew; outliers on both tails in several
+          groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee performance by department/experience — plausible and neutral
+        comment: Employee performance by department and experience level; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Sales/Senior whisker exceeds the stated 0-100 axis bound (~104-105)
-          — minor inconsistency
+        comment: 'Scores stay on the 0-100 scale (checked: top whiskers end at 100,
+          no value above it); lowest value about 28'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat Imports, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -206,27 +208,29 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: write_image(width=800,height=450,scale=4) + write_html(cdn), current
-          API
+        comment: write_image 800x450 at scale 4 plus write_html as plot-{THEME}
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Box per subcategory + boxmode="group" matches plotly's own grouped-box
-          docs
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: notched=True, boxmean="sd", add_hline, add_annotation showcase plotly-specific
-          capabilities
+        comment: 'One go.Box trace per subcategory with boxmode=''group'': plotly
+          draws the clusters, the colors and the legend'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: notched=True median confidence notches, boxmean='sd' mean/SD overlay,
+          add_hline reference line
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T05:01:21Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -235,7 +239,9 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
