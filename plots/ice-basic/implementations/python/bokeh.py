@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -111,12 +111,16 @@ p = figure(
 p.y_range = Range1d(rug_y0 - 0.02 * y_span, y_max + 0.08 * y_span)
 
 ice_renderer = p.multi_line(
-    xs=FEATURE_VALUE,
-    ys=PREDICTION,
-    source=source,
+    xs=FEATURE_VALUE, ys=PREDICTION, source=source, line_color=BRAND, line_alpha=0.25, line_width=1.5
+)
+# Legend key: a stronger, thicker stroke placed outside the y range (so it draws nothing in the plot),
+# keeping the entry visible on the dark legend fill; bokeh draws no key for an empty glyph
+p.line(
+    [df[FEATURE_VALUE].min(), df[FEATURE_VALUE].max()],
+    [y_max * 10] * 2,
     line_color=BRAND,
-    line_alpha=0.25,
-    line_width=1.5,
+    line_alpha=0.7,
+    line_width=5,
     legend_label="Individual houses (ICE)",
 )
 p.line(pdp.index.to_numpy(), pdp.to_numpy(), line_color=INK, line_width=6, legend_label="Average effect (PDP)")
