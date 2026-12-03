@@ -1,26 +1,20 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: bokeh 3.9.2 | Python 3.13.15
 Quality: 96/100 | Updated: 2026-08-18
 """
 
 import os
-import sys
 import time
 from pathlib import Path
 
-
-# Remove the script's own directory from sys.path so "bokeh" resolves to the
-# installed package, not this file.
-_this_dir = str(Path(__file__).parent.resolve())
-sys.path = [p for p in sys.path if os.path.abspath(p) != _this_dir and p != ""]
-
-import numpy as np  # noqa: E402
-from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import ColumnDataSource, HoverTool  # noqa: E402
-from bokeh.plotting import figure  # noqa: E402
-from selenium import webdriver  # noqa: E402
-from selenium.webdriver.chrome.options import Options  # noqa: E402
+import numpy as np
+import pandas as pd
+from bokeh.io import output_file, save
+from bokeh.models import ColumnDataSource, HoverTool
+from bokeh.plotting import figure
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
 
 
 # Theme tokens
@@ -30,18 +24,15 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first series is always #009E73)
-IMPRINT = [
-    "#009E73",  # brand green
-    "#C475FD",  # lavender
-    "#4467A3",  # blue
-    "#BD8233",  # ochre
-    "#AE3030",  # matte red
-]
+# Imprint palette: all eight positions, one per group in ranked order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Employee performance scores across departments
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+SCORE = "Performance score (0–100)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
-
 raw_data = {
     "Engineering": np.random.normal(78, 8, 60),
     "Sales": np.random.normal(72, 12, 55),
@@ -49,75 +40,61 @@ raw_data = {
     "Operations": np.random.normal(68, 10, 65),
     "HR": np.random.normal(74, 7, 45),
 }
-
-# Add some outliers (constrained to 0-100 range)
+# A few extreme scores so the plot has outliers
 raw_data["Sales"] = np.append(raw_data["Sales"], [45, 98])
 raw_data["Operations"] = np.append(raw_data["Operations"], [42, 95])
 raw_data["HR"] = np.append(raw_data["HR"], [50])
+df = pd.DataFrame(
+    {
+        DEPARTMENT: np.repeat(list(raw_data), [len(v) for v in raw_data.values()]),
+        SCORE: np.clip(np.concatenate(list(raw_data.values())), 0, 100),
+    }
+)
 
-# Clip all values to 0-100 range
-for cat in raw_data:
-    raw_data[cat] = np.clip(raw_data[cat], 0, 100)
-
-# Compute box plot statistics with notches for each department, then rank by
-# median descending — turns the plot into a leaderboard-style comparison
-# instead of an arbitrary department order.
+# Plot: reads only df and the constants above
+# Box statistics per department, ranked by median descending (leaderboard order)
 stats = []
-for cat, values in raw_data.items():
-    q1 = np.percentile(values, 25)
-    q2 = np.percentile(values, 50)
-    q3 = np.percentile(values, 75)
-    mean = values.mean()
+for cat, values in df.groupby(DEPARTMENT, sort=False)[SCORE]:
+    values = values.dropna().to_numpy()
+    q1, q2, q3 = np.percentile(values, [25, 50, 75])
     iqr = q3 - q1
     n = len(values)
-
     lower_fence = q1 - 1.5 * iqr
     upper_fence = q3 + 1.5 * iqr
     in_range = values[(values >= lower_fence) & (values <= upper_fence)]
-    lower_whisker = in_range.min() if len(in_range) > 0 else q1
-    upper_whisker = in_range.max() if len(in_range) > 0 else q3
-
-    # Notch: 95% CI around median = ±1.57 × IQR / √n
-    notch_width = 1.57 * iqr / np.sqrt(n)
-
-    outliers = values[(values < lower_fence) | (values > upper_fence)]
-
+    # Notch: 95% CI around the median = ±1.57 × IQR / √n
+    notch = 1.57 * iqr / np.sqrt(n)
     stats.append(
         {
             "category": cat,
             "q1": q1,
             "q2": q2,
             "q3": q3,
-            "mean": mean,
-            "upper": upper_whisker,
-            "lower": lower_whisker,
-            "notch_lower": q2 - notch_width,
-            "notch_upper": q2 + notch_width,
+            "mean": values.mean(),
+            "upper": in_range.max(),
+            "lower": in_range.min(),
+            "notch_lower": q2 - notch,
+            "notch_upper": q2 + notch,
             "n": n,
-            "outliers": outliers,
+            "outliers": values[(values < lower_fence) | (values > upper_fence)],
         }
     )
 
 stats.sort(key=lambda s: s["q2"], reverse=True)
+
+# Variable box width, proportional to the sample size: a wider box signals a
+# more trustworthy notch. Spans 0.42 to 0.68 category units.
+n_min = min(s["n"] for s in stats)
+n_max = max(s["n"] for s in stats)
 for i, s in enumerate(stats):
-    s["color"] = IMPRINT[i]
+    s["color"] = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     s["label"] = f"{s['category']} (n={s['n']})"
+    t = (s["n"] - n_min) / (n_max - n_min) if n_max > n_min else 0.5
+    s["box_width"] = 0.42 + t * 0.26
 
 categories = [s["label"] for s in stats]
-
-# Variable box width, proportional to sqrt(sample size) — the classic
-# varwidth-boxplot convention, so a wider box visually signals a more
-# trustworthy notch, not just decoration.
-n_values = [s["n"] for s in stats]
-n_min, n_max = min(n_values), max(n_values)
-
-
-def _width_for_n(n):
-    if n_max == n_min:
-        return 0.55
-    t = (n - n_min) / (n_max - n_min)
-    return 0.42 + t * (0.68 - 0.42)
-
+score_min, score_max = df[SCORE].min(), df[SCORE].max()
+score_pad = (score_max - score_min) * 0.06
 
 # Create figure
 p = figure(
@@ -125,9 +102,9 @@ p = figure(
     height=1800,
     title="box-notched · python · bokeh · anyplot.ai",
     x_range=categories,
-    y_range=(0, 105),
-    y_axis_label="Performance Score (0–100)",
-    x_axis_label="Department (ranked by median, n = sample size)",
+    y_range=(score_min - score_pad, score_max + score_pad * 1.5),
+    y_axis_label=SCORE,
+    x_axis_label=f"{DEPARTMENT} (ranked by median, n = sample size)",
     toolbar_location=None,
     min_border_bottom=170,
     min_border_left=190,
@@ -146,8 +123,7 @@ p.yaxis.major_label_text_font_size = "34pt"
 # Theme-adaptive chrome
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-# No full-rectangle outline — the bottom/left axis lines already form the
-# L-shaped frame convention; a plot-wide outline would add top/right edges.
+# No full-rectangle outline: the bottom/left axis lines form the L-shaped frame
 p.outline_line_color = None
 
 p.title.text_color = INK
@@ -168,13 +144,14 @@ p.ygrid.grid_line_alpha = 0.15
 # hollow mean-diamond next to the median notch — the divergence between the
 # two is itself a signal of skew, giving the reader a second story beyond
 # "which department is on top".
-for i, s in enumerate(stats):
+for pos, s in enumerate(stats):
+    i = pos + 0.5  # a categorical factor is centred half a unit in
     q1, q2, q3 = s["q1"], s["q2"], s["q3"]
     nl, nu = s["notch_lower"], s["notch_upper"]
     lower, upper = s["lower"], s["upper"]
     color = s["color"]
 
-    box_width = _width_for_n(s["n"])
+    box_width = s["box_width"]
     half_width = box_width / 2
     notch_indent = box_width / 4
     cap_width = box_width / 3
@@ -258,8 +235,8 @@ for i, s in enumerate(stats):
 # readers inspect the exact q1/median/q3/mean/n behind each box on hover.
 hover_source = ColumnDataSource(
     data={
-        "left": [i - _width_for_n(s["n"]) / 2 for i, s in enumerate(stats)],
-        "right": [i + _width_for_n(s["n"]) / 2 for i, s in enumerate(stats)],
+        "left": [i - 0.5 - s["box_width"] / 2 for i, s in enumerate(stats, start=1)],
+        "right": [i - 0.5 + s["box_width"] / 2 for i, s in enumerate(stats, start=1)],
         "top": [s["upper"] for s in stats],
         "bottom": [s["lower"] for s in stats],
         "category": [s["category"] for s in stats],
@@ -277,7 +254,7 @@ p.add_tools(
     HoverTool(
         renderers=[hover_glyph],
         tooltips=[
-            ("Department", "@category"),
+            (DEPARTMENT, "@category"),
             ("n", "@n"),
             ("Q1", "@q1{0.1f}"),
             ("Median", "@median{0.1f}"),
@@ -347,6 +324,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # otherwise shrink the screenshot below H.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
