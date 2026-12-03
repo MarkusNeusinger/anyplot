@@ -2,53 +2,55 @@ library: matplotlib
 language: python
 specification_id: bar-error
 created: '2025-12-27T19:21:04Z'
-updated: '2026-09-27T21:00:30Z'
+updated: '2026-12-03T06:58:45Z'
 generated_by: claude-sonnet
-workflow_run: 36349375161
+workflow_run: 47053320629
 issue: 2376
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 89
 review:
   strengths:
-  - The winning variant is highlighted with a bolder ink-toned edge instead of an
-    extraneous hue, keeping VQ-07 palette compliance while still creating a clear
-    focal point
-  - The annotation directly ties the highlighted bar to a computed +50% lift over
-    Control and doubles as the required CI explanation, giving the chart a clear point
-    of view
-  - A dashed Control-baseline reference line lets every variant be read as a lift
-    over Control at a glance
-  - Exact canonical canvas (3200×1800, no bbox_inches='tight'), correct title format
-    including the language segment, and per-bar value labels for quick reading
-  - Clean, idiomatic KISS-structured code using Axes methods throughout with consistent
-    theme tokens in both renders
+  - The winning variant is emphasised by a heavier INK outline from the BarContainer
+    rather than a second hue, keeping the single Imprint series while creating a focal
+    point
+  - The annotation states the computed +50% lift over Control and names the error
+    bars as 95% CI, meeting the spec's explanation requirement inside the story
+  - Value labels and the annotation are placed from the data's upper bounds, so the
+    leader no longer crosses the 18.5% label and nothing collides in either theme
+  - 'Adaptable structure: column constants, a Data block ending in one tidy df, a
+    Plot block that reads only df'
+  - Exact 3200x1800 canvas, correct title format, theme tokens threaded through every
+    chrome element
   weaknesses:
-  - The annotation's connector line runs straight through the "18.5%" value label
-    on the Variant C bar (both themes) — nudge the value-label y-offset or the annotation
-    xytext so the line clears the label
-  - 'Library Mastery is generic: aside from the annotate()+arrowprops/bbox combo,
-    the implementation sticks to standard ax.bar/ax.errorbar — no matplotlib-distinctive
-    feature (e.g. bar_label(), custom Patch/Path work) is used'
+  - 'SC-04 (both): the dashed reference line at 12.3% has no legend entry or direct
+    label; the annotation mentions a ''Control baseline'' but is not attached to the
+    line → a short direct label such as ''Control baseline'' at the line''s right
+    end in INK_MUTED. Likely cause: ax.axhline without a label or an ax.text beside
+    it.'
+  - 'Suggestion: the annotation''s leader is now a short stub ending above the 18.5%
+    label; ending it at the label''s top edge or dropping the arrow would read cleaner.'
+  - 'Suggestion: ylim at 1.5x the largest upper bound leaves an empty band above the
+    annotation box (the 30 gridline); about 1.35x would still hold the box.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 exactly (sampled corner pixel 250,248,241).
-      Chrome: Title "bar-error · python · matplotlib · anyplot.ai" in dark ink, centered, comfortably sized; "Test Group" / "Conversion Rate (%)" axis titles and tick labels in dark/soft-ink gray, all clearly legible; subtle y-axis gridlines; dashed gray Control-baseline reference line.
-      Data: Five bars in Imprint brand green (#009E73), symmetric error bars in soft ink gray with visible caps; Variant C bar has a bolder dark-ink outline (not a separate hue) marking it as the focal point; a rounded annotation box reads "Variant C: +50% vs Control baseline (error bars: 95% CI)" with a connector line to the bar; per-bar value labels (e.g. "18.5%") above each error cap.
-      Legibility verdict: PASS - all text readable, no light-on-light failures. Minor issue: the annotation connector line passes directly through the "18.5%" value label (crowding, not full occlusion).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "bar-error · python · matplotlib · anyplot.ai" in dark ink, centered; axis titles "Test Group" and "Conversion Rate (%)" in INK, tick labels in soft ink; y axis 0-30 (limit about 32) with subtle horizontal grid every 5; top and right spines removed. All readable.
+      Data: five bars in #009E73 with soft-ink outlines (Control, Variant A-D); Variant C has a heavier near-black outline. Dark-gray error bars with caps at both ends; value labels (12.3%, 15.8%, 14.2%, 18.5%, 11.7%) above each upper cap. A muted dashed line at 12.3 marks the Control level. A rounded box "Variant C: +50% vs Control baseline (error bars: 95% CI)" sits above Variant A-C with a short leader stub ending just above the 18.5% label; no overlap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 exactly (sampled corner pixel 26,26,23).
-      Chrome: Same title/axis chrome now in light ink (#F0EFE8) and soft light-gray ticks, fully legible against the dark surface; annotation box uses the elevated dark background with a light-gray border; Variant C's highlight outline now reads as a light-ink ring, still readable without a separate hue.
-      Data: Bars are identical Imprint brand green (#009E73) to the light render - confirmed data colors did not shift, only chrome flipped. Error bars and value labels are legible light gray.
-      Legibility verdict: PASS - no dark-on-dark failures; same minor connector-line/label crowding as the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels light gray, grid subtle dark gray; the annotation box uses the elevated dark surface with a light-gray border and light-gray text. No dark-on-dark text.
+      Data: bars identical #009E73 to the light render; outlines and error bars flip to light gray, Variant C's outline to near-white. Value labels light gray and readable; dashed baseline visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,79 +58,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 12pt, labels 10pt, ticks 8pt, value
-          labels/annotation 9pt); fully legible in both themes, title well within
-          width
+        comment: All sizes explicit (title 12 pt, axis titles 10 pt, ticks 8 pt, value
+          labels and annotation 9 pt); every text readable in both themes, title about
+          45% of the width
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The annotation connector line runs through the '18.5%' value label
-          on Variant C in both renders — crowding, text still readable
+        comment: 'No collisions: the annotation''s leader now stops above the 18.5%
+          label instead of crossing it; value labels sit clear above the caps'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, error caps (capsize=7) and lines (elinewidth=2.2) are well-sized
-          and clearly visible in both themes
+        comment: Five wide bars, error bars at elinewidth 2.2 with capsize 7 stand
+          out against bars and page in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Only brand green plus achromatic ink tones used — no hue-only signal,
-          CVD-safe
+        comment: Single brand hue plus achromatic ink; the focal bar is marked by
+          outline weight, not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact canonical 3200×1800 canvas, balanced margins, nothing cut off,
-          chart fills a healthy share of the frame
+        comment: 3200x1800, the axes fill the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Conversion Rate (%)" carries units, "Test Group" is descriptive'
+        comment: '''Conversion Rate (%)'' with unit, ''Test Group'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 in both renders; backgrounds exactly #FAF8F1/#1A1A17;
-          winner highlight uses INK token, not an off-palette hue'
+        comment: 'Bars #009E73 in both renders, backgrounds #FAF8F1 / #1A1A17, chrome
+          from theme tokens'
     design_excellence:
-      score: 16
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Thoughtful, restrained design: baseline reference line, ink-toned
-          focal highlight, integrated annotation — clearly above default bar+errorbar
-          styling'
+        comment: 'Beyond the baseline: ink-toned bar outlines, a heavier INK outline
+          for the winner instead of a second hue, an elevated rounded annotation box
+          in the theme''s surface color'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, tasteful rounded annotation box; held
-          back from perfect by the connector/label crowding
+        comment: Value labels placed from the data's upper bound with a proportional
+          gap, headroom reserved for the annotation, muted dashed baseline drawn under
+          the bars
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Clear focal point (highlighted winner) tied to an explicit +50%-vs-Control
-          narrative via the annotation and baseline reference — viewer sees the insight
-          immediately
+        comment: 'Chosen focal point: Variant C emphasised by outline and an annotation
+          that states the computed +50% lift over Control; the Control baseline lets
+          every bar be read as a lift'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,28 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bar chart with error bars, single series
+        comment: Vertical bar chart with symmetric error bars; not a -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, annotation naming '95% CI', consistent bar width/spacing,
-          natural order (Control first)
+        comment: Caps at both ends (C2), the annotation names 95% CI (C3), one width
+          with even gaps and Control first (C4), zero baseline with every error bar
+          in range (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero baseline, value axis untruncated and spans every error bar,
-          marks at their data values
+        comment: Zero baseline, axis spans every error bar, marks at their values,
+          round ticks every 5
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title exactly 'bar-error · python · matplotlib · anyplot.ai'; annotation
-          correctly explains the error-bar meaning
+        passed: false
+        comment: Title correct; the dashed reference line at 12.3% carries no direct
+          label or key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -167,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Error magnitudes vary (1.0-2.8), several ranges overlap neighbors
-          — shows the uncertainty range the chart exists for
+        comment: CI half-widths 1.0-2.8 vary, values vary 11.7-18.5
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A/B test conversion-rate scenario, neutral and realistic
+        comment: A/B test conversion rates with Control and lettered variants, the
+          real convention of the domain
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Conversion rates and CI widths are plausible; the +50% lift figure
-          matches the underlying values
+        comment: 'Checked: lift (18.5-12.3)/12.3 = +50.4% matches the annotation''s
+          +50%; Variant C upper bound 21.3 read off the axis; rates and CI widths
+          plausible'
     code_quality:
       score: 10
       max: 10
@@ -191,55 +196,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → tokens → data → plot → save, no functions/classes
+        comment: Imports, tokens, column constants, Data block ending in df, Plot,
+          Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data itself is deterministic literals
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy all used
+        comment: os, matplotlib.pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no over-engineering, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with no bbox_inches='tight'; current
-          API
+        comment: plot-{THEME}.png at dpi 400, no bbox_inches='tight', current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Axes-method API throughout (ax.bar/ax.errorbar/ax.annotate/ax.axhline),
-          correct theme-token pattern
+        comment: Axes API throughout; ax.errorbar(fmt='none') layered on ax.bar, per-patch
+          override through the returned BarContainer (bars[winner].set_edgecolor)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses annotate() with arrowprops/bbox and a per-artist edge override
-          on a single Patch — more than generic usage, but not a hard-to-replicate
-          feature
+        comment: ax.annotate with arrowprops and a rounded bbox, matplotlib's annotation
+          machinery; otherwise generic
   verdict: APPROVED
-  model: claude-sonnet-5
-  criteria_version: qc-4374db4964.aqr-815475d157.sg-7006008fc6.lib-e97ebfa5c3
-  rendered_at: '2026-09-27T20:53:12Z'
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T06:54:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,4 +255,3 @@ impl_tags:
   styling:
   - edge-highlighting
   - grid-styling
-  - alpha-blending

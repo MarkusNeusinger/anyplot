@@ -1,12 +1,13 @@
 """ anyplot.ai
 count-basic: Basic Count Plot
-Library: plotly 7.1.0 | Python 3.13.15
-Quality: 85/100 | Updated: 2026-09-27
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -18,24 +19,24 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 
-# Data - Product category purchases with heavily skewed distribution
-np.random.seed(42)
-categories = ["Electronics", "Clothing", "Home & Garden", "Sports", "Books", "Toys", "Beauty"]
-# Generate raw purchase data with heavily right-skewed distribution
-# Electronics dominates, others taper off
-probabilities = [0.40, 0.25, 0.15, 0.10, 0.05, 0.03, 0.02]
-raw_data = np.random.choice(categories, size=250, p=probabilities)
+# Columns: set this to your table's column name
+CATEGORY = "Product Category"  # role: category
 
-# Count occurrences
-unique, counts = np.unique(raw_data, return_counts=True)
-# Sort by frequency (descending)
-sort_idx = np.argsort(counts)[::-1]
-sorted_categories = unique[sort_idx]
-sorted_counts = counts[sort_idx]
+# Data: replace this block with your own table, for example df = pd.read_csv("purchases.csv")
+np.random.seed(42)
+# One row per purchase; Electronics dominates, the other categories taper off
+categories = ["Electronics", "Clothing", "Home & Garden", "Sports", "Books", "Toys", "Beauty"]
+probabilities = [0.40, 0.25, 0.15, 0.10, 0.05, 0.03, 0.02]
+df = pd.DataFrame({CATEGORY: np.random.choice(categories, size=250, p=probabilities)})
+
+# Plot: reads only df and the constants above
+# Count occurrences, most frequent first
+tally = df[CATEGORY].value_counts()
+sorted_categories = tally.index.to_numpy()
+sorted_counts = tally.to_numpy()
 
 # Each bar's own share of all observations
-total = sorted_counts.sum()
-percentages = sorted_counts / total * 100
+percentages = sorted_counts / sorted_counts.sum() * 100
 
 bar_hover = [
     f"{cat}<br>Count: {count}<br>Share: {pct:.1f}%"
@@ -52,7 +53,7 @@ fig = go.Figure(
     go.Bar(
         x=sorted_categories,
         y=sorted_counts,
-        marker=dict(color=BRAND, opacity=0.9, line=dict(color=INK_SOFT, width=1.5)),
+        marker=dict(color=BRAND, line=dict(color=INK_SOFT, width=1.5)),
         text=bar_labels,
         textposition="outside",
         textfont=dict(size=14, color=INK),
@@ -66,7 +67,7 @@ fig.update_layout(
     autosize=False,
     title=dict(text=title_text, font=dict(size=title_fontsize, color=INK), x=0.5, xanchor="center"),
     xaxis=dict(
-        title=dict(text="Product Category", font=dict(size=14, color=INK)),
+        title=dict(text=CATEGORY, font=dict(size=14, color=INK)),
         tickfont=dict(size=12, color=INK_SOFT),
         showline=True,
         linecolor=INK_SOFT,
@@ -88,7 +89,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     bargap=0.3,
     showlegend=False,  # single series — a legend would be redundant chrome
-    margin=dict(l=90, r=50, t=100, b=90),
+    margin=dict(l=90, r=50, t=65, b=90),
 )
 
 # Save as PNG — hard target 3200 x 1800 (landscape)

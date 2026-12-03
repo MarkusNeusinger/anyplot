@@ -2,51 +2,48 @@ library: plotly
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:42:33Z'
-updated: '2026-09-27T20:52:06Z'
+updated: '2026-12-03T07:03:38Z'
 generated_by: claude-sonnet
-workflow_run: 36349004855
+workflow_run: 47054025013
 issue: 2033
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - 'Correctly scoped to the basic variant: single categorical series, one brand-green
-    color, no second grouping variable, stacking, error bars or cumulative line —
-    matches the spec''s C4 characteristic exactly (the predecessor violated this with
-    a secondary-axis cumulative-% overlay)'
-  - 'Both renders are fully theme-correct: identical #009E73 bars across themes, chrome
-    correctly flipped, no dark-on-dark or light-on-light legibility issues'
-  - Clean go.Bar implementation with count-and-percentage labels above each bar, descending
-    sort, consistent bar width/spacing, and a headroom-aware y-axis range (1.22x max)
-    so the two-line labels never clip against the title
-  - Custom hover text (count + share) adds real interactive value in the HTML output
-    without affecting the static PNG
-  - Canvas target (3200x1800) hit exactly, margins pinned explicitly, title fontsize
-    scaled via a length-aware formula to avoid overflow
+  - 'Correctly scoped basic variant: one categorical variable counted from raw rows
+    with value_counts(), one Imprint #009E73 fill, no reference lines, highlights
+    or stacking'
+  - 'Both renders theme-correct: opaque #009E73 bars identical across themes, chrome
+    flips cleanly via INK/INK_SOFT tokens, all text readable on #FAF8F1 and #1A1A17'
+  - Two-line count and share labels above every bar with y-range headroom derived
+    from the data (1.22x max), so nothing collides or clips
+  - Custom hovertext (count + share) adds plotly-native interactive inspection in
+    the HTML output
+  - Tight top margin (t=65) keeps the title close to the plot area, as the plotly
+    prompt asks
   weaknesses:
-  - Design Excellence relies on well-configured defaults — brand-green fill, standard
-    L-shaped frame, subtle grid — with no visual emphasis beyond bar height and descending
-    order; a subtle typographic or color-intensity emphasis on the leading category
-    could add polish without introducing a second variable
-  - Library Mastery is generic beyond the hover-text customization — no further plotly-distinctive
-    touch (e.g. a range selector or modebar customization) is used to stand out
+  - 'Suggestion: the bottom margin (b=90) leaves a slightly taller empty band under
+    the x-axis title than the plotly prompt''s b=60 baseline; trimming it would let
+    the bars grow a little.'
+  - 'Suggestion: bar outlines in INK_SOFT could be dropped or set to the page color
+    for a flatter, calmer look.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — not pure white, correctly warm-toned.
-      Chrome: Title "count-basic · python · plotly · anyplot.ai" in dark ink, centered, ~52% of plot width — clearly readable. X-axis label "Product Category" and y-axis label "Count (n)" are dark ink and legible. Tick labels are soft-ink gray. Horizontal gridlines are subtle and unobtrusive. No legend (correctly omitted — single series).
-      Data: Seven green (#009E73) bars sorted descending (Electronics 110/44.0%, Clothing 55/22.0%, Home & Garden 32/12.8%, Sports 27/10.8%, Books 14/5.6%, Toys 10/4.0%, Beauty 2/0.8%), each outlined in soft ink with a two-line "count / percentage" label in dark ink above it. No overlap between labels or bars.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title 'count-basic · python · plotly · anyplot.ai' centered in dark ink at about half the width, close above the plot area; axis titles 'Count (n)' and 'Product Category' in dark ink, tick labels in soft ink, subtle horizontal grid, L-shaped axis lines. All readable.
+      Data: seven opaque #009E73 bars with soft-ink outlines in descending order (Electronics 110/44.0%, Clothing 55/22.0%, Home & Garden 32/12.8%, Sports 27/10.8%, Books 14/5.6%, Toys 10/4.0%, Beauty 2/0.8%), two-line count/share labels above each bar; count axis 0-120+ with whole-number ticks from zero.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — not pure black, correctly warm-toned.
-      Chrome: Same title, now rendered in light ink (#F0EFE8), fully readable against the dark background. Axis titles and tick labels are light/soft-light colored and legible. Gridlines remain subtle.
-      Data: The bars are the identical #009E73 green as the light render — confirmed unchanged. Bar outlines and count/percentage labels flip to light ink, remaining legible against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title, axis label, tick label and data label is clearly visible against the dark surface, and the brand green remains vivid on both surfaces.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and bar labels in light ink, ticks in soft light grey, subtle grid, light axis lines; no dark-on-dark text.
+      Data: identical opaque #009E73 bars (same color as light render), outlines light grey, same labels and layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -57,50 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title formula, axis 14px, ticks 12px,
-          bar labels 14px); readable in both themes, no overflow, title ~52% of width
+        comment: All sizes explicit (title 24, axis titles 14, ticks 12, bar labels
+          14); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between bar labels, ticks or axis titles in either
+        comment: No collisions between two-line bar labels, ticks or titles in either
           render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible with defined outlines, sized appropriately for
-          7 categories
+        comment: Seven bars clearly visible with outlines; even the 2-count Beauty
+          bar reads
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series with dark outline, no red-green reliance
+        comment: Single hue with outline; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills roughly 65% of the 3200x1800 canvas, balanced margins,
-          nothing cut off
+        comment: Canvas 3200x1800; plot fills the canvas, title close above the plot
+          area
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Count (n) and Product Category are descriptive with units
+        comment: '''Count (n)'' and ''Product Category'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, identical across themes, backgrounds and chrome
-          theme-correct in both renders'
+        comment: 'Opaque #009E73 bars identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,22 +105,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Well-configured default look: brand green, standard layout, no custom
-          color harmony beyond the required brand token'
+        comment: 'Style-guide baseline: clear title/label/tick hierarchy via INK/INK_SOFT,
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Subtle y-axis-only grid, bar outlines, generous whitespace — some
-          refinement but library-default L-shaped frame
+        comment: 'Beyond baseline: INK_SOFT bar outlines that hold the bars in both
+          themes and data-derived label headroom (1.22x max)'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data is displayed and sorted descending, but no additional visual
-          hierarchy or emphasis beyond bar height/order
+        comment: Descending order and count/share labels are what the Notes offer;
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct count-basic bar chart; single categorical variable, no unasked
-          encodings — matches the basic variant exactly
+        comment: Vertical count plot, single variable, one color, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted descending, count labels above bars, percentage annotations,
-          consistent bar width/spacing
+        comment: Descending sort, count + percentage labels above bars, equal widths
+          and gaps; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=category, Y=count, axis starts at zero with whole-number ticks,
-          marks at their data values
+        comment: Zero baseline, untruncated count axis with whole-number ticks 0-120,
+          bars at their counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; no legend needed for single
-          series
+        comment: Title in mandated format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -165,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a dominant category (44%), mid-range categories, and a near-empty
-          tail (0.8%) — full range of the permitted skew
+        comment: Dominant category, mid range and near-empty tail from raw rows counted
+          in code
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic e-commerce product-category purchase scenario
+        comment: Neutral, plausible product-category purchases
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Category probabilities and resulting counts (2-110 of 250) are plausible
-          for retail category splits
+        comment: '250 purchases, counts 2-110; percentages checked: 110/250=44.0%,
+          55/250=22.0%, 2/250=0.8%, labels match'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Linear imports -> constants -> data -> plot -> save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,20 +197,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple for a basic count plot, no over-engineering,
-          no fake UI
+        comment: Counting via value_counts(), no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image(f'plot-{THEME}.png') + write_html, current plotly API
+        comment: plot-{THEME}.png at 800x450 scale 4 + plot-{THEME}.html; current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -223,27 +219,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct, clean go.Bar usage with textposition/textfont, but nothing
-          beyond a straightforward bar chart
+        passed: false
+        comment: Straightforward go.Bar with textposition='outside'; the library draws
+          the data
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom hover text (count + share) is a modest plotly-specific touch;
-          otherwise generic usage
-  verdict: REJECTED
-  model: claude-sonnet-5
-  criteria_version: qc-4374db4964.aqr-815475d157.sg-7006008fc6.lib-212804a6a0
-  rendered_at: '2026-09-27T20:46:00Z'
+        comment: Custom hovertext with count and share adds plotly-native inspection
+          in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T07:00:44Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - aggregation
   styling:
-  - edge-highlighting
+  - publication-ready

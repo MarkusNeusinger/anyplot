@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -23,7 +23,7 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 PASSENGER_CLASS = "Passenger class"  # role: x_category
 OUTCOME = "Outcome"  # role: fill_category
 PASSENGERS = "Passengers"  # role: count
-Y_TITLE = "Survival Rate (%)"
+Y_TITLE = "Share of passengers (%)"
 
 # Data: Titanic passenger survival by passenger class (replace with your own table, e.g. pd.read_csv("counts.csv"))
 df = pd.DataFrame(
@@ -72,10 +72,9 @@ custom_style = Style(
     label_font_size=48,
     major_label_font_size=48,
     legend_font_size=44,
-    value_font_size=36,
-    # First series' labels sit on the page above the bars and flip with the theme;
-    # the others sit on a colored fill and keep the dark ink in both themes.
-    value_colors=(INK,) + ("#1A1A17",) * (len(outcomes) - 1),
+    value_font_size=44,
+    # Every label sits on a colored fill, so dark ink holds in both themes.
+    value_colors=("#1A1A17",) * (2 * len(outcomes)),
 )
 
 chart = pygal.Histogram(
@@ -90,8 +89,9 @@ chart = pygal.Histogram(
     legend_at_bottom=True,
     legend_at_bottom_columns=len(outcomes),
     print_values=True,
-    print_values_position="top",
+    print_values_position="center",
     truncate_label=-1,
+    range=(0, 1),
 )
 
 # Spine plot from overlapping full-width Histogram bars: the first outcome is a
@@ -107,10 +107,24 @@ for outcome in outcomes:
         }
         for cls, (x_min, x_max) in zip(classes, x_ranges, strict=True)
     ]
+    chart.add(outcome, series, formatter=lambda _v, **_kw: "")
+
+# Label carriers: transparent, untitled (no legend entry) bars from 0 to twice the
+# segment's midpoint, so the centered label lands in the middle of its own segment.
+bottoms = remaining.shift(-1, axis=1).fillna(0.0)
+for outcome in outcomes:
+    mids = ((remaining[outcome] + bottoms[outcome]) / 2).tolist()
     shares = props[outcome].tolist()
     chart.add(
-        outcome,
-        series,
+        None,
+        [
+            {
+                "value": (2 * mid, x_min, x_max),
+                "color": "transparent",
+                "label": f"{cls} — {share:.1%} {outcome.lower()}",
+            }
+            for cls, mid, share, (x_min, x_max) in zip(classes, mids, shares, x_ranges, strict=True)
+        ],
         formatter=lambda _v, index=None, shares=shares, name=outcome.lower(), **_kw: f"{shares[index]:.0%} {name}",
     )
 
