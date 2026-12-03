@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -6,6 +6,7 @@ Quality: 90/100 | Updated: 2026-08-18
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -36,37 +37,60 @@ def contrast_text_color(bg_hex):
     return "#FFFFFF" if contrast_white >= contrast_ink else "#1A1A17"
 
 
-# Data: raw device shipments (millions) by OS and region, sorted ascending by
-# iOS share so the bars read left-to-right as a rising narrative. Each region's
-# shipment total differs (reflecting real market size) — percentages below are
-# normalized from these raw counts, not hardcoded.
-components = ["iOS", "Android", "Other"]
-raw_shipments = {
-    "Africa": [4, 44, 2],
-    "Asia": [45, 249, 6],
-    "South America": [27, 117, 6],
-    "Europe": [44, 150, 6],
-    "North America": [100, 288, 12],
-}
-categories = list(raw_shipments.keys())
-data = {cat: [v / sum(values) * 100 for v in values] for cat, values in raw_shipments.items()}
-colors = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], ANYPLOT_MUTED]
+# Constants
+SEMANTIC_COLORS = {"Other": ANYPLOT_MUTED}  # remainder bucket: muted anchor, looked up with a palette fallback
+LABEL_MIN_SHARE = 6  # segments thinner than this share (%) stay unlabeled
 
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
+# Columns: set these to your table's column names
+REGION = "Region"  # role: category
+OS = "Operating system"  # role: component
+SHIPMENTS = "Shipments (millions)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shipments.csv")
+# Raw device shipments by OS and region, ordered ascending by iOS share so the bars read
+# left-to-right as a rising narrative. Totals differ per region; shares are normalized below.
+raw_shipments = {
+    "Africa": {"iOS": 4, "Android": 44, "Other": 2},
+    "Asia": {"iOS": 45, "Android": 249, "Other": 6},
+    "South America": {"iOS": 27, "Android": 117, "Other": 6},
+    "Europe": {"iOS": 44, "Android": 150, "Other": 6},
+    "North America": {"iOS": 100, "Android": 288, "Other": 12},
+}
+df = pd.DataFrame(
+    [
+        {REGION: region, OS: system, SHIPMENTS: units}
+        for region, by_system in raw_shipments.items()
+        for system, units in by_system.items()
+    ]
+)
+
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=REGION, columns=OS, values=SHIPMENTS, aggfunc="sum", sort=False)
+shares = table.div(table.sum(axis=1), axis=0) * 100
+lead_share = shares.idxmax(axis=1)
+first_region, last_region = shares.index[0], shares.index[-1]
+first_component = shares.columns[0]
+subtitle = (
+    f"{lead_share.mode()[0]} leads {'every region' if lead_share.nunique() == 1 else 'most regions'}"
+    f" \u2014 {first_component} share climbs from {shares.loc[first_region, first_component]:.0f}% in {first_region}"
+    f" to {shares.loc[last_region, first_component]:.0f}% in {last_region}"
+)
+
 fig = go.Figure()
 
-for i, component in enumerate(components):
-    values = [data[cat][i] for cat in categories]
+for i, component in enumerate(shares.columns):
+    values = shares[component]
+    color = SEMANTIC_COLORS.get(component, IMPRINT_PALETTE[i])
     fig.add_trace(
         go.Bar(
             name=component,
-            x=categories,
-            y=values,
-            marker=dict(color=colors[i], line=dict(color=PAGE_BG, width=2)),
-            text=[f"{v:.0f}%" if v >= 6 else "" for v in values],
+            x=list(shares.index),
+            y=list(values),
+            marker=dict(color=color, line=dict(color=PAGE_BG, width=2)),
+            text=[f"{v:.0f}%" if pd.notna(v) and v >= LABEL_MIN_SHARE else "" for v in values],
             textposition="inside",
             insidetextanchor="middle",
-            textfont=dict(size=13, color=contrast_text_color(colors[i])),
+            textfont=dict(size=13, color=contrast_text_color(color)),
             hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.0f}%<extra></extra>",
         )
     )
@@ -78,15 +102,12 @@ fig.update_layout(
     title=dict(
         text="bar-stacked-percent · python · plotly · anyplot.ai",
         font=dict(size=16, color=INK),
-        subtitle=dict(
-            text="Android leads every region — iOS share climbs from 8% in Africa to 25% in North America",
-            font=dict(size=11, color=INK_SOFT),
-        ),
+        subtitle=dict(text=subtitle, font=dict(size=11, color=INK_SOFT)),
         x=0.5,
         xanchor="center",
     ),
     xaxis=dict(
-        title=dict(text="Region", font=dict(size=12, color=INK)),
+        title=dict(text=REGION, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showgrid=False,
         showline=True,
