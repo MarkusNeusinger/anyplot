@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-09
@@ -64,7 +64,12 @@ stacked["stack_base"] = stacked["stack_top"] - stacked[VALUE]
 stacked["band_low"] = stacked["stack_base"] + stacked[LOW]
 stacked["band_high"] = stacked["stack_base"] + stacked[HIGH]
 
-x_enc = alt.X(QUARTER.translate(ESCAPE), type="temporal", title=QUARTER, axis=alt.Axis(format="%Y-Q%q", grid=False))
+x_enc = alt.X(
+    QUARTER.translate(ESCAPE),
+    type="temporal",
+    title=QUARTER,
+    axis=alt.Axis(format="%Y-Q%q", grid=False, tickCount=alt.TimeIntervalStep(interval="month", step=12)),
+)
 color_enc = alt.Color(
     SOURCE.translate(ESCAPE),
     type="nominal",
@@ -94,10 +99,11 @@ edges = base.mark_line(strokeWidth=2.5, interpolate="monotone").encode(
 chart = (
     alt.layer(layers, bands, edges)
     .properties(
-        width=530,
-        height=340,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 10},
+        padding=10,
         title=alt.Title(
             "area-stacked-confidence · python · altair · anyplot.ai",
             fontSize=16,
@@ -139,14 +145,10 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
