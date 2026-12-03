@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-curve: Calibration Curve
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 63/100 | Updated: 2026-05-10
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,125 +9,155 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
+from sklearn.calibration import calibration_curve
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND = "#009E73"  # Okabe-Ito position 1
-ACCENT = "#C475FD"  # Okabe-Ito position 2
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Generate synthetic classification predictions
+# Constants
+N_BINS = 10  # the spec's default: equal-width bins of 0.1
+
+# Columns: set these to your table's column names
+Y_TRUE = "Loan defaulted (1 = yes)"  # role: y_true
+Y_PROB = ["Gradient boosting classifier"]  # role: y_prob
+
+# Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 np.random.seed(42)
 n_samples = 2000
+labels = np.random.binomial(1, 0.4, n_samples)
+base_prob = labels * 0.6 + (1 - labels) * 0.3
+scores = np.clip(base_prob + np.random.normal(0, 0.15, n_samples), 0.01, 0.99)
+df = pd.DataFrame({Y_TRUE: labels, Y_PROB[0]: scores})
 
-# Simulate predictions from a slightly overconfident classifier
-y_true = np.random.binomial(1, 0.4, n_samples)
-# Create predictions correlated with true labels but with some noise
-base_prob = y_true * 0.6 + (1 - y_true) * 0.3
-noise = np.random.normal(0, 0.15, n_samples)
-y_prob = np.clip(base_prob + noise, 0.01, 0.99)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+MEAN_PRED = "Mean predicted probability"
+FRAC_POS = "Observed default rate"
+SERIES = "Series"
+PERFECT = "Perfect calibration"
 
-# Calculate calibration curve manually (10 bins)
-n_bins = 10
-bin_edges = np.linspace(0, 1, n_bins + 1)
-prob_true = []
-prob_pred = []
+MODEL = Y_PROB[0]
+valid = df.dropna(subset=[Y_TRUE, MODEL])
+outcome = (valid[Y_TRUE] > valid[Y_TRUE].min()).astype(int)  # 1 for the positive class, whatever its coding
+prob = valid[MODEL] / max(1.0, valid[MODEL].max())  # percent or other scales fold back into 0..1
+frac_pos, mean_pred = calibration_curve(outcome, prob, n_bins=N_BINS)
+brier = np.mean((prob - outcome) ** 2)
 
-for i in range(n_bins):
-    mask = (y_prob >= bin_edges[i]) & (y_prob < bin_edges[i + 1])
-    if mask.sum() > 0:
-        prob_pred.append(y_prob[mask].mean())
-        prob_true.append(y_true[mask].mean())
+curve_df = pd.DataFrame({MEAN_PRED: mean_pred, FRAC_POS: frac_pos, SERIES: MODEL})
+diagonal_df = pd.DataFrame({MEAN_PRED: [0, 1], FRAC_POS: [0, 1], SERIES: PERFECT})
 
-# Create calibration data
-calibration_df = pd.DataFrame({"Mean Predicted Probability": prob_pred, "Fraction of Positives": prob_true})
+prob_x = alt.X(
+    MEAN_PRED.translate(ESCAPE),
+    type="quantitative",
+    title=MEAN_PRED,
+    scale=alt.Scale(domain=[0, 1]),
+    axis=alt.Axis(tickCount=10),
+)
+prob_y = alt.Y(FRAC_POS.translate(ESCAPE), type="quantitative", title=FRAC_POS, scale=alt.Scale(domain=[0, 1]))
+series_scale = alt.Scale(domain=[MODEL, PERFECT], range=IMPRINT_PALETTE[:2])
+series_color = alt.Color(
+    SERIES,
+    type="nominal",
+    title=None,
+    sort=None,
+    scale=series_scale,
+    legend=alt.Legend(orient="none", legendX=470, legendY=120, labelFontSize=11, symbolStrokeWidth=3, padding=6),
+)
+series_dash = alt.StrokeDash(
+    SERIES, type="nominal", title=None, sort=None, scale=alt.Scale(domain=[MODEL, PERFECT], range=[[1, 0], [6, 4]])
+)
 
-# Calculate Brier score
-brier_score = np.mean((y_prob - y_true) ** 2)
-
-# Create histogram data for predicted probabilities
-hist, bin_edges_hist = np.histogram(y_prob, bins=20)
-hist_df = pd.DataFrame({"Probability": (bin_edges_hist[:-1] + bin_edges_hist[1:]) / 2, "Count": hist})
-
-# Perfect calibration line
-perfect_df = pd.DataFrame({"x": [0, 1], "y": [0, 1]})
-
-# Calibration curve chart
-calibration_line = (
-    alt.Chart(calibration_df)
-    .mark_line(color=BRAND, strokeWidth=4)
+diagonal = (
+    alt.Chart(diagonal_df)
+    .mark_line(strokeWidth=2)
+    .encode(x=prob_x, y=prob_y, color=series_color, strokeDash=series_dash)
+)
+curve = (
+    alt.Chart(curve_df)
+    .mark_line(strokeWidth=2.5)
+    .encode(x=prob_x, y=prob_y, color=series_color, strokeDash=series_dash)
+)
+points = (
+    alt.Chart(curve_df)
+    .mark_point(filled=True, size=70, opacity=1)
     .encode(
-        x=alt.X("Mean Predicted Probability:Q", scale=alt.Scale(domain=[0, 1]), title="Mean Predicted Probability"),
-        y=alt.Y("Fraction of Positives:Q", scale=alt.Scale(domain=[0, 1]), title="Fraction of Positives"),
+        x=prob_x,
+        y=prob_y,
+        color=alt.Color(SERIES, type="nominal", legend=None, scale=series_scale),
+        tooltip=[
+            alt.Tooltip(MEAN_PRED.translate(ESCAPE), format=".3f"),
+            alt.Tooltip(FRAC_POS.translate(ESCAPE), format=".3f"),
+        ],
     )
 )
-
-calibration_points = (
-    alt.Chart(calibration_df)
-    .mark_point(color=BRAND, size=300, filled=True)
-    .encode(
-        x=alt.X("Mean Predicted Probability:Q"),
-        y=alt.Y("Fraction of Positives:Q"),
-        tooltip=["Mean Predicted Probability:Q", "Fraction of Positives:Q"],
-    )
-)
-
-# Perfect calibration diagonal line
-perfect_line = (
-    alt.Chart(perfect_df)
-    .mark_line(color=ACCENT, strokeWidth=3, strokeDash=[8, 4])
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"))
-)
-
-# Main calibration chart with grid
-calibration_chart = alt.layer(perfect_line, calibration_line, calibration_points).properties(
-    width=1600,
-    height=900,
+calibration_panel = alt.layer(diagonal, curve, points).properties(
+    width=700,
+    height=230,
     title=alt.Title(
-        "calibration-curve · altair · anyplot.ai",
-        subtitle=f"Brier Score: {brier_score:.4f}",
-        fontSize=28,
-        subtitleFontSize=20,
-        color=INK,
+        "calibration-curve · python · altair · anyplot.ai",
+        subtitle=f"{MODEL} on loan default screening · Brier score {brier:.4f}",
+        fontSize=16,
+        subtitleFontSize=11,
+        subtitleColor=INK_SOFT,
+        anchor="start",
     ),
 )
 
-# Histogram chart (below)
-histogram_chart = (
-    alt.Chart(hist_df)
-    .mark_bar(color=BRAND, opacity=0.8)
+histogram_panel = (
+    alt.Chart(df)
+    .mark_bar(color=IMPRINT_PALETTE[0], opacity=0.85, stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
-        x=alt.X("Probability:Q", scale=alt.Scale(domain=[0, 1]), title="Predicted Probability"),
-        y=alt.Y("Count:Q", title="Count"),
+        x=alt.X(
+            MODEL.translate(ESCAPE),
+            type="quantitative",
+            bin=alt.Bin(maxbins=20, extent=[0, 1]),
+            title="Predicted probability",
+            scale=alt.Scale(domain=[0, 1]),
+            axis=alt.Axis(tickCount=10, tickMinStep=0.1, format=".1f"),
+        ),
+        y=alt.Y("count()", title="Count"),
     )
     .properties(
-        width=1600, height=400, title=alt.Title("Distribution of Predicted Probabilities", fontSize=24, color=INK)
+        width=700,
+        height=70,
+        title=alt.Title("Distribution of predicted probabilities", fontSize=12, anchor="start", color=INK),
     )
 )
 
-# Combine charts vertically with shared configuration
-combined_chart = (
-    alt.vconcat(calibration_chart, histogram_chart)
-    .resolve_scale(color="independent")
-    .properties(background=PAGE_BG)
+chart = (
+    alt.vconcat(calibration_panel, histogram_panel, spacing=14)
+    .properties(background=PAGE_BG, padding=10)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
-        labelFontSize=18,
-        titleFontSize=22,
-        labelColor=INK_SOFT,
-        titleColor=INK,
+        labelFontSize=10,
+        titleFontSize=12,
         domainColor=INK_SOFT,
+        tickColor=INK_SOFT,
         gridColor=INK,
         gridOpacity=0.15,
+        labelColor=INK_SOFT,
+        titleColor=INK,
     )
-    .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_title(color=INK)
+    .configure_legend(fillColor=PAGE_BG, strokeColor=INK_SOFT, labelColor=INK, titleColor=INK)
 )
 
-# Save as PNG and HTML
-combined_chart.save(f"plot-{THEME}.png", scale_factor=3.0)
-combined_chart.save(f"plot-{THEME}.html")
+# Save: the compound chart ignores autosize fit, so scale an overshoot and pad a shortfall to the canvas
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+chart.save(f"plot-{THEME}.html")
+TW, TH = 3200, 1800
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
