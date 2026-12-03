@@ -1,7 +1,7 @@
 """ anyplot.ai
 kagi-basic: Basic Kagi Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -85,7 +85,13 @@ chart = (
     alt.Chart(segments_df)
     .mark_rule(strokeCap="square")
     .encode(
-        x=alt.X("x", type="quantitative", title=LINE_INDEX, axis=alt.Axis(tickMinStep=1, format="d")),
+        x=alt.X(
+            "x",
+            type="quantitative",
+            title=LINE_INDEX,
+            scale=alt.Scale(domain=[-0.5, segments_df["x2"].max() + 0.5], nice=False),
+            axis=alt.Axis(tickMinStep=1, format="d"),
+        ),
         x2="x2",
         y=alt.Y("y", type="quantitative", title=CLOSE, scale=alt.Scale(zero=False)),
         y2="y2",
