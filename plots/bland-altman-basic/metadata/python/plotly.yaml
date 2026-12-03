@@ -2,59 +2,48 @@ library: plotly
 language: python
 specification_id: bland-altman-basic
 created: '2025-12-25T13:17:12Z'
-updated: '2026-08-11T11:01:48Z'
+updated: '2026-12-03T02:19:59Z'
 generated_by: claude-sonnet
-workflow_run: 31483502855
+workflow_run: 47018090265
 issue: 2032
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/python/plotly/plot-dark.html
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'Fixed the attempt-1 review finding: the Mean/+1.96 SD/-1.96 SD line-end labels
-    are now manual add_annotation calls anchored at xref=''x domain'', x=0.95 inside
-    the row=1,col=1 scatter panel, so they no longer bleed across the subplot boundary
-    and cover the marginal histogram bars — confirmed clean in both light and dark
-    renders.'
-  - Marginal histogram (make_subplots, shared_yaxes) visualizes the shape of the difference
-    distribution, giving visual evidence for the normality assumption behind the ±1.96
-    SD limits of agreement — a thoughtful addition beyond the base spec.
-  - Shaded band (add_hrect) between the limits of agreement gives an immediate at-a-glance
-    read of the acceptable range before the viewer parses the dashed lines.
-  - Self-contained stats callout box (bias, +1.96 SD, -1.96 SD, % within limits) satisfies
-    the spec's 'annotate the mean and limits of agreement values' requirement cleanly
-    in one element.
-  - 'Theme-adaptive chrome is fully correct with identical data colors (#009E73 observations/bias,
-    #C475FD limits) on both plot-light.png and plot-dark.png, and theme-correct backgrounds/text.'
-  - Moderate marker opacity (0.65) correctly reveals overlapping observations per
-    the spec's explicit instruction.
-  - Realistic, well-scaled medical-device-validation dataset (handheld glucose meter
-    vs lab reference) with plausible bias (-3.2 mg/dL) and noise magnitude.
+  - Bias line, dashed ±1.96 SD limits and their values are drawn with plotly's add_hline(layer='below')
+    and domain-anchored annotations, so the 95 points stay on top
+  - Value labels sit at the line ends in the right margin, boxed with borders keyed
+    to their line's color — every value attributable to its line and none covering
+    data
+  - 'Strict basic variant: one scatter, the three required lines and their values,
+    nothing else'
+  - 'Theme-adaptive chrome correct in both renders with identical #009E73 / #C475FD
+    data colors'
+  - 'Adaptable structure: a DataFrame with METHOD1/METHOD2 column constants feeds
+    the axis titles and computations'
+  - Moderate marker opacity (0.65) with a page-colored outline reveals overlapping
+    pairs
+  - Lognormal lab readings keep every glucose value positive and give the right-skewed
+    spread real glucose data has
   weaknesses:
-  - The top-left stats callout box (bias/±1.96 SD/% within limits) has an opaque elevated
-    background and sits over a region of the scatter panel that does contain a few
-    low-mean-glucose data points, hiding them behind chrome. Minor since the region
-    is comparatively sparse, but consider nudging the box further into empty space
-    or reducing its footprint.
-  - Overall composition (subplot + hrect band + manual annotations + hovertemplate)
-    is plotly-idiomatic but is achievable with comparable effort in other libraries
-    with subplot/annotation support, keeping LM-02 short of a top score.
+  - 'Suggestion: the hovertemplate could carry the mg/dL unit as the axis titles do.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "bland-altman-basic · python · plotly · anyplot.ai" in dark ink, centered, fully visible and not clipped. X-axis "Mean Glucose (mg/dL)" and Y-axis "Difference (Lab − Handheld) (mg/dL)" labels are dark, descriptive, and carry units. Tick labels are a softer dark gray. Grid lines are thin and subtle. A stats callout box (bias, +1.96 SD, -1.96 SD, % within limits) sits top-left on a cream elevated background with dark text, fully readable. The "Mean"/"+1.96 SD"/"-1.96 SD" line-end label boxes are now positioned well inside the scatter panel (x domain=0.95), with a clear visible gap before the marginal histogram column starts — the previous overlap/bleed issue is resolved; histogram bars are fully visible and unobstructed.
-      Data: 95 green (#009E73) markers with a thin cream edge stroke, moderate opacity revealing overlaps as required by spec. Solid green mean-difference line at +4.29. Two purple (#C475FD) dashed lines at the ±1.96 SD limits, with a faint purple-tinted shaded band between them. Right panel: a green horizontal histogram of the differences, showing an approximately unimodal, right-of-center distribution centered near the mean line.
-      Legibility verdict: PASS — all text readable, no overlap with the histogram panel, no clipping at any canvas edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'bland-altman-basic · python · plotly · anyplot.ai' in dark ink; x title 'Mean of Lab reference and Handheld meter (mg/dL)' with ticks 50–250, y title 'Difference: Lab reference − Handheld meter (mg/dL)' with ticks −10–20, dark-gray tick labels, subtle grid; three boxed value labels in the right margin ('+1.96 SD: +19.1', 'Mean: +4.3', '−1.96 SD: −10.5') with purple/green borders. All readable.
+      Data: 95 #009E73 markers (opacity 0.65, cream outline), means from ~35 to ~250 mg/dL, densest 60–160; solid green bias line at +4.3, dashed #C475FD lines at +19.1 and −10.5; a few points outside each limit.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, axis titles, and tick labels are all rendered in light ink (near-white/light-gray) and are clearly legible against the dark background — no dark-on-dark failures found anywhere (title, axes, stats box, or line-end labels). The stats callout box and the "Mean"/"±1.96 SD" label boxes use the dark elevated background (#242420) with light/colored text, fully readable, and — same as the light render — sit clear of the marginal histogram column with a visible gap.
-      Data: Same #009E73 green markers/mean line and #C475FD purple dashed limit lines as the light render — colors confirmed identical across themes; only chrome (background, text, grid) flips. The marginal histogram is the same green, same shape.
-      Legibility verdict: PASS — all text readable, no dark-on-dark issues, no overlap with the histogram panel, no clipping at any canvas edge.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, all readable; value label boxes on the elevated #242420 surface with light text — no dark-on-dark text anywhere.
+      Data: same #009E73 markers and bias line and #C475FD dashed limits as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -65,79 +54,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 18, axis titles 13, ticks 11,
-          annotations 12). Readable in both themes, no overflow, no clipping.
+        comment: All sizes set explicitly (title 18, axis titles 13, ticks 11, value
+          labels 13), at or above the plotly reference; every text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Attempt-1 issue fixed: Mean/+1.96 SD/-1.96 SD label boxes are now
-          anchored inside the scatter panel (x domain=0.95) with a clear gap before
-          the histogram column in both renders. No remaining collisions between text
-          and data.'
+        comment: 'No collisions: the three value labels sit in the right margin outside
+          the data area, nothing covers a point'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size (14) and opacity (0.65) well-adapted to 95-point density;
-          histogram bars clearly visible and fully unobstructed.
+        comment: 95 points at size 14, opacity 0.65 with a page-colored outline suit
+          the density; all three lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe and paired with solid-vs-dashed line
-          styling for redundant encoding; white marker edges aid definition.
+        comment: Green bias vs purple limits, also separated by solid vs dashed style;
+          good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses a healthy majority of the canvas, balanced margins,
-          no cut-off content, no isolated legend (correctly omitted for single series).
+        comment: Plot area fills the 3200x1800 canvas; margins hold the title, axis
+          titles and the right-hand value labels and little else
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units (mg/dL).
+        comment: Both axis titles descriptive with units (mg/dL), built from the method
+          names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, limits use Imprint position 2 (#C475FD), backgrounds
-          correct FAF8F1/1A1A17, chrome theme-correct in both renders.'
+        comment: 'Observations and bias #009E73 (Imprint position 1), limits #C475FD
+          (position 2); #FAF8F1 / #1A1A17 backgrounds; identical data colors across
+          themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Marginal histogram, shaded LOA band, and a coherent stats callout
-          box go clearly beyond a bare scatter — strong design, short of flawless
-          publication polish.
+        comment: 'One step beyond baseline: value labels set in elevated boxes whose
+          borders are keyed to the color of the line they label'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Subtle grid, generous whitespace, and the prior annotation/histogram
-          overlap is now resolved. Minor deduction: stats box footprint slightly obscures
-          a couple of underlying data points.'
+        comment: 'Label placement refined: values parked at the line ends outside
+          the plot domain so they never sit on data; lines layered below the points'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Shaded band + histogram + stats box combine to make the agreement
-          story ('94.7% within limits') immediately legible without requiring the
-          viewer to do their own math.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -147,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman difference-vs-mean scatter.
+        comment: Correct Bland-Altman difference-vs-mean scatter; no additions beyond
+          what the basic variant allows (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mean-difference line, dashed ±1.96 SD lines, annotated values, moderate
-          marker transparency — all present.
+        comment: Bias line, dashed ±1.96 SD lines, annotated values for all three,
+          moderate transparency (C1–C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = mean of pair, Y = method1-method2 difference, matches spec exactly.
+        comment: x = pair mean, y = method1 − method2; marks at their data values;
+          automatic axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; single-series legend correctly
-          omitted.
+        comment: Title in mandated format; single series, legend correctly off; value
+          labels name each line
     data_quality:
       score: 15
       max: 15
@@ -177,22 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Spread of points both inside and outside the LOA (94.7% within =
-          visible outliers), asymmetric bias visible in histogram.
+        comment: Shows bias away from zero, spread within the limits and a few points
+          outside them
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Handheld glucose meter vs lab reference is a real, neutral medical-device-validation
-          scenario matching the spec's own example applications.
+        comment: 'Handheld glucose meter vs lab reference: real, neutral medical-device-validation
+          scenario with readable labels'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Glucose mean ~120 mg/dL, bias -3.2 mg/dL, SD ~7.4 mg/dL are all plausible
-          for a handheld-vs-lab glucose comparison.
+        comment: Lognormal lab readings keep every pair positive (means ~35–250 mg/dL);
+          bias +4.3 and SD ~7.5 mg/dL plausible for a handheld meter; LoA +19.1/−10.5
+          sit symmetric at ±14.8 around the bias as read off the axis. No Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -202,62 +192,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> stats -> plot -> save, no functions/classes.
+        comment: Imports → constants → data → stats → plot → save, flat; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(73) set.
+        comment: np.random.seed(73)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, go, make_subplots all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately complex for a two-panel figure; no fake UI.
+        comment: Lean; one loop for the three labels; no fake UI; statistics via pandas
+          mean/std
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image/write_html to plot-{THEME}.png/.html, current plotly
-          API.
+        comment: plot-{THEME}.png and plot-{THEME}.html via write_image/write_html,
+          current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic go.Figure + make_subplots + add_hline/add_hrect/add_annotation
-          usage.
+        comment: Idiomatic go.Scatter plus add_hline(layer='below') and annotations
+          anchored with xref='x domain' — plotly's recommended reference-line pattern
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: shared_yaxes subplot linkage, add_hrect shading, and custom hovertemplate
-          are meaningfully plotly-specific, though the overall composition is replicable
-          with more effort in other libraries.
+        passed: false
+        comment: A hovertemplate written for the plotted values (mean, difference)
+          in the HTML; otherwise generic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T02:17:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
+  - reference-lines
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - summary-statistics
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready
