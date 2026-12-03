@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-08-11
@@ -16,9 +16,10 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_line,
     geom_point,
+    geom_ribbon,
     geom_rug,
-    geom_smooth,
     ggplot,
     labs,
     scale_x_continuous,
@@ -26,6 +27,7 @@ from plotnine import (
     theme,
     theme_minimal,
 )
+from scipy import stats
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -37,22 +39,34 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"
 TREND = "#C475FD"
 
+# Columns: set these to your table's column names
+SPEND = "Marketing Spend"  # role: x
+REVENUE = "Revenue"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 # Diminishing-returns marketing economics: ad spend growth outpaces revenue
-# growth as budgets scale, a concave (monotonic, saturating) curve rather
-# than the U-shaped minimum used by the temperature/energy sibling scenario.
+# growth as budgets scale, a concave (monotonic, saturating) curve.
 np.random.seed(42)
 n_points = 90
 spend = np.random.uniform(5, 200, n_points)
 revenue = 20 + 3.2 * spend - 0.0075 * spend**2 + np.random.normal(0, 15, n_points)
+df = pd.DataFrame({SPEND: spend, REVENUE: revenue})
 
-df = pd.DataFrame({"spend": spend, "revenue": revenue})
+# Plot: reads only df and the constants above
+valid = df[[SPEND, REVENUE]].dropna()
+coeffs, cov = np.polyfit(valid[SPEND], valid[REVENUE], 2, cov=True)
+y_pred = np.polyval(coeffs, valid[SPEND])
+ss_res = np.sum((valid[REVENUE] - y_pred) ** 2)
+ss_tot = np.sum((valid[REVENUE] - valid[REVENUE].mean()) ** 2)
+r_squared = 1 - ss_res / ss_tot
 
-coeffs = np.polyfit(spend, revenue, 2)
-poly_func = np.poly1d(coeffs)
-y_pred = poly_func(spend)
-ss_res = np.sum((revenue - y_pred) ** 2)
-ss_tot = np.sum((revenue - np.mean(revenue)) ** 2)
-r_squared = 1 - (ss_res / ss_tot)
+# Fitted curve with its 95 % confidence band for the mean
+grid = np.linspace(valid[SPEND].min(), valid[SPEND].max(), 200)
+design = np.vander(grid, 3)
+band = stats.t.ppf(0.975, len(valid) - 3) * np.sqrt(np.einsum("ij,jk,ik->i", design, cov, design))
+curve = pd.DataFrame(
+    {SPEND: grid, REVENUE: design @ coeffs, "lower": design @ coeffs - band, "upper": design @ coeffs + band}
+)
 
 a, b, c = coeffs
 b_sign = "+" if b >= 0 else "-"
@@ -61,17 +75,22 @@ equation_text = f"y = {a:.4f}x² {b_sign} {abs(b):.3f}x {c_sign} {abs(c):.2f}"
 r_squared_text = f"R² = {r_squared:.3f}"
 annotation_text = f"{equation_text}\n{r_squared_text}"
 
+# Label sits in the lower-right corner of the data range
+label_x = df[SPEND].max() - 0.025 * (df[SPEND].max() - df[SPEND].min())
+label_y = df[REVENUE].min() + 0.1 * (df[REVENUE].max() - df[REVENUE].min())
+
 money_fmt = label_dollar(prefix="$", suffix="K", precision=0)
 
 plot = (
-    ggplot(df, aes(x="spend", y="revenue"))
+    ggplot(df, aes(x=SPEND, y=REVENUE))
     + geom_point(size=4, alpha=0.65, color=BRAND)
     + geom_rug(sides="b", alpha=0.35, color=BRAND, length=0.025)
-    + geom_smooth(method="lm", formula="y ~ I(x) + I(x**2)", se=True, color=TREND, fill=INK_MUTED, alpha=0.25, size=2)
+    + geom_ribbon(aes(ymin="lower", ymax="upper"), data=curve, fill=INK_MUTED, alpha=0.25)
+    + geom_line(data=curve, color=TREND, size=2)
     + annotate(
         "label",
-        x=195,
-        y=55,
+        x=label_x,
+        y=label_y,
         label=annotation_text,
         ha="right",
         va="bottom",
@@ -81,7 +100,7 @@ plot = (
         label_size=0.6,
         label_padding=0.3,
     )
-    + labs(title="scatter-regression-polynomial · plotnine · anyplot.ai", x="Marketing Spend", y="Revenue")
+    + labs(title="scatter-regression-polynomial · python · plotnine · anyplot.ai")
     + scale_x_continuous(labels=money_fmt)
     + scale_y_continuous(labels=money_fmt)
     + theme_minimal()
