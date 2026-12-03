@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -47,13 +47,17 @@ BORDER_COLOR = "#E8E6DC" if THEME == "light" else "#353531"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-INNER_RING = (60, 100)  # inner donut hole radius, inner ring outer radius
-OUTER_RING = (110, 150)  # outer ring inner radius (gap for separation), outer radius
+INNER_RING = (45, 105)  # inner donut hole radius, inner ring outer radius
+OUTER_RING = (112, 150)  # outer ring inner radius (gap for separation), outer radius
+LABEL_INSET = 2  # data units of clearance between a label box and its wedge outline
 LABEL_THRESHOLD = 100  # $M: outer segments below this get a legend entry instead
 SMALL_SHARE_THRESHOLD = 0.15  # regions below this share get smaller, nudged labels
-SHORT_NAMES = {"Middle East & Africa": "MEA"}  # used where a long name would crowd its neighbor
+SHORT_NAMES = {
+    "Middle East & Africa": "MEA",
+    "Latin America": "LatAm",
+}  # used where a long name would crowd its neighbor
 FIGURE_WIDTH_IN = 6
-X_RANGE_UNITS = 380  # matches scale_x_continuous limits below
+X_RANGE_UNITS = 360  # matches scale_x_continuous limits below
 UNITS_PER_INCH = X_RANGE_UNITS / FIGURE_WIDTH_IN
 
 # Columns: set these to your table's column names
@@ -97,7 +101,7 @@ def text_extents_units(text, font_size_pt, bold=False):
 
 def label_fits(center_x, center_y, width, height, segment_path):
     """Whether a horizontal label's bounding box lies inside the wedge polygon."""
-    half_w, half_h = width / 2, height / 2
+    half_w, half_h = width / 2 + LABEL_INSET, height / 2 + LABEL_INSET
     fracs = (-1, -0.5, 0, 0.5, 1)
     corners = [(center_x + fx * half_w, center_y + fy * half_h) for fx in fracs for fy in fracs]
     return bool(segment_path.contains_points(corners).all())
@@ -251,12 +255,12 @@ outer_label_df = pd.DataFrame(outer_labels, columns=[X, Y, LABEL, LABEL_COLOR, S
 # Inner ring labels (region name + revenue share). Name and value are stacked by
 # a fixed cartesian dy; small-share regions get a smaller font, the short name
 # and a mid-angle nudged away from any small-share neighbor.
-inner_label_radius = (inner_ring_inner + inner_ring_outer) / 2
-label_dy = 9
-small_share_label_radius = inner_ring_outer - 4
-small_share_name_size = 6.5
-small_share_value_size = 5.5
-small_share_angle_nudge = math.radians(5)
+inner_label_radius = (inner_ring_inner + inner_ring_outer) / 2 - 6
+label_dy = 8
+small_share_label_radius = (inner_ring_inner + inner_ring_outer) / 2 + 3
+small_share_name_size = 6
+small_share_value_size = 5
+small_share_angle_nudge = math.radians(3)
 parent_shares = {p: parent_totals[p] / grand_total for p in parent_list}
 
 inner_name_labels = []
@@ -276,13 +280,17 @@ for idx, parent in enumerate(parent_list):
     this_radius = small_share_label_radius if is_small else inner_label_radius
     label_x = this_radius * math.cos(mid_angle)
     label_y = this_radius * math.sin(mid_angle)
+    fill_ink = contrast_text_color(color_families[parent][0])
     name_text = SHORT_NAMES.get(parent, parent) if is_small else parent
-    inner_name_labels.append({X: label_x, Y: label_y + label_dy, LABEL: name_text, "small": is_small})
+    inner_name_labels.append(
+        {X: label_x, Y: label_y + label_dy, LABEL: name_text, LABEL_COLOR: fill_ink, "small": is_small}
+    )
     inner_value_labels.append(
         {
             X: label_x,
             Y: label_y - label_dy,
             LABEL: f"${parent_totals[parent]:,}M · {share * 100:.0f}%",
+            LABEL_COLOR: fill_ink,
             "small": is_small,
         }
     )
@@ -297,10 +305,10 @@ inner_value_small_df = inner_value_df_all[inner_value_df_all["small"]]
 # Legend for outer-ring segments below LABEL_THRESHOLD, or whose label didn't
 # fit its arc: a swatch + text row per entry in the margin below the donut. The
 # row height shrinks (to a legible floor) so the rows stay above legend_bottom_y.
-legend_swatch_x = -165
-legend_text_x = -152
-legend_start_y = -162
-legend_bottom_y = -196
+legend_swatch_x = -160
+legend_text_x = -147
+legend_start_y = -160
+legend_bottom_y = -194
 legend_row_height = (
     min(14, (legend_start_y - legend_bottom_y) / (len(legend_entries) - 1)) if len(legend_entries) > 1 else 14
 )
@@ -336,12 +344,15 @@ plot = (
     # Outer ring (product lines)
     + geom_polygon(aes(x=X, y=Y, group=SEGMENT, fill=FILL), data=outer_df, color=BORDER_COLOR, size=0.5, alpha=0.9)
     # Inner ring labels: region name and value as independently positioned rows
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=inner_name_df, size=9, fontweight="bold", color=INK)
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=inner_value_df, size=7, color=INK_SOFT)
+    + geom_text(aes(x=X, y=Y, label=LABEL, color=LABEL_COLOR), data=inner_name_df, size=8, fontweight="bold")
+    + geom_text(aes(x=X, y=Y, label=LABEL, color=LABEL_COLOR), data=inner_value_df, size=6)
     + geom_text(
-        aes(x=X, y=Y, label=LABEL), data=inner_name_small_df, size=small_share_name_size, fontweight="bold", color=INK
+        aes(x=X, y=Y, label=LABEL, color=LABEL_COLOR),
+        data=inner_name_small_df,
+        size=small_share_name_size,
+        fontweight="bold",
     )
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=inner_value_small_df, size=small_share_value_size, color=INK_SOFT)
+    + geom_text(aes(x=X, y=Y, label=LABEL, color=LABEL_COLOR), data=inner_value_small_df, size=small_share_value_size)
     # Outer ring labels: per-wedge text color and per-label fitted font size
     + geom_text(aes(x=X, y=Y, label=LABEL, color=LABEL_COLOR, size=SIZE), data=outer_label_df)
     # Manual legend (swatch + name) for the outer segments without an inline label
@@ -353,8 +364,8 @@ plot = (
     # Fixed aspect ratio for proper circles
     + coord_fixed(ratio=1)
     # Asymmetric y range reserves margin below the donut for the legend rows
-    + scale_x_continuous(limits=(-190, 190))
-    + scale_y_continuous(limits=(-200, 180))
+    + scale_x_continuous(limits=(-180, 180))
+    + scale_y_continuous(limits=(-196, 158))
     + labs(title=title_text)
     # Clean theme with adaptive background, canonical 2400x2400 square canvas
     + theme(
