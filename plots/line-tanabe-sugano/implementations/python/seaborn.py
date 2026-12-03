@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: seaborn 0.13.2 | Python 3.13.15
 Quality: 90/100 | Created: 2026-10-01
@@ -20,12 +20,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — spin-allowed is position 1 (brand green), spin-forbidden position 2
+# Imprint palette — canonical order; spin-allowed is position 1 (brand green), spin-forbidden position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
 ALLOWED = "spin-allowed (quartet)"
 FORBIDDEN = "spin-forbidden (doublet)"
-SPIN_COLORS = {ALLOWED: "#009E73", FORBIDDEN: "#C475FD"}
+SPIN_COLORS = {ALLOWED: IMPRINT_PALETTE[0], FORBIDDEN: IMPRINT_PALETTE[1]}
 
-# Data — d7 (Co2+) in an octahedral field: the Tanabe-Sugano matrices in the
+DELTA = "Ligand-field strength $\\Delta_o/B$"  # role: delta_over_b
+ENERGY = "Term energy above ground term $E/B$"  # role: energy_over_b
+TERM = "Term"  # role: term
+SPIN_CLASS = "Spin class"  # role: extra
+
+# Data
+
+# d7 (Co2+) in an octahedral field: the Tanabe-Sugano matrices in the
 # strong-field basis, written in units of B with Dq/B on the diagonal
 # (Tanabe & Sugano, J. Phys. Soc. Jpn. 9, 753 (1954); C/B is their d7 value).
 C_OVER_B = 4.633
@@ -114,14 +124,14 @@ terms = [
 # Energies are measured from the ground term, which switches from the high-spin
 # 4T1g to the low-spin 2Eg at the crossover and kinks every curve there
 ground_energy = np.min([block_roots[block][:, root] for _, block, root, _ in terms], axis=0)
-curves = pd.concat(
+df = pd.concat(
     [
         pd.DataFrame(
             {
-                "delta_over_b": delta_over_b,
-                "energy_over_b": block_roots[block][:, root] - ground_energy,
-                "term": term,
-                "spin_class": spin_class,
+                DELTA: delta_over_b,
+                ENERGY: block_roots[block][:, root] - ground_energy,
+                TERM: term,
+                SPIN_CLASS: spin_class,
             }
         )
         for term, block, root, spin_class in terms
@@ -149,14 +159,14 @@ sns.set_theme(
 )
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 sns.lineplot(
-    data=curves,
-    x="delta_over_b",
-    y="energy_over_b",
-    units="term",
+    data=df,
+    x=DELTA,
+    y=ENERGY,
+    units=TERM,
     estimator=None,
-    hue="spin_class",
-    style="spin_class",
-    size="spin_class",
+    hue=SPIN_CLASS,
+    style=SPIN_CLASS,
+    size=SPIN_CLASS,
     hue_order=[ALLOWED, FORBIDDEN],
     palette=SPIN_COLORS,
     dashes={ALLOWED: "", FORBIDDEN: (4, 2)},
@@ -168,12 +178,12 @@ sns.lineplot(
 ax.axvline(crossover, color=INK_MUTED, linestyle=(0, (6, 4)), linewidth=1.6, zorder=0)
 ax.text(
     crossover - 0.8,
-    71,
+    65.5,
     f"high-spin → low-spin\n$\\Delta_o/B$ = {crossover:.1f}",
     ha="right",
     va="center",
-    fontsize=8,
-    color=INK_MUTED,
+    fontsize=10,
+    color=INK_SOFT,
     linespacing=1.5,
 )
 
@@ -185,7 +195,7 @@ for end_energy, term, spin_class in sorted(
 ):
     label_y = max(end_energy, label_y + 2.6)
     ax.text(
-        delta_over_b[-1] + 0.6, label_y, term, va="center", fontsize=9, color=SPIN_COLORS[spin_class], clip_on=False
+        delta_over_b[-1] + 0.6, label_y, term, va="center", fontsize=10, color=SPIN_COLORS[spin_class], clip_on=False
     )
 
 # Style
@@ -196,8 +206,8 @@ ax.set_title(
     color=INK,
     pad=12,
 )
-ax.set_xlabel("Ligand-field strength $\\Delta_o/B$", fontsize=10)
-ax.set_ylabel("Term energy above ground term $E/B$", fontsize=10)
+ax.set_xlabel(DELTA, fontsize=10)
+ax.set_ylabel(ENERGY, fontsize=10)
 ax.set_xlim(0, 30)
 ax.set_ylim(-1.6, 78)
 ax.set_xticks(np.arange(0, 31, 5))
