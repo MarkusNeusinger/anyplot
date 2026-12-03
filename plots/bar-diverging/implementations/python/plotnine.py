@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 89/100 | Updated: 2026-08-18
+Quality: pending | Updated: 2026-08-18
 """
 
 import os
