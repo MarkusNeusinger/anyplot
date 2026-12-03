@@ -2,68 +2,47 @@ library: plotly
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:45:56Z'
-updated: '2026-06-17T20:34:34Z'
+updated: '2026-12-03T10:26:18Z'
 generated_by: claude-sonnet
-workflow_run: 27715963407
+workflow_run: 47084952898
 issue: 4411
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/plotly/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: dual-panel Bode layout with shared log-frequency axis,
-    gain/phase margin annotations, and reference lines at 0 dB and -180°'
-  - 'Excellent palette compliance: main curves in #009E73 (Imprint position 1), gain
-    margin in #C475FD (position 2), phase margin in #4467A3 (position 3)'
-  - 'Both light and dark themes render cleanly with correct backgrounds (#FAF8F1 /
-    #1A1A17) and all chrome tokens properly adapted'
-  - Sophisticated cross-panel markers link the gain and phase crossover points visually
-    across both subplots
-  - Realistic third-order transfer function physics (resonance at 10 Hz, ζ=0.2, real
-    pole at 200 Hz) produces a textbook-quality Bode plot with visible resonance peak
-  - 'Idiomatic Plotly usage: make_subplots with shared_xaxes=True, add_hline for reference
-    lines, add_shape for filled margin regions, minor gridlines for log scale'
-  - HTML interactive export included alongside PNG output
+  - 'Textbook third-order response computed from H(s): 6 dB DC gain, ~14 dB resonance
+    near 10 Hz, -40 then -60 dB/dec roll-off, phase running toward -270'
+  - Gain and phase margins computed from the crossings with the named 0 dB / -180
+    constants and marked from curve to reference line, lavender diamonds for GM and
+    blue squares for PM
+  - make_subplots with shared_xaxes and row_heights, add_hline targeted per subplot,
+    and the axis `minor` dict for faint log-axis minor grid lines
+  - Theme tokens threaded through every text, line and annotation box; both renders
+    readable
   weaknesses:
-  - Design Excellence is functional but not exceptional — no spine removal on the
-    plot panels (top/right spines are still shown via Plotly defaults even with showline=False;
-    consider explicit mirror='allticks' or axis.showline approach to enforce L-shaped
-    frame)
-  - DE-03 storytelling could be enhanced by labeling the resonance peak explicitly
-    on the magnitude panel with a small annotation
-  - 'DE-01: The filled semi-transparent rectangles (opacity=0.12) for margin regions
-    are a nice touch but subtle; increasing opacity slightly to 0.18–0.20 would make
-    the margin regions more immediately legible without clashing with the data curve'
-  image_description: "Light render (plot-light.png):\n  Background: Warm off-white\
-    \ (#FAF8F1) correctly applied to both paper and plot backgrounds.\n  Chrome: Title\
-    \ \"bode-basic · python · plotly · anyplot.ai\" in dark ink (#1A1A17) centered\
-    \ at top, clearly readable. Y-axis labels \"Magnitude (dB)\" and \"Phase (degrees)\"\
-    \ in dark ink, readable. X-axis label \"Frequency (Hz)\" in dark ink at bottom\
-    \ panel. Tick labels in INK_SOFT (#4A4A44), readable. Grid lines are subtle at\
-    \ 15% opacity with minor gridlines for log scale.\n  Data: Magnitude curve in\
-    \ #009E73 (Imprint brand green) shows flat DC gain (~6 dB), resonance peak (~14\
-    \ dB) near 10 Hz, then rolloff below 0 dB. Dashed 0 dB reference line in INK_SOFT.\
-    \ Gain margin annotation \"GM = 12.0 dB\" in #C475FD (Imprint lavender) with bordered\
-    \ box and arrow, diamond marker at phase crossover. Phase curve in same #009E73\
-    \ falling from 0° to ~-250°+. Dashed -180° reference line. Phase margin annotation\
-    \ \"PM = 15.2°\" in #4467A3 (Imprint blue) with arrow. Cross-panel markers (blue\
-    \ square on magnitude plot, lavender diamond on phase plot).\n  Legibility verdict:\
-    \ PASS — all text is readable against the warm off-white background.\n\nDark render\
-    \ (plot-dark.png):\n  Background: Warm near-black (#1A1A17) correctly applied.\
-    \ \n  Chrome: Title in light ink (#F0EFE8), clearly readable against dark background.\
-    \ Axis labels and tick labels in INK_SOFT (#B8B7B0), readable. Grid lines remain\
-    \ subtle with correct dark-mode GRID token. Annotation boxes use ELEVATED_BG (#242420)\
-    \ as background — annotation text in #C475FD and #4467A3 is readable against the\
-    \ dark elevated background.\n  Data: Data colors are identical to light render\
-    \ — #009E73 curve, #C475FD gain margin markers/annotation, #4467A3 phase margin\
-    \ markers/annotation. Visual layout matches the light render exactly; only chrome\
-    \ elements have flipped.\n  Legibility verdict: PASS — no dark-on-dark failures\
-    \ detected. All text, labels, and annotation content are clearly readable against\
-    \ the dark background."
+  - 'Suggestion: set line.simplify=False on the two response traces; plotly''s path
+    simplification leaves visible corners around the 10 Hz peak and the 200-1000 Hz
+    bend.'
+  - 'Suggestion: interpolate the crossover frequencies between the two bracketing
+    samples instead of taking the sample before the sign change, so the markers sit
+    exactly on the crossing.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 on paper and plot area.
+      Chrome: centred title "bode-basic · python · plotly · anyplot.ai" in dark ink just above the top panel; axis titles Magnitude (dB), Phase (degrees), Frequency (Hz) dark; ticks 0/-50/-100/-150, 0/-100/-200 and decades 0.1 to 10k with 2/5 minor labels in INK_SOFT; subtle major and fainter minor grid; left and bottom axis lines.
+      Data: magnitude and phase curves in #009E73 (2.5 px): flat 6 dB, ~14 dB peak near 10 Hz, roll-off to about -148 dB; phase from 0 to about -270. Dashed INK_SOFT lines at 0 dB and -180. GM in #C475FD: diamond segment at ~30 Hz from -12 dB to 0 dB, boxed label "GM = 12.0 dB" above the 0 dB line with a leader; PM in #4467A3: square segment at ~17 Hz, boxed label "PM = 15.2°" below the -180 line with a leader. Both boxes clear of curves and reference lines. Slight polygonal corners in the curves.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, grid subtle; dashed reference lines light grey; annotation boxes on #242420. No dark-on-dark text; the blue PM label is the darkest text but readable on its box.
+      Data: #009E73, #C475FD and #4467A3 identical to the light render; same layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -74,80 +53,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16px, axis labels 12px, tick labels 10px — all at style-guide
-          recommended sizes. Readable in both light and dark renders.
+        comment: Title 16 px, axis titles 12 px, ticks 10 px (library-prompt sizes);
+          INK/INK_SOFT readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotations positioned with arrows and offsets to avoid overlap with
-          curves. No text collisions detected.
+        comment: GM box sits above the 0 dB line and PM box below the -180 line, both
+          clear of curves and reference lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main curves at width=2.5 clearly visible. Reference lines dashed
-          and readable. Markers (diamond/square, size 8-10) clearly visible.
+        comment: 2.5 px response curves, 8-10 px crossover markers and dashed reference
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used — CVD-safe. No red-green sole signal. Three
-          hue families (green/lavender/blue) used for three distinct roles.
+        comment: Green / lavender / blue, also told apart by marker shape (diamond
+          vs square) and dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Dual-panel with row_heights=[0.55,
-          0.45] is appropriate. Margins l=80, r=40, t=70, b=60 — adequate spacing.
-          No clipping.
+        comment: Title sits just above the top panel; the two panels fill the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title matches required format. X: ''Frequency (Hz)'', Y1: ''Magnitude
-          (dB)'', Y2: ''Phase (degrees)'' — all descriptive with units.'
+        comment: Frequency (Hz), Magnitude (dB), Phase (degrees)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Imprint pos 1). Gain margin #C475FD (pos 2).
-          Phase margin #4467A3 (pos 3). Backgrounds #FAF8F1/#1A1A17 correct. Data
-          colors identical across themes.'
+        comment: 'Response #009E73, GM #C475FD, PM #4467A3 (Imprint 1-3); #FAF8F1
+          / #1A1A17 backgrounds; colors identical across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default (4). Intentional hierarchy: Imprint palette, filled
-          margin regions (opacity=0.12), cross-panel markers, styled annotation boxes.
-          Professional but not exceptional.'
+        comment: The style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). L-shaped spines (showline=False on top panel x-axis,
-          mirror=False on y-axes), subtle 15% grid, minor gridlines for log readability,
-          no legend (single series).
+        comment: 'Grid density chosen for the log axis: major decade lines plus faint
+          minor lines; row heights 0.55/0.45 give magnitude more room'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Above default (2). Cross-panel diamond/square markers visually connect
-          measurement points between plots. Filled regions show margin distance to
-          instability. Exact values shown in annotations.
+        comment: The margins the Notes ask for; no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -157,31 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel Bode plot: magnitude (dB) top, phase (degrees)
-          bottom, shared log-frequency axis.'
+        comment: Standard dual-panel Bode plot of one system; no bands, asymptotes
+          or extra reference lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: dual panel, shared log x-axis, gain margin
-          annotation, phase margin annotation, 0 dB reference line, -180° reference
-          line, grid lines.'
+        comment: Magnitude over phase, shared log axis with decade ticks, 0 dB and
+          -180 dashed lines, GM from curve to 0 dB at phase crossover, PM from curve
+          to -180 at gain crossover, grid (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: frequency_hz (log Hz), Y1: magnitude_db (dB), Y2: phase_deg (degrees).
-          800 log-spaced points 0.1–10000 Hz. All data shown.'
+        comment: Magnitude range derived from the data shows the whole curve to about
+          -148 dB; ticks every 50 dB / 100 degrees and per decade
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bode-basic · python · plotly · anyplot.ai'' — exact required
-          format. No legend (showlegend=False throughout, appropriate for single-system
-          Bode).'
+        comment: Exact mandated title; single system with directly labelled margins,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -191,24 +160,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Bode plot aspects: flat DC gain, resonance peak, rolloff,
-          phase transition. Both stability margins computed and annotated.'
+        comment: Resonance peak, roll-off, phase crossing -180, both margins finite
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Third-order transfer function with realistic parameters. Resonance
-          at 10 Hz (ζ=0.2), real pole at 200 Hz, K=2. GM=12 dB, PM=15.2° are realistic
-          values. Neutral engineering context.
+        comment: The third-order open-loop system the spec asks for; neutral engineering
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitude range -80 to +25 dB captures full response. Frequency 0.1–10000
-          Hz spans 5 decades, appropriate for the given system poles. Phase range
-          auto-covers 0° to ~-270°.
+        comment: 'Checked: DC gain 20log10(2)=6 dB at the left edge, peak about 14
+          dB near 10 Hz, about -148 dB at 10 kHz, phase ending near -270; phase crossover
+          near 30 Hz where |H| is about -12.1 dB by hand, matching GM = 12.0 dB; GM
+          and PM computed from the curves, not placed'
     code_quality:
       score: 10
       max: 10
@@ -218,65 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean linear flow with logical sections
-          commented.
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — pure numpy math over fixed parameters, no random
-          numbers.
+        comment: Deterministic transfer function
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys (path fix), numpy, plotly.graph_objects, plotly.subplots
-          — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. No fake UI. sys.path fix correctly handles
-          name collision with plotly.py filename.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (width=800, height=450, scale=4) and plot-{THEME}.html.
-          Current Plotly API.
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: make_subplots with shared_xaxes=True, go.Scatter, add_hline, add_shape,
-          add_annotation with arrows, update_xaxes/update_yaxes with row/col. All
-          idiomatic Plotly patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HTML interactive export, minor gridlines (Plotly-specific API), cross-panel
-          annotations via xref='x'/'x2', add_shape for subplot regions, np.log10(freq)
-          for log-axis annotation coordinates.
+        comment: make_subplots(shared_xaxes, row_heights) with add_hline targeted
+          per subplot via row/col
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Plotly's axis `minor` dict for faint log-axis minor grid lines
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T10:23:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
+  - grid-styling
