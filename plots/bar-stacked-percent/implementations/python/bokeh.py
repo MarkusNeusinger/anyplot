@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -38,6 +38,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 MIN_LABEL_SHARE = 10  # segments below this share (%) stay unlabeled
 BAR_WIDTH = 0.6
+LABEL_LIGHT_BELOW = 125  # fills with a luma below this get white labels, lighter fills get dark ones
 
 # Columns: set these to your table's column names
 QUARTER = "Quarter"  # role: category
@@ -47,10 +48,10 @@ SHARE = "Market Share (%)"  # role: value
 # Data: replace this block with your own table, for example df = pd.read_csv("market_share.csv")
 quarters = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024", "Q1 2025"]
 shares = {
-    "Apple": [28, 25, 22, 31, 27],
-    "Samsung": [23, 24, 26, 22, 24],
-    "Xiaomi": [14, 16, 18, 15, 17],
-    "Others": [35, 35, 34, 32, 32],
+    "Apple": [17, 16, 17, 23, 18],
+    "Samsung": [20, 19, 19, 16, 19],
+    "Xiaomi": [14, 15, 14, 13, 14],
+    "Others": [49, 50, 50, 48, 49],
 }
 df = pd.DataFrame(
     {
@@ -86,7 +87,7 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=120,
+    min_border_right=180,
 )
 p.xaxis.ticker = FixedTicker(ticks=x_positions)
 p.xaxis.major_label_overrides = dict(zip(x_positions, categories, strict=True))
@@ -131,6 +132,8 @@ p.add_layout(p.legend[0], "right")
 for i, comp in enumerate(components):
     values = percent[comp].tolist()
     mids = ((bottoms[comp] + tops[comp]) / 2).tolist()
+    fill = IMPRINT_PALETTE[i]
+    fill_luma = sum(w * int(fill[k : k + 2], 16) for w, k in zip((0.299, 0.587, 0.114), (1, 3, 5), strict=True))
     labels = [f"{v:.0f}%" if v >= MIN_LABEL_SHARE else "" for v in values]
     label_source = ColumnDataSource(data={"x": x_positions, "y": mids, "text": labels})
     p.add_layout(
@@ -142,7 +145,7 @@ for i, comp in enumerate(components):
             text_align="center",
             text_baseline="middle",
             text_font_size="30pt",
-            text_color="white" if i == 0 else INK,  # white on the brand green, INK on the lighter fills
+            text_color="white" if fill_luma < LABEL_LIGHT_BELOW else "#1A1A17",  # follows the fill, same in both themes
             text_font_style="bold",
         )
     )
@@ -184,6 +187,7 @@ p.legend.glyph_height = 40
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
+p.legend.margin = 60  # clear space between the legend panel and the canvas edge
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
