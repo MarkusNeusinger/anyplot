@@ -2,135 +2,128 @@ library: matplotlib
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:33:37Z'
-updated: '2026-08-17T14:47:50Z'
+updated: '2026-12-03T03:04:35Z'
 generated_by: claude-sonnet
-workflow_run: 32039449450
+workflow_run: 47023928765
 issue: 5243
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - True continuous Archimedean spiral (constant radial pitch, non-resetting cumulative
-    angle) — data flows smoothly from 2019 near the center to 2023 at the outer edge
-    with no discontinuities at year boundaries.
-  - 'All spec-required features present: color-encoded magnitude via a LineCollection,
-    radial month grid lines, cycle-start (year) labels precisely placed at each ring''s
-    January origin, and a properly labeled colorbar.'
-  - Theme adaptivity is thorough and correct — chrome, grid lines, labels, and colorbar
-    all use INK/INK_SOFT tokens and flip correctly between plot-light.png and plot-dark.png,
-    with identical Imprint data colors in both.
-  - Canvas is exactly 2400×2400 with generous margins on all sides — no clipping,
-    no overflow, confirmed by pixel-level edge inspection of title, month labels,
-    and colorbar.
-  - Clean, reproducible, single-purpose script (np.random.seed(42), no unused imports,
-    no functions/classes, correct plot-{THEME}.png save call without bbox_inches='tight').
+  - Continuous Archimedean spiral built from one LineCollection with exact one-year
+    revolutions computed from real dates, leap years included
+  - imprint_div with the marks midpoint grey keeps every segment visible on both pages,
+    with cold-blue/hot-red orientation documented as the semantic exception
+  - 'Clear two-level labelling: bold year labels at each cycle start on the spiral
+    and month labels around the rim with angle-aware alignment'
+  - Theme tokens thread through all chrome, colorbar ticks and outline included; both
+    renders read cleanly
   weaknesses:
-  - Diverging colormap centered at 0°C compresses most of the year's variation (roughly
-    5-25°C in spring through fall) into a narrow band of similar reds, since the Berlin-like
-    data skews positive relative to the midpoint — the seasonal detail that the spiral
-    is meant to reveal is harder to distinguish than it would be with a norm better
-    matched to the data's actual spread.
-  - The 0.6°C total warming trend baked into the data across 5 years is too subtle
-    to read visually in the color-mapped spiral, undercutting the spec's 'reveals
-    periodicity and trend simultaneously' goal — amplify the trend or add a lightweight
-    visual cue so it becomes perceptible ring-to-ring.
-  - Colorbar label 'Daily Temperature (°C)' is set at fontsize=15, larger than the
-    title at fontsize=9 — this inverts the typography hierarchy where the title should
-    read as the largest, most prominent text element.
+  - 'CQ-04 (code): a separate ScalarMappable with set_array([]) (lines 113-114) feeds
+    the colorbar although the LineCollection already carries cmap and norm → pass
+    lc to fig.colorbar and delete the two lines. Likely cause: sm = plt.cm.ScalarMappable(...).'
+  - 'Suggestion: the 0.6 °C warming trend is not perceptible ring to ring; a stronger
+    trend in the generated data would show trend and periodicity together, as the
+    Description says.'
+  - 'Suggestion: the title at 9 pt is the smallest text on the canvas; a size closer
+    to the 12 pt rim labels would lead the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent across the full 2400x2400 canvas.
-      Chrome: Title "spiral-timeseries · python · matplotlib · anyplot.ai" in dark ink at top-left, clearly legible. 12 month labels (Jan-Dec) ring the outer edge, positioned with correct ha/va alignment per angle. 5 bold year labels (2019-2023) sit along the vertical Jan spoke, stacked from center outward, none overlapping. Radial month spokes and dashed year-boundary rings render in a soft muted grey at low alpha, clearly subordinate to the data. Colorbar on the right labeled "Daily Temperature (°C)" with tick labels -10 through 30, dark ink on light background.
-      Data: A single continuous Archimedean spiral built from a LineCollection, colored with the theme-adaptive imprint_div diverging colormap (blue -> near-white -> red), oriented cold-to-hot per the domain convention for temperature. The 2019 revolution sits innermost, 2023 outermost, with radius increasing smoothly and continuously across all 5 years (no seams at year boundaries). Most of each ring reads deep red/maroon (spring-fall, above the 0°C midpoint) with a band of blue near the Dec-Jan-Feb months (below freezing).
-      Legibility verdict: PASS - all text (title, month/year labels, colorbar ticks and label) is clearly readable against the light background; no light-on-light instances found. Verified via pixel-level crops of all four canvas edges — no clipping.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: title 'spiral-timeseries · python · matplotlib · anyplot.ai' in dark ink at top (~54 % width); twelve month labels Jan-Dec in soft dark grey around the rim; bold dark year labels 2019-2023 stacked above each revolution's January start; subtle grey month spokes and dashed year rings; colorbar on the right labelled 'Daily temperature (°C)', ticks -10 to 30. All readable.
+      Data: one continuous Archimedean spiral (2.5 px LineCollection) from 2019 at the centre to 2023 outside, colored with imprint_div marks ramp, blue (cold) through grey (mean ~10 °C) to red (hot); winters blue at 12 o'clock, summers red at 6 o'clock, aligned along radii. No categorical series (continuous only).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent across the canvas.
-      Chrome: Same title, now in light ink (#F0EFE8), fully legible against the dark background. Month labels and year labels also render in light ink / soft light grey, clearly visible. Radial spokes and dashed rings remain a subtle light-grey at low alpha, correctly inverted from the light render. Colorbar ticks and label also flip to light ink.
-      Data: Identical spiral geometry and identical Imprint data colors (same blue -> red diverging gradient, byte-for-byte the same hues as the light render) — only the chrome (background, text, grid) has flipped, exactly as required. No color drift between the two renders was found.
-      Legibility verdict: PASS - no dark-on-dark failures found; all title, tick, and label text uses the light INK/INK_SOFT tokens and reads clearly against the #1A1A17 surface. Verified at the 400px mobile-width export (plot-light_400.png / plot-dark_400.png) as well — all labels remain legible at that scale in both themes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, year labels and colorbar label in light ink; month labels and ticks in light soft grey; spokes and rings subtle light grey. No dark-on-dark text.
+      Data: same spiral geometry and blue/red poles; the midpoint uses the dark marks grey #686762, so the whole spiral stays visible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes and at 400px mobile width; minor
-          hierarchy issue — colorbar label (15pt) outsizes the title (9pt).
+        comment: All text set explicitly (title 9 pt scaled for the square canvas,
+          month/year labels 12 pt, colorbar 11 pt) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between year labels, month labels, colorbar, or data.
+        comment: Year labels sit in the gap above each ring's January start; month
+          labels outside the rim; no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Spiral line (linewidth=2.5, alpha=0.95) is clearly visible; 1825
-          points along a continuous path rather than overlapping marks, so density
-          heuristic applies loosely.
+        comment: 2.5 px spiral with a grey diverging midpoint stays visible along
+          its whole length in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging map avoids the red-green confusion axis; adequate
-          contrast on both backgrounds.
+        comment: Blue-red diverging ramp, no red-green reliance; marks keep contrast
+          against both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 canvas, generous margins, no overflow or clipping
-          (verified via edge crops); title at ~52% width, within the expected band.
+        comment: Spiral and colorbar fill the square canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format exactly; colorbar labeled with units
-          (°C).
+        comment: Mandated title; colorbar labelled 'Daily temperature (°C)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div used correctly with theme-adaptive midpoint; justified
-          semantic reversal (cold=blue, hot=red) documented in code; backgrounds match
-          #FAF8F1/#1A1A17 exactly; both renders theme-correct.'
+        comment: 'imprint_div with the marks midpoint (#6B6A63 / #686762), poles flipped
+          cold-blue/hot-red by the documented semantic exception; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Custom LineCollection color-mapped spiral with intentional angle-based
-          label placement logic — clearly above generic defaults.
+        passed: true
+        comment: 'Two-level text hierarchy beyond baseline: bold INK year labels on
+          the spiral against INK_SOFT month labels on the rim, with angle-dependent
+          ha/va alignment'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Minimal chrome (axis off), subtle low-alpha grid, generous whitespace/margins.
+        passed: false
+        comment: Axes removed entirely; dashed low-alpha year rings and solid month
+          spokes stay under the spiral; month labels offset evenly from the rim
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        comment: Seasonal periodicity reads clearly via color and radial alignment,
-          but the intended long-term warming trend is nearly imperceptible at the
-          chosen magnitude.
+        passed: false
+        comment: Ramp centred on the mean temperature so the seasonal swing (blue
+          winters at top, red summers at bottom) is the focal contrast
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine continuous Archimedean spiral, not a faked polar chart.
+        comment: Continuous Archimedean spiral, one revolution per year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color-encoded magnitude, radial month grid, cycle-start labels, outward
-          expansion from center, colorbar — all present.
+        comment: Color encodes value with colorbar, month spokes labelled around the
+          rim, cycle starts labelled, spiral expands outward from 2019, constant spacing
+          (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle=day-of-year, radius=cycle count, color=temperature; all 1825
-          points represented.
+        comment: Angle from the real day-of-year (leap years handled), radius from
+          cycle count, color from temperature; all 1825 points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; colorbar substitutes appropriately
-          for a legend on continuous data.
+        comment: Title in mandated format; colorbar serves as legend for the single
+          continuous encoding
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all core aspects of the spiral-timeseries plot type.
+        comment: Five full cycles show periodicity aligned on radii plus the continuous
+          outward flow
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Berlin-like daily temperature climate, plausible and neutral.
+        comment: Berlin-like daily temperatures, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 0°C-centered diverging norm plus data skewed positive compresses
-          most of the interesting range into similar reds; the 0.6°C warming trend
-          is too small to read visually.
+        passed: true
+        comment: About -10 to 32 °C with a seasonal amplitude of 11 °C; sensible for
+          a temperate climate
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -195,55 +189,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes.
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI.
+        passed: false
+        comment: Separate ScalarMappable (lines 113-114) duplicates what fig.colorbar(lc)
+          gives (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi=400
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: LineCollection, ScalarMappable/colorbar, TwoSlopeNorm — all idiomatic
-          modern matplotlib Axes-level patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: LineCollection segment-coloring + TwoSlopeNorm diverging colorbar
-          is a genuinely matplotlib-specific technique.
+        passed: true
+        comment: 'LineCollection with set_array + norm and fig.colorbar: the idiomatic
+          matplotlib way to color a path by value'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: TwoSlopeNorm centring the diverging ramp and per-segment LineCollection
+          coloring are matplotlib-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T03:01:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - line-collection
   patterns:
   - data-generation
   - explicit-figure
@@ -252,5 +250,3 @@ impl_tags:
   styling:
   - minimal-chrome
   - custom-colormap
-  - alpha-blending
-  - grid-styling
