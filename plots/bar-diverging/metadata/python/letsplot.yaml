@@ -2,58 +2,59 @@ library: letsplot
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:48:32Z'
-updated: '2026-08-18T13:06:54Z'
+updated: '2026-12-03T05:46:51Z'
 generated_by: claude-sonnet
-workflow_run: 32138983855
+workflow_run: 47044072553
 issue: 2009
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/letsplot/plot-dark.html
-quality_score: 94
+quality_score: 80
 review:
   strengths:
-  - 'Fixed the prior legend-border weakness: legend_background is now fill-only (no
-    color= stroke), so both renders show a clean, frameless legend box.'
-  - Added layer_tooltips() with Category/Score/Sentiment lines on geom_bar — a genuine
-    lets-plot-specific interactive feature that a static grammar-of-graphics library
-    like plotnine cannot replicate, directly addressing the prior Library Mastery
-    feedback.
-  - Value labels were bumped from 3.2mm to 3.6mm and kept bold, creating a clearer
-    visual hierarchy against the 10pt tick labels, especially for short bars near
-    the zero line (e.g. Technical Support at -8).
-  - Alpha-mapped |score| magnitude layered on top of the positive/negative hue split
-    remains a genuinely useful second encoding dimension — the strongest sentiment
-    visually dominates mild responses.
-  - Sorted bars, a clear zero-baseline vline, and direct end-of-bar value labels give
-    an immediately scannable best-to-worst narrative.
-  - 'Both renders are fully theme-correct: matching #FAF8F1/#1A1A17 backgrounds, correct
-    INK/INK_SOFT chrome, and pixel-identical data colors across themes.'
-  - Semantic-exception color mapping (green=Positive/red=Negative) is backed by a
-    redundant positional encoding (bar direction from zero), so hue is never the sole
-    signal.
+  - Horizontal bars sorted from the largest positive score (Payment Options, 68) down
+    to the most negative (Mobile App, -38), with a heavy theme-token zero rule across
+    the full span of the bars in both renders
+  - 'Semantic Imprint mapping: positive bars in brand green #009E73, negative bars
+    in matte red #AE3030, with direction also carried by side, so hue is never the
+    sole signal'
+  - Direct end-of-bar value labels, left-aligned past positive tips and right-aligned
+    past negative tips, read exact scores without the axis and clear the zero rule
+    even for the -8 bar
+  - layer_tooltips() with Category / Score / Sentiment lines on geom_bar gives lets-plot-native
+    hover inspection in the HTML output
+  - 'Adaptable code: column constants, a replaceable data block, data-driven label
+    padding, and value-label layers that skip an empty side'
+  - 'Both renders are theme-correct: #FAF8F1 / #1A1A17 surfaces, INK / INK_SOFT chrome,
+    L-shaped axis lines, identical data colors across themes'
   weaknesses:
-  - 'Library Mastery still has room: the core grammar (geom_bar + geom_vline + geom_text
-    + scale_fill_manual) remains largely portable to plotnine. The added tooltips
-    config is a good step, but a bigger lets-plot-only feature (e.g. built-in pan/zoom,
-    or an interactive legend) would differentiate the HTML output further.'
-  - Aesthetic sophistication is solid but stops short of a truly bespoke, publication-grade
-    look — e.g. no custom typography treatment or additional micro-annotation (such
-    as score-band grouping) beyond the alpha encoding.
+  - 'DE-02 (both): the vertical grid lines are drawn in full-opacity INK at size 0.3
+    and read as a high-contrast grid that competes with the bars, short of the style
+    guide''s subtle grid → INK at 15 % opacity (rgba(26,26,23,0.15) light / rgba(240,239,232,0.15)
+    dark). Likely cause: panel_grid_major_x=element_line(color=INK, size=0.3).'
+  - 'SC-02 (both): fill opacity scales with |score| (alpha 0.55–1.0), so the positive
+    bars range from saturated green to a washed mint and the negative bars from red
+    to pale pink (light) or dark maroon (dark), breaking the ''one color for every
+    positive bar and a contrasting one for every negative bar'' property → one solid
+    fill per sign. Likely cause: alpha=STRENGTH in aes() with scale_alpha(range=[0.55,
+    1.0]).'
+  - 'Suggestion: the bars carry a bright white outline that reads heavy on the dark
+    surface; a page-colored or no outline would sit quieter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "bar-diverging · letsplot · anyplot.ai" centered at top; dark "Category" y-axis title (rotated) with gray category tick labels (Payment Options, Product Quality, ... Mobile App) down the left; "Net Promoter Score (-100 to +100)" x-axis title with gray numeric ticks (-40 to 80) below; subtle vertical gridlines at each x tick; a bolder dark vertical rule marks the zero baseline; a clean, frameless legend "Sentiment" (Positive/Negative swatches) sits at the right, near the plot, with no visible border box.
-      Data: Bars extend right (green, #009E73 family) for positive scores and left (matte red, #AE3030 family) for negative scores, with fill opacity scaling by |score| so stronger sentiment reads darker/more saturated. Bold gray value labels ("68", "62", ... "-38") sit just past each bar's tip, clearly distinct in weight from the tick labels — confirmed no overlap with the zero-baseline rule even for the smallest bar (Technical Support, -8). First/dominant series color is #009E73 as required.
-      Legibility verdict: PASS — all title, axis, tick, legend, and value-label text is clearly readable against the light background; no light-on-light issues.
+      Background: Warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
+      Chrome: Bold dark title "bar-diverging · python · letsplot · anyplot.ai" centered at top (~50 % width); y-axis title "Category" and x-axis title "Net Promoter Score (-100 to +100)" in dark INK; dark-gray tick labels (12 category names, -40 to 80); L-shaped axis lines (left and bottom only); vertical grid lines at each x tick drawn in full-opacity dark ink, clearly visible; heavy dark zero rule; legend "Sentiment" (Positive / Negative swatches) on an elevated fill at the right, near the panel. All text readable.
+      Data: 12 horizontal bars sorted from Payment Options (68) at top to Mobile App (-38) at bottom; positive bars #009E73 green, negative bars #AE3030 red, both with opacity scaled by |score| (pale pink at -8, washed mint at 28); bold value labels past each bar tip, no collisions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout and text content as the light render, now in light-gray/off-white (#F0EFE8 primary, #B8B7B0 secondary) — title, axis titles, tick labels, and legend text are all light-colored and clearly legible. The legend panel shows a subtly lighter elevated fill (#242420) against the near-black plot background but carries no stroked border, matching the light render's frameless treatment.
-      Data: Same green/red bars with the same alpha-by-magnitude scaling; bars additionally show a thin white keyline in this render (visible against the dark background, effectively blending into the light background's near-white tone). Data colors are pixel-identical to the light render (#009E73 positive / #AE3030 negative family) — only chrome flipped.
-      Legibility verdict: PASS — no dark-on-dark failures; all tick labels, axis titles, title, and value labels remain clearly visible against the near-black background.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same layout; title and axis titles in light #F0EFE8, ticks in #B8B7B0, light zero rule and light grid lines, legend on #242420 elevated fill. No dark-on-dark text anywhere.
+      Data: Same green and red fills as the light render (categorical colors identical); the alpha scaling now darkens weak bars toward the background (Technical Support -8 reads dark maroon); bars carry a bright white outline; value labels in light ink, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,78 +65,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit; readable in both themes; value labels (3.6mm,
-          bold) now read as a distinct hierarchy above tick labels, resolving prior
-          attempt's weak spot near the zero line
+        comment: All sizes explicit (16/12/10 pt, labels 3.6 mm bold); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between value labels, bars, ticks, or the zero-baseline
-          rule, including the shortest bar (-8)
+        comment: No collisions; value labels clear the zero rule even at -8
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars with generous width=0.75 and spacing, all clearly visible
+        comment: 12 bars at width 0.75, all visible; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green redundantly encoded by bar direction from zero, not sole
-          signal; Imprint palette is CVD-optimized
+        comment: Green/red backed by bar direction from zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas measured 3200x1800 exactly; plot fills the canvas well, legend
-          sits near the plot, nothing cut off
+        comment: Panel fills the 3200x1800 canvas; legend near the panel; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label descriptive with implied range/units (Net Promoter Score
-          -100 to +100)
+        comment: '''Net Promoter Score (-100 to +100)'' descriptive with its range'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Positive=#009E73, Negative=#AE3030 (correct semantic-exception mapping);
-          theme-correct #FAF8F1/#1A1A17 chrome in both renders'
+        comment: 'Positive #009E73, negative #AE3030 (semantic anchors); theme-correct
+          surfaces'
     design_excellence:
-      score: 16
+      score: 6
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Semantic palette + alpha-encoded magnitude + direct labels go well
-          beyond defaults, but overall polish stops short of a bespoke publication-grade
-          look
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 0
         max: 6
-        passed: true
-        comment: Legend border removed per prior feedback; subtle single-axis gridlines,
-          generous whitespace, no frame clutter
+        passed: false
+        comment: Full-opacity INK grid lines read high-contrast, short of the style-guide
+          baseline (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Sort order + alpha-magnitude encoding + zero baseline create a clear,
-          immediately readable hierarchy
+        passed: false
+        comment: Sort order is prescribed by the Notes; no hierarchy chosen beyond
+          it (the alpha emphasis breaks C3, so it earns nothing)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,26 +138,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal diverging bar chart
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Contrasting colors, horizontal orientation, zero-baseline indicator,
-          sorted bars — all present
+        comment: Zero rule, sorting, horizontal orientation present; C3 (one color
+          per sign) broken by the alpha-by-|score| scaling (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Score, y=Category, all 12 categories visible
+        comment: Bars from zero at their values; full value axis with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match Sentiment values
+        comment: Title format exact incl. 'python'; legend 'Sentiment' with Positive/Negative
     data_quality:
       score: 15
       max: 15
@@ -172,20 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 positive / 6 negative categories with varied magnitudes from -38
-          to +68
+        comment: 8 positive and 4 negative scores of varied magnitude, including a
+          short -8 bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral NPS-style customer satisfaction survey
+        comment: Neutral NPS-style customer-experience survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values plausible for an NPS-style -100..+100 scale
+        comment: Scores -38 to 68 plausible on the -100..+100 NPS scale; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,58 +191,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic literal data, no randomness
+        comment: Literal deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pandas, lets_plot, ggsave used
+        comment: os, pandas, lets_plot, ggsave all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert layered grammar-of-graphics composition (geom_bar + geom_vline
-          + per-layer geom_text + scale_fill_manual + scale_alpha)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with custom Category/Score/Sentiment lines is a
-          genuine lets-plot-only interactive feature added this attempt; a further
-          differentiator (pan/zoom, interactive legend) would push this higher
+        comment: Layered grammar (geom_bar, geom_vline, geom_text, scale_fill_manual)
+          as the library prompt shows; nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with custom Category/Score/Sentiment lines, a lets-plot-native
+          interactive feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T05:43:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - hover-tooltips
+  - html-export
   patterns: []
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
