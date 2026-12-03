@@ -2,114 +2,98 @@ library: letsplot
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:30:06Z'
-updated: '2026-08-05T13:40:11Z'
+updated: '2026-12-03T01:01:49Z'
 generated_by: claude-sonnet
-workflow_run: 31009557034
+workflow_run: 47007171358
 issue: 1821
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Canvas is now exactly on-contract (3200×1800 confirmed by direct PNG measurement)
-    after correcting ggsize(1600,900)/scale=3 to ggsize(800,450)/scale=4, with font
-    sizes retuned to match.
-  - Edge-highlighted markers (shape=21, BRAND fill, PAGE_BG-colored stroke) give points
-    a light halo that keeps overlapping clusters (x≈15-20, x≈78-80) readable instead
-    of muddying into solid blobs.
-  - geom_smooth(method='lm') draws the fitted line/CI while the annotation text is
-    computed independently via closed-form OLS, so the displayed equation and R² match
-    the drawn line exactly.
-  - layer_tooltips() is enriched on both geom_point (formatted spend/sales) and geom_smooth
-    (fitted value + 95% CI range) — genuine, working interactivity that adds real
-    value in the HTML output without faking anything in the PNG.
-  - 'Both renders are theme-correct: backgrounds match the #FAF8F1/#1A1A17 tokens
-    exactly, chrome (title/axis/ticks/annotation box/grid) flips appropriately, and
-    data colors (green points, purple line/band) are pixel-identical across themes.'
+  - geom_smooth(method='lm', level=0.95) computes the fitted line and 95% band natively,
+    and the annotation's equation and R² come from closed-form OLS on the same data,
+    so they match the drawn line exactly
+  - Point markers use shape=21 with a page-colored stroke and alpha 0.65, so overlapping
+    clusters (x≈15-20, x≈78-80) stay readable in both themes
+  - layer_tooltips() on both layers, including the smooth's stat variables (@..y..,
+    @..ymin.., @..ymax..), adds fitted value and CI range on hover in the HTML
+  - 'Both renders are theme-correct: page, ink, grid and the elevated annotation card
+    all flip via tokens, data colors identical across themes'
   weaknesses:
-  - The ggmarginal("tr", size=0.09, layer=geom_density(...)) layer added this round
-    to showcase a distinctive lets-plot feature does not render at all — confirmed
-    absent from both plot-light.png/plot-dark.png (direct pixel crop of the top and
-    right panel edges shows a plain rectangular border, no density strip) and from
-    plot-light.html/plot-dark.html (zero occurrences of "marginal" or "density" in
-    the exported spec). This is dead code that claims a feature the shipped artifact
-    does not have.
-  - Design storytelling is still the standard fit-line + CI + equation pattern; the
-    one device meant to push past that (the marginal density) isn't functioning, so
-    DE-03 stays at baseline.
-  - Library Mastery leans entirely on layer_tooltips() as the working distinctive
-    feature — the ggmarginal attempt intended to add a second one does not count since
-    it produces no visible output.
+  - 'Suggestion: a little inner padding on the annotation card (label_padding) would
+    keep the equation text off the card''s left and top edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target — not pure white, not dark.
-      Chrome: Title "scatter-regression-linear · letsplot · anyplot.ai" in dark ink, top-left. Axis titles "Advertising Spend ($K)" / "Sales Revenue ($K)" in dark ink. Tick labels in softer grey-ink. Grid lines are faint dark lines at low opacity — subtle but visible. Annotation card (top-left, "y = 2.37x + 56.7" / "R² = 0.888") sits on a near-white elevated card, dark text, clearly readable and clear of any data points. Direct pixel crop of the top edge and right edge of the panel confirms a plain rectangular border with NO marginal density strip present, despite the code adding ggmarginal("tr", ...).
-      Data: 100 scatter points, Imprint green (#009E73) fill with a light cream (page-bg colored) stroke ring, alpha 0.65 — clearly distinguishable from background and readable even in dense clusters (x≈15-20, x≈78-80). Regression line is solid purple/magenta (#C475FD) at higher opacity than the points; the 95% CI band is the same purple at low fill alpha, forming a soft translucent envelope.
-      Legibility verdict: PASS — all title/axis/tick/annotation text reads cleanly against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'scatter-regression-linear · python · letsplot · anyplot.ai' top-left in dark ink; axis titles 'Advertising Spend ($K)' and 'Sales Revenue ($K)' in dark ink; tick labels in soft dark grey; faint grid; L-shaped axis lines (left and bottom only). Annotation card top-left ('y = 2.37x + 56.7' / 'R² = 0.888') on a near-white elevated card, clear of all points and the line.
+      Data: 100 points in #009E73 with a cream ring, alpha 0.65; solid purple #C475FD regression line rising left to right; light purple 95% CI band, narrowest mid-data and widening toward both ends; points inside the band remain visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target — not pure black, not light.
-      Chrome: Title and axis titles render in light off-white ink, clearly visible. Tick labels in a softer light-grey ink, readable. Grid lines are faint light lines at low opacity. Annotation card uses a dark elevated background (slightly lighter than the plot bg) with light text — readable, no dark-on-dark failure. Same pixel-crop check on the dark render's top/right panel edges confirms the marginal density strip is likewise absent (plain rectangular border, zero "marginal"/"density" references in plot-dark.html).
-      Data: Scatter points and regression line/CI band are pixel-identical in color/alpha to the light render — confirming only chrome flipped for the theme. Brand green and CI purple both remain vivid against the near-black surface.
-      Legibility verdict: PASS — no dark-on-dark text, all chrome elements clearly legible, brand green and CI purple both readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light off-white ink; tick labels in light grey; faint light grid; L-shaped axis lines; annotation card on a slightly lighter dark surface with light text. No dark-on-dark text.
+      Data: same green points (ring now dark page color) and same purple line and band as the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; annotation
-          box legible on both surfaces
+        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt, annotation 4.5 mm; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation box placed clear of the data cloud; no text collisions
+        comment: Annotation card sits in the empty top-left corner, clear of points
+          and line; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: n=100 points at size=3/alpha=0.65 with light-stroke edges stay distinguishable
-          even in overlapping clusters; regression line/CI clearly layered
+        comment: 100 points at size 3, alpha 0.65 with a page-colored ring stay distinguishable
+          in clusters; line and band clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing has strong contrast on both backgrounds, not
-          red-green dependent
+        comment: Green points against purple line, no red-green signal, good contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas measured exactly 3200x1800; title ~40% width, balanced axis
-          labels, no overflow
+        comment: 3200x1800 canvas well used; title ~58% of width, balanced axis labels,
+          no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled with units ($K)
+        comment: 'Advertising Spend ($K) / Sales Revenue ($K): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, regression uses Imprint position-2 #C475FD,
-          backgrounds match theme tokens exactly in both renders'
+        comment: 'Points #009E73, line and band Imprint position 2 #C475FD, backgrounds
+          #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,21 +101,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom theme (L-shaped spines, edge-highlighted markers, boxed annotation)
-          above generic defaults, not exceptional
+        comment: 'Above baseline: page-colored halo ring on each point and an elevated-token
+          annotation card'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Panel border removed, subtle grid, adequate whitespace — modest refinement
+        comment: L-shaped axes, subtle grid (baseline), plus tightened scale expands
+          and a data-derived annotation position in the empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Fit line + CI + equation give a clear focal point but it's the standard
-          pattern; the marginal-density device meant to deepen this doesn't render
+        passed: false
+        comment: Data displayed as the Notes ask, no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +125,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + linear regression
+        comment: Scatter with linear regression line and CI band; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Scatter points, regression line, 95% CI band, R²/equation annotation
-          all present
+        comment: Points with alpha 0.65, solid contrasting line, 95% CI band, R² and
+          equation on the plot, regression in title (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, full data range shown
+        comment: x/y mapped correctly, all data visible, marks at their values; band
+          narrowest mid-data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; no legend needed (single series)
+        comment: Title in the mandated format with language segment; single series,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -170,21 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter, fit, CI, and statistical summary together
+        comment: Shows scatter, fit, CI band, equation and R² together, with visible
+          scatter and a few outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Advertising spend vs sales revenue is plausible and neutral
+        comment: Advertising spend vs sales revenue, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Spend $10-100K, revenue $50-320K are sensible business-domain values
+        comment: Spend $10-100K, revenue $60-320K; checked slope 2.37 positive agrees
+          with rising line and R² 0.888 computed from the data
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,7 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat script: imports, theme tokens, column constants, data block,
+          plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,20 +193,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pandas, lets_plot used
+        comment: Explicit import list, every name used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: ggmarginal(...) layer is dead code — confirmed absent from both PNG
-          renders and both HTML exports, a real correctness defect
+        passed: true
+        comment: Appropriate complexity; closed-form slope/intercept for the annotation
+          is allowed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current ggsave API
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html, current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -227,22 +217,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper ggplot-grammar layering, scale_*_continuous expand tuning
+        comment: Grammar layering with geom_smooth(method='lm', level=0.95) computing
+          the fit and band natively
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() works and is genuinely distinctive, but the ggmarginal
-          density attempt added specifically to strengthen this criterion does not
-          render, so it earns no credit
+        comment: layer_tooltips() using geom_smooth's stat variables (@..y.., @..ymin..,
+          @..ymax..) in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T00:58:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep:

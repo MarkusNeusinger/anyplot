@@ -2,136 +2,133 @@ library: pygal
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:30:33Z'
-updated: '2026-08-05T14:00:35Z'
+updated: '2026-12-03T01:02:56Z'
 generated_by: claude-sonnet
-workflow_run: 31009235022
+workflow_run: 47007478875
 issue: 1821
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 80
 review:
   strengths:
-  - The attempt-2 CI-band rendering bug (thick stray vertical bar at the band's left
-    cap) is fully fixed — rebuilt as two independent open-curve fills (upper-bound
-    fill + page-background erase layer) instead of one hand-closed polygon, and both
-    renders now show a clean diagonal-capped band with no artifact.
-  - The 95% CI band now reads as genuine soft translucent shading (fill-opacity 0.3,
-    thin 1.5px low-opacity boundary stroke) rather than the bold opaque ribbon of
-    earlier attempts, resolving the SC-02 note from Review 1 and 2.
-  - 'Attempt-1''s VQ-05 margin imbalance stays fixed: the 3-column legend sits centered
-    below the x-axis title with balanced left/right margins and no dead-space column.'
-  - 'First categorical series is exactly #009E73, backgrounds are correctly #FAF8F1
-    (light) / #1A1A17 (dark), and data colors are pixel-identical across both renders
-    — only chrome flips.'
-  - R² is folded prominently into the title and the fit equation into the regression-line
-    legend label, a well-documented workaround for pygal's lack of a free-text annotation
-    API.
-  - 'Clean, reproducible, KISS-structured code: single seed, only-used imports, no
-    fake interactivity, correct plot-{THEME}.png/.html outputs.'
+  - Grid guides take INK_MUTED via guide_stroke_color/major_guide_stroke_color, so
+    the dotted grid stays visible on the dark page as well as the light one
+  - Tick labels on both axes share one size (label_font_size = major_label_font_size
+    = 44), giving balanced axes
+  - R² is folded into the title and the fit equation into the regression line's legend
+    label, the sensible place given pygal has no free-text annotation API
+  - 'First series is exactly #009E73, the line #C475FD, backgrounds #FAF8F1/#1A1A17,
+    data colours identical across renders'
+  - The 95% CI band is soft translucent shading, narrowest at the data mean and widening
+    toward both ends, labelled '95% CI Band' in the legend
+  - Clean flat script with a df-driven column block, seed, only used imports, and
+    both PNG and HTML outputs (HTML keeps pygal's native tooltips)
   weaknesses:
-  - 'Overall design polish is solid and workmanlike but still short of publication-tier:
-    the y-axis boundary line and chart chrome remain close to pygal defaults beyond
-    the custom Style tokens, and the CI band, while now soft, doesn''t clearly let
-    grid lines show through it in dense crossing regions.'
-  - The mandated title plus the added R² clause spans roughly 85% of canvas width
-    — well within the no-clipping/no-overflow bound, but there is little headroom
-    left if the title needs to grow further; keep an eye on the char-count-based font-scaling
-    formula.
-  - The per-series opacity/stroke overrides depend on injected raw CSS with !important
-    to beat pygal's own scoped .reactive rule — functionally correct and clearly commented,
-    but a workaround rather than a first-class pygal styling API, so it's fragile
-    to future pygal version changes to its generated CSS class names.
+  - 'VQ-03 (both): a thin page-coloured sliver runs vertically at the band''s left
+    end (x≈5, from about Revenue 50 down to the x-axis), a stray edge of the erase
+    layer → no mark outside the band. Likely cause: the page-coloured fill under ci_lower
+    closes to the baseline at its first vertex.'
+  - 'CQ-04 (code): lines 46–52 write the 95% confidence band out by hand (residual
+    std, t quantile, standard error of the mean prediction) → statsmodels `OLS(y,
+    add_constant(x)).fit().get_prediction(add_constant(x_line)).conf_int(alpha=0.05)`.
+    Likely cause: hand-rolled CI formula.'
+  - 'Suggestion: the word ''regression'' in the descriptive title prefix (e.g. ''Linear
+    Regression: Advertising Spend vs. Revenue'') would name the analysis outright.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "Advertising Spend vs. Revenue (R² = 0.954) · scatter-regression-linear · python · pygal · anyplot.ai" renders fully in dark ink across ~85% of canvas width, not clipped at any edge. Axis titles "Advertising Spend ($K)" / "Revenue ($K)" and all tick labels are dark, legible, and proportionate. Subtle dashed gridlines on both axes. The 3-column legend ("95% CI Band" gray swatch, "Data Points" green swatch, "Regression Line (y = 4.73x + 30.6)" purple swatch) sits centered below the x-axis title with balanced margins on both sides - no left dead-space column.
-      Data: 90 green (#009E73) scatter points at moderate transparency (dot_opacity=0.65) showing a clear, realistic positive linear trend with noise. A soft translucent gray 95% CI band (fill-opacity 0.3, thin low-opacity boundary) hugs a solid light-purple regression line running through the cloud. The band's left cap now closes cleanly with a diagonal edge - the thick stray vertical-bar artifact from the previous attempt is gone (verified by cropping/zooming into the band's left cap and the region where it crosses a gridline).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Advertising Spend vs. Revenue (R² = 0.954) · scatter-regression-linear · python · pygal · anyplot.ai' in dark ink, ~80% of the width, unclipped; axis titles 'Advertising Spend ($K)' and 'Revenue ($K)'; tick labels 10–50 and 40–320 all at one size, dark and legible; muted grey dotted grid; 3-column legend below ('95% CI Band', 'Data Points', 'Regression Line (y = 4.73x + 30.6)').
+      Data: 90 #009E73 points at alpha 0.65 with a clear positive trend, a solid purple (#C475FD) regression line, a translucent grey 95% CI band narrowest mid-range and widening at both ends. A thin page-coloured sliver sits at the band's left end below it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now in light ink, fully legible, not clipped top or bottom. Same balanced 3-column legend, light-ink text, fully readable. No dark-on-dark issues anywhere.
-      Data: Colors are pixel-identical to the light render (green dots, purple regression line, gray CI band) - only chrome flipped. The same left-cap region was cropped and checked: band closes cleanly with no artifact, matching the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; the dotted grid is muted grey and visible.
+      Data: green points, purple line and grey band identical to the light render; only chrome flipped. Same small sliver at the band's left end.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes; title runs ~85% width
-          but within bounds
+        comment: Explicit font sizes (title scaled to 61, ticks 44, legend 38); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; prior CI-band rendering artifact confirmed fixed
+        comment: No text collisions; R² sits in the title and the equation in the
+          legend, clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: 90 points at dots_size=14, alpha 0.65 - visible; some dense clusters
-          blend but that's data density, not a rendering flaw
+        passed: false
+        comment: Points and line well visible; a thin page-coloured sliver at the
+          band's left end (x≈5, from about 50 down to the x-axis) is a stray artifact
+          of the erase layer (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple, strong contrast, not a red-green pairing
+        comment: Green points vs purple line vs grey band; no red-green pairing, good
+          contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced bottom legend, nothing cut off, no dead-space
-          margin
+        comment: 3200x1800 canvas well used; tick labels on both axes at one size
+          (44); bottom legend balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with $K units
+        comment: 'Descriptive axis titles with units: Advertising Spend ($K), Revenue
+          ($K)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme backgrounds, colors identical
-          across renders'
+        comment: 'First series #009E73, purple #C475FD second; backgrounds #FAF8F1/#1A1A17;
+          grid from INK_MUTED visible in both themes'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom Style tokens, computed title scaling, two-layer band construction
-          - competent but not yet publication-tier
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Grid subtle and band now soft, but chart chrome (axis boundary line)
-          still close to pygal defaults
+        comment: Dotted muted grid and soft band meet the baseline; no further refinement
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: R² in title, equation in legend, band+line create a clear focal trend
+        passed: false
+        comment: R² and equation are what the Notes ask for; no hierarchy chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: pygal.XY scatter with regression line
+        comment: pygal.XY scatter with fitted line and CI band, the requested type,
+          no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² prominent, distinct-colored regression line, now-soft semi-transparent
-          CI band, moderate point alpha, equation annotation
+        comment: R² displayed, distinct solid line, semi-transparent 95% CI band,
+          alpha 0.65 points, equation in legend; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=ad spend, y=revenue correctly mapped, full data range shown
+        comment: x = ad spend, y = revenue; all 90 points at their values; axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match series
+        comment: Title 'Advertising Spend vs. Revenue (R² = 0.954) · scatter-regression-linear
+          · python · pygal · anyplot.ai' in the mandated form; legend names the band
+          '95% CI Band'
     data_quality:
       score: 15
       max: 15
@@ -171,21 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, regression line, CI band, R², equation all present
+        comment: 'Scatter, fit, CI band widening toward the ends, R², equation, a
+          few outliers outside the band: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ad spend vs revenue, plausible and neutral
+        comment: Advertising spend vs revenue, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $K ranges for the domain
+        comment: $K ranges sensible; slope 4.73 and R² 0.954 fall out of linregress
+          on the generated data (checked in code)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -193,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script, imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,46 +207,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (numpy, pygal, scipy.stats, os)
+        comment: numpy, pandas, pygal, Style, scipy.stats, os all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Workaround complexity is justified and clearly commented, no fake
-          functionality
+        passed: false
+        comment: Confidence band written out by hand (residual std, t quantile, standard
+          error) where statsmodels OLS get_prediction().conf_int() computes it (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Style object, XY chart used well; relies on injected raw CSS !important
-          to override pygal's own scoped .reactive rule
+        comment: Style object and XY chart used as intended; raw CSS !important overrides
+          and a page-coloured erase layer are workarounds, nothing beyond the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Two-fill CI-band technique, char-count-scaled title sizing, per-series
-          opacity override are genuine pygal-specific problem-solving
+        passed: false
+        comment: HTML output carries pygal's native tooltips; nothing distinctive
+          beyond the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T00:59:18Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
-  - html-export
   - layer-composition
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
