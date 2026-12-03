@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -43,19 +43,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal length (cm)"  # role: features
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 SPECIES = "Species"  # role: labels
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = load_iris()
-df = pd.DataFrame(iris.data, columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH])
+df = pd.DataFrame(iris.data, columns=FEATURES)
 df[SPECIES] = pd.Categorical.from_codes(iris.target, iris.target_names)
 
 # Plot: reads only df and the constants above
-FEATURES = [c for c in df.columns if c != SPECIES]
 df = df.dropna(subset=FEATURES)
 groups = df[SPECIES].astype(str).unique().tolist()
 pca = PCA(n_components=2)
@@ -92,7 +88,7 @@ theta = np.linspace(0, 2 * np.pi, 200)
 df_circle = pd.DataFrame({"x": np.cos(theta) * scale_factor, "y": np.sin(theta) * scale_factor})
 
 limit = max(scale_factor * 1.1, np.max(np.abs(scores)) * 1.1)
-text_size = 5.5  # geom_text size is in mm
+text_size = 8  # geom_text size is in points here, matching the 8 pt tick labels
 
 anyplot_theme = theme(
     figure_size=(6, 6),
