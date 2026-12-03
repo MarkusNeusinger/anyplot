@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:36:54Z'
-updated: '2026-11-21T12:09:44Z'
+updated: '2026-12-03T23:24:58Z'
 generated_by: claude-sonnet
-workflow_run: 44901966587
+workflow_run: 47226187317
 issue: 2272
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,48 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
+  - imprint_seq built from SEQ_FIELDS with the theme's field stops, so the high counts
+    are the most prominent cells on both pages (dark aubergine on light, bright lavender
+    on dark)
   - A labelled DataFrame (index and columns named True Label / Predicted Label) lets
     seaborn take tick labels and axis titles straight from the data
+  - sns.heatmap's own luminance-based annotation coloring keeps every cell number
+    legible in both themes without extra code
   - Realistic plant-disease scenario where the Leaf Rust/Blight mirror confusion and
     the rare Mosaic Virus class show through the data alone
-  - Every cell number reads at high contrast in both themes
   weaknesses:
-  - 'VQ-05 (both): the 77-character title spans about 92 % of the canvas width, well
-    past the heatmap and color bar it heads → under about 85 % of the canvas (a shorter
-    descriptive prefix or about -1 pt). Likely cause: the long ''Plant Disease Classifier''
-    prefix at 10 pt.'
-  - 'VQ-07 (both): the colormap is a two-stop #009E73 to #4467A3 ramp, identical in
-    both themes, instead of imprint_seq with the theme''s field stops → SEQ_FIELDS
-    from the seaborn library prompt. Likely cause: LinearSegmentedColormap.from_list
-    built from IMPRINT_PALETTE[0] and [2].'
-  - 'SC-02 (dark): C3 missed: on the dark page the high counts are the darker slate-blue
-    cells, so the strongest cells do not stand out → a ramp that runs dark to bright
-    on the dark page (the dark SEQ_FIELDS stops). Likely cause: the same two-stop
-    ramp in both themes.'
-  - 'CQ-04 (code): lines 87-99 work out a light or dark text color for every cell
-    next to sns.heatmap''s own annotation coloring (and the strict zip fails when
-    a cell is NaN) → remove and rely on sns.heatmap, checking contrast on mid-ramp
-    cells. Likely cause: a hand-written contrast pass.'
   - 'Suggestion: an optional diagonal outline (the Notes allow one) would mark the
     correct predictions without changing cell colors.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title "Plant Disease Classifier · confusion-matrix · python · seaborn · anyplot.ai" in dark ink spanning about 92 % of the canvas; y-axis title "True Label", x-axis title "Predicted Label"; class tick labels in dark grey (x rotated 30 degrees); color bar titled "Count", ticks 25-175. All readable.
-      Data: 5x5 grid with page-colored gaps on a two-stop #009E73 to #4467A3 ramp: off-diagonal cells brand green with near-black numbers, diagonal cells teal to slate blue with white numbers.
+      Chrome: title "confusion-matrix · python · seaborn · anyplot.ai" in dark ink, about two thirds of the width; y-axis title "True Label", x-axis title "Predicted Label"; class tick labels in dark grey (x rotated 30 degrees); color bar titled "Count", ticks 25-175. All readable.
+      Data: 5x5 grid with page-colored gaps on imprint_seq light field stops: off-diagonal cells pale mint with near-black bold numbers; diagonal cells green-teal (87), blue (118, 131, 142) and dark aubergine (184) with white numbers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and "Count" in light ink, ticks light grey; no dark-on-dark text.
-      Data: the identical green-to-blue cell colors as the light render (the ramp has no dark stops), so the high values get darker on the dark page; numbers keep the same white / near-black choice and stay readable.
+      Data: the ramp uses the dark field stops (olive -> green -> lavender): off-diagonal cells dark olive with white numbers, 87 brand green with white, 118/131 light teal with white, 142 light teal and 184 pale lavender with dark numbers. The ramp changes with the theme as a continuous ramp should; high counts stand out brightest on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,34 +49,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; every cell number switches between white and near-black
-          by contrast and reads in both themes
+        comment: Explicit sizes (title 12, axis titles 11, ticks 9, cell numbers 11
+          bold); seaborn picks light or dark cell text by cell luminance, and every
+          number reads in both themes, including the bright 184/142 cells (dark text)
+          on the dark ramp
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; rotated x tick labels clear of each other
+        comment: No collisions; the 30-degree x tick labels stay clear of each other
+          and of the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 large cells with page-colored gaps; color bar visible in both
-          themes
+        comment: 25 large cells separated by page-colored gaps; color bar clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Numbers in every cell; no red-green signal
+        comment: Every cell carries its number; the ramp changes in lightness as well
+          as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas, but the 77-character title spans about 92 % of the
-          canvas width, well past the heatmap and color bar (defect line)
+        passed: true
+        comment: Square 2400x2400 canvas; the heatmap and color bar fill it with balanced
+          margins; the mandated title spans about two thirds of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,13 +89,14 @@ review:
         comment: True Label / Predicted Label as the spec asks; color bar titled Count
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Two-stop #009E73 to #4467A3 ramp, the same in both themes, instead
-          of imprint_seq with the theme''s field stops (defect line)'
+        passed: true
+        comment: 'imprint_seq built from SEQ_FIELDS with the theme''s field stops:
+          light runs mint to aubergine, dark runs olive through green to lavender;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -121,14 +114,13 @@ review:
           spacing
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Data chosen to tell a story: the Leaf Rust/Blight mirror confusion
-          (21, 24) is the only mid-tone off-diagonal pair, and the rare Mosaic Virus
-          class has the lightest diagonal cell'
+        comment: The data shows the Leaf Rust/Blight confusion, but no visual hierarchy
+          is chosen beyond the heatmap itself
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,26 +131,26 @@ review:
         comment: Confusion-matrix heatmap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Axis titles, annotations, color bar present; C3 missed in the dark
-          render: high values get darker on the dark page so the strongest cells do
-          not stand out (defect line)'
+        passed: true
+        comment: Axis titles, cell annotations, sequential colormap and color bar
+          present; C1-C4 met in both renders (high counts the most prominent cells
+          on each page); the optional diagonal highlight is not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: True classes on y, predicted on x, same order, diagonal holds correct
-          predictions; color bar spans 2-184
+        comment: True classes on y, predicted on x, same order; the diagonal holds
+          correct predictions; color bar 2-184
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Plant Disease Classifier · confusion-matrix · python · seaborn ·
-          anyplot.ai; color bar titled Count
+        comment: Title confusion-matrix · python · seaborn · anyplot.ai; color bar
+          titled Count
     data_quality:
       score: 15
       max: 15
@@ -175,16 +167,18 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plant disease classifier with real disease names; neutral
+        comment: Plant disease classifier on leaf photos with real disease names;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: row totals 199/167/157/162/102; color bar 2-184 matches
-          the min and max cell; no Check values in the spec'
+        comment: 'Checked: row totals 199/167/157/162/102; cell numbers in the render
+          match the matrix; color bar spans the min and max cells; no Check values
+          in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Short _luminance helper above its first use costs nothing
+        comment: Imports, tokens, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,17 +201,16 @@ review:
         comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 87-99 hand-roll a per-cell text contrast pass beside sns.heatmap's
-          own annotation coloring (defect line)
+        passed: true
+        comment: 'Lean: one sns.heatmap call, seaborn''s own annotation coloring'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
       score: 5
       max: 10
@@ -228,7 +221,8 @@ review:
         max: 5
         passed: false
         comment: Labelled DataFrame so seaborn takes tick labels and axis titles from
-          the index/columns names; cbar_kws/annot_kws
+          the index/columns names; relies on sns.heatmap's luminance-based annotation
+          coloring instead of a manual pass; cbar_kws/annot_kws
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,26 +232,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-21T12:05:47Z'
-  last_kept:
-    pr: 17290
-    code: regression
-    note: '#17290 was kept because the review found it worse than the live version
-      here: White numbers 131 and 118 now sit on light-teal cells at about 2.4-2.7:1
-      contrast, where the predecessor''s numbers were all high-contrast (Leaf Rust
-      and Blight diagonal cells, dark render). Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-03T23:21:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - heatmap
   - colorbar
   - annotations
   - custom-colormap
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
-  - theme-adaptive
   - publication-ready

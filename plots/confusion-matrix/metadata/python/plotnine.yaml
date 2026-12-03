@@ -12,20 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'imprint_seq (#009E73 -> #4467A3) via scale_fill_gradient, identical in both themes,
-    with a colorbar titled ''Sample Count'''
-  - Cell-label color flips at the value midpoint through scale_color_identity, so
-    every count reads on green and blue cells alike in both themes
+  - Integer counts on every cell, with the label color flipped at the value midpoint
+    through scale_color_identity, legible on green and blue tiles in both themes
   - Axis order taken from the data with scale_x_discrete/scale_y_discrete limits and
     coord_fixed square tiles; the diagonal runs top-left to bottom-right
   - Long table via rename_axis().stack().reset_index() keeps the data block a plain
     labeled matrix
-  - Page-colored tile gaps separate cells without heavy borders; mandated title with
-    the python segment
+  - Page-colored tile gaps separate cells without heavy borders; mandated title
   weaknesses:
+  - 'VQ-07 (both): the fill ramp is a two-stop #009E73 -> #4467A3 gradient, the same
+    in both themes, not imprint_seq''s fields stops; low counts are saturated green
+    that does not recede into the light page, and on the dark page the blue diagonal
+    barely outshines the green cells → SEQ_FIELDS per theme ((0, #66E2B2) ... (1,
+    #351E45) light; (0, #404C02), (0.487, #009E73), (1, #CDD9FF) dark). Likely cause:
+    scale_fill_gradient(low=IMPRINT_PALETTE[0], high=IMPRINT_PALETTE[2]) instead of
+    scale_fill_gradientn(colors=..., values=...) from SEQ_FIELDS.'
   - 'Suggestion: the optional diagonal outline the Notes allow would mark the correct
     predictions independently of color.'
   - 'Suggestion: a row-normalized (recall) variant with percentage labels, named on
@@ -33,18 +37,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas
-      Chrome: bold title 'confusion-matrix · python · plotnine · anyplot.ai' (~82 % of width), bold axis titles 'Predicted Label' (x) and 'True Label' (y), class tick labels Negative/Neutral/Positive in INK_SOFT; colorbar 'Sample Count' 20-80 in an elevated box; all readable
-      Data: 3x3 tiles on the imprint_seq ramp, #009E73 for low counts to #4467A3 for the diagonal (85, 72, 81); page-colored gaps between tiles; bold counts, near-black on green cells, off-white on blue cells
+      Chrome: bold title 'confusion-matrix · python · plotnine · anyplot.ai' (~82 % of width), bold axis titles 'Predicted Label' / 'True Label', class ticks in INK_SOFT; colorbar 'Sample Count' 20-80 in an elevated box with a dark frame; all readable
+      Data: 3x3 tiles on a two-stop ramp #009E73 (low) to #4467A3 (high); low cells are saturated brand green that does not recede into the page; integer bold labels, near-black on green, off-white on blue
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, tick labels in light INK_SOFT, colorbar box #242420 with light frame and labels; no dark-on-dark text
-      Data: tile colors identical to the light render; gaps now near-black; cell label colors unchanged and legible on every tile
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, colorbar box #242420 with a light frame; no dark-on-dark text
+      Data: tile colors identical to the light render (the same two-stop ramp, no dark-theme stops); diagonal blue and off-diagonal green are close in lightness on the dark page; labels legible on every tile
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -52,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 13, axis titles 12, ticks 10, cell
-          labels bold); readable in both themes
+        comment: Title 13, axis titles 12, ticks 10, bold 18 pt cell labels; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,14 +76,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Cell text flips dark/light at the value midpoint; green-to-blue ramp
-          is CVD-safe
+        comment: Cell-label color flips at the value midpoint; dark on green and off-white
+          on blue both read; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; balanced matrix and colorbar, nothing clipped
+        comment: 2400x2400 square canvas, matrix plus colorbar balanced, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -89,11 +93,11 @@ review:
           titled ''Sample Count'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3), identical in both themes; backgrounds
-          #FAF8F1 / #1A1A17'
+        passed: false
+        comment: 'Two-stop #009E73 -> #4467A3 ramp, the same in both themes, instead
+          of the theme''s imprint_seq fields stops (defect line)'
     design_excellence:
       score: 9
       max: 20
@@ -103,22 +107,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: explicit typography, theme tokens, nothing
-          beyond it'
+        comment: Style-guide baseline typography and tokens, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Tiles separated by page-colored gaps (geom_tile color=PAGE_BG) instead
-          of ink borders, a separator chosen for this chart
+          of ink borders
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; diagonal stands out through the colormap only, no
-          further hierarchy
+        comment: Diagonal stands out through the colormap only; no hierarchy chosen
+          beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +137,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Axis titles, cell counts, sequential cmap, colorbar; C1-C4 met; optional
-          diagonal highlight not drawn
+        comment: 'C1-C4 met: integer counts on every cell, sequential colormap, colorbar;
+          optional diagonal highlight not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: True on y, predicted on x, same class order on both axes, diagonal
-          top-left to bottom-right
+        comment: True on y, predicted on x, same class order, diagonal top-left to
+          bottom-right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'confusion-matrix · python · plotnine · anyplot.ai'; colorbar
-          title is reader text
+        comment: Mandated title; colorbar title is reader text
     data_quality:
       score: 15
       max: 15
@@ -159,8 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Correct diagonal, asymmetric confusion between adjacent sentiment
-          classes
+        comment: Strong diagonal with asymmetric confusion around the Neutral class
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -200,14 +201,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Long format via rename_axis().stack().reset_index(); no hand-rolled
-          loops
+        comment: Long table via rename_axis().stack().reset_index(); midpoint label
+          flip in one apply
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, 6x6 in
+        comment: Saves plot-{THEME}.png
     library_mastery:
       score: 5
       max: 10
@@ -218,7 +219,7 @@ review:
         max: 5
         passed: false
         comment: Grammar-of-graphics layering, scale_x/y_discrete limits from df,
-          coord_fixed for square cells, scale_color_identity for computed label colors
+          coord_fixed square tiles, scale_color_identity for computed label colors
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -227,8 +228,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   rendered_at: '2026-11-21T12:08:11Z'
+  last_kept:
+    pr: 17592
+    code: regression
+    note: '#17592 was kept because the review found it worse than the live version
+      here: Cell labels now print raw counts as decimals (''85.0'', ''3.0'') instead
+      of integers, so they no longer read as counts (C4) (all nine cell labels, both
+      renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

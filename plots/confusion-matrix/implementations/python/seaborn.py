@@ -1,16 +1,15 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap, to_rgb
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens
@@ -24,7 +23,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Sequential Imprint colormap for single-polarity count data
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 sns.set_theme(
     style="ticks",
@@ -64,7 +68,7 @@ df = pd.DataFrame(
 )
 
 # Plot
-title = "Plant Disease Classifier · confusion-matrix · python · seaborn · anyplot.ai"
+title = "confusion-matrix · python · seaborn · anyplot.ai"
 title_fontsize = round(12 * min(1.0, 67 / len(title)))
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -83,20 +87,6 @@ sns.heatmap(
     ax=ax,
 )
 
-
-# Annotation color per cell: whichever of light/dark ink contrasts better with the cell color
-def _luminance(color):
-    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-values = df.astype(float).to_numpy()
-norm_values = (values - np.nanmin(values)) / (np.nanmax(values) - np.nanmin(values))
-for text, value in zip(ax.texts, norm_values.ravel(), strict=True):
-    lum = _luminance(imprint_seq(value))
-    contrast_light = 1.05 / (lum + 0.05)
-    contrast_dark = (lum + 0.05) / 0.06
-    text.set_color("#FFFFFF" if contrast_light >= contrast_dark else "#1A1A17")
 
 cbar = ax.collections[0].colorbar
 cbar.ax.tick_params(labelsize=9, colors=INK_SOFT)
