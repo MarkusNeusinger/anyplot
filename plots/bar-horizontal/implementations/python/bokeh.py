@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-horizontal: Horizontal Bar Chart
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-08-05
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -13,6 +13,7 @@ from pathlib import Path
 if sys.path and sys.path[0] in ("", "."):
     sys.path.pop(0)
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LabelSet, PrintfTickFormatter
 from bokeh.plotting import figure
@@ -26,32 +27,37 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Top Programming Languages by Developer Popularity (%)
-categories = ["JavaScript", "Python", "TypeScript", "Java", "C#", "C++", "PHP", "Go", "Rust", "Kotlin"]
-values = [65.6, 49.3, 38.5, 33.3, 28.7, 22.4, 18.2, 14.3, 13.1, 9.2]
+# Columns: set these to your table's column names
+CATEGORY = "Language"  # role: category
+VALUE = "Developer Popularity (%)"  # role: value
+LABEL = "Value label"  # role: extra
 
+# Data: replace this block with your own table, for example df = pd.read_csv("popularity.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: ["JavaScript", "Python", "TypeScript", "Java", "C#", "C++", "PHP", "Go", "Rust", "Kotlin"],
+        VALUE: [65.6, 49.3, 38.5, 33.3, 28.7, 22.4, 18.2, 14.3, 13.1, 9.2],
+    }
+)
+
+# Plot: reads only df and the constants above
 # Sort by value (smallest to largest for bottom-to-top display)
-sorted_data = sorted(zip(categories, values, strict=True), key=lambda x: x[1])
-categories_sorted = [x[0] for x in sorted_data]
-values_sorted = [x[1] for x in sorted_data]
-labels_sorted = [f"{v:.1f}%" for v in values_sorted]
+table = df.sort_values(VALUE).reset_index(drop=True)
+table[LABEL] = [f"{v:.1f}%" for v in table[VALUE]]
+categories_sorted = list(table[CATEGORY])
 
 # Split the leader (top bar, highest value) from the rest so it can carry a
 # focal-point emphasis (thicker edge stroke + bolder, larger value label)
 # without introducing a second hue into the single-series palette.
-rest_source = ColumnDataSource(
-    data={"categories": categories_sorted[:-1], "values": values_sorted[:-1], "labels": labels_sorted[:-1]}
-)
-leader_source = ColumnDataSource(
-    data={"categories": categories_sorted[-1:], "values": values_sorted[-1:], "labels": labels_sorted[-1:]}
-)
+rest_source = ColumnDataSource(table.iloc[:-1])
+leader_source = ColumnDataSource(table.iloc[-1:])
 
 # Create figure with categorical y-axis (3200 x 1800 px, the canonical landscape canvas)
 p = figure(
     width=3200,
     height=1800,
     y_range=categories_sorted,
-    x_axis_label="Developer Popularity (%)",
+    x_axis_label=VALUE,
     title="bar-horizontal · python · bokeh · anyplot.ai",
     toolbar_location=None,  # bokeh's default toolbar adds ~30-50px above the plot,
     # which would shrink the saved screenshot below the 3200x1800 target.
@@ -64,32 +70,18 @@ p = figure(
 # Draw horizontal bars with Okabe-Ito color #009E73; the leader (top bar) gets
 # a heavier edge stroke as a focal-point device to sharpen the ranking story
 rest_bars = p.hbar(
-    y="categories",
-    right="values",
-    height=0.7,
-    source=rest_source,
-    color="#009E73",
-    line_color=INK,
-    line_width=2,
-    alpha=0.9,
+    y=CATEGORY, right=VALUE, height=0.7, source=rest_source, color="#009E73", line_color=INK, line_width=2, alpha=0.9
 )
 leader_bars = p.hbar(
-    y="categories",
-    right="values",
-    height=0.7,
-    source=leader_source,
-    color="#009E73",
-    line_color=INK,
-    line_width=4,
-    alpha=1.0,
+    y=CATEGORY, right=VALUE, height=0.7, source=leader_source, color="#009E73", line_color=INK, line_width=4, alpha=1.0
 )
 
 # End-of-bar value labels for direct, at-a-glance reading of each value; the
 # leader's label is bolder and larger, reinforcing it as the headline insight
 value_labels = LabelSet(
-    x="values",
-    y="categories",
-    text="labels",
+    x=VALUE,
+    y=CATEGORY,
+    text=LABEL,
     source=rest_source,
     x_offset=12,
     text_font_size="28pt",
@@ -99,9 +91,9 @@ value_labels = LabelSet(
 p.add_layout(value_labels)
 
 leader_label = LabelSet(
-    x="values",
-    y="categories",
-    text="labels",
+    x=VALUE,
+    y=CATEGORY,
+    text=LABEL,
     source=leader_source,
     x_offset=12,
     text_font_size="34pt",
@@ -114,7 +106,7 @@ p.add_layout(leader_label)
 # Distinctive bokeh interactivity: formatted hover tooltips on both HTML renders
 p.add_tools(
     HoverTool(
-        renderers=[rest_bars, leader_bars], tooltips=[("Language", "@categories"), ("Popularity", "@values{0.0}%")]
+        renderers=[rest_bars, leader_bars], tooltips=[(CATEGORY, f"@{{{CATEGORY}}}"), (VALUE, f"@{{{VALUE}}}{{0.0}}%")]
     )
 )
 
@@ -154,7 +146,7 @@ p.outline_line_color = None
 
 # Set x-axis range starting from 0, with headroom for the end-of-bar labels
 p.x_range.start = 0
-p.x_range.end = 78
+p.x_range.end = table[VALUE].max() * 1.19
 
 # Save as HTML for interactivity
 output_file(f"plot-{THEME}.html")
@@ -180,6 +172,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # the screenshot lands at exactly W x H instead of coming out short.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no light line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
