@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: letsplot 4.11.0 | Python 3.13.15
 Quality: 93/100 | Updated: 2026-08-18
@@ -40,42 +40,45 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette (first series always #009E73)
-COLORS = ["#009E73", "#C475FD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - comparing response times between two experimental conditions
+# Constants
+BIN_WIDTH = 20  # shared bin width in the value's unit, so every group covers the same intervals
+
+# Columns: set these to your table's column names
+RESPONSE_TIME = "Response Time (ms)"  # role: values
+CONDITION = "Condition"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
 np.random.seed(42)
-
-# Control group - baseline response times (ms)
 control = np.random.normal(loc=450, scale=80, size=200)
-
-# Treatment group - faster response times with intervention
 treatment = np.random.normal(loc=380, scale=70, size=200)
-
-# Create DataFrame
 df = pd.DataFrame(
-    {"response_time": np.concatenate([control, treatment]), "group": ["Control"] * 200 + ["Treatment"] * 200}
+    {RESPONSE_TIME: np.concatenate([control, treatment]), CONDITION: ["Control"] * 200 + ["Treatment"] * 200}
 )
 
-mean_control = control.mean()
-mean_treatment = treatment.mean()
+# Plot: reads only df and the constants above
+groups = list(df[CONDITION].unique())
+means = df.groupby(CONDITION, sort=False)[RESPONSE_TIME].mean()
 
-# Explicit bin width + shared boundary so both distributions align on identical edges
-bin_width = 20
-bin_start = np.floor(df["response_time"].min() / bin_width) * bin_width
-edges = np.arange(bin_start, df["response_time"].max() + bin_width, bin_width)
-peak_count = max(np.histogram(control, bins=edges)[0].max(), np.histogram(treatment, bins=edges)[0].max())
+# Explicit bin width + shared boundary so all groups align on identical edges
+bin_start = np.floor(df[RESPONSE_TIME].min() / BIN_WIDTH) * BIN_WIDTH
+edges = np.arange(bin_start, df[RESPONSE_TIME].max() + BIN_WIDTH, BIN_WIDTH)
+peak_count = max(np.histogram(g, bins=edges)[0].max() for _, g in df.groupby(CONDITION, sort=False)[RESPONSE_TIME])
 
-# Mean-line callouts, anchored just above the tallest bar for a clear focal point
+# Mean-line callouts, anchored just above the tallest bar; the lower mean's label sits left of its line
 annotations = pd.DataFrame(
     {
-        "x": [mean_control, mean_treatment],
-        "y": [peak_count * 1.12] * 2,
-        "label": [f"Control  {mean_control:.0f} ms", f"Treatment  {mean_treatment:.0f} ms"],
+        "x": means.to_numpy(),
+        "y": peak_count * 1.12,
+        "label": [f"{g}  {m:.0f} ms" for g, m in means.items()],
+        "color": [IMPRINT_PALETTE[i] for i in range(len(groups))],
     }
 )
+lowest = means.to_numpy().argmin()
 
 # Distinctive lets-plot touch: custom tooltip content for the interactive HTML export
-bar_tooltips = layer_tooltips().line("@group").line("Response time|^x ms").line("Count|^y")
+bar_tooltips = layer_tooltips().line(f"@{{{CONDITION}}}").line("Response time|^x ms").line("Count|^y")
 
 # Theme-adaptive styling
 anyplot_theme = theme(
@@ -97,44 +100,37 @@ anyplot_theme = theme(
 )
 
 # Overlapping histograms with aligned bins, mean reference lines, and mean-value callouts
+plot = ggplot(df, aes(x=RESPONSE_TIME, fill=CONDITION)) + geom_histogram(
+    alpha=0.55,
+    binwidth=BIN_WIDTH,
+    boundary=bin_start,
+    position="identity",
+    color=PAGE_BG,
+    size=0.3,
+    tooltips=bar_tooltips,
+)
+for i, row in annotations.iterrows():
+    left = i == lowest
+    plot = (
+        plot
+        + geom_vline(xintercept=row["x"], color=row["color"], linetype="dashed", size=1.1, alpha=0.9)
+        + geom_text(
+            aes(x="x", y="y", label="label"),
+            data=annotations.iloc[[i]],
+            color=row["color"],
+            size=3.2,
+            hjust=1 if left else 0,
+            nudge_x=-8 if left else 8,
+            fontface="bold",
+        )
+    )
 plot = (
-    ggplot(df, aes(x="response_time", fill="group"))
-    + geom_histogram(
-        alpha=0.55,
-        binwidth=bin_width,
-        boundary=bin_start,
-        position="identity",
-        color=PAGE_BG,
-        size=0.3,
-        tooltips=bar_tooltips,
-    )
-    + geom_vline(xintercept=mean_control, color=COLORS[0], linetype="dashed", size=1.1, alpha=0.9)
-    + geom_vline(xintercept=mean_treatment, color=COLORS[1], linetype="dashed", size=1.1, alpha=0.9)
-    + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=annotations.iloc[[0]],
-        color=COLORS[0],
-        size=3.2,
-        hjust=0,
-        nudge_x=8,
-        fontface="bold",
-    )
-    + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=annotations.iloc[[1]],
-        color=COLORS[1],
-        size=3.2,
-        hjust=1,
-        nudge_x=-8,
-        fontface="bold",
-    )
-    + scale_fill_manual(values=COLORS)
+    plot
+    + scale_fill_manual(values=IMPRINT_PALETTE)
     + labs(
-        x="Response Time (ms)",
         y="Count",
         title="histogram-overlapping · python · letsplot · anyplot.ai",
-        subtitle=f"Intervention shifts the mean left by {mean_control - mean_treatment:.0f} ms",
-        fill="Condition",
+        subtitle=f"Intervention shifts the mean left by {means.max() - means.min():.0f} ms",
     )
     + ggsize(800, 450)
     + anyplot_theme
