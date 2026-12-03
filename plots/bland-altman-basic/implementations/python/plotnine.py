@@ -1,7 +1,7 @@
 """ anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -38,10 +38,10 @@ BRAND = "#009E73"
 LIMIT_SD = 1.96  # 95% limits of agreement
 
 # Columns: set these to your table's column names
-METHOD1 = "Method 1 (mmHg)"  # role: method1
-METHOD2 = "Method 2 (mmHg)"  # role: method2
-MEAN = "Mean of Two Methods (mmHg)"  # role: extra
-DIFFERENCE = "Difference (Method 1 - Method 2, mmHg)"  # role: extra
+METHOD1 = "Oscillometric (mmHg)"  # role: method1
+METHOD2 = "Auscultatory (mmHg)"  # role: method2
+MEAN = "Mean of Both Devices (mmHg)"  # role: extra
+DIFFERENCE = "Difference (Oscillometric - Auscultatory, mmHg)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 np.random.seed(42)
