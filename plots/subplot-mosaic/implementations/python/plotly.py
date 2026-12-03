@@ -1,7 +1,7 @@
 """ anyplot.ai
 subplot-mosaic: Mosaic Subplot Layout with Varying Sizes
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 70/100 | Updated: 2026-05-14
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -15,211 +15,146 @@ from plotly.subplots import make_subplots
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Okabe-Ito palette
-IMPRINT = [
-    "#009E73",  # brand — first series
-    "#C475FD",
-    "#4467A3",
-    "#BD8233",
-    "#AE3030",
-    "#2ABCCD",
-    "#954477",
-]
+# Imprint palette: all eight positions, one per panel in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
-np.random.seed(42)
+# Constants
+MOSAIC = "AAB;CCD;EFG"  # one letter per panel; a repeated letter spans those cells
+ROW_HEIGHTS = [0.40, 0.33, 0.27]  # the primary row is the tallest
+COLUMN_WIDTHS = [0.33, 0.33, 0.34]
+AREA, BAR, HBAR = "area", "bar", "hbar"  # plot types a panel can hold
 
-# Time series data for the wide overview chart (A - spans top row)
-dates = pd.date_range("2024-01-01", periods=120, freq="D")
-revenue = 50000 + np.cumsum(np.random.randn(120) * 1000) + np.arange(120) * 200
-revenue = np.maximum(revenue, 30000)
 
-# Monthly breakdown for bar chart (B - top right)
+def hex_to_rgba(color, alpha):
+    return f"rgba({int(color[1:3], 16)}, {int(color[3:5], 16)}, {int(color[5:7], 16)}, {alpha})"
+
+
+# Columns: set these to your table's column names
+PANEL = "Panel"  # role: extra
+KIND = "Plot type"  # role: extra
+X = "x"  # role: x
+Y = "y"  # role: y
+X_TITLE = "x title"  # role: extra
+Y_TITLE = "y title"  # role: extra
+
+# Data: replace this block with your own table, one row per mark, panels in mosaic-letter order
+rng = np.random.default_rng(42)
+revenue = 50000 + np.cumsum(rng.normal(0, 1000, 120)) + np.arange(120) * 200
 months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-monthly_sales = [42000, 48000, 51000, 46000, 58000, 62000]
-
-# Scatter data for distribution view (C - middle spanning)
-product_x = np.random.randn(100) * 15 + 50
-product_y = product_x * 0.7 + np.random.randn(100) * 10 + 20
-
-# Category comparison (D - middle right)
 categories = ["Electronics", "Clothing", "Food", "Books", "Sports"]
-cat_values = [35, 28, 22, 15, 18]
+orders = rng.normal(50, 15, 100)
+parts = [
+    (
+        "Revenue Trend (Overview)",
+        AREA,
+        pd.date_range("2024-01-01", periods=120).strftime("%Y-%m-%d"),
+        np.maximum(revenue, 30000),
+        "Date",
+        "Revenue ($)",
+    ),
+    ("Monthly Sales", BAR, months, [42000, 48000, 51000, 46000, 58000, 62000], "Month", "Sales ($)"),
+    (
+        "Orders vs. Basket Value",
+        "scatter",
+        orders,
+        orders * 0.7 + rng.normal(0, 10, 100) + 20,
+        "Orders per day",
+        "Basket value ($)",
+    ),
+    ("Category Distribution", HBAR, categories, [35, 28, 22, 15, 18], "Units sold (thousands)", ""),
+    ("Efficiency", AREA, np.arange(30), rng.random(30) * 20 + 80, "Day", "%"),
+    ("Quality Score", AREA, np.arange(30), rng.random(30) * 15 + 60, "Day", "Score"),
+    ("Response Time", AREA, np.arange(30), rng.random(30) * 25 + 45, "Day", "ms"),
+]
+df = pd.concat(
+    [
+        pd.DataFrame({PANEL: title, KIND: kind, X: list(x), Y: list(y), X_TITLE: xt, Y_TITLE: yt})
+        for title, kind, x, y, xt, yt in parts
+    ],
+    ignore_index=True,
+)
 
-# Metric panel data (E, F, G - bottom row)
-metric_1_history = np.random.rand(30) * 20 + 80
-metric_2_history = np.random.rand(30) * 15 + 60
-metric_3_history = np.random.rand(30) * 25 + 45
-
-# Create mosaic layout: "AAB;CCD;EFG"
-# Row 1: A spans 2 cols, B takes 1 col
-# Row 2: C spans 2 cols, D takes 1 col
-# Row 3: E, F, G each take 1 col
+# Plot: reads only df and the constants above
+panels = list(df.groupby(PANEL, sort=False))
+letters = list(dict.fromkeys(MOSAIC.replace(";", "")))
+grid = MOSAIC.split(";")
+specs = [[None] * len(grid[0]) for _ in grid]
+cells = {}
+for letter in letters:
+    row = next(r for r, line in enumerate(grid) if letter in line)
+    first = grid[row].index(letter)
+    span = grid[row].count(letter)
+    specs[row][first] = {"colspan": span}
+    cells[letter] = (row + 1, first + 1)
 
 fig = make_subplots(
-    rows=3,
-    cols=3,
-    specs=[[{"colspan": 2}, None, {}], [{"colspan": 2}, None, {}], [{}, {}, {}]],
-    row_heights=[0.45, 0.35, 0.30],
-    column_widths=[0.33, 0.33, 0.34],
-    subplot_titles=[
-        "Revenue Trend (Overview)",
-        "Monthly Sales",
-        "Product Performance",
-        "Category Distribution",
-        "Efficiency",
-        "Quality Score",
-        "Response Time",
-    ],
-    vertical_spacing=0.12,
+    rows=len(grid),
+    cols=len(grid[0]),
+    specs=specs,
+    row_heights=ROW_HEIGHTS,
+    column_widths=COLUMN_WIDTHS,
+    subplot_titles=[title for title, _ in panels],
+    vertical_spacing=0.18,
     horizontal_spacing=0.10,
 )
 
-# A: Revenue trend line (top spanning)
-fig.add_trace(
-    go.Scatter(
-        x=dates,
-        y=revenue,
-        mode="lines",
-        line={"color": IMPRINT[0], "width": 4},
-        fill="tozeroy",
-        fillcolor=f"rgba({int(IMPRINT[0][1:3], 16)}, {int(IMPRINT[0][3:5], 16)}, {int(IMPRINT[0][5:7], 16)}, 0.2)",
-        name="Revenue",
-    ),
-    row=1,
-    col=1,
-)
+for i, ((_title, rows), letter) in enumerate(zip(panels, letters, strict=False)):
+    row, col = cells[letter]
+    kind = rows[KIND].iloc[0]
+    color = IMPRINT_PALETTE[i]
+    x, y = rows[X].tolist(), rows[Y].tolist()
+    if kind == AREA:
+        trace = go.Scatter(
+            x=x,
+            y=y,
+            mode="lines",
+            line={"color": color, "width": 2},
+            fill="tozeroy",
+            fillcolor=hex_to_rgba(color, 0.25),
+        )
+    elif kind == BAR:
+        trace = go.Bar(x=x, y=y, marker_color=color)
+    elif kind == HBAR:
+        trace = go.Bar(x=y, y=x, orientation="h", marker_color=IMPRINT_PALETTE[: len(x)])
+    else:
+        trace = go.Scatter(x=x, y=y, mode="markers", marker={"size": 6, "color": color, "opacity": 0.8})
+    fig.add_trace(trace, row=row, col=col)
+    fig.update_xaxes(title_text=rows[X_TITLE].iloc[0], row=row, col=col)
+    if rows[Y_TITLE].iloc[0]:
+        fig.update_yaxes(title_text=rows[Y_TITLE].iloc[0], row=row, col=col)
+    if kind == AREA and i == 0:
+        fig.update_xaxes(tickformat="%b", row=row, col=col)
+    if kind == HBAR:
+        fig.update_yaxes(autorange="reversed", row=row, col=col)
+    if kind in (AREA, BAR):
+        fig.update_yaxes(rangemode="tozero", row=row, col=col)
 
-# B: Monthly sales bar (top right)
-fig.add_trace(go.Bar(x=months, y=monthly_sales, marker_color=IMPRINT[1], name="Monthly"), row=1, col=3)
-
-# C: Product scatter (middle spanning) — INCREASED marker size
-fig.add_trace(
-    go.Scatter(
-        x=product_x,
-        y=product_y,
-        mode="markers",
-        marker={"size": 16, "color": IMPRINT[0], "opacity": 0.8},
-        name="Products",
-    ),
-    row=2,
-    col=1,
-)
-
-# D: Category horizontal bar (middle right)
-fig.add_trace(
-    go.Bar(
-        y=categories,
-        x=cat_values,
-        orientation="h",
-        marker_color=[IMPRINT[0], IMPRINT[1], IMPRINT[2], IMPRINT[3], IMPRINT[4]],
-        name="Categories",
-    ),
-    row=2,
-    col=3,
-)
-
-# E: Efficiency metric (bottom left)
-fig.add_trace(
-    go.Scatter(
-        x=list(range(30)),
-        y=metric_1_history,
-        mode="lines",
-        line={"color": IMPRINT[0], "width": 3},
-        fill="tozeroy",
-        fillcolor=f"rgba({int(IMPRINT[0][1:3], 16)}, {int(IMPRINT[0][3:5], 16)}, {int(IMPRINT[0][5:7], 16)}, 0.25)",
-        name="Efficiency",
-    ),
-    row=3,
-    col=1,
-)
-
-# F: Quality score metric (bottom middle)
-fig.add_trace(
-    go.Scatter(
-        x=list(range(30)),
-        y=metric_2_history,
-        mode="lines",
-        line={"color": IMPRINT[1], "width": 3},
-        fill="tozeroy",
-        fillcolor=f"rgba({int(IMPRINT[1][1:3], 16)}, {int(IMPRINT[1][3:5], 16)}, {int(IMPRINT[1][5:7], 16)}, 0.25)",
-        name="Quality",
-    ),
-    row=3,
-    col=2,
-)
-
-# G: Response time metric (bottom right)
-fig.add_trace(
-    go.Scatter(
-        x=list(range(30)),
-        y=metric_3_history,
-        mode="lines",
-        line={"color": IMPRINT[2], "width": 3},
-        fill="tozeroy",
-        fillcolor=f"rgba({int(IMPRINT[2][1:3], 16)}, {int(IMPRINT[2][3:5], 16)}, {int(IMPRINT[2][5:7], 16)}, 0.25)",
-        name="Response",
-    ),
-    row=3,
-    col=3,
-)
-
-# Update layout with theme-adaptive colors
+# Style
 fig.update_layout(
-    title={
-        "text": "subplot-mosaic · plotly · anyplot.ai",
-        "font": {"size": 28, "color": INK},
-        "x": 0.5,
-        "xanchor": "center",
-    },
+    autosize=False,
+    title_x=0.5,
+    title={"text": "subplot-mosaic · python · plotly · anyplot.ai", "font": {"size": 16, "color": INK}},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     showlegend=False,
-    margin={"l": 100, "r": 80, "t": 140, "b": 80},
-    hovermode="closest",
+    margin={"l": 60, "r": 20, "t": 50, "b": 40},
 )
+axis_style = {
+    "tickfont": {"size": 10, "color": INK_SOFT},
+    "title_font": {"size": 12, "color": INK},
+    "title_standoff": 4,
+    "gridcolor": GRID,
+    "linecolor": INK_SOFT,
+    "zerolinecolor": INK_SOFT,
+}
+fig.update_xaxes(**axis_style)
+fig.update_yaxes(**axis_style)
+fig.update_annotations(font_size=12, font_color=INK)
 
-# Update axes with theme-adaptive colors
-fig.update_xaxes(
-    tickfont={"size": 18, "color": INK_SOFT},
-    title_font={"size": 22, "color": INK},
-    gridcolor=GRID,
-    linecolor=INK_SOFT,
-    zerolinecolor=INK_SOFT,
-)
-
-fig.update_yaxes(
-    tickfont={"size": 18, "color": INK_SOFT},
-    title_font={"size": 22, "color": INK},
-    gridcolor=GRID,
-    linecolor=INK_SOFT,
-    zerolinecolor=INK_SOFT,
-)
-
-# Axis labels
-fig.update_xaxes(title_text="Date", row=1, col=1)
-fig.update_yaxes(title_text="Revenue ($)", row=1, col=1)
-fig.update_xaxes(title_text="Month", row=1, col=3)
-fig.update_yaxes(title_text="Sales ($)", row=1, col=3)
-fig.update_xaxes(title_text="Feature X", row=2, col=1)
-fig.update_yaxes(title_text="Feature Y", row=2, col=1)
-fig.update_xaxes(title_text="Units Sold", row=2, col=3)
-fig.update_xaxes(title_text="Days", row=3, col=1)
-fig.update_yaxes(title_text="%", row=3, col=1)
-fig.update_xaxes(title_text="Days", row=3, col=2)
-fig.update_yaxes(title_text="Score", row=3, col=2)
-fig.update_xaxes(title_text="Days", row=3, col=3)
-fig.update_yaxes(title_text="ms", row=3, col=3)
-
-# Update subplot titles font size and color
-fig.update_annotations(font_size=20, font_color=INK)
-
-# Save as PNG and HTML
-fig.write_image(f"plot-{THEME}.png", width=1600, height=900, scale=3)
+fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
