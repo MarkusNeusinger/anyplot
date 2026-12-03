@@ -2,58 +2,58 @@ library: matplotlib
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:11:57Z'
-updated: '2026-08-11T12:52:43Z'
+updated: '2026-12-03T02:25:45Z'
 generated_by: claude-sonnet
-workflow_run: 31492132714
+workflow_run: 47018828225
 issue: 2028
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Directly addressed every attempt-1 weakness: scatter markers bumped s=100/alpha=0.7
-    -> s=140/alpha=0.8 (now inside the 100-200pt density band), annotation-box fontsize
-    raised 8 -> 9pt, and a matplotlib-distinctive patheffects halo was added to lift
-    the fit line off the scatter cloud in both themes'
-  - New vertex/'Peak return' callout gives the chart a concrete focal point that names
-    the diminishing-returns insight the spec asks for, meaningfully raising data storytelling
-    over attempt 1
-  - 'Correct Imprint palette usage: brand green (#009E73) for scatter as position
-    1, lavender (#C475FD) as position 2 for band/curve, identical data colors across
-    light and dark renders'
-  - 'Both renders are fully theme-correct: background, title, axis labels, tick labels,
-    grid, legend frame, and annotation box all flip correctly with no dark-on-dark
-    or light-on-light failures'
-  - 'Clean KISS script: reproducible seed, only necessary imports, exact canvas dims
-    via figsize/dpi with no bbox_inches=''tight'', mathtext-typeset equation annotation'
-  - 'All spec-required features present: quadratic fit, R² displayed prominently,
-    equation annotation, semi-transparent confidence band, moderate scatter alpha'
+  - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, INK/INK_SOFT chrome, identical
+    Imprint data colors (#009E73 points, #C475FD curve and band)'
+  - patheffects.Stroke page-colored halo lifts the fit line off the point cloud in
+    both themes without darkening it
+  - Mathtext-typeset equation and R² in an elevated-surface box, clear of points and
+    curve
+  - Vertex marker with a 'Peak return' label gives the diminishing-returns story a
+    focal point
+  - Smooth 200-sample quadratic curve that follows the cloud without end swings; R²
+    computed from the fit
   weaknesses:
-  - Confidence band uses a single constant residual-std width across the whole x-range
-    instead of x-dependent uncertainty (naturally wider near the data extremes) —
-    a minor statistical simplification for an 'approximate' band, but a true prediction-interval
-    formula would be more rigorous
-  - Legend still reserves ~32% of canvas width on the right; an inside-axes or bottom-anchored
-    legend could reclaim horizontal space for the data area without new collisions
-  - Design Excellence is improved but still short of publication-tier — e.g. the confidence-band
-    fill and scatter alpha are uniform rather than emphasizing the higher-density/lower-variance
-    core of the curve
+  - 'VQ-05 (both): the outside legend reserves the right ~32% of the canvas (subplots_adjust
+    right=0.68), leaving the axes about 60% of the width with empty margin above and
+    below the legend → give the data area most of the width (right ≈ 0.95 with the
+    legend inside the empty lower-right of the axes). Likely cause: bbox_to_anchor=(1.02,
+    0.5) plus right=0.68.'
+  - 'DQ-03 (both): the band labelled ''95% confidence band'' is y_fit ± 1.96·np.std(residuals),
+    a constant-width prediction band; a 95% confidence band of the fitted mean for
+    n=80, σ≈2 is roughly ±0.5–1.0 and widens toward the x ends → compute the band
+    from the fit''s covariance (np.polyfit(..., cov=True) or statsmodels OLS get_prediction().conf_int()),
+    or label it a prediction band. Likely cause: std_err = np.std(residuals) used
+    as the band half-width.'
+  - 'Suggestion: the ''Peak return'' label touches the data point at (5.95, 25.1)
+    and its leader crosses the point at (6.1, 23.7); a shorter label offset would
+    keep the callout clear.'
+  - 'Suggestion: alpha=0.8 sits a little above the Notes'' ~0.6–0.7; 0.65 would let
+    overlapping points at the crest read a bit better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches spec token.
-      Chrome: Dark-ink title "scatter-regression-polynomial · python · matplotlib · anyplot.ai" at top; dark axis labels "Investment (units)" / "Return (units)"; soft dark-gray tick labels; subtle horizontal y-axis gridlines. Top-left callout box (elevated cream fill, soft ink-soft border) shows the mathtext-typeset quadratic equation and R²=0.859. Legend sits outside the axes on a matching elevated-cream box with a bordered frame.
-      Data: Brand-green (#009E73) scatter points with a page-colored edge ring, size ~140pt and alpha 0.8, clearly visible and well-separated even in the dense mid-curve cluster. Lavender (#C475FD) polynomial fit line with a soft page-colored halo (patheffects) lifting it off the point cloud, tracing a clean concave "rise-plateau-decline" shape. Light-lavender semi-transparent 95% confidence band envelopes the fit line. An open-circle marker with a short leader line and "Peak return" label marks the parabola's vertex, calling out the diminishing-returns insight.
-      Legibility verdict: PASS — all text (title, axis labels, ticks, legend, annotation box, "Peak return" label) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 across figure and axes.
+      Chrome: title 'scatter-regression-polynomial · python · matplotlib · anyplot.ai' in dark ink, axis titles 'Investment (units)' / 'Return (units)', soft-gray ticks 0-10 and 5-25, faint horizontal grid, top/right spines removed. Top-left rounded box on the elevated cream surface holds the mathtext equation y = -0.47x² + 5.69x + 5.20 and R² = 0.859. Legend outside the axes on the right (Data points, 95% confidence band, Polynomial fit (degree 2)). All text readable.
+      Data: 80 #009E73 points (s=140, alpha 0.8, page-colored outline) forming a rise-crest-decline arc; #C475FD quadratic curve with a page-colored halo; light lavender semi-transparent band of constant width around it; open vertex marker at x≈6.1 with a short leader and 'Peak return' label, which touches the point at (5.95, 25.1). Two low outliers near x≈9.4 and 10.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches spec token.
-      Chrome: Title and axis labels flip to light cream (#F0EFE8), tick labels to lighter gray (#B8B7B0), gridlines to subtle light lines. The equation/R² callout box and the legend both flip to the dark-elevated fill (#242420) with light-cream/light-gray text and ink-soft borders. "Peak return" label and leader line flip to the light ink-soft tone.
-      Data: Confirmed identical to the light render — same brand-green scatter, same lavender confidence band, same lavender/magenta fit curve with its halo, same vertex marker — only chrome tokens changed between themes.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element (title, axis labels, ticks, legend, callout box, "Peak return" label) reads clearly against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, ticks in light gray, faint grid; equation box and legend on the dark elevated surface with light text and light-gray borders; 'Peak return' label light gray. No dark-on-dark text.
+      Data: identical #009E73 points (outline now dark) and identical #C475FD curve and band; vertex marker filled with the dark page color. Same layout as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,74 +61,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; 'Peak return'
-          callout at 8pt is small but legible
+        comment: All sizes set explicitly (title 12, labels 10, ticks/legend 8, equation
+          9); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend outside axes, equation box top-left, vertex callout mid-chart
-          — no collisions
+        comment: Equation box, legend and axis text clear of each other and of the
+          data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=140/alpha=0.8 now inside the 100-200pt density band; markers well-separated
+        comment: 80 points at s=140 with a page-colored outline; curve and band clearly
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing has good contrast and is CVD-safe
+        comment: 'Green points vs lavender curve/band: strong contrast, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas-dimension gate passed; balanced margins; nothing clipped
+        passed: false
+        comment: Outside legend leaves the axes only about 60% of the canvas width
+          with empty margin around it (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: Investment (units) / Return (units)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Position 1 brand green, position 2 lavender, theme-correct chrome
-          in both renders
+        comment: '#009E73 points, #C475FD second position for curve/band; #FAF8F1
+          / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: false
-        comment: Patheffects halo + mathtext equation + vertex highlight add real
-          polish, still short of publication-tier
+        passed: true
+        comment: Mathtext-typeset equation in an elevated-surface box, typographic
+          hierarchy between INK and INK_SOFT text
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, generous whitespace, refined halo on
-          fit line
+        comment: Page-colored halo stroke separating the fit line from the point cloud
+          and page-colored marker outlines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: New 'Peak return' callout names the diminishing-returns insight directly
-          at the curve's vertex
+        comment: Vertex marker with 'Peak return' label gives the diminishing-returns
+          story a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -138,48 +140,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with polynomial regression curve
+        comment: Scatter with degree-2 polynomial fit
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Fit curve, R², equation annotation, confidence band, moderate alpha
-          all present
+        comment: R², equation, solid contrasting curve, semi-transparent band, translucent
+          points; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, full data range shown
+        comment: Marks at their data values, full x and y range shown, smooth 200-sample
+          curve without end swings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match series
+        comment: Mandated title format; legend entries match points, band and curve
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clear rise-plateau-decline curvature with realistic noise
+        comment: Clear rise, crest and decline with realistic scatter and two low
+          outliers near x≈9.4-10
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral investment/return economics scenario, plausible values
+        comment: Neutral diminishing-returns investment scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Sensible axis ranges for the domain
+        passed: false
+        comment: 'Checked: fit -0.47x²+5.69x+5.20 vs generating -0.5x²+6x+5, R²=0.859
+          computed from the fit. The band labelled ''95% confidence band'' is ±1.96·std(residuals),
+          a prediction band (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear Imports → column constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,21 +207,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, patheffects, pyplot, numpy — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: np.polyfit/poly1d for the fit; R² is a three-line closed form
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, default bbox
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,20 +229,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-based API throughout, correct subplots_adjust for legend margin
+        comment: Axes OO API with annotate(xycoords='axes fraction'), fill_between,
+          legend frame styling via get_frame
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: patheffects.Stroke halo, mathtext equation typesetting, poly1d vertex
-          calculation — genuinely matplotlib-distinctive vs. attempt 1
+        comment: patheffects.Stroke halo on the fit line and mathtext equation typesetting
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T02:22:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patheffects
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
@@ -245,4 +254,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
+  - publication-ready
