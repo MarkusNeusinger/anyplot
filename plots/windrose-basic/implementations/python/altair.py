@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,8 +19,11 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: speed bins run in canonical order, brand green first
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint palette: ordered speed bins take discrete steps of the imprint_seq marks ramp, calm to strong
+if THEME == "light":
+    SEQ_MARKS = [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+else:
+    SEQ_MARKS = [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 
 # Constants
 COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # eight sectors, clockwise from north
@@ -40,16 +43,12 @@ np.random.seed(42)
 n_samples = 8760
 direction_weights = np.array([0.05, 0.04, 0.06, 0.08, 0.12, 0.18, 0.22, 0.15, 0.06, 0.04])
 direction_centers = np.array([0, 45, 90, 135, 180, 225, 270, 315, 337.5, 22.5])
-directions = np.array(
-    [
-        (
-            direction_centers[np.random.choice(len(direction_centers), p=direction_weights / direction_weights.sum())]
-            + np.random.normal(0, 15)
-        )
-        % 360
-        for _ in range(n_samples)
+directions = (
+    direction_centers[
+        np.random.choice(len(direction_centers), size=n_samples, p=direction_weights / direction_weights.sum())
     ]
-)
+    + np.random.normal(0, 15, n_samples)
+) % 360
 speeds = np.random.weibull(2, n_samples) * 8  # Weibull-like speeds, typical for wind
 df = pd.DataFrame({DIRECTION: directions, SPEED: speeds})
 
@@ -61,6 +60,10 @@ sector_idx = np.round(valid[DIRECTION].to_numpy() / (360 / n_sectors)).astype(in
 speed_idx = np.minimum((valid[SPEED].to_numpy() // SPEED_STEP).astype(int), SPEED_BINS - 1)
 speed_labels = [f"{i * SPEED_STEP}-{(i + 1) * SPEED_STEP} {SPEED_UNIT}" for i in range(SPEED_BINS - 1)]
 speed_labels.append(f">{(SPEED_BINS - 1) * SPEED_STEP} {SPEED_UNIT}")
+ramp_pos, ramp_hex = zip(*SEQ_MARKS, strict=True)
+ramp_rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for h in ramp_hex])
+step_rgb = [np.interp(np.linspace(0, 1, SPEED_BINS), ramp_pos, ramp_rgb[:, c]) for c in range(3)]
+speed_colors = ["#" + "".join(f"{round(step_rgb[c][i]):02X}" for c in range(3)) for i in range(SPEED_BINS)]
 
 counts = np.zeros((n_sectors, SPEED_BINS))
 np.add.at(counts, (sector_idx, speed_idx), 1)
@@ -121,18 +124,20 @@ label_df = pd.DataFrame(
     }
 )
 
-# Ring labels and axis title sit in the gap between the two neighbouring sectors that are shortest
+# Ring labels and axis title run along the spoke of the shortest sector, starting just outside each
+# ring and beyond that sector's tip, so they stay clear of the wedges
 totals = outer[:, -1]
-gap_idx = np.argmin(np.maximum(totals, np.roll(totals, -1)))
-gap_angle = np.radians(sector_angle[gap_idx] + 180 / n_sectors)
+shortest = np.argmin(totals)
+gap_angle = np.radians(sector_angle[shortest])
+label_start = np.maximum(circle_radii, totals[shortest]) + 0.8
 pct_df = pd.DataFrame(
     {
         "label": [f"{r:g}%" for r in circle_radii],
-        "x": circle_radii * np.sin(gap_angle),
-        "y": circle_radii * np.cos(gap_angle),
+        "x": label_start * np.sin(gap_angle),
+        "y": label_start * np.cos(gap_angle),
     }
 )
-title_radius = circle_radii.max() + 4
+title_radius = label_start.max() + 5
 axis_title_df = pd.DataFrame(
     {"label": ["Frequency (%)"], "x": [title_radius * np.sin(gap_angle)], "y": [title_radius * np.cos(gap_angle)]}
 )
@@ -162,7 +167,7 @@ wedges = (
             "speed_range:N",
             title=SPEED,
             sort=speed_labels,
-            scale=alt.Scale(domain=speed_labels, range=IMPRINT_PALETTE),
+            scale=alt.Scale(domain=speed_labels, range=speed_colors),
             legend=alt.Legend(
                 titleFontSize=16,
                 labelFontSize=14,
@@ -191,7 +196,7 @@ compass_labels = (
 
 pct_labels = (
     alt.Chart(pct_df)
-    .mark_text(fontSize=16, align="center", color=INK_SOFT, fontWeight="bold")
+    .mark_text(fontSize=16, align="left", color=INK_SOFT, fontWeight="bold")
     .encode(x=x_enc, y=y_enc, text="label:N")
 )
 

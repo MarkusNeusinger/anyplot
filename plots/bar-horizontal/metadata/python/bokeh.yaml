@@ -2,59 +2,46 @@ library: bokeh
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:37:33Z'
-updated: '2026-08-05T17:17:34Z'
+updated: '2026-12-03T01:27:14Z'
 generated_by: claude-sonnet
-workflow_run: 31028027398
+workflow_run: 47010617931
 issue: 1946
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Both review-1 fixes were applied correctly: the four-sided box outline is gone
-    (outline_line_color=None, clean L-shaped left+bottom frame) and the top-ranked
-    bar (JavaScript, 65.6%) now carries a distinct focal-point treatment — heavier
-    edge stroke (line_width=4 vs 2), full alpha (1.0 vs 0.9), and a bolder/larger
-    end label (34pt bold vs 28pt) — giving the ranking a clear visual hierarchy'
-  - New HoverTool with formatted tooltips ("Language"/"Popularity" with @values{0.0}%)
-    adds genuine bokeh-specific interactivity to the HTML output without touching
-    the PNG render
-  - 'Full theme-adaptive chrome: title, axis labels, tick labels, grid, and outline
-    all branch correctly on ANYPLOT_THEME; both renders match the required #FAF8F1
-    / #1A1A17 surfaces with identical #009E73 data color'
-  - Bars sorted ascending bottom-to-top so the largest value reads at the top, giving
-    an immediate at-a-glance ranking from JavaScript (65.6%) down to Kotlin (9.2%)
-  - End-of-bar value labels give direct, precise readouts without requiring axis lookup;
-    realistic and neutral programming-language-popularity data
-  - Clean, idiomatic bokeh code (figure + hbar + ColumnDataSource + PrintfTickFormatter),
-    deterministic hardcoded data, correct plot-{theme}.png / plot-{theme}.html output
-    pair
+  - 'Leader bar (JavaScript, 65.6%) gets a focal treatment within the single hue:
+    heavier edge stroke, full alpha and a 34pt bold value label against 28pt for the
+    rest'
+  - Bars sorted ascending bottom-to-top from a zero baseline with direct end-of-bar
+    value labels, giving an immediate, exact ranking
+  - Theme-adaptive chrome throughout, and the HTML page painted in PAGE_BG so neither
+    render shows an edge line
+  - 'Idiomatic bokeh: one DataFrame feeds ColumnDataSource, hbar and LabelSet; PrintfTickFormatter
+    renders percent ticks'
+  - HoverTool with formatted tooltips adds real inspection value in the HTML output
   weaknesses:
-  - 'Design Excellence is solid but not yet publication-level: beyond the single leader-bar
-    accent, the rest of the chart is a flat single-hue bar set with no additional
-    refinement (e.g. no secondary accent color, no subtitle/annotation reinforcing
-    the ranking story)'
-  - The x-axis label ('Developer Popularity (%)') renders in bokeh's default italic
-    style while the title and tick labels are upright — a minor typographic inconsistency
-    worth normalizing for a more deliberate hierarchy
-  - Non-leader value labels (28pt) sit noticeably below the tick-label size (34pt)
-    they're paired with; slightly tightening that gap (without matching the leader's
-    34pt) would balance the reading rhythm further
+  - 'Suggestion: the x-axis label renders in bokeh''s default italic while title and
+    ticks are upright; an upright label would make the typographic hierarchy look
+    more deliberate.'
+  - 'Suggestion: the non-leader value labels (28pt) could move slightly closer to
+    the 34pt tick size for a more even reading rhythm.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold centered title "bar-horizontal · python · bokeh · anyplot.ai" in dark ink; italicized x-axis label "Developer Popularity (%)" below the tick row; dark-gray category tick labels (JavaScript, Python, TypeScript, Java, C#, C++, PHP, Go, Rust, Kotlin) along the left; percentage tick labels (0%-70%) along the bottom; faint vertical gridlines; clean L-shaped left+bottom frame only (no boxed outline). All chrome text is clearly readable against the light background.
-      Data: 10 horizontal bars in Imprint brand green #009E73, sorted so JavaScript (65.6%) is the longest bar at top and Kotlin (9.2%) the shortest at bottom. The leader bar (JavaScript) has a visibly heavier dark edge stroke and a bold, larger end-of-bar value label (34pt) than the rest (28pt, thinner edge), creating a clear focal point on the top-ranked item. First (only) series correctly uses #009E73.
+      Background: Warm off-white #FAF8F1 edge to edge, no border line.
+      Chrome: Bold centered title "bar-horizontal · python · bokeh · anyplot.ai" in dark ink; italic x-axis label "Developer Popularity (%)"; dark-gray category tick labels JavaScript … Kotlin on the left; 0%-70% ticks along the bottom; faint vertical gridlines only; L-shaped left+bottom frame. All text clearly readable.
+      Data: 10 horizontal bars in #009E73 sorted with JavaScript (65.6%) on top down to Kotlin (9.2%); thin dark edge stroke, leader bar with heavier stroke and a bold 65.6% label; end-of-bar value labels in soft ink.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout, title, axis label, tick labels, gridlines, and L-shaped frame as the light render, recolored to light ink for primary/secondary text. All title, axis, tick, and value-label text is clearly legible against the dark surface — no dark-on-dark failures observed.
-      Data: Bars are the identical #009E73 green as the light render — only chrome flipped, confirming palette identity is preserved across themes. The same leader-bar focal-point treatment (heavier edge, bold larger label) is present and reads clearly against the dark background.
+      Background: Warm near-black #1A1A17 edge to edge, no light border line.
+      Chrome: Same layout with light ink title, light-gray tick and value labels, subtle gridlines; no dark-on-dark text.
+      Data: Same #009E73 bars as the light render (only chrome flipped); bar edges now light ink, leader stroke and bold white 65.6% label clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,74 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 50pt, axis label 42pt, ticks 34pt,
-          value labels 28/34pt); fully readable in both themes
+        comment: All sizes explicit (title 50pt, axis label 42pt, ticks 34pt, value
+          labels 28pt / leader 34pt bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; leader label has clear headroom before the
-          right border (x_range.end=78 vs max value 65.6)
+        comment: No text collisions; value labels sit clear past each bar end, the
+          leader label has headroom before the range end
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (10 categories), bars thick (height=0.7) and prominent,
-          no overplotting
+        comment: 10 thick bars (height 0.7) with a thin ink edge, clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series, no red-green reliance, sufficient contrast on
-          both surfaces
+        comment: Single hue with ample contrast on both backgrounds; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced margins, no overflow or
-          clipping
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off or
+          overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis labeled with units (%); category names on Y self-explanatory
+        comment: X-axis 'Developer Popularity (%)' with unit; category names self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds #FAF8F1/#1A1A17 correct in both
-          renders'
+        comment: 'All bars #009E73; backgrounds #FAF8F1 / #1A1A17, page painted in
+          the theme colour so no edge line appears'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Leader-bar focal-point treatment (heavier stroke, bolder/larger label)
-          added since attempt 1; still a largely flat single-hue chart otherwise
+        comment: 'Beyond baseline: a deliberate typographic hierarchy on the value
+          labels (leader 34pt bold in INK vs 28pt INK_SOFT for the rest)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Box outline removed for a clean L-shaped frame (fixes attempt-1 weakness);
-          subtle x-only grid, generous whitespace
+        comment: 'Beyond baseline: box outline dropped for an L-shaped frame, x-only
+          grid chosen for a horizontal bar chart, label headroom derived from the
+          data'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Sorted ranking plus leader emphasis creates a clear focal point on
-          the top result; a standard but effective technique
+        comment: 'Own focal point: the leader bar carries a heavier stroke, full alpha
+          and a bold value label, sharpening the ranking without a second hue'
     spec_compliance:
       score: 15
       max: 15
@@ -143,27 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Correct horizontal bar chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted by value, single color with highlight,
-          adequate spacing, end-of-bar value labels
+        comment: Consistent bar heights, sorted by value, single color, even spacing,
+          end-of-bar value labels; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=value, y=category; all 10 categories shown with full axis range
+        comment: x=value from a zero baseline, y=category; axis untruncated, readable
+          percent ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly omitted for
-          single series
+        comment: Title in required format; legend correctly omitted for a single series
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -173,20 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers sorting, spacing, single-color emphasis, and end-of-bar labels
-          called out in the spec notes
+        comment: Shows ranking, long tail and value labels the plot type calls for
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral programming-language popularity percentages
+        comment: Plausible, neutral developer-survey style language popularity
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 9.2%-65.6% range is sensible for the domain
+        comment: 9.2%-65.6% sensible for survey share; values read correctly off the
+          axis (e.g. JavaScript at ~65.6%)
     code_quality:
       score: 10
       max: 10
@@ -196,34 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script, Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (including sys.path guard and selenium)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; real HoverTool interactivity
+        comment: Appropriate complexity; real HoverTool, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + plot-{theme}.html via the mandated Selenium
-          pattern
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern,
+          current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,25 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: figure + hbar + ColumnDataSource + PrintfTickFormatter + LabelSet
-          — solid idiomatic bokeh
+        comment: 'Idiomatic: ColumnDataSource fed directly from the DataFrame, hbar
+          with field names, LabelSet bound to the same source, PrintfTickFormatter'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool with formatted tooltips added since attempt 1, directly
-          addressing the prior weakness
+        passed: false
+        comment: HoverTool with field-formatted tooltips ({0.0}%) on both bar renderers
+          in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T01:24:05Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - columndatasource
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
