@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -38,8 +38,8 @@ SEQ_MARKS = (
 ARC_RATIO = 0.5  # arc height per unit of distance between the two nodes
 
 # Columns: set these to your table's column names
-SOURCE = "Speaker"  # role: edges
-TARGET = "Responder"  # role: extra
+SOURCE = "Speaker"  # role: source
+TARGET = "Responder"  # role: target
 WEIGHT = "Shared scenes"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -155,7 +155,7 @@ for level, rows in arcs.groupby(WEIGHT):
         source=ColumnDataSource(rows),
         line_width=4 + 8 * level / w_max,
         line_color=color,
-        line_alpha=0.55 + 0.3 * level / w_max,
+        line_alpha=1.0 - 0.4 * share,  # opacity falls from 1 at the ramp's low end
     )
     legend_items.append(LegendItem(label=str(level), renderers=[renderer]))
     p.add_tools(
