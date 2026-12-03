@@ -82,7 +82,7 @@ chart = pygal.XY(
     value_formatter=lambda v: f"{v:.1f} mmHg",
 )
 
-chart.add("Measurements", list(zip(mean_values.tolist(), differences.tolist())))
+chart.add("Measurements", list(zip(mean_values.tolist(), differences.tolist(), strict=True)))
 
 # Bias and limits of agreement: two-point series spanning the plot, values in the legend
 chart.add(
