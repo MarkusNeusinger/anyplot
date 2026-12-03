@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 0/100 | Updated: 2026-05-09
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,11 +9,11 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.layouts import gridplot
-from bokeh.models import ColumnDataSource, Title
+from bokeh.layouts import column, gridplot
+from bokeh.models import ColumnDataSource, Range1d
 from bokeh.plotting import figure
-from bokeh.transform import factor_cmap
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -25,148 +25,186 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
-species_list = ["setosa", "versicolor", "virginica"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris-like dataset with 4 variables and species groups
+# Columns: set these to your table's column names
+SEPAL_LENGTH = "Sepal Length (cm)"  # role: variables
+SEPAL_WIDTH = "Sepal Width (cm)"  # role: extra
+PETAL_LENGTH = "Petal Length (cm)"  # role: extra
+PETAL_WIDTH = "Petal Width (cm)"  # role: extra
+SPECIES = "Species"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
-
-species = np.repeat(species_list, 50)
-
-sepal_length = np.concatenate(
-    [np.random.normal(5.0, 0.35, 50), np.random.normal(5.9, 0.52, 50), np.random.normal(6.6, 0.64, 50)]
+stats = {
+    SEPAL_LENGTH: ([5.0, 5.9, 6.6], [0.35, 0.52, 0.64]),
+    SEPAL_WIDTH: ([3.4, 2.8, 3.0], [0.38, 0.31, 0.32]),
+    PETAL_LENGTH: ([1.5, 4.3, 5.6], [0.17, 0.47, 0.55]),
+    PETAL_WIDTH: ([0.2, 1.3, 2.0], [0.10, 0.20, 0.27]),
+}
+df = pd.DataFrame(
+    {
+        SPECIES: np.repeat(["Setosa", "Versicolor", "Virginica"], 50),
+        **{
+            name: np.concatenate([np.random.normal(m, s, 50) for m, s in zip(*cols, strict=True)])
+            for name, cols in stats.items()
+        },
+    }
 )
 
-sepal_width = np.concatenate(
-    [np.random.normal(3.4, 0.38, 50), np.random.normal(2.8, 0.31, 50), np.random.normal(3.0, 0.32, 50)]
-)
+# Plot: reads only df and the constants above
+MEASURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
+species = [str(s) for s in df[SPECIES].unique()]
+n_vars = len(MEASURES)
 
-petal_length = np.concatenate(
-    [np.random.normal(1.5, 0.17, 50), np.random.normal(4.3, 0.47, 50), np.random.normal(5.6, 0.55, 50)]
-)
+# Canvas: 2400 x 2400 = title strip + a grid of equally sized plot frames
+CANVAS = 2400
+TITLE_H = 115
+PAD = 15  # border of an interior cell
+LEFT_B = 165  # left border of the first column: tick labels + axis title
+BOTTOM_B = 140  # bottom border of the last row: tick labels + axis title
+frame_w = (CANVAS - LEFT_B - PAD - (n_vars - 1) * 2 * PAD - PAD) // n_vars
+frame_h = (CANVAS - TITLE_H - (n_vars + 1) * PAD - (n_vars - 1) * PAD - BOTTOM_B + PAD) // n_vars
 
-petal_width = np.concatenate(
-    [np.random.normal(0.2, 0.10, 50), np.random.normal(1.3, 0.20, 50), np.random.normal(2.0, 0.27, 50)]
-)
+# One range per variable, shared by every cell that shows it, padded a little beyond the data
+ranges = []
+for name in MEASURES:
+    lo, hi = df[name].min(), df[name].max()
+    margin = (hi - lo) * 0.06
+    ranges.append(Range1d(lo - margin, hi + margin))
 
-variables = [sepal_length, sepal_width, petal_length, petal_width]
-var_names = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]
-n_vars = len(variables)
-
-# Create scatter matrix grid
-cell_size = 900
 grid = []
-
 for i in range(n_vars):
     row = []
     for j in range(n_vars):
-        x_label = var_names[j] if i == n_vars - 1 else ""
-        y_label = var_names[i] if j == 0 else ""
+        first_col = j == 0
+        last_row = i == n_vars - 1
+        if i == j:
+            counts = [
+                np.histogram(df.loc[df[SPECIES] == sp, MEASURES[i]], bins=18, range=(ranges[i].start, ranges[i].end))[0]
+                for sp in species
+            ]
+            y_range = Range1d(0, max(c.max() for c in counts) * 1.8)
+        else:
+            y_range = ranges[i]
+        p = figure(
+            frame_width=frame_w,
+            frame_height=frame_h,
+            x_range=ranges[j],
+            y_range=y_range,
+            x_axis_label=MEASURES[j] if last_row else None,
+            y_axis_label=MEASURES[i] if first_col else None,
+            toolbar_location=None,
+            tools="",
+            min_border_left=LEFT_B if first_col else PAD,
+            min_border_right=PAD,
+            min_border_top=PAD,
+            min_border_bottom=BOTTOM_B if last_row else PAD,
+        )
 
         if i == j:
-            # Diagonal: Histogram
-            p = figure(width=cell_size, height=cell_size, x_axis_label=x_label, y_axis_label=y_label, tools="")
-
-            hist_data = variables[i]
-            bins = np.linspace(hist_data.min() - 0.1, hist_data.max() + 0.1, 20)
-
-            for k, sp in enumerate(species_list):
-                mask = species == sp
-                hist, edges = np.histogram(hist_data[mask], bins=bins)
-                source = ColumnDataSource(data={"top": hist, "left": edges[:-1], "right": edges[1:]})
+            # Diagonal: one histogram per species, translucent so overlaps stay readable
+            edges = np.linspace(ranges[i].start, ranges[i].end, 19)
+            for k, sp in enumerate(species):
                 p.quad(
-                    top="top",
+                    top=counts[k],
                     bottom=0,
-                    left="left",
-                    right="right",
-                    source=source,
-                    fill_color=IMPRINT[k],
-                    line_color=PAGE_BG,
-                    line_width=1.5,
-                    alpha=0.7,
-                    legend_label=sp.capitalize(),
+                    left=edges[:-1],
+                    right=edges[1:],
+                    fill_color=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
+                    fill_alpha=0.55,
+                    line_color=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
+                    line_width=2,
+                    legend_label=sp,
+                )
+        else:
+            for k, sp in enumerate(species):
+                rows = ColumnDataSource(df[df[SPECIES] == sp])
+                p.scatter(
+                    x=MEASURES[j],
+                    y=MEASURES[i],
+                    source=rows,
+                    size=9,
+                    fill_color=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
+                    fill_alpha=0.8,
+                    line_color=None,
                 )
 
-            p.y_range.start = 0
-            if i == 0:
-                p.legend.location = "top_right"
-                p.legend.label_text_font_size = "16pt"
-                p.legend.glyph_height = 20
-                p.legend.glyph_width = 20
-                p.legend.spacing = 8
-            else:
-                p.legend.visible = False
-
-        else:
-            # Off-diagonal: Scatter plot with refined styling
-            source = ColumnDataSource(data={"x": variables[j], "y": variables[i], "species": species})
-
-            p = figure(width=cell_size, height=cell_size, x_axis_label=x_label, y_axis_label=y_label, tools="")
-
-            p.scatter(
-                x="x",
-                y="y",
-                source=source,
-                size=14,
-                alpha=0.65,
-                fill_color=factor_cmap("species", IMPRINT, species_list),
-                line_color="white" if THEME == "light" else "#2A2A27",
-                line_width=0.8,
-            )
-
-        # Style axes — minimal, refined aesthetic
+        # Chrome
         p.background_fill_color = PAGE_BG
         p.border_fill_color = PAGE_BG
-        p.outline_line_width = 0  # Remove spines for cleaner look
-
-        p.title.text_color = INK
-        p.xaxis.axis_label_text_color = INK
-        p.yaxis.axis_label_text_color = INK
-        p.xaxis.major_label_text_color = INK_SOFT
-        p.yaxis.major_label_text_color = INK_SOFT
-        p.xaxis.axis_line_color = INK_SOFT
-        p.yaxis.axis_line_color = INK_SOFT
-        p.xaxis.major_tick_line_color = INK_SOFT
-        p.yaxis.major_tick_line_color = INK_SOFT
-        p.xaxis.major_tick_line_width = 1
-        p.yaxis.major_tick_line_width = 1
-
-        p.xaxis.axis_label_text_font_size = "20pt"
-        p.yaxis.axis_label_text_font_size = "20pt"
-        p.xaxis.major_label_text_font_size = "16pt"
-        p.yaxis.major_label_text_font_size = "16pt"
-
+        p.outline_line_color = INK_SOFT
+        p.outline_line_alpha = 0.5
+        p.outline_line_width = 1.5
+        for axis in (p.xaxis, p.yaxis):
+            axis.axis_label_text_color = INK
+            axis.axis_label_text_font_size = "26pt"
+            axis.axis_label_text_font_style = "normal"
+            axis.major_label_text_color = INK_SOFT
+            axis.major_label_text_font_size = "21pt"
+            axis.axis_line_color = INK_SOFT
+            axis.major_tick_line_color = INK_SOFT
+            axis.minor_tick_line_color = None
+            axis.ticker.desired_num_ticks = 4
         p.xgrid.grid_line_color = INK
         p.ygrid.grid_line_color = INK
-        p.xgrid.grid_line_alpha = 0.08
-        p.ygrid.grid_line_alpha = 0.08
+        p.xgrid.grid_line_alpha = 0.12
+        p.ygrid.grid_line_alpha = 0.12
 
-        if p.legend:
+        # Variable names and ticks only along the left and bottom edges
+        p.xaxis.visible = last_row
+        p.yaxis.visible = first_col
+        if i == j and first_col:
+            # The count axis of a diagonal histogram stays unlabeled: the row title names the variable
+            p.yaxis.major_label_text_font_size = "0pt"
+            p.yaxis.major_tick_line_color = None
+
+        # One legend for the whole grid, in the top-left cell
+        if i == 0 and j == 0:
+            p.legend.location = "top_left"
             p.legend.background_fill_color = ELEVATED_BG
             p.legend.border_line_color = INK_SOFT
-            p.legend.label_text_color = INK_SOFT
-            p.legend.border_line_width = 1
-            p.legend.label_text_font_size = "16pt"
+            p.legend.label_text_color = INK
+            p.legend.label_text_font_size = "22pt"
+            p.legend.title = SPECIES
+            p.legend.title_text_color = INK
+            p.legend.title_text_font_size = "22pt"
+            p.legend.glyph_height = 28
+            p.legend.glyph_width = 28
+            p.legend.label_standoff = 10
+            p.legend.spacing = 6
+            p.legend.padding = 12
+            p.legend.margin = 14
+        elif i == j:
+            p.legend.visible = False
 
         row.append(p)
-
     grid.append(row)
 
-# Add title
-grid[0][0].add_layout(
-    Title(text="scatter-matrix · bokeh · anyplot.ai", text_font_size="28pt", align="left", text_color=INK), "above"
+title = figure(
+    width=CANVAS,
+    height=TITLE_H,
+    title="scatter-matrix · python · bokeh · anyplot.ai",
+    toolbar_location=None,
+    tools="",
+    min_border=0,
 )
+title.title.text_font_size = "40pt"
+title.title.text_color = INK
+title.title.offset = 24
+title.background_fill_color = PAGE_BG
+title.border_fill_color = PAGE_BG
+title.outline_line_color = None
+title.axis.visible = False
+title.grid.visible = False
+layout = column(title, gridplot(grid, toolbar_location=None, merge_tools=False), margin=0, spacing=0)
 
-# Create grid layout
-layout = gridplot(grid, toolbar_location=None, merge_tools=False)
-
-# Save HTML
+# Save
 output_file(f"plot-{THEME}.html")
 save(layout)
 
-# Screenshot with headless Chrome
-W, H = 3600, 3600
+W, H = CANVAS, CANVAS
 opts = Options()
 for arg in (
     "--headless=new",
@@ -180,6 +218,14 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];"
+    "document.body.style.margin = '0';",
+    PAGE_BG,
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
