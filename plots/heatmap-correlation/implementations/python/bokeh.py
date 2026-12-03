@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -26,7 +26,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Constants
 CORRELATION = "Correlation"  # role: correlation_matrix
-TEXT_FLIP = 0.45  # |r| above this reads white on the saturated cells
 N_HIGHLIGHT = 2  # strongest off-diagonal relationships to outline
 
 # Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
@@ -62,20 +61,6 @@ values = corr[rows, cols]
 strength = np.where(rows == cols, -1.0, np.abs(values))
 strongest = set(np.argsort(-strength)[:N_HIGHLIGHT])
 
-# Text color adapts per cell so it stays legible against both the saturated ends
-# and the near-zero midpoint, which is itself theme-adaptive.
-source = ColumnDataSource(
-    data={
-        "x": [variables[j] for j in cols],
-        "y": [variables[i] for i in rows],
-        "values": values,
-        "text": [f"{v:.2f}" for v in values],
-        "text_color": ["#FFFFFF" if abs(v) > TEXT_FLIP else INK for v in values],
-        "line_color": [INK if k in strongest else PAGE_BG for k in range(len(values))],
-        "line_width": [6 if k in strongest else 2 for k in range(len(values))],
-    }
-)
-
 
 # Imprint diverging colormap (matte-red <-> theme-adaptive midpoint <-> blue),
 # built as a 256-stop ramp — see prompts/library/bokeh.md "Colors".
@@ -86,10 +71,40 @@ def _lerp_hex(c0, c1, t):
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def _luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
+    lin = [
+        (c / 255 / 12.92) if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4
+        for c in (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _text_on(fill):
+    """White or dark ink, whichever has the higher contrast against the cell fill."""
+    lum = _luminance(fill)
+    return "#FFFFFF" if (1.05) / (lum + 0.05) > (lum + 0.05) / (_luminance("#1A1A17") + 0.05) else "#1A1A17"
+
+
 _midpoint = PAGE_BG
 imprint_div = [_lerp_hex("#AE3030", _midpoint, t / 127.0) for t in range(128)] + [
     _lerp_hex(_midpoint, "#4467A3", t / 127.0) for t in range(128)
 ]
+cell_fills = [imprint_div[min(max(round((v + 1) / 2 * 255), 0), 255)] for v in values]
+
+# Text color follows each cell's actual fill, so the numbers keep their contrast
+# at both ends of the ramp and at the theme-adaptive midpoint.
+source = ColumnDataSource(
+    data={
+        "x": [variables[j] for j in cols],
+        "y": [variables[i] for i in rows],
+        "values": values,
+        "text": [f"{v:.2f}" for v in values],
+        "text_color": [_text_on(fill) for fill in cell_fills],
+        "line_color": [INK if k in strongest else PAGE_BG for k in range(len(values))],
+        "line_width": [6 if k in strongest else 2 for k in range(len(values))],
+    }
+)
 
 mapper = LinearColorMapper(palette=imprint_div, low=-1, high=1)
 
