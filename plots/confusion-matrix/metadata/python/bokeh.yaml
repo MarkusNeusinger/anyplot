@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:37:19Z'
-updated: '2026-11-21T12:17:25Z'
+updated: '2026-12-03T23:12:45Z'
 generated_by: claude-sonnet
-workflow_run: 44902459278
+workflow_run: 47224054695
 issue: 2272
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,42 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'imprint_seq ramp (#009E73 -> #4467A3) through a LinearColorMapper and transform(),
-    with a matching ColorBar titled Count'
-  - Cell-value ink chosen per cell by a WCAG contrast test and passed to LabelSet
-    as a source column, so every count reads on both green and blue cells in both
+  - 'imprint_seq fields ramp with the theme''s own stops through a LinearColorMapper
+    and transform(), with a matching ColorBar titled Count: dark-to-bright on the
+    dark page, light-to-dark on the light page'
+  - Cell-value ink chosen per cell by a vectorized WCAG contrast test and passed to
+    LabelSet as a source column, so every count reads on pale and deep cells in both
     themes
-  - Correct square 2400x2400 canvas with true labels on y (first class at top) and
-    predicted labels on x in the same order; all chrome threaded through theme tokens
+  - Square 2400x2400 canvas with true labels on y (first class at top) and predicted
+    labels on x in the same order; all chrome threaded through theme tokens, page
+    painted in the theme color
   - 'Tidy data path: DataFrame -> stack() -> ColumnDataSource, ready for pd.crosstab(y_true,
     y_pred) input'
   weaknesses:
-  - 'CQ-04 (code): lerp_hex and the 256-step list comprehension (lines 32-36, 47)
-    rewrite what bokeh.palettes.interp_palette([''#009E73'', ''#4467A3''], 256) computes,
-    and ELEVATED_BG (line 24) is never used → replace the helper with interp_palette
-    and delete ELEVATED_BG. Likely cause: hand-built gradient.'
-  - 'CQ-01 (code): three helper functions (lerp_hex, luminance, cell_color) break
-    the linear script structure → inline the ramp via interp_palette and compute text_color
-    with a vectorized expression over long[COUNT]. Likely cause: helper-function style
-    for the ramp and contrast test.'
   - 'Suggestion: a subtle outline on the diagonal cells (the highlight the Notes allow)
     would mark the correct predictions beyond the color alone.'
-  - 'Suggestion: a HoverTool showing the row-normalized recall per cell would add
-    value in the HTML view.'
+  - 'Suggestion: a HoverTool showing count and row-normalized recall per cell would
+    add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: bold title 'confusion-matrix · python · bokeh · anyplot.ai' centered (~53% width); italic axis titles 'True Label' (y) and 'Predicted Label' (x) in dark ink; class names Negative / Neutral / Positive / Very Positive on both axes in INK_SOFT; color bar on the right with ticks 0-140 and an italic 'Count' title. All readable.
-      Data: 4x4 cells on the imprint_seq ramp, brand green #009E73 for low counts to blue #4467A3 for high counts; diagonal 142 / 98 / 156 / 86 in blue with white bold labels, off-diagonal cells green with near-black bold labels; 4px page-colored gutters.
+      Background: warm off-white #FAF8F1 edge to edge, 2400x2400 square canvas.
+      Chrome: bold title 'confusion-matrix · python · bokeh · anyplot.ai' centered (~53% width); italic axis titles 'True Label' (y) and 'Predicted Label' (x) in dark ink; class names Negative / Neutral / Positive / Very Positive on both axes in INK_SOFT; color bar on the right, ticks 0-140, italic 'Count' title. All readable.
+      Data: 4x4 cells on the imprint_seq fields ramp (pale mint -> brand green -> deep blue -> dark violet); diagonal 142 / 98 / 156 / 86 in deep navy, teal-blue, dark violet and teal with white bold labels; off-diagonal cells mint to green with near-black bold labels; 4px page-colored gutters.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink #F0EFE8, tick labels and color-bar labels in light grey #B8B7B0; no dark-on-dark text.
-      Data: cell colors and label inks identical to the light render; gutters now dark page color.
+      Background: warm near-black #1A1A17, no light edge line.
+      Chrome: title and axis titles in light ink #F0EFE8, tick and color-bar labels in light grey #B8B7B0; no dark-on-dark text.
+      Data: continuous ramp uses the dark fields stops (dark olive -> brand green -> pale blue): 156 and 142 pale blue with near-black labels, 98 and 86 bright teal with near-black labels, low cells olive/dark green with white labels; the high values stand out from the page. Gutters in dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,36 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 44pt, axis titles 36pt, ticks
-          30pt, cell values 38pt bold, colorbar 30/26pt); every element readable in
-          both themes
+        comment: All sizes set explicitly (title 44pt, axis titles 36pt, ticks 30pt,
+          cell values 38pt bold, color bar 30/26pt); every element readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or the cells' borders
+        comment: No text collides with other text or cell borders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 cells with bold values; page-colored 4px gutters separate the
-          cells in both themes
+        comment: 16 cells with bold values, 4px page-colored gutters separate them
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp with WCAG-chosen white/near-black cell ink; no
-          red-green signal
+        comment: Per-cell WCAG choice of white or near-black ink; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, gate passed; title ~53% of width, balanced
-          axis titles and tick labels, nothing clipped
+        comment: 2400x2400 square, gate passed; title ~53% width, balanced axis titles,
+          page painted in theme color so no edge line; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for the counts; backgrounds #FAF8F1
-          / #1A1A17; data colors identical in both renders'
+        comment: 'imprint_seq fields stops per theme: light #66E2B2->#009E73->#024582->#351E45,
+          dark #404C02->#009E73->#CDD9FF; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -112,15 +105,15 @@ review:
         max: 8
         passed: false
         comment: 'Raised one step: cell-value ink chosen per cell by a WCAG contrast
-          test, bold cell values set as the dominant typographic level above the axis
+          test; bold cell values as the dominant typographic level above the axis
           text'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one step: page-colored cell gutters that adapt to the theme,
-          colorbar aligned to the matrix height'
+        comment: 'Raised one step: page-colored cell gutters that adapt to the theme;
+          color bar aligned to the matrix height'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,16 +136,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Axis titles as Notes ask, cell counts annotated, sequential colormap,
-          color bar; C1-C4 met; optional diagonal highlight and normalization not
-          drawn (no deduction)
+        comment: Axis titles as the Notes ask, every cell annotated, sequential colormap,
+          color bar; C1, C2, C4 met; optional diagonal highlight and normalization
+          not drawn (no deduction); C3 met in both themes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows = true class (first at top), columns = predicted class, same
-          order on both axes; diagonal falls top-left to bottom-right
+        comment: Rows = true class (first at top), columns = predicted class in the
+          same order; diagonal runs top-left to bottom-right; color bar 0 to max with
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,7 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong diagonal, adjacent-class confusion, class imbalance all shown
+        comment: Strong diagonal, adjacent-class confusion and class imbalance all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,16 +179,16 @@ review:
         comment: About 650 test samples, raw counts 1-156; sensible. No Check values
           in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Three helper functions (lerp_hex, luminance, cell_color) instead
-          of a linear script (defect line)
+        passed: true
+        comment: Imports -> theme tokens -> data -> plot -> save; one short ramp helper
+          above its first use, as the library prompt asks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,17 +203,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: lerp_hex + the 256-step list comprehension (lines 32-36, 47) rewrite
-          bokeh.palettes.interp_palette; ELEVATED_BG unused (defect line)
+        passed: true
+        comment: Vectorized WCAG contrast over the ramp; ramp_color helper is the
+          one the style guide names for LinearColorMapper; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium, current
+          Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -229,8 +225,7 @@ review:
         max: 5
         passed: false
         comment: 'Raised one step: tidy df -> stack() -> ColumnDataSource, LinearColorMapper
-          with transform(), ColorBar layout, LabelSet reading per-row text_color from
-          the source'
+          with transform(), ColorBar layout, LabelSet reading a source column'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -240,21 +235,21 @@ review:
           column), a bokeh vectorized-property idiom'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T12:13:40Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T23:09:26Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - colorbar
   - annotations
-  - custom-colormap
+  - colorbar
   - html-export
   patterns:
+  - matrix-construction
+  - wide-to-long
   - columndatasource
   - explicit-figure
-  - matrix-construction
-  dataprep:
-  - wide-to-long
+  dataprep: []
   styling:
+  - custom-colormap
   - minimal-chrome
