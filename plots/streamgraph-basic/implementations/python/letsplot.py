@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-05
@@ -23,70 +23,62 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per genre in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — monthly streaming hours by music genre over two years
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: time
+GENRE = "Genre"  # role: category
+HOURS = "Streaming hours"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("streams.csv")
 np.random.seed(42)
 n_months = 24
 genres = ["Pop", "Rock", "Hip-Hop", "Electronic", "Jazz"]
-month_labels = pd.date_range("2023-01-01", periods=n_months, freq="MS").strftime("%b '%y")
-
-raw_values = {}
-months_orig = np.arange(n_months, dtype=float)
+months = pd.date_range("2023-01-01", periods=n_months, freq="MS")
+rows = []
 for i, genre in enumerate(genres):
     base = 100 + 50 * np.sin(np.linspace(0, 4 * np.pi, n_months) + i * 0.7)
     trend = np.linspace(0, 25, n_months) * (1 if i % 2 == 0 else -0.6)
     noise = np.random.randn(n_months) * 8
-    raw_values[genre] = np.clip(base + trend + noise, 25, None)
+    hours = np.clip(base + trend + noise, 25, None)
+    rows.append(pd.DataFrame({MONTH: months, GENRE: genre, HOURS: hours}))
+df = pd.concat(rows, ignore_index=True)
+
+# Plot
+table = df.pivot_table(index=MONTH, columns=GENRE, values=HOURS, sort=False, dropna=False)
+table = table.interpolate(limit_direction="both")
+genre_names = list(table.columns)
+n_obs = len(table)
+month_labels = table.index.strftime("%b '%y")
 
 # Smooth each series with a cubic spline for flowing curves
-n_interp = n_months * 8
-months_smooth = np.linspace(0, n_months - 1, n_interp)
-values_smooth = {}
-for genre in genres:
-    spline = make_interp_spline(months_orig, raw_values[genre], k=3)
-    values_smooth[genre] = np.clip(spline(months_smooth), 10, None)
+n_interp = n_obs * 8
+x_obs = np.arange(n_obs, dtype=float)
+x_smooth = np.linspace(0, n_obs - 1, n_interp)
+degree = min(3, n_obs - 1)
+smooth = np.column_stack(
+    [np.clip(make_interp_spline(x_obs, table[g].to_numpy(), k=degree)(x_smooth), 10, None) for g in genre_names]
+)
 
-# Compute streamgraph positions (symmetric baseline around zero)
-values_matrix = np.array([values_smooth[g] for g in genres])
-total_per_point = values_matrix.sum(axis=0)
-baseline_offset = -total_per_point / 2
-
-data = []
-for t_idx, t in enumerate(months_smooth):
-    cumulative = baseline_offset[t_idx]
-    month_lbl = month_labels[int(round(t))]
-    for genre_idx, genre in enumerate(genres):
-        value = values_matrix[genre_idx, t_idx]
-        ymin = cumulative
-        ymax = cumulative + value
-        data.append({"month": t, "genre": genre, "ymin": ymin, "ymax": ymax, "value": value, "month_label": month_lbl})
-        cumulative = ymax
-
-df = pd.DataFrame(data)
-
-# Focal point: the single month/genre combination with the highest streaming
-# volume, called out with a label — gives the reader a concrete entry point
-# into the data instead of five equally-weighted ribbons (DE-03)
-peak = df.loc[df["value"].idxmax()]
-peak_y = (peak["ymin"] + peak["ymax"]) / 2
-range_all = df["ymax"].max() - df["ymin"].min()
-label_direction = 1 if peak_y >= 0 else -1
-peak_df = pd.DataFrame(
+# Symmetric (silhouette) baseline: every stack is centered on zero
+upper = np.cumsum(smooth, axis=1) - smooth.sum(axis=1, keepdims=True) / 2
+lower = upper - smooth
+ribbons = pd.DataFrame(
     {
-        "month": [peak["month"]],
-        "y": [peak_y],
-        "label_y": [peak_y + label_direction * range_all * 0.16],
-        "label": [f"{peak['genre']} peaks at {peak['value']:.0f} hrs — {peak['month_label']}"],
-        "fill": [IMPRINT[genres.index(peak["genre"])]],
+        "x": np.repeat(x_smooth, len(genre_names)),
+        GENRE: np.tile(genre_names, n_interp),
+        "ymin": lower.ravel(),
+        "ymax": upper.ravel(),
+        HOURS: smooth.ravel().round(0),
+        MONTH: np.repeat(month_labels[np.rint(x_smooth).astype(int)], len(genre_names)),
     }
 )
 
-# Plot
+tick_pos = sorted({*range(0, n_obs, 6), n_obs - 1})
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
     panel_grid_major_x=element_line(color=RULE, size=0.4, linetype="dashed"),  # noqa: F405
     panel_grid_major_y=element_blank(),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
@@ -102,62 +94,24 @@ anyplot_theme = theme(  # noqa: F405
     legend_title=element_text(color=INK, size=11),  # noqa: F405
 )
 
-# lets-plot-distinctive touch: custom interactive tooltips on hover (HTML
-# export) surfacing genre / month / hours per ribbon slice — not something a
-# static grammar-of-graphics library (e.g. plotnine) can offer (LM-02)
+# Hover tooltips (HTML export): genre, month and hours per ribbon slice
 tooltips = (  # noqa: F405
     layer_tooltips()  # noqa: F405
-    .format("@value", ".0f")
-    .line("Genre|@genre")
-    .line("Month|@month_label")
-    .line("Hours|@value")
+    .line(f"{GENRE}|@{{{GENRE}}}")
+    .line(f"{MONTH}|@{{{MONTH}}}")
+    .line(f"Hours|@{{{HOURS}}}")
 )
 
 plot = (
-    ggplot(df, aes(x="month", fill="genre"))  # noqa: F405
-    + geom_ribbon(  # noqa: F405
-        aes(ymin="ymin", ymax="ymax"),  # noqa: F405
-        alpha=0.9,
-        color=PAGE_BG,
-        size=0.6,
-        tooltips=tooltips,
-    )
-    + geom_point(  # noqa: F405
-        aes(x="month", y="y"),  # noqa: F405
-        data=peak_df,
-        color=INK,
-        fill=peak_df["fill"].iloc[0],
-        shape=21,
-        size=3.5,
-        inherit_aes=False,
-    )
-    + geom_segment(  # noqa: F405
-        aes(x="month", y="y", xend="month", yend="label_y"),  # noqa: F405
-        data=peak_df,
-        color=INK_SOFT,
-        size=0.4,
-        inherit_aes=False,
-    )
-    + geom_label(  # noqa: F405
-        aes(x="month", y="label_y", label="label"),  # noqa: F405
-        data=peak_df,
-        color=INK,
-        fill=ELEVATED_BG,
-        size=3.2,
-        label_padding=0.4,
-        hjust="inward",
-        inherit_aes=False,
-    )
-    + scale_fill_manual(values=IMPRINT)  # noqa: F405
-    + scale_x_continuous(  # noqa: F405
-        breaks=[0, 6, 12, 18, 23], labels=["Jan '23", "Jul '23", "Jan '24", "Jul '24", "Dec '24"]
-    )
+    ggplot(ribbons, aes(x="x", fill=GENRE))  # noqa: F405
+    + geom_ribbon(aes(ymin="ymin", ymax="ymax"), alpha=0.9, color=PAGE_BG, size=0.6, tooltips=tooltips)  # noqa: F405
+    + scale_fill_manual(values=IMPRINT_PALETTE)  # noqa: F405
+    + scale_x_continuous(breaks=tick_pos, labels=[month_labels[p] for p in tick_pos])  # noqa: F405
     + labs(  # noqa: F405
-        x="Month",
-        y="",
-        fill="Genre",
-        title="streamgraph-basic · letsplot · anyplot.ai",
-        subtitle="Monthly streaming hours by genre, 2023-2024",
+        x=MONTH,
+        y=f"{HOURS} (layer thickness)",
+        title="streamgraph-basic · python · letsplot · anyplot.ai",
+        subtitle=f"Monthly streaming hours by genre, {table.index.year.min()}-{table.index.year.max()}",
     )
     + ggsize(800, 450)  # noqa: F405
     + theme_minimal()  # noqa: F405
