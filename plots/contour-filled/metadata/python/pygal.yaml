@@ -2,170 +2,154 @@ library: pygal
 language: python
 specification_id: contour-filled
 created: '2025-12-30T00:05:25Z'
-updated: '2026-05-11T13:32:34Z'
-generated_by: claude-haiku
-workflow_run: 25673012621
+updated: '2026-12-03T11:04:17Z'
+generated_by: claude-sonnet
+workflow_run: 47090829936
 issue: 2500
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/pygal/plot-dark.html
-quality_score: 58
+quality_score: 80
 review:
   strengths:
-  - Theme tokens applied to all injected text and frame elements
-  - Deterministic Gaussian-peaks field with peaks, a basin and a saddle neck
+  - Exact band polygons from marching triangles over the 80x80 grid, so every band
+    boundary is a smooth curve with no stair-stepping
+  - imprint_div fields ramp with levels symmetric about zero, so the page-colored
+    midpoint is the field's zero and red/blue read as below/above
+  - Discrete color bar whose swatches and ticks are exactly the fill's 12 levels,
+    named Intensity
+  - Contour lines at 50 % ink opacity, one path per level, visible in both themes
+    without dominating the fills
+  - Theme tokens threaded through every injected element; canonical 3200x1800 canvas
+    with style-guide font sizes
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 (−1600 ×
-    −900). Likely cause: pygal.XY(width=4800, height=2700).'
-  - 'VQ-01 (both): title at 28 px and ticks at 36 px on the 4800-wide canvas read
-    far below the style guide''s 66 px title / 44 px ticks at 3200 → style-guide sizes
-    on a 3200x1800 canvas. Likely cause: title_font_size=28 and the 36 px tick font.'
-  - 'SC-04 (both): title ''contour-filled · pygal · anyplot.ai'' lacks the language
-    segment → ''contour-filled · python · pygal · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'VQ-07 (both): continuous ramp is custom RdBu-style hexes (#08306b … #67001f),
-    not imprint_div → #AE3030 ↔ page-colored midpoint ↔ #4467A3. Likely cause: the
-    colormap list.'
-  - 'SC-01, SC-02 (both): the field is drawn as 80x80 flat-colored cells in a continuous
-    gradient, so there are no level bands and the boundaries stair-step (C1, C2, C3)
-    → filled polygons between evenly stepped levels. Likely cause: one <rect> per
-    cell colored by the cell mean.'
-  - 'SC-02 (both): the diverging ramp''s white midpoint sits near 0.26 instead of
-    the field''s zero, and the color bar is a continuous gradient that shows no levels
-    (C4) → levels symmetric about 0 and a discrete color bar of the fill''s levels.
-    Likely cause: linspace(z_min, z_max) normalisation.'
-  - 'VQ-03, SC-02 (both): contour lines render as disjoint short dashes instead of
-    continuous curves (C5) → joined segments along every band boundary. Likely cause:
-    marching-squares segments drawn as separate <line> elements with gaps at cell
-    edges.'
-  - 'VQ-02 (both): color-bar title ''Intensity'' runs into the plot frame; in the
-    dark render its ''I'' sits over the light-blue field and vanishes → clear it of
-    the frame. Likely cause: cb_x only 60 px right of the plot with a centred title.'
-  - 'CQ-01 (code): line 27 opens the Data block with no column-0 # Plot marker after
-    it → one block between # Data and # Plot markers that ends by binding df. Likely
-    cause: the plot code is not separated from the data generation.'
-  - 'CQ-01 (code): no column constant for the required roles x, y, z → one string
-    constant per role above the Data block with a # role: comment. Likely cause: column
-    names typed where they are used.'
-  - 'CQ-04 (code): lines 116–128 and 262–274 write out the same color interpolation
-    twice → one matplotlib.colors.LinearSegmentedColormap called in both places. Likely
-    cause: copy-pasted inline interpolation.'
+  - 'LM-01 (code): the bands, contour lines, axes and color bar are all SVG markup
+    the file injects (lines 128-209), while the only pygal series is a placeholder
+    `chart.add("", [(0, 0)])` → pygal has no series type that takes a 2D field, so
+    pygal draws none of the data. Likely cause: the filled contour is drawn by hand,
+    as the library prompt allows for this type.'
+  - 'Suggestion: the color bar''s two lowest bands (-1.50 to -1.00) hold no data;
+    a range clipped to the field''s minimum would give the occupied levels more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a 4800x2700 canvas.
-      Chrome: tiny title 'contour-filled · pygal · anyplot.ai' (28 px) at top; bold axis titles 'X Position (a.u.)' / 'Y Position (a.u.)'; small ticks -3.0..3.0; color bar 'Intensity' with labels 1.50, 0.88, 0.26, -0.36, -0.98; the title's 'I' touches the plot frame. Readable but small.
-      Data: an 80x80 grid of flat-colored rectangles in a continuous RdBu-style ramp (dark blue basin at (-1,-1), dark red peak at (1,1), salmon peak at (1,-1.5), white bump at (-1.5,0.6)), visibly stair-stepped; dark contour lines drawn as disconnected short dashes.
-      Legibility verdict: PASS (small text)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'contour-filled · python · pygal · anyplot.ai' in dark ink at top; axis titles 'X Position (a.u.)' / 'Y Position (a.u.)'; ticks -3..3 in soft ink; thin plot frame; discrete color bar 'Intensity' -1.50..1.50 in 0.25 steps on the right. All readable.
+      Data: filled diverging bands - blue rings around the peak at (1,1) and the smaller peak at (1,-1.5) joined by a saddle neck, a pale-blue lobe at (-1.5,0.6), red rings around the basin at (-1,-1); near-zero bands close to the page color; smooth dark-grey half-opacity contour lines along every band boundary. Continuous field, no categorical series.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the plot area stays the same light-blue ramp.
-      Chrome: light title, axis titles and ticks, readable; the color-bar title's 'I' sits over the light-blue plot edge and disappears.
-      Data: identical cell colors; contour dashes in light ink, faint over the pale blue regions.
-      Legibility verdict: PASS (small text; colorbar title partly lost)
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and color-bar labels in light ink, all readable; no dark-on-dark text.
+      Data: same band geometry with the dark fields stops - the midpoint follows the dark page, the blue and red poles stay #4467A3 / #AE3030; contour lines in light ink at half opacity, visible on every band.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 8
         max: 8
-        passed: false
-        comment: Title 28 px and ticks 36 px on a 4800-wide canvas read far below
-          the style-guide sizes (defect line)
+        passed: true
+        comment: Title 66 px, axis titles 56 px, ticks 44 px, color-bar labels 40
+          px on 3200x1800; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Color-bar title 'Intensity' runs into the plot frame (defect line)
+        comment: No text collisions; color-bar title sits clear above the bar
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Contour lines render as disjoint dashes (defect line)
+        passed: true
+        comment: Bands, contour lines and color-bar swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe
+        comment: Red-blue diverging ramp is CVD-safe; lightness carries the magnitude
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: Canonical 3200x1800; plot and color bar use the canvas well, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles with units
+        comment: X/Y Position (a.u.) with units; color bar names Intensity
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: RdBu-style custom hex ramp, not imprint_div (defect line)
+        passed: true
+        comment: 'imprint_div fields stops (#AE3030 / page midpoint / #4467A3), theme-correct
+          backgrounds and chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Baseline
+        passed: true
+        comment: Clear type hierarchy (66/56/44/40 px) and a discrete, ticked color
+          bar whose swatches match the bands
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline
+        passed: true
+        comment: Contour lines at 50 % ink opacity, one path per level so joints never
+          double; same-color hairlines hide anti-aliasing seams
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Field displayed, no chosen hierarchy
+        passed: true
+        comment: Field displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Continuous-gradient cell heatmap rather than level bands (defect
-          line)
+        passed: true
+        comment: Filled contour bands between levels
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Misses C1/C2 (stair-stepped cells), C3/C4 (no levels in the fill,
-          color bar continuous, ramp centred near 0.26 not 0), C5 (broken lines) (defect
-          lines)
+        passed: true
+        comment: C1 full coverage, C2 smooth boundaries, C3 12 evenly stepped levels,
+          C4 diverging ramp centred on 0 with a color bar of the same levels, C5 contour
+          lines along the band boundaries
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y full extent, z to color
+        comment: x/y full extent -3..3, z to color, bands at their exact interpolated
+          positions
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title in the mandated format; single color bar names the quantity
     data_quality:
       score: 15
       max: 15
@@ -175,35 +159,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, basin, saddle neck present
+        comment: Peaks, a basin, a saddle neck and a flat plateau, so narrow and broad
+          bands both appear
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gaussian peaks, the spec's example
+        comment: Gaussian-peaks field, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Range -0.98..1.50 matches the formula
+        comment: Range about -0.98..1.50 falls out of the formula; levels -1.5..1.5
+          symmetric about zero
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot separation and no column constants (defect lines)
+        passed: true
+        comment: Imports, Data, Plot, Save in order; short helpers (ramp_color, to_px,
+          clip, path_of) above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic function
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,45 +199,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Color interpolation written out twice (defect line)
+        passed: true
+        comment: 'Marching triangles is needed: no contouring call is installed for
+          pygal; no duplicated logic'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png/.html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: Style/XY for canvas; field injected as SVG
+        comment: The file draws the data as injected SVG; the pygal series is a placeholder
+          (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond the mandated
+        comment: The file draws the data; no pygal feature carries it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T11:00:25Z'
+  drawn_by_file: no_data
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - colorbar
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep: []
+  - long-to-wide
+  dataprep:
+  - interpolation
   styling:
   - custom-colormap
-  - publication-ready
+  - alpha-blending
