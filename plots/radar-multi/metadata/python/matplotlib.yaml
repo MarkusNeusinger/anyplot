@@ -2,12 +2,12 @@ library: matplotlib
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:07:23Z'
-updated: '2026-08-17T17:00:55Z'
+updated: '2026-12-03T03:18:58Z'
 generated_by: claude-sonnet
-workflow_run: 32046021626
+workflow_run: 47025791308
 issue: 2026
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/matplotlib/plot-dark.png
 preview_html_light: null
@@ -15,48 +15,43 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - All six axis category labels are now visible in both themes — the theta-zero rotation
-    and legend repositioning fully resolve attempt 1's 'Performance' label being hidden
-    behind the legend box
-  - 'Radial tick labels (25/50/75/100) are redesigned: repositioned via set_rlabel_position(210)
-    into the empty sector between Display and Build Quality, with an opaque halo bbox,
-    so they no longer collide with each other or with the Performance-axis data'
-  - Correct Imprint palette in canonical order (#009E73/#C475FD/#4467A3), identical
-    data colors across light/dark renders, only chrome flips
-  - 'Effective leader-emphasis technique for storytelling: Product B gets a bolder
-    polygon outline, larger markers, higher fill alpha, and bold legend text to guide
-    the eye to the strongest overall performer, with no extra text annotation needed'
-  - Distinct marker shapes (circle/square/triangle) per series add CVD-safe redundant
-    encoding beyond hue alone
-  - Clean, deterministic KISS code with theme-adaptive tokens (PAGE_BG/INK/INK_SOFT)
-    correctly threaded through title, tick labels, grid, and legend frame
+  - Polar projection with set_theta_zero_location('N') and clockwise direction puts
+    Performance at the top and reads naturally
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical in
+    both renders, with redundant marker shapes per series'
+  - All fills sit below every outline, so each polygon keeps its own outline color
+    where polygons overlap
+  - Leader derived from the data (highest mean, Nova S2) is drawn with a heavier outline,
+    larger markers, stronger fill and a bold legend entry
+  - Spoke labels aligned by their screen angle so none collides with its own markers;
+    polar spine softened to INK_SOFT
+  - Tidy long table pivoted with pivot_table(sort=False); theme tokens threaded through
+    title, labels, grid, spine and legend
   weaknesses:
-  - The polar chart itself only occupies roughly the middle third of the 2400x2400
-    canvas width/height — fig.subplots_adjust(left=0.32, right=0.66, top=0.80, bottom=0.20)
-    allocates a 0.60-figure-height axes box but the equal-aspect polar plot shrinks
-    to fit the narrower 0.34-figure-width budget, so ~0.26 of the allocated vertical
-    space goes unused above/below the circle in addition to the margins outside the
-    axes box. Widen the axes bbox (e.g. tighten left/right margins so the width budget
-    better matches the height budget) so the circle fills more of the canvas instead
-    of reading as a small chart floating in a mostly-empty square.
-  - Legend box has generous internal padding relative to its 3 entries, adding to
-    the overall sparse feel of the right side of the canvas — could be tightened slightly
-    (e.g. reduce labelspacing/handlelength) now that more canvas real estate is available
-    for the chart itself
+  - 'VQ-02 (both): the Orbit Pro outline (Performance 90 → Battery Life 60) runs through
+    the ''0'' of the ''50'' ring label → no ring label on a polygon outline. Likely
+    cause: set_rlabel_position(30) parks the ring labels in the Performance–Battery
+    Life sector, where the outlines cross the 50–75 band; a sector the outlines do
+    not cross at the label radii, or a page-colored bbox on the ring labels, clears
+    it.'
+  - 'VQ-05 (both): the spoke labels at 13 pt bold outweigh the 12 pt medium title,
+    so the short category names dominate the canvas while the style guide makes the
+    title the largest text → spoke labels at about 11 pt (−2 pt) or regular weight.
+    Likely cause: set_xticklabels(..., fontsize=13, fontweight=''bold'').'
+  - 'Suggestion: a slightly larger gap between the Display label and the legend frame
+    would balance the top and bottom margins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — correct, not pure white.
-      Chrome: Title "radar-multi · python · matplotlib · anyplot.ai" centered at top in dark ink, fully visible with no clipping and comfortable margin above it. ALL SIX axis category labels (Performance, Battery Life, Camera, Display, Build Quality, Value) are bold dark text, fully visible at the outer edge of the circle — the "Performance" label that was completely hidden behind the legend in attempt 1 is now clearly readable at the top of the chart. Radial tick labels (25/50/75/100) are dark gray text on a light halo box, cleanly cascaded in the empty sector between the Display and Build Quality axes, with no overlap between the labels themselves or with any data marker/line.
-      Data: Three overlapping filled polygons — Product A (green #009E73, circle markers), Product B (lavender #C475FD, square markers, bolder line/larger markers/higher fill alpha as the visual leader, bold legend text), Product C (blue #4467A3, triangle markers). All three are clearly distinguishable by both hue and marker shape.
-      Legibility verdict: PASS — all chrome (title, 6 axis labels, 4 radial tick labels, legend) is fully visible and non-overlapping in this render.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'radar-multi · python · matplotlib · anyplot.ai' centered at the top in dark ink; six bold dark spoke labels (Performance at the top, clockwise Battery Life, Camera, Display, Build Quality, Value); ring labels 25/50/75/100 in soft gray in the Performance–Battery Life sector; soft gray polar spine; legend 'Product' with Aria X1, Nova S2 (bold), Orbit Pro in one row inside an elevated frame at the bottom. All text readable; the Orbit Pro outline crosses the '0' of '50'.
+      Data: three translucent filled polygons with outlines and markers — Aria X1 #009E73 circles, Nova S2 #C475FD squares (heavier line, larger markers, stronger fill), Orbit Pro #4467A3 triangles. Every outline keeps its own color over all fills. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — correct, not pure black.
-      Chrome: Title and all six axis category labels render in light cream text, clearly readable against the dark background. No dark-on-dark issues detected anywhere. Radial tick labels sit on dark halo boxes with light text, same clean cascade position as the light render, no overlap with data or with each other.
-      Data: Same three polygons, identical colors to the light render (#009E73 / #C475FD / #4467A3) — confirmed unchanged, only the chrome flipped.
-      Legibility verdict: PASS — same clean layout as the light render, no dark-on-dark failures.
-
-    Remaining concern (not a legibility failure): in both renders the polar chart itself occupies only roughly the middle third of the square canvas's width and height, leaving large amounts of empty space above/below/left/right of the circle+legend cluster. The composition is vertically centered and balanced (unlike attempt 1's asymmetric whitespace), so this is a proportion/space-utilization note (VQ-05/DE-02) rather than a readability failure.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, spoke labels and legend text in light cream; ring labels light gray; spine and gridlines subtle gray, visible; legend frame #242420 with light edge. No dark-on-dark text.
+      Data: identical series colors and markers to the light render (markers edged in the dark page color); fills read darker against the page, outlines clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -64,79 +59,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, all text readable in both themes;
-          radial-tick halo boxes now render cleanly without crowding
+        comment: Explicit sizes (title 12, spoke labels 13 bold, ring labels 13, legend
+          13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All 6 axis labels visible with no legend collision; radial tick labels
-          no longer overlap each other or the data — both prior blockers fixed
+        passed: false
+        comment: The Orbit Pro outline runs through the '0' of the '50' ring label
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and lines are well-sized and clearly visible for 3 series
-          x 6 categories, with distinct shapes
+        comment: Fills at zorder 1 below every outline, so each outline keeps its
+          own color; markers with page-colored edges visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus redundant marker-shape encoding, no red-green-only
-          signal
+        comment: Green/purple/blue plus redundant marker shapes (circle, square, triangle);
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Chart+legend cluster is now vertically centered and balanced (fixing
-          attempt 1's asymmetry), but the circle itself only fills ~1/3 of the square
-          canvas's width/height, leaving a sparse composition
+        passed: false
+        comment: Circle fills the square canvas well, but the 13 pt bold spoke labels
+          outweigh the 12 pt title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Category labels descriptive; 0-100 radial scale self-explanatory
-          for this plot type
+        comment: Spoke labels and legend title 'Product' are reader text; 0-100 scale
+          is self-evident from ring labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (#009E73/#C475FD/#4467A3), identical across
-          themes, correct theme-adaptive backgrounds and chrome
+        comment: 'Imprint #009E73, #C475FD, #4467A3 in order, identical in both renders;
+          #FAF8F1/#1A1A17 backgrounds; polar spine in INK_SOFT'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Leader-emphasis technique and halo tick labels show care, but overall
-          reads as a well-configured radar default rather than exceptional polish
+        comment: 'Typographic hierarchy: bold spoke labels and a bold legend entry
+          for the leader echoing its heavier polygon'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Subtle grid and halo styling are refined touches, but the large amount
-          of unused canvas space around a small circle undercuts overall refinement
+        comment: Spoke labels aligned by their screen angle; ring labels placed in
+          a chosen sector; spine softened to grid weight
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Clear visual hierarchy via bolder polygon/markers/legend text for
-          the leading product, without needing text annotation
+        passed: false
+        comment: 'Leader (highest mean, computed via idxmax) drawn with thicker line,
+          larger markers, stronger fill and on top: a data-derived focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -146,51 +140,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-series radar/polar chart with overlaid filled polygons
+        comment: Multi-series radar with overlaid filled polygons
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons with alpha, gridlines, closed polygons, legend, and
-          all 6 axis labels clearly present at the outer edge — attempt 1's missing-label
-          failure is fixed
+        comment: Translucent fills, outlines, closed polygons, legend, rings at 25/50/75/100
+          labeled, spoke labels at outer ends; C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 6 categories and 3 series map correctly onto the polar axes
+        comment: Vertices at their values on a 0-100 radial scale; checked Battery
+          Life Nova S2 = 95, Value Orbit Pro = 90
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; legend labels match series names
+        comment: Exact mandated title; legend titled 'Product' naming each series
+          by color
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three products with genuinely different strength/weakness profiles
-          across 6 attributes, incl. a clear overall leader
+        comment: Three products with crossing profiles across six attributes, overlaps
+          and swaps of rank at several spokes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral product-comparison scenario
+        comment: Plausible fictional phone comparison (Aria X1, Nova S2, Orbit Pro)
+          across real phone attributes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in the 60-95 range on a 0-100 scale are plausible and internally
-          consistent
+        comment: Scores 60-95 on a 0-100 scale; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -200,60 +195,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports -> data -> plot -> save
+        comment: Imports, tokens, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only matplotlib, numpy, os, all used
+        comment: os, plt, np, pd all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately complex, no fake functionality
+        comment: Tidy df pivoted with pivot_table(sort=False); leader via idxmax;
+          nothing to replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current API
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Proper polar-projection setup, angle computation, and polygon closing
-          via Axes methods
+        passed: false
+        comment: Polar projection via subplot_kw, set_theta_zero_location('N') and
+          set_theta_direction(-1), Axes plot/fill, figure-level suptitle and transFigure
+          legend anchoring
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom r-label halo styling, theta-offset rotation to dodge the legend,
-          and per-series visual-weight scaling go beyond generic polar usage
+        passed: false
+        comment: set_rlabel_position to park ring labels in a chosen sector and per-tick-label
+          alignment on the polar axes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T03:15:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
   patterns:
+  - long-to-wide
   - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - publication-ready
