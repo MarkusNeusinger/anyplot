@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
