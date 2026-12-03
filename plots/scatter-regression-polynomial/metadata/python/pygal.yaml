@@ -2,143 +2,131 @@ library: pygal
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:11:37Z'
-updated: '2026-08-11T13:07:54Z'
+updated: '2026-12-03T02:39:34Z'
 generated_by: claude-sonnet
-workflow_run: 31493124802
+workflow_run: 47020621647
 issue: 2028
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Title now includes the full mandated segments (the previously missing 'python'
-    language segment is present) with a descriptive prefix, and the R² value is embedded
-    directly in the title itself — the most prominent element pygal offers — directly
-    satisfying the spec's 'display R² prominently' requirement.
-  - 95% confidence band added via a clever two-fill technique (translucent upper-bound
-    fill + opaque page-background erase layer, with CSS !important overrides to win
-    specificity over pygal's own scoped stylesheet) — implements the spec's optional
-    confidence-band suggestion and adds genuine visual sophistication over the previous
-    attempt.
-  - Theme tokens threaded consistently through the Style object; both renders are
-    fully legible with identical data colors (green scatter, purple curve, gray band)
-    across themes — only chrome flips.
-  - Scatter points at opacity=0.7 and a solid 2.5px lavender fit curve keep the polynomial
-    curve visually distinct from the point cloud, per the spec.
-  - Deterministic (np.random.seed(42)), flat KISS script, clean imports, canvas exactly
-    3200x1800.
+  - R² (0.886) is computed from the fit and stated in the title, and the polynomial
+    equation is folded into the fit curve's legend label — both clear of the points
+    and the curve, as the Notes ask.
+  - Optional 95 % confidence band from the polyfit covariance, translucent with every
+    point inside it still visible in both themes.
+  - Theme tokens threaded through one pygal Style, including guide_stroke_color/major_guide_stroke_color,
+    so grid, text and tick labels are legible on both backgrounds while the data colors
+    stay identical.
+  - Idiomatic pygal.XY usage with per-series add() options and the css option for
+    per-series styling; HTML output keeps pygal's hover tooltips.
+  - Tidy column constants feed both the DataFrame and the axis titles; deterministic
+    seed, flat script, all tick labels one size.
   weaknesses:
-  - Design Excellence is still close to pygal's default aesthetic — dashed gridlines
-    and standard chrome beyond the CI band and required theme tokens; no additional
-    refinement such as an annotation callout near the curve apex or distinctive typography
-    treatment.
-  - The CI-band technique is a workaround for pygal's fill/legend limitations rather
-    than a showcase of a native distinctive pygal feature (e.g. print_values, secondary
-    axis, custom tooltip content) — Library Mastery is still fairly baseline API usage
-    outside of that workaround.
-  - The title is now quite long (descriptive prefix + R² + all four mandated segments)
-    and spans a large fraction of the plot width even after the linear font-size scaling
-    — keep an eye on the total title length budget if the descriptive prefix grows
-    further in future attempts.
+  - 'SC-03 (both): the 95 % confidence band stops at y = 0 for x ≈ 2.0–2.3 although
+    its computed lower bound reaches about −6 cm there, so the band shows a lower
+    limit the fit does not have → draw the band down to its true lower bound (the
+    y axis already extends to −10). Likely cause: pygal''s fill closes each area to
+    the zero baseline, so the page-colored erase layer under ci_lower cannot carve
+    a band below 0.'
+  - 'Suggestion: a heavier fit line (stroke around 4–5 px) would separate the lavender
+    curve more clearly from the gray band in the light render.'
+  - 'Suggestion: lighter or x-only guides would let the band and points carry more
+    of the visual weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec target — not pure white.
-      Chrome: Title "Plant Growth vs. Sunlight Exposure (R² = 0.886) · scatter-regression-polynomial · python · pygal · anyplot.ai" in dark ink, large and centered at top, spanning roughly 85% of the plot width (font-size scaled down from the 67-char baseline given the longer descriptive+R² prefix). X-axis title "Sunlight Exposure (hours)" and y-axis title "Plant Growth (cm)" in dark ink, both clearly readable and similarly sized. Tick labels (2-14 on x, 0-130 on y) dark and legible. Dotted gridlines subtle grey, visible but not dominant. Legend at bottom in three columns: gray square "95% CI Band", green square "Data Points", lavender square "Fit: y = -2.36x² + 42.92x - 75.20".
-      Data: ~80 green (#009E73) scatter points with visible transparency (opacity 0.7) tracing a clear parabolic arc from (2, ~5) up through a peak near (9, 120) back down to (14, ~36). A solid lavender/purple (#C475FD) fit curve overlays the scatter, closely tracking the parabola. A translucent gray 95% confidence band hugs the fit curve, narrower near the data center and widening slightly toward the edges — no visible seam/artifact from the two-fill construction.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'Plant Growth vs. Sunlight Exposure (R² = 0.886) · scatter-regression-polynomial · python · pygal · anyplot.ai' in dark ink across ~85 % of the width; axis titles 'Sunlight Exposure (hours)' and 'Plant Growth (cm)'; x ticks 2–14 and y ticks 0–130 all at one size in dark ink; muted gray dashed guides; legend at the bottom in three columns (gray '95% CI Band', green 'Data Points', lavender 'Fit: y = -2.36x² + 42.92x - 75.20').
+      Data: 80 #009E73 points at opacity 0.7 tracing a parabola peaking near (9, 120); solid lavender #C475FD quadratic fit; translucent gray 95 % band around it, widening at the ends; band cut at y = 0 near x = 2.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec target — not pure black.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/off-white ink, clearly legible against the dark background. Gridlines remain subtle (muted light-grey dotted lines), visible without dominating. Legend text also switches to light ink and stays fully readable in all three columns.
-      Data: Identical green (#009E73) scatter points, lavender (#C475FD) fit curve, and gray confidence band as the light render — confirmed the data colors are unchanged between themes, only the chrome (background/text/grid) flipped.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis/tick/legend text is clearly visible against the near-black background, and the brand green and lavender both remain vivid on the dark surface.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis titles, ticks and legend in light ink, all readable; guides light gray dashed and visible; no dark-on-dark text.
+      Data: Identical green points and lavender curve as the light render; the band is a translucent gray on the dark surface; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (title scaled to 67-char baseline,
-          label 56, major_label 44, legend 40); fully readable in both themes including
-          at 400px thumbnail scale
+        comment: Explicit sizes; all ticks at 44 px, axis titles and legend 40 px,
+          title scaled; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, CI band, or the ~80 scatter points
+        comment: No text collisions; title, legend and axis titles clear of data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: dots_size=6 with opacity=0.7 appropriate for 80-point density; fit
-          line stroke_width=2.5 and CI band clearly distinct from the scatter
+        comment: 80 points at dots_size 6 with opacity 0.7; fit line and band distinct;
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing has good contrast and is not a red-green pair;
-          gray CI band is a neutral supporting layer
+        comment: Green points vs lavender curve vs neutral gray band; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800 (canvas gate passed), no overflow/clipping,
-          balanced axis label sizing
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Sunlight Exposure (hours)'' and ''Plant Growth (cm)'' both descriptive
-          with units'
+        comment: '''Sunlight Exposure (hours)'' and ''Plant Growth (cm)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First data series #009E73, fit curve #C475FD (Imprint position 2),
-          backgrounds match #FAF8F1/#1A1A17, both renders theme-correct'
+        comment: 'Points #009E73, curve #C475FD, backgrounds #FAF8F1/#1A1A17, grid
+          from INK_MUTED in both themes'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: CI band and custom Style tokens add polish over the previous attempt,
-          but overall look is still close to pygal defaults (dashed gridlines, no
-          extra flourish)
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, pygal default
+          monospace typography; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Grid subtle, whitespace generous, CI band shading adds refinement,
-          but no annotation callouts or other distinctive touches
+        comment: Default dashed guides on both axes; no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Curve + CI band + title-embedded R² together create a clear focal
-          point and now surface fit quality more prominently than the legend-only
-          approach of the previous attempt
+        comment: Data, fit and optional band displayed; R² in the title is what the
+          Notes ask; no further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,28 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct XY scatter with polynomial regression overlay
+        comment: XY scatter with a quadratic fit curve; the confidence band is an
+          option the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² (in title), equation (in legend), degree-2 default, alpha~0.7
-          points, distinct solid curve, and the optional confidence band are all present
+        comment: R² (title), equation (legend label), degree 2, translucent points,
+          solid contrasting curve, title mentions the regression; C1–C4 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped, full data range shown on both axes
+        passed: false
+        comment: Band lower bound cut off at y = 0 for x ≈ 2.0–2.3, where the true
+          95 % lower limit is about −6 cm (see defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads '... (R² = 0.886) · scatter-regression-polynomial
-          · python · pygal · anyplot.ai' — the previously missing language segment
-          is fixed; legend labels match the series
+        comment: Descriptive prefix + mandated 'scatter-regression-polynomial · python
+          · pygal · anyplot.ai'; legend entries readable
     data_quality:
       score: 15
       max: 15
@@ -177,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter + fit + equation + R² + confidence band all shown — full
-          optional feature set from the spec
+        comment: Clear parabolic cloud, fit, band and outliers on both sides of the
+          curve
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plant growth vs. sunlight exposure is plausible, neutral, and matches
-          the spec's applications list
+        comment: 'Plant growth vs sunlight hours: plausible, neutral, named units'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sunlight 2-14h and growth 0-140cm are sensible domain values
+        comment: 2–14 h and 0–135 cm sensible; no Check values in the Notes; R² 0.886
+          and equation computed from np.polyfit, not placed
     code_quality:
       score: 10
       max: 10
@@ -201,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,49 +202,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pygal, scipy.stats used, all exercised
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; well-documented workaround for pygal's fill/legend limitations
+        comment: Polyfit with covariance and a vectorised prediction variance; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current pygal API
+        comment: plot-{THEME}.png and .html via current pygal 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct pygal.XY, Style object, dots_size/opacity/stroke usage, legend-label
-          workaround for R²/equation
+        passed: false
+        comment: pygal.XY with per-series add() options (stroke=False, fill, show_dots,
+          opacity) and a full Style object; beyond the mandated baseline
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: The dual-fill + CSS !important CI-band construction is a genuinely
-          clever pygal-specific workaround, but it compensates for a library limitation
-          rather than showcasing a native distinctive feature
+        comment: pygal's css option injects per-series .serie-N rules to style the
+          band; HTML output keeps native hover tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T02:35:55Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - custom-legend
+  - confidence-band
+  - custom-css
   - html-export
-  - layer-composition
   patterns:
   - data-generation
+  - dataframe-input
   dataprep:
+  - polynomial-fit
   - regression
   styling:
   - alpha-blending
+  - publication-ready
