@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-03
+Quality: 90/100 | Updated: 2026-12-03
 """
 
 import os
@@ -84,10 +84,10 @@ for i, name in enumerate(SALES):
         x=MONTH,
         y=name,
         source=source,
-        line_width=4.5 if is_focal else 3,
+        line_width=5 if is_focal else 4,
         line_color=color,
         line_dash=LINE_DASHES[i % len(LINE_DASHES)],
-        line_alpha=1.0 if is_focal else 0.75,
+        line_alpha=1.0 if is_focal else 0.9,
         legend_label=str(name),
     )
     scatter = p.scatter(
