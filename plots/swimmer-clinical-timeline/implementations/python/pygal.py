@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -58,7 +58,8 @@ np.random.seed(42)
 n_a, n_b = 13, 12
 durations_a = np.random.exponential(scale=28, size=n_a) + 6
 durations_b = np.random.exponential(scale=18, size=n_b) + 4
-durations = np.clip(np.concatenate([durations_a, durations_b]), 4, 60).round(1)
+CUTOFF_WEEKS = 60  # data cutoff: patients still on treatment then are censored at this week
+durations = np.clip(np.concatenate([durations_a, durations_b]), 4, CUTOFF_WEEKS).round(1)
 
 event_times = []
 for dur in durations:
@@ -75,8 +76,9 @@ for dur in durations:
         pat[EVENTS[3]] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
     event_times.append(pat)
 
+# A bar that reaches the cutoff is censored there, so it is marked ongoing
 ongoing = [
-    bool(np.isnan(pat[EVENTS[2]]) and dur > 30 and np.random.random() < 0.6)
+    bool((np.isnan(pat[EVENTS[2]]) and dur > 30 and np.random.random() < 0.6) or dur >= CUTOFF_WEEKS)
     for pat, dur in zip(event_times, durations, strict=True)
 ]
 
@@ -211,29 +213,16 @@ if len(bar_rects) == num_patients:
             col = cfg["color"]
             ex = bx + (etime / dur) * bw
 
-            if cfg["symbol"] == "▲":
-                marker_svgs.append(
-                    f'<polygon points="{ex:.1f},{cy - ms:.1f} '
-                    f'{ex - ms:.1f},{cy + ms:.1f} {ex + ms:.1f},{cy + ms:.1f}" '
-                    f'fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
-                )
-            elif cfg["symbol"] == "★":
-                marker_svgs.append(
-                    f'<polygon points="{star_points(ex, cy)}" fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
-                )
-            elif cfg["symbol"] == "◆":
-                marker_svgs.append(
-                    f'<polygon points="{ex:.1f},{cy - ms:.1f} {ex + ms:.1f},{cy:.1f} '
-                    f'{ex:.1f},{cy + ms:.1f} {ex - ms:.1f},{cy:.1f}" '
-                    f'fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
-                )
-            else:
-                h = ms * 0.8
-                marker_svgs.append(
-                    f'<rect x="{ex - h:.1f}" y="{cy - h:.1f}" '
-                    f'width="{h * 2:.1f}" height="{h * 2:.1f}" '
-                    f'fill="{col}" stroke="{STROKE}" stroke-width="2" rx="3"/>'
-                )
+            h = ms * 0.8
+            shape_points = {
+                "▲": f"{ex:.1f},{cy - ms:.1f} {ex - ms:.1f},{cy + ms:.1f} {ex + ms:.1f},{cy + ms:.1f}",
+                "★": star_points(ex, cy),
+                "◆": f"{ex:.1f},{cy - ms:.1f} {ex + ms:.1f},{cy:.1f} {ex:.1f},{cy + ms:.1f} {ex - ms:.1f},{cy:.1f}",
+                "■": f"{ex - h:.1f},{cy - h:.1f} {ex + h:.1f},{cy - h:.1f} {ex + h:.1f},{cy + h:.1f} {ex - h:.1f},{cy + h:.1f}",
+            }[cfg["symbol"]]
+            marker_svgs.append(
+                f'<polygon points="{shape_points}" fill="{col}" stroke="{STROKE}" stroke-width="2" stroke-linejoin="round"/>'
+            )
 
 # Two-row legend at the bottom edge: row 1 = treatment arms, row 2 = event types
 leg_y1, leg_y2 = HEIGHT - 75, HEIGHT - 22
