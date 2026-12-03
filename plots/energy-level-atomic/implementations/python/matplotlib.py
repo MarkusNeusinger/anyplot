@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-27
@@ -30,7 +30,6 @@ HC_EV_NM = 1239.84  # h*c in eV*nm, converts a transition energy to its waveleng
 # Semantic exception: Balmer lines take the colour of their visible wavelength, red to violet
 SPECTRAL = ["#AE3030", "#2ABCCD", "#C475FD", "#954477"]
 GREEK = "αβγδεζηθ"
-REGION = {"Lyman": "UV", "Balmer": "Visible"}  # spectral region of the known series
 
 # Columns: set these to your table's column names
 SERIES = "Series"  # role: extra
@@ -38,13 +37,16 @@ UPPER = "Upper level"  # role: level
 LOWER = "Lower level"  # role: extra
 UPPER_ENERGY = "Upper energy (eV)"  # role: energy
 LOWER_ENERGY = "Lower energy (eV)"  # role: extra
+REGION = "Spectral region"  # role: extra
 
 # Data: hydrogen atom, E_n = -13.6 / n^2 (eV); one row per transition.
 # Replace this block with your own table, for example df = pd.read_csv("transitions.csv")
+region_of = {"Lyman": "UV", "Balmer": "Visible"}  # spectral region of the known series
 transitions = [("Lyman", upper, 1) for upper in range(2, 7)] + [("Balmer", upper, 2) for upper in range(3, 7)]
 df = pd.DataFrame(
     {
         SERIES: [series for series, _, _ in transitions],
+        REGION: [region_of[series] for series, _, _ in transitions],
         UPPER: [f"n = {upper}" for _, upper, _ in transitions],
         LOWER: [f"n = {lower}" for _, _, lower in transitions],
         UPPER_ENERGY: [-13.6 / upper**2 for _, upper, _ in transitions],
@@ -112,7 +114,7 @@ for s, name in enumerate(series_names):
             zorder=4,
         )
     # Series label beside the band, level-wise between the first arrow's two ends
-    region = f"\n({REGION[name]})" if name in REGION else ""
+    region = f"\n({rows[REGION].iloc[0]})" if rows[REGION].notna().any() else ""
     label_color = IMPRINT_PALETTE[0] if s == 0 else SPECTRAL[1 % len(SPECTRAL)]
     first = rows.iloc[0]
     ax.text(
