@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -99,6 +99,23 @@ for t in range(n_cols):
             blocks[(t, cat)] = {"y": y, "h": size, "total": totals[(t, cat)]}
             y += size + NODE_GAP
 
+fill_of = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+
+
+def luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
+    lin = [(int(hex_color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in lin]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def label_ink(fill):
+    """Dark or light label ink, whichever contrasts more with the block fill."""
+    dark_ratio = (luminance(fill) + 0.05) / (luminance("#1A1A17") + 0.05)
+    light_ratio = (luminance("#FAF8F1") + 0.05) / (luminance(fill) + 0.05)
+    return "#1A1A17" if dark_ratio >= light_ratio else "#FAF8F1"
+
+
 nodes = pd.DataFrame(
     [
         {
@@ -111,6 +128,7 @@ nodes = pd.DataFrame(
             "label_x": col_x[t],
             "label_y": b["y"] + b["h"] / 2,
             "total": b["total"],
+            "ink": label_ink(fill_of[cat]),
         }
         for (t, cat), b in blocks.items()
     ]
@@ -186,8 +204,13 @@ node_layer = (
 
 label_layer = (
     alt.Chart(nodes)
-    .mark_text(fontSize=10, fontWeight="bold", color=INK, baseline="middle", align="center")
-    .encode(x=alt.X("label_x:Q", scale=x_scale), y=alt.Y("label_y:Q", scale=y_scale), text="party:N")
+    .mark_text(fontSize=10, fontWeight="bold", baseline="middle", align="center")
+    .encode(
+        x=alt.X("label_x:Q", scale=x_scale),
+        y=alt.Y("label_y:Q", scale=y_scale),
+        text="party:N",
+        color=alt.Color("ink:N", scale=None, legend=None),
+    )
 )
 
 header_layer = (
@@ -200,8 +223,10 @@ header_layer = (
 chart = (
     alt.layer(band_layer, node_layer, label_layer, header_layer)
     .properties(
-        width=WIDTH,
-        height=HEIGHT,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(TITLE, fontSize=16, anchor="middle", color=INK, offset=8),
     )
