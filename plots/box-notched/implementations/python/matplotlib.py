@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: matplotlib 3.11.1 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -17,38 +18,36 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette - first series is always brand green
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette - all eight positions, one per group in order
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Test success rates across different test suites
+# Columns: set these to your table's column names
+SUITE = "Test Suite"  # role: category
+RATE = "Success Rate (%)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tests.csv")
 np.random.seed(42)
+unit_tests = np.clip(np.random.normal(loc=97, scale=2, size=65), 90, 100)
+integration_tests = np.clip(np.random.normal(loc=87, scale=8, size=60), 70, 100)
+system_tests = np.clip(np.random.normal(loc=85, scale=9, size=55), 65, 100)
+e2e_tests = np.clip(np.concatenate([np.random.normal(loc=78, scale=10, size=50), [98, 99, 45, 42]]), 30, 100)
+load_tests = np.clip(np.random.normal(loc=75, scale=12, size=45), 40, 100)
+samples = {
+    "Unit Tests": unit_tests,
+    "Integration Tests": integration_tests,
+    "System Tests": system_tests,
+    "E2E Tests": e2e_tests,
+    "Load Tests": load_tests,
+}
+df = pd.DataFrame(
+    {SUITE: np.repeat(list(samples), [len(v) for v in samples.values()]), RATE: np.concatenate(list(samples.values()))}
+)
 
-# Unit Tests: High success rate, tight distribution
-unit_tests = np.random.normal(loc=97, scale=2, size=65)
-unit_tests = np.clip(unit_tests, 90, 100)
+# Plot: reads only df and the constants above
+groups = list(df.groupby(SUITE, sort=False))
+test_suites = [name for name, _ in groups]
+data = [rows[RATE].dropna().to_numpy() for _, rows in groups]
 
-# Integration Tests: Medium-high success rate, wider spread
-integration_tests = np.random.normal(loc=87, scale=8, size=60)
-integration_tests = np.clip(integration_tests, 70, 100)
-
-# System Tests: Medium success rate, similar to integration (overlapping notches expected)
-system_tests = np.random.normal(loc=85, scale=9, size=55)
-system_tests = np.clip(system_tests, 65, 100)
-
-# E2E Tests: Lower success rate with some outliers
-e2e_base = np.random.normal(loc=78, scale=10, size=50)
-e2e_outliers = np.array([98, 99, 45, 42])
-e2e_tests = np.concatenate([e2e_base, e2e_outliers])
-e2e_tests = np.clip(e2e_tests, 30, 100)
-
-# Load Tests: Variable success rate due to infrastructure variance
-load_tests = np.random.normal(loc=75, scale=12, size=45)
-load_tests = np.clip(load_tests, 40, 100)
-
-data = [unit_tests, integration_tests, system_tests, e2e_tests, load_tests]
-test_suites = ["Unit Tests", "Integration Tests", "System Tests", "E2E Tests", "Load Tests"]
-
-# Create plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -78,15 +77,15 @@ bp = ax.boxplot(
 )
 
 # Apply colors to boxes
-for patch, color in zip(bp["boxes"], IMPRINT, strict=True):
-    patch.set_facecolor(color)
+for i, patch in enumerate(bp["boxes"]):
+    patch.set_facecolor(IMPRINT[i % len(IMPRINT)])
     patch.set_alpha(0.75)
     patch.set_edgecolor(INK_SOFT)
     patch.set_linewidth(1.25)
 
 # Labels and styling
-ax.set_xlabel("Test Suite", fontsize=10, color=INK)
-ax.set_ylabel("Success Rate (%)", fontsize=10, color=INK)
+ax.set_xlabel(SUITE, fontsize=10, color=INK)
+ax.set_ylabel(RATE, fontsize=10, color=INK)
 ax.set_title("box-notched · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.spines["top"].set_visible(False)
@@ -97,9 +96,12 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
 # Add annotation explaining notches; xytext uses axes-fraction coords so the
 # callout stays clear of the title above the axes regardless of data range
+# Callout target: the box with the highest median
+medians = [np.median(v) for v in data]
+top = int(np.argmax(medians))
 ax.annotate(
     "Non-overlapping notches suggest\nsignificant median difference",
-    xy=(1, 97),
+    xy=(top + 1, medians[top]),
     xycoords="data",
     xytext=(0.2, 0.9),
     textcoords="axes fraction",
