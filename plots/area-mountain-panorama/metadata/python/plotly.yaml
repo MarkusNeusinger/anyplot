@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T01:24:19Z'
-updated: '2026-12-03T09:49:57Z'
+updated: '2026-12-03T22:13:29Z'
 generated_by: claude-sonnet
-workflow_run: 47077607010
+workflow_run: 47212944067
 issue: 5365
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,27 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - Midpoint-displacement passes add small irregular notches while every summit stays
     at its exact angle and elevation
-  - Dark navy rock fill with a brand-green ridgeline edge stands out against the sky
-    tint in both themes
+  - Dark navy rock fill with a brand-green ridgeline edge stands out against the cyan-tinted
+    sky in both themes
   - Interleaved six-tier label stagger keeps all 16 densely packed Wallis peaks legible
     with no leader touching a label
   - Plotly rich-text annotations carry the name/elevation hierarchy (bold ink name,
     muted smaller elevation, larger focal label) in one annotation per peak
+  - Tight margins let the panorama fill the canvas directly below the title block
   - Theme tokens reach every text element, leader lines and summit dots
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 8 % of the canvas height sits between the
-    subtitle (ends near y=190 px of 1800) and the plot area top (y=340 px) → plot
-    area starting just below the subtitle (about −20 px t at the 800×450 layout scale).
-    Likely cause: margin t=85 with the title block anchored at y=0.95.'
-  - 'VQ-07 (both): the Matterhorn focal dot is filled in the amber anchor #DDCC77,
-    which the style guide reserves for warning / caution, not for a focal highlight
-    → mark the focal summit with an Imprint color or the ink tokens (the larger dot
-    and bold label already carry the emphasis). Likely cause: AMBER on the focal marker.'
   - 'Suggestion: hover text on the summit markers (name and elevation) would make
     the HTML output useful; every trace uses hoverinfo=''skip''.'
   - 'Suggestion: a vertical sky gradient (the Notes allow it) would strengthen the
@@ -42,18 +35,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; plot area carries a faint Imprint-cyan sky tint above the ridgeline.
-      Chrome: title 'area-mountain-panorama · python · plotly · anyplot.ai' in dark ink, muted subtitle 'Wallis panorama — 16 peaks of the Pennine Alps' directly below it; about 8 % empty band before the plot area; y-axis title 'Elevation (m)' and ticks 2500–5500 readable; x axis hidden. No light-on-light text.
-      Data: dark navy #024582 silhouette with a 2px #009E73 ridgeline edge, jagged with sharp triangular summits, deep V cols and small irregular notches; 16 dark-gray summit dots with thin leader lines up to six-tier staggered two-line labels (bold name, muted elevation); Matterhorn has a 12px amber dot and a larger bold label. No label touches a leader line.
+      Chrome: title 'area-mountain-panorama · python · plotly · anyplot.ai' in dark ink, muted subtitle 'Wallis panorama — 16 peaks of the Pennine Alps'; plot area starts right below the subtitle and runs to near the bottom edge. y-axis title 'Elevation (m)' and ticks 2500–6000 every 500 m readable; x axis hidden. No light-on-light text.
+      Data: dark navy #024582 silhouette with a 2px #009E73 ridgeline edge, jagged with sharp triangular summits, deep V cols and small irregular notches; 16 dark-gray summit dots with thin leader lines up to six-tier staggered two-line labels (bold name, muted elevation); Matterhorn has a 12px brand-green dot and a larger bold label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; plot area tinted dark teal by the low-alpha cyan sky.
       Chrome: title, subtitle, y-axis title and ticks in light INK / INK_SOFT tokens, all clearly readable; no dark-on-dark text.
-      Data: navy rock, green edge and amber focal dot identical to the light render; summit dots and leader lines switch to light gray; peak names light, elevations muted light gray — all readable. The navy silhouette separates from the dark teal sky through its green edge.
+      Data: navy rock, green edge and green focal dot identical to the light render; summit dots and leader lines switch to light gray; peak names light, elevations muted light gray — all readable. The navy silhouette separates from the teal sky through its green edge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,78 +55,75 @@ review:
         max: 8
         passed: true
         comment: Title 18px, subtitle 14px, axis title 16px, ticks 14px, peak names
-          10–12px bold, elevations 9px; all readable at full size in both themes,
-          theme tokens on every text element.
+          10-12px bold, elevations 9px; theme tokens on every text element, all readable
+          at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Six-tier interleave keeps every leader line clear of its neighbours'
-          labels (Strahlhorn leader vs Rimpfischhorn label is the tightest, still
-          clear); no text collisions.
+        comment: Six-tier interleaved stagger keeps all 16 labels and their leaders
+          clear of each other; no text on data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, green ridgeline edge, leader lines and summit dots clearly
-          visible in both renders; ~800 ridgeline vertices drawn as a 2px line.
+        comment: 2px green ridgeline edge, 6px summit dots, 12px focal dot, thin leaders
+          all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Navy silhouette against a light cyan / dark teal sky with a green
-          edge; no red-green signal.
+        comment: Navy rock vs cyan-tinted sky and green edge separate by luminance;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800; drawing fills the width, but an empty band of about 8
-          % of the canvas height remains between the subtitle and the top of the plot
-          area (defect line).
+        passed: true
+        comment: Plot area starts directly below the subtitle and runs close to the
+          bottom edge; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y axis 'Elevation (m)' with unit; x axis hidden as the Notes allow.
+        comment: '''Elevation (m)'' with unit; x axis hidden as the Notes allow'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, ridgeline edge #009E73, rock #024582
-          (imprint_seq stop), sky Imprint cyan tint; but the focal dot uses the amber
-          warning anchor outside its role (defect line).'
+        passed: true
+        comment: 'Brand green #009E73 edge and focal dot, #024582 Imprint ramp stop
+          as the dark rock fill, Imprint cyan sky tint; #FAF8F1 / #1A1A17 backgrounds,
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Three-level label typography chosen beyond the baseline: bold ink
-          names, smaller muted elevations, a larger bold focal label; a muted subtitle
-          under the mandated title; dark rock with a brand-green ridgeline edge.'
+        passed: false
+        comment: Rich-text label hierarchy (bold ink name over smaller muted elevation,
+          larger focal label) and a green ridge edge on navy rock go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Interleaved label tiers with leader lines that stop just under each
-          label; x axis fully removed; grid only at 500 m steps.
+        passed: false
+        comment: Six-tier interleaved label stagger chosen for the dense ridge, x
+          axis removed, tick suffix spacing and 500 m grid chosen for the panorama
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The Matterhorn emphasis is what the Notes prescribe; no hierarchy
-          chosen beyond them.
+        comment: Matterhorn emphasis is what the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -143,15 +133,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled area panorama silhouette with labeled summits.
+        comment: Filled panorama silhouette with labeled summits
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 jagged notched skyline, C2 dark solid fill, C3 leaders + name/elevation
-          labels staggered, C4 deep saddles and focal Matterhorn, C5 2500 m floor:
-          all present.'
+        comment: 'C1 jagged notched skyline, C2 dark solid fill against the sky, C3
+          leaders + name/elevation labels staggered, C4 deep saddles and focal Matterhorn,
+          C5 2500 m floor: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,14 +149,14 @@ review:
         passed: true
         comment: Summit apexes at their angle and elevation (midpoint passes never
           move summits and stay below each segment's higher end); y axis 2500 m to
-          above the label tiers.
+          above the label tiers with 500 m ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'area-mountain-panorama · python · plotly · anyplot.ai'; single
-          series, no legend needed (N/A).
+          series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -176,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 listed peaks, asymmetric flanks, deep cols, rough sub-peaks,
-          focal summit.
+        comment: All 16 listed peaks, asymmetric flanks, deep cols, rough unnamed
+          sub-peaks, focal summit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis 4000-m summits, neutral geography.
+        comment: Real Wallis 4000-m summits, neutral geography
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked all 16 elevations against the spec list (Matterhorn 4478,
-          Dufourspitze 4634, Dom 4545, Weisshorn 4506, Allalinhorn 4027 m, …): all
-          match in data and labels; ~800 samples inside the spec''s ~500–2000.'
+          Dufourspitze 4634, Dom 4545, Weisshorn 4506, Allalinhorn 4027 m, ...): data
+          and labels match; ~800 samples within the spec''s ~500-2000'
     code_quality:
       score: 10
       max: 10
@@ -201,66 +191,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: Compact vertex construction and midpoint displacement; no library
-          call computes it; no fake UI.
+          call computes it; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with write_image/write_html.
+        comment: write_image plot-{THEME}.png and write_html plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: go.Figure with go.Scatter fill='toself' polygons and layout annotations
-          — standard graph-objects usage.
+        comment: go.Scatter fill='toself' polygons for sky and rock, layout annotations,
+          tick0/nticks auto-ticking instead of hand-built tickvals
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Plotly rich-text annotations (inline <span> size/weight/color with
-          <br>) build each two-line peak label and the subtitle.
+          <br>) build each two-line peak label and the subtitle
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T09:45:44Z'
+  rendered_at: '2026-12-03T22:10:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
+  - grid-styling

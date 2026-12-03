@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -43,8 +43,8 @@ SKY_STEPS = 60  # stacked quads that build the sky gradient
 # Columns: set these to your table's column names
 ANGLE = "Bearing (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAKS = "Summit"  # role: peaks
-NAME = "Peak"  # role: name
+PEAKS = "Summit"  # role: extra
+NAME = "Peak"  # role: peak
 FOCAL = "Focal peak"  # role: extra
 
 # Data: replace this block with your own skyline table, for example df = pd.read_csv("skyline.csv");
