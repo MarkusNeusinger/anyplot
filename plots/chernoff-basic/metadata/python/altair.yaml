@@ -2,132 +2,120 @@ library: altair
 language: python
 specification_id: chernoff-basic
 created: '2025-12-31T11:00:16Z'
-updated: '2026-05-15T15:21:23Z'
-generated_by: claude-haiku
-workflow_run: 25925130696
+updated: '2026-12-03T10:39:24Z'
+generated_by: claude-sonnet
+workflow_run: 47086809761
 issue: 3003
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/altair/plot-dark.html
-quality_score: 65
+quality_score: 85
 review:
   strengths:
-  - Key names which variable drives each facial feature
-  - 'Face fills in canonical Imprint order (#009E73, #C475FD, #4467A3), identical
-    across themes'
-  - Theme tokens flip text and eye colors so no text is lost in either theme
+  - Every face part is a real line or polygon mark (mark_line with order/detail, linear-closed
+    fills), giving clean recognizable faces
+  - Feature key in its own column names each variable-to-feature mapping, plus a species
+    legend sharing the face color scale
+  - Imprint colors in canonical order, identical in both themes; theme tokens flip
+    all ink features and text
+  - Canvas fits exactly 3200x1800 through autosize fit with padding
   weaknesses:
-  - 'VQ-05 (both): the saved canvas is 4830x2883, neither 3200x1800 nor 2400x2400
-    → 3200x1800 (-1630 x -1083). Likely cause: width=1600, height=900 with scale_factor=3.0
-    and no pad-to-canvas step.'
-  - 'VQ-02 (both): the feature-mapping key at top left is printed over Sample 1''s
-    face → keep the key clear of the grid (own panel or margin). Likely cause: mapping
-    text at x=30, y=660-785 inside the face grid''s area.'
-  - 'VQ-01 (both): the key text at 12 in INK_MUTED reads faint where it crosses the
-    face fill → INK_SOFT on the page background. Likely cause: mark_text color=INK_MUTED
-    over the face layer.'
-  - 'VQ-03, SC-02 (both): faces are clouds of overlapping translucent dots and the
-    eyebrows read as gray blobs, not brows (C3) → draw outlines and brows as line
-    or polygon marks. Likely cause: mark_point rings for outline, fill and eyebrows.'
-  - 'VQ-07 (both): the mouth, a data feature, is purple #C475FD in light and red #AE3030
-    in dark → one color in both themes (or a theme ink stroke). Likely cause: mouth_color
-    chosen by THEME.'
-  - 'SC-04 (both): title ''chernoff-basic · altair · anyplot.ai'' lacks the language
-    segment → ''chernoff-basic · python · altair · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'CQ-04 (code): lines 85-120 fill each ellipse with concentric rings of points
-    → mark_line(interpolate=''linear-closed'') with fill, or a polygon via order/detail.
-    Likely cause: shapes simulated with mark_point.'
-  - 'Suggestion: subtle legend box styling could tie the species legend to the key.'
+  - 'Suggestion: drive mouth curvature by a variable too (it is fixed now), so a fifth
+    feature varies independently of eye size and brow slant.'
+  - 'Suggestion: add tooltips on the faces in the HTML output to read the raw values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4830x2883.
-      Chrome: bold title "chernoff-basic · altair · anyplot.ai" and a gray subtitle; a small muted 'Feature Mapping' list at top left that runs over the first face; species legend top right; bold gray labels under each face. Text readable, but the key is faint where it crosses the green face.
-      Data: 12 faces in a 4x3 grid, each built from concentric rings of translucent dots in #009E73, #C475FD and #4467A3; dark eye discs with light pupils, dot eyebrows that read as gray blobs, purple dot mouths.
-      Legibility verdict: PASS (key partly obscured over Sample 1)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold title 'chernoff-basic · python · altair · anyplot.ai' with a soft gray subtitle; left column with a bold 'Key (variables scaled 0-1)' header and five 'feature <- variable' rows, then a 'Species' legend with three dots; bold gray 'Sample 1'..'Sample 12' labels under the faces. All readable, dark text on light.
+      Data: 12 faces in a 4x3 grid, translucent fills with solid outlines in #009E73 (setosa), #C475FD (versicolor), #4467A3 (virginica); near-black eyebrows, ringed eyes with pupils, a gray nose and a smiling mouth. Faces vary clearly in width, height, eye size, brow slant and mouth width.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend and labels in light ink; no dark-on-dark text.
-      Data: same face hues; eyes turn light; mouths switch to red #AE3030, unlike the purple mouths of the light render.
+      Chrome: title, key, legend and labels in light ink; no dark-on-dark text.
+      Data: same three face hues as the light render (fills darker by translucency over the dark page); brows, mouths, eye rings and pupils flip to light ink and stay crisp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Sizes explicit; feature-mapping key at 12 in INK_MUTED reads faint
-          where it crosses a face fill (defect line)
+        comment: Explicit sizes (title 16, key 11-12, labels 10); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Key text runs over Sample 1's face (defect line)
+        passed: true
+        comment: Key sits in its own left column; no text touches a face
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Faces are clouds of overlapping dots; eyebrows read as blobs (defect
-          line)
+        passed: true
+        comment: Faces are filled polygons with outlines; brows, eyes, nose and mouth
+          are crisp line marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three distinguishable Imprint hues
+        comment: Three distinct Imprint hues plus ink features; species also named
+          in the legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 4830x2883 is neither canonical canvas (defect line)
+        passed: true
+        comment: 3200x1800; key column and 4x3 grid fill the canvas evenly
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no data axes by design'
+        comment: 'N/A: no data axes by design; key header states the 0-1 scaling'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Face colors canonical Imprint; mouth data color differs between themes
-          (defect line)
+        passed: true
+        comment: 'setosa #009E73 first, then #C475FD, #4467A3; identical in both themes;
+          theme backgrounds correct'
     design_excellence:
-      score: 6
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 5
         max: 8
         passed: false
-        comment: Dot-built faces look rough and busy; short of the baseline polish
+        comment: 'Consistent ink line weights with round caps, ringed eyes, translucent
+          fills under a solid outline: a deliberate cartoon style beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: false
-        comment: Key crowds the first face; uneven label offsets
+        comment: Dedicated key column with a bold/soft text hierarchy, labels aligned
+          under each grid cell
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no chosen hierarchy
+        comment: Data displayed with an explanatory subtitle; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +123,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Chernoff faces, color by group allowed
+        comment: Chernoff faces with the color by group the Notes allow; no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 partly missed: dot eyebrows are not recognizable as brows (defect
-          line)'
+        passed: true
+        comment: 'C1-C5 met: same features per face, grid with labels, recognizable
+          features at both ends, feature key, species legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features follow their variables
+        comment: Each feature follows its variable; grid position is layout
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the python segment (defect line)
+        passed: true
+        comment: Title 'chernoff-basic · python · altair · anyplot.ai'; species legend
+          matches the face colors
     data_quality:
       score: 15
       max: 15
@@ -164,21 +153,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Faces vary visibly in all mapped features
+        comment: Faces vary visibly in width, height, eye size, brow slant and mouth
+          width
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like samples, neutral
+        comment: Iris-like flower measurements with real species names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized 0-1 values
+        comment: All variables normalized 0-1 as the Notes ask; checked in the data
+          block; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -186,7 +177,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Top to bottom; short helpers add, ellipse and shape_layer above their
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,49 +190,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas block)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ellipses filled by concentric rings of points (defect line)
+        passed: true
+        comment: Shapes as polylines/polygons; no hand-rolled replacements
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html saved
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 3
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 4
         max: 5
         passed: false
-        comment: Shapes simulated with hundreds of mark_point dots instead of a line/area
-          mark
+        comment: Shapes drawn as mark_line with order/detail encodings and interpolate='linear-closed'
+          fills, one shared alt.Color scale across faces and legend, alt.layer composition
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond layering
+        comment: Generic layering; nothing distinctive beyond the mandated pattern
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T10:35:46Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
+  - annotations
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - alpha-blending
+  - minimal-chrome

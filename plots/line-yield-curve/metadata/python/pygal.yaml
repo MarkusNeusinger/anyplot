@@ -2,62 +2,49 @@ library: pygal
 language: python
 specification_id: line-yield-curve
 created: '2026-03-14T22:16:35Z'
-updated: '2026-10-09T03:15:04Z'
+updated: '2026-12-03T08:14:42Z'
 generated_by: claude-sonnet
-workflow_run: 37877904473
+workflow_run: 47063972476
 issue: 4664
-language_version: 3.13.16
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - pygal.XY places every yield at its maturity in years, so maturity spacing reflects
-    time; x_labels with x_labels_major and show_minor_x_labels=False label the maturities
-    without crowding the bunched short end
-  - 'Theme tokens threaded through pygal''s Style object: #FAF8F1 / #1A1A17 backgrounds,
-    ink text and muted guides, with identical Imprint data colors in both renders'
-  - 2Y–10Y inversion shaded with a translucent ochre box behind the curves, anchored
-    by oversized ochre dots and a legend entry quantifying the spread (−102 bps)
+  - pygal.XY places every yield at its maturity in years with straight segments through
+    each point, so spacing reflects time and nothing is smoothed away
+  - x_labels with x_labels_major and show_minor_x_labels=False label the benchmark
+    maturities without crowding the bunched short end
+  - 'Theme tokens threaded through pygal''s Style: #FAF8F1 / #1A1A17 backgrounds,
+    ink text, muted guides, identical Imprint data colors in both renders'
+  - The 2s10s inversion pair and spread are derived from the table and quantified
+    in the legend (−102 bps)
   - x_value_formatter / y_value_formatter turn the HTML output's native tooltips into
     readable maturity and percent values
   weaknesses:
-  - 'SC-02, SC-03 (both): interpolate="cubic" swings the curves past the yields they
-    connect — the Mar 2023 curve peaks at about 5.12 % between 6M and 1Y (highest
-    yield 5.09 %), dips to about 3.54 % just after 10Y (point 3.58 %) and humps to
-    about 3.93 % between 20Y and 30Y (points 3.89 % / 3.70 %); the Dec 2018 curve
-    overshoots its 2.63 % 1Y point → straight segments through each yield (overshoot
-    0, about −0.04 pp). Likely cause: interpolate="cubic" on pygal.XY (line 86).'
-  - 'VQ-03 (both): dots at r=7 px and strokes about 4 px wide read thin for 11-point
-    sparse curves on the 3200×1800 canvas and almost vanish in the 400 px thumbnail
-    → dots about r=12 px (+5 px) and strokes about 6 px (+2 px). Likely cause: dots_size=7
-    in chart.add() and stroke_style={"width": 4}.'
-  - 'CQ-04 (code): line 104 stroke_dasharray="15,10" is not a pygal series option
-    and has no effect — the ochre 2Y–10Y connector renders solid in both renders →
-    remove (or use stroke_style={"dasharray": "15, 10"} if a dash is wanted). Likely
-    cause: a misremembered keyword.'
-  - 'Suggestion: a logarithmic maturity axis (pygal.XY(logarithmic=True) on x) would
-    spread the bunched 1M–2Y maturities and leave room to label 3M, 6M, 3Y and 7Y.'
+  - 'Suggestion: a logarithmic maturity axis would spread the bunched 1M–2Y maturities
+    and leave room to label 3M, 6M, 3Y and 7Y.'
   - 'Suggestion: listing the curves chronologically (Dec 2018, Jan 2021, Mar 2023)
     in the legend would make the time evolution easier to follow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no chart frame.
-      Chrome: title 'U.S. Treasury Yield Curves · line-yield-curve · python · pygal · anyplot.ai' in dark ink at the top (~63 % width); y-axis 'Yield (%)' with ticks 0–5, x-axis 'Maturity (Years)' with ticks 1M, 1Y, 2Y, 5Y, 10Y, 20Y, 30Y; dotted horizontal guides only; legend of four entries along the bottom. All text readable.
-      Data: Jan 2021 normal curve in #009E73 rising 0.04→1.87 %, Dec 2018 flat curve in #C475FD around 2.4–3.0 %, Mar 2023 inverted curve in #4467A3 from 5.09 % at 6M down to 3.58 % at 10Y; cubic interpolation with slight overshoot between points; translucent ochre (#BD8233) box from 2Y to 10Y with large ochre anchor dots joined by a solid ochre line; legend entry '2Y–10Y Inversion (−102 bps)'.
+      Chrome: title 'U.S. Treasury Yield Curves · line-yield-curve · python · pygal · anyplot.ai' in dark ink (~63 % width); 'Yield (%)' with ticks 0–5 and 'Maturity (Years)' with ticks 1M, 1Y, 2Y, 5Y, 10Y, 20Y, 30Y; dotted horizontal guides only; four-entry legend along the bottom. All text readable.
+      Data: Jan 2021 normal curve in #009E73 rising 0.04→1.87 %, Dec 2018 flat curve in #C475FD around 2.4–3.0 %, Mar 2023 inverted curve in #4467A3 from 5.09 % at 6M to 3.58 % at 10Y; straight segments through r=12 dots, strokes about 6 px wide; translucent ochre (#BD8233) dashed box from 2Y to 10Y with large ochre anchor dots joined by a line; legend '2Y–10Y Inversion (−102 bps)'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink; guides subtle dark dotted lines. No dark-on-dark text.
-      Data: identical colors to the light render (green, lavender, blue curves; ochre inversion box, darker translucent fill on the dark page).
+      Chrome: title, axis titles, tick labels and legend in light ink; guides subtle dotted lines. No dark-on-dark text.
+      Data: identical data colors to the light render (green, lavender, blue curves; ochre box with a darker translucent fill on the dark page).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,9 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly in the Style object; title, axis titles,
-          ticks and legend readable in both themes; title spans about 63 % of the
-          width
+        comment: Title 56, tick and legend labels 44 set in the Style; all text readable
+          in both themes; title spans about 63 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -77,25 +63,25 @@ review:
           but hides no information
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Dots at r=7 px and ~4 px strokes read thin for 11-point sparse curves
-          on the 3200×1800 canvas (defect line)
+        passed: true
+        comment: Dots r=12 and curve strokes about 6 px; all three curves clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are well separated in luminance and hue;
-          ochre highlight distinct
+        comment: Green, lavender and blue separate in hue and luminance; ochre highlight
+          distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills most of the canvas, legend directly under the axis title,
-          balanced margins
+        comment: Plot fills the 3200×1800 canvas; balanced 44-unit tick labels; legend
+          directly below the axis title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,10 +93,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–4 in canonical order (#009E73 first); #FAF8F1
+        comment: 'Imprint positions 1–4 in canonical order, #009E73 first; #FAF8F1
           / #1A1A17 backgrounds; chrome theme-correct in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,26 +104,26 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes);
-          nothing typographic decided beyond it
+        comment: 'The style-guide baseline: Imprint, theme tokens, explicit sizes;
+          nothing typographic decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: pygal chart frame removed via CSS, a major-only
-          x-label set chosen so the bunched short maturities stay legible, y-guides
-          only'
+        comment: 'Beyond baseline: pygal''s chart frame removed via CSS, and a benchmark-only
+          maturity label set (1M, 1Y, 2Y, 5Y, 10Y, 20Y, 30Y) keeps the bunched short
+          end legible'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond the Notes'' shading: the spread is quantified (−102 bps)
-          in the legend and anchored by oversized ochre dots at 2Y and 10Y, giving
-          a focal point'
+        comment: 'Beyond the Notes'' shading: the 2s10s spread is computed from the
+          table and quantified in the legend (−102 bps), with oversized ochre anchor
+          dots at 2Y and 10Y as the focal point'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,26 +134,25 @@ review:
         comment: Multi-curve yield-curve line chart on a numeric maturity axis (pygal.XY)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Three curves, date legend, inversion shading, maturity tick labels
-          present; C1 'never smoothed away from its points' is broken by cubic interpolation
-          (defect line)
+        passed: true
+        comment: Three curves, date legend, inversion shading, maturity tick labels,
+          y-only guides; C1–C5 all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Points at their maturity in years; cubic spline overshoots between
-          points by up to ~0.04 pp (defect line)
+        passed: true
+        comment: Every yield at its maturity in years; straight segments, no overshoot;
+          y axis 0–5.5 % spans all curves
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'U.S. Treasury Yield Curves · line-yield-curve · python · pygal
-          · anyplot.ai' is correct; legend gives each curve's date
+          · anyplot.ai' correct; legend gives each curve's date
     data_quality:
       score: 15
       max: 15
@@ -177,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, flat and inverted shapes all present, the inverted one with
-          a short-end hump
+        comment: Normal, flat and inverted shapes, the inverted one with a short-end
+          hump
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,11 +176,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 2Y 4.60 % − 10Y 3.58 % = 102 bps matches the legend label;
-          Jan 2021 10Y 1.09 %, Dec 2018 10Y 2.69 % and the y range 0–5.5 % read correctly
-          off the axis'
+        comment: 'Checked: 2Y 4.60 % − 10Y 3.58 % = 102 bps, computed from the table
+          and matching the legend; Jan 2021 10Y 1.09 % and Dec 2018 10Y 2.69 % read
+          correctly off the axis'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Imports, constants, data block ending in a tidy df, plot, save; no
+          functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,20 +201,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, re, cairosvg, pygal, Style all used
+        comment: os, re, cairosvg, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Line 104 stroke_dasharray='15,10' is not a pygal series option and
-          has no effect (defect line)
+        passed: true
+        comment: Appropriate complexity; inversion pair and spread derived from the
+          table
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and plot-{THEME}.html; current pygal API
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
     library_mastery:
       score: 5
       max: 10
@@ -238,30 +224,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct pygal.XY + Style usage, but the inversion box is injected
-          by regex into the SVG string
+        comment: pygal.XY fed from a pivot_table via chart.add with a per-series dots_size
+          override; the shading box is a small SVG extra
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: x_labels_major with show_minor_x_labels=False, and x/y_value_formatter
-          driving the interactive SVG tooltips
+          driving the native interactive SVG tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-54d55755be
-  rendered_at: '2026-10-09T03:10:41Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T08:11:27Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
+  - annotations
   - manual-ticks
-  - layer-composition
-  - html-export
   - hover-tooltips
-  patterns: []
+  - html-export
+  patterns:
+  - long-to-wide
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

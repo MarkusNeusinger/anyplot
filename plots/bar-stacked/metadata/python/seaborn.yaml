@@ -2,64 +2,46 @@ library: seaborn
 language: python
 specification_id: bar-stacked
 created: '2025-12-26T10:05:04Z'
-updated: '2026-05-09T07:10:55Z'
-generated_by: claude-haiku
-workflow_run: 25594692212
+updated: '2026-12-03T09:55:12Z'
+generated_by: claude-sonnet
+workflow_run: 47079782257
 issue: 1947
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 73
+quality_score: 86
 review:
   strengths:
   - Native seaborn stacking with histplot(weights=, multiple='stack', shrink=0.7)
-  - Theme tokens threaded through set_theme rc, so all chrome flips correctly and
-    every text is readable in both themes
+    and hue_order reversed so the largest component, Electronics, sits at the bottom
+    of every bar
+  - 'Palette keyed by component name so Electronics keeps #009E73 while the stack
+    order is reversed; opaque segments give identical data colors in both themes'
+  - Theme tokens threaded through set_theme rc; all chrome flips correctly and every
+    text is readable in both themes
   - Total labels above each stack equal the segment sums and stay clear of each other
+  - sns.move_legend and sns.despine replace manual legend and spine handling
   weaknesses:
-  - 'VQ-05, CQ-05 (both): the canvas is 4653x2566 instead of 3200x1800 (+1453 × +766
-    px) → figsize=(8, 4.5), dpi=400 and no bbox trimming. Likely cause: figsize=(16,
-    9) with savefig(dpi=300, bbox_inches=''tight'').'
-  - 'VQ-07 (both): segments are drawn at seaborn''s default alpha 0.75, so the Imprint
-    colors blend with the page and read darker and duller in the dark render than
-    in the light one → opaque segments (alpha=1) so the data colors are identical
-    in both themes. Likely cause: sns.histplot without alpha=1.'
-  - 'SC-02 (both): the largest component, Electronics, sits at the top of every stack
-    and Sports at the bottom, the reverse of the largest-at-the-bottom order the Notes
-    ask for → Electronics at the bottom. Likely cause: histplot stacks the first hue
-    level last; reverse the hue order and key the palette by name so Electronics keeps
-    #009E73.'
-  - 'SC-04 (both): the title reads ''bar-stacked · seaborn · anyplot.ai'' and lacks
-    the language segment → ''bar-stacked · python · seaborn · anyplot.ai''. Likely
-    cause: the title string.'
-  - 'CQ-01 (code): no column-0 # Data / # Plot markers separate data from plotting,
-    there are no column constants for the category, component and value roles, and
-    IMPRINT lists 4 of 8 positions → one Data block bound to df, one constant per
-    role above it, all eight IMPRINT positions sliced by the hue count. Likely cause:
-    column names typed where they are used and a palette sized to the sample.'
-  - 'CQ-04 (code): line 26 seeds a random generator that nothing uses (the data are
-    literals) and lines 96-97 build a color dict only to turn it back into the same
-    ordered list → remove the seed and the numpy import, pass IMPRINT[:n] directly.
-    Likely cause: leftover template code.'
-  - 'Suggestion: sns.despine(ax=ax) would replace the manual spine loop.'
+  - 'Suggestion: since the totals are labelled, a lighter y grid (or fewer gridlines)
+    would let the stacks carry more of the visual weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4653x2566, not one of the canonical sizes.
-      Chrome: centered bold title "bar-stacked · seaborn · anyplot.ai" in dark ink, x label "Month", y label "Sales (Thousands $)", gray tick labels Jan-Jun and 0-500, faint horizontal grid, top and right spines removed, legend "Product Category" outside right in an off-white frame. All text readable.
-      Data: six stacks; bottom to top Sports (ochre), Home & Garden (blue), Clothing (purple), Electronics (green) on top, drawn at seaborn's default alpha 0.75 so the colors look washed out; white separators. Bold totals $285K, $300K, $375K, $435K, $435K, $390K above the stacks. The largest component is on top.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: centered bold title 'bar-stacked · python · seaborn · anyplot.ai' in dark ink, x label 'Month', y label 'Sales (Thousands $)', gray tick labels Jan-Jun and 0-400, faint horizontal grid, top and right spines removed, legend 'Product category' outside right in an off-white frame listing Sports, Home & Garden, Clothing, Electronics (stack order top to bottom). All text readable.
+      Data: six opaque stacks with white-ish page-colored separators; bottom to top Electronics (#009E73 green), Clothing (purple), Home & Garden (blue), Sports (ochre). Bold totals $285K, $300K, $375K, $435K, $435K, $390K above the stacks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels and legend text in light ink, tick labels light gray, legend frame #242420, faint grid. No dark-on-dark text.
-      Data: the same four hues, but the 0.75 alpha blends them with the dark page, so green, purple, blue and ochre read noticeably darker and duller than in the light render. Totals in light bold text, readable.
+      Chrome: title, axis labels, legend text in light ink, tick labels light gray, legend frame #242420, faint grid. No dark-on-dark text.
+      Data: identical green, purple, blue, ochre segments as in the light render (alpha=1), separators in the dark page color; totals in light bold text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,69 +49,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, proportional to the canvas; readable in both themes
+        comment: Explicit sizes (title 12, labels 10, ticks 8, totals 8 bold); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Total labels clear of each other and of the stacks
+        comment: Total labels clear of each other, the stacks and the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments and legend swatches visible in both themes
+        comment: Opaque segments with page-colored separators; legend swatches match
+          the segments in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighboring hues differ; no red-green signal
+        comment: Green, purple, blue and ochre neighbors differ in lightness and hue;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4653x2566 instead of 3200x1800 (defect line)
+        passed: true
+        comment: 3200x1800 canvas; tight_layout fills it with the legend outside right;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' and ''Sales (Thousands $)'' with unit'
+        comment: '''Month'' and ''Sales (Thousands $)'' with unit, from the column
+          constants'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint hues in canonical order, but alpha 0.75 makes the data colors
-          differ between themes (defect line)
+        passed: true
+        comment: 'Imprint in canonical order with Electronics on #009E73; alpha=1
+          so data colors are identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: Bold ink total labels form a second tier above the stacks, separators
+          in the page color keep segments crisp in both themes
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored segment separators and headroom for the total labels
+        comment: Page-colored segment separators and headroom sized to the totals
+          (ylim 1.12x max); legend outside the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the totals the Notes suggest; no hierarchy chosen
-          beyond the Notes
+        comment: Totals are what the Notes suggest; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,24 +129,25 @@ review:
         comment: Vertical stacked bar chart from a zero baseline
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4, C5 met; C2 missed: largest component (Electronics) on
-          top of every stack (defect line)'
+        passed: true
+        comment: 'C1-C5 met: shared zero baseline, largest component (Electronics)
+          at the bottom of every bar, one color per component in a legend, even bar
+          widths and gaps, totals above each stack'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Segments at their values, all months shown
+        comment: Segments at their values, all six months shown, value axis from 0
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment 'python' (defect line); legend labels
-          match
+        passed: true
+        comment: Title 'bar-stacked · python · seaborn · anyplot.ai'; legend 'Product
+          category' lists components in stack order
     data_quality:
       score: 15
       max: 15
@@ -167,7 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Totals differ and composition shifts across months
+        comment: Totals differ and composition shifts across months (Electronics grows,
+          Sports peaks in May)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,19 +170,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Totals equal the segment sums (285-435 k$); no Check values in the
-          Notes
+        comment: 'Checked totals against segment sums: 285, 300, 375, 435, 435, 390
+          k$; no Check values in the Notes'
     code_quality:
-      score: 6
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot block markers, no column constants, a 4-color palette
-          sized to the sample (defect lines)
+        passed: true
+        comment: Imports, theme, column constants, Data block, Plot, Save top to bottom;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,48 +194,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports referenced
+        comment: os, matplotlib, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dead np.random.seed on literal data and a redundant color dict (defect
-          line)
+        passed: true
+        comment: hue_order reversal and a name-keyed palette dict; nothing redundant
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Saves with bbox_inches='tight' and dpi=300, which the library prompt
-          forbids (defect line)
+        passed: true
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox trimming; current
+          API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Standard seaborn usage; spines handled by hand rather than sns.despine
+        passed: true
+        comment: histplot(weights=, multiple='stack'), hue_order, sns.move_legend
+          and sns.despine instead of manual legend and spine handling
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: histplot(weights=, multiple='stack') does the stacking natively
+        comment: histplot with weights and multiple='stack' does the stacking natively;
+          nothing further distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-b410a80c99
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T09:51:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   patterns:
-  - data-generation
   - explicit-figure
+  - groupby-aggregation
   dataprep: []
   styling:
-  - grid-styling
+  - minimal-chrome
   - edge-highlighting
+  - grid-styling

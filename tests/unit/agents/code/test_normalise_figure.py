@@ -9,8 +9,9 @@ import pytest
 from agents.anyplot.code.figure import figure_saves
 from agents.anyplot.code.normalise import measure_canvas, normalise, normalise_report
 from agents.anyplot.code.readiness import scan
+from tests.catalogue_pin import PINNED_PLOTS
 
-from .conftest import REPO_ROOT, source
+from .conftest import source
 
 
 PLOTLY = source("""
@@ -264,7 +265,7 @@ def test_the_normalised_catalogue_ends_on_the_figure_save(library: str) -> None:
     of 325 bokeh files (4 save no named plot at module level). Regenerations move those counts: on 2026-11-09
     map-marker-clustered's bokeh file (#12859) became the fifth, since it saves `curdoc()` and screenshots the
     figure's element. So the test holds the rule, not the count of a day."""
-    paths = sorted(REPO_ROOT.glob(f"plots/*/implementations/python/{library}.py"))
+    paths = sorted(PINNED_PLOTS.glob(f"*/implementations/python/{library}.py"))
     ending = 0
     for path in paths:
         text = path.read_text(encoding="utf-8")

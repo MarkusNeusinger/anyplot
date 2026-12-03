@@ -2,60 +2,48 @@ library: plotly
 language: python
 specification_id: chernoff-basic
 created: '2025-12-31T10:58:56Z'
-updated: '2026-05-15T15:12:48Z'
-generated_by: claude-haiku
-workflow_run: 25925129018
+updated: '2026-12-03T10:46:49Z'
+generated_by: claude-sonnet
+workflow_run: 47088211811
 issue: 3003
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/plotly/plot-dark.html
-quality_score: 72
+quality_score: 84
 review:
   strengths:
-  - Correct Imprint palette with identical data colors in both themes and theme-adaptive
-    chrome
-  - Clear feature-mapping box naming the measurement behind each facial feature
-  - Real Iris measurements, min-max normalized before mapping
+  - 'Faces are real plotly data: go.Scatter traces with fill=''toself'' and None-separated
+    outlines, one filled trace per species that also builds the Species legend'
+  - Opaque Imprint fills read the same in both themes, with ink-token features (pupils,
+    brows, mouths) flipping cleanly between light and dark
+  - Every face stays inside its grid cell with its own 'Flower N' label and bold species
+    row labels
+  - Feature key names the variable and unit behind each facial feature
+  - Real Iris measurements, min-max normalized, five flowers per species picked from
+    typical to extreme so the faces differ visibly
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2700 → 3200x1800 (−1600 × −900). Likely cause:
-    write_image(width=1600, height=900, scale=3) instead of width=800, height=450,
-    scale=4.'
-  - 'VQ-02 (both): the wide Virginica faces overlap their neighbours and Setosa Samples
-    2 and 4 touch the Versicolor row → keep every face inside its cell (face half-width
-    under spacing/2). Likely cause: face_width_factor up to 1.4·radius with spacing=2.2.'
-  - 'SC-04 (both): the title reads ''chernoff-basic · plotly · anyplot.ai'' without
-    the language → ''chernoff-basic · python · plotly · anyplot.ai''. Likely cause:
-    the title string.'
-  - 'SC-02 (both): C2 — faces are identified only by generic ''Sample 1''–''Sample
-    5'' column headers, not by an observation label → label each face with its observation
-    id. Likely cause: column-label annotations instead of per-face labels.'
-  - 'CQ-01 (code): no column-0 # Data / # Plot block separation and no column constants
-    for observation_id and the variables → one Data block that binds df and named
-    column constants. Likely cause: the dataset loaded and subset inline with the
-    plotting code.'
-  - 'CQ-04 (code): lines 113–160 repeat the same eye and pupil path construction four
-    times → one loop over side in (-1, 1). Likely cause: left/right copies written
-    out.'
-  - 'Suggestion: the feature-mapping box and the species legend could share one column
-    on the right.'
+  - 'Suggestion: the Species legend and the Feature key could sit together at the
+    top of the right column instead of leaving a gap between them.'
+  - 'Suggestion: more points per ellipse (for example 96 instead of 48) would smooth
+    the slightly faceted face outlines at full size.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 4800x2700 canvas
-      Chrome: title 'chernoff-basic · plotly · anyplot.ai', bold row labels Setosa / Versicolor / Virginica, column headers 'Sample 1'–'Sample 5', Species legend top right, 'Feature Mapping' box mid-right; all dark text readable
-      Data: 15 faces in a 3x5 grid, Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 at 0.35 alpha; the wide Virginica faces overlap each other and Setosa Sample 2/4 touch the Versicolor row
+      Background: warm off-white #FAF8F1, 3200x1800
+      Chrome: title 'chernoff-basic · python · plotly · anyplot.ai' centred at the top in dark ink; bold row labels Setosa / Versicolor / Virginica on the left; a 'Flower N' label under each face; a framed Species legend (top right) and a framed Feature key (Face width: Sepal length (cm), Face height: Sepal width (cm), Eye size: Petal length (cm), Mouth curvature: Petal width (cm)) lower in the right column; all text dark and readable
+      Data: 15 faces in a 3x5 grid, one row per species, opaque fills #009E73 / #C475FD / #4467A3 with soft-ink outlines; Setosa faces tall and narrow with small eyes and smiles, Versicolor rounder with flat mouths, Virginica wide with big eyes and frowns; legend swatches show the same fill and outline; no face crosses its cell
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, row labels, column headers, legend and mapping box in light INK/INK_SOFT tokens; no dark-on-dark text
-      Data: same three fills as the light render, light facial features on the dark fills
+      Chrome: title, row labels and face labels in light INK / INK_SOFT; legend and key on #242420 boxes with light text; no dark-on-dark text
+      Data: identical layout and identical opaque Imprint fills as the light render; outlines, brows, mouths and pupils switch to light ink and read clearly against the fills
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,44 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: Title 18, row labels 11, legend 10-11, face labels and key 9 at scale
+          4; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Virginica faces overlap their neighbours; Setosa faces touch the
-          Versicolor row (defect line)
+        passed: true
+        comment: Every face inside its cell; labels, legend and key clear of each
+          other and of the faces
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Facial features visible in both themes
+        comment: 15 faces with soft-ink outlines; eyes, pupils, brows, nose and mouth
+          visible in both themes; legend swatches match the face fills and outlines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint positions
+        comment: Three Imprint positions distinct in luminance; features drawn in
+          ink tokens, color is not the only cue (rows are labelled)
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800 canonical canvas; face grid fills the left two thirds,
+          legend and key in the right column, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No data axes; row labels and mapping box descriptive
+        comment: No data axes, as the spec asks; row labels and key entries descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint order, correct theme backgrounds'
+        comment: 'Opaque Imprint fills #009E73, #C475FD, #4467A3 in canonical order,
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -109,22 +103,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, bold row labels, framed legend
+          and key'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine and grid rules met, nothing beyond
+        passed: false
+        comment: Spine and grid rules met (no axes); nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Rows by species as the Notes allow; no further hierarchy
+        passed: false
+        comment: Rows by species as the Notes allow; no further hierarchy chosen
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,26 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Chernoff faces with color by group
+        comment: Chernoff faces with color by group as the Notes allow; nothing the
+          basic variant excludes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: faces carry generic ''Sample N'' headers, not observation
-          labels (defect line)'
+        passed: true
+        comment: Grid layout, normalized variables, per-face observation labels (C2),
+          feature key (C4), species legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Four normalized measurements mapped to four features
+        comment: Four min-max normalized Iris measurements each drive one feature;
+          layout positions only
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title 'chernoff-basic · python · plotly · anyplot.ai'; legend 'Species'
+          with readable entries
     data_quality:
       score: 15
       max: 15
@@ -161,7 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Faces differ visibly within and between species
+        comment: Faces differ visibly within and between species in width, height,
+          eye size and mouth curve (smiles to frowns)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,23 +172,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Real values, min-max normalized; no Check values in the spec
+        comment: Real cm values normalized to 0-1 before mapping; the spec has no
+          Check values
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot block separation and no column constants (defect line)
+        passed: true
+        comment: Imports, tokens, column constants, Data block, then the plot loop
+          at top level; ellipse() and add_shape_trace() are short helpers above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic selection, seed set
+        comment: Deterministic selection from the Iris dataset
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -198,49 +200,51 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Four copy-pasted eye/pupil path blocks (defect line)
+        passed: true
+        comment: Ellipse outlines as trace data are what plotly needs for filled trace
+          marks; no available call computes them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: go.Figure with layout shapes and annotations; conventional
+        passed: false
+        comment: 'go.Scatter traces carry the faces as data: one filled trace per
+          species plus shared feature traces, the species traces also make the legend'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates
+        passed: false
+        comment: None-separated multi-shape traces with fill='toself' draw many polygons
+          in one trace; scaleanchor keeps faces undistorted
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T10:43:37Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
-  - ellipse-drawing
-  - multi-series-grid-layout
-  - feature-mapping
+  - annotations
+  - layer-composition
+  - html-export
   patterns:
-  - data-generation
-  - multi-threaded-iteration
+  - dataset-loading
+  - iteration-over-groups
   dataprep:
   - normalization
-  - stratified-sampling
   styling:
-  - theme-adaptive-chrome
-  - transparent-fills
-  - custom-face-drawing
+  - minimal-chrome
+  - edge-highlighting

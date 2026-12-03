@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-Library: altair 6.3.0 | Python 3.13.16
-Quality: 83/100 | Updated: 2026-10-08
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import importlib
@@ -19,117 +19,144 @@ import pandas as pd
 from PIL import Image
 
 
-# --- Theme tokens — Imprint palette ---
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# --- Data — US-style unemployment vs inflation (Phillips curve, 1994–2023) ---
-np.random.seed(42)
-years = np.arange(1994, 2024)
-n = len(years)
+# Imprint continuous marks ramp (single-polarity), as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-unemployment = np.zeros(n)
-inflation = np.zeros(n)
-unemployment[0] = 6.1
-inflation[0] = 2.6
+# Columns: set these to your table's column names
+YEAR = "Year"  # role: time
+UNEMPLOYMENT = "Unemployment rate (%)"  # role: x
+INFLATION = "Inflation rate (%)"  # role: y
 
-for i in range(1, n):
-    unemployment[i] = unemployment[i - 1] + np.random.normal(-0.05, 0.6)
-    inflation[i] = inflation[i - 1] + np.random.normal(0.02, 0.5)
-    unemployment[i] = np.clip(unemployment[i], 3.0, 10.5)
-    inflation[i] = np.clip(inflation[i], -0.5, 6.0)
-
-# Recession spike around 2008–2010
-unemployment[14:17] += np.array([2.5, 4.0, 3.5])
-inflation[14:17] -= np.array([1.0, 1.5, 0.5])
-unemployment = np.clip(unemployment, 3.0, 10.5)
-inflation = np.clip(inflation, -0.5, 6.0)
-
+# Data: replace this block with your own table, for example df = pd.read_csv("phillips.csv")
+# Unemployment vs. inflation over 30 years (Phillips curve), with a recession spike in the middle
+rng = np.random.default_rng(18)
+n_years = 30
+unemployment = np.zeros(n_years)
+inflation = np.zeros(n_years)
+unemployment[0], inflation[0] = 6.1, 2.6
+for i in range(1, n_years):
+    unemployment[i] = unemployment[i - 1] + 0.25 * (5.0 - unemployment[i - 1]) + rng.normal(0, 0.45)
+    inflation[i] = inflation[i - 1] + 0.25 * (2.2 - inflation[i - 1]) + rng.normal(0, 0.5)
+unemployment[14:17] += [1.5, 3.0, 2.5]
+inflation[14:17] -= [0.6, 1.2, 0.4]
 df = pd.DataFrame(
-    {"year": years, "unemployment": np.round(unemployment, 1), "inflation": np.round(inflation, 1), "order": range(n)}
+    {YEAR: np.arange(1994, 1994 + n_years), UNEMPLOYMENT: unemployment.round(1), INFLATION: inflation.round(1)}
 )
 
-# Key year annotations with nudged positions to avoid crowding
-label_years = [1994, 2000, 2008, 2010, 2015, 2023]
-df_labels = df[df["year"].isin(label_years)].copy()
-nudge = {
-    1994: (-0.1, -0.75),
-    2000: (0.28, 0.30),
-    2008: (0.25, -0.32),
-    2010: (-0.22, 0.35),
-    2015: (0.30, -0.38),
-    2023: (-0.28, -0.38),
-}
-df_labels["label_x"] = df_labels.apply(lambda r: r["unemployment"] + nudge.get(r["year"], (0, 0))[0], axis=1)
-df_labels["label_y"] = df_labels.apply(lambda r: r["inflation"] + nudge.get(r["year"], (0, 0))[1], axis=1)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+year_f, x_f, y_f = YEAR.translate(ESCAPE), UNEMPLOYMENT.translate(ESCAPE), INFLATION.translate(ESCAPE)
 
-# --- Encodings ---
-x_scale = alt.Scale(domain=[2.5, 8.5], nice=False)
-# Tightened lower bound — previous [-1.5, 5.8] wasted space below data
-y_scale = alt.Scale(domain=[-0.8, 6.2], nice=False)
 
-x_enc = alt.X("unemployment:Q", title="Unemployment Rate (%)", scale=x_scale)
-y_enc = alt.Y("inflation:Q", title="Inflation Rate (%)", scale=y_scale)
+def span(col, pad=0.08):
+    lo, hi = df[col].min(), df[col].max()
+    return [float(lo - pad * (hi - lo)), float(hi + pad * (hi - lo))]
 
-# Imprint sequential colormap for temporal progression: brand-green (1994) → blue (2023)
-imprint_seq_scale = alt.Scale(range=["#009E73", "#4467A3"], domain=[1994, 2023])
-year_legend = alt.Legend(
-    title="Year", titleFontSize=10, labelFontSize=10, format="d", gradientLength=160, gradientThickness=10
+
+x_enc = alt.X(x_f, type="quantitative", title=UNEMPLOYMENT, scale=alt.Scale(domain=span(UNEMPLOYMENT), nice=False))
+y_enc = alt.Y(y_f, type="quantitative", title=INFLATION, scale=alt.Scale(domain=span(INFLATION), nice=False))
+
+# Row position along the path: the drawing order of the line
+df["order"] = np.arange(len(df))
+
+# Direction of time: the Imprint marks ramp, placed by its stop positions over the year range
+year_lo, year_hi = df[YEAR].min(), df[YEAR].max()
+year_scale = alt.Scale(
+    domain=[float(year_lo + p * (year_hi - year_lo)) for p, _ in SEQ_MARKS],
+    range=[c for _, c in SEQ_MARKS],
+    interpolate="rgb",
 )
 
-# --- Chart layers ---
-# Connecting path in temporal order — increased opacity (0.60) for legible trajectory
-path = alt.Chart(df).mark_line(strokeWidth=2.5, opacity=0.60, color=INK_SOFT).encode(x=x_enc, y=y_enc, order="order:Q")
+path = (
+    alt.Chart(df)
+    .mark_line(strokeWidth=2.5, opacity=0.6, color=INK_SOFT)
+    .encode(x=x_enc, y=y_enc, order=alt.Order("order:Q"))
+)
 
-# Points colored by temporal progression using Imprint sequential cmap
 points = (
     alt.Chart(df)
-    .mark_point(filled=True, size=160, opacity=0.85, stroke="white", strokeWidth=1.2)
+    .mark_point(filled=True, size=170, opacity=1, stroke=PAGE_BG, strokeWidth=1.5)
     .encode(
         x=x_enc,
         y=y_enc,
-        color=alt.Color("year:Q", scale=imprint_seq_scale, legend=year_legend),
+        color=alt.Color(
+            year_f,
+            type="quantitative",
+            title=YEAR,
+            scale=year_scale,
+            legend=alt.Legend(format="d", gradientLength=160, gradientThickness=10),
+        ),
         tooltip=[
-            alt.Tooltip("year:Q", title="Year", format="d"),
-            alt.Tooltip("unemployment:Q", title="Unemployment (%)", format=".1f"),
-            alt.Tooltip("inflation:Q", title="Inflation (%)", format=".1f"),
+            alt.Tooltip(year_f, type="quantitative", title=YEAR, format="d"),
+            alt.Tooltip(x_f, type="quantitative", title=UNEMPLOYMENT, format=".1f"),
+            alt.Tooltip(y_f, type="quantitative", title=INFLATION, format=".1f"),
         ],
     )
 )
 
-# Year annotations for key time points
-annotations = (
-    alt.Chart(df_labels)
-    .mark_text(fontSize=11, fontWeight="bold", color=INK, dy=-15)
-    .encode(x=alt.X("label_x:Q"), y=alt.Y("label_y:Q"), text=alt.Text("year:Q", format="d"))
+# Labels on key time points chosen by rule: start, end, peak unemployment, peak inflation
+key_rows = {
+    "start": df.index[0],
+    "end": df.index[-1],
+    "peak_u": df[UNEMPLOYMENT].idxmax(),
+    "peak_i": df[INFLATION].idxmax(),
+}
+labels = df.loc[sorted(set(key_rows.values()))].copy()
+# Labels sit above a marker in the upper half of the plot and below it in the lower half
+above = labels[INFLATION] > df[INFLATION].median()
+
+
+def year_text(rows, dy, dx=0, align="center"):
+    return (
+        alt.Chart(rows)
+        .mark_text(fontSize=12, fontWeight="bold", color=INK, dy=dy, dx=dx, align=align)
+        .encode(x=x_enc, y=y_enc, text=alt.Text(year_f, type="quantitative", format="d"))
+    )
+
+
+# The start label sits to the right of its marker, clear of the path that leaves it
+is_start = labels.index == key_rows["start"]
+year_labels = (
+    year_text(labels[above & ~is_start], -16)
+    + year_text(labels[~above & ~is_start], 18)
+    + year_text(labels[is_start], 0, dx=16, align="left")
 )
 
-# --- Compose + configure ---
-# Canvas: 620×320 inner view (landscape) → target PNG 3200×1800 after scale_factor=4
+# Style
 chart = (
-    (path + points + annotations)
+    (path + points + year_labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "scatter-connected-temporal · python · altair · anyplot.ai",
             fontSize=16,
             color=INK,
-            subtitle="Unemployment vs. Inflation — tracing the Phillips curve path (1994–2023)",
-            subtitleFontSize=10,
+            subtitle="Unemployment vs. inflation: the path of the Phillips curve, year by year",
+            subtitleFontSize=11,
             subtitleColor=INK_SOFT,
             subtitlePadding=4,
         ),
     )
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        labelFontSize=10,
+        labelFontSize=11,
         labelColor=INK_SOFT,
-        titleFontSize=12,
+        titleFontSize=13,
         titleColor=INK,
         titlePadding=8,
         domainColor=INK_SOFT,
@@ -146,28 +173,20 @@ chart = (
         strokeColor=INK_SOFT,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
+        labelFontSize=11,
+        titleFontSize=11,
     )
     .interactive()
 )
 
-# --- Save ---
+# Save
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# PAD-only to exact 3200×1800 — do NOT crop (cropping clips labels, triggers AR-09)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-
-# Interactive HTML — untouched by padding
 chart.save(f"plot-{THEME}.html")

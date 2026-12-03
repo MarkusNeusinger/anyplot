@@ -1,47 +1,48 @@
 """ anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 66/100 | Updated: 2026-05-16
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from sklearn.datasets import make_moons
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-BRAND = "#009E73"
-ALT_COLOR = "#C475FD"
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
-X, y = make_moons(n_samples=200, noise=0.25, random_state=42)
-X1 = X[:, 0]
-X2 = X[:, 1]
+# Constants
+MESH_STEPS = 1000
 
-clf = SVC(kernel="rbf", C=1.0, gamma="scale")
-clf.fit(X, y)
+# Columns
+X1 = "Vibration (mm/s)"  # role: X1
+X2 = "Bearing temperature (°C)"  # role: X2
+CLASS = "True condition"  # role: y
+OUTCOME = "Prediction"  # role: extra
 
-x1_min, x1_max = X1.min() - 0.5, X1.max() + 0.5
-x2_min, x2_max = X2.min() - 0.5, X2.max() + 0.5
-xx1, xx2 = np.meshgrid(np.linspace(x1_min, x1_max, 200), np.linspace(x2_min, x2_max, 200))
-grid_points = np.c_[xx1.ravel(), xx2.ravel()]
+# Data: bearing sensor readings, two measurements per machine inspection
+CONDITIONS = ["Healthy", "Worn"]
+features, labels = make_moons(n_samples=200, noise=0.25, random_state=42)
+df = pd.DataFrame(
+    {X1: 4.0 + 2.5 * features[:, 0], X2: 60.0 + 15.0 * features[:, 1], CLASS: [CONDITIONS[c] for c in labels]}
+)
 
-Z = clf.predict(grid_points).reshape(xx1.shape)
-
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
-
+# Plot
 sns.set_theme(
     style="ticks",
     rc={
@@ -52,105 +53,71 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
-        "grid.color": INK,
-        "grid.alpha": 0.10,
         "legend.facecolor": ELEVATED_BG,
         "legend.edgecolor": INK_SOFT,
     },
 )
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-contour = ax.contourf(xx1, xx2, Z, levels=[-0.5, 0.5, 1.5], colors=[BRAND, ALT_COLOR], alpha=0.3)
+class_codes, class_names = pd.factorize(df[CLASS], sort=True)
+observed = df[[X1, X2]].notna().all(axis=1).to_numpy()
+points = df.loc[observed, [X1, X2]].to_numpy()
+classifier = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=1.0, gamma="scale")).fit(points, class_codes[observed])
+is_correct = np.zeros(len(df), dtype=bool)
+is_correct[observed] = classifier.predict(points) == class_codes[observed]
+df[OUTCOME] = np.where(is_correct, "Correct", "Misclassified")
 
-ax.contour(xx1, xx2, Z, levels=[0.5], colors=[INK_SOFT], linewidths=3)
+n_classes = len(class_names)
+palette = IMPRINT_PALETTE[:n_classes]
 
-predictions = clf.predict(X)
-correct_mask = predictions == y
-incorrect_mask = ~correct_mask
+pad = 0.12
+x_pad = pad * (df[X1].max() - df[X1].min())
+y_pad = pad * (df[X2].max() - df[X2].min())
+xx, yy = np.meshgrid(
+    np.linspace(df[X1].min() - x_pad, df[X1].max() + x_pad, MESH_STEPS),
+    np.linspace(df[X2].min() - y_pad, df[X2].max() + y_pad, MESH_STEPS),
+)
+regions = classifier.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+
+ax.contourf(xx, yy, regions, levels=np.arange(n_classes + 1) - 0.5, colors=palette, alpha=0.28)
+ax.contour(xx, yy, regions, levels=np.arange(n_classes - 1) + 0.5, colors=[INK_SOFT], linewidths=1.2)
 
 sns.scatterplot(
-    x=X1[correct_mask],
-    y=X2[correct_mask],
-    hue=y[correct_mask],
-    palette=[BRAND, ALT_COLOR],
-    s=200,
-    edgecolor=PAGE_BG,
-    linewidth=1.5,
-    alpha=0.9,
+    data=df,
+    x=X1,
+    y=X2,
+    hue=CLASS,
+    hue_order=list(class_names),
+    palette=palette,
+    style=OUTCOME,
+    style_order=["Correct", "Misclassified"],
+    markers={"Correct": "o", "Misclassified": "X"},
+    s=45,
+    edgecolor=INK,
+    linewidth=0.6,
     ax=ax,
-    legend=False,
 )
 
-if np.any(incorrect_mask):
-    ax.scatter(
-        X1[incorrect_mask],
-        X2[incorrect_mask],
-        s=300,
-        edgecolors="#BD8233",
-        linewidths=3.5,
-        facecolors="none",
-        alpha=0.95,
-        marker="o",
-    )
-
-legend_elements = [
-    Patch(facecolor=BRAND, alpha=0.3, edgecolor=INK_SOFT, label="Class 0 Region"),
-    Patch(facecolor=ALT_COLOR, alpha=0.3, edgecolor=INK_SOFT, label="Class 1 Region"),
-    Line2D(
-        [0],
-        [0],
-        marker="o",
-        color="w",
-        markerfacecolor=BRAND,
-        markersize=14,
-        markeredgecolor=PAGE_BG,
-        markeredgewidth=1.5,
-        label="Class 0 (correct)",
-    ),
-    Line2D(
-        [0],
-        [0],
-        marker="o",
-        color="w",
-        markerfacecolor=ALT_COLOR,
-        markersize=14,
-        markeredgecolor=PAGE_BG,
-        markeredgewidth=1.5,
-        label="Class 1 (correct)",
-    ),
-    Line2D(
-        [0],
-        [0],
-        marker="o",
-        color="w",
-        markerfacecolor="none",
-        markersize=14,
-        markeredgecolor="#BD8233",
-        markeredgewidth=3.5,
-        label="Misclassified",
-    ),
-]
-ax.legend(handles=legend_elements, loc="upper right", fontsize=14, framealpha=0.95)
-
-ax.set_xlabel("Feature 1 (Normalized)", fontsize=20, color=INK)
-ax.set_ylabel("Feature 2 (Normalized)", fontsize=20, color=INK)
-ax.set_title("contour-decision-boundary · seaborn · anyplot.ai", fontsize=24, color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-
-accuracy = np.mean(predictions == y) * 100
+accuracy = is_correct[observed].mean() * 100
 ax.text(
     0.02,
-    0.98,
-    f"SVM Accuracy: {accuracy:.1f}%",
+    0.97,
+    f"SVM accuracy: {accuracy:.1f}%",
     transform=ax.transAxes,
-    fontsize=16,
-    verticalalignment="top",
+    fontsize=9,
     fontweight="bold",
-    bbox={"boxstyle": "round", "facecolor": ELEVATED_BG, "alpha": 0.95, "edgecolor": INK_SOFT},
+    va="top",
     color=INK,
+    bbox={"boxstyle": "round", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT},
 )
 
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
+ax.set_title("contour-decision-boundary · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium")
+ax.set_xlabel(X1, fontsize=10)
+ax.set_ylabel(X2, fontsize=10)
+ax.tick_params(axis="both", labelsize=8)
+ax.legend(fontsize=8, title_fontsize=8, loc="upper right")
+sns.despine(ax=ax)
 
+# Save
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

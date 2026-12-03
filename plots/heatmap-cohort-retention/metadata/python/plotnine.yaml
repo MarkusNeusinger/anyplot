@@ -2,123 +2,127 @@ library: plotnine
 language: python
 specification_id: heatmap-cohort-retention
 created: '2026-03-16T20:45:25Z'
-updated: '2026-08-17T19:21:12Z'
+updated: '2026-12-03T12:07:18Z'
 generated_by: claude-sonnet
-workflow_run: 32056959727
+workflow_run: 47101428827
 issue: 4570
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 95
+quality_score: 87
 review:
   strengths:
-  - 'Both prior weaknesses are cleanly fixed: x-axis now reads "Month 0"..."Month
-    9" per spec, and the callout box was enlarged (~4x area) with a second data-backed
-    insight, eliminating the dead whitespace below the triangle.'
-  - The plot.draw() -> matplotlib Figure/Axes handoff for the callout patch is a genuine
-    plotnine-distinctive technique, directly addressing the Attempt 1 Library Mastery
-    feedback.
-  - 'Sequential Imprint colormap (imprint_seq: #009E73 -> #4467A3) correctly applied
-    to the continuous retention_rate fill, with theme-adaptive chrome correctly threaded
-    through both renders - verified pixel-identical data colors across light/dark.'
-  - No edge clipping anywhere (verified by cropping title, legend, and rotated x-axis
-    tick label regions).
-  - 'Clean KISS code: seeded RNG, only used imports, correct save call.'
+  - Uses the theme's imprint_seq fields stops through scale_fill_gradientn(values=...),
+    so the ramp runs pale mint to dark violet on light and dark olive to pale blue
+    on dark, with the colorbar showing the 0-100 scale
+  - Per-cell ink computed from the fill's luminance and passed through scale_color_identity
+    keeps every bold percentage readable on light and dark cells in both themes
+  - Cohort size sits beside each cohort label and the x axis reads Month 0..Month
+    9, exactly as the Notes ask; the remainder of the triangle stays empty
+  - Clean top-to-bottom script with named column roles, seeded data and only used
+    imports
   weaknesses:
-  - Title width sits close to ~89% of the square canvas - comfortable margins remain
-    and nothing clips, but there is little room left to grow if the title or subtitle
-    lengthens further.
-  - LM-02 distinctive-feature use, while legitimate, is a fairly common matplotlib-interop
-    pattern rather than a plotnine-unique grammar-of-graphics extension - still somewhat
-    generic relative to the library's deeper extension points.
+  - 'Suggestion: the callout card leaves a wide empty band between its headline and
+    its second line; tightening the two lines toward the card''s centre would read
+    as one unit.'
+  - 'Suggestion: plotnine''s annotate(''rect''/''text'') could draw the callout inside
+    the grammar instead of adding matplotlib patches after plot.draw().'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: bold dark title and italic gray subtitle at top, fully visible with clean margins, not clipped. Y-axis cohort+size labels horizontal and readable. X-axis reads "Month 0" through "Month 9" (fixed from Attempt 1's abbreviated "M0"-"M9"), rotated 45 degrees, right-aligned, under the axis title "Months Since Signup". "Retention %" colorbar legend at right, comfortably inside the canvas with visible right margin. All chrome elements confirmed readable.
-      Data: triangular 10x10 heatmap, Jan 2024 (10 cells) at top down to Oct 2024 (1 cell) at bottom. Cell fill runs from brand green #009E73 (high retention) through teal to blue #4467A3 (low retention) - correct imprint_seq polarity. Bold white percentage labels legible in every cell against both green and blue fills. Rounded off-white callout box fills most of the previously-empty triangle area, with two data-backed insight lines.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title and italic INK_SOFT subtitle centred at top, fully inside the canvas; y labels 'Jan 2024 (n=1,200)'..'Oct 2024 (n=1,020)', x ticks 'Month 0'..'Month 9' rotated 45 degrees under 'Months Since Signup'; 'Retention %' colorbar on the elevated off-white surface without a frame. All readable.
+      Data: triangular 10-cohort heatmap with page-colored gutters; imprint_seq light fields ramp, pale mint (low) through #009E73 to deep blue and dark violet (high); Month 0 column uniform dark violet at 100%. Bold percentages in every cell at about tick-label size, white on dark cells and near-black on light cells. Rounded elevated callout card in the empty triangle with two computed insights.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: title, subtitle, axis label, tick labels, cohort labels, and legend text all switch to light/off-white and remain clearly legible. No dark-on-dark failures observed anywhere.
-      Data: heatmap cell fill colors are pixel-identical to the light render (#009E73 -> #4467A3), confirming only chrome flipped. Callout box switches to dark elevated background (#242420) with light text and subtle border, fully readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, cohort labels, ticks, axis title and colorbar text all light; colorbar and callout card on #242420. No dark-on-dark text.
+      Data: same geometry with the dark fields stops, dark olive (low) through #009E73 to pale blue (high), as the style guide prescribes for a continuous ramp; cell ink flips accordingly (near-black on the pale signup column and light cells, white on olive cells). Brand green visible mid-ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes; title spans ~89%
-          of square canvas width, tight but not clipped
+        comment: Explicit sizes; in-cell percentages now bold at about tick-label
+          size and readable on light and dark cells in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap anywhere, including new rotated x-axis labels
+        comment: No text collides with text or cells; the callout card sits in the
+          empty triangle clear of every cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tile fills and text labels clearly visible at density
+        comment: Tiles clearly separated by page-colored gutters; colorbar visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe sequential ramp
+        comment: Ramp varies in lightness and hue; per-cell ink chosen by contrast;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Enlarged callout box now fills the previously-empty triangle; nothing
-          cut off
+        comment: Square 2400x2400 canvas well used; nothing cut off; mandated title
+          wide but inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis title, self-labeled y-axis
+        comment: '''Months Since Signup'' x title; y axis self-labelled with cohort
+          and n; colorbar titled ''Retention %'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient, correct theme-adaptive chrome in both renders
+        comment: 'imprint_seq fields stops per theme (pale mint to dark violet on
+          light, dark olive to pale blue on dark); #FAF8F1/#1A1A17 backgrounds; legend
+          on the elevated token without a frame'
     design_excellence:
-      score: 18
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom brand-anchored sequential gradient, refined rounded callout
-          card
+        comment: Bold title over an italic INK_SOFT subtitle and bold cell labels
+          give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid removed, subtle panel border, generous whitespace, clean tile
-          separators
+        comment: Page-colored tile gutters and a frameless colorbar on the elevated
+          surface
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Subtitle plus two-line callout surface two distinct data-backed insights
+        comment: Data built with a visibly weaker Mar 2024 churn-spike row and improving
+          later cohorts; subtitle names that reading (the callout itself is an unrequested
+          annotation and earns nothing)
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular cohort heatmap
+        comment: Triangular cohort retention heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis now reads Month 0..Month 9 as spec required; all other features
-          present
+        comment: Month 0..Month 9 labels, triangle with empty remainder, light-to-dark
+          sequential ramp, percentage in every cell, 100% signup column, cohort n
+          beside each label, colorbar
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned
+        comment: Each cell at its cohort and period; colorbar 0-100 with readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend matches data
+        comment: Mandated title format; colorbar title 'Retention %' is reader text
     data_quality:
       score: 15
       max: 15
@@ -157,19 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Decay curve, churn spike, improving-cohort trend all present
+        comment: Steep post-signup drop, slow decline, cohort-level differences and
+          a churn-spike cohort
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral SaaS retention scenario
+        comment: Neutral SaaS monthly signup cohorts Jan-Oct 2024 with plausible sizes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic decay/retention values
+        comment: 'Checked: period 0 is 100% in every row; month-1 retention 71-96%,
+          falling to 11-19% by months 7-9; callout +14pp matches Jan 31% vs May 45%
+          at month 5, computed from df'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top-to-bottom script; two short helpers (luminance, text_ink) above
+          first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,48 +201,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports including FancyBboxPatch
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Native patch/text annotations, not fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: fig.savefig(f'plot-{THEME}.png', dpi=400)
+        comment: fig.savefig(f'plot-{THEME}.png', dpi=400) on the drawn figure; current
+          API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic ggplot() + geom_tile + scale_fill_gradient layering
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Drops into matplotlib Figure/Axes via plot.draw() for a native callout
-          patch, closing the Attempt 1 gap vs R ggplot2
+        comment: ggplot + geom_tile + geom_text with aes-mapped label and ink; the
+          callout drops to matplotlib after plot.draw() instead of plotnine's annotate(),
+          so it stays at the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_color_identity carries the per-cell computed ink through the
+          grammar, beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T12:03:31Z'
 impl_tags:
-  dependencies:
-  - matplotlib
+  dependencies: []
   techniques:
   - annotations
-  - patches
   - colorbar
-  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - custom-colormap
+  - edge-highlighting
+  - publication-ready

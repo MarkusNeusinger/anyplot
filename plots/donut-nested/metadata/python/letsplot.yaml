@@ -2,73 +2,57 @@ library: letsplot
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:03:39Z'
-updated: '2026-08-18T07:20:52Z'
+updated: '2026-12-03T11:23:15Z'
 generated_by: claude-sonnet
-workflow_run: 32108713522
+workflow_run: 47094134149
 issue: 2015
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
   - Native lets-plot geom_pie draws both rings with a shared start angle and direction,
-    so child boundaries align with parent boundaries
-  - Hue families per department with children lightened in value-rank order
-  - Every segment carries a direct label inside its own wedge with no collision
-  - Theme-adaptive title and center total readable in both themes
+    so every child boundary aligns with its parent boundary
+  - Per-wedge label ink chosen by contrast against each fill, so every segment label
+    is readable on dark and light fills alike
+  - Hue families per department with children stepped in lightness by value rank,
+    every step clearly distinct (Logistics, IT Support, Facilities)
+  - Page-colored strokes and spacer_color keep the ring gap even all the way around
+    in both themes
+  - One-panel gggrid wrap paints the whole square canvas in the page color, and the
+    donut fills it without a frame
   weaknesses:
-  - 'VQ-07 (both): strips at the left and right canvas edges (about 25 px) are left
-    unpainted and show in a non-page color, not #FAF8F1 / #1A1A17 → paint the full
-    canvas in the page color. Likely cause: coord_fixed without the one-panel gggrid
-    wrap the library prompt prescribes.'
-  - 'SC-02 (dark): the white default spacer lines between wedges cross the dark ring
-    gap and stick out past the outer ring edge, so the spacing between rings is not
-    even all the way around (C5) → spacer in the page color. Likely cause: geom_pie
-    spacer_color left at its default.'
-  - 'SC-02 (both): the two lightest Operations children, Logistics and IT Support,
-    are near-identical lavenders and separable only by the stroke (C3) → visibly distinct
-    lightness steps per child. Likely cause: lighten step 0.14 capped at 0.88 on #C475FD.'
-  - 'VQ-05 (both): a four-sided grey frame encloses the plot area and leaves a wide
-    empty band around the donut; the style guide keeps all four spines only where
-    the plot type needs them → no frame, donut enlarged into the freed space. Likely
-    cause: panel_border / panel_background color not blanked.'
-  - 'VQ-01 (both): outer-ring labels in #4A4A44 on saturated fills reach only about
-    1.6:1 (''Product Dev'' on #4467A3) to 2.7:1 (''Advertising'', ''Field Sales'')
-    → at least 4.5:1, e.g. light ink on the darker fills. Likely cause: fixed DATA_LABEL_INK_SOFT
-    for all outer labels.'
-  - 'CQ-01 (code): two helper functions (lighten, with_mid_angle) instead of flat
-    script code → inline as top-level statements. Likely cause: function-based structure.'
   - 'Suggestion: show each segment''s value (e.g. ''$18M'') under the outer labels
     for direct read-off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 inside the plot, with thin unpainted strips at the left and right canvas edges and a four-sided grey frame around the plot area.
-      Chrome: Title in dark ink at the top, center total 'Total $100M' in bold dark ink; no axes or grid.
-      Data: Inner ring of 4 departments (Marketing #009E73, Operations #C475FD, R&D #4467A3, Sales #BD8233), outer ring of 10 lighter child tints; white strokes and a ring gap. Outer labels in soft grey, low contrast on the darker fills.
-      Legibility verdict: PASS (with low-contrast outer labels noted)
+      Background: Warm off-white #FAF8F1 edge to edge on the 2400x2400 canvas, no frame, no unpainted strips.
+      Chrome: Title 'donut-nested · python · letsplot · anyplot.ai' in dark ink at the top; bold dark 'Total $100M' in the empty center; no axes or grid.
+      Data: Inner ring of 4 departments (Marketing #009E73, Operations #C475FD, R&D #4467A3, Sales #BD8233) starting at 12 o'clock clockwise; outer ring of 10 children aligned to the parent boundaries, in lightness steps of the parent hue (greens and blue/amber lighter, purples darker); page-colored strokes and an even ring gap. Labels on every wedge, dark or light ink chosen per fill.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 inside a grey frame, with lighter unpainted strips at the left and right canvas edges.
-      Chrome: Title and center total in light ink, readable; no dark-on-dark chrome.
-      Data: Same fills as light; white spacer lines between wedges cross the dark ring gap and protrude past the outer ring edge.
-      Legibility verdict: PASS (with low-contrast outer labels noted)
+      Background: Warm near-black #1A1A17 edge to edge, no frame.
+      Chrome: Title and center total in light ink, clearly readable; no dark-on-dark text.
+      Data: Fills identical to the light render; strokes and ring gap now in #1A1A17, so the gap stays even; segment labels keep their per-fill ink and read well. Brand green #009E73 clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, center total and inner labels read well; outer labels in
-          #4A4A44 on saturated fills reach only about 1.6:1 (Product Dev on #4467A3)
-          to 2.7:1 (Advertising, Field Sales) (defect line)'
+        comment: Title 16 pt, parent labels 13 pt bold, child labels 11 pt, center
+          total 20 pt; every label's ink picked per fill by contrast (light ink on
+          Product Dev, IT Support, Logistics, R&D), readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -81,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ring thickness and 3 px page-colored strokes keep every wedge, including
-          Inside Sales ($4M), clearly visible
+        comment: Thick rings and 3 px page-colored strokes keep every wedge visible,
+          including Inside Sales ($4M)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,11 +76,11 @@ review:
           sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: A four-sided grey frame boxes the plot area and the donut sits inside
-          it with a wide empty band (defect line)
+        comment: One-panel gggrid paints the whole 2400x2400 canvas; the donut fills
+          it with balanced margins, no frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,13 +89,14 @@ review:
         comment: No axes on a donut (N/A); mandated title present
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Data palette correct, but unpainted strips at the left and right
-          canvas edges show in a non-page color in both renders (defect line)
+        comment: 'Parents in Imprint order starting #009E73; children are lightness
+          steps of their parent hue; backgrounds #FAF8F1 / #1A1A17 edge to edge in
+          both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,25 +104,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Ranked lightening within each hue family and a bold center total
-          give a deliberate typographic hierarchy (bold parents, soft children, larger
-          total)
+        comment: 'Deliberate typographic hierarchy beyond the baseline: bold parent
+          labels, regular child labels, a larger bold center total, and per-wedge
+          contrast-chosen label ink'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Ring gap and strokes present, but the frame and the protruding dark-theme
-          spacer lines leave no refinement beyond baseline
+        passed: true
+        comment: Page-colored wedge strokes and spacer make the ring gap read as one
+          even channel in both themes; labels centred on wedge mid-angles
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The center total anchors the reading; lightness rank echoes child
-          size within each department
+        comment: The center total anchors the reading, and child lightness ranks by
+          value within each department so the biggest item carries the parent hue
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,20 +133,18 @@ review:
         comment: Correct two-ring nested donut
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Rings, aligned boundaries and color families present; in the dark
-          render white spacer lines cross the ring gap and stick out past the outer
-          edge, so the gap is not even (C5), and Logistics / IT Support are near-identical
-          lavenders (C3) (defect lines)
+        comment: 'Rings, aligned boundaries, color families (C3: Logistics/IT Support/Facilities
+          clearly distinct), labels on all segments, even ring gap (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Department totals 32/30/25/13 aggregate the children exactly; angles
-          proportional; boundaries aligned
+        comment: Department totals 32/30/25/13 aggregate the children; angles proportional
+          from 12 o'clock clockwise; boundaries aligned
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -191,19 +174,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: $4-18M items summing to $100M; checked inner totals Marketing 32,
-          Operations 30, R&D 25, Sales 13 match the inner wedge angles
+        comment: $4-18M items summing to $100M; checked Marketing 32 % spans ~115°
+          in the inner ring, matching its three children
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions (lighten, ring_table) instead of flat script
-          code (defect line)
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,23 +219,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_pie with hole, size_unit and start/direction is the idiomatic
-          lets-plot donut
+        comment: geom_pie with hole, size_unit='x', start/direction, spacer_color
+          plus scale_color_identity for per-wedge ink and the prescribed gggrid wrap
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: geom_pie is lets-plot specific (no ggplot2 equivalent), with its
-          native hover tooltips in the HTML output
+        comment: geom_pie is lets-plot specific (no ggplot2 equivalent), with hole/spacer
+          styling and native hover tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T11:19:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - groupby-aggregation
   - iteration-over-groups
@@ -261,3 +245,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - minimal-chrome
+  - edge-highlighting

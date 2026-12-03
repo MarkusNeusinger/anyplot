@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -51,7 +51,7 @@ ARC_POINTS = 80  # points per drawn arc
 
 # Columns: set these to your table's column names
 SOURCE = "Gene A"  # role: edges
-TARGET = "Gene B"  # role: edges
+TARGET = "Gene B"  # role: extra
 WEIGHT = "Interaction confidence (1-5)"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv").

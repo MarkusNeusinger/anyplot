@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:18:49Z'
-updated: '2026-11-22T07:39:08Z'
+updated: '2026-12-03T10:21:17Z'
 generated_by: claude-sonnet
-workflow_run: 44998512160
+workflow_run: 47084106950
 issue: 3417
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,47 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, INK/INK_SOFT chrome, identical
-    Imprint data colors (#009E73, #C475FD, #4467A3)'
-  - Arrowheads rotated in pixel space so each head follows its drawn shaft regardless
-    of the axis aspect
-  - Variable names in bold with a page-colored halo, aligned away from the origin
-    per side, all attributable to their arrows
-  - Axis domains and loading scale derived from the data; canvas padded (never cropped)
-    to exactly 3200x1800
+  - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, INK/INK_SOFT chrome threaded
+    through axes, legend and labels; Imprint data colors #009E73, #C475FD, #4467A3
+    identical in both renders'
+  - Arrowheads as triangle point marks with an angle encoding (scale=None), rotated
+    in pixel space so each head follows its shaft
+  - Variable names in bold with a page-colored halo, placed per side and, for a steep
+    right-hand arrow, above-left of its tip, so every name is attributable to its
+    arrow and clear of the score cloud
+  - Axis domains and the single common loading factor derived from the data; PCA and
+    standardization via sklearn, 73.0% / 22.9% computed, not typed
   - 'Native Altair interactivity: .interactive() zoom/pan and tooltips with species
     and PC coordinates in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the bold ''Sepal Length'' label and its page-colored halo sit on
-    top of a virginica score point near (1.7, 1.03) and hide it → keep the label clear
-    of score points, e.g. a thinner halo (strokeWidth 3 → 1.5) or a lower halo opacity
-    so the point stays visible beneath. Likely cause: halo mark_text with stroke=PAGE_BG,
-    strokeWidth=3 at label_x/label_y = tip x 1.15.'
-  - 'CQ-01 (code): lines 35–38 tag four separate constants SEPAL_LENGTH, SEPAL_WIDTH,
-    PETAL_LENGTH, PETAL_WIDTH with the same role `features` → one constant for the
-    role, e.g. FEATURES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  #
-    role: features. Likely cause: one constant per column instead of one per spec
-    role.'
   - 'Suggestion: the optional unit circle the Notes mention could give the loading
     lengths a reference.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'biplot-pca · python · altair · anyplot.ai' bold dark INK centered; axis titles 'PC1 (73.0% of variance)' / 'PC2 (22.9% of variance)' bold; ticks -4..4 and -3..3 in INK_SOFT; framed legend 'Species' at right on #FFFDF6; subtle grid - all readable
-      Data: setosa #009E73 cluster on the left, versicolor #C475FD and virginica #4467A3 overlapping on the right; four gray INK_SOFT loading arrows from a cross at the origin with rotated triangle heads; bold labels Sepal Width (upper left), Sepal Length, Petal Width, Petal Length (right) with page-colored halos; the Sepal Length halo covers one virginica point
+      Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas via autosize fit
+      Chrome: bold INK title 'biplot-pca · python · altair · anyplot.ai' centered; axis titles 'PC1 (73.0% of variance)' / 'PC2 (22.9% of variance)'; ticks -4..4 and -3..3 at 0.5 steps in INK_SOFT; framed 'Species' legend on #FFFDF6 at right; subtle grid; view framed in INK_SOFT - all readable
+      Data: setosa #009E73 cluster on the left, versicolor #C475FD and virginica #4467A3 overlapping on the right; four INK_SOFT arrows from an origin cross with rotated triangle heads; bold names Sepal Width (upper left of its tip), Sepal Length (above its tip, clear of the virginica points), Petal Width and Petal Length (right of their tips)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and variable labels in light #F0EFE8; ticks in #B8B7B0; legend box #242420 with light text; grid subtle light lines - no dark-on-dark text
-      Data: identical species colors to the light render; arrows and origin cross in light gray, clearly visible
+      Chrome: title, axis titles and variable names in light #F0EFE8; ticks #B8B7B0; legend box #242420 with light text; subtle light grid - no dark-on-dark text
+      Data: species colors identical to the light render; arrows and origin cross in light gray, clearly visible; virginica blue darker against the surface but distinguishable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,36 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16, axis titles 12, ticks 10, legend 10/12, loading labels
-          10 bold: all explicitly set and readable in both themes'
+        comment: 'Title 16, axis titles 12, ticks 10, legend 12/10, variable names
+          10 bold: all set explicitly and readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Sepal Length' label with its page-colored halo sits on top of
-          a virginica point near (1.7, 1.03) and hides it (defect line)
+        passed: true
+        comment: 'No text collisions: every variable name clear of score points and
+          other labels in both themes'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at size 28 with 0.8 opacity are clearly visible; arrows
-          and heads distinct; legend swatches match the marks in both themes
+        comment: 150 points at size 28, opacity 0.8, clearly visible; arrows and rotated
+          heads distinct; legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint trio separates well under CVD; no red-green
+        comment: Green/purple/blue Imprint trio separates under CVD; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot area fills it with balanced margins, legend
-          at right, nothing overflows
+        comment: Autosize fit fills the 3200x1800 canvas with balanced margins; nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, then #C475FD, #4467A3; backgrounds #FAF8F1/#1A1A17;
-          chrome flips correctly, data colors identical'
+        comment: '#009E73, #C475FD, #4467A3 in Imprint order; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips, data colors identical'
     design_excellence:
       score: 10
       max: 20
@@ -114,16 +106,15 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: halo-backed bold variable names, soft-ink arrows
-          subordinate to the colored scores, arrowheads rotated in pixel space so
-          they follow the drawn shafts'
+          kept subordinate to the colored scores, origin cross'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: labels aligned away from the origin per side (left/right
-          align by PC1 sign), symmetric axis domains derived from scores and label
-          positions'
+        comment: 'Beyond baseline: labels aligned away from the origin per side, close
+          tips pushed apart vertically, symmetric domains derived from scores and
+          label positions'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,16 +137,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2, scores colored by group, arrows from origin, each arrow
-          labeled, common loading scale, variance in axis labels (C1-C5 met); optional
-          unit circle not drawn
+        comment: PC1 vs PC2, scores colored by species with legend, arrows from origin,
+          each named at its tip, one common loading factor 2.5, variance in axis labels
+          (C1-C5 met); optional unit circle not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Scores at their PCA coordinates; arrows at loadings x 2.5; all data
-          inside the axes
+          inside the symmetric axes; label offsets move text only
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows group separation, overlap of versicolor/virginica, correlated
-          petal arrows and the opposed-ish sepal width arrow
+        comment: Group separation, versicolor/virginica overlap, correlated petal
+          arrows and the distinct sepal-width arrow
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,19 +176,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: standardized Iris PCA gives 73.0% and 22.9% explained variance,
-          matching the axis labels; values fall out of sklearn PCA'
+        comment: 'Checked: standardized Iris PCA gives 73.0% / 22.9% explained variance,
+          as the axis labels show; computed by sklearn'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Four constants share the role 'features' instead of one constant
-          for the role (defect line)
+        passed: true
+        comment: Imports -> constants -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; PCA and scaling via sklearn
+        comment: PCA and scaling via sklearn; no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, PAD-only to 3200x1800, current
-          Altair 6 API
+        comment: Saves plot-{THEME}.png and .html, pad-only to 3200x1800, Altair 6
+          API
     library_mastery:
       score: 6
       max: 10
@@ -240,11 +230,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Native .interactive() zoom/pan and tooltips in the HTML view
+        comment: Native .interactive() zoom/pan and tooltips with species and PC coordinates
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-22T07:35:17Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T10:17:46Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -252,11 +243,14 @@ impl_tags:
   techniques:
   - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - dataset-loading
+  - iteration-over-groups
   dataprep:
   - pca
   - normalization
   styling:
   - alpha-blending
+  - publication-ready

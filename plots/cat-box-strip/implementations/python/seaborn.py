@@ -1,7 +1,7 @@
 """ anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 78/100 | Updated: 2026-05-13
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,36 +19,35 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette - brand green for boxes, vermillion for strip points
-BRAND = "#009E73"
-ACCENT = "#C475FD"
+# Imprint palette: green for the boxes, violet for the strip points
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - product quality scores across manufacturing batches
+# Columns: set these to your table's column names
+BATCH = "Manufacturing batch"  # role: category
+STRENGTH = "Tensile strength (MPa)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("batches.csv")
 np.random.seed(42)
-
-# Create groups with different distributions to show boxplot features
-batch_a = np.random.normal(75, 8, 40)  # Centered, moderate spread
-batch_b = np.random.normal(82, 5, 35)  # Higher center, tight spread
+batch_a = np.random.normal(75, 8, 40)  # centered, moderate spread
+batch_b = np.random.normal(82, 5, 35)  # higher center, tight spread
 batch_c = np.concatenate(
     [
-        np.random.normal(68, 6, 30),  # Main distribution
-        [45, 48, 95, 97],  # Outliers
+        np.random.normal(68, 6, 30),  # main distribution
+        [45, 48, 95, 97],  # outliers
     ]
 )
-batch_d = np.random.normal(70, 12, 45)  # Wide spread
-
-# Combine into DataFrame
+batch_d = np.random.normal(70, 12, 45)  # wide spread
 df = pd.DataFrame(
     {
-        "Batch": ["Batch A"] * len(batch_a)
+        BATCH: ["Batch A"] * len(batch_a)
         + ["Batch B"] * len(batch_b)
         + ["Batch C"] * len(batch_c)
         + ["Batch D"] * len(batch_d),
-        "Quality Score": np.concatenate([batch_a, batch_b, batch_c, batch_d]),
+        STRENGTH: np.concatenate([batch_a, batch_b, batch_c, batch_d]),
     }
 )
 
-# Configure seaborn theme
+# Plot: reads only df and the constants above
 sns.set_theme(
     style="ticks",
     rc={
@@ -66,44 +65,48 @@ sns.set_theme(
     },
 )
 
-# Plot
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Box plot in brand green
-sns.boxplot(data=df, x="Batch", y="Quality Score", color=BRAND, width=0.5, linewidth=2, fliersize=0, ax=ax)
+# Box layer: outliers are left to the strip layer, so no point is drawn twice
+sns.boxplot(
+    data=df,
+    x=BATCH,
+    y=STRENGTH,
+    color=IMPRINT_PALETTE[0],
+    width=0.5,
+    linewidth=1.2,
+    linecolor=INK_SOFT,
+    fliersize=0,
+    ax=ax,
+)
 
-# Strip plot overlay in accent vermillion
+# Strip layer: translucent points with page-colored rims
 sns.stripplot(
     data=df,
-    x="Batch",
-    y="Quality Score",
-    color=ACCENT,
-    size=10,
+    x=BATCH,
+    y=STRENGTH,
+    color=IMPRINT_PALETTE[1],
+    size=4.5,
     alpha=0.7,
     jitter=0.2,
     edgecolor=PAGE_BG,
-    linewidth=0.5,
+    linewidth=0.3,
     ax=ax,
 )
 
 # Style
-ax.set_title("cat-box-strip · seaborn · anyplot.ai", fontsize=24, color=INK)
-ax.set_xlabel("Manufacturing Batch", fontsize=20, color=INK)
-ax.set_ylabel("Quality Score (points)", fontsize=20, color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-
-# Spines
+ax.set_title("cat-box-strip · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+ax.set_xlabel(BATCH, fontsize=10, color=INK)
+ax.set_ylabel(STRENGTH, fontsize=10, color=INK)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
-for spine in ("left", "bottom"):
-    ax.spines[spine].set_color(INK_SOFT)
-
-# Grid
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
 
-# Y-axis limits with padding
-ax.set_ylim(35, 105)
+# Shared value axis with padding, not forced to zero
+pad = 0.08 * (df[STRENGTH].max() - df[STRENGTH].min())
+ax.set_ylim(df[STRENGTH].min() - pad, df[STRENGTH].max() + pad)
 
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

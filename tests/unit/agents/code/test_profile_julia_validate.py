@@ -14,8 +14,9 @@ from agents.anyplot.code.profiles.julia.normalise import normalise
 from agents.anyplot.code.profiles.julia.regions import find_regions
 from agents.anyplot.code.profiles.julia.validate import PACKAGES, validate_adaptation, validate_security
 from agents.anyplot.code.validate import Finding
+from tests.catalogue_pin import PINNED_PLOTS
 
-from .conftest import JULIA_CATALOGUE_FILES, JULIA_CATALOGUE_NORMALISED, JULIA_WORKING, REPO_ROOT
+from .conftest import JULIA_CATALOGUE_FILES, JULIA_CATALOGUE_NORMALISED, JULIA_WORKING
 
 
 HEAD = 'using CairoMakie\nconst THEME = get(ENV, "ANYPLOT_THEME", "light")\nfig = Figure(size = (1600, 900))\n'
@@ -272,7 +273,7 @@ def test_a_dotted_name_starts_at_an_admitted_root(body: str, module: str) -> Non
 
 
 def test_a_module_outside_the_roots_in_a_catalogue_file_is_refused() -> None:
-    code = normalise((REPO_ROOT / "plots/scatter-basic/implementations/julia/makie.jl").read_text(encoding="utf-8"))
+    code = normalise((PINNED_PLOTS / "scatter-basic/implementations/julia/makie.jl").read_text(encoding="utf-8"))
     assert validate_security(code) == []
     tampered = code.replace("# Regression line\n", '# Regression line\nx = FileWatching.watch_file("data.csv")\n')
 

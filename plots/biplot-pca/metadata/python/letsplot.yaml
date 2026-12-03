@@ -12,39 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/letsplot/plot-dark.html
-quality_score: 73
+quality_score: 71
 review:
   strengths:
   - Real PCA pipeline with StandardScaler and sklearn PCA; variance percentages carried
     into the axis titles
   - Theme tokens threaded through every chrome element; data colors identical in both
     renders
-  - Interactive HTML export alongside the PNG gives native lets-plot hover on the
-    score points
+  - Interactive HTML export gives native lets-plot hover on the score points
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (−1600 × −900). Likely cause: ggsize(1600,
-    900) with scale=3 instead of ggsize(800, 450) with scale=4.'
-  - 'SC-02 (both): the reference circle renders as a flat ellipse (about 1 unit tall
-    but wider on screen) of radius 1, while the arrows are scaled by 1.5 × the largest
-    score, so it neither is round nor relates to the loading magnitudes (C4) → a round
-    circle whose radius equals the common loading scale. Likely cause: no coord_fixed
-    / equal-aspect limits, and circle_df built with radius 1.'
+  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (−1600 × −900), and the y axis
+    runs to 6.5 leaving the upper third empty. Likely cause: ggsize(1600, 900) with
+    scale=3 instead of ggsize(800, 450) with scale=4, and expand=0.15 around the long
+    Sepal Width arrow.'
+  - 'SC-02 (both): the reference circle renders as a flat ellipse of radius 1 while
+    the arrows are scaled by 1.5 × the largest score, so it is neither round nor related
+    to the loading magnitudes (C4) → a round circle whose radius equals the common
+    loading scale. Likely cause: no coord_fixed, circle_df built with radius 1.'
   - 'SC-04 (both): title ''biplot-pca · letsplot · anyplot.ai'' lacks the language
     segment → ''biplot-pca · python · letsplot · anyplot.ai''. Likely cause: the title
     string in labs().'
   - 'VQ-02 (both): the ''Petal Width'' label is drawn over virginica points near PC1
-    2.8, PC2 0.8 → clear of the points or on a page-colored backing. Likely cause:
-    the hard-coded +0.4 offset for Petal Width in geom_text.'
-  - 'DE-02 (both): all four panel spines form a closed frame where the plot type needs
-    none → left and bottom only, or none. Likely cause: axis_line plus the panel frame
-    of the theme; set panel_border=element_blank().'
-  - 'Suggestion: a letsplot-specific feature such as a tailored tooltip layout on
-    the score points would showcase the library.'
+    2.8, PC2 0.8 → clear of the points. Likely cause: the hard-coded +0.4 offset for
+    Petal Width.'
+  - 'DE-02 (both): a closed four-sided panel frame and a full-ink grid every 0.5 dominate
+    the panel → no frame and a translucent grid token. Likely cause: axis_line plus
+    the theme''s panel border, panel_grid_major color=INK.'
+  - 'CQ-03 (code): `from lets_plot import *` with noqa F403/F405 on every call → explicit
+    imports. Likely cause: the wildcard import.'
+  - 'Suggestion: arrow labels at geom_text size 14 dwarf the axis titles; size 5–6
+    would sit better in the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 4800x2700 canvas.
-      Chrome: title 'biplot-pca · letsplot · anyplot.ai' top-left in dark ink; axis titles 'PC1 (73.0%)' and 'PC2 (22.9%)'; ticks every 0.5 from -3.5 to 4 and -3.5 to 6.5 in soft ink; dark grid; dashed zero lines; four-sided panel frame; legend 'Species' on an elevated card at the right. All text readable.
-      Data: 150 Iris scores, setosa #009E73, versicolor #C475FD, virginica #4467A3; four grey open arrows from the origin reaching far beyond the points (Sepal Width up to PC2 4.6, the others to PC1 about 2.8); large grey labels at the tips, 'Petal Width' over virginica points; a reference 'unit circle' drawn as a flat ellipse of radius 1, unrelated to the arrow scale; empty upper third of the panel.
+      Background: warm off-white #FAF8F1 across a 4800x2700 canvas.
+      Chrome: title 'biplot-pca · letsplot · anyplot.ai' top-left; axis titles 'PC1 (73.0%)' and 'PC2 (22.9%)'; ticks every 0.5 in soft ink; a full-ink grid; dashed zero lines; four-sided panel frame; legend 'Species' at the right. All text readable.
+      Data: 150 Iris scores, setosa #009E73, versicolor #C475FD, virginica #4467A3; four grey open arrows from the origin reaching well beyond most points; large grey labels at the tips, 'Petal Width' over virginica points; a reference circle drawn as a flat ellipse of radius 1, unrelated to the arrow scale; empty upper third of the panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,7 +56,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 24
       max: 30
       items:
       - id: VQ-01
@@ -66,11 +68,11 @@ review:
           1600x900; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: '''Petal Width'' label sits on virginica points near (2.8, 0.8) (defect
-          line)'
+        passed: false
+        comment: '''Petal Width'' label drawn over virginica points near (2.8, 0.8)
+          (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,7 +91,8 @@ review:
         score: 0
         max: 4
         passed: false
-        comment: Canvas 4800x2700, not one of the two canonical sizes (defect line)
+        comment: Canvas 4800x2700, not a canonical size; the upper third of the panel
+          is empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +107,7 @@ review:
         comment: 'Imprint order with setosa #009E73 first; correct backgrounds in
           both themes'
     design_excellence:
-      score: 6
+      score: 7
       max: 20
       items:
       - id: DE-01
@@ -115,10 +118,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 1
         max: 6
         passed: false
-        comment: All four panel spines drawn where nothing requires them (defect line)
+        comment: Closed four-sided panel frame and a full-ink grid at every 0.5 that
+          dominates the panel (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +130,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -137,11 +141,11 @@ review:
         comment: PCA biplot with scores and loading arrows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: The drawn reference circle is a flat ellipse and its radius 1 does
-          not match the arrows' scale (C4 missed; defect line)
+        comment: The reference circle is a flat ellipse of radius 1 unrelated to the
+          4x loading scale (C4 missed; defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,10 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Standardized PCA of Iris: 73.0 % / 22.9 % variance, 150 observations,
-          4 features'
+        comment: 'Checked: 73.0% / 22.9% computed by sklearn'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -186,31 +189,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic Iris data
       - id: CQ-03
         name: Clean Imports
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: All imports used
+        passed: false
+        comment: Wildcard import with noqa F403/F405 on every line (defect line)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: sklearn computes the PCA; appropriate complexity
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via ggsave
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 4
       max: 10
@@ -219,8 +222,8 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Standard grammar of graphics; nothing beyond the library prompt
+        passed: false
+        comment: Grammar layers with geom_segment + arrow()
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,7 +232,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 17269
+    code: regression
+    note: '#17269 was kept because the review found it worse than the live version
+      here: ''Petal width'' and ''Petal length'' labels moved from their arrow tips
+      to the panel edge about 2 PC1 units beyond them, so their attribution to the
+      two near-parallel arrows now rests on vertical order (r. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - sklearn

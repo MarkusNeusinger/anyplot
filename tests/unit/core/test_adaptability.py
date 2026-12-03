@@ -36,10 +36,13 @@ from core.adaptability import (
 from core.defects import DEFECT_RE, defect_ids, defect_target
 from core.palette import IMPRINT
 from core.spec_roles import COMPUTED_ROLES, Shape, parse_roles
+from tests.catalogue_pin import PINNED_PLOTS, PINNED_ROOT
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PLOTS = REPO_ROOT / "plots"
+"""The working tree's `plots/`, read here for specification files alone, whose changes run the tests; implementations
+are read in the pinned catalogue (`tests/catalogue_pin.py`)."""
 FIXTURES = Path(__file__).parent / "fixtures" / "adaptability"
 DESIGN = FIXTURES / "design"
 """The two design examples (docs/concepts/adaptable-code.md, "Two typical files") as the catalogue held them before
@@ -859,7 +862,7 @@ class TestCatalogue:
         assert any("peak_month = 7" in f.observed for f in found(line, "df-comparison"))
 
     def test_map_specs_are_excluded(self) -> None:
-        assert check_file(PLOTS / "choropleth-basic/implementations/python/plotly.py").status == "excluded"
+        assert check_file(PINNED_PLOTS / "choropleth-basic/implementations/python/plotly.py").status == "excluded"
 
     def test_the_spec_context_marks_the_roles_the_plot_computes(self) -> None:
         """The agent and the checker read one list: a computed role needs no column constant in either."""
@@ -871,14 +874,14 @@ class TestCatalogue:
     def test_no_columns_finding_asks_for_a_computed_role(self, spec_id: str) -> None:
         """Before, `indicator-bollinger` plotnine had "no column constant for the required roles `date`, `close`,
         `sma`, `upper_band`, `lower_band`": three of them are bands the plot computes."""
-        paths = sorted((PLOTS / spec_id / "implementations" / "python").glob("*.py"))
+        paths = sorted((PINNED_PLOTS / spec_id / "implementations" / "python").glob("*.py"))
         assert paths, spec_id
         for path in paths:
             for finding in found(check_file(path), "columns"):
                 assert not any(f"`{name}`" in finding.observed for name in COMPUTED_ROLES[spec_id]), (path, finding)
 
     def test_every_python_implementation_is_checked_without_an_error(self) -> None:
-        results = run_report(PLOTS)
+        results = run_report(PINNED_PLOTS)
         assert len(results) > 2000
         statuses = {record.status for _, record in results}
         assert statuses <= {"pass", "fail", "excluded"}
@@ -887,7 +890,7 @@ class TestCatalogue:
                 assert DEFECT_RE.match(line), (path, line)
         report = format_report(results)
         assert "| **all** |" in report and "| 5 | palette |" in report
-        sample = sample_findings(results, 3, seed=1, root=REPO_ROOT)
+        sample = sample_findings(results, 3, seed=1, root=PINNED_ROOT)
         assert set(sample) == set(RULE_CLASSES)
 
 
@@ -897,19 +900,23 @@ class TestCli:
         spec = PLOTS / "bar-grouped" / "specification.md"
         assert main(["check", str(FIXTURES / "bar_grouped_matplotlib.py"), "--spec", str(spec), "--out", str(out)]) == 0
         assert json.loads(out.read_text())["status"] == "pass"
-        assert main(["check", str(PLOTS / "bar-grouped/implementations/python/matplotlib.py")]) == 1
+        unconverted = tmp_path / "plots/bar-grouped/implementations/python/matplotlib.py"
+        unconverted.parent.mkdir(parents=True)
+        unconverted.write_text((DESIGN / "bar-grouped/matplotlib.py").read_text(encoding="utf-8"), encoding="utf-8")
+        (tmp_path / "plots/bar-grouped/specification.md").write_text(spec.read_text(encoding="utf-8"), encoding="utf-8")
+        assert main(["check", str(unconverted)]) == 1  # the spec found beside it, as in the catalogue
         printed = capsys.readouterr().out
         assert "CQ-01 (code):" in printed
         assert main(["check", str(tmp_path / "missing.py"), "--spec", str(spec)]) == 2
 
     def test_report(self, capsys: pytest.CaptureFixture[str]) -> None:
-        assert main(["report", str(PLOTS), "--library", "pygal", "--sample", "2"]) == 0
+        assert main(["report", str(PINNED_PLOTS), "--library", "pygal", "--sample", "2"]) == 0
         printed = capsys.readouterr().out
         assert "| pygal | 325 |" in printed
         assert "## layout (2 sampled)" in printed
 
     def test_report_json(self, capsys: pytest.CaptureFixture[str]) -> None:
-        assert main(["report", str(PLOTS), "--library", "pygal", "--json"]) == 0
+        assert main(["report", str(PINNED_PLOTS), "--library", "pygal", "--json"]) == 0
         rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
         assert len(rows) == 325 and all("status" in row for row in rows)
 

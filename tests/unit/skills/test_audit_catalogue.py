@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from core.database import Feedback, FeedbackRepository
+from tests.catalogue_pin import PINNED_ROOT
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -620,7 +621,7 @@ def test_a_fix_is_read_against_where_it_was_cut(mods, repo: Path) -> None:
     """A fix passes against its own start; once main changes the same file, adopting it would revert that."""
     cf, catalogue = mods["check_fix"], mods["catalogue"]
     path = "plots/scatter-basic/implementations/javascript/chartjs.js"
-    original = (REPO_ROOT / path).read_text(encoding="utf-8")
+    original = (PINNED_ROOT / path).read_text(encoding="utf-8")
     base = _commit(repo, {path: original}, "base")
     _git(repo, "checkout", "-q", "-b", "fix")
     fixed = _commit(repo, {path: original + "\n// a comment the fix adds\n"}, "fix")
