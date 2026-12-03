@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -100,9 +100,10 @@ for i, date in enumerate(dates):
     # Inversion zone: where short-term yields exceed the 30Y long-end yield
     if inverted:
         long_end = rows[YIELD].iloc[-1]
-        above = rows[rows[YIELD] > long_end]
         inversion_floor = long_end
-        shade = ColumnDataSource({"x": above[MATURITY_YEARS], "y1": np.full(len(above), long_end), "y2": above[YIELD]})
+        shade = ColumnDataSource(
+            {"x": rows[MATURITY_YEARS], "y1": np.full(len(rows), long_end), "y2": np.maximum(rows[YIELD], long_end)}
+        )
         p.varea(x="x", y1="y1", y2="y2", source=shade, fill_color=color, fill_alpha=0.18)
 
     line = p.line(
