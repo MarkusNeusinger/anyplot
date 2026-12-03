@@ -1,7 +1,7 @@
 """ anyplot.ai
 parallel-categories-basic: Basic Parallel Categories Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-21
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -18,7 +18,6 @@ from plotnine import (  # noqa: E402
     element_blank,
     element_rect,
     element_text,
-    geom_label,
     geom_polygon,
     geom_rect,
     geom_text,
@@ -43,7 +42,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-DIMENSIONS = ["Channel", "Product", "Customer", "Outcome"]  # role: dimension_ (left to right)
+DIMENSIONS = ["Channel", "Product", "Customer", "Outcome"]  # role: dimension_
 COUNT = "Sessions"  # role: count
 COLOR_BY = DIMENSIONS[-1]  # the dimension that colors the ribbons
 
@@ -73,8 +72,8 @@ df = pd.DataFrame(rows, columns=[*DIMENSIONS, COUNT])
 
 # Plot: reads only df and the constants above
 n_dims = len(DIMENSIONS)
-x_axes = np.linspace(0.19, 0.74, n_dims)
-node_width = 0.035
+x_axes = np.linspace(0.125, 0.84, n_dims)
+node_width = 0.09
 node_gap = 0.03
 total_height = 0.82
 y_top0 = 0.92
@@ -100,9 +99,7 @@ for d, dim in enumerate(DIMENSIONS):
                 "ymax": cursor,
                 "x": x_axes[d],
                 "y": cursor - height / 2,
-                "y_below": cursor - height - node_gap / 2,
-                "label": f"{cat} ({int(totals[cat])})",
-                "count": int(totals[cat]),
+                "label": f"{cat}\n({int(totals[cat])})",
                 "dim_idx": d,
             }
         )
@@ -151,11 +148,9 @@ ribbons_df = pd.DataFrame(ribbon_rows)
 
 # Axis titles above the first node row; category labels outside the end axes, below the middle ones
 titles_df = pd.DataFrame({"x": x_axes, "y": y_top0 + 0.06, "label": DIMENSIONS})
-first = nodes_df[nodes_df["dim_idx"] == 0].assign(label_x=lambda n: n["xmin"] - 0.012)
-last = nodes_df[nodes_df["dim_idx"] == n_dims - 1].assign(label_x=lambda n: n["xmax"] + 0.012)
-middle = nodes_df[(nodes_df["dim_idx"] > 0) & (nodes_df["dim_idx"] < n_dims - 1)].assign(
-    label_x=lambda n: n["xmax"] + 0.008
-)
+first = nodes_df[nodes_df["dim_idx"] == 0].assign(label_x=lambda n: n["xmin"] - 0.01)
+last = nodes_df[nodes_df["dim_idx"] == n_dims - 1].assign(label_x=lambda n: n["xmax"] + 0.01)
+middle = nodes_df[(nodes_df["dim_idx"] > 0) & (nodes_df["dim_idx"] < n_dims - 1)]
 
 title = "parallel-categories-basic · python · plotnine · anyplot.ai"
 
@@ -168,16 +163,7 @@ plot = (
     + geom_text(titles_df, aes(x="x", y="y", label="label"), size=10, color=INK, fontweight="bold")
     + geom_text(first, aes(x="label_x", y="y", label="label"), size=8, color=INK_SOFT, ha="right")
     + geom_text(last, aes(x="label_x", y="y", label="label"), size=8, color=INK_SOFT, ha="left")
-    + geom_label(
-        middle,
-        aes(x="label_x", y="y", label="label"),
-        size=8,
-        color=INK,
-        fill=PAGE_BG,
-        alpha=0.85,
-        label_size=0,
-        ha="left",
-    )
+    + geom_text(middle, aes(x="x", y="y", label="label"), size=7, color=PAGE_BG, lineheight=0.95)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=df[COLOR_BY].unique().tolist())
     + scale_x_continuous(limits=(0, 1), expand=(0, 0))
     + scale_y_continuous(limits=(0.02, 1.02), expand=(0, 0))
@@ -191,8 +177,8 @@ plot = (
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_title=element_text(size=10, weight="bold", color=INK),
         legend_text=element_text(size=9, color=INK_SOFT),
         legend_position="right",
