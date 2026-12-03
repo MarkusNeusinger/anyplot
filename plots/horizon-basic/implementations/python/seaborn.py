@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 horizon-basic: Horizon Chart
 Library: seaborn 0.13.2 | Python 3.13.15
 Quality: 85/100 | Updated: 2026-08-18
@@ -26,47 +26,41 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 GAIN_BASE = IMPRINT_PALETTE[2]  # blue
 LOSS_BASE = IMPRINT_PALETTE[4]  # matte red — semantic anchor for loss
 
-# Data - stock price deviations from 20-day moving average (5 stocks over 90 trading days)
-np.random.seed(42)
-trading_days = 90
-stocks = ["TECH", "FINANCE", "ENERGY", "HEALTHCARE", "RETAIL"]
+# Column constants
+DAY = "Trading day"  # role: date
+SECTOR = "Sector"  # role: series
+DEVIATION = "Deviation from 20-day average (pp)"  # role: value
 
-data = []
-for stock_idx, stock in enumerate(stocks):
-    np.random.seed(42 + stock_idx)
-    if stock == "TECH":
-        base = 8 * np.sin(np.linspace(0, 4 * np.pi, trading_days)) + 3
-        noise = np.random.randn(trading_days) * 5
-        values = base + noise
-    elif stock == "FINANCE":
-        base = np.zeros(trading_days)
-        noise = np.random.randn(trading_days) * 6
-        volatility_spikes = np.random.choice([-8, 0, 8], trading_days, p=[0.15, 0.7, 0.15])
-        values = base + noise + volatility_spikes
-    elif stock == "ENERGY":
-        base = -5 * np.ones(trading_days)
-        trend = np.linspace(-5, 5, trading_days)
-        noise = np.random.randn(trading_days) * 4
-        values = base + trend + noise
-    elif stock == "HEALTHCARE":
-        base = 6 * np.cos(np.linspace(0, 3 * np.pi, trading_days))
-        noise = np.random.randn(trading_days) * 4
-        values = base + noise
+# Data - sector deviations from the 20-day moving average over 120 trading days
+trading_days = 120
+x_axis = np.linspace(0, 1, trading_days)
+
+frames = []
+for sector_idx, sector in enumerate(["TECH", "FINANCE", "ENERGY", "HEALTHCARE", "RETAIL"]):
+    rng = np.random.default_rng(42 + sector_idx)
+    if sector == "TECH":
+        values = 8 * np.sin(4 * np.pi * x_axis) + 3 + rng.normal(0, 5, trading_days)
+    elif sector == "FINANCE":
+        spikes = rng.choice([-8, 0, 8], trading_days, p=[0.15, 0.7, 0.15])
+        values = rng.normal(0, 6, trading_days) + spikes
+    elif sector == "ENERGY":
+        values = -5 + np.linspace(-5, 5, trading_days) + rng.normal(0, 4, trading_days)
+    elif sector == "HEALTHCARE":
+        values = 6 * np.cos(3 * np.pi * x_axis) + rng.normal(0, 4, trading_days)
     else:
-        drift = np.linspace(-8, 8, trading_days)
-        noise = np.random.randn(trading_days) * 3
-        values = drift + noise
+        values = np.linspace(-8, 8, trading_days) + rng.normal(0, 3, trading_days)
+    frames.append(pd.DataFrame({DAY: np.arange(trading_days), SECTOR: sector, DEVIATION: np.clip(values, -15, 15)}))
 
-    values = np.clip(values, -15, 15)
-    for day, v in enumerate(values):
-        data.append({"day": day, "stock": stock, "deviation": v})
+df = pd.concat(frames, ignore_index=True)
 
-df = pd.DataFrame(data)
+# Plot
+sectors = list(df[SECTOR].unique())
+n_days = df[DAY].nunique()
 
 # Horizon chart parameters — 3 intensity bands per polarity, generated from the
 # Imprint gain/loss anchors via seaborn's own sequential-palette builder.
 n_bands = 3
-band_height = 15 / n_bands
+band_height = np.ceil(df[DEVIATION].abs().max() / n_bands)
 gain_colors = sns.light_palette(GAIN_BASE, n_colors=n_bands + 1)[1:]
 loss_colors = sns.light_palette(LOSS_BASE, n_colors=n_bands + 1)[1:]
 
@@ -88,23 +82,23 @@ sns.set_theme(
     },
 )
 
-# Plot — one row per stock via seaborn's FacetGrid, hand-filled with folded
+# One row per sector via seaborn's FacetGrid, hand-filled with folded
 # horizon bands (see prompts/library/seaborn.md "Canvas — hard rule")
-g = sns.FacetGrid(df, row="stock", row_order=stocks, sharex=True, sharey=True, despine=True)
+g = sns.FacetGrid(df, row=SECTOR, row_order=sectors, sharex=True, sharey=True, despine=True)
 g.fig.set_size_inches(8, 4.5)
 g.fig.set_dpi(400)
 g.fig.subplots_adjust(hspace=0.06, top=0.82, bottom=0.34, left=0.24, right=0.97)
 g.set_titles("")
 
-tick_positions = np.arange(0, trading_days, 15)
+tick_positions = np.arange(0, df[DAY].max() + 1, 20)
 tick_labels = [f"Day {i}" for i in tick_positions]
 
-for idx, (stock, ax) in enumerate(zip(stocks, g.axes.flat, strict=True)):
-    stock_data = df[df["stock"] == stock]
-    x = np.arange(len(stock_data))
-    values = stock_data["deviation"].to_numpy()
+for idx, (sector, ax) in enumerate(zip(sectors, g.axes.flat, strict=True)):
+    sector_data = df[df[SECTOR] == sector]
+    x = sector_data[DAY].to_numpy()
+    values = sector_data[DEVIATION].to_numpy()
 
-    ax.set_xlim(0, len(x))
+    ax.set_xlim(x.min(), x.max() + 1)
     ax.set_ylim(0, band_height)
     ax.set_xticks(tick_positions)
 
@@ -126,21 +120,21 @@ for idx, (stock, ax) in enumerate(zip(stocks, g.axes.flat, strict=True)):
             x, 0, np.where(gain_mask, gain_folded, np.nan), color=gain_colors[band_idx], alpha=0.95, linewidth=0
         )
 
-    ax.set_ylabel(stock, fontsize=16, rotation=0, ha="right", va="center", labelpad=15, color=INK)
+    ax.set_ylabel(sector, fontsize=16, rotation=0, ha="right", va="center", labelpad=15, color=INK)
     ax.set_yticks([])
     ax.grid(True, axis="x", alpha=0.2, linewidth=0.8, color=INK_SOFT)
     ax.set_axisbelow(True)
     for spine in ("top", "right", "left"):
         ax.spines[spine].set_visible(False)
-    ax.spines["bottom"].set_visible(idx == len(stocks) - 1)
-    is_last = idx == len(stocks) - 1
+    ax.spines["bottom"].set_visible(idx == len(sectors) - 1)
+    is_last = idx == len(sectors) - 1
     ax.tick_params(axis="x", labelsize=14, bottom=is_last, labelbottom=is_last)
 
 # X-axis formatting — labels/ticklabels only on the last facet, but every facet
 # shares the same tick_positions (set above) so gridlines align vertically across rows
 last_ax = g.axes.flat[-1]
 last_ax.set_xticklabels(tick_labels)
-last_ax.set_xlabel("Trading Days (90-day period)", fontsize=18, color=INK)
+last_ax.set_xlabel(f"Trading days ({n_days}-day period)", fontsize=18, color=INK)
 
 # Title + subtitle clarifying what the bands measure
 g.fig.suptitle(
@@ -156,14 +150,12 @@ g.fig.text(
     color=INK_SOFT,
 )
 
-# Legend — single row anchored below the x-axis label, entirely clear of every facet's data
+# Legend — gains on the top row, losses on the bottom row, anchored below the x-axis label
+bounds = [(i * band_height, (i + 1) * band_height) for i in range(n_bands)]
 legend_patches = [
-    mpatches.Patch(color=gain_colors[0], label="Gain 0-5 pp"),
-    mpatches.Patch(color=gain_colors[1], label="Gain 5-10 pp"),
-    mpatches.Patch(color=gain_colors[2], label="Gain 10-15 pp"),
-    mpatches.Patch(color=loss_colors[0], label="Loss 0-5 pp"),
-    mpatches.Patch(color=loss_colors[1], label="Loss 5-10 pp"),
-    mpatches.Patch(color=loss_colors[2], label="Loss 10-15 pp"),
+    mpatches.Patch(color=colors[i], label=f"{kind} {lo:.0f}-{hi:.0f} pp")
+    for i, (lo, hi) in enumerate(bounds)
+    for kind, colors in (("Gain", gain_colors), ("Loss", loss_colors))
 ]
 g.fig.legend(
     handles=legend_patches,
