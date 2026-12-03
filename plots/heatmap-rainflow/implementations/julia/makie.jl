@@ -16,7 +16,10 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
 # Imprint sequential colormap for single-polarity continuous data
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Fields ramp (cells fill the plot), stops per theme
+const ANYPLOT_SEQ = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
 # Data: variable-amplitude bridge loading — 200 000 cycles in a 20×20 rainflow matrix
 n_amp  = 20
@@ -126,8 +129,8 @@ contour!(
     amp_centers,
     count_log_contour';
     levels    = [2.0, 3.0],
-    color     = INK_SOFT,
-    linewidth = 1.5,
+    color     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17",
+    linewidth = 3.0,
 )
 
 # Annotate the dominant fatigue region centroid
@@ -135,8 +138,9 @@ text!(
     ax,
     cx_ann, cy_ann + 22.0;
     text     = "Dominant fatigue\nregion (>1k cycles/bin)",
-    fontsize = 11,
-    color    = INK,
+    fontsize = 16,
+    color    = PAGE_BG,
+    font     = :bold,
     align    = (:center, :bottom),
 )
 
