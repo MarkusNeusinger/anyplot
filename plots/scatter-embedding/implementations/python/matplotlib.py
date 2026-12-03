@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-08-11
@@ -12,6 +12,7 @@ sys.path.pop(0)
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from sklearn.datasets import make_blobs
 from sklearn.manifold import TSNE
 
@@ -24,37 +25,50 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-CLUSTER_LABELS = ["Finance", "Healthcare", "Technology", "Sports", "Politics", "Science", "Entertainment"]
-# 7 series sits at the CVD discrimination floor (Imprint palette) — pair each color
-# with a distinct marker shape for redundant encoding, per the style guide's
-# color-restraint table.
+# Constants
+# Marker shapes give a redundant, colour-independent encoding per group (Imprint palette
+# sits at the CVD discrimination floor with 7 series); the cycle repeats for more groups.
 MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
 
-# Data — 1050 document embeddings (150 per topic) in 50-dimensional space
-# cluster_std=3.3 leaves some boundary overlap/noise between neighboring topics,
-# matching the real-world embedding-quality-checking use case this spec targets
-np.random.seed(42)
-X_high, labels = make_blobs(n_samples=1050, n_features=50, centers=7, cluster_std=3.3, random_state=42)
-tsne = TSNE(n_components=2, perplexity=30, random_state=42)
-X_2d = tsne.fit_transform(X_high)
+# Columns: set these to your table's column names
+X_COL = "t-SNE 1"  # role: x
+Y_COL = "t-SNE 2"  # role: y
+TOPIC = "Topic"  # role: label
 
-# Plot
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# 1050 document embeddings (150 per topic) in 50-dimensional space; cluster_std=3.3 leaves
+# some boundary overlap between neighboring topics
+np.random.seed(42)
+topic_names = ["Finance", "Healthcare", "Technology", "Sports", "Politics", "Science", "Entertainment"]
+X_high, cluster_ids = make_blobs(n_samples=1050, n_features=50, centers=7, cluster_std=3.3, random_state=42)
+X_2d = TSNE(n_components=2, perplexity=30, random_state=42).fit_transform(X_high)
+df = pd.DataFrame({X_COL: X_2d[:, 0], Y_COL: X_2d[:, 1], TOPIC: [topic_names[c] for c in cluster_ids]})
+df = df.iloc[np.argsort(cluster_ids, kind="stable")].reset_index(drop=True)  # topics in their listed order
+
+# Plot: reads only df and the constants above
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for i, (label, color, marker) in enumerate(zip(CLUSTER_LABELS, IMPRINT, MARKERS, strict=False)):
-    mask = labels == i
-    ax.scatter(X_2d[mask, 0], X_2d[mask, 1], c=color, s=90, alpha=0.65, edgecolors="none", marker=marker, label=label)
+groups = list(df.groupby(TOPIC, sort=False))
+for i, (label, rows) in enumerate(groups):
+    ax.scatter(
+        rows[X_COL],
+        rows[Y_COL],
+        c=IMPRINT_PALETTE[i],
+        s=90,
+        alpha=0.65,
+        edgecolors="none",
+        marker=MARKERS[i % len(MARKERS)],
+        label=label,
+    )
 
 # Centroid annotations
-for i, label in enumerate(CLUSTER_LABELS):
-    mask = labels == i
-    cx, cy = X_2d[mask, 0].mean(), X_2d[mask, 1].mean()
+for label, rows in groups:
     txt = ax.text(
-        cx,
-        cy,
+        rows[X_COL].mean(),
+        rows[Y_COL].mean(),
         label,
         fontsize=9,
         fontweight="bold",
@@ -73,15 +87,17 @@ for i, label in enumerate(CLUSTER_LABELS):
     # dense, overlapping markers sit directly beneath the centroid text
     txt.set_path_effects([pe.withStroke(linewidth=2, foreground=ELEVATED_BG)])
 
-# Outlier callout — surfaces the point furthest from its own cluster centroid,
-# the kind of embedding-quality check this plot type exists to support (DE-03)
-outlier_mask = labels == 5
-outlier_centroid = np.array([X_2d[outlier_mask, 0].mean(), X_2d[outlier_mask, 1].mean()])
-outlier_dists = np.linalg.norm(X_2d[outlier_mask] - outlier_centroid, axis=1)
-outlier_point = X_2d[outlier_mask][np.argmax(outlier_dists)]
+# Outlier callout: in the cluster whose centroid is nearest the overall center, the point
+# farthest from that centroid
+coords = df[[X_COL, Y_COL]]
+centroids = coords.groupby(df[TOPIC], sort=False).mean()
+central = (centroids - coords.mean()).pow(2).sum(axis=1).idxmin()
+members = coords[df[TOPIC] == central]
+dist_to_centroid = np.hypot(*(members - centroids.loc[central]).to_numpy().T)
+outlier = members.iloc[int(np.argmax(dist_to_centroid))]
 ax.annotate(
     "farthest from centroid",
-    xy=(outlier_point[0], outlier_point[1]),
+    xy=(outlier[X_COL], outlier[Y_COL]),
     xytext=(18, -16),
     textcoords="offset points",
     fontsize=8,
@@ -90,8 +106,8 @@ ax.annotate(
 )
 
 # Style
-ax.set_xlabel("t-SNE 1", fontsize=10, color=INK)
-ax.set_ylabel("t-SNE 2", fontsize=10, color=INK)
+ax.set_xlabel(X_COL, fontsize=10, color=INK)
+ax.set_ylabel(Y_COL, fontsize=10, color=INK)
 ax.set_title(
     "Document Topic Embeddings · scatter-embedding · python · matplotlib · anyplot.ai",
     fontsize=10,
@@ -107,7 +123,7 @@ for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 
 # Legend
-leg = ax.legend(fontsize=8, loc="lower right", framealpha=0.9, title="Topic", title_fontsize=9)
+leg = ax.legend(fontsize=8, loc="lower right", framealpha=0.9, title=TOPIC, title_fontsize=9)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
