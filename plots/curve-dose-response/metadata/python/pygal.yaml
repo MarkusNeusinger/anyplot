@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: curve-dose-response
 created: '2026-03-18T22:36:44Z'
-updated: '2026-12-03T03:24:46Z'
+updated: '2026-12-03T03:32:56Z'
 generated_by: claude-sonnet
-workflow_run: 47026590972
+workflow_run: 47027595945
 issue: 4556
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Genuine 4PL fit with scipy curve_fit per compound; fitted EC50 and Hill values
@@ -27,10 +27,6 @@ review:
   - Theme tokens threaded through the Style, including guide_stroke_color, so chrome
     and grid read in both themes
   weaknesses:
-  - 'VQ-06 (both): the x-axis title reads ''log₁₀ Concentration (M)'' while the tick
-    labels show linear concentrations in nM and µM (1.0 nM … 100.0 µM) → title the
-    axis ''Concentration'' (or ''Concentration (log scale)'') so the title matches
-    the tick units. Likely cause: x_title=f"log₁₀ {CONC}" combined with x_value_formatter=fmt_concentration.'
   - 'Suggestion: the asymptote lines use the same INK_MUTED color and dotted pattern
     as the y-grid, so they are hard to tell from the grid; a distinct dash or a compound-tinted
     stroke would separate them.'
@@ -39,7 +35,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'curve-dose-response · python · pygal · anyplot.ai' centered and dark; axis titles 'log₁₀ Concentration (M)' and 'Response (%)'; x ticks 1.0 nM … 100.0 µM and y ticks 0.0% … 100.0% at one size; muted dotted y-grid at the quartiles; three-column legend below with 7 entries, all dark text and readable.
+      Chrome: title 'curve-dose-response · python · pygal · anyplot.ai' centered and dark; axis titles 'Concentration (log scale)' and 'Response (%)'; x ticks 1.0 nM … 100.0 µM and y ticks 0.0% … 100.0% at one size; muted dotted y-grid at the quartiles; three-column legend below with 7 entries, all dark text and readable.
       Data: Compound A curve, points, error bars and EC50 crosshair in #009E73; Compound B in #C475FD; Compound A's 95% CI as two translucent green dashed bounds; asymptotes as fine gray dotted lines at ~91, ~83, ~10 and ~8%.
       Legibility verdict: PASS
 
@@ -50,7 +46,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,15 +61,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the overlapping points of A and B at 1 nM and
-          100 µM stay distinguishable by color and error-bar caps
+        comment: No text collisions; the coinciding A and B points at 1 nM and 100
+          µM stay distinguishable by color and error-bar caps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves at 8 px, points at dots_size 14 suit 8 points per compound;
-          reference lines thinner and dashed; legend swatches visible in both themes
+        comment: Curves, points at dots_size 14 for 8 points per compound, thinner
+          dashed reference lines; legend swatches visible in both themes (the CI swatch
+          is faint on dark but legible)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,23 +82,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with a three-column legend below; tick labels
-          balanced at 44 on both axes; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with a three-column legend below;
+          balanced tick and axis labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis title 'log₁₀ Concentration (M)' claims log molar units while
-          the ticks read 1.0 nM … 100.0 µM (defect line)
+        passed: true
+        comment: '''Concentration (log scale)'' matches the nM/µM tick labels, which
+          carry the units; ''Response (%)'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Compound A #009E73, Compound B #C475FD in Imprint order, identical
-          across themes; backgrounds #FAF8F1/#1A1A17; grid from INK_MUTED visible
-          in both themes'
+          across themes; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -110,22 +106,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Deliberate line-weight hierarchy beyond the baseline: 8 px fitted
-          curves, 3 px dashed EC50 refs, 1.5 px fine-dotted asymptotes; reference
-          lines colored per compound'
+        passed: true
+        comment: 'Deliberate line-weight hierarchy beyond the baseline: thick fitted
+          curves, mid-weight dashed EC50 refs in each compound''s color, fine-dotted
+          asymptotes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Y ticks restricted to the quartiles 0/25/50/75/100 to keep the grid
-          sparse under a busy reference layer; x guides off
+          sparse under the reference layer; x guides off
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Fitted EC50 and Hill values surfaced in the curve legend labels so
           the potency comparison reads without a table
     spec_compliance:
@@ -145,22 +141,22 @@ review:
         max: 4
         passed: true
         comment: 'Log x, 4PL fit, EC50 dashed crosshairs meeting the curves, SEM error
-          bars, dashed asymptotes, two compounds, legend and 95% CI bounds around
-          Compound A: all Notes and C1–C5 shown'
+          bars, dashed asymptotes, two compounds, legend, 95% CI bounds around Compound
+          A: all Notes and C1-C5 shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: log10(concentration) on x, response on y; every point at its value;
-          y range 0–105 shows all data and the axis
+          y range 0-105 shows all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries are reader text and
-          identify each layer
+        comment: Mandated title format; legend entries are reader text and key every
+          layer
     data_quality:
       score: 15
       max: 15
@@ -171,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Two compounds differing in EC50 (~100 nM vs ~1 µM), Hill slope and
-          plateaus; full sigmoid with both plateaus visible
+          plateaus; full sigmoids with both plateaus
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: concentrations 1e-9…1e-4 M as in the spec example; fitted
-          EC50 1.0e-7 and 9.7e-7 M fall out of curve_fit; half-max lines at ~50.6%
-          and ~45.6%, halfway between each curve''s fitted plateaus'
+        comment: 'Checked: concentrations 1e-9 to 1e-4 M as in the spec example; EC50
+          1.0e-7 and 9.7e-7 M come from curve_fit; half-max lines at ~50.6% and ~45.6%,
+          halfway between each curve''s fitted plateaus'
     code_quality:
       score: 10
       max: 10
@@ -195,14 +191,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save; four_pl and fmt_concentration
+        comment: Linear Imports -> Data -> Plot -> Save; four_pl and fmt_concentration
           are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) for data and seed(99) for the CI ensemble
+        comment: np.random.seed(42) for data, seed(99) for the CI ensemble
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; error bars and reference lines as None-separated
-          XY segments, no fake UI
+        comment: Appropriate complexity; curve_fit for the fit; error bars and references
+          as None-separated XY segments; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,31 +229,35 @@ review:
         max: 5
         passed: true
         comment: pygal.XY with per-series options in chart.add (stroke=False scatter,
-          stroke_style dasharray), x_value_formatter turning log values into nM/µM
-          ticks and tooltips
+          stroke_style dasharray/width), x_value_formatter turning log values into
+          nM/µM ticks and tooltips
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: None-gap multi-segment series for crosshairs and error bars and rgba()
-          CSS stroke for the CI pair are pygal-SVG specific
+        passed: true
+        comment: allow_interruptions with None-gap multi-segment series for crosshairs
+          and error bars, rgba() CSS stroke for the CI pair, SVG tooltips formatted
+          via value formatters
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T03:21:00Z'
+  rendered_at: '2026-12-03T03:28:42Z'
 impl_tags:
   dependencies:
   - scipy
+  - cairosvg
   techniques:
-  - layer-composition
+  - error-bars
+  - confidence-interval
+  - reference-lines
+  - log-scale
+  - custom-legend
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - regression
+  - curve-fitting
   styling:
   - alpha-blending
-  - grid-styling
