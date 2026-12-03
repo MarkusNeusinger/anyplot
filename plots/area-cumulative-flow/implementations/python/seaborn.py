@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: seaborn 0.13.2 | Python 3.13.15
 Quality: 91/100 | Updated: 2026-08-18
@@ -23,7 +23,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -42,77 +42,70 @@ sns.set_theme(
     },
 )
 
-# Data — 90-day Kanban board simulation
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative Items"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# 90-day Kanban board simulation, stages in workflow order, one row per stage and day
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-01-15", periods=n_days, freq="D")
+stages = ["Backlog", "Analysis", "Development", "Testing", "Done"]
 
 # Cumulative items entering each stage (each stage lags and is capped by upstream)
-arrivals = np.random.poisson(6, n_days)
-backlog_cum = np.cumsum(arrivals).astype(float)
+cum = [np.cumsum(np.random.poisson(6, n_days)).astype(float)]
+for rate in (5, 4.3, 3.6, 3.0):
+    cum.append(np.minimum(cum[-1], np.cumsum(np.random.poisson(rate, n_days)).astype(float)))
 
-analysis_cum = np.minimum(backlog_cum, np.cumsum(np.random.poisson(5, n_days)).astype(float))
-dev_cum = np.minimum(analysis_cum, np.cumsum(np.random.poisson(4.3, n_days)).astype(float))
-testing_cum = np.minimum(dev_cum, np.cumsum(np.random.poisson(3.6, n_days)).astype(float))
-done_cum = np.minimum(testing_cum, np.cumsum(np.random.poisson(3.0, n_days)).astype(float))
+df = pd.DataFrame({DATE: np.tile(dates, len(stages)), STAGE: np.repeat(stages, n_days), COUNT: np.concatenate(cum)})
 
-# WIP per stage: vertical band height = items currently in that stage
-done_wip = done_cum
-testing_wip = testing_cum - done_cum
-dev_wip = dev_cum - testing_cum
-analysis_wip = analysis_cum - dev_cum
-backlog_wip = backlog_cum - analysis_cum
+# Plot: reads only df and the constants above
+# Band thickness = items currently in a stage = its cumulative count minus the next stage's
+table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, sort=False)
+stage_order = list(dict.fromkeys(df[STAGE]))  # workflow order: earliest stage first
+table = table[stage_order]
+next_stage = table.shift(-1, axis=1)
+next_stage[stage_order[-1]] = 0.0
+wip = table - next_stage
 
-# Long-form frame for seaborn's objects interface — "stage" is an ordered
-# category so.Stack() reads bottom-up, giving the CFD convention directly:
-# Done (bottom) ... Backlog (top)
-stage_labels = ["Done", "Testing", "Development", "Analysis", "Backlog"]
-wip_by_stage = {
-    "Done": done_wip,
-    "Testing": testing_wip,
-    "Development": dev_wip,
-    "Analysis": analysis_wip,
-    "Backlog": backlog_wip,
-}
-cfd = pd.DataFrame(
-    {
-        "date": np.tile(dates, len(stage_labels)),
-        "stage": pd.Categorical(np.repeat(stage_labels, n_days), categories=stage_labels, ordered=True),
-        "wip": np.concatenate([wip_by_stage[stage] for stage in stage_labels]),
-    }
-)
+# seaborn's objects interface stacks bottom-up: Done (bottom) ... Backlog (top)
+stack_order = stage_order[::-1]
+n_stages = len(stage_order)
+stage_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_stages)]
+cfd = wip[stack_order].reset_index().melt(id_vars=DATE, var_name=STAGE, value_name=COUNT)
 
-# Plot — seaborn's objects interface stacks Area marks bottom-up per CFD
-# convention; the custom legend below (not the built-in one) mirrors the
-# visual stack order
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 (
-    so.Plot(cfd, x="date", y="wip", color="stage")
+    so.Plot(cfd, x=DATE, y=COUNT, color=STAGE)
     .add(so.Area(alpha=0.85, edgewidth=0), so.Stack(), legend=False)
-    .scale(color=so.Nominal(IMPRINT, order=stage_labels))
+    .scale(color=so.Nominal(stage_colors, order=stack_order))
     .on(ax)
     .plot()
 )
 
-# Annotate the widening Backlog band — intake (rate 6/day) outpaces Analysis
-# throughput (rate 5/day), the CFD's key bottleneck signal in this dataset
-annot_day = int(n_days * 0.83)
-annot_y = analysis_cum[annot_day] + backlog_wip[annot_day] / 2
-ax.annotate(
-    "Backlog bottleneck",
-    xy=(dates[annot_day], annot_y),
-    xytext=(-95, 18),
-    textcoords="offset points",
-    fontsize=9,
-    color=INK,
-    arrowprops={"arrowstyle": "->", "color": INK, "lw": 1.2},
-)
+# Annotate the top (earliest) stage near the end. Drawn only when its band is wider
+# there than at mid-period, so the "bottleneck" claim of a piling-up queue holds.
+annot_day = int(len(table) * 0.83)
+top_stage = stage_order[0]
+if n_stages > 1 and wip[top_stage].iloc[annot_day] > wip[top_stage].iloc[annot_day // 2]:
+    annot_y = table[stage_order[1]].iloc[annot_day] + wip[top_stage].iloc[annot_day] / 2
+    ax.annotate(
+        f"{top_stage} bottleneck",
+        xy=(table.index[annot_day], annot_y),
+        xytext=(-95, 18),
+        textcoords="offset points",
+        fontsize=9,
+        color=INK,
+        arrowprops={"arrowstyle": "->", "color": INK, "lw": 1.2},
+    )
 
 # Style
-ax.set_xlabel("Date", fontsize=11, color=INK)
-ax.set_ylabel("Cumulative Items", fontsize=11, color=INK)
+ax.set_xlabel(DATE, fontsize=11, color=INK)
+ax.set_ylabel(COUNT, fontsize=11, color=INK)
 ax.set_title("area-cumulative-flow · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK)
 
 ax.tick_params(axis="both", labelsize=9, colors=INK_SOFT)
@@ -129,7 +122,7 @@ ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
 
 # Legend in visual order — Backlog at top matches its position in the chart
 legend_handles = [
-    mpatches.Patch(facecolor=color, alpha=0.85, label=stage) for stage, color in zip(stage_labels, IMPRINT, strict=True)
+    mpatches.Patch(facecolor=stage_colors[i], alpha=0.85, label=stage) for i, stage in enumerate(stack_order)
 ][::-1]
 ax.legend(
     handles=legend_handles,
