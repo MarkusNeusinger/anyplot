@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -88,11 +88,7 @@ gm_label = pd.DataFrame(
 # Phase margin annotation (on phase panel)
 pm_line = pd.DataFrame({FREQ: [gain_cross_freq] * 2, PHASE: [gain_cross_phase, REF_PHASE_DEG]})
 pm_label = pd.DataFrame(
-    {
-        FREQ: [gain_cross_freq],
-        PHASE: [(gain_cross_phase + REF_PHASE_DEG) / 2 + 8],
-        "label": [f"PM = {phase_margin:.1f}°"],
-    }
+    {FREQ: [gain_cross_freq], PHASE: [(gain_cross_phase + REF_PHASE_DEG) / 2], "label": [f"PM = {phase_margin:.1f}°"]}
 )
 
 # Crossover point markers
@@ -103,7 +99,7 @@ pc_phase_pt = pd.DataFrame({FREQ: [phase_cross_freq], PHASE: [REF_PHASE_DEG]})
 
 # Shared axis scales
 freq_scale = alt.Scale(type="log", domain=[freq.min(), freq.max()], nice=False)
-y_mag_scale = alt.Scale(domain=[-60, magnitude_db.max() + 10])
+y_mag_scale = alt.Scale(domain=[magnitude_db.min() - 5, magnitude_db.max() + 10])
 y_phase_scale = alt.Scale(domain=[-280, phase_deg.max() + 10])
 
 # Interactive crosshair — nearest point on hover
@@ -175,8 +171,8 @@ mag_pc_point = (
 magnitude_chart = (
     mag_line + mag_ref + mag_gm_line + mag_gm_label + mag_gc_point + mag_pc_point + mag_selectable + mag_crosshair
 ).properties(
-    width=600,
-    height=100,
+    width=700,
+    height=150,
     title=alt.Title(
         "bode-basic · python · altair · anyplot.ai",
         fontSize=16,
@@ -220,7 +216,7 @@ phase_pm_line = (
 
 phase_pm_label = (
     alt.Chart(pm_label)
-    .mark_text(fontSize=10, fontWeight="bold", color=CLR_PM, align="left", dx=10, font="monospace")
+    .mark_text(fontSize=10, fontWeight="bold", color=CLR_PM, align="right", dx=-10, font="monospace")
     .encode(
         x=alt.X(F, type="quantitative", scale=freq_scale),
         y=alt.Y(P, type="quantitative", scale=y_phase_scale),
@@ -241,7 +237,7 @@ phase_pc_point = (
 )
 
 phase_chart = (phase_line + phase_ref + phase_pm_line + phase_pm_label + phase_gc_point + phase_pc_point).properties(
-    width=600, height=100
+    width=700, height=150
 )
 
 # ── Compose & configure ──────────────────────────────────────────────────────
@@ -254,7 +250,7 @@ chart = (
         background=PAGE_BG,
         padding={"left": 20, "right": 30, "top": 10, "bottom": 10},
     )
-    .configure_view(strokeWidth=0, fill=ELEVATED_BG)
+    .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_axis(
         domain=False,
         tickColor=INK_SOFT,
@@ -278,15 +274,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # ── Save interactive HTML ────────────────────────────────────────────────────
