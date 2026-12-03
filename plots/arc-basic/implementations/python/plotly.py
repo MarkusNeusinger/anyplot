@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -40,8 +40,8 @@ def ramp_rgba(stops, t, alpha):
 
 
 # Columns: set these to your table's column names
-SOURCE = "From"  # role: edges
-TARGET = "To"  # role: extra
+SOURCE = "From"  # role: source
+TARGET = "To"  # role: target
 WEIGHT = "Interaction strength"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
