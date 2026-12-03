@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 71/100 | Updated: 2026-05-17
@@ -19,7 +19,8 @@ from plotnine import (
     ggplot,
     ggsave,
     labs,
-    scale_color_cmap,
+    scale_color_gradientn,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -32,13 +33,33 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
 
-# Data
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks (colored points on the page), low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+RANDOM_LABEL = "Random portfolio"
+FRONTIER_LABEL = "Efficient frontier"
+
+# Columns: set these to your table's column names
+RISK = "Risk (standard deviation)"  # role: risk
+RETURN = "Expected return"  # role: return
+SHARPE = "Sharpe ratio"  # role: extra
+SERIES = "Series"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("portfolios.csv")
 np.random.seed(42)
 
 n_assets = 5
 n_portfolios = 300
+risk_free_rate = 0.03
 
 expected_returns = np.array([0.08, 0.12, 0.15, 0.10, 0.18])
 cov_matrix = np.array(
@@ -52,77 +73,96 @@ cov_matrix = np.array(
 )
 
 weights = np.random.dirichlet(np.ones(n_assets), size=n_portfolios)
+random_returns = weights @ expected_returns
+random_risks = np.sqrt(np.diag(weights @ cov_matrix @ weights.T))
 
-portfolio_returns = weights @ expected_returns
-portfolio_risks = np.sqrt(np.diag(weights @ cov_matrix @ weights.T))
-
-risk_free_rate = 0.03
-sharpe_ratios = (portfolio_returns - risk_free_rate) / portfolio_risks
-
-target_returns = np.linspace(min(expected_returns) + 0.01, max(expected_returns) - 0.01, 100)
+target_returns = np.linspace(expected_returns.min() + 0.01, expected_returns.max() - 0.01, 100)
 frontier_risks = []
 frontier_returns = []
-
 for target in target_returns:
     constraints = [
         {"type": "eq", "fun": lambda w: np.sum(w) - 1},
         {"type": "eq", "fun": lambda w, t=target: w @ expected_returns - t},
     ]
-    bounds = tuple((0, 1) for _ in range(n_assets))
     result = minimize(
         lambda w: w @ cov_matrix @ w,
         np.ones(n_assets) / n_assets,
         method="SLSQP",
-        bounds=bounds,
+        bounds=[(0, 1)] * n_assets,
         constraints=constraints,
     )
     if result.success:
         frontier_risks.append(np.sqrt(result.fun))
         frontier_returns.append(target)
 
-min_var_idx = np.argmin(frontier_risks)
-min_var_risk = frontier_risks[min_var_idx]
-min_var_return = frontier_returns[min_var_idx]
+df = pd.DataFrame(
+    {
+        RISK: np.concatenate([random_risks, frontier_risks]),
+        RETURN: np.concatenate([random_returns, frontier_returns]),
+        SERIES: [RANDOM_LABEL] * n_portfolios + [FRONTIER_LABEL] * len(frontier_risks),
+    }
+)
+df[SHARPE] = (df[RETURN] - risk_free_rate) / df[RISK]
 
-frontier_sharpe = [(r - risk_free_rate) / s for r, s in zip(frontier_returns, frontier_risks, strict=True)]
-max_sharpe_idx = np.argmax(frontier_sharpe)
-max_sharpe_risk = frontier_risks[max_sharpe_idx]
-max_sharpe_return = frontier_returns[max_sharpe_idx]
+# Plot: reads only df and the constants above
+random_df = df[df[SERIES] != FRONTIER_LABEL]
+frontier_all = df[df[SERIES] == FRONTIER_LABEL]
+if frontier_all.empty:  # a table without a computed frontier: take its non-dominated portfolios
+    by_risk = df.sort_values(RISK)
+    frontier_all = by_risk[by_risk[RETURN] >= by_risk[RETURN].cummax()]
+min_var = frontier_all.loc[frontier_all[RISK].idxmin()]
+frontier = frontier_all[frontier_all[RETURN] >= min_var[RETURN]]  # efficient branch only
+max_sharpe = frontier.loc[frontier[SHARPE].idxmax()]
 
-df_portfolios = pd.DataFrame({"risk": portfolio_risks, "return": portfolio_returns, "sharpe": sharpe_ratios})
+risk_span = df[RISK].max() - df[RISK].min()
+return_span = df[RETURN].max() - df[RETURN].min()
 
-df_frontier = pd.DataFrame({"risk": frontier_risks, "return": frontier_returns})
-
-# Plot
 plot = (
     ggplot()
-    + geom_point(df_portfolios, aes(x="risk", y="return", color="sharpe"), size=3, alpha=0.6)
-    + geom_line(df_frontier, aes(x="risk", y="return"), color=IMPRINT[0], size=2.5)
-    + annotate("point", x=min_var_risk, y=min_var_return, color=IMPRINT[4], size=6, shape="s")
-    + annotate("point", x=max_sharpe_risk, y=max_sharpe_return, color=IMPRINT[4], size=6, shape="D")
-    + annotate("text", x=min_var_risk + 0.012, y=min_var_return, label="Min Var", size=14, ha="left", color=INK)
+    + geom_point(random_df, aes(x=RISK, y=RETURN, color=SHARPE), size=1.6, alpha=0.65)
+    + geom_line(frontier, aes(x=RISK, y=RETURN), color=IMPRINT_PALETTE[0], size=1.6)
+    + annotate("point", x=min_var[RISK], y=min_var[RETURN], color=INK, fill=IMPRINT_PALETTE[4], size=3.5, shape="s")
     + annotate(
-        "text", x=max_sharpe_risk + 0.012, y=max_sharpe_return, label="Max Sharpe", size=14, ha="left", color=INK
+        "point", x=max_sharpe[RISK], y=max_sharpe[RETURN], color=INK, fill=IMPRINT_PALETTE[1], size=3.5, shape="D"
     )
-    + scale_color_cmap(cmap_name="viridis", name="Sharpe Ratio")
-    + labs(x="Risk (Standard Deviation)", y="Expected Return", title="frontier-efficient · plotnine · anyplot.ai")
+    + annotate(
+        "text",
+        x=min_var[RISK] - 0.025 * risk_span,
+        y=min_var[RETURN],
+        label="Minimum variance",
+        size=8,
+        ha="right",
+        color=INK,
+    )
+    + annotate(
+        "text",
+        x=max_sharpe[RISK] - 0.025 * risk_span,
+        y=max_sharpe[RETURN],
+        label="Maximum Sharpe",
+        size=8,
+        ha="right",
+        color=INK,
+    )
+    + scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], name=SHARPE)
+    + scale_x_continuous(limits=(df[RISK].min() - 0.4 * risk_span, df[RISK].max() + 0.03 * risk_span))
+    + labs(x=RISK, y=RETURN, title="frontier-efficient · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
+        figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
+        panel_grid_major=element_line(color=INK, size=0.3, alpha=0.12),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
-        axis_title=element_text(size=20, color=INK),
-        axis_text=element_text(size=16, color=INK_SOFT),
+        axis_title=element_text(size=10, color=INK),
+        axis_text=element_text(size=8, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
-        plot_title=element_text(size=24, color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_text=element_text(size=16, color=INK_SOFT),
-        legend_title=element_text(size=18, color=INK),
-        figure_size=(16, 9),
+        plot_title=element_text(size=12, color=INK),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_title=element_text(size=9, color=INK),
     )
 )
 
 # Save
-ggsave(plot, filename=f"plot-{THEME}.png", dpi=300, width=16, height=9)
+ggsave(plot, filename=f"plot-{THEME}.png", dpi=400, width=8, height=4.5)
