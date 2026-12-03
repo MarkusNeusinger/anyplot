@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -45,7 +45,7 @@ np.random.seed(42)
 regions = ["Asia-Pacific", "Europe", "Americas", "Middle East & Africa"]
 region_params = {
     "Asia-Pacific": {"n": 18, "gdp_mean": 25, "gdp_std": 18, "le_base": 72, "pop_mean": 3.6},
-    "Europe": {"n": 18, "gdp_mean": 45, "gdp_std": 15, "le_base": 78, "pop_mean": 2.6},
+    "Europe": {"n": 18, "gdp_mean": 45, "gdp_std": 15, "le_base": 75, "pop_mean": 2.6},
     "Americas": {"n": 18, "gdp_mean": 30, "gdp_std": 20, "le_base": 70, "pop_mean": 3.2},
     "Middle East & Africa": {"n": 18, "gdp_mean": 12, "gdp_std": 10, "le_base": 62, "pop_mean": 3.0},
 }
@@ -55,7 +55,7 @@ for region, p in region_params.items():
     gdp = np.abs(np.random.normal(p["gdp_mean"], p["gdp_std"], p["n"]))
     gdp = np.clip(gdp, 3, 85)
     le = p["le_base"] + 0.15 * gdp + np.random.normal(0, 2.5, p["n"])
-    le = np.clip(le, 52, 88)
+    le = np.clip(le, 52, 85)
     pop = np.random.lognormal(mean=p["pop_mean"], sigma=0.55, size=p["n"])
     pop = np.clip(pop, 18, 100)
     for i in range(p["n"]):
