@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-08-05
@@ -36,189 +36,142 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data - Simulated wind measurements from an airport runway environment
-# 8 direction bins: N, NE, E, SE, S, SW, W, NW
-# 5 speed bins: 0-5, 5-10, 10-15, 15-20, 20+ m/s
-# Airport wind patterns show influence from local terrain and seasonal variations
-directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-n_dirs = len(directions)
+# Imprint palette: used only when the data holds more speed bins than the ramp has colors
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Wind speed bins and their labels
-speed_bins = ["0-5", "5-10", "10-15", "15-20", "20+"]
+# Constants
+# Wind speed bins run cool (calm) to warm (strong); Imprint blue, cyan, green, amber, red
+SPEED_RAMP = ["#4467A3", "#2ABCCD", "#009E73", "#DDCC77", "#AE3030"]
+MAX_RINGS = 4  # frequency rings sit at a round step (1, 2 or 5 times a power of ten), at most about this many
+N_ARC_POINTS = 20  # points along the arc of each wedge
+WEDGE_GAP = 0.03  # radians inset on each side of a sector, leaves a thin gap between wedges
 
-# Frequencies (%) for each direction and speed bin - sums to ~100% of the full year of
-# observations (N/S dominance, minimal calm winds)
+# Columns: set these to your table's column names
+DIRECTION = "Direction"  # role: direction
+SPEED = "Wind Speed (m/s)"  # role: speed
+FREQUENCY = "Frequency (%)"  # role: frequency
+X = "x"  # role: extra
+Y = "y"  # role: extra
+LABEL = "label"  # role: extra
+GROUP = "group"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
+# Simulated airport wind climatology, % of a year of observations per direction and speed bin
+# (N/S dominance, minimal calm winds); directions run clockwise from north
 frequencies = {
     "N": [4.8, 6.0, 4.3, 1.9, 0.7],
     "NE": [4.3, 3.6, 1.9, 0.7, 0.2],
     "E": [3.6, 2.9, 1.4, 0.5, 0.0],
     "SE": [4.3, 3.6, 2.2, 1.0, 0.2],
-    "S": [5.3, 6.7, 4.5, 2.2, 1.0],  # Secondary wind direction
+    "S": [5.3, 6.7, 4.5, 2.2, 1.0],
     "SW": [4.8, 4.3, 2.4, 1.2, 0.5],
     "W": [3.6, 2.9, 1.4, 0.5, 0.0],
     "NW": [4.3, 3.6, 1.9, 0.7, 0.2],
 }
-
-# Colors for wind speed bins: cool (calm) to warm (strong) progression
-# imprint anchors arranged to keep the intensity ramp monotonic
-speed_colors = {
-    "0-5": "#4467A3",  # imprint blue (calm)
-    "5-10": "#2ABCCD",  # imprint cyan
-    "10-15": "#009E73",  # imprint green (mid)
-    "15-20": "#DDCC77",  # imprint amber (caution)
-    "20+": "#AE3030",  # imprint red (strong, hottest)
-}
-
-# Calculate direction angles (N=top, clockwise)
-# N is at 90 degrees (top), going clockwise
-dir_angles = {
-    "N": math.pi / 2,
-    "NE": math.pi / 4,
-    "E": 0,
-    "SE": -math.pi / 4,
-    "S": -math.pi / 2,
-    "SW": -3 * math.pi / 4,
-    "W": math.pi,
-    "NW": 3 * math.pi / 4,
-}
-
-# Create stacked wedges for each direction
-wedge_rows = []
-n_arc_points = 20  # Points along the arc for smooth edges
-wedge_width = 2 * math.pi / n_dirs  # Width of each direction bin
-
-wedge_id = 0
-for direction in directions:
-    center_angle = dir_angles[direction]
-    start_angle = center_angle + wedge_width / 2 - 0.03  # Small gap
-    end_angle = center_angle - wedge_width / 2 + 0.03
-
-    cumulative_radius = 0
-    for speed_idx, speed_bin in enumerate(speed_bins):
-        freq = frequencies[direction][speed_idx]
-        if freq <= 0:
-            continue
-
-        # Inner and outer radius for this stack segment
-        inner_radius = cumulative_radius
-        outer_radius = cumulative_radius + freq
-
-        # Build wedge polygon: inner arc -> outer arc -> close
-        # Start with inner arc (from start to end angle)
-        arc_angles = np.linspace(start_angle, end_angle, n_arc_points)
-
-        # Inner arc points (counterclockwise from start to end)
-        for angle in arc_angles:
-            x = inner_radius * math.cos(angle)
-            y = inner_radius * math.sin(angle)
-            wedge_rows.append({"x": x, "y": y, "wedge_id": wedge_id, "speed": speed_bin, "direction": direction})
-
-        # Outer arc points (clockwise from end to start)
-        for angle in reversed(arc_angles):
-            x = outer_radius * math.cos(angle)
-            y = outer_radius * math.sin(angle)
-            wedge_rows.append({"x": x, "y": y, "wedge_id": wedge_id, "speed": speed_bin, "direction": direction})
-
-        # Close the polygon
-        first_x = inner_radius * math.cos(start_angle)
-        first_y = inner_radius * math.sin(start_angle)
-        wedge_rows.append(
-            {"x": first_x, "y": first_y, "wedge_id": wedge_id, "speed": speed_bin, "direction": direction}
-        )
-
-        cumulative_radius = outer_radius
-        wedge_id += 1
-
-df = pd.DataFrame(wedge_rows)
-
-# Preserve speed order for legend
-df["speed"] = pd.Categorical(df["speed"], categories=speed_bins, ordered=True)
-
-# Create radial gridlines (circles at frequency percentages)
-grid_rows = []
-grid_angles = np.linspace(0, 2 * math.pi, 101)
-grid_radii = [5, 10, 15]  # Frequency percentage circles
-
-for radius in grid_radii:
-    for angle in grid_angles:
-        grid_rows.append({"x": radius * math.cos(angle), "y": radius * math.sin(angle), "radius": radius})
-
-grid_df = pd.DataFrame(grid_rows)
-
-# Create spoke lines (one for each direction)
-spoke_rows = []
-max_radius = 21  # Extend spokes beyond the tallest stack (S ~ 19.7%)
-for i, direction in enumerate(directions):
-    angle = dir_angles[direction]
-    spoke_rows.append({"x": 0, "y": 0, "spoke_id": i})
-    spoke_rows.append({"x": max_radius * math.cos(angle), "y": max_radius * math.sin(angle), "spoke_id": i})
-
-spoke_df = pd.DataFrame(spoke_rows)
-
-# Create direction labels positioned outside the chart
-label_rows = []
-label_radius = 23
-for direction in directions:
-    angle = dir_angles[direction]
-    label_rows.append({"label": direction, "x": label_radius * math.cos(angle), "y": label_radius * math.sin(angle)})
-
-label_df = pd.DataFrame(label_rows)
-
-# Create frequency labels on gridlines, positioned in the angular gap between the E and
-# NE wedges (each wedge is inset 0.03 rad from its sector boundary) so the label always
-# lands on blank background instead of on top of a colored stack segment
-freq_label_rows = []
-freq_label_angle = math.pi / 8
-for radius in grid_radii:
-    freq_label_rows.append(
-        {"label": f"{radius}%", "x": radius * math.cos(freq_label_angle), "y": radius * math.sin(freq_label_angle)}
-    )
-
-freq_label_df = pd.DataFrame(freq_label_rows)
-
-# Create "Frequency (%)" label to explain what gridlines represent
-freq_axis_label_df = pd.DataFrame([{"label": "Frequency (%)", "x": -2.5, "y": label_radius + 1.5}])
-
-# Data-driven insight for the subtitle: identify the dominant direction corridor
-# (a direction and its 180-degree opposite) by summed frequency share
-direction_totals = {d: sum(frequencies[d]) for d in directions}
-opposite = {"N": "S", "NE": "SW", "E": "W", "SE": "NW", "S": "N", "SW": "NE", "W": "E", "NW": "SE"}
-total_frequency = sum(direction_totals.values())
-corridor_share = {d: direction_totals[d] + direction_totals[opposite[d]] for d in directions if d < opposite[d]}
-top_corridor = max(corridor_share, key=corridor_share.get)
-top_corridor_pct = round(100 * corridor_share[top_corridor] / total_frequency)
-subtitle = (
-    f"{top_corridor}–{opposite[top_corridor]} corridor carries {top_corridor_pct}% of observations, "
-    "the strongest axis in the record"
+speed_bins = ["0-5", "5-10", "10-15", "15-20", "20+"]
+df = pd.DataFrame(
+    {
+        DIRECTION: [d for d in frequencies for _ in speed_bins],
+        SPEED: speed_bins * len(frequencies),
+        FREQUENCY: [f for values in frequencies.values() for f in values],
+    }
 )
 
-# Plot
+# Plot: reads only df and the constants above
+directions = df[DIRECTION].dropna().unique().tolist()
+bins = df[SPEED].dropna().unique().tolist()
+n_dirs = len(directions)
+sector_width = 2 * math.pi / n_dirs
+dir_angles = {d: math.pi / 2 - i * sector_width for i, d in enumerate(directions)}  # north at top, clockwise
+totals = df.groupby(DIRECTION, sort=False)[FREQUENCY].sum()
+top = totals.max()
+
+# Stacked wedges: one polygon per (direction, speed bin) with a positive frequency
+stack = df.copy()
+stack["outer"] = stack.groupby(DIRECTION, sort=False)[FREQUENCY].cumsum()
+stack["inner"] = stack["outer"] - stack[FREQUENCY]
+wedge_rows = []
+drawn = stack.dropna(subset=[DIRECTION, SPEED])
+drawn = drawn[drawn[FREQUENCY] > 0]
+for wedge_id, (direction, speed, inner, outer) in enumerate(
+    zip(drawn[DIRECTION], drawn[SPEED], drawn["inner"], drawn["outer"], strict=False)
+):
+    center = dir_angles[direction]
+    start_angle = center + sector_width / 2 - WEDGE_GAP
+    end_angle = center - sector_width / 2 + WEDGE_GAP
+    arc = np.linspace(start_angle, end_angle, N_ARC_POINTS)
+    # inner arc, then outer arc back, then close the polygon on the first inner point
+    ring = [(inner, a) for a in arc] + [(outer, a) for a in arc[::-1]] + [(inner, start_angle)]
+    for radius, angle in ring:
+        wedge_rows.append({X: radius * math.cos(angle), Y: radius * math.sin(angle), GROUP: wedge_id, SPEED: speed})
+wedges = pd.DataFrame(wedge_rows)
+wedges[SPEED] = pd.Categorical(wedges[SPEED], categories=bins, ordered=True)
+
+# Frequency rings (dashed circles), drawn as ordered paths
+circle_angles = np.linspace(0, 2 * math.pi, 101)
+magnitude = 10 ** math.floor(math.log10(top / 3))
+ring_step = next(m * magnitude for m in (1, 2, 5, 10) if top / (m * magnitude) <= MAX_RINGS + 0.5)
+ring_radii = [ring_step * k for k in range(1, int(top / ring_step) + 1) if ring_step * k < top]
+rings = pd.DataFrame([{X: r * math.cos(a), Y: r * math.sin(a), GROUP: r} for r in ring_radii for a in circle_angles])
+
+# Spokes: one per direction, reaching a little beyond the tallest stack
+spoke_radius = top * 1.066
+spokes = pd.DataFrame(
+    [
+        {X: r * math.cos(dir_angles[d]), Y: r * math.sin(dir_angles[d]), GROUP: i}
+        for i, d in enumerate(directions)
+        for r in (0, spoke_radius)
+    ]
+)
+
+# Compass labels outside the rim
+label_radius = top * 1.1675
+compass = pd.DataFrame(
+    [
+        {LABEL: d, X: label_radius * math.cos(dir_angles[d]), Y: label_radius * math.sin(dir_angles[d])}
+        for d in directions
+    ]
+)
+
+# Ring labels sit in the angular gap between the first two sectors (east and north-east in the
+# eight-sector sample), on blank background instead of on top of a colored segment
+ring_label_angle = math.pi / 2 - 1.5 * sector_width
+ring_labels = pd.DataFrame(
+    [{LABEL: f"{r:g}%", X: r * math.cos(ring_label_angle), Y: r * math.sin(ring_label_angle)} for r in ring_radii]
+)
+axis_label = pd.DataFrame([{LABEL: FREQUENCY, X: -top * 0.127, Y: label_radius + top * 0.076}])
+
+# Subtitle from the data: the direction pair (a direction and its opposite) with the largest share
+half = n_dirs // 2
+corridor_share = {i: totals.iloc[i] + totals.iloc[i + half] for i in range(half)}
+subtitle = None
+if corridor_share:
+    best = max(corridor_share, key=corridor_share.get)
+    best_pct = round(100 * corridor_share[best] / totals.sum())
+    subtitle = (
+        f"{directions[best]}–{directions[best + half]} corridor carries {best_pct}% of observations, "
+        "the strongest axis in the record"
+    )
+
+extent = top * 1.269
 plot = (
     ggplot()
-    # Gridlines (circles) — geom_path preserves point order (pre-sorted by angle),
-    # unlike geom_line which would re-sort by x and zigzag across the circle
-    + geom_path(
-        aes(x="x", y="y", group="radius"), data=grid_df, color=INK_SOFT, size=0.3, alpha=0.25, linetype="dashed"
+    # geom_path keeps the point order (sorted by angle), unlike geom_line which re-sorts by x
+    + geom_path(aes(x=X, y=Y, group=GROUP), data=rings, color=INK_SOFT, size=0.3, alpha=0.25, linetype="dashed")
+    + geom_path(aes(x=X, y=Y, group=GROUP), data=spokes, color=INK_SOFT, size=0.25, alpha=0.35)
+    + geom_polygon(aes(x=X, y=Y, fill=SPEED, group=GROUP), data=wedges, color=PAGE_BG, size=0.3, alpha=0.95)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=compass, size=16, fontweight="bold", color=INK)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=ring_labels, size=10, color=INK_SOFT, fontweight="bold")
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=axis_label, size=9, color=INK_SOFT, fontstyle="italic")
+    + scale_fill_manual(
+        values={b: (SPEED_RAMP + IMPRINT_PALETTE)[i % 13] for i, b in enumerate(bins)},
+        name=SPEED,
+        guide=guide_legend(reverse=False),
     )
-    # Spoke lines
-    + geom_path(aes(x="x", y="y", group="spoke_id"), data=spoke_df, color=INK_SOFT, size=0.25, alpha=0.35)
-    # Wind rose wedges (stacked)
-    + geom_polygon(aes(x="x", y="y", fill="speed", group="wedge_id"), data=df, color=PAGE_BG, size=0.3, alpha=0.95)
-    # Direction labels
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=16, fontweight="bold", color=INK)
-    # Frequency labels
-    + geom_text(aes(x="x", y="y", label="label"), data=freq_label_df, size=10, color=INK_SOFT, fontweight="bold")
-    # Frequency axis label
-    + geom_text(aes(x="x", y="y", label="label"), data=freq_axis_label_df, size=9, color=INK_SOFT, fontstyle="italic")
-    # Colors with native legend
-    + scale_fill_manual(values=speed_colors, name="Wind Speed (m/s)", guide=guide_legend(reverse=False))
-    # Axis scaling
-    + scale_x_continuous(limits=(-25, 25))
-    + scale_y_continuous(limits=(-25, 25))
+    + scale_x_continuous(limits=(-extent, extent))
+    + scale_y_continuous(limits=(-extent, extent))
     + coord_equal()
-    # Title + data-driven subtitle (Data Storytelling: names the dominant corridor)
     + labs(title="windrose-basic · python · plotnine · anyplot.ai", subtitle=subtitle)
-    # Theme for clean wind rose appearance
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
