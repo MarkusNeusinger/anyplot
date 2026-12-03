@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -20,14 +20,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1 — ridgeline edge
-AMBER = "#DDCC77"  # semantic anchor — focal peak (Matterhorn) spotlight
 
 # Sky fill — Imprint cyan (light) / Imprint blue (dark) for atmospheric mood per spec
 SKY_FILL = "rgba(42,188,205,0.14)" if THEME == "light" else "rgba(42,188,205,0.20)"
 ROCK = "#024582"  # dark solid silhouette fill — Imprint ramp stop, same in both themes
 
 # Constants
-FOCAL_PEAK = "Matterhorn"  # the anchor summit that gets the amber spotlight
+FOCAL_PEAK = "Matterhorn"  # the anchor summit that gets the larger brand-green marker
 Y_FLOOR = 2500  # lower bound of the elevation axis in m, so the ridgeline sits in the upper part
 Y_HEADROOM = 1400  # m above the highest summit kept free for the label tiers
 LABEL_GAP = 150  # m between the highest summit and the lowest label bottom
@@ -37,7 +36,7 @@ TIER_ORDER = [0, 3, 5, 1, 4, 2]  # interleave low/high tiers so neighbouring lab
 # Columns: set these to your table's column names
 ANGLE = "Viewing angle (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
+PEAK = "Peak"  # role: peak
 
 # Data: replace this block with your own table, for example df = pd.read_csv("skyline.csv")
 # One row per ridgeline vertex; summit rows carry the peak name, the other rows are flanks and saddles.
@@ -149,7 +148,7 @@ for i, row in peaks.iterrows():
             x=[ang],
             y=[el],
             mode="markers",
-            marker={"size": 12 if is_focal else 6, "color": AMBER if is_focal else INK_SOFT, "line": {"width": 0}},
+            marker={"size": 12 if is_focal else 6, "color": BRAND if is_focal else INK_SOFT, "line": {"width": 0}},
             hoverinfo="skip",
             showlegend=False,
         )
@@ -201,7 +200,8 @@ fig.update_layout(
     yaxis={
         "title": {"text": ELEVATION, "font": {"size": 16, "color": INK}},
         "tickfont": {"size": 14, "color": INK_SOFT},
-        "tickvals": np.arange(Y_FLOOR, y_top - 500, 500),
+        "tick0": Y_FLOOR,
+        "nticks": 12,
         "ticksuffix": "  ",
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
@@ -211,7 +211,7 @@ fig.update_layout(
         "ticks": "",
         "range": [Y_FLOOR, y_top],
     },
-    margin={"l": 100, "r": 60, "t": 85, "b": 50},
+    margin={"l": 100, "r": 60, "t": 58, "b": 25},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)

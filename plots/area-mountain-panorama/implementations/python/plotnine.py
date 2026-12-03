@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 80/100 | Updated: 2026-06-30
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -36,60 +36,38 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — peak markers (data elements)
-MOUNTAIN = "#263040"  # Dark slate — spec requires dark solid fill for dusk/photo-like feel
+MOUNTAIN = "#263040" if THEME == "light" else "#3B4B66"  # slate silhouette, lifted on the dark page
 
-# Wallis (Valais) panorama from Gornergrat vantage
-peaks = (
-    pd.DataFrame(
-        {
-            "name": [
-                "Weisshorn",
-                "Zinalrothorn",
-                "Ober Gabelhorn",
-                "Dent Blanche",
-                "Matterhorn",
-                "Liskamm",
-                "Castor",
-                "Pollux",
-                "Breithorn",
-                "Monte Rosa",
-                "Strahlhorn",
-                "Rimpfischhorn",
-                "Allalinhorn",
-                "Alphubel",
-                "Täschhorn",
-                "Dom",
-            ],
-            "angle_deg": [4, 12, 19, 26, 38, 60, 67, 72, 78, 90, 105, 113, 122, 130, 137, 144],
-            "elevation_m": [
-                4506,
-                4221,
-                4063,
-                4358,
-                4478,
-                4527,
-                4223,
-                4092,
-                4164,
-                4634,
-                4190,
-                4199,
-                4027,
-                4206,
-                4491,
-                4545,
-            ],
-        }
-    )
-    .sort_values("angle_deg")
-    .reset_index(drop=True)
-)
+# Constants
+ANCHOR = "Matterhorn"  # the focal summit the spec emphasizes
+N_TIERS = 3  # label tiers that stagger the labels of clustered peaks
 
-FLOOR = 2500
+# Columns: set these to your table's column names
+ANGLE = "angle_deg"  # role: angle_deg
+ELEVATION = "elevation_m"  # role: elevation_m
+PEAK = "peak"  # role: peak
 
-# Piecewise-linear tent/triangle functions — spec forbids Gaussian bumps;
-# each peak contributes a sharp triangular profile with asymmetric linear flanks
-np.random.seed(42)
+# Data: replace this block with your own table, for example df = pd.read_csv("panorama.csv")
+# Wallis (Valais) panorama from Gornergrat: one row per skyline sample, summit name on its apex sample
+summits = {
+    "Weisshorn": (4, 4506),
+    "Zinalrothorn": (12, 4221),
+    "Ober Gabelhorn": (19, 4063),
+    "Dent Blanche": (26, 4358),
+    "Matterhorn": (38, 4478),
+    "Liskamm": (60, 4527),
+    "Castor": (67, 4223),
+    "Pollux": (72, 4092),
+    "Breithorn": (78, 4164),
+    "Monte Rosa": (90, 4634),
+    "Strahlhorn": (105, 4190),
+    "Rimpfischhorn": (113, 4199),
+    "Allalinhorn": (122, 4027),
+    "Alphubel": (130, 4206),
+    "Täschhorn": (137, 4491),
+    "Dom": (144, 4545),
+}
+valley_floor = 2500
 n_samples = 1600
 angles = np.linspace(-3, 152, n_samples)
 
@@ -97,99 +75,72 @@ angles = np.linspace(-3, 152, n_samples)
 base_ridge = 2750 + 80 * np.sin(angles / 14) + 55 * np.sin(angles / 4.5 + 0.7)
 elevation = base_ridge.copy()
 
-for _, p in peaks.iterrows():
-    # Per-peak seed for reproducible asymmetric flank widths independent of iteration order
-    rng = np.random.RandomState(int(p["angle_deg"] * 17 + 3))
+# Piecewise-linear tent functions with asymmetric flanks; the spec forbids Gaussian bumps
+for peak_angle, peak_elev in summits.values():
+    rng = np.random.RandomState(peak_angle * 17 + 3)  # per-peak seed, independent of iteration order
     left_w = rng.uniform(6, 14)  # degrees from apex to left base
-    right_w = rng.uniform(5, 11)  # degrees from apex to right base (asymmetric)
-    peak_h = p["elevation_m"] - FLOOR
+    right_w = rng.uniform(5, 11)  # degrees from apex to right base
+    dist = angles - peak_angle
+    tent = np.where(dist < 0, np.maximum(0.0, 1.0 + dist / left_w), np.maximum(0.0, 1.0 - dist / right_w))
+    elevation = np.maximum(elevation, valley_floor + (peak_elev - valley_floor) * tent)
 
-    dist = angles - p["angle_deg"]
-    tent = np.where(
-        dist < 0,
-        np.maximum(0.0, 1.0 + dist / left_w),  # linear rise on left flank
-        np.maximum(0.0, 1.0 - dist / right_w),  # linear fall on right flank
-    )
-    elevation = np.maximum(elevation, FLOOR + peak_h * tent)
+# Light jaggedness, smoothed over 3 samples so single-point spikes vanish
+elevation = elevation + np.random.RandomState(42).normal(0, 28, n_samples)
+elevation = pd.Series(elevation).rolling(window=3, center=True, min_periods=1).mean().to_numpy()
+elevation = np.maximum(elevation, valley_floor)
 
-# Window=3 only: preserves rocky jaggedness while removing single-point spikes
-ridge_noise = np.random.normal(0, 28, n_samples)
-elevation = elevation + ridge_noise
-elevation = pd.Series(elevation).rolling(window=3, center=True, min_periods=1).mean().values
-elevation = np.maximum(elevation, FLOOR)
+# Pin each named apex sample to its listed elevation and keep its neighbours below it
+peak_names = np.full(n_samples, "", dtype=object)
+for name, (peak_angle, peak_elev) in summits.items():
+    i = int(np.abs(angles - peak_angle).argmin())
+    elevation[max(i - 2, 0) : i + 3] = np.minimum(elevation[max(i - 2, 0) : i + 3], peak_elev - 8)
+    elevation[i] = peak_elev
+    peak_names[i] = name
 
-skyline = pd.DataFrame({"angle_deg": angles, "elevation_m": elevation, "y_floor": FLOOR})
+df = pd.DataFrame({ANGLE: angles, ELEVATION: elevation, PEAK: peak_names})
 
-# 3-row stagger — 3 vertical tiers break up the dense 0–78° cluster
-row_map = {
-    "Weisshorn": 0,
-    "Zinalrothorn": 1,
-    "Ober Gabelhorn": 2,
-    "Dent Blanche": 0,
-    "Matterhorn": 1,
-    "Liskamm": 0,
-    "Castor": 2,
-    "Pollux": 1,
-    "Breithorn": 0,
-    "Monte Rosa": 2,
-    "Strahlhorn": 1,
-    "Rimpfischhorn": 0,
-    "Allalinhorn": 2,
-    "Alphubel": 1,
-    "Täschhorn": 0,
-    "Dom": 2,
-}
-row_y = {0: 5050, 1: 5250, 2: 5450}
-peaks["row"] = peaks["name"].map(row_map)
-peaks["label_y"] = peaks["row"].map(row_y)
-peaks["leader_top"] = peaks["label_y"] - 80
-peaks["label"] = peaks.apply(lambda r: f"{r['name']}\n{int(r['elevation_m']):,} m", axis=1)
-peaks["is_anchor"] = peaks["name"] == "Matterhorn"
-
-others = peaks[~peaks["is_anchor"]]
-anchor = peaks[peaks["is_anchor"]]
+# Plot
+floor = np.floor(df[ELEVATION].min() / 500) * 500
+summit_rows = df[df[PEAK] != ""].reset_index(drop=True)
+summit_rows["tier"] = summit_rows.index % N_TIERS
+tier_gap = (df[ELEVATION].max() - floor) * 0.125
+label_base = df[ELEVATION].max() + tier_gap * 0.8
+summit_rows["label_y"] = label_base + summit_rows["tier"] * tier_gap
+summit_rows["leader_top"] = summit_rows["label_y"] - tier_gap * 0.06
+summit_rows["label"] = [f"{n}\n{e:,.0f} m" for n, e in zip(summit_rows[PEAK], summit_rows[ELEVATION], strict=True)]
+is_anchor = summit_rows[PEAK] == ANCHOR
+others = summit_rows[~is_anchor]
+anchor = summit_rows[is_anchor]
+df["y_floor"] = floor
+y_top = label_base + (N_TIERS - 1) * tier_gap + tier_gap * 1.15
+y_breaks = np.arange(floor, df[ELEVATION].max() + 1, 500)
 
 plot = (
     ggplot()
-    # Dark silhouette fill — photo-like, evening/dusk alpine feel
-    + geom_ribbon(aes(x="angle_deg", ymin="y_floor", ymax="elevation_m"), data=skyline, fill=MOUNTAIN, alpha=1.0)
+    # Dark silhouette fill, evening/dusk alpine feel
+    + geom_ribbon(aes(x=ANGLE, ymin="y_floor", ymax=ELEVATION), data=df, fill=MOUNTAIN, alpha=1.0)
     # Ridgeline outline for crispness at the sky-mountain boundary
-    + geom_line(aes(x="angle_deg", y="elevation_m"), data=skyline, color=INK_SOFT, size=0.4, alpha=0.35)
+    + geom_line(aes(x=ANGLE, y=ELEVATION), data=df, color=INK_SOFT, size=0.4, alpha=0.35)
     # Leader lines from summit up to label tier
-    + geom_segment(
-        aes(x="angle_deg", xend="angle_deg", y="elevation_m", yend="leader_top"),
-        data=others,
-        color=INK_MUTED,
-        size=0.35,
-    )
-    + geom_segment(
-        aes(x="angle_deg", xend="angle_deg", y="elevation_m", yend="leader_top"), data=anchor, color=INK, size=0.65
-    )
-    # Summit markers — brand green data elements marking each labeled peak
-    + geom_point(
-        aes(x="angle_deg", y="elevation_m"), data=others, size=2.0, color=PAGE_BG, fill=BRAND, stroke=0.5, shape="o"
-    )
-    + geom_point(
-        aes(x="angle_deg", y="elevation_m"), data=anchor, size=3.2, color=PAGE_BG, fill=BRAND, stroke=0.9, shape="o"
-    )
-    # Peak labels — Matterhorn bold as focal summit
+    + geom_segment(aes(x=ANGLE, xend=ANGLE, y=ELEVATION, yend="leader_top"), data=others, color=INK_MUTED, size=0.35)
+    + geom_segment(aes(x=ANGLE, xend=ANGLE, y=ELEVATION, yend="leader_top"), data=anchor, color=INK, size=0.65)
+    # Summit markers in brand green
+    + geom_point(aes(x=ANGLE, y=ELEVATION), data=others, size=2.0, color=PAGE_BG, fill=BRAND, stroke=0.5, shape="o")
+    + geom_point(aes(x=ANGLE, y=ELEVATION), data=anchor, size=3.2, color=PAGE_BG, fill=BRAND, stroke=0.9, shape="o")
+    # Peak labels, anchor bold as the focal summit
+    + geom_text(aes(x=ANGLE, y="label_y", label="label"), data=others, size=6.5, color=INK, ha="center", va="bottom")
     + geom_text(
-        aes(x="angle_deg", y="label_y", label="label"), data=others, size=3.0, color=INK, ha="center", va="bottom"
-    )
-    + geom_text(
-        aes(x="angle_deg", y="label_y", label="label"),
+        aes(x=ANGLE, y="label_y", label="label"),
         data=anchor,
-        size=3.8,
+        size=8,
         color=INK,
         ha="center",
         va="bottom",
         fontweight="bold",
     )
     + scale_x_continuous(expand=(0.005, 0))
-    + scale_y_continuous(
-        breaks=[2500, 3000, 3500, 4000, 4500, 5000], labels=["2,500", "3,000", "3,500", "4,000", "4,500", "5,000"]
-    )
-    + coord_cartesian(xlim=(-2, 151), ylim=(2500, 5700))
+    + scale_y_continuous(breaks=y_breaks, labels=[f"{b:,.0f}" for b in y_breaks])
+    + coord_cartesian(xlim=(df[ANGLE].min() + 1, df[ANGLE].max() - 1), ylim=(floor, y_top))
     + labs(
         x="",
         y="Elevation (m)",

@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Jagged skyline from midpoint-displacement noise plus asymmetric tent functions,
-    with summit noise clamped so each named apex sits exactly at its elevation
-  - Dark solid silhouette in front of a lighter background range and a sky gradient,
-    theme-adapted in both renders
-  - Four staggered label tiers with thin leaders; Jungfrau as anchor gets the top
-    tier, bold 46 px name and a stronger leader, and the subtitle names it
-  - Data enters pygal as four chart.add series (filled range, filled silhouette, stroke-only
-    ridgeline, summit dots with per-peak tooltip labels for the HTML)
-  - Column constants and a self-contained Data block make the file adaptable to a
-    user's own table
+    summit noise clamped so each apex sits at its elevation
+  - Dark solid silhouette before a lighter background range and a sky gradient, theme-adapted
+    in both renders
+  - Four staggered label tiers with thin leaders and no collisions; Jungfrau on the
+    top tier, bold, heavier leader
+  - Per-summit tooltip labels on the dot series for the HTML output
   weaknesses:
-  - 'CQ-04 (code): lines 220-231 write the y tick labels and horizontal gridlines
-    as hand-built SVG <text>/<line> elements while show_y_labels=False and show_y_guides=False
-    switch off pygal''s own → let pygal draw them (show_y_labels=True, show_y_guides=True,
-    y_labels=range(2500, 5001, 500), value_formatter for the thousands separator)
-    and drop the loop. Likely cause: the injected chrome copies what pygal computes.'
   - 'DQ-02 (both): the real Bernese Oberland peaks sit in an invented order (Wildstrubel
     between Altels and Schreckhorn, Finsteraarhorn west of Eiger-Mönch-Jungfrau),
     which no viewpoint shows → order and space them by their real bearings from one
     named viewpoint. Likely cause: the angle column of the peaks list.'
-  - 'Suggestion: give the peak shapes more individual character (wider massifs, shoulders,
-    sub-summits) so the row of similar triangles reads less uniform.'
-  - 'Suggestion: name the vantage point (for example Bern or Niederhorn) in the subtitle.'
+  - 'CQ-04 (code): lines 218-234 write the y tick labels, gridlines and y title as
+    hand-built SVG while show_y_labels=False and show_y_guides=False switch off pygal''s
+    own → let pygal draw them (show_y_guides=True, y_labels, value_formatter, y_title).
+    Likely cause: the injected chrome copies what pygal computes.'
+  - 'LM-01 (code): title, axes and compass labels are injected SVG instead of pygal''s
+    title, y_title and x_labels → use pygal''s own chrome. Likely cause: show_x_labels/show_y_labels=False
+    with a hand-built axis block.'
+  - 'Suggestion: name the vantage point in the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; inside the plot box a sky gradient from light blue at the top to the page cream at the horizon.
-      Chrome: title 'Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai' in dark ink, subtitle naming 13 peaks and Jungfrau as anchor, y ticks 2,500-5,000, y title 'Elevation (m)', compass labels W SW S SE E below the axis; all dark text, all readable; subtle grid.
-      Data: near-black green-grey solid silhouette (#2E3B37) with a thin #009E73 ridgeline stroke, a lighter grey background range peeking above the saddles, purple (#C475FD) summit dots, 13 name/elevation labels on four staggered tiers with thin leaders; Jungfrau bold and on the top tier.
+      Background: warm off-white #FAF8F1 page; sky gradient from light blue to the page cream inside the plot box.
+      Chrome: title 'Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai', subtitle (13 peaks viewed W → E from the north, Jungfrau anchor), y ticks 2,500-5,000, y title 'Elevation (m)', compass labels W SW S SE E; all dark text readable; subtle grid.
+      Data: dark green-grey silhouette (#2E3B37) with a #009E73 ridgeline stroke, lighter grey background range above the saddles, purple #C475FD summit dots, 13 name/elevation labels on four staggered tiers with thin leaders; Jungfrau bold on the top tier.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; sky gradient from deep navy to near-black inside the plot box.
-      Chrome: title, subtitle, ticks, y title, compass and peak labels all in light ink; no dark-on-dark text.
-      Data: silhouette lifts to a muted green-grey (#3F514B) that stands out from the night sky, background range darker and fading toward the sky; #009E73 ridgeline stroke and purple summit dots identical to the light render.
+      Background: warm near-black #1A1A17 page; sky gradient from deep navy to near-black.
+      Chrome: title, subtitle, ticks, y title, compass and peak labels all light ink; no dark-on-dark text.
+      Data: silhouette lifts to muted green-grey (#3F514B) against the night sky, background range darker; ridgeline and summit dots identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,51 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 62 px, ticks 44 px, compass 40 px, peak
-          names 34/46 px, elevations 30/38 px); every text readable in both themes
+        comment: Explicit sizes (title ~62 px, ticks 44 px, peak names 34/46 px, elevations
+          30/38 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; four label tiers keep the Eiger-Mönch-Jungfrau-Silberhorn
+        comment: No text collisions; four tiers keep the Eiger-Mönch-Jungfrau-Silberhorn
           cluster apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, depth range, green ridgeline stroke and purple summit
-          dots all visible in both themes; leaders thin but visible
+        comment: Silhouette, depth range, green ridgeline stroke, purple summit dots
+          and leaders visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast dark silhouette on light sky; no red-green signal
+        comment: High-contrast silhouette against the sky; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panorama fills the plot box, label zone above uses headroom,
-          nothing cut off
+        comment: 3200x1800; panorama fills the plot box, label headroom used, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y axis 'Elevation (m)' with unit; x carries compass bearings (optional
-          per spec)
+        comment: Y axis 'Elevation (m)'; x carries compass bearings W..E
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ridgeline stroke #009E73, summit dots Imprint position 2; silhouette
-          is the dark solid fill the spec asks for; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Ridgeline #009E73, summit dots Imprint position 2, dark silhouette
+          fill; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: sky gradient, atmospheric depth range lighter than
-          the silhouette, focal typographic hierarchy (bold 46 px Jungfrau vs 34 px)'
+        comment: Sky gradient, atmospheric depth range, typographic hierarchy (bold
+          46 px anchor vs 34 px peaks, muted elevation lines)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Leader opacity graded (0.45 vs 0.85 focal), L-frame, grid at 0.10
-          opacity; otherwise baseline
+        comment: Graded leader opacity (0.45 vs 0.85 focal), grid as a soft page tint;
+          otherwise baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Subtitle names the anchor summit and explains the view direction;
-          focal emphasis is mostly what the Notes ask
+        comment: Jungfrau on its own top tier with a heavier leader and named in the
+          subtitle
     spec_compliance:
       score: 15
       max: 15
@@ -137,31 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Mountain panorama: filled silhouette under a jagged ridgeline with
-          labeled summits'
+        comment: Filled mountain silhouette under a jagged ridgeline with labeled
+          summits
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 jagged tent+fractal ridge; C2 dark solid fill with lighter background
-          range and sky gradient behind; C3 leaders and name/elevation labels staggered;
-          C4 deep saddles, Jungfrau focal; C5 y axis in m from 2,400 with compass
-          bearings
+        comment: 'C1-C5 all shown: tent+fractal ridge, dark fill with background range
+          and sky gradient, staggered labels with leaders, deep saddles with Jungfrau
+          focal, y in m with compass labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each summit apex sits at its angle/elevation (noise clamped near
-          summits); leaders start at the summit dots; axes fitted
+        comment: Summit apexes sit at their bearing and elevation (noise clamped near
+          summits); axes fitted
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Bernese Oberland · area-mountain-panorama · python · pygal
-          · anyplot.ai'; no legend needed (single silhouette, N/A)
+        comment: '''Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai'';
+          legend N/A'
     data_quality:
       score: 14
       max: 15
@@ -171,22 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric flanks, varied heights 3,244-4,274 m, notched ridges,
-          layered depth, 13 labeled peaks, 1,025+ samples
+        comment: Asymmetric flanks, notched ridges, layered depth, 13 labeled peaks
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: Real Bernese Oberland peaks, but their left-to-right order is invented
-          (defect line)
+        comment: Real Bernese Oberland peaks in an invented left-to-right order (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked elevations: Finsteraarhorn 4,274, Jungfrau 4,158, Eiger
-          3,967, Schreckhorn 4,078 m match published values; scale 2,400-5,100 m sensible'
+          3,967, Schreckhorn 4,078 m match published values'
     code_quality:
       score: 9
       max: 10
@@ -196,8 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: constants, column constants, Data block, Plot; the midpoint_displacement
-          helper lives in the Data block'
+        comment: Top-down; midpoint_displacement helper sits in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,19 +225,26 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal XY with four chart.add series (fill, stroke-only ridge, dots);
-          chrome injected into the SVG earns nothing
+        comment: pygal XY with four series; axes, title and compass labels injected
+          as SVG earn nothing
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-summit 'label' tooltips on the dot series give hover identification
-          in the HTML output
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-12-02T10:15:14Z'
+  last_kept:
+    pr: 17547
+    code: regression
+    note: '#17547 was kept because the review found it worse than the live version
+      here: Text collision: the Eiger leader line now runs through the ''Finsteraarhorn''
+      name label (the predecessor had no label collision) (label zone above Finsteraarhorn/Eiger,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

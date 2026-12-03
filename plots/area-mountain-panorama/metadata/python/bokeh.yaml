@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T21:45:12Z'
-updated: '2026-12-02T10:22:06Z'
+updated: '2026-12-03T22:14:27Z'
 generated_by: claude-sonnet
-workflow_run: 46859087951
+workflow_run: 47214100712
 issue: 5365
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Piecewise-linear ridge with tapered jitter gives sharp, asymmetric triangular
     summits with rocky notches, each apex exactly at its listed bearing and elevation
-  - 'Dark solid rock silhouette with a brand-green #009E73 rim line stands out against
+  - 'Dark solid rock silhouette with a brand-green #009E73 rim stands out against
     a theme-specific sky (day blue / dusk navy) in both renders'
   - Four-tier staggered labels with thin leaders keep all 16 names and elevations
     collision-free at legible sizes
@@ -33,15 +33,15 @@ review:
     Notes allow, would add photographic depth.'
   image_description: |-
     Light render (plot-light.png):
-      Background: page #FAF8F1 warm off-white; plot area filled by a blue sky gradient (#D4EBF7 horizon to #4A8EC4 top) with faint quad seams.
-      Chrome: title 'Wallis 4000ers · area-mountain-panorama · python · bokeh · anyplot.ai' dark, centered, about 65% width; 'Elevation (m)' and ticks 2500-5500 readable; x axis hidden.
-      Data: near-black #20242C jagged silhouette with a #009E73 green rim line; 16 summit dots with thin grey leaders to four staggered label tiers (name over 'x,xxx m'); Matterhorn bold with larger black dot and heavier leader.
+      Background: page #FAF8F1 warm off-white; plot area filled by a blue sky gradient (#D4EBF7 at the horizon to #4A8EC4 at the top) with faint quad seams.
+      Chrome: title 'Wallis 4000ers · area-mountain-panorama · python · bokeh · anyplot.ai' dark and centered (~65% width); 'Elevation (m)' and ticks 2500-5500 readable; x axis hidden.
+      Data: near-black #20242C jagged silhouette with a #009E73 green rim; 16 summit dots with thin grey leaders to four staggered label tiers (name over 'x,xxx m'); Matterhorn bold with a larger dark dot and heavier leader.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: page #1A1A17; sky gradient deep navy #081424 top to #1C2E45 horizon.
+      Background: page #1A1A17; sky gradient deep navy #081424 at the top to #1C2E45 at the horizon.
       Chrome: title, axis title, ticks and peak labels in light ink, all readable; no dark-on-dark.
-      Data: #07090C silhouette with the identical #009E73 rim; light summit dots and leaders; layout identical to light.
+      Data: #07090C silhouette with the identical #009E73 rim; light summit dots and leaders; Matterhorn dot near-white and larger; layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,29 +60,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four label tiers keep all 16 name/elevation pairs clear of each other
-          and of the leader lines
+        comment: Four cycled label tiers keep all 16 name/elevation pairs clear of
+          each other and of the leader lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dark silhouette with a 4px green rim, summit dots and thin leaders
-          all clearly visible in both themes
+        comment: Dark silhouette with 4px green rim, summit dots and thin leaders
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dark rock against blue/navy sky gives strong luminance contrast;
-          no red-green signal
+        comment: Strong luminance contrast rock vs sky; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, panorama fills the plot width, labels fit within the sky
-          band, nothing clipped
+        comment: 3200x1800; panorama spans the full plot width, labels fit in the
+          sky band, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,34 +93,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Page #FAF8F1 / #1A1A17; ridgeline rim in Imprint #009E73; dark solid
-          fill per spec; optional sky gradient theme-specific; chrome theme-adaptive'
+        comment: 'Page #FAF8F1 / #1A1A17; rim in Imprint #009E73; dark solid fill
+          and optional theme-specific sky gradient per spec; chrome theme-adaptive'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Theme-specific sky (day blue / dusk navy), dark rock with a brand-green
-          rim line, and a typographic hierarchy for the anchor (bold larger name,
-          larger dot, heavier leader)
+        passed: false
+        comment: Theme-specific sky (day blue / dusk navy) and a brand-green rim on
+          dark rock, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Labels set in an even band of four tiers with aligned vertical leaders;
+        passed: false
+        comment: Labels set in an even four-tier band with aligned vertical leaders;
           outline and x axis removed for a photo-like frame
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Rock-versus-sky figure/ground and the green rim make the skyline
-          the subject; anchor emphasis is what the Notes ask
+        passed: false
+        comment: Anchor emphasis is what the Notes ask; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -137,23 +134,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Jagged ridge (C1), dark solid fill (C2), leaders with name over elevation
-          and staggered tiers (C3), deep cols and emphasized Matterhorn (C4), 2500
-          m floor (C5) all present
+        comment: Jagged ridge (C1), dark fill (C2), leaders with name over elevation
+          in staggered tiers (C3), deep cols and emphasized Matterhorn (C4), 2500
+          m floor (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each apex sits exactly at its listed bearing and elevation (jitter
-          tapered to 0 at control points); y axis from 2500 m
+        comment: Jitter tapered to 0 at control points, so each apex sits at its listed
+          bearing and elevation; y axis from 2500 m
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Wallis 4000ers · area-mountain-panorama · python · bokeh ·
-          anyplot.ai' correct; legend N/A (single silhouette)
+          anyplot.ai'; legend N/A (single silhouette)
     data_quality:
       score: 15
       max: 15
@@ -163,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 summits, cols, rocky notches and clustered peaks that need staggering
+        comment: 16 summits, cols, rocky notches, clustered peaks that need staggering
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +172,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked all 16 summit labels against the spec''s list (e.g. Matterhorn
+        comment: 'Checked all 16 elevation labels against the spec list (e.g. Matterhorn
           4,478 m, Dufourspitze 4,634 m, Allalinhorn 4,027 m): all match; cols 420-820
           m below neighbours'
     code_quality:
@@ -220,7 +217,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: figure + patch/scatter/line glyphs, Label annotations in data space,
           SingleIntervalTicker, ColumnDataSource
       - id: LM-02
@@ -232,8 +229,8 @@ review:
           tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T10:18:48Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T22:11:38Z'
 impl_tags:
   dependencies:
   - selenium
@@ -244,11 +241,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
   - gradient-fill
-  - minimal-chrome
   - edge-highlighting
   - grid-styling
+  - minimal-chrome
