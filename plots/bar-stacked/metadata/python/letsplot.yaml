@@ -2,63 +2,56 @@ library: letsplot
 language: python
 specification_id: bar-stacked
 created: '2025-12-26T10:04:01Z'
-updated: '2026-05-09T07:25:25Z'
-generated_by: claude-haiku
-workflow_run: 25594981628
+updated: '2026-12-03T10:06:05Z'
+generated_by: claude-sonnet
+workflow_run: 47081250072
 issue: 1947
-python_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/letsplot/plot-dark.html
-quality_score: 74
+quality_score: 84
 review:
   strengths:
-  - Native position='stack' keeps the component order identical in every bar
-  - layer_tooltips() gives the HTML view per-segment product and value
-  - Theme tokens thread through all chrome; both renders readable
+  - Native geom_bar(stat='identity', position='stack') keeps the component order identical
+    in every bar and each segment seated on the one below
+  - Segment outlines in the PAGE_BG token separate neighbouring segments in both themes
+    without a white line on the dark render
+  - scale_y_continuous(limits=[0, max stack total * 1.08], expand=[0, 0]) seats the
+    bars on the zero baseline and derives the headroom from the data
+  - Column constants with role comments let lets-plot title the axes and legend from
+    the data; layer_tooltips() gives the HTML view per-segment product and value
+  - Theme tokens thread through all chrome; both renders fully readable, L-shaped
+    axis frame
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (-1600 x -900). Likely cause: ggsize(1600,
-    900) with scale=3 instead of ggsize(800, 450) with scale=4.'
-  - 'VQ-01 (both): tick and legend text at 16 on a 1600-wide canvas read about 20
-    % below the library reference (10 at 800 wide) → reference proportions. Likely
-    cause: font sizes chosen for the old ggsize.'
-  - 'SC-04 (both): title ''bar-stacked · letsplot · anyplot.ai'' lacks the language
-    segment → ''bar-stacked · python · letsplot · anyplot.ai''. Likely cause: the
-    labs(title=...) string.'
-  - 'DE-02 (both): four-sided panel frame → L-shaped frame, left and bottom only.
-    Likely cause: lets-plot''s default panel_border left on.'
-  - 'CQ-01 (code): the data block (line 26) is not closed by a # Plot marker, column
-    names are typed inline with no role constants, and IMPRINT lists 4 of 8 positions
-    → column constants with # role comments above a # Data … # Plot block and the
-    full Imprint list. Likely cause: the script predates the adaptable-code layout.'
   - 'Suggestion: total labels above each stack (the Notes allow them) would put the
     quarter totals in numbers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 4800x2700.
-      Chrome: title 'bar-stacked · letsplot · anyplot.ai' top-left; axis titles and ticks in dark ink, comparatively small for the canvas; four-sided panel frame; small framed legend 'Product' on the right. All readable.
-      Data: four stacks of Electronics #009E73, Furniture #C475FD, Clothing #4467A3, Office Supplies #BD8233 with white separators; totals 315, 377, 386, 430.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'bar-stacked · python · letsplot · anyplot.ai' top-left in dark ink; y-axis 'Sales (Thousands $)' 0-450, x-axis 'Quarter' Q1-Q4; L-shaped axis lines, subtle horizontal grid; framed legend 'Product' on the right on an elevated fill. All text readable.
+      Data: four stacks from a zero baseline, Electronics #009E73 at the bottom, then Furniture #C475FD, Clothing #4467A3, Office Supplies #BD8233, separated by thin page-colored outlines; totals 315, 377, 386, 430.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink for title, axis titles, ticks and legend; no dark-on-dark text.
-      Data: identical fills to the light render, white separators.
+      Chrome: title, axis titles, ticks and legend in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: fills identical to the light render; segment outlines now in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Theme-correct, but tick and legend text at 16 on a 1600-wide canvas
-          reads below the library reference (defect line)
+        comment: Reference sizes (title 16, axis titles 12, ticks and legend 10 at
+          800 wide); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,19 +69,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues and lightness
+        comment: Distinct hues and lightness steps between neighbouring segments
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800; chart fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with unit
+        comment: '''Sales (Thousands $)'' with unit, ''Quarter'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -96,7 +89,7 @@ review:
         passed: true
         comment: 'Imprint order, #009E73 first, correct backgrounds in both renders'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,18 +100,19 @@ review:
         comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
-        passed: false
-        comment: Four-sided panel frame breaks the L-shaped spine rule (defect line)
+        passed: true
+        comment: Page-colored segment outlines that adapt per theme and bars seated
+          on the baseline with expand=[0,0]
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed, no chosen hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,19 +126,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1-C4 met; C5 n/a
+        comment: C1-C4 met; C5 n/a (no total labels drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping, all data shown
+        comment: Correct mapping, zero baseline, all data shown
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the language segment (defect line); legend fine
+        comment: Mandated title; legend 'Product' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -154,36 +148,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4x4 composition with unequal totals
+        comment: 4x4 composition with unequal totals and shifting shares
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales by product line
+        comment: Quarterly sales by product line, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked stack tops 315, 377, 386, 430 on the axis
+        comment: Checked stack tops 315, 377, 386, 430 on the axis against the data
+          sums
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'No # Plot marker after the data block, no column constants, palette
-          cut to 4 positions (defect lines)'
+        passed: true
+        comment: Flat Imports -> constants -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,23 +205,24 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Standard grammar-of-graphics usage
+        comment: Standard grammar-of-graphics usage, axes titled from column names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips() hover
+        passed: true
+        comment: layer_tooltips() with a title and a value line for the HTML hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T10:02:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
-  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - edge-highlighting
+  - minimal-chrome

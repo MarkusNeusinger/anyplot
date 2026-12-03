@@ -15,40 +15,39 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-ca
 quality_score: 65
 review:
   strengths:
-  - Imprint palette in canonical order with brand green first, theme-correct backgrounds
-    and chrome in both renders
+  - Imprint palette in canonical order with brand green first and theme-correct chrome
+    in both renders
   - Plausible, neutral factorial-trial scenario with realistic wheat yields
-  - Native pygal HTML output with hover tooltips alongside the PNG
+  - Native pygal HTML output with hover tooltips
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 landscape
-    (-1600 x -900 px). Likely cause: pygal.Bar(width=4800, height=2700).'
-  - 'VQ-01 (both): tick labels at 16 px, axis titles at 18 px, legend at 16 px and
-    title at 28 px read small on the canvas, far below the library prompt''s 44/56/44/66
-    → those sizes (about +28 to +38 px). Likely cause: the Style font sizes.'
-  - 'SC-04 (both): title ''bar-3d-categorical · pygal · anyplot.ai'' lacks the language
-    segment → ''… · bar-3d-categorical · python · pygal · anyplot.ai''. Likely cause:
-    the title string.'
-  - 'SC-01, SC-02 (both): the render is a flat 2D grouped bar chart with Treatment
-    as a color dodge, not 3D bars on a Variety x Treatment base-plane grid seen from
-    an elevated oblique view (C2) → draw both categories as base-plane axes with bars
-    rising from their cells. Likely cause: plain pygal.Bar().'
+  - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 (-1600 x
+    -900 px). Likely cause: pygal.Bar(width=4800, height=2700).'
+  - 'VQ-01 (both): ticks 16 px, axis titles 18 px, legend 16 px and title 28 px read
+    small, far below the library prompt''s 44/44/44/66 → those sizes (+28 to +38 px).
+    Likely cause: the Style font sizes.'
+  - 'SC-04 (both): title lacks the language segment → ''… · bar-3d-categorical · python
+    · pygal · anyplot.ai''. Likely cause: the title string.'
+  - 'SC-01, SC-02 (both): a flat 2D grouped bar chart with Treatment as a color dodge,
+    not 3D bars on a Variety x Treatment base-plane grid in an elevated oblique view
+    (C2) → both categories as base-plane axes with bars rising from their cells. Likely
+    cause: plain pygal.Bar().'
   - 'CQ-04 (code): lines 7-20 remove and re-insert sys.path[0] around noqa-suppressed
-    imports, a workaround with no effect on the render → plain imports at the top.
-    Likely cause: a local name-collision workaround left in.'
+    imports, with no effect on the render → plain imports. Likely cause: a local name-collision
+    workaround left in.'
   - 'Suggestion: value labels on the 20 bar tops, which the Notes allow for small
     grids.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 4800x2700 instead of a canonical size.
-      Chrome: title 'Crop Yield by Variety & Treatment · bar-3d-categorical · pygal · anyplot.ai' small at the top (no language segment); axis titles 'Yield (kg / hectare)' and 'Crop Variety' small; tick labels (0-4000, Aster…Ember) and the top-left legend tiny for the canvas; dotted y grid visible. All text dark on light, legible only at full zoom.
-      Data: flat 2D grouped bar chart, five variety groups of four bars in Imprint order (Control #009E73, Nitrogen+ #C475FD, Phosphorus+ #4467A3, NPK Blend #BD8233); no value labels, no 3D projection.
-      Legibility verdict: PASS (text dark on light, but undersized)
+      Background: warm off-white #FAF8F1, but the canvas is 4800x2700.
+      Chrome: title 'Crop Yield by Variety & Treatment · bar-3d-categorical · pygal · anyplot.ai' small at the top; axis titles 'Yield (kg / hectare)' and 'Crop Variety', ticks 0-4000 and Aster…Ember, and a top-left legend, all tiny for the canvas; dotted y grid visible. Dark text on light.
+      Data: flat 2D grouped bar chart, five variety groups of four bars (Control #009E73, Nitrogen+ #C475FD, Phosphorus+ #4467A3, NPK Blend #BD8233); no 3D projection, no base-plane grid.
+      Legibility verdict: PASS (undersized text)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, same tiny sizes; grid very faint.
-      Data: same four Imprint colors as the light render, blended darker by pygal's fill opacity.
-      Legibility verdict: PASS (no dark-on-dark, but undersized)
+      Chrome: light text and ticks at the same tiny sizes; grid faint but visible; no dark-on-dark.
+      Data: same four Imprint colors, blended darker by pygal's fill opacity.
+      Legibility verdict: PASS (undersized text)
   criteria_checklist:
     visual_quality:
       score: 21
@@ -59,9 +58,8 @@ review:
         score: 3
         max: 8
         passed: false
-        comment: Tick labels 16 px, axis titles 18 px, legend 16 px and title 28 px
-          on a 4800x2700 canvas are far below the style-guide sizes and read small
-          (defect line)
+        comment: Ticks 16 px, axis titles 18 px, legend 16 px and title 28 px on a
+          4800x2700 canvas read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,7 +83,7 @@ review:
         score: 0
         max: 4
         passed: false
-        comment: Canvas 4800x2700, not 3200x1800 or 2400x2400 (defect line)
+        comment: Canvas 4800x2700, not a canonical size (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +95,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette in canonical order, backgrounds and chrome theme-correct
+        comment: Imprint order with brand green first, backgrounds and chrome theme-correct
     design_excellence:
       score: 8
       max: 20
@@ -107,7 +105,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -129,27 +127,26 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Flat 2D grouped bar chart, not a 3D bar chart on a two-category base
-          plane (defect line)
+        comment: Flat 2D grouped bar chart, a related but different form from 3D bars
+          on a base-plane grid (defect line)
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 1
         max: 4
         passed: false
-        comment: Missed C2 (no oblique view, no base-plane grid); C4 met by the legend;
-          value labels optional
+        comment: 'C2 missed: no oblique view, no base-plane grid (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Heights at their values from zero
+        comment: Bars from zero at their values, readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 2
         max: 3
         passed: false
-        comment: Title lacks the 'python' language segment (defect line)
+        comment: Title lacks the 'python' segment (defect line)
     data_quality:
       score: 15
       max: 15
@@ -199,7 +196,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: sys.path manipulation with noqa-suppressed imports (defect line)
+        comment: sys.path removal and re-insertion around noqa-suppressed imports
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,8 +212,8 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: pygal.Bar, Style, chart.add, x_labels
+        passed: false
+        comment: pygal.Bar, Style, chart.add, x_labels; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -224,7 +222,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 17250
+    code: regression
+    note: '#17250 was kept because the review found it worse than the live version
+      here: Bar values no longer read off the value axis: rear rows are lifted by
+      up to 2,016 kg/ha against flat y ticks and guides, so three of four rows read
+      too high (SC-03 3 → 1) (y-axis guides across the rea. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:

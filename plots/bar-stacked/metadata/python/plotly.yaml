@@ -15,20 +15,20 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 quality_score: 72
 review:
   strengths:
-  - Font sizes set explicitly for every text element; all text readable in both themes
-  - Imprint positions 1-4 in canonical order with theme-correct chrome in both renders
-  - Totals above each stack equal the segment sums, components ordered with the largest
+  - Font sizes set explicitly; all text readable in both themes
+  - Imprint positions 1-4 in canonical order with theme-correct chrome
+  - Totals above each stack equal the segment sums; components ordered with the largest
     at the bottom
-  - Hover shows each segment's share of the quarter's total in the HTML output
+  - Hover shows each segment's share of the quarter in the HTML output
   weaknesses:
   - 'VQ-05 (both): canvas is 4800x2700, off both canonical sizes → 3200x1800 (-1600
     x -900). Likely cause: write_image(width=1600, height=900, scale=3) instead of
     width=800, height=450, scale=4.'
-  - 'VQ-02 (both): the Q4 total box ''$390K +11.4% QoQ'' overlaps the legend box,
-    the legend covers the right edge of the Q4 Support and Services segments, and
-    the QoQ lines touch the top segment labels 30/35/40 → keep legend and totals clear
-    of the bars and of each other. Likely cause: legend at x=0.99,y=0.99 inside the
-    plot area and the annotation at total+12 with a two-line box.'
+  - 'VQ-02 (both): the Q4 total box overlaps the legend box, the legend covers the
+    right edge of the Q4 Support and Services segments, and the QoQ lines touch the
+    segment labels 30 and 35 → keep legend and totals clear of the bars and of each
+    other. Likely cause: legend at x=0.99, y=0.99 inside the plot area and the annotation
+    at total+12 with a two-line box.'
   - 'SC-04 (both): title ''bar-stacked · plotly · anyplot.ai'' lacks the language
     segment → ''bar-stacked · python · plotly · anyplot.ai''. Likely cause: the title
     string.'
@@ -37,21 +37,24 @@ review:
     zipped with strict=True → one constant per role above a Data block that binds
     df, all eight Imprint positions looked up per component. Likely cause: data typed
     as parallel lists used directly in the plot code.'
-  - 'CQ-04 (code): line 21 calls the palette ''Okabe-Ito'' above Imprint hexes → name
-    it Imprint. Likely cause: a stale comment.'
+  - 'CQ-04 (code): lines 44-48 pre-build one HTML hover string per point and pass
+    it through customdata, and line 21 calls the palette ''Okabe-Ito'' above Imprint
+    hexes → hovertemplate fields (%{x}, %{y}, %{customdata}) with the share as customdata,
+    and the comment naming Imprint. Likely cause: hand-built hover text and a stale
+    comment.'
   - 'Suggestion: the QoQ growth text could live in the hover rather than in boxes
-    over the stacks, which would free the top of the chart.'
+    over the stacks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'bar-stacked · plotly · anyplot.ai' dark; axis titles 'Quarter' and 'Revenue (Thousands USD)'; ticks dark grey; near-invisible y grid; legend without title at the top right inside the plot area
-      Data: four stacks Q1-Q4 2024, Software #009E73 bottom, Hardware #C475FD, Services #4467A3, Support #BD8233; white in-bar values; boxed bold totals with '+x% QoQ' lines above Q2-Q4; the Q4 box overlaps the legend, which covers the right edge of the Q4 bar
-      Legibility verdict: PASS (text readable, but overlapping at the top right)
+      Background: warm off-white #FAF8F1, 4800x2700
+      Chrome: title 'bar-stacked · plotly · anyplot.ai' dark; axis titles 'Quarter' and 'Revenue (Thousands USD)'; dark grey ticks; near-invisible grid; untitled legend inside the plot at the top right
+      Data: four stacks Q1-Q4 2024, Software #009E73 bottom, Hardware #C475FD, Services #4467A3, Support #BD8233; white in-bar values; boxed totals $270K-$390K with QoQ lines; the Q4 total box overlaps the legend, the legend covers the right edge of the Q4 Support and Services segments, and the QoQ boxes touch the 30 and 35 segment labels
+      Legibility verdict: PASS (text readable, overlapping at the top right)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, axis titles and ticks; legend and total boxes on a dark elevated fill with light text; no dark-on-dark text
-      Data: segment colors identical to the light render; same legend/total collision at Q4
+      Data: segment colours identical to the light render; same legend/total collision at Q4
       Legibility verdict: PASS (same overlap as light)
   criteria_checklist:
     visual_quality:
@@ -63,73 +66,66 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 28, axis titles 22, ticks 18, legend
-          18, totals 20); readable in both themes
+        comment: Sizes set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 2
         max: 6
         passed: false
-        comment: Q4 total box overlaps the legend box and the legend covers the right
-          part of the Q4 Support and Services segments; the QoQ lines of the total
-          boxes touch the top segment labels (30, 35, 40)
+        comment: Q4 total box overlaps the legend, legend covers Q4 segments, QoQ
+          boxes touch the top segment labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 16 segments visible; legend swatches match
+        comment: All segments visible; swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring segments distinguishable; no red-green pair
+        comment: Neighbouring segments distinguishable
       - id: VQ-05
         name: Layout & Canvas
         score: 0
         max: 4
         passed: false
-        comment: Canvas is 4800x2700, not one of the two canonical sizes (3200x1800
-          or 2400x2400)
+        comment: Canvas 4800x2700, off both canonical sizes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Revenue (Thousands USD)'' descriptive with units'
+        comment: Descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4 in canonical order, correct backgrounds and
-          theme chrome
+        comment: Imprint 1-4 in order, correct backgrounds
     design_excellence:
       score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Boxed bold totals on the elevated surface form a deliberate second
-          typographic level
+        passed: false
+        comment: Boxed bold totals, but the top right is crowded; baseline overall
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline spine/grid rules; layout crowded at the top right where
-          legend and Q4 total collide
+        comment: Spine and grid rules met; legend placed over the data
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed; the steady growth reads on its own, no hierarchy
-          chosen beyond that
+        passed: true
+        comment: QoQ change under each total highlights the growth trajectory
     spec_compliance:
       score: 14
       max: 15
@@ -145,20 +141,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shared baseline, consistent order with largest at bottom, legend,
-          equal widths, totals above stacks
+        comment: Zero baseline, consistent order, legend, even bars, totals above
+          stacks
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Quarters on x, revenue on y from 0
+        comment: Quarters on x, revenue from zero
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title 'bar-stacked · plotly · anyplot.ai' lacks the language segment
+        comment: Title lacks the language segment
     data_quality:
       score: 15
       max: 15
@@ -174,14 +170,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Quarterly revenue by product line: real, neutral business scenario'
+        comment: Quarterly revenue by product line, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: totals 270/305/350/390 equal the segment sums; QoQ 13.0/14.8/11.4
-          % match the totals'
+        comment: 'Checked: totals 270/305/350/390 equal the segment sums; QoQ 13.0/14.8/11.4%
+          match'
     code_quality:
       score: 7
       max: 10
@@ -191,8 +187,8 @@ review:
         score: 1
         max: 3
         passed: false
-        comment: 'No column constants, no # Data / # Plot block separation, palette
-          sized to the four components'
+        comment: No role constants, no Data/Plot separation, palette sized to four
+          components and zipped strict
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,13 +206,13 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Comment calls the palette 'Okabe-Ito' above Imprint hexes
+        comment: Hover strings pre-built per point; stale Okabe-Ito comment
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current API
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 5
       max: 10
@@ -225,9 +221,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct go.Bar / barmode stack; hover text pre-built per point as
-          HTML strings instead of hovertemplate fields
+        passed: false
+        comment: go.Bar with barmode stack; hover text built as per-point HTML strings
+          instead of hovertemplate fields
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,7 +232,14 @@ review:
         comment: add_annotation boxes with bgcolor/border and inline HTML spans
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 17254
+    code: criterion_below
+    note: '#17254 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-01 7 < 8: Sizes set to the style-guide values (16/12/10/11);
+      white in-bar values on the purple and ochre fills read faint (defect line).
+      Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
