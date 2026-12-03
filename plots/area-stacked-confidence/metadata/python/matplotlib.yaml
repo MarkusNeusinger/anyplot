@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: area-stacked-confidence
 created: '2026-01-09T21:53:32Z'
-updated: '2026-11-22T11:41:12Z'
+updated: '2026-12-03T22:22:32Z'
 generated_by: claude-sonnet
-workflow_run: 45018002166
+workflow_run: 47215720004
 issue: 3549
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,45 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
+  - Bands drawn at zorder 3.5 above the layer fills at alpha 0.35, so every series'
+    band reads as a tinted strip across its own stacked edge in both themes
   - Stacked edges and bands derived from the table with pandas cumsum and shift, so
-    each band follows its own series' stacked edge at every x (C1, C3, C4)
+    each band follows its own series' edge at every x
+  - One-row legend in reserved headroom stays clear of the data and states what the
+    shading means (90% CI bands)
   - Theme tokens threaded through title, ticks, spines, legend and callout box; both
     renders read cleanly
-  - Legend title states what the shading means (90% CI bands)
-  - 'Adaptable-code layout: column constants, a replaceable data block and a plot
-    block that reads only df'
   weaknesses:
-  - 'VQ-03, SC-02 (both): each confidence band is drawn at zorder 2 under the layers
-    at alpha 0.85, so inside the stack only a faint tint of each band shows and the
-    band reads clearly only above the Natural Gas edge (C2) → draw the bands above
-    the layer fills (bands at a higher zorder than the fills, with alpha 0.2 to 0.4)
-    so each band shows over the layer above it. Likely cause: fill_between zorder=2
-    for the bands against zorder=3 and alpha=0.85 for the layers.'
-  - 'VQ-02 (both): the upper-left legend box covers the Natural Gas top edge and its
-    band from 2016 to about 2018 (values 190 to 220 TWh) → keep the legend clear of
-    the data, for example more y headroom or a legend outside the axes. Likely cause:
-    loc=''upper left'' with ylim top at only 1.05 times the highest band.'
-  - 'Suggestion: the ''Solar up 200%'' callout sits at 2020 while it describes the
-    whole period; anchoring it at the last quarter would make the claim easier to
-    read.'
+  - 'Suggestion: the ''Solar up 200%'' callout box sits on the Solar fill at 2020
+    while it describes the whole period; dropping it or anchoring it at the last quarter
+    would keep the data unobscured.'
+  - 'Suggestion: the 45-degree rotation of the year ticks is not needed for eight
+    short labels; horizontal ticks would read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'area-stacked-confidence · python · matplotlib · anyplot.ai' in dark ink at about 60 % width; axis titles 'Quarter' and 'Energy consumption (TWh)'; rotated year ticks 2016-2023 and y ticks 0-250 in INK_SOFT; subtle grid; legend upper left on an elevated panel titled 'Energy source (shaded: 90% CI bands)'.
-      Data: four stacked layers Solar #009E73, Wind #C475FD, Hydro #4467A3, Natural Gas #BD8233 from a zero baseline, each with a solid edge line; bands show as faint darker tints inside the layers and a clear tan band above the gas edge; a 'Solar up 200%' callout box with an arrow into the Solar layer near 2020. The legend box covers the gas top edge for 2016-2018.
+      Chrome: title 'area-stacked-confidence · python · matplotlib · anyplot.ai' in dark ink at about 60 % width; axis titles 'Quarter' and 'Energy consumption (TWh)'; year ticks 2016-2023 rotated 45 degrees, y ticks 0-300 in INK_SOFT; subtle grid; one-row legend upper left on an elevated panel titled 'Energy source (shaded: 90% CI bands)' with Solar, Wind, Hydro, Natural Gas swatches, sitting in headroom above the 250 TWh peak. All text readable.
+      Data: four stacked layers Solar #009E73 (first), Wind #C475FD, Hydro #4467A3, Natural Gas #BD8233 from a zero baseline, each with a solid stacked edge line; a semi-transparent band in each series' color straddles every stacked edge (green strip at the Solar edge, purple over Wind/Hydro, blue over Hydro/Gas, tan halo above the gas edge) with dotted bound lines; 'Solar up 200%' callout box with an arrow into the Solar layer at 2020.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; legend panel #242420 with light text.
-      Data: same four colors as the light render; only the chrome flips. Bands again mostly hidden inside the stack, the gas band visible as a brown halo above the top edge.
+      Chrome: title, axis titles and ticks in light ink, all readable; legend panel #242420 with light text and light title; no dark-on-dark text.
+      Data: identical four categorical colors as the light render; only the chrome flips. Bands read as the same tinted strips along every stacked edge, the gas band a brown halo above the top edge; callout box in elevated dark with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,18 +55,19 @@ review:
           guide sets; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The upper-left legend box covers the Natural Gas top edge and its
-          band for 2016 to 2018 (defect line)
+        passed: true
+        comment: The one-row legend now sits in reserved headroom above the 250 TWh
+          peak and clears every edge and band; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The bands sit at zorder 2 under layers at alpha 0.85, so inside the
-          stack only a faint tint of each band shows (defect line)
+        passed: true
+        comment: Bands drawn above the layer fills at alpha 0.35, so each band shows
+          as a tinted strip across its own stacked edge in both themes; edge lines
+          1.8 pt; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,7 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title at about 60 % of the width; balanced margins
+        comment: 3200x1800 canvas; plot fills the canvas; title at about 60 % of the
+          width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,34 +93,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Solar #009E73 first, then Imprint order; #FAF8F1 / #1A1A17 backgrounds;
-          chrome correct in both themes'
+        comment: 'Solar #009E73 first, then Wind, Hydro, Natural Gas in Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds; chrome correct in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
           nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Legend set as one horizontal row in headroom reserved for it (ylim
+          1.2x) so it never meets the data; dotted bound lines delineate each band
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The Solar callout is the implementation's own focal point, but it
-          is an annotation layer the spec does not request and earns no credit
+        comment: The Solar callout is an annotation layer the spec does not request
+          and earns no credit; no other hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart with confidence bands
+        comment: Stacked area chart with a confidence band per series
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4, C5 met; C2 only partly: the bands are mostly hidden
-          under the layers stacked above them (defect line)'
+        passed: true
+        comment: C1 layers from zero with stacked edge lines; C2 semi-transparent
+          bands in each series' color visible over the stack; C3 bands follow their
+          own stacked edge; C4 symmetric bands; C5 legend names sources and the 90%
+          CI shading
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Stacked edges and bands computed from the data with cumsum/shift;
-          full x range shown
+          y from zero; full x range shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; the legend names each source and says
-          the shading is 90% CI bands
+        comment: Title in the mandated format; legend names each source and says the
+          shading is 90% CI bands
     data_quality:
       score: 15
       max: 15
@@ -164,7 +162,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows stacking, bands per series, widening bands, and series of different
+        comment: Shows stacking, a band per series, widening bands and layers of different
           thickness
       - id: DQ-02
         name: Realistic Context
@@ -177,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values of 20 to 80 TWh per source per quarter are sensible; no Check
-          values in the Notes
+        comment: 20 to 80 TWh per source per quarter, totals 180 to 240 TWh; no Check
+          values in the Notes; the 'Solar up 200%' figure matches 20 -> 60 TWh in
+          the data
     code_quality:
       score: 10
       max: 10
@@ -206,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One loop over the series, stacking derived with cumsum/shift; no
+        comment: One loop over the series; stacking derived with cumsum/shift; no
           dead code
       - id: CQ-05
         name: Output & API
@@ -222,7 +221,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Axes methods and fill_between as the library prompt asks; nothing
           beyond the default
       - id: LM-02
@@ -233,17 +232,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-22T11:37:30Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T22:19:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - cumulative-sum
   styling:
