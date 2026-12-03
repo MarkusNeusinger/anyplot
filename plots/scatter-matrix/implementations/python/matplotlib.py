@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-20
@@ -71,7 +71,7 @@ for i, row_var in enumerate(VARIABLES):
         ax.set_axisbelow(True)
         ax.xaxis.set_major_locator(MaxNLocator(nbins=3, prune="both"))
         ax.yaxis.set_major_locator(MaxNLocator(nbins=3, prune="both"))
-        ax.tick_params(axis="both", labelsize=6, colors=INK_SOFT, length=2, width=0.5)
+        ax.tick_params(axis="both", labelsize=7.5, colors=INK_SOFT, length=2, width=0.5)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         for side in ("left", "bottom"):
