@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -81,6 +81,12 @@ title = (
 # longer descriptive prefix never overflows the canvas (see plot-generator.md).
 title_font_size = round(66 * min(1.0, 67 / len(title)))
 
+# pygal closes every fill to the zero baseline. The band's erase layer must
+# close below the band's lowest point instead, or it carves the band away
+# between its lower bound and y = 0 where the bound is negative.
+y_floor = int(np.floor(min(ci_lower.min(), y.min()) / 10.0) * 10) - 10
+y_ceiling = int(np.ceil(max(ci_upper.max(), y.max()) / 10.0) * 10) + 5
+
 # Custom style. Series order is [CI band, CI erase layer, Data Points, Fit
 # curve] - see the two chart.add() calls that build the band for why the
 # erase layer must sit between the band and the data points.
@@ -115,6 +121,8 @@ chart = pygal.XY(
     legend_at_bottom_columns=3,
     legend_box_size=28,
     dots_size=6,
+    range=(y_floor, y_ceiling),
+    zero=y_floor,
     show_x_guides=True,
     show_y_guides=True,
     x_label_rotation=0,
