@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 92/100 | Updated: 2026-08-18
@@ -23,6 +23,7 @@ from plotnine import (
     position_jitterdodge,
     scale_color_manual,
     scale_fill_manual,
+    scale_x_discrete,
     theme,
     theme_minimal,
 )
@@ -35,47 +36,35 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Employee performance scores by department and experience level
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+EXPERIENCE = "Experience Level"  # role: subcategory
+SCORE = "Performance Score (points)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
+# (mean, spread) of employee performance scores per department and experience level
+profiles = {
+    "Engineering": {"Junior": (70, 12), "Mid-Level": (78, 10), "Senior": (85, 8)},
+    "Marketing": {"Junior": (68, 14), "Mid-Level": (75, 11), "Senior": (82, 9)},
+    "Sales": {"Junior": (65, 15), "Mid-Level": (77, 12), "Senior": (88, 7)},
+    "Support": {"Junior": (72, 10), "Mid-Level": (76, 9), "Senior": (80, 8)},
+}
+extra_scores = {("Sales", "Senior"): [55, 98], ("Engineering", "Junior"): [42, 95]}
+rows = []
+for dept, levels in profiles.items():
+    for exp, (base, spread) in levels.items():
+        scores = np.append(np.random.normal(base, spread, 40), extra_scores.get((dept, exp), []))
+        rows.extend({DEPARTMENT: dept, EXPERIENCE: exp, SCORE: v} for v in scores)
+df = pd.DataFrame(rows)
 
-departments = ["Engineering", "Marketing", "Sales", "Support"]
-experience_levels = ["Junior", "Mid-Level", "Senior"]
-
-data = []
-for dept in departments:
-    for exp in experience_levels:
-        # Create realistic performance distributions that vary by dept and experience
-        n = 40
-        if dept == "Engineering":
-            base = 70 if exp == "Junior" else 78 if exp == "Mid-Level" else 85
-            spread = 12 if exp == "Junior" else 10 if exp == "Mid-Level" else 8
-        elif dept == "Marketing":
-            base = 68 if exp == "Junior" else 75 if exp == "Mid-Level" else 82
-            spread = 14 if exp == "Junior" else 11 if exp == "Mid-Level" else 9
-        elif dept == "Sales":
-            base = 65 if exp == "Junior" else 77 if exp == "Mid-Level" else 88
-            spread = 15 if exp == "Junior" else 12 if exp == "Mid-Level" else 7
-        else:  # Support
-            base = 72 if exp == "Junior" else 76 if exp == "Mid-Level" else 80
-            spread = 10 if exp == "Junior" else 9 if exp == "Mid-Level" else 8
-
-        values = np.random.normal(base, spread, n)
-        # Add some outliers
-        if exp == "Senior" and dept == "Sales":
-            values = np.append(values, [55, 98])
-        if exp == "Junior" and dept == "Engineering":
-            values = np.append(values, [42, 95])
-
-        for v in values:
-            data.append({"Department": dept, "Experience": exp, "Score": v})
-
-df = pd.DataFrame(data)
-
-# Order experience levels properly
-df["Experience"] = pd.Categorical(df["Experience"], categories=experience_levels, ordered=True)
+# Plot: reads only df and the constants above
+departments = df[DEPARTMENT].unique().tolist()
+experience_levels = df[EXPERIENCE].unique().tolist()
+df[EXPERIENCE] = pd.Categorical(df[EXPERIENCE], categories=experience_levels, ordered=True)
 
 # Create theme
 anyplot_theme = theme(
@@ -88,9 +77,10 @@ anyplot_theme = theme(
     axis_line=element_line(color=INK_SOFT, size=0.6),
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
-    axis_ticks=element_line(color=INK_SOFT, size=0.4),
+    axis_ticks=element_blank(),
     plot_title=element_text(color=INK, size=12, weight="bold"),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=9),
     figure_size=(8, 4.5),
@@ -99,16 +89,16 @@ anyplot_theme = theme(
 # Grouped box plot: dodged boxes per experience level, jittered raw scores
 # underneath for distributional texture (design refinement over library defaults)
 plot = (
-    ggplot(df, aes(x="Department", y="Score"))
+    ggplot(df, aes(x=DEPARTMENT, y=SCORE))
     + geom_jitter(
-        aes(color="Experience"),
+        aes(color=EXPERIENCE),
         position=position_jitterdodge(jitter_width=0.15, dodge_width=0.7),
         size=0.8,
         alpha=0.28,
         show_legend=False,
     )
     + geom_boxplot(
-        aes(fill="Experience"),
+        aes(fill=EXPERIENCE),
         position=position_dodge2(preserve="single", padding=0.1),
         width=0.7,
         color=INK,
@@ -118,14 +108,10 @@ plot = (
         outlier_alpha=0.8,
         outlier_color=INK_SOFT,
     )
-    + scale_fill_manual(values=IMPRINT)
-    + scale_color_manual(values=IMPRINT)
-    + labs(
-        x="Department",
-        y="Performance Score (0-100)",
-        title="box-grouped · plotnine · anyplot.ai",
-        fill="Experience Level",
-    )
+    + scale_x_discrete(limits=departments)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=experience_levels)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=experience_levels)
+    + labs(title="box-grouped · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
 )
