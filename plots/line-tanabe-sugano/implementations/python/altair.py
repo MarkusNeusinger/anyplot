@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: altair 6.3.0 | Python 3.13.15
 Quality: 88/100 | Created: 2026-10-01
@@ -18,8 +18,16 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-SPIN_ALLOWED_COLOR = "#009E73"  # Imprint palette position 1 — spin-allowed terms
-SPIN_FORBIDDEN_COLOR = "#C475FD"  # Imprint palette position 2 — spin-forbidden terms
+# Imprint palette, canonical order
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SPIN_ALLOWED_COLOR, SPIN_FORBIDDEN_COLOR = IMPRINT[0], IMPRINT[1]  # spin-allowed, spin-forbidden
+
+# Columns
+DELTA = "delta_over_b"  # role: delta_over_b
+ENERGY = "energy_over_b"  # role: energy_over_b
+TERM = "term"  # role: term
+SPIN = "spin_class"  # role: spin_allowed
+LABEL_Y = "label_y"  # derived label position
 
 # Data — Tanabe-Sugano matrices for the d² octahedral ion V³⁺ at C/B = 4.42,
 # in units of B with the Racah A dropped. Each symmetry block is diagonalized at
@@ -86,28 +94,28 @@ spin_allowed_terms = {"³T₁g(F)", "³T₂g", "³T₁g(P)", "³A₂g"}
 
 curves = pd.DataFrame(
     {
-        "delta_over_b": np.tile(delta_over_b, len(term_energies)),
-        "term": np.repeat(list(term_energies), delta_over_b.size),
-        "energy_over_b": np.concatenate([e - ground_term for e in term_energies.values()]),
+        DELTA: np.tile(delta_over_b, len(term_energies)),
+        TERM: np.repeat(list(term_energies), delta_over_b.size),
+        ENERGY: np.concatenate([e - ground_term for e in term_energies.values()]),
     }
 )
-curves["spin_class"] = np.where(
-    curves["term"].isin(spin_allowed_terms), "Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)"
-)
+curves[SPIN] = np.where(curves[TERM].isin(spin_allowed_terms), "Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)")
 
 # Right-edge term labels; the offsets only separate labels where curves converge
 label_offsets = {"³T₁g(F)": 1.6, "¹T₂g(D)": -1.7, "¹Eg": 1.7, "¹A₁g": -0.8, "³T₂g": 0.6, "³T₁g(P)": -0.4, "¹T₁g": 0.4}
-labels = curves[curves["delta_over_b"] == delta_over_b[-1]].copy()
-labels["label_y"] = labels["energy_over_b"] + labels["term"].map(label_offsets).fillna(0.0)
+labels = curves[curves[DELTA] == delta_over_b[-1]].copy()
+labels[LABEL_Y] = labels[ENERGY] + labels[TERM].map(label_offsets).fillna(0.0)
 
 # Plot — near-square view, both axes starting at 0, right gutter for the labels
 field_strength = alt.X(
-    "delta_over_b:Q",
+    DELTA,
+    type="quantitative",
     scale=alt.Scale(domain=[0, 47], nice=False),
     axis=alt.Axis(values=[0, 10, 20, 30, 40], title="Δₒ/B — reduced ligand-field strength"),
 )
 spin_color = alt.Color(
-    "spin_class:N",
+    SPIN,
+    type="nominal",
     scale=alt.Scale(
         domain=["Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)"], range=[SPIN_ALLOWED_COLOR, SPIN_FORBIDDEN_COLOR]
     ),
@@ -120,26 +128,29 @@ term_lines = (
     .encode(
         x=field_strength,
         y=alt.Y(
-            "energy_over_b:Q",
+            ENERGY,
+            type="quantitative",
             scale=alt.Scale(domain=[0, 80], nice=False),
             axis=alt.Axis(values=[0, 20, 40, 60, 80], title="E/B — reduced term energy"),
         ),
-        detail="term:N",
+        detail=alt.Detail(TERM, type="nominal"),
         color=spin_color,
         strokeDash=alt.StrokeDash(
-            "spin_class:N",
+            SPIN,
+            type="nominal",
             scale=alt.Scale(domain=["Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)"], range=[[1, 0], [10, 6]]),
             legend=alt.Legend(title=None, orient="top-left", offset=12),
         ),
         strokeWidth=alt.StrokeWidth(
-            "spin_class:N",
+            SPIN,
+            type="nominal",
             scale=alt.Scale(domain=["Spin-allowed (ΔS = 0)", "Spin-forbidden (ΔS ≠ 0)"], range=[4.2, 2.0]),
             legend=None,
         ),
         tooltip=[
-            alt.Tooltip("term:N", title="Term"),
-            alt.Tooltip("delta_over_b:Q", title="Δₒ/B", format=".1f"),
-            alt.Tooltip("energy_over_b:Q", title="E/B", format=".2f"),
+            alt.Tooltip(TERM, type="nominal", title="Term"),
+            alt.Tooltip(DELTA, type="quantitative", title="Δₒ/B", format=".1f"),
+            alt.Tooltip(ENERGY, type="quantitative", title="E/B", format=".2f"),
         ],
     )
 )
@@ -149,19 +160,20 @@ term_labels = (
     .mark_text(align="left", baseline="middle", fontSize=13, fontWeight=600, dx=7)
     .encode(
         x=field_strength,
-        y=alt.Y("label_y:Q", scale=alt.Scale(domain=[0, 80], nice=False)),
-        text="term:N",
-        color=alt.Color("spin_class:N", legend=None),
+        y=alt.Y(LABEL_Y, type="quantitative", scale=alt.Scale(domain=[0, 80], nice=False)),
+        text=alt.Text(TERM, type="nominal"),
+        color=alt.Color(SPIN, type="nominal", legend=None),
     )
 )
 
 chart = (
     alt.layer(term_lines, term_labels)
     .properties(
-        width=500,
-        height=460,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 4, "right": 4, "top": 4, "bottom": 4},
+        padding=10,
         title=alt.Title(
             "line-tanabe-sugano · python · altair · anyplot.ai",
             subtitle=["d² octahedral ion (V³⁺) at C/B = 4.42", "E/B measured from the ³T₁g(F) ground term"],
@@ -180,7 +192,7 @@ chart = (
         gridOpacity=0.15,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=10,
+        labelFontSize=12,
         titleFontSize=12,
         labelPadding=7,
         titlePadding=12,
@@ -189,7 +201,7 @@ chart = (
     .configure_legend(
         fillColor=ELEVATED_BG,
         labelColor=INK_SOFT,
-        labelFontSize=10,
+        labelFontSize=12,
         symbolStrokeWidth=3,
         symbolSize=260,
         padding=11,
