@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-curve: Calibration Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -40,7 +40,7 @@ df = pd.DataFrame({Y_TRUE: labels, Y_PROB[0]: scores})
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 MEAN_PRED = "Mean predicted probability"
-FRAC_POS = "Fraction of positives (observed default rate)"
+FRAC_POS = "Observed default rate"
 SERIES = "Series"
 PERFECT = "Perfect calibration"
 
@@ -100,7 +100,7 @@ points = (
 )
 calibration_panel = alt.layer(diagonal, curve, points).properties(
     width=700,
-    height=185,
+    height=230,
     title=alt.Title(
         "calibration-curve · python · altair · anyplot.ai",
         subtitle=f"{MODEL} on loan default screening · Brier score {brier:.4f}",
@@ -121,9 +121,9 @@ histogram_panel = (
             bin=alt.Bin(maxbins=20, extent=[0, 1]),
             title="Predicted probability",
             scale=alt.Scale(domain=[0, 1]),
-            axis=alt.Axis(tickCount=10),
+            axis=alt.Axis(tickCount=10, tickMinStep=0.1, format=".1f"),
         ),
-        y=alt.Y("count()", title="Samples per bin"),
+        y=alt.Y("count()", title="Count"),
     )
     .properties(
         width=700,
