@@ -2,112 +2,95 @@ library: bokeh
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:44:47Z'
-updated: '2026-05-02T22:57:49Z'
-generated_by: local-regen
-workflow_run: 20471153299
-issue: 0
-python_version: 3.13.12
-library_version: 3.9.0
+updated: '2026-12-03T15:07:53Z'
+generated_by: claude-sonnet
+workflow_run: 47133210101
+issue: 1011
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/bokeh/plot-dark.html
-quality_score: 75
-impl_tags:
-  dependencies: []
-  techniques:
-  - html-export
-  patterns:
-  - data-generation
-  dataprep: []
-  styling: []
+quality_score: 82
 review:
   strengths:
-  - Theme-adaptive chrome with identical Imprint data colors in both renders
-  - ColumnDataSource per glyph layer, with the extreme dots colored from a per-row
-    'color' column
-  - Min, max, first and last dots sit exactly on the line, and the plot area keeps
-    a compact 4.5:1 ratio
+  - Theme tokens thread through title and background; data colors identical in both
+    renders
+  - ColumnDataSource(df) per glyph layer with a per-row 'color' column mapped by field
+    name
+  - Min, max, first and last dots sit exactly on the line, in a 4:1 frame scaled to
+    the data's own range
+  - Saves via the library prompt's HTML + Selenium/CDP path on the exact 3200x1800
+    canvas
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800×1200, not one of the canonical sizes → 3200×1800
-    landscape (−1600 × +600 px). Likely cause: figure(width=4800, height=1200); keep
-    the compact frame through larger min_border_top/bottom.'
-  - 'SC-04 (both): title reads ''sparkline-basic · bokeh · anyplot.ai'' without the
-    language → ''sparkline-basic · python · bokeh · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'VQ-01 (both): the 32pt title (about 43 px) on the 4800 px canvas blurs in the
-    400 px thumbnail → 50pt on the 3200 px canvas (+18pt). Likely cause: p.title.text_font_size
-    = ''32pt''.'
-  - 'SC-02 (dark): a thin grey rectangle outlines the plot frame in the dark render
-    only, a frame the Notes'' ''pure visualization'' excludes → no visible frame in
-    either theme. Likely cause: a frame border Bokeh still paints in the dark render
-    despite outline_line_color=None.'
-  - 'CQ-05 (code): saves the PNG with bokeh.io.export_png, which the library prompt
-    forbids → save the HTML and screenshot it with the Selenium/CDP block. Likely
-    cause: export_png(p, filename=...).'
+  - 'SC-02 (both): the maximum dot is drawn in #009E73, the line''s own color, so
+    it stands out only by size, not by color as the spec''s min/max bullet asks →
+    another Imprint position, e.g. #4467A3. Likely cause: color=[IMPRINT_PALETTE[1],
+    IMPRINT_PALETTE[0]] in extreme_source.'
   - 'Suggestion: the series name and its last value as text beside the line (Tufte''s
     convention), which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800×1200, no frame line.
-      Chrome: centred bold title "sparkline-basic · bokeh · anyplot.ai" in near-black at 32pt, small on the wide canvas but readable; no axes, ticks or gridlines.
-      Data: a thin #009E73 green line through 60 daily session values with a launch peak, a decline to a purple (#C475FD) minimum dot, and a recovery to a whole green maximum dot on the last point; a small grey dot marks the first point. Plot area is about 4.5:1.
+      Background: warm off-white #FAF8F1, 3200x1800, no frame or outline.
+      Chrome: centred bold 50pt title 'sparkline-basic · python · bokeh · anyplot.ai' in near-black above the line; no axes, ticks or gridlines.
+      Data: a thin #009E73 line through 60 daily values in a 4:1 frame across the width: rise to a launch peak, decline to a purple #C475FD minimum dot near day 33, recovery to a green #009E73 maximum dot on the last point; a dark-grey dot marks the first point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a thin grey rectangle outlines the plot frame, visible only in this render.
-      Chrome: same title in light ink, readable; no dark-on-dark text.
-      Data: line and min/max dots identical to the light render; the first-point dot flips to light grey as a chrome token.
+      Background: warm near-black #1A1A17, no frame outline.
+      Chrome: same title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: line, purple min and green max dots identical to the light render; the first-point dot flips to light grey (INK_SOFT).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title readable at full size, but 32pt on a 4800 px canvas blurs at
-          thumbnail size (defect line)
+        comment: 50pt title in INK, readable in both themes; the only text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No collisions; the title clears the max dot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin line and whole, well-sized dots for 60 points
+        comment: 5 px line and 30-40 px dots suit 60 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and grey separate by hue and lightness
+        comment: Green line, purple min, grey first dot separate by hue and lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800×1200 is not one of the two canonical sizes (defect line)
+        passed: true
+        comment: 3200x1800 canvas; the 4:1 frame spans the width and sits balanced
+          with the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: the spec forbids axes and labels'
+        comment: 'N/A: the spec forbids axes and axis labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 line, #C475FD min, correct theme backgrounds, identical
-          data colors'
+        comment: '#009E73 line, #C475FD min, correct #FAF8F1/#1A1A17 backgrounds,
+          identical data colors'
     design_excellence:
       score: 8
       max: 20
@@ -123,15 +106,15 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: No chrome as required; no refinement beyond it
+        comment: No chrome as the spec asks; no refinement beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Optional dots from the Notes; no hierarchy chosen beyond them
+        comment: Only the Notes' optional dots; no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,26 +122,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic sparkline with only the Notes' optional dots
+        comment: Basic sparkline with only the optional min/max/first/last dots
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: Thin line, compact 4.5:1 frame, dots on the line; a grey frame outlines
-          the plot in the dark render (defect line)
+        passed: true
+        comment: Thin line, 4:1 frame, no axes/grid/frame; the max dot is the line's
+          own green and does not stand out by color (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping, full-height line, dots at their values
+        comment: Line uses its own range with 8% pad; dots at their values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title in the mandated format; N/A legend
     data_quality:
       score: 15
       max: 15
@@ -168,7 +151,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied 60-point trend with min, max, first and last marked
+        comment: 60-point trend with peak, dip and recovery; min, max, first, last
+          marked
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,7 +166,7 @@ review:
         passed: true
         comment: About 85-160 sessions per day; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,7 +174,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script in the six zones
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +192,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short and direct
+        comment: Direct; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Uses bokeh.io.export_png, which the library prompt forbids (defect
-          line)
+        passed: true
+        comment: HTML + Selenium/CDP screenshot to plot-{THEME}.png as the library
+          prompt asks
     library_mastery:
       score: 5
       max: 10
@@ -225,8 +209,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per glyph layer with a per-row 'color' column via
-          field reference
+        comment: ColumnDataSource(df) per glyph layer, per-row 'color' column mapped
+          by field name, Range1d from the data
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,4 +219,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-3b9198ae16
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T15:04:12Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  dataprep: []
+  styling:
+  - minimal-chrome
