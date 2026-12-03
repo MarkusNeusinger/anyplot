@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -43,7 +43,8 @@ extra = {("Sales", "Junior"): [35, 95], ("Engineering", "Senior"): [55, 95], ("M
 rows = []
 for dept, levels in spread.items():
     for level, (mean, sd) in levels.items():
-        scores = np.append(np.random.normal(mean, sd, 50), extra.get((dept, level), []))
+        # Scores live on a 0-100 scale, so the draws are capped at 100
+        scores = np.append(np.minimum(np.random.normal(mean, sd, 50), 100), extra.get((dept, level), []))
         rows += [(dept, level, score) for score in scores]
 df = pd.DataFrame(rows, columns=[DEPARTMENT, LEVEL, SCORE])
 
@@ -71,8 +72,9 @@ best_dept = df.groupby(DEPARTMENT, sort=False)[SCORE].median().idxmax()
 fig.add_annotation(
     x=best_dept,
     xref="x",
-    y=0.97,
+    y=1.0,
     yref="paper",
+    yanchor="bottom",
     text=f"★ {best_dept}: strongest overall performance",
     showarrow=False,
     font={"size": 10, "color": INK},
