@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-03
@@ -119,16 +119,21 @@ mesh_edges = mesh_edges.sort_values(DEPTH, ignore_index=True)
 # the camera's azimuth-45 view axis (unlike the opposite corner, which projects
 # to dead screen-center and would drag the frame through the densest part of
 # the mesh), so the frame reads as a side reference instead of cutting the data.
-corner_end = [(x_lo, y_lo, floor_z), (x_hi, y_hi, floor_z), (x_hi, y_lo, ceil_z)]
-axis_start = project(np.full(3, x_hi), np.full(3, y_lo), np.full(3, floor_z))
+pad = 0.1 * span
+fx_hi, fx_lo, fy_hi, fy_lo = x_hi + pad, x_lo - pad, y_hi + pad, y_lo - pad
+# Frame sits outside the mesh: the two floor edges meet at the near corner below
+# the bowl, and the Z axis stands at the right corner, clear of the mesh silhouette.
+corner_end = [(fx_lo, fy_hi, floor_z), (fx_hi, fy_lo, floor_z), (fx_hi, fy_lo, ceil_z)]
+corner_start = [(fx_hi, fy_hi, floor_z), (fx_hi, fy_hi, floor_z), (fx_hi, fy_lo, floor_z)]
+axis_start = project(*(np.array(corner_start).T))
 axis_end = project(*(np.array(corner_end).T))
 axis_lines = pd.DataFrame({SX: axis_start[0], SY: axis_start[1], SX_END: axis_end[0], SY_END: axis_end[1]})
 
 # Tick labels of X and Y sit beside the floor edges, pushed out from the mesh
 x_ticks = np.linspace(x_lo, x_hi, 5)
 y_ticks = np.linspace(y_lo, y_hi, 5)
-tick_px_x, tick_py_x = project(x_ticks, np.full(5, y_lo - 0.1 * span), np.full(5, floor_z))
-tick_px_y, tick_py_y = project(np.full(5, x_hi + 0.1 * span), y_ticks, np.full(5, floor_z))
+tick_px_x, tick_py_x = project(x_ticks, np.full(5, fy_hi + 0.1 * span), np.full(5, floor_z))
+tick_px_y, tick_py_y = project(np.full(5, fx_hi + 0.1 * span), y_ticks, np.full(5, floor_z))
 ticks = pd.DataFrame(
     {
         SX: np.concatenate([tick_px_x, tick_px_y]),
@@ -140,15 +145,15 @@ ticks = pd.DataFrame(
 # Z ticks sit on the vertical axis line itself; a short leader segment (tick
 # mark) connects each label back to the axis so it reads as part of the Z axis.
 z_ticks_at = np.linspace(z_lo, z_hi, 3)
-z_axis_px, z_axis_py = project(x_hi, y_lo, z_ticks_at)
-leader = 0.1 * span
-z_ticks = pd.DataFrame({SX: z_axis_px - leader - 0.06 * span, SY: z_axis_py, LABEL: [f"{v:g}" for v in z_ticks_at]})
-z_tick_leaders = pd.DataFrame({SX: z_axis_px, SY: z_axis_py, SX_END: z_axis_px - leader, SY_END: z_axis_py})
+z_axis_px, z_axis_py = project(fx_hi, fy_lo, z_ticks_at)
+leader = 0.04 * span
+z_ticks = pd.DataFrame({SX: z_axis_px + leader + 0.015 * span, SY: z_axis_py, LABEL: [f"{v:g}" for v in z_ticks_at]})
+z_tick_leaders = pd.DataFrame({SX: z_axis_px, SY: z_axis_py, SX_END: z_axis_px + leader, SY_END: z_axis_py})
 
 axis_label_px, axis_label_py = project(
-    np.array([x_lo - 0.16 * span, x_hi + 0.3 * span, x_hi]),
-    np.array([y_lo - 0.12 * span, (y_lo + y_hi) / 2, y_lo]),
-    np.array([floor_z, floor_z, ceil_z + 1.0]),
+    np.array([x_lo - 0.1 * span, fx_hi + 0.3 * span, fx_hi]),
+    np.array([fy_hi + 0.3 * span, y_lo - 0.1 * span, fy_lo]),
+    np.array([floor_z, floor_z, ceil_z + 0.6]),
 )
 axis_labels = pd.DataFrame({SX: axis_label_px, SY: axis_label_py, LABEL: [X, Y, Z]})
 
@@ -158,12 +163,12 @@ plot = (
     + geom_segment(
         aes(x=SX, y=SY, xend=SX_END, yend=SY_END, alpha=DEPTH), mesh_edges, color=BRAND, size=0.3, show_legend=False
     )
-    + scale_alpha_continuous(range=(0.2, 0.85))
+    + scale_alpha_continuous(range=(0.35, 0.9))
     + geom_segment(segment, axis_lines, color=INK_SOFT, size=0.6)
     + geom_segment(segment, z_tick_leaders, color=INK_SOFT, size=0.6)
-    + geom_text(aes(SX, SY, label=LABEL), ticks, color=INK_SOFT, size=4.2)
-    + geom_text(aes(SX, SY, label=LABEL), z_ticks, color=INK_SOFT, size=4.2, ha="right")
-    + geom_text(aes(SX, SY, label=LABEL), axis_labels, color=INK, size=5, fontweight="bold")
+    + geom_text(aes(SX, SY, label=LABEL), ticks, color=INK_SOFT, size=8)
+    + geom_text(aes(SX, SY, label=LABEL), z_ticks, color=INK_SOFT, size=8, ha="left")
+    + geom_text(aes(SX, SY, label=LABEL), axis_labels, color=INK, size=10, fontweight="bold")
     + labs(title="wireframe-3d-basic · python · plotnine · anyplot.ai")
     + coord_fixed(ratio=1)
     + theme_void(base_size=7)
