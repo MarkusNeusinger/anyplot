@@ -2,140 +2,124 @@ library: letsplot
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:44:50Z'
-updated: '2026-08-11T07:32:36Z'
+updated: '2026-12-03T01:48:55Z'
 generated_by: claude-sonnet
-workflow_run: 31468033704
+workflow_run: 47013688999
 issue: 2033
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Palette compliance fixed: BRAND_SOFT now uses the documented `muted` semantic
-    anchor (#6B6A63 light / #A8A79F dark) instead of the prior custom off-palette
-    hex #66C4A9, exactly as attempt-1 review recommended'
-  - 'Title now includes the full mandated pattern with the ''python'' language segment:
-    ''count-basic · python · letsplot · anyplot.ai'''
-  - Modal-bar visual emphasis (full brand green vs. muted anchor on the rest) creates
-    an immediate focal point without needing a legend or a second Imprint hue
-  - Dual geom_text layers (count + share %) give the in-bar labels genuine typographic
-    hierarchy (bold/larger vs. lighter/smaller), and a dashed 'avg' reference line
-    adds comparative context beyond raw bar heights
-  - Fully deterministic data construction (fixed dict, no RNG) with a realistic, neutral
-    customer-satisfaction survey context; canonical 800×450 @ scale=4 canvas passes
-    the dimension gate
-  - Theme-adaptive chrome correctly threaded through both renders — PAGE_BG/INK/INK_SOFT
-    tokens on title, axes, ticks, grid, and caption
+  - geom_bar() with its default stat='count' tallies the raw per-respondent rows directly,
+    so the file never pre-aggregates the counts
+  - Two geom_text(stat='count') layers use lets-plot's ..sumpct.. variable and label_format='{.0f}%'
+    to typeset the share of all observations, with a bold count above a lighter percentage
+    inside each bar
+  - Labels in dark ink on the brand-green bars keep the same contrast in both themes
+    because the bar color does not change
+  - Likert order (Excellent to Very Poor) is kept through the data's first-appearance
+    order, and the y-limit comes from the data (max count x 1.1), so the code works
+    on other tables
+  - 'Every bar is one #009E73 color with a page-colored outline, the y axis starts
+    flush at zero with whole-number ticks, and the theme tokens carry through to all
+    chrome in both renders'
   weaknesses:
-  - 'Dark-theme in-bar text contrast regressed slightly with the palette fix: white
-    bold count/% labels on the non-modal bars now sit on #A8A79F (the dark-theme muted
-    anchor), an approx. 2.4:1 contrast ratio — noticeably weaker than the light-theme
-    equivalent (#6B6A63, ~5.4:1) or the modal green bar (~3.4:1). Still legible but
-    visibly softer. Fix: switch in-bar label color to INK (dark) for non-modal bars
-    specifically in dark theme, or use a darker muted tone for BRAND_SOFT in dark
-    mode.'
-  - 'LM-02 unchanged from attempt 1: stat=''count'' + ''..sumpct..'' is standard ggplot2-grammar
-    functionality shared with plotnine, not something that showcases a lets-plot-specific
-    strength (native interactivity/tooltips weren''t customized beyond the default
-    HTML export).'
-  - Percentage labels remain quite small (geom_text size=3.4mm, ~9.7pt) relative to
-    the count labels (size=4.3mm) — legible but close to the lower bound for mobile-width
-    readability, as noted in the prior review.
+  - 'Suggestion: the tooltip in the HTML export could be customized with layer_tooltips()
+    to show the count and the share together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "count-basic · python · letsplot · anyplot.ai" top-left (now correctly includes the 'python' segment); axis titles "Customer Satisfaction Rating" (x) and "Number of Responses" (y) in dark ink; grey tick labels; subtle horizontal y-axis-only gridlines (x-gridlines removed); dashed grey "avg" reference line with inline "avg" label near y≈42; small grey caption "n = 210 survey respondents" bottom-right. All chrome text is clearly readable against the light background.
-      Data: Five vertical bars for Excellent/Good/Average/Poor/Very Poor (45/78/52/23/12). Four non-modal bars use the muted anchor tone #6B6A63 (warm dark gray); the modal "Good" bar (78, tallest) uses full-strength Imprint brand green #009E73. Each bar carries a bold white count label and a smaller, semi-transparent white percentage label stacked beneath it, both fully inside the bar with no overlap or clipping.
-      Legibility verdict: PASS.
+      Background: Warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: Bold dark title "count-basic · python · letsplot · anyplot.ai" top left (~50% of width); axis titles "Customer satisfaction rating" (x) and "Number of responses" (y) in dark ink; grey tick labels 0-80 in steps of 10 and the five category names; subtle horizontal grid only; dark x-axis line; caption "n = 210 survey respondents" bottom right. All text is readable.
+      Data: Five vertical #009E73 bars in Likert order (Excellent 45, Good 78, Average 52, Poor 23, Very Poor 12), one width, even gaps, from a zero baseline. Each bar has a bold dark count label and a smaller dark percentage label (21%, 37%, 25%, 11%, 6%) inside its top, with no collisions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title rendered in light/white bold text; axis titles in light ink; tick labels and caption in light grey; dashed "avg" line and label in light grey, clearly visible against the dark surface. All chrome elements (title, axis labels, ticks, grid, caption) are legible — no dark-on-dark failures observed.
-      Data: Modal "Good" bar identical brand green #009E73, confirming the Imprint accent color is held constant across themes — only chrome flipped, as required. However, the four non-modal bars now use the dark-theme muted anchor #A8A79F (a lighter warm gray than the light-theme's #6B6A63), and the white bold count/percentage labels on top of that lighter bar color read with noticeably softer contrast than in the light render or on the green bar — still legible on close inspection but a real regression worth flagging (not a hard dark-on-dark failure since text is still lighter than its background, but weaker than ideal).
-      Legibility verdict: PASS (with a noted contrast softness on non-modal bar labels — see weaknesses).
+      Background: Warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: Title and axis titles in light ink, tick labels and caption in light grey, light grid and axis line; no dark-on-dark text.
+      Data: The same #009E73 bars as in the light render (the categorical color is identical); the dark count and percentage labels sit on the green bars with the same contrast as in light mode.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes, bold hierarchy, readable in both themes, but dark-theme
-          non-modal bar labels (white on #A8A79F) have noticeably softer contrast
-          (~2.4:1) than light theme (~5.4:1)'
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, labels 5.2/4.2
+          mm); dark labels on green readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Count/percentage label stack cleanly, no collisions with ticks, avg
-          line, or each other
+        comment: Count and percentage labels stack inside each bar without collisions,
+          even on the 12-count bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 5-bar data with prominent bar width (0.62) and bold in-bar
-          labels
+        comment: Five wide bars (width 0.62), clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Modal vs. non-modal encoded by lightness/saturation on one hue, not
-          red/green as sole signal
+        comment: Single hue; no color-only signal; labels have good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced axis labels, title ~50%
-          width, no overflow or clipping
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas, axis labels
+          balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with clear units (responses)
+        comment: '''Customer satisfaction rating'' and ''Number of responses'' are
+          descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: BRAND_SOFT now uses the muted semantic anchor (#6B6A63/#A8A79F)
-          instead of a custom hex; brand green #009E73 identical both themes; backgrounds
-          correct'
+        comment: 'All bars in Imprint #009E73 in both renders; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Modal highlight + avg line + label hierarchy + now-compliant palette
-          show real design intent, above generic defaults
+        comment: A typographic hierarchy inside the bars (bold larger count over a
+          lighter smaller share) and a quiet n caption go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: X-grid removed, subtle y-grid only, clean axis lines, generous whitespace
+        comment: Bars outlined in the page color and the y scale with no expansion,
+          so the bars sit flush on the axis line
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Clear focal point (modal bar), comparative context (avg line), dual-tier
-          labels guide the reader
+        comment: The data is displayed in Likert order; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct count plot: geom_bar() with default stat=''count'' over
-          raw per-observation data'
+        comment: Basic count plot from raw rows; one color, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ordered categories (justified Likert order), count labels, percentage
-          annotations, consistent bar width all present
+        comment: 'C1-C4 met: zero baseline, whole-number ticks, one width with even
+          gaps, original Likert order, count and percentage labels on the bars'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Response category, Y=count; all 5 categories shown, y-limits cover
-          the max
+        comment: x = category, y = count from zero; limit derived from the data (85.8),
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Fixed: title now includes the required ''python'' language segment;
-          no legend needed since modal encoding is visually self-evident'
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -177,19 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Counts, share %, and avg comparison all shown
+        comment: Raw observations counted; dominant, mid and rare categories shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral customer-satisfaction survey
+        comment: Neutral customer-satisfaction survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=210, counts 12-78, sensible for a survey
+        comment: 'Checked: the shares 45/210=21%, 78/210=37%, 52/210=25%, 23/210=11%,
+          12/210=6% match the labels; n=210 matches the caption'
     code_quality:
       score: 10
       max: 10
@@ -199,13 +182,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports, Data, Plot, Save; the adaptability check passed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic counts, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,16 +200,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriately concise
+        comment: Counts and shares come from stat='count' and ..sumpct..; no hand-rolled
+          aggregation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png (scale=4) and .html, current lets-plot
-          API
+        comment: ggsave plot-{THEME}.png (scale=4) and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,24 +217,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic grammar-of-graphics layering, theme() customization, scale_fill_manual
+        comment: The count stat is used in both geom_bar and geom_text, through grammar
+          layering rather than pre-aggregated data
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: stat='count' + '..sumpct..' is shared with plotnine/ggplot2, not
-          distinctly lets-plot; no special use of lets-plot's own interactivity
+        passed: true
+        comment: Uses lets-plot's ..sumpct.. computed variable and the label_format
+          argument for the percentage labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T01:45:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
-  - layer-composition
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
