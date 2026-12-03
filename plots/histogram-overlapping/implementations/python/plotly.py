@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -7,6 +7,7 @@ Quality: 90/100 | Updated: 2026-08-18
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,50 +18,50 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette (positions 1-2)
-IMPRINT = ["#009E73", "#C475FD"]
-IMPRINT_LINE = ["rgba(0,158,115,0.75)", "rgba(196,117,253,0.75)"]
+# Imprint palette, canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Shared bin edges so both traces align regardless of the underlying data
-BINS = dict(start=141, end=197, size=3)
+# Columns: set these to your table's column names
+HEIGHT = "Height (cm)"  # role: values
+GENDER = "Gender"  # role: group
 
-# Data - heights by gender (realistic scenario showing overlapping distributions)
+# Data: replace this block with your own table, for example df = pd.read_csv("heights.csv")
 np.random.seed(42)
-male_heights = np.random.normal(175, 7, 200)
-female_heights = np.random.normal(162, 6, 200)
-mean_male = male_heights.mean()
-mean_female = female_heights.mean()
+df = pd.DataFrame(
+    {
+        HEIGHT: np.concatenate([np.random.normal(175, 7, 200), np.random.normal(162, 6, 200)]),
+        GENDER: ["Male"] * 200 + ["Female"] * 200,
+    }
+)
 
-# Create figure
+# Plot
+# Shared bin edges so every group's bars cover the same intervals
+BIN_SIZE = 3
+bins = dict(
+    start=BIN_SIZE * np.floor(df[HEIGHT].min() / BIN_SIZE),
+    end=BIN_SIZE * np.ceil(df[HEIGHT].max() / BIN_SIZE),
+    size=BIN_SIZE,
+)
+
 fig = go.Figure()
-
-# Add histograms with semi-transparent fills for overlap visibility
-fig.add_trace(
-    go.Histogram(
-        x=male_heights,
-        name="Male",
-        marker=dict(color=IMPRINT[0], line=dict(color=INK_SOFT, width=1)),
-        opacity=0.55,
-        xbins=BINS,
+for color, (group, rows) in zip(IMPRINT_PALETTE, df.groupby(GENDER, sort=False)):
+    fig.add_trace(
+        go.Histogram(
+            x=rows[HEIGHT],
+            name=str(group),
+            marker=dict(color=color, line=dict(color=INK_SOFT, width=1)),
+            opacity=0.55,
+            xbins=bins,
+        )
     )
-)
 
-fig.add_trace(
-    go.Histogram(
-        x=female_heights,
-        name="Female",
-        marker=dict(color=IMPRINT[1], line=dict(color=INK_SOFT, width=1)),
-        opacity=0.55,
-        xbins=BINS,
-    )
-)
-
-# Use overlay mode for true overlapping histograms
+# Overlay mode: every group's bars rise from the same zero baseline
 fig.update_layout(barmode="overlay")
 
-# Mean reference lines - visual hierarchy calling out the central-tendency gap
-fig.add_vline(x=mean_male, line=dict(color=IMPRINT_LINE[0], dash="dash", width=2))
-fig.add_vline(x=mean_female, line=dict(color=IMPRINT_LINE[1], dash="dash", width=2))
+# Mean reference lines and a callout for the central-tendency gap
+means = df.groupby(GENDER, sort=False)[HEIGHT].mean()
+for color, mean in zip(IMPRINT_PALETTE, means):
+    fig.add_vline(x=mean, line=dict(color=color, dash="dash", width=2), opacity=0.75)
 
 fig.add_annotation(
     xref="paper",
@@ -71,7 +72,8 @@ fig.add_annotation(
     yanchor="top",
     align="left",
     showarrow=False,
-    text=f"Male mean {mean_male:.0f} cm  ·  Female mean {mean_female:.0f} cm  ·  Δ {mean_male - mean_female:.0f} cm",
+    text="  ·  ".join(f"{group} mean {mean:.0f} cm" for group, mean in means.items())
+    + f"  ·  Δ {means.max() - means.min():.0f} cm",
     font=dict(size=10, color=INK_SOFT),
     bgcolor=ELEVATED_BG,
     bordercolor=INK_SOFT,
@@ -89,7 +91,7 @@ fig.update_layout(
         xanchor="center",
     ),
     xaxis=dict(
-        title=dict(text="Height (cm)", font=dict(size=12, color=INK)),
+        title=dict(text=HEIGHT, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showgrid=False,
         linecolor=INK_SOFT,
@@ -104,6 +106,7 @@ fig.update_layout(
         zerolinecolor=INK_SOFT,
     ),
     legend=dict(
+        title=dict(text=GENDER, font=dict(size=10, color=INK_SOFT)),
         font=dict(size=10, color=INK_SOFT),
         x=0.98,
         y=0.98,
@@ -118,8 +121,6 @@ fig.update_layout(
     margin=dict(l=80, r=40, t=80, b=60),
 )
 
-# Save as PNG (3200 x 1800 px)
+# Save
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-
-# Save interactive HTML version
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
