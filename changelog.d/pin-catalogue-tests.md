@@ -11,6 +11,5 @@
   it again. Tests that read only specification files still read the working
   tree, because a specification change runs the tests; a plot snapshot that
   the chat's tests build comes from the pin whole, its specification text
-  included. Moving the pin is a
-  deliberate pull request of its own (`docs/development.md`, "Re-pin the
-  catalogue").
+  included. Moving the pin is a deliberate pull request of its own
+  (`docs/development.md`, "Re-pin the catalogue").

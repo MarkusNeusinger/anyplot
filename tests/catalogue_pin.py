@@ -50,24 +50,37 @@ def _require_pin() -> None:
         )
 
 
+COMPLETE = ".complete"
+"""The marker the extraction writes last: a cache directory without it is not trusted and is extracted again."""
+
+
 def _extract(root: Path) -> None:
     """Extract `plots/` of `PIN` to `root`. Each process extracts to a directory of its own beside `root` and renames
     it into place, so a parallel worker never reads a half-written tree: the first rename wins, the rest discard
-    their copy."""
+    their copy. A directory at `root` without the marker (not one this function wrote) is removed first."""
     root.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f"{root.name}.", dir=root.parent))
     try:
         command = ["git", "-C", str(REPO_ROOT), "archive", "--format=tar", PIN, "plots"]
-        with subprocess.Popen(command, stdout=subprocess.PIPE) as archive:
-            assert archive.stdout is not None
-            with tarfile.open(fileobj=archive.stdout, mode="r|") as tar:
-                tar.extractall(staging, filter="data")
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as archive:
+            assert archive.stdout is not None and archive.stderr is not None
+            try:
+                with tarfile.open(fileobj=archive.stdout, mode="r|") as tar:
+                    tar.extractall(staging, filter="data")
+            except tarfile.TarError as error:
+                archive.wait()
+                stderr = archive.stderr.read().decode(errors="replace").strip()
+                raise RuntimeError(f"`git archive {PIN} plots` gave no readable archive: {stderr or error}") from error
+            stderr = archive.stderr.read().decode(errors="replace").strip()
         if archive.returncode != 0:
-            raise RuntimeError(f"`git archive {PIN} plots` exited with {archive.returncode}")
+            raise RuntimeError(f"`git archive {PIN} plots` exited with {archive.returncode}: {stderr}")
+        (staging / COMPLETE).touch()
+        if root.is_dir() and not (root / COMPLETE).is_file():
+            shutil.rmtree(root, ignore_errors=True)
         try:
             staging.rename(root)
         except OSError:
-            if not (root / "plots").is_dir():
+            if not (root / COMPLETE).is_file():
                 raise
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -76,7 +89,7 @@ def _extract(root: Path) -> None:
 def pinned_root() -> Path:
     """A directory laid out like a checkout's root that holds `plots/` of `PIN`, extracted on first use."""
     root = cache_root()
-    if not (root / "plots").is_dir():
+    if not (root / COMPLETE).is_file():
         _require_pin()
         _extract(root)
     return root
