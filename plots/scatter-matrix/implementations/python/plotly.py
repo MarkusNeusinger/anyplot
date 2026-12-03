@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 74/100 | Updated: 2026-05-09
@@ -20,157 +20,138 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Okabe-Ito palette
-IMPRINT = [
-    "#009E73",  # bluish green (brand, first series)
-    "#C475FD",  # vermillion
-    "#4467A3",  # blue
-]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Weather station measurements across 4 variables
+# Columns: set these to your table's column names
+VARIABLES = ["Temperature (°C)", "Humidity (%)", "Pressure (hPa)", "Wind Speed (m/s)"]  # role: variables
+TEMPERATURE, HUMIDITY, PRESSURE, WIND_SPEED = VARIABLES
+REGION = "Region"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("weather.csv")
 np.random.seed(42)
 n = 200
-
-# Weather data: daily measurements from 3 different geographic regions
-region = np.repeat(["Coastal", "Mountain", "Desert"], n // 3)
-
-# Temperature (°C) - region-specific distributions
-temperature = np.concatenate(
-    [
-        np.random.normal(18, 2.5, n // 3),  # Coastal - moderate
-        np.random.normal(12, 3.0, n // 3),  # Mountain - cooler
-        np.random.normal(28, 4.0, n // 3),  # Desert - hot
-    ]
-)
-
-# Humidity (%) - inverse to temperature
-humidity = np.concatenate(
-    [
-        np.random.normal(72, 8, n // 3),  # Coastal - high
-        np.random.normal(65, 10, n // 3),  # Mountain - moderate
-        np.random.normal(35, 12, n // 3),  # Desert - low
-    ]
-)
-
-# Pressure (hPa) - region-specific
-pressure = np.concatenate(
-    [
-        np.random.normal(1013, 2, n // 3),  # Coastal - sea level
-        np.random.normal(950, 3, n // 3),  # Mountain - high altitude
-        np.random.normal(1010, 2, n // 3),  # Desert - high
-    ]
-)
-
-# Wind speed (m/s) - variable by region
-wind_speed = np.concatenate(
-    [
-        np.random.normal(4.5, 1.5, n // 3),  # Coastal - breezy
-        np.random.normal(6.0, 2.0, n // 3),  # Mountain - stronger winds
-        np.random.normal(3.5, 1.2, n // 3),  # Desert - lighter winds
-    ]
-)
-
+per_region = n // 3
 df = pd.DataFrame(
     {
-        "Temperature (°C)": temperature,
-        "Humidity (%)": humidity,
-        "Pressure (hPa)": pressure,
-        "Wind Speed (m/s)": wind_speed,
-        "Region": region,
+        REGION: np.repeat(["Coastal", "Mountain", "Desert"], per_region),
+        TEMPERATURE: np.concatenate(
+            [
+                np.random.normal(18, 2.5, per_region),  # Coastal - moderate
+                np.random.normal(12, 3.0, per_region),  # Mountain - cooler
+                np.random.normal(28, 4.0, per_region),  # Desert - hot
+            ]
+        ),
+        HUMIDITY: np.concatenate(
+            [
+                np.random.normal(72, 8, per_region),  # Coastal - high
+                np.random.normal(65, 10, per_region),  # Mountain - moderate
+                np.random.normal(35, 12, per_region),  # Desert - low
+            ]
+        ),
+        PRESSURE: np.concatenate(
+            [
+                np.random.normal(1013, 2, per_region),  # Coastal - sea level
+                np.random.normal(950, 3, per_region),  # Mountain - high altitude
+                np.random.normal(1010, 2, per_region),  # Desert
+            ]
+        ),
+        WIND_SPEED: np.concatenate(
+            [
+                np.random.normal(4.5, 1.5, per_region),  # Coastal - breezy
+                np.random.normal(6.0, 2.0, per_region),  # Mountain - stronger winds
+                np.random.normal(3.5, 1.2, per_region),  # Desert - lighter winds
+            ]
+        ),
     }
 )
 
-# Variables for matrix
-dimensions = ["Temperature (°C)", "Humidity (%)", "Pressure (hPa)", "Wind Speed (m/s)"]
-region_list = ["Coastal", "Mountain", "Desert"]
-region_colors = {"Coastal": IMPRINT[0], "Mountain": IMPRINT[1], "Desert": IMPRINT[2]}
-n_dims = len(dimensions)
+# Plot: reads only df and the constants above
+variables = list(VARIABLES)
+n_vars = len(variables)
+regions = list(df[REGION].unique())
+region_colors = {r: IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)] for k, r in enumerate(regions)}
 
-# Create subplots grid
-fig = make_subplots(rows=n_dims, cols=n_dims, horizontal_spacing=0.04, vertical_spacing=0.04)
+# One shared range per variable, so a point lines up across its row and column
+ranges = {}
+for var in variables:
+    lo, hi = df[var].min(), df[var].max()
+    pad = (hi - lo) * 0.06
+    ranges[var] = [lo - pad, hi + pad]
 
-# Track legend status
-legend_added = dict.fromkeys(region_list, False)
+fig = make_subplots(rows=n_vars, cols=n_vars, horizontal_spacing=0.04, vertical_spacing=0.04)
 
-# Build scatter matrix with histograms on diagonal
-for i, dim_y in enumerate(dimensions):
-    for j, dim_x in enumerate(dimensions):
+for i, var_y in enumerate(variables):
+    for j, var_x in enumerate(variables):
         row, col = i + 1, j + 1
-
-        if i == j:
-            # Diagonal: histograms
-            for region in region_list:
-                mask = df["Region"] == region
-                fig.add_trace(
-                    go.Histogram(
-                        x=df.loc[mask, dim_x],
-                        name=region,
-                        marker=dict(color=region_colors[region]),
-                        opacity=0.75,
-                        showlegend=not legend_added[region],
-                        legendgroup=region,
-                        nbinsx=15,
-                    ),
-                    row=row,
-                    col=col,
+        for region, rows in df.groupby(REGION, sort=False):
+            if i == j:
+                trace = go.Histogram(
+                    x=rows[var_x],
+                    name=str(region),
+                    marker=dict(color=region_colors[region]),
+                    opacity=0.75,
+                    nbinsx=15,
+                    showlegend=(i == 0),
+                    legendgroup=str(region),
                 )
-                legend_added[region] = True
-            fig.update_xaxes(showticklabels=True, row=row, col=col)
+            else:
+                trace = go.Scatter(
+                    x=rows[var_x],
+                    y=rows[var_y],
+                    mode="markers",
+                    name=str(region),
+                    marker=dict(color=region_colors[region], size=4, opacity=0.7, line=dict(width=0.3, color=PAGE_BG)),
+                    showlegend=False,
+                    legendgroup=str(region),
+                )
+            fig.add_trace(trace, row=row, col=col)
+
+        fig.update_xaxes(range=ranges[var_x], row=row, col=col)
+        if i == j:
             fig.update_yaxes(showticklabels=False, row=row, col=col)
         else:
-            # Off-diagonal: scatter plots
-            for region in region_list:
-                mask = df["Region"] == region
-                fig.add_trace(
-                    go.Scatter(
-                        x=df.loc[mask, dim_x],
-                        y=df.loc[mask, dim_y],
-                        mode="markers",
-                        name=region,
-                        marker=dict(
-                            color=region_colors[region], size=8, opacity=0.7, line=dict(width=0.5, color=PAGE_BG)
-                        ),
-                        showlegend=False,
-                        legendgroup=region,
-                    ),
-                    row=row,
-                    col=col,
-                )
-
-        # Add axis labels on edges only
-        if i == n_dims - 1:
-            fig.update_xaxes(title_text=dim_x, row=row, col=col, title_font=dict(size=20, color=INK))
+            fig.update_yaxes(range=ranges[var_y], row=row, col=col)
+        if i == n_vars - 1:
+            fig.update_xaxes(title_text=var_x, title_font=dict(size=10, color=INK), title_standoff=4, row=row, col=col)
         if j == 0:
-            fig.update_yaxes(title_text=dim_y, row=row, col=col, title_font=dict(size=20, color=INK))
+            fig.update_yaxes(title_text=var_y, title_font=dict(size=10, color=INK), title_standoff=4, row=row, col=col)
 
-# Update overall layout
+# Style
+title = "scatter-matrix · python · plotly · anyplot.ai"
 fig.update_layout(
-    title=dict(text="scatter-matrix · plotly · anyplot.ai", font=dict(size=28, color=INK), x=0.5, xanchor="center"),
+    autosize=False,
+    title=dict(text=title, font=dict(size=17, color=INK), x=0.5, xanchor="center", y=0.975, yanchor="top"),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    font=dict(size=16, color=INK),
+    font=dict(size=9, color=INK),
     legend=dict(
+        orientation="h",
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=1,
-        font=dict(size=18, color=INK_SOFT),
-        title=dict(text="Region", font=dict(size=20, color=INK)),
-        yanchor="top",
-        y=0.98,
-        xanchor="right",
-        x=0.98,
+        font=dict(size=10, color=INK_SOFT),
+        title=dict(text=REGION, font=dict(size=10, color=INK)),
+        xanchor="center",
+        x=0.5,
+        yanchor="bottom",
+        y=1.01,
     ),
     showlegend=True,
     barmode="overlay",
-    margin=dict(l=100, r=100, t=120, b=100),
+    margin=dict(l=62, r=20, t=88, b=52),
 )
+axis_style = dict(
+    tickfont=dict(size=8, color=INK_SOFT),
+    nticks=3,
+    showgrid=True,
+    gridwidth=1,
+    gridcolor=GRID,
+    linecolor=INK_SOFT,
+    zeroline=False,
+)
+fig.update_xaxes(**axis_style)
+fig.update_yaxes(**axis_style)
 
-# Update all axes with theme-adaptive colors
-fig.update_xaxes(tickfont=dict(size=16, color=INK_SOFT), showgrid=True, gridwidth=1, gridcolor=GRID, linecolor=INK_SOFT)
-fig.update_yaxes(tickfont=dict(size=16, color=INK_SOFT), showgrid=True, gridwidth=1, gridcolor=GRID, linecolor=INK_SOFT)
-
-# Save as PNG (square format for matrix)
-fig.write_image(f"plot-{THEME}.png", width=1600, height=1600, scale=3)
-
-# Save interactive HTML
+fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
