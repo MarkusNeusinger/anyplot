@@ -1,7 +1,7 @@
 """anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-09
+Quality: pending | Updated: 2026-11-09
 """
 
 import os
