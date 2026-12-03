@@ -2,113 +2,118 @@ library: altair
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:47:03Z'
-updated: '2026-06-17T20:32:06Z'
+updated: '2026-12-03T10:21:04Z'
 generated_by: claude-sonnet
-workflow_run: 27716198920
+workflow_run: 47083834224
 issue: 4411
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Correct Imprint palette throughout: magnitude #009E73 (first series), phase #C475FD
-    (second), GM annotation #4467A3 (third), PM annotation #BD8233 (fourth) — canonical
-    order and consistent between renders'
-  - 'Full spec compliance: dual-panel Bode plot with logarithmic shared x-axis, gain
-    and phase margin annotations, reference lines at 0 dB and -180°, crossover markers'
-  - 'Idiomatic Altair usage: layer composition via + operator, vconcat for dual-panel,
-    selection_point crosshair for interactive hover, HTML export alongside PNG'
-  - Deterministic data from a mathematically rigorous third-order open-loop transfer
-    function with documented poles and realistic stability margins (GM=16.5 dB, PM=50.9°)
-  - 'Theme adaptation complete: all chrome tokens (background, text, grid, annotation
-    colors) correctly flip between light #FAF8F1 and dark #1A1A17; data colors stay
-    constant across themes'
+  - 'Theme tokens thread through every chrome element: both renders are readable,
+    with light text and a subtle grid on the dark page'
+  - 'Imprint palette in canonical order: magnitude #009E73, phase #C475FD, gain margin
+    #4467A3, phase margin #BD8233, identical in both themes'
+  - 'Complete Bode plot: stacked panels on one shared log frequency axis, 0 dB and
+    -180° reference lines, GM and PM marked from curve to reference line and annotated
+    with correct values (16.5 dB, 50.9°)'
+  - 'Idiomatic Altair: layered charts with +, vconcat, shared alt.Scale objects, and
+    a nearest-point selection_point crosshair with tooltips in the HTML'
   weaknesses:
-  - Narrow panel heights (height=100 inner) make the dual-panel layout feel slightly
-    cramped — consider increasing each panel to height=130-150 for more breathing
-    room between data and axis labels
-  - 'DE-01 could be pushed higher: consider a subtle area fill under the magnitude
-    line (low opacity) to add visual weight and distinguish the panels more distinctly'
-  - The crosshair interaction uses an invisible mark_point layer as a selection target
-    — this is correct Altair pattern but the mag_selectable chart layer adds a bit
-    of boilerplate; could be simplified with .add_params on the main line chart directly
+  - 'VQ-02 (both): the ''PM = 50.9°'' label is placed on the phase curve, which runs
+    through its ''PM'' letters → place the label clear of the curve (for example to
+    the left of the PM line or below the -180 line). Likely cause: pm_label y = midpoint
+    + 8 with dx=10 at the gain crossover frequency.'
+  - 'SC-03 (both): the magnitude axis stops at -60 dB, so the magnitude curve exits
+    the panel at about 170 rad/s and the response from there to 1000 rad/s (down to
+    about -100 dB) is not shown → take the lower limit from the data, about magnitude_db.min()
+    - 5 (about -40 dB lower). Likely cause: y_mag_scale domain=[-60, ...] typed as
+    a number.'
+  - 'VQ-05 (both): the vconcat of 600x100 views is padded up to 3200x1800, leaving
+    empty bands of about 250 px above the title and below the x-axis title and a gap
+    of about 250 px between the panels → size each view so the chart fills the canvas
+    (taller views, e.g. height ≈ 150-170) and close the inter-panel gap. Likely cause:
+    .properties(width=600, height=100) on each panel.'
+  - 'VQ-07 (both): the plot areas are filled with ELEVATED_BG (#FFFDF6 / #242420),
+    the shade for callout boxes and legend frames, instead of the plot background
+    #FAF8F1 / #1A1A17 → fill the view with PAGE_BG. Likely cause: configure_view(fill=ELEVATED_BG).'
+  - 'Suggestion: extend the hover crosshair to the phase panel so one rule reads both
+    panels at the same frequency.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface, no pure white
-      Chrome: Bold title "bode-basic · python · altair · anyplot.ai" in dark #1A1A17, subtitle in muted #4A4A44 — both clearly readable. Y-axis labels "Magnitude (dB)" and "Phase (degrees)" in dark ink, "Frequency (rad/s)" x-axis title readable. Tick labels (−60 to 20 dB, 0 to −280°, 0.01 to 1000 rad/s) in soft ink, all legible.
-      Data: Magnitude line in #009E73 (Imprint[0] brand green), phase line in #C475FD (Imprint[1] lavender). Gain-margin annotation dashed line + diamond marker + "GM = 16.5 dB" label in #4467A3 (Imprint[2] blue). Phase-margin annotation dashed line + diamond marker + "PM = 50.9°" in #BD8233 (Imprint[3] ochre). Reference lines at 0 dB and −180° in muted dashed gray. Crossover markers as circles (gain) and diamonds (phase) distinctly shaped. Grid lines subtle at 10% opacity.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1 page; the two plot areas are filled with the slightly lighter elevated shade #FFFDF6
+      Chrome: bold title 'bode-basic · python · altair · anyplot.ai' and subtitle with the transfer function in dark ink; axis titles Magnitude (dB), Phase (degrees), Frequency (rad/s) and tick labels (20 to -60 dB, 0 to -200°, 0.01 to 1,000 rad/s) all readable; subtle grid with log minor lines
+      Data: magnitude curve #009E73, phase curve #C475FD; GM dashed line, diamond and 'GM = 16.5 dB' in #4467A3; PM dashed line, diamond and 'PM = 50.9°' in #BD8233; dashed grey reference lines at 0 dB and -180°. The magnitude curve leaves the panel at -60 dB near 170 rad/s; the phase curve runs through the 'PM' label
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, not pure black
-      Chrome: Title and subtitle render in light cream #F0EFE8/#B8B7B0 — fully readable against dark background. Axis titles and tick labels in light ink — no dark-on-dark failures. Grid lines appear as faint white-tinted lines at low opacity.
-      Data: Magnitude line still #009E73 (brand green — unchanged from light render). Phase line still #C475FD (lavender — unchanged). GM annotation still #4467A3 (blue), PM annotation still #BD8233 (ochre) — all four data/annotation colors identical to light render as required.
-      Legibility verdict: PASS — all text clearly readable, no dark-on-dark issues detected, brand green remains visible and prominent on dark surface
+      Background: warm near-black #1A1A17 page, plot areas in the elevated #242420
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; grid subtle; no dark-on-dark text
+      Data: same four colours as the light render (#009E73, #C475FD, #4467A3, #BD8233); crossover markers get a light outline; reference lines light grey dashed and visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16px, subtitle=12px, axis labels=12px,
-          ticks=10px, annotations=10px). Readable in both themes. Minor deduction
-          for slightly cramped feel in narrow panels (height=100 inner).
+        comment: Explicit sizes (title 16, subtitle 12, axis titles 12, ticks 10,
+          annotations 10 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No text overlaps in either render. GM and PM labels positioned clear
-          of data lines and markers.
+        comment: The 'PM = 50.9°' label sits on the phase curve, which runs through
+          its first letters in both renders (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line strokeWidth=2.5 appropriate for 600-point dataset. Crossover
-          markers size=100 clearly visible. Reference lines strokeWidth=1.5 visible
-          without competing with data.
+        comment: 2.5 px curves for 600 points, size-100 crossover markers and 1.5
+          px dashed reference lines all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple main series clearly distinct. Blue/ochre annotations
-          distinct from each other and from main series. Imprint palette is CVD-safe.
-          No red-green sole signal.
+        comment: Green/lavender curves and blue/ochre margin markings are distinct
+          and CVD-safe; shape (circle vs diamond) doubles the crossover coding
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed. Dual-panel fills canvas well with title and subtitle.
-          Balanced margins. No text clipped at edges.
+        comment: 'Compound chart with 600x100 views is padded up to the canvas: wide
+          empty bands above the title and below the x-axis title, and a large gap
+          between the panels (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format. Magnitude (dB), Phase (degrees), Frequency
-          (rad/s) — all descriptive with units.
+        comment: 'Magnitude (dB), Phase (degrees), Frequency (rad/s): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Magnitude = #009E73 (first series). Phase = #C475FD (second). GM
-          = #4467A3 (third). PM = #BD8233 (fourth). Canonical Imprint order. Light
-          bg #FAF8F1, dark bg #1A1A17. Data colors identical across themes. Chrome
-          correctly flips.'
+        comment: 'Imprint order correct (#009E73, #C475FD, #4467A3, #BD8233), page
+          backgrounds correct, chrome flips correctly; but the plot area is filled
+          with ELEVATED_BG instead of the plot background (defect line)'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -116,28 +121,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: consistent color-coding between annotation
-          lines/labels/markers, monospace font for technical labels matches engineering
-          context, intentional shape distinction (circle vs diamond for different
-          crossover types). Not quite FiveThirtyEight level.'
+        comment: 'Beyond the baseline: monospace bold margin labels in their annotation
+          colour, a subtitle carrying the transfer function, and matching colour coding
+          of each margin''s line, label and marker'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Domain lines removed, grid at 10% opacity, ticks minimized, strokeWidth=0
-          on view border. Good refinement but could push further (e.g., area fill
-          for panels).
+        comment: 'Beyond the baseline: domain lines removed, the top panel''s redundant
+          x ticks and labels hidden so the panels read as one shared axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Stability margins (the KEY insight from a Bode plot) are directly
-          annotated with values. Crossover markers distinguish gain vs phase crossover.
-          Visual hierarchy: thick data lines > annotation lines > markers > text.'
+        comment: Circle vs diamond shape coding separates gain crossover from phase
+          crossover across both panels, a hierarchy the Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,30 +147,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel Bode plot: magnitude on top, phase on bottom,
-          shared logarithmic frequency axis.'
+        comment: Standard dual-panel Bode plot of one system; no unasked layers (crossover
+          markers belong to the margin markings, the crosshair is hover-only)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: dual panel, log x-axis, GM annotation with dashed
-          line, PM annotation with dashed line, 0 dB reference line, -180° reference
-          line, grid lines, crossover markers.'
+        comment: 'Dual panel, shared log axis, 0 dB and -180 reference lines, GM and
+          PM marked and annotated, grid lines: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Frequency on x-axis (log scale, 0.01-1000 rad/s), magnitude_db on
-          top y-axis, phase_deg on bottom y-axis. All data visible.
+        comment: The magnitude domain stops at -60 dB, so the magnitude curve leaves
+          the panel at about 170 rad/s and the data from there to 1000 rad/s (down
+          to about -100 dB) is not shown (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bode-basic · python · altair · anyplot.ai'' — correct format.
-          No legend needed (separate panels + consistent coloring).'
+        comment: Title in the mandated format with no prefix; no legend needed, the
+          panels are identified by their axis titles
     data_quality:
       score: 15
       max: 15
@@ -178,23 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Bode plot features: magnitude rolloff, phase shift from
-          0 to ~-270°, both stability margins, crossover frequencies.'
+        comment: Magnitude roll-off, phase falling past -180 toward -270, both crossovers
+          and finite margins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mathematically rigorous third-order open-loop transfer function G(s)=10/((s+1)(s/10+1)(s/50+1))
-          with documented poles. Standard control systems engineering example.
+        comment: Plausible open-loop control transfer function G(s)=10/((s+1)(s/10+1)(s/50+1)),
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: DC gain = 20 dB (correct for K=10). Phase from 0° to ~-270° (correct
-          for 3rd order). GM=16.5 dB, PM=50.9° are physically realistic stability
-          margins for this system.
+        comment: 'Checked: DC gain 20 dB (K=10); phase crossover at about 23.7 rad/s
+          gives GM = 16.5 dB; gain crossover near 7.8 rad/s gives PM = 50.9° — both
+          consistent with the analytic values'
     code_quality:
       score: 10
       max: 10
@@ -204,62 +206,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme tokens → data → chart layers →
-          compose → save. No functions or classes.'
+        comment: Linear top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: mathematical formula with np.logspace, no random
-          elements.'
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: altair, numpy, pandas, PIL.Image, os, sys.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a layered dual-panel chart. Multiple chart
-          objects are necessary for Altair layer composition. No over-engineering.
+        comment: Appropriate complexity for a layered dual-panel chart
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Canvas pad-to-target
-          implemented correctly. Current Altair 6 API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Altair usage: layer composition (+), vconcat, configure_*
-          global config, proper encoding types (:Q, :N), alt.Scale/Axis/Title/Tooltip
-          used correctly, transform_filter with selection.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses Altair-specific vconcat for dual panels, selection_point crosshair
-          (interactive), transform_filter, and HTML export — features not easily replicated
-          in static libraries.
+        comment: Layer composition with +, vconcat for the panels, shared alt.Scale
+          objects across layers, configure_* for global chrome, escaped fields with
+          explicit types
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point(nearest=True, on='pointerover') with transform_filter
+          drives a hover crosshair rule in the HTML, plus tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T10:16:58Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - subplots
   - layer-composition
+  - subplots
   - annotations
   - hover-tooltips
   - html-export
@@ -267,5 +267,5 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
