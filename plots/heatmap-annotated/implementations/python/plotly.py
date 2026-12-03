@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 91/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,7 +19,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-LIGHT_TEXT = "#FFFDF6"  # near-white text for saturated diverging-cmap extremes
 
 # Imprint diverging colormap for signed correlation data (midpoint = page bg)
 IMPRINT_DIV = [[0.0, "#AE3030"], [0.5, PAGE_BG], [1.0, "#4467A3"]]
@@ -111,6 +110,14 @@ fig = go.Figure(
         zmax=limit,
         xgap=3,
         ygap=3,
+        # The trace prints each value and picks dark or light text per cell for contrast;
+        # the focal cell's label is bolded through the text array.
+        text=[
+            [f"<b>{v:.2f}</b>" if (r, c) == (peak_row, peak_col) else f"{v:.2f}" for c, v in enumerate(row)]
+            for r, row in enumerate(correlation_matrix)
+        ],
+        texttemplate="%{text}",
+        textfont=dict(size=13),
         customdata=[[(metrics[col], metrics[row]) for col in range(n_metrics)] for row in range(n_metrics)],
         hovertemplate="%{customdata[0]} vs %{customdata[1]}<br>" + VALUE + ": %{z:.2f}<extra></extra>",
         colorbar=dict(
@@ -123,22 +130,6 @@ fig = go.Figure(
         ),
     )
 )
-
-# Per-cell annotations with contrast-aware text color: saturated cells
-# (|corr| > 0.5, close to the diverging cmap's red/blue extremes) get a
-# near-white label; cells close to the theme-matched midpoint get the
-# theme's own ink color. The focal-point cell is additionally bolded.
-for row in range(n_metrics):
-    for col in range(n_metrics):
-        val = correlation_matrix[row, col]
-        if np.isnan(val):
-            continue
-        text_color = LIGHT_TEXT if abs(val) > 0.5 * limit else INK
-        is_peak = (row, col) == (peak_row, peak_col)
-        label = f"<b>{val:.2f}</b>" if is_peak else f"{val:.2f}"
-        fig.add_annotation(
-            x=positions[col], y=positions[row], text=label, showarrow=False, font=dict(size=13, color=text_color)
-        )
 
 # Outline the strongest off-diagonal correlation cell so the plot has an
 # explicit focal point instead of relying on scanning color saturation alone.

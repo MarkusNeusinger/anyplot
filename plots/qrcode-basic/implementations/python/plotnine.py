@@ -1,7 +1,7 @@
 """ anyplot.ai
 qrcode-basic: Basic QR Code Generator
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-02
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -34,9 +34,9 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# QR module colors — dark on light bg / light on dark bg for scannability
-MODULE_ON = "#1A1A17" if THEME == "light" else "#F0EFE8"
-MODULE_OFF = PAGE_BG  # quiet zone matches page background
+# QR module colors — dark modules on a light tile (quiet zone included) in both themes, so readers scan it
+MODULE_ON = "#1A1A17"
+MODULE_OFF = "#FAF8F1"
 
 # Columns of the module table
 X = "x"  # role: extra
