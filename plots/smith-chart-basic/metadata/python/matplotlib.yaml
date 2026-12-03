@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: smith-chart-basic
 created: '2026-01-15T21:52:42Z'
-updated: '2026-12-03T14:59:46Z'
+updated: '2026-12-03T15:06:52Z'
 generated_by: claude-sonnet
-workflow_run: 47131436789
+workflow_run: 47133475544
 issue: 3792
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - LineCollection with Normalize gives a continuous imprint_seq gradient locus that
@@ -24,14 +24,9 @@ review:
   - Exact 2400x2400 canvas via figsize x dpi and subplots_adjust, no Cartesian frame
   - Theme tokens threaded through boundary, grid, labels, legend and colorbar in both
     renders
+  - Every reactance arc is the full circle masked to |Γ| ≤ 1, so all arcs run from
+    Γ = 1 to the boundary
   weaknesses:
-  - 'SC-02 (both): the x=2 and x=5 reactance arcs stop inside the disc at their leftmost
-    points, about Γ = (0.5, ±0.5) and (0.8, ±0.2), leaving dangling vertical ends
-    instead of reaching the boundary at about (0.6, ±0.8) and (0.92, ±0.38) (C1) →
-    each arc runs from Γ = 1 to the unit circle. Likely cause: arc_theta spans only
-    0..π, so only one half of each arc circle is drawn; for radius < 1 the part inside
-    the disc extends past that half — draw the full 0..2π circle and mask it to |Γ|
-    ≤ 1.'
   - 'Suggestion: clip the real-axis line to −1..1 so it does not run past the boundary
     circle (ax.axhline spans the whole axes).'
   - 'Suggestion: more sweep points (within the spec''s 10–200) would make the locus
@@ -39,8 +34,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 2400x2400 canvas, no axes frame.
-      Chrome: dark title, resistance values 0.2/0.5/1/2/5 below the real axis at their circle crossings, reactance values ±j0.2/±j0.5/±j1 just outside the rim, colorbar 'Frequency (GHz)' 1-6 at right, legend upper left (Matched, VSWR circles). All readable.
-      Data: dark INK_SOFT boundary circle, light grey grid; the x=2 and x=5 reactance arcs end inside the disc with short vertical stubs; lavender #C475FD dashed VSWR 1.5/2/3 circles with labels; #009E73 matched dot at center; 3 px locus in imprint_seq from green (1 GHz) through navy to dark plum (6 GHz); five outlined key points with arrowed labels 1.0, 2.2, 3.4, 4.7, 6.0 GHz. Real axis line runs past the rim to the canvas sides.
+      Chrome: dark title 'smith-chart-basic · python · matplotlib · anyplot.ai', resistance values 0.2/0.5/1/2/5 below the real axis at their circle crossings, reactance values ±j0.2/±j0.5/±j1 just outside the rim, colorbar 'Frequency (GHz)' 1-6 at right, legend upper left (Matched, VSWR circles). All readable.
+      Data: dark INK_SOFT boundary circle, light grey grid; all resistance circles and reactance arcs converge at the right-hand point, and the x=2 and x=5 arcs now run all the way to the boundary; lavender #C475FD dashed VSWR 1.5/2/3 circles with labels; #009E73 matched dot at center; 3 px locus in imprint_seq from green (1 GHz) through navy to dark plum (6 GHz); five outlined key points with arrowed labels 1.0, 2.2, 3.4, 4.7, 6.0 GHz. Real axis line runs past the rim to the canvas sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,42 +60,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Frequency labels sit clear of the locus on arrows with a page-colored
-          box; grid values and VSWR labels collide with nothing
+        comment: Frequency labels sit clear of the locus on arrows with soft page-colored
+          boxes; grid values and VSWR labels collide with no text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px round-capped locus with outlined key markers stands out over
-          the light grid; legend glyphs match the center marker and VSWR circles
+        comment: 3 px round-capped gradient locus with outlined key markers stands
+          out over the 0.4-alpha grid; legend glyphs match the center marker and VSWR
+          circles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq runs on a strong luminance ramp in both themes; frequency
+        comment: imprint_seq has a strong luminance ramp in both themes; frequency
           is also carried by text labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, the disc fills the canvas with the colorbar at
+        comment: 2400x2400 square; the disc fills the canvas with the colorbar at
           right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No Cartesian axes (permitted); colorbar 'Frequency (GHz)' with unit
+        comment: No Cartesian axes (permitted by the spec); colorbar 'Frequency (GHz)'
+          with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Matched marker #009E73, VSWR circles Imprint #C475FD, locus imprint_seq
-          with the theme''s mark stops, backgrounds #FAF8F1 / #1A1A17'
+          with each theme''s mark stops, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -109,27 +106,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear hierarchy beyond the baseline: bold gradient locus over a
-          0.4-alpha grid, a heavier INK_SOFT boundary, reactance values set just outside
-          the rim'
+        passed: false
+        comment: 'Hierarchy beyond the baseline: bold gradient locus over a 0.4-alpha
+          grid, a heavier INK_SOFT boundary, reactance values set just outside the
+          rim'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Resistance values on their own circle crossings, per-point label
-          offsets clear of the locus with soft boxes; the real axis still runs past
-          the rim
+        passed: false
+        comment: Resistance values on their own circles' real-axis crossings, per-point
+          label offsets chosen to clear the locus with soft boxes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The frequency gradient plus arrowed labels makes the sweep direction
-          readable at a glance
+        passed: false
+        comment: The frequency gradient with its colorbar makes the sweep direction
+          readable at a glance beyond the five required labels
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,22 +133,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Smith chart with one locus, VSWR circles and a matched mark;
-          nothing the basic variant excludes
+        comment: Standard Smith chart with one locus, the allowed VSWR circles and
+          a matched-center mark; nothing the basic variant excludes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The x=2 and x=5 reactance arcs stop inside the disc instead of reaching
-          the boundary (C1) (defect line); locus, labels, VSWR circles present
+        passed: true
+        comment: Resistance circles and reactance arcs all converge at Γ=1 and every
+          arc runs to the boundary (C1); connected locus (C2); arrowed frequency labels
+          (C3); light grid with values on their own circles/arcs (C4); basic scope
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Gamma computed from Z/Z0; marks at their values; matched point at
-          the center
+        comment: Γ computed from Z/Z0; marks at their values; matched point at the
+          center
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -182,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Z0=50, gamma=(z-1)/(z+1), R stays 10-90 ohm so |gamma|<1,
-          matched marker at gamma=0, labels at 1.0 and 6.0 GHz at the sweep ends'
+        comment: 'Checked: Z0=50, gamma=(z-1)/(z+1), R stays about 10-90 ohm so |gamma|<1,
+          matched marker at gamma=0, labels 1.0 and 6.0 GHz at the sweep ends'
     code_quality:
       score: 10
       max: 10
@@ -211,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; full-circle arcs masked to the unit disk
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,34 +224,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: ax API throughout, set_aspect('equal'), annotate with arrowprops
           and offset points, fig.colorbar from the collection
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: LineCollection with a Normalize-driven gradient feeding the colorbar,
+        passed: false
+        comment: LineCollection with a Normalize-driven gradient feeding the colorbar;
           mpatches.Circle VSWR patches
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T14:54:28Z'
+  rendered_at: '2026-12-03T15:03:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - line-collection
-  - patches
   - custom-legend
+  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - publication-ready
-  - gradient-fill
   - alpha-blending
+  - gradient-fill
