@@ -1,39 +1,47 @@
 """ anyplot.ai
 bar-horizontal: Horizontal Bar Chart
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-08-05
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — the leading category
 
-# Data - Survey results: "What programming language do you use most?"
-categories = ["Python", "JavaScript", "TypeScript", "Java", "C++", "Go", "Rust", "Ruby", "PHP", "Swift"]
-values = [2847, 2156, 1823, 1542, 987, 756, 623, 412, 389, 298]
-total_responses = sum(values)
+# Columns: set these to your table's column names
+LANGUAGE = "Programming Language"  # role: category
+RESPONSES = "Number of Responses"  # role: value
 
-# Emphasize the leading language, mute the rest — "highlight specific bars to
-# draw attention" per the spec's own guidance, using the muted semantic
-# anchor for the "rest" role instead of diluting the categorical palette.
-bar_colors = [BRAND if i == 0 else INK_MUTED for i in range(len(categories))]
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+# Survey results: "What programming language do you use most?"
+df = pd.DataFrame(
+    {
+        LANGUAGE: ["Python", "JavaScript", "TypeScript", "Java", "C++", "Go", "Rust", "Ruby", "PHP", "Swift"],
+        RESPONSES: [2847, 2156, 1823, 1542, 987, 756, 623, 412, 389, 298],
+    }
+)
 
 # Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
+# Emphasize the leading category, mute the rest — "highlight specific bars to
+# draw attention" per the spec's own guidance, using the muted semantic anchor.
+leader = df[RESPONSES].idxmax()
+bar_colors = [BRAND if i == leader else INK_MUTED for i in df.index]
+
 fig = go.Figure()
 fig.add_trace(
     go.Bar(
-        y=categories,
-        x=values,
+        y=df[LANGUAGE],
+        x=df[RESPONSES],
         orientation="h",
         marker={"color": bar_colors, "line": {"color": PAGE_BG, "width": 1}},
         texttemplate="%{x:,}",
@@ -54,21 +62,24 @@ fig.update_layout(
     title={
         "text": "bar-horizontal · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
-        "subtitle": {"text": f"n = {total_responses:,} survey respondents", "font": {"size": 11, "color": INK_SOFT}},
+        "subtitle": {
+            "text": f"n = {df[RESPONSES].sum():,} survey respondents",
+            "font": {"size": 11, "color": INK_SOFT},
+        },
         "x": 0.5,
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Number of Responses", "font": {"size": 12, "color": INK}},
+        "title": {"text": RESPONSES, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "showline": True,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
-        "range": [0, max(values) * 1.12],
+        "range": [0, df[RESPONSES].max() * 1.12],
     },
     yaxis={
-        "title": {"text": "Programming Language", "font": {"size": 12, "color": INK}},
+        "title": {"text": LANGUAGE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "autorange": "reversed",
         "showgrid": False,

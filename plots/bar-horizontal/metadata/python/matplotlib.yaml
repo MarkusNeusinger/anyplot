@@ -2,55 +2,51 @@ library: matplotlib
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:35:27Z'
-updated: '2026-08-05T17:04:43Z'
+updated: '2026-12-03T01:18:17Z'
 generated_by: claude-sonnet
-workflow_run: 31027536636
+workflow_run: 47009652740
 issue: 1946
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Theme-adaptive chrome fully wired through (title, axis labels, ticks, spines,
-    grid, annotation) — verified legible in both light and dark renders
-  - 'Correct Imprint palette usage: leader bar in brand green #009E73, remaining bars
-    in the theme-adaptive ''muted'' semantic anchor — a good fit for the spec''s ''highlight
-    specific bars'' guidance'
-  - Data storytelling via sorted ranking + average reference line and annotation gives
-    an immediate at-a-glance comparison point
-  - 'Idiomatic matplotlib API usage: ax.bar_label() for value labels, PercentFormatter
-    for tick formatting, Axes-based methods throughout'
-  - Canvas exactly matches the 3200x1800 landscape target with no clipping at any
-    edge in either theme
-  - Clean, reproducible, KISS-structured code — seed set, no functions/classes, only
-    used imports
+  - 'Bars sorted by value with the leader at the top, from a zero baseline on an untruncated
+    0–77 % axis: bar length stays proportional to popularity (C1, C2)'
+  - 'Leader accent in brand green #009E73 against the theme-adaptive Imprint `muted`
+    anchor for the rest, the highlight the Notes allow (C4); categorical colors identical
+    in both renders'
+  - 'Theme tokens threaded through every text element: title, axis titles, tick labels,
+    value labels and the avg note are all readable in light and dark'
+  - 'Idiomatic matplotlib: ax.bar_label() for end-of-bar value labels, PercentFormatter
+    for the value axis, ax.set_yticks(positions, labels) in one call'
+  - Tick marks removed (tick_params length=0) and only a subtle x-grid on the value
+    axis, per the decoration-removal checklist
+  - Column constants with role comments and a single tidy df feeding the plot block,
+    so the snippet adapts to a user's own table
   weaknesses:
-  - Tick marks are still visible on both axes (small dashes before y-axis category
-    labels and below x-axis percentage labels) — the style guide's Decoration Removal
-    Checklist calls for removing tick marks while keeping tick labels; add ax.tick_params(length=0)
-    to fully polish the chrome
-  - Design is competent but conventional — the highlight-plus-average-line combo is
-    a good touch but stops short of full publication-level sophistication (e.g. no
-    direct numeric callout comparing the leader to the average)
-  - Right side of the canvas carries noticeable unused whitespace (roughly 15-17%
-    of width) between the longest bar's value label and the canvas edge from the 1.22x
-    xlim padding — could be tightened for better canvas utilization
+  - 'Suggestion: the dashed average line uses INK_SOFT at alpha 0.6 and nearly disappears
+    where it crosses the light-gray bars in the dark render; the style guide''s `neutral`
+    anchor (INK) at a lower alpha would read as one continuous structural line in
+    both themes.'
+  - 'Suggestion: value labels could adopt the bar''s role (INK_SOFT for muted bars,
+    INK for the leader) to strengthen the highlight hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-horizontal · python · matplotlib · anyplot.ai" in dark ink, ~68% of canvas width, fully visible with no clipping. X-axis label "Popularity (%)" and y-axis label "Programming Language" both in dark ink at matching sizes. Tick labels (category names, percentage values) in medium-gray ink, clearly readable. Subtle vertical gridlines on the x-axis only. Dashed average-reference line with "avg 38.5%" annotation in soft gray, positioned cleanly below the title with no overlap.
-      Data: 10 horizontal bars sorted ascending bottom-to-top (Swift lowest at bottom, Python highest at top). The top (leader) bar, Python at 68.2%, is rendered in brand green #009E73; all other bars are a muted warm gray. Value labels ("68.2%", "62.5%", etc.) sit just past each bar's tip in dark ink, none clipped or overlapping.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, matches #FAF8F1 — not pure white.
+      Chrome: title "bar-horizontal · python · matplotlib · anyplot.ai" in dark ink at about 70 % of the width, no clipping; axis titles "Popularity (%)" and "Programming language" in dark ink at equal size; tick labels (language names, 0 %–70 %) in soft gray, readable; no tick marks; top/right spines removed; subtle vertical x-grid only. A dashed average line at 38.5 % with the note "avg 38.5%" set just right of the line above the Python bar, clear of the line and the title.
+      Data: 10 horizontal bars of one thickness with even gaps, sorted ascending bottom to top (Swift 18.3 % … Python 68.2 %). Python in brand green #009E73, the other nine in the muted anchor #6B6A63. Value labels ("68.2%" … "18.3%") in dark ink at each bar end, none colliding; "33.5%" sits clear of the average line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and "avg 38.5%" annotation now rendered in light ink/off-white, fully legible against the dark background. Gridlines and dashed average line rendered in a light, subtle tone. No dark-on-dark text anywhere.
-      Data: Identical bar colors to the light render — leader bar still exactly #009E73 brand green, other bars in the theme-adaptive light-gray "muted" tone (correctly flipped from the light theme's darker gray, per the semantic-anchor definition). Value labels in light ink, clearly readable against both the dark background and the light-gray bars.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures found.
+      Background: warm near-black, matches #1A1A17 — not pure black.
+      Chrome: title, axis titles, tick labels, value labels and the avg note all flip to light ink and are readable; spines and grid in light, subtle tones. No dark-on-dark text.
+      Data: Python bar still #009E73 (identical to light); the rest use the dark muted anchor #A8A79F, the adaptive anchor's correct dark stop. The dashed average line is visible in the gaps but faint where it crosses the light-gray bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,75 +57,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks/labels
-          8pt); well-proportioned, readable at full size and scaled to 400px in both
-          themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks/value labels 8 pt)
+          at the style-guide references; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Average annotation, title, value labels, and tick labels have clean
-          spacing with no collisions
+        comment: Avg note set beside the line, value labels clear of the line and
+          each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 bars at height=0.65 with clear gaps are well-adapted to this category
-          count
+        comment: 10 bars at height 0.65 with even gaps; well suited to the count
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong brand-green vs. muted-gray contrast, CVD-safe, no red-green
-          reliance
+        comment: Green vs. neutral gray is a lightness and hue contrast, CVD-safe;
+          values are labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large majority of the canvas with balanced margins;
-          nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Popularity (%) has units, Programming Language is descriptive
+        comment: '''Popularity (%)'' with unit, ''Programming language'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Leader bar is #009E73, rest use the theme-adaptive ''muted'' semantic
-          anchor; backgrounds and chrome are theme-correct in both renders'
+        comment: 'Leader #009E73, rest the Imprint muted anchor; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful highlight/mute color pairing plus reference line is clearly
-          above library defaults, though not fully publication-level
+        comment: Accent-plus-muted pairing gives a clear two-level hierarchy beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, generous whitespace, but tick marks
-          were not removed per the decoration-removal checklist
+        comment: Tick marks removed, x-only grid, avg note placed off the line, tighter
+          1.14x x-limit
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color highlight on the leader plus the average reference line creates
-          a clear focal point and comparison anchor
+        comment: Sorted ranking with the leader accented and an average anchor gives
+          a focal comparison
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted by value, single-color-with-highlight,
-          adequate spacing, end-of-bar value labels — all spec notes satisfied
+        comment: Consistent heights, sorted, single color with highlight, adequate
+          spacing, end-of-bar labels; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on y-axis, value on x-axis, all 10 categories visible
+        comment: Category on y, value on x from zero, untruncated; readable percent
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend correctly omitted
-          for this single-highlighted-series design
+        comment: Mandated title; no legend needed for a single series with one accent
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -169,22 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 categories with a wide, realistic value spread (18.3%-68.2%) clearly
-          demonstrates ranking
+        comment: 10 categories, wide spread 18.3–68.2 %, a clear ranking
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Programming language popularity is a real, neutral, comprehensible
-          scenario
+        comment: Programming-language popularity survey, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and relative ordering are plausible for a language-popularity
-          survey framing
+        comment: Percent shares plausible for a developer survey; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,33 +186,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: Fixed literal data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pyplot, numpy, PercentFormatter all used
+        comment: os, pyplot, pandas, PercentFormatter all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately simple, no fake UI
+        comment: Compact, pandas sort/mean/idxmax, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current API, no deprecated calls
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,25 +220,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ax.bar_label(), PercentFormatter, and Axes-based methods throughout
-          are solid idiomatic choices
+        comment: ax.bar_label, ax.set_yticks(pos, labels), Axes API throughout
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: bar_label auto-placement and PercentFormatter are matplotlib-specific
-          conveniences, though not maximally distinctive
+        comment: bar_label auto-placement and PercentFormatter ticker
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T01:14:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
   patterns:
-  - data-generation
   - explicit-figure
   dataprep: []
   styling:
   - grid-styling
-  - alpha-blending
