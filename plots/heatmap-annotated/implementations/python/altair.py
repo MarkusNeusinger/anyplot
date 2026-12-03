@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -88,6 +88,7 @@ heat = (
                 strokeColor=INK_SOFT,
                 gradientStrokeColor=INK_SOFT,
                 gradientStrokeWidth=0.5,
+                padding=8,
             ),
         ),
         tooltip=[
