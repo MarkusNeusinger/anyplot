@@ -63,7 +63,7 @@ df = pd.DataFrame(
 # Largest component at the bottom: seaborn stacks the first hue level on top, so list them smallest first
 bottom_to_top = df.groupby(PRODUCT)[SALES].sum().sort_values(ascending=False).index.tolist()
 hue_order = bottom_to_top[::-1]
-colors = dict(zip(bottom_to_top, IMPRINT_PALETTE))
+colors = {product: IMPRINT_PALETTE[i] for i, product in enumerate(bottom_to_top)}
 totals = df.groupby(MONTH, observed=True)[SALES].sum()
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
