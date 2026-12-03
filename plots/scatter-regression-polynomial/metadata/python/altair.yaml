@@ -2,133 +2,129 @@ library: altair
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:12:18Z'
-updated: '2026-08-11T13:02:28Z'
+updated: '2026-12-03T02:37:50Z'
 generated_by: claude-sonnet
-workflow_run: 31492795267
+workflow_run: 47020321139
 issue: 2028
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Title now correctly reads 'scatter-regression-polynomial · python · altair · anyplot.ai'
-    — the attempt-1 SC-04 fix landed cleanly.
-  - Clip ceiling raised from 30 to 36 (well above the curve's ~31.4 peak) so the plateau
-    region no longer shows an artificial flat row of points — the DQ-03 clipping artifact
-    from attempt 1 is resolved.
-  - 'New peak marker (diamond) + ''Peak: 30.9 t/ha @ 6.4 kg/ha'' label gives the chart
-    a clear focal point and directly strengthens data storytelling — exactly the DE-03
-    fix requested in attempt 1.'
-  - Confidence band, regression curve, and R²/equation annotation are all present
-    and correctly derived from the same np.polyfit(x, y, 2) fit, matching the spec's
-    'display R² prominently' and 'annotate with the polynomial equation' notes.
-  - 'Both light and dark renders are fully theme-correct: warm off-white/near-black
-    backgrounds, no dark-on-dark or light-on-light text, identical data colors between
-    themes (only chrome flips).'
+  - 'Layered chart (band + scatter + curve + annotations) built with alt.layer and
+    shared explicit scales, fitted to the canvas with autosize fit: the chart fills
+    3200x1800 with no empty frame.'
+  - R² (20 pt bold) and the equation (16 pt, INK_SOFT) are computed from np.polyfit
+    and anchored in the empty upper-left corner, clear of points and curve.
+  - Parabola vertex marked with a diamond and a peak label placed above the confidence
+    band, clear of every point.
+  - 'Theme tokens thread through all chrome: both renders readable, data colours identical,
+    Imprint positions 1 and 2.'
+  - Native hover via alt.selection_point(nearest=True) with conditional size/opacity,
+    tooltips and interactive zoom in the HTML.
   weaknesses:
-  - Design execution is competent but still fairly standard for this catalog stage
-    (band + curve + peak marker + annotation is now a common recipe) — grid, spines,
-    and typography are all default-refined rather than distinctively customized.
-  - Hover-driven size/opacity condition remains the only distinctly altair-flavored
-    technique — no faceting, scale/legend customization, or other Vega-Lite-unique
-    capability to showcase deeper library mastery.
-  - The peak label sits close to nearby scatter points around x=6.5-7.5 in the plateau
-    region; not overlapping in the current render, but there is limited clearance
-    — worth keeping an eye on if data/seed ever changes.
+  - 'Suggestion: the size-300 peak diamond partly covers the observation at about
+    (6.15, 32.0); a slightly smaller diamond would leave that point fully visible.'
+  - 'Suggestion: the y domain''s 22 % headroom leaves the band 35–42 mostly empty
+    apart from the peak label; a little less headroom would enlarge the data area.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "scatter-regression-polynomial · python · altair · anyplot.ai" centered at top (language token now present). X-axis labeled "Fertilizer (kg/ha)" (0.0-10.0), Y-axis labeled "Crop Yield (tons/ha)" (0-40). Subtle light-gray gridlines on both axes. Tick labels in soft dark gray.
-      Data: Green (#009E73) scatter points with a thin light stroke trace a rising-then-plateauing-then-falling arc. A solid purple (#C475FD) regression curve overlays the scatter with a semi-transparent purple confidence band. A dark diamond marker sits at the curve's vertex with a bold "Peak: 30.9 t/ha @ 6.4 kg/ha" label above it. Bold "R² = 0.825" and lighter "y = -0.55x² + 7.05x + 8.46" annotations sit in the upper-left, clear of data. The plateau region (x ≈ 4-9) no longer shows an artificial flat cap of points - values vary naturally up to ~34.
-      Legibility verdict: PASS - all text (title, axis titles, tick labels, annotations, peak label) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, chart fills it (autosize fit).
+      Chrome: bold dark title 'scatter-regression-polynomial · python · altair · anyplot.ai' centred at top; x axis 'Fertilizer (kg/ha)' 0.5–10.0, y axis 'Crop Yield (tons/ha)' 10–40; INK_SOFT tick labels, subtle grid; all readable.
+      Data: 80 #009E73 points (alpha 0.65, light stroke) tracing a rise-plateau-decline arc; solid #C475FD quadratic curve with a light purple confidence band; dark diamond at the vertex with 'Peak: 31.7 t/ha @ 6.2 kg/ha' above the band; 'R² = 0.892' bold and 'y = -0.63x² + 7.84x + 7.46' in the upper-left, clear of data.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title and axis labels, now rendered in white/light-gray text, centered at top and along the axes. Gridlines are faint but still visible against the dark surface.
-      Data: Identical green (#009E73) scatter points and purple (#C475FD) curve/band as the light render - only chrome (background, text, grid) flips between themes, confirming palette consistency. The peak diamond marker now uses a light fill (theme-adaptive INK token) with a dark stroke so it stays visible against the dark confidence band; the peak label is rendered in light text and remains fully legible.
-      Legibility verdict: PASS - no dark-on-dark failures; all text and data markers are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, R², equation and peak label in light text; grid faint but visible; no dark-on-dark text.
+      Data: identical #009E73 points (dark stroke) and #C475FD curve/band; the peak diamond flips to a light fill so it stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; all text (title, axes, ticks, R²/equation,
-          peak label) readable in both themes.
+        comment: Explicit sizes (title 18, axis titles 15, ticks 13, R² 20 bold, equation
+          16); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: New peak marker/label placed clear of scatter, curve, and other annotations;
-          no collisions.
+        comment: Peak label sits above the band at dy=-40, clear of every point; R²/equation
+          block in the empty upper-left corner; no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 80 points at moderate size/opacity with hover emphasis; peak diamond
-          is prominent and distinct.
+        comment: 80 points at size 110 with 0.65 opacity and a page-coloured stroke;
+          curve 3 px; band 0.15 opacity keeps the points inside it visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing has strong contrast and is not a red-green-only
+        comment: Green points vs purple curve differ in hue and lightness; no red-green
           signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no drift file present); title, axes, and legend
-          proportions balanced, nothing clipped.
+        comment: Canvas gate passed; autosize fit fills the 3200x1800 canvas with
+          the chart, nothing cut off, title proportion fine.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles include units (kg/ha, tons/ha).
+        comment: Fertilizer (kg/ha) and Crop Yield (tons/ha), both with units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; secondary uses correct Imprint slot 2 (#C475FD);
-          backgrounds match theme tokens in both renders.'
+        comment: 'Points #009E73 (Imprint 1), curve and band #C475FD (Imprint 2),
+          backgrounds #FAF8F1 / #1A1A17, chrome flips correctly.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom palette, confidence band, and peak-vertex annotation add real
-          polish above generic defaults.
+        comment: 'Beyond baseline: a deliberate two-level typographic hierarchy in
+          the stats block (20 pt bold INK R² over 16 pt INK_SOFT equation), axis titles
+          in INK above INK_SOFT ticks.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: View border removed, subtle grid opacity — solid but standard refinement,
-          unchanged from attempt 1.
+        passed: true
+        comment: 'Beyond baseline: axis domains fitted to the data with small padding
+          (nice=False) instead of a zero-anchored frame, stats block anchored to the
+          data''s top-left corner, page-coloured point strokes separate overlapping
+          points.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New peak marker + label gives a clear focal point and sharpens the
-          story, directly addressing attempt-1 feedback.
+        comment: 'Self-chosen focal point: the parabola''s vertex marked with a diamond
+          and a ''Peak: 31.7 t/ha @ 6.2 kg/ha'' label, telling the diminishing-returns
+          story.'
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + polynomial (degree-2) regression.
+        comment: Scatter with quadratic polynomial regression curve; correct type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R², equation, confidence band, moderate-alpha scatter, and now a
-          peak annotation all present.
+        comment: R² prominent, solid contrasting curve, degree 2, optional semi-transparent
+          band, alpha 0.65 points, axis labels; equation annotated. All C1–C4 properties
+          shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped; full data range shown on both axes.
+        comment: x/y correct, axes fitted to the data, all points at their exact values,
+          curve smooth (200 samples).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads 'scatter-regression-polynomial · python · altair
-          · anyplot.ai' — the missing language token from attempt 1 is fixed.
+        comment: Title 'scatter-regression-polynomial · python · altair · anyplot.ai'
+          in the mandated format; single series, no legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -168,21 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, curve, band, R², equation, and peak annotation all shown
-          together.
+        comment: Scatter, fitted curve, band, R², equation and a clearly curved (rise,
+          plateau, decline) pattern.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fertilizer vs. crop yield is plausible and neutral.
+        comment: 'Fertilizer dose vs crop yield with diminishing returns: plausible
+          and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Clip ceiling raised to 36 (well above the ~31.4 peak) — the attempt-1
-          artificial flat-cap artifact is gone; values vary naturally.
+        comment: Yields 10–35 t/ha over 0.5–10 kg/ha are plausible for the scenario;
+          R² 0.892 and the vertex (31.7 @ 6.2) are computed from np.polyfit, not placed.
+          No Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -192,32 +192,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script.
+        comment: Flat Imports → Data → Plot → Save script; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.default_rng(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (os, altair, numpy, pandas, PIL.Image).
+        comment: os, altair, numpy, pandas, PIL.Image all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; real hover interactivity via alt.selection_point.
+        comment: np.polyfit/np.polyval for the fit, no hand-rolled algorithm, no fake
+          UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to canonical canvas) and plot-{THEME}.html
-          via current altair API.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
+          Altair 6 API.
     library_mastery:
       score: 6
       max: 10
@@ -227,23 +228,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered chart composition, alt.Title, configure_* chaining are idiomatic
-          altair.
+        comment: Layered alt.layer composition with shared explicit alt.Scale objects,
+          mark_area y/y2 band, escaped fields with typed encodings, configure_* on
+          the layer.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Hover selection with conditional encoding is still the only distinctly
-          altair-flavored feature; no faceting or other Vega-Lite-unique capability.
+        passed: true
+        comment: alt.selection_point(nearest=True, on='pointerover') driving alt.condition
+          size/opacity, tooltips and .interactive() zoom in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T02:34:23Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - annotations
-  - hover-tooltips
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -251,4 +255,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
