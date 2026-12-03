@@ -1,13 +1,15 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 68/100 | Updated: 2026-05-17
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-03
 """
 
 import os
+import textwrap
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from sklearn.datasets import load_wine
 
@@ -19,42 +21,33 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Load Wine dataset
+# Columns: set these to your table's column names
+CULTIVAR = "Cultivar"  # role: labels
+FEATURES = [  # role: feature_
+    "alcohol",
+    "malic acid",
+    "ash",
+    "alcalinity of ash",
+    "magnesium",
+    "total phenols",
+    "flavanoids",
+    "nonflavanoid phenols",
+    "proanthocyanins",
+    "color intensity",
+    "hue",
+    "od280/od315 of diluted wines",
+    "proline",
+]
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 wine = load_wine()
-feature_names = wine.feature_names
-X = wine.data
-target = wine.target
+df = pd.DataFrame(wine.data, columns=FEATURES)
+df[CULTIVAR] = [f"Cultivar {t + 1}" for t in wine.target]
 
-# Standardize features (z-score normalization)
-X_mean = X.mean(axis=0)
-X_std = X.std(axis=0)
-X_scaled = (X - X_mean) / X_std
-
-# Perform PCA using numpy (eigenvalue decomposition of covariance matrix)
-cov_matrix = np.cov(X_scaled.T)
-eigenvalues, eigenvectors = np.linalg.eigh(cov_matrix)
-
-# Sort eigenvectors by eigenvalues in descending order
-idx = np.argsort(eigenvalues)[::-1]
-eigenvalues = eigenvalues[idx]
-eigenvectors = eigenvectors[:, idx]
-
-# Get first 2 principal components
-pc_vectors = eigenvectors[:, :2]
-
-# Project data onto principal components (scores)
-scores = X_scaled @ pc_vectors
-
-# Loadings are the eigenvectors
-loadings = pc_vectors
-
-# Calculate variance explained
-var_explained = eigenvalues[:2] / eigenvalues.sum() * 100
-
-# Create figure with seaborn theme
+# Plot: reads only df and the constants above
 sns.set_theme(
     style="ticks",
     rc={
@@ -72,127 +65,104 @@ sns.set_theme(
     },
 )
 
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
+# PCA on standardized features: eigendecomposition of the correlation matrix
+X = df[FEATURES].to_numpy(dtype=float)
+X_scaled = (X - np.nanmean(X, axis=0)) / np.nanstd(X, axis=0)
+eigenvalues, eigenvectors = np.linalg.eigh(np.cov(np.nan_to_num(X_scaled).T))
+order = np.argsort(eigenvalues)[::-1]
+eigenvalues = eigenvalues[order]
+loadings = eigenvectors[:, order[:2]]
+scores = np.nan_to_num(X_scaled) @ loadings
+var_explained = eigenvalues[:2] / eigenvalues.sum() * 100
+
+score_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], CULTIVAR: df[CULTIVAR]})
+
+# One common factor lifts every loading arrow into the range of the scores
+loading_scale = np.abs(scores).max() * 0.9
+tips = loadings * loading_scale
+limit = max(np.abs(scores).max(), np.abs(tips).max() * 1.3) * 1.08
+
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Prepare data for seaborn
-score_df = {"PC1": scores[:, 0], "PC2": scores[:, 1], "Wine Class": target}
-
-# Map target labels to class names
-class_names = ["Class 0", "Class 1", "Class 2"]
-score_df["Wine Class"] = [class_names[int(t)] for t in score_df["Wine Class"]]
-
-# Plot observation scores with seaborn using Okabe-Ito colors
+n_groups = score_df[CULTIVAR].nunique()
 sns.scatterplot(
+    data=score_df,
     x="PC1",
     y="PC2",
-    hue="Wine Class",
-    data=score_df,
-    palette=IMPRINT[:3],
-    s=200,
-    alpha=0.7,
+    hue=CULTIVAR,
+    palette=IMPRINT_PALETTE[:n_groups],
+    s=38,
+    alpha=0.75,
     edgecolor=PAGE_BG,
-    linewidth=1,
+    linewidth=0.4,
     ax=ax,
 )
 
-# Scale loadings to be visible but not overwhelming
-score_max = np.abs(scores).max()
-loading_scale = score_max * 1.2
-
-# Draw loading arrows and labels
-arrow_color = INK_SOFT
-feature_labels = [f.replace(" ", "\n") for f in feature_names[:13]]
-
-# Store arrow endpoints for label positioning
-arrow_ends = []
-for i, feature in enumerate(feature_labels):
-    x_load = loadings[i, 0] * loading_scale
-    y_load = loadings[i, 1] * loading_scale
-    arrow_ends.append((x_load, y_load, feature))
-
-    # Draw arrow from origin to loading position
+# Loading arrows with the variable name at each tip
+labels = []
+for (x_tip, y_tip), name in zip(tips, FEATURES, strict=True):
     ax.annotate(
         "",
-        xy=(x_load, y_load),
+        xy=(x_tip, y_tip),
         xytext=(0, 0),
-        arrowprops={"arrowstyle": "->", "color": arrow_color, "lw": 2.0, "mutation_scale": 18},
+        arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.1, "mutation_scale": 9},
     )
-
-# Add labels with smart positioning to avoid overlap
-for _i, (x_load, y_load, feature) in enumerate(arrow_ends):
-    # Offset text beyond arrow tip
-    text_offset = 1.12
-    x_text = x_load * text_offset
-    y_text = y_load * text_offset
-
-    # Adjust horizontal alignment based on position
-    if x_load > 0.3:
-        ha = "left"
-    elif x_load < -0.3:
-        ha = "right"
-    else:
-        ha = "center"
-
-    # Adjust vertical alignment based on position
-    if y_load > 0.5:
-        va = "bottom"
-    elif y_load < -0.5:
-        va = "top"
-    else:
-        va = "center"
-
-    ax.text(
-        x_text,
-        y_text,
-        feature,
-        fontsize=12,
+    unit_x, unit_y = x_tip / np.hypot(x_tip, y_tip), y_tip / np.hypot(x_tip, y_tip)
+    label = ax.annotate(
+        textwrap.fill(name, width=17),
+        xy=(x_tip, y_tip),
+        xytext=(4 * unit_x, 4 * unit_y),
+        textcoords="offset points",
+        fontsize=8,
         fontweight="bold",
-        ha=ha,
-        va=va,
         color=INK,
+        ha="left" if unit_x > 0.3 else "right" if unit_x < -0.3 else "center",
+        va="bottom" if unit_y > 0.5 else "top" if unit_y < -0.5 else "center",
         bbox={
-            "boxstyle": "round,pad=0.3",
+            "boxstyle": "round,pad=0.2",
             "facecolor": ELEVATED_BG,
             "alpha": 0.85,
             "edgecolor": INK_SOFT,
-            "linewidth": 0.5,
+            "linewidth": 0.4,
         },
     )
+    labels.append(label)
 
-# Draw reference lines at origin
-ax.axhline(y=0, color=INK_SOFT, linestyle="--", linewidth=1, alpha=0.3)
-ax.axvline(x=0, color=INK_SOFT, linestyle="--", linewidth=1, alpha=0.3)
+ax.axhline(0, color=INK_SOFT, linestyle="--", linewidth=0.6, alpha=0.4)
+ax.axvline(0, color=INK_SOFT, linestyle="--", linewidth=0.6, alpha=0.4)
 
-# Styling
-ax.set_xlabel(f"PC1 ({var_explained[0]:.1f}%)", fontsize=20, color=INK)
-ax.set_ylabel(f"PC2 ({var_explained[1]:.1f}%)", fontsize=20, color=INK)
-ax.set_title("biplot-pca · seaborn · anyplot.ai", fontsize=24, fontweight="medium", color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-
-# Remove top and right spines
+# Style
+ax.set_xlabel(f"PC1 ({var_explained[0]:.1f}% of variance)", fontsize=10)
+ax.set_ylabel(f"PC2 ({var_explained[1]:.1f}% of variance)", fontsize=10)
+ax.set_title("biplot-pca · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+ax.tick_params(axis="both", labelsize=8)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
-for spine in ["left", "bottom"]:
-    ax.spines[spine].set_color(INK_SOFT)
-
-# Add subtle grid
-ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-
-# Legend styling
-legend = ax.legend(title="Wine Class", fontsize=14, title_fontsize=16, loc="lower right")
-legend.get_frame().set_facecolor(ELEVATED_BG)
-legend.get_frame().set_edgecolor(INK_SOFT)
-legend.get_frame().set_alpha(0.95)
-legend.get_title().set_color(INK)
-for text in legend.get_texts():
-    text.set_color(INK)
-
-# Set balanced axis limits
-max_range = max(np.abs(scores).max(), loading_scale) * 1.25
-ax.set_xlim(-max_range, max_range)
-ax.set_ylim(-max_range, max_range)
+ax.grid(True, alpha=0.10, linewidth=0.5, color=INK)
+ax.set_xlim(-limit, limit)
+ax.set_ylim(-limit, limit)
 ax.set_aspect("equal")
 
+legend = ax.legend(title=CULTIVAR, fontsize=8, title_fontsize=9, loc="lower right")
+legend.get_frame().set_alpha(0.95)
+
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+
+# Space the name plates apart: only the labels move, never the data marks
+fig.canvas.draw()
+for i, label in enumerate(labels):
+    direction = None
+    for _ in range(120):
+        box = label.get_bbox_patch().get_window_extent()
+        clash = [o for o in labels[:i] if box.overlaps(o.get_bbox_patch().get_window_extent())]
+        if not clash:
+            break
+        if direction is None:
+            other = clash[0].get_bbox_patch().get_window_extent()
+            direction = 1 if (box.y0 + box.y1) >= (other.y0 + other.y1) else -1
+        dx, dy_old = label.xyann
+        label.xyann = (dx, dy_old + direction * 1.5)
+        fig.canvas.draw()
+
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
