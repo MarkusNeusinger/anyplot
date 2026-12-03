@@ -1,7 +1,7 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -52,7 +52,7 @@ title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.22, right=0.87, top=0.92, bottom=0.14)
+fig.subplots_adjust(left=0.2, right=0.89, top=0.9, bottom=0.14)
 
 im = ax.imshow(counts, cmap=imprint_seq, vmin=0, aspect="equal")
 
