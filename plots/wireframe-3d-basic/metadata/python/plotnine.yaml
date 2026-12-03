@@ -2,138 +2,135 @@ library: plotnine
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-09-10T06:29:36Z'
-updated: '2026-09-10T06:55:43Z'
+updated: '2026-12-03T06:28:53Z'
 generated_by: claude-sonnet
-workflow_run: 34445071277
+workflow_run: 47049474832
 issue: 1015
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 77
 review:
   strengths:
-  - Faithful adherence to plotnine's "no 3D workaround" rule — implements genuine
-    camera-projection math (elevation 30°/azimuth 45°) instead of faking 3D or falling
-    back to matplotlib, exactly as the library rules require.
-  - 'Depth-based alpha combined with painter''s-algorithm edge sorting creates a convincing
-    hidden-line-suppression effect: near-side mesh reads crisp, far-side mesh recedes,
-    giving real visual hierarchy.'
-  - 'Correct theme-adaptive chrome: identical brand-green mesh color across light/dark
-    renders, INK/INK_SOFT correctly applied to axis lines, ticks and labels, both
-    plot backgrounds match spec exactly (#FAF8F1 / #1A1A17).'
-  - Deterministic, well-commented code that explains non-obvious choices, e.g. picking
-    the (x=6, y=-6) axis corner specifically because it stays off the camera's view
-    axis instead of cutting through the densest part of the mesh.
-  - Physically plausible "drumhead vibration" framing with sensible cm/mm units and
-    a well-chosen 21x21 grid density that stays legible instead of turning into a
-    tangle.
+  - Projects the mesh with explicit elevation-30/azimuth-45 camera math and draws
+    it with plotnine's own geom_segment and geom_text from data frames, as the library
+    rules require for a library without 3D support
+  - Depth-sorted edges with scale_alpha_continuous(range=(0.2, 0.85)) give a clear
+    near/far hierarchy while the far ridge stays visible in both themes
+  - 'Theme-adaptive chrome: identical #009E73 mesh in both renders, INK/INK_SOFT tokens
+    on axis lines, ticks and titles, correct #FAF8F1 / #1A1A17 surfaces'
+  - 'Clean adaptable structure: column constants, a tidy df pivoted to the grid, and
+    vectorised edge construction with array slices'
   weaknesses:
-  - In the upper-right region, the X-axis tick label '0' (and to a lesser extent '3')
-    lands very close to the Z-axis tick labels ('1'/'0'), crowding that area — increase
-    the separation between the X-tick offset (currently y=-9.6) and the Z-axis tick/leader
-    cluster, e.g. by pushing X-ticks further out or nudging Z-tick leaders away from
-    the axis corner.
-  - The far/top ridge of the wireframe fades to alpha≈0.08 in the depth cue, verging
-    on invisible in both renders — raise the alpha floor in scale_alpha_continuous
-    (e.g. to ~0.18-0.20) so the distant surface stays faintly legible instead of nearly
-    disappearing.
-  - Two small top-level helper functions (project, depth) deviate from the CQ-01 'no
-    functions' default — justified here by the manual 3D-projection math, but keep
-    them minimal if further edits are made.
+  - 'VQ-01 (both): tick labels render at about 4 pt and the axis titles at about 5
+    pt, below the style guide''s 8 pt ticks and 10 pt axis titles, and read small
+    beside the 12 pt title → about 8 pt (+4 pt) for ticks and 10 pt (+5 pt) for axis
+    titles. Likely cause: geom_text size=4.2 and size=5.'
+  - 'VQ-02, SC-02 (both): the X floor edge, drawn opaque on top, runs from the right
+    corner through the mesh''s right lobe to the back-centre corner, and the X ticks
+    ''-3''/''0'', the Z ticks ''1''/''0'' with their leaders and the ''X (cm)'' title
+    sit on mesh lines, missing the spec''s ''labels kept clear of the mesh lines''
+    (C3) → place the axis frame on edges whose projection falls outside the mesh silhouette
+    (for example the floor edges meeting at the near corner (x_hi, y_hi) below the
+    bowl) and point the Z leaders away from the mesh. Likely cause: the (x_hi, y_lo)
+    frame corner and corner_end / z_tick_leaders offsets.'
+  - 'Suggestion: a slightly lower Z_LIFT or a larger elevation could open the dense
+    rim at the front of the bowl.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), correct light-theme surface — not pure white.
-      Chrome: Title "wireframe-3d-basic · python · plotnine · anyplot.ai" centered at top in dark ink, clearly legible. Axis labels "X (cm)", "Y (cm)", "Z (mm)" in bold dark ink at the ends of their respective axis lines. Tick labels (-6..6 on X and Y, -1/0/1 on Z) rendered in soft grey ink; all are individually legible, though the X=0 and X=3 ticks sit close to the Z-axis tick cluster in the upper-right, creating a crowded (but not fully overlapping) area.
-      Data: Wireframe mesh in brand green (#009E73), forming a rippled "drumhead" bowl shape with grid lines in both x and y directions. Depth-based alpha makes near-side lines fully opaque and far-side (top ridge) lines fade to near-invisibility (~0.08 alpha) — a deliberate depth cue, though the top ridge borders on too faint.
-      Legibility verdict: PASS (all text readable; minor tick crowding noted as a weakness, not a legibility failure).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'wireframe-3d-basic · python · plotnine · anyplot.ai' centred at the top in dark ink; bold axis titles X (cm) above the back corner, Y (cm) beside the right floor edge, Z (mm) above the vertical Z axis at the right; tick labels -6..6 (X, Y) and -1/0/1 (Z) in soft grey with short Z leaders. All text dark on light and readable, though small (~4-5 pt).
+      Data: 21x21 wireframe in #009E73 forming the sin(r) ripple bowl with a central peak and outer rim; depth-based alpha 0.2-0.85, far ridge faint but visible. The X floor edge line crosses over the right part of the mesh; several tick labels sit on mesh lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), correct dark-theme surface — not pure black.
-      Chrome: Title, axis labels, and tick labels flip to light ink (#F0EFE8 for labels, #B8B7B0 for axis lines/ticks) and remain clearly readable against the dark background — no dark-on-dark failures observed.
-      Data: Mesh color is identical brand green (#009E73) to the light render — only chrome (background, ink) flipped, as required. Same depth-fade behavior and same faint top ridge as in the light render.
-      Legibility verdict: PASS (all text readable against the dark background; same minor tick-crowding note as light render).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks and axis lines in light grey; no dark-on-dark text.
+      Data: mesh colour identical #009E73 to the light render; far ridge darker against the dark page but still traceable. Same layout and same axis-over-mesh crossing as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: All text readable in both themes; X/Z tick labels crowd together
-          in the upper-right region
+        passed: false
+        comment: Title at 12 pt is fine; tick labels (geom_text size=4.2, ~4 pt) and
+          axis titles (size=5, ~5 pt) sit well below the style guide's 8/10 pt and
+          read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
-        passed: true
-        comment: X-axis tick '0' sits very close to Z-axis tick '1', near-collision
-          but not a full overlap
+        passed: false
+        comment: No text-on-text collision; but the X floor edge is drawn opaque across
+          the mesh's right lobe and the X ticks '-3'/'0', Z ticks '1'/'0', the Z leaders
+          and 'X (cm)' sit on mesh lines (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Depth-fade alpha floor (~0.08) makes the far/top ridge of the mesh
-          nearly invisible in both renders
+        comment: Depth-faded mesh stays visible in both themes (alpha floor 0.2);
+          21x21 density reads clearly
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue mesh against ink chrome, strong contrast, no red-green
-          reliance
+        comment: Single hue against ink chrome, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; good overall proportions; minor crowding
-          in tick region
+        comment: Canvas gate passed; mesh and axis frame fill the landscape canvas,
+          nothing cut off, every axis title beside its own axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X (cm), Y (cm), Z (mm) all descriptive with units
+        comment: 'X (cm), Y (cm), Z (mm): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series uses #009E73, identical across themes; backgrounds
-          match #FAF8F1 / #1A1A17 exactly'
+        comment: 'Mesh in #009E73, identical across themes; backgrounds #FAF8F1 /
+          #1A1A17; chrome uses INK/INK_SOFT tokens'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Genuine camera-projection math, painter's-algorithm depth sorting,
-          deliberate axis-corner placement — well above generic defaults
+        passed: false
+        comment: Style-guide baseline; nothing beyond it in typography or hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: theme_void, minimal partial axis frame, generous whitespace, no chart
-          junk
+        passed: false
+        comment: theme_void with a partial axis frame meets the baseline; the frame
+          crosses the mesh, so no refinement credit
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Depth-fade creates clear near/far hierarchy and a legible focal point
+        passed: false
+        comment: Depth-sorted alpha chosen by the implementation gives a near/far
+          hierarchy that guides the eye to the front bowl
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,70 +138,67 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wireframe representation via legitimate manual 3D-to-2D projection,
-          per plotnine's no-3D-native-support rule
+        comment: Correct wireframe mesh of lines, no filled surface or extra layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Grid lines in both x/y directions, elevation 30/azimuth 45 camera,
-          all three axes labeled with ticks
+        passed: false
+        comment: Grid lines in x and y, elev 30 / azim 45, all three axes labeled
+          and ticked; C3 'labels kept clear of the mesh lines' is missed (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped and shown across full data range
+        comment: Every vertex projected from its z value; Z ticks use the same Z_LIFT
+          as the mesh so values read off correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed for single
-          series
+        comment: Title matches the mandated format; single series, no legend needed
+          (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers grid mesh, camera projection, axis frame and ticks; only a
-          partial (not full-box) axis frame
+        comment: Ripple surface shows rise and fall, rings, peaks and troughs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral 'drumhead vibration' framing with sensible cm/mm
-          units
+        comment: 'Drumhead displacement in cm/mm: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: X/Y range -6..6 cm, Z displacement ~-1..1 mm, physically sensible
-          for the described context
+        comment: x,y in -6..6 cm, z in -1..1 mm, consistent with sin(sqrt(x^2+y^2));
+          no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (project, depth) used, justified by the
-          manual projection math
+        comment: Top-to-bottom zones; project/depth are short math helpers, no deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic linspace/meshgrid, no randomness
+        comment: Fully deterministic linspace grid
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,42 +210,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a manual 3D projection, no fake UI
+        comment: Vectorised edge construction via slices; projection math is necessary
+          because plotnine has no 3D grammar
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at correct landscape dimensions
+        comment: Saves plot-{THEME}.png via plot.save at 3200x1800
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Faithful use of plotnine's own geoms (geom_segment, geom_text, theme_void)
-          to build the projection rather than any workaround
+        passed: false
+        comment: plotnine geoms with data frames (geom_segment, geom_text, scale_alpha_continuous,
+          coord_fixed, theme_void); default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Custom camera-projection + depth-sorted alpha painter's algorithm
-          is a genuinely distinctive technique for a library with no native 3D support
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T06:24:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - manual-ticks
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep: []
+  - columns-as-constants
+  dataprep:
+  - pivot
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
