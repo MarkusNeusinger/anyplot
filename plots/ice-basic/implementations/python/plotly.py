@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-17
@@ -13,6 +13,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.normpath(os.path.abspath(p or ".")) != _here]
 
 import numpy as np
+import pandas as pd
 import plotly.colors as pc
 import plotly.graph_objects as go
 from sklearn.ensemble import GradientBoostingRegressor
@@ -27,7 +28,21 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 BRAND = "#009E73"
 
-# Data — synthetic housing dataset
+# Continuous ramp (Imprint marks stops): colored lines on the page
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
+
+# Columns: set these to your table's column names
+FEATURE = "Square Footage (sq ft)"  # role: feature_value
+PREDICTION = "Predicted Sale Price (USD)"  # role: prediction
+HOUSE = "House ID"  # role: observation_id
+HOUSE_AGE = "House Age (yrs)"  # role: extra
+OBSERVED = "Observed Square Footage (sq ft)"  # role: extra
+
+# Data: replace this block with your own long table, one row per house and grid value
 np.random.seed(42)
 n_houses = 120
 
@@ -58,55 +73,60 @@ for j, val in enumerate(sqft_grid):
     X_mod[:, 0] = val
     ice_preds[:, j] = model.predict(X_mod)
 
-pdp = ice_preds.mean(axis=0)
-
-# ICE line colors from the Imprint sequential colormap, mapped to house age
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
-age_norm = (house_age - house_age.min()) / (house_age.max() - house_age.min())
-raw_colors = pc.sample_colorscale(IMPRINT_SEQ, age_norm.tolist())
-ice_colors = [c.replace("rgb(", "rgba(").replace(")", ", 0.30)") for c in raw_colors]
+df = pd.DataFrame(
+    {
+        HOUSE: np.repeat(np.arange(n_houses), len(sqft_grid)),
+        FEATURE: np.tile(sqft_grid, n_houses),
+        PREDICTION: ice_preds.ravel(),
+        HOUSE_AGE: np.repeat(house_age, len(sqft_grid)),
+        OBSERVED: np.repeat(sqft, len(sqft_grid)),
+    }
+)
 
 # Plot
+houses = df.drop_duplicates(HOUSE)
+age = houses[HOUSE_AGE].to_numpy()
+age_min, age_max = age.min(), age.max()
+raw_colors = pc.sample_colorscale(SEQ_MARKS, ((age - age_min) / (age_max - age_min)).tolist())
+ice_colors = [c.replace("rgb(", "rgba(").replace(")", ", 0.30)") for c in raw_colors]
+
+pdp = df.groupby(FEATURE, sort=False)[PREDICTION].mean()
+y_min, y_max = df[PREDICTION].min(), df[PREDICTION].max()
+y_range = y_max - y_min
+y_rug = y_min - y_range * 0.05
+
 fig = go.Figure()
 
-# ICE lines colored by house age (Imprint sequential)
-for i in range(n_houses):
+# ICE lines colored by house age
+for color, (_, rows) in zip(ice_colors, df.groupby(HOUSE, sort=False), strict=True):
     fig.add_trace(
         go.Scatter(
-            x=sqft_grid,
-            y=ice_preds[i],
+            x=rows[FEATURE],
+            y=rows[PREDICTION],
             mode="lines",
-            line=dict(width=1, color=ice_colors[i]),
+            line=dict(width=1, color=color),
             showlegend=False,
             hoverinfo="skip",
         )
     )
 
-# PDP overlay — bold brand-green curve
+# PDP overlay: bold opaque brand-green curve
 fig.add_trace(
     go.Scatter(
-        x=sqft_grid,
-        y=pdp,
+        x=pdp.index,
+        y=pdp.to_numpy(),
         mode="lines",
         name="Partial Dependence (PDP)",
-        line=dict(width=3.5, color=BRAND),
+        line=dict(width=4, color=BRAND),
         showlegend=True,
     )
 )
 
-# Annotate the region where house-age most strongly separates predictions
-spread = ice_preds.max(axis=0) - ice_preds.min(axis=0)
-divergence_idx = int(np.argmax(spread))
-divergence_x = sqft_grid[divergence_idx]
-divergence_y = ice_preds[:, divergence_idx].max()
-
-# Rug plot — distribution of observed square footage values
-y_range = ice_preds.max() - ice_preds.min()
-y_rug = ice_preds.min() - y_range * 0.05
+# Rug: distribution of the observed square footage values
 fig.add_trace(
     go.Scatter(
-        x=sqft,
-        y=[y_rug] * n_houses,
+        x=houses[OBSERVED],
+        y=[y_rug] * len(houses),
         mode="markers",
         marker=dict(symbol="line-ns", size=10, color=INK_SOFT, line=dict(width=1, color=INK_SOFT)),
         showlegend=False,
@@ -114,20 +134,20 @@ fig.add_trace(
     )
 )
 
-# Dummy trace to render the house age colorbar
+# Dummy trace that carries the house age colorbar
 fig.add_trace(
     go.Scatter(
         x=[None],
         y=[None],
         mode="markers",
         marker=dict(
-            colorscale=[[0.0, IMPRINT_SEQ[0]], [1.0, IMPRINT_SEQ[1]]],
-            color=[house_age.min(), house_age.max()],
-            cmin=house_age.min(),
-            cmax=house_age.max(),
+            colorscale=SEQ_MARKS,
+            color=[age_min, age_max],
+            cmin=age_min,
+            cmax=age_max,
             colorbar=dict(
-                title=dict(text="House Age (yrs)", font=dict(size=11, color=INK_SOFT)),
-                tickfont=dict(size=10, color=INK_SOFT),
+                title=dict(text=HOUSE_AGE, font=dict(size=12, color=INK_SOFT)),
+                tickfont=dict(size=11, color=INK_SOFT),
                 thickness=14,
                 len=0.75,
                 x=1.02,
@@ -147,10 +167,10 @@ fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    title=dict(text="ice-basic · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"),
+    title=dict(text="ice-basic · python · plotly · anyplot.ai", font=dict(size=18, color=INK), x=0.5, xanchor="center"),
     xaxis=dict(
-        title=dict(text="Square Footage (sq ft)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
+        title=dict(text=FEATURE, font=dict(size=13, color=INK)),
+        tickfont=dict(size=11, color=INK_SOFT),
         gridcolor=GRID,
         linecolor=INK_SOFT,
         zerolinecolor=GRID,
@@ -158,41 +178,26 @@ fig.update_layout(
         mirror=False,
     ),
     yaxis=dict(
-        title=dict(text="Predicted Sale Price (USD)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
+        title=dict(text=PREDICTION, font=dict(size=13, color=INK)),
+        tickfont=dict(size=11, color=INK_SOFT),
         gridcolor=GRID,
         linecolor=INK_SOFT,
         zerolinecolor=GRID,
         showgrid=True,
         tickformat="$,.0f",
-        range=[y_rug - y_range * 0.02, ice_preds.max() + y_range * 0.03],
+        range=[y_rug - y_range * 0.02, y_max + y_range * 0.03],
     ),
     legend=dict(
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=1,
-        font=dict(size=10, color=INK_SOFT),
+        font=dict(size=11, color=INK_SOFT),
         x=0.02,
         y=0.98,
         xanchor="left",
         yanchor="top",
     ),
-    margin=dict(l=70, r=110, t=60, b=50),
-)
-
-fig.add_annotation(
-    x=divergence_x,
-    y=divergence_y,
-    text="House age divergence widest here",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=INK_SOFT,
-    ax=-120,
-    ay=50,
-    font=dict(size=10, color=INK),
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderwidth=1,
+    margin=dict(l=75, r=115, t=60, b=55),
 )
 
 # Save
