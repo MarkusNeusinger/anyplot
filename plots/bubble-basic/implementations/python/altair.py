@@ -1,7 +1,7 @@
 """anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Created: 2026-12-03
+Quality: pending | Created: 2026-12-03
 """
 
 import os
