@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bar-3d-categorical
 created: '2026-08-24T22:54:42Z'
-updated: '2026-12-03T06:25:06Z'
+updated: '2026-12-03T06:32:37Z'
 generated_by: claude-sonnet
-workflow_run: 47048924904
+workflow_run: 47050036070
 issue: 5248
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,83 +12,68 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-ca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - 'Convincing pseudo-3D drawn entirely with plotnine''s 2D grammar: hand-computed
-    isometric projection (elevation 30°, azimuth 45°) rendered through geom_polygon
-    faces, geom_path grid/axis and geom_text labels'
+  - 'Convincing pseudo-3D drawn with plotnine''s 2D grammar: a computed isometric
+    projection (elevation 30, azimuth 45) rendered through geom_polygon faces, geom_path
+    grid/axis and geom_text labels'
   - Painter's-algorithm ordering draws bars far-to-near, so occlusion is correct and
     every rear bar's top stays in sight
-  - 'Per-face shading keeps each bar anchored on its Imprint hue (North #009E73 first,
-    canonical order) while giving clear lighting cues; data colors identical in both
-    themes'
-  - scale_fill_identity for the shaded faces plus an independent scale_color_manual
-    gives a legend that names the third variable (Region)
-  - Value axis drawn from zero with MaxNLocator ticks and a '($K)' title, plus italic
-    Region/Quarter axis titles aligned to the iso edges
-  - 'Theme tokens threaded through every chrome element; title, ticks, labels and
-    legend readable on both #FAF8F1 and #1A1A17'
+  - 'Per-face shading keeps each bar on its Imprint hue (North #009E73 first, canonical
+    order) with clear lighting cues; data colors identical in both themes'
+  - scale_fill_identity for face shades plus an independent scale_color_manual with
+    guide_legend(override_aes) gives clearly visible square legend keys
+  - Value axis from zero to 100 with MaxNLocator ticks covering the tallest bar, and
+    all chrome at 8/10/12 pt threaded through theme tokens
   weaknesses:
-  - 'VQ-01 (both): value-axis tick labels at 6 pt, the value-axis title at 7 pt and
-    the Region/Quarter titles at 7.5 pt sit below the style guide''s 8 pt ticks and
-    10 pt axis titles, and the value ticks read smaller than the 7 pt category ticks;
-    in dark the white bold value labels sit on the lightened top faces (e.g. ''47''
-    on lavender, ''56'' on tan) at low contrast → ticks 8 pt (+2 pt), axis titles
-    10 pt (+2.5 to +3 pt), value labels in a dark ink that contrasts with the light
-    top faces in both themes. Likely cause: geom_text size=6/7/7.5 for the axis layers
-    and color=INK on the value labels.'
-  - 'VQ-02 (both): the legend title ''Region'' and the entry ''Central'' touch the
-    legend frame with no padding → at least ~4 px inside the frame. Likely cause:
-    legend_background frame with no legend_margin / legend_box_margin set.'
-  - 'VQ-03 (both): the legend keys are ~1 px dots that barely show against the legend
-    fill, and the same proxy points leave colored specks at the bases of the front
-    bars → legend keys as clearly visible region-colored squares or points and no
-    stray specks on the base plane. Likely cause: the legend-proxy geom_point at size=0.001
-    drawn on the plane without guide_legend(override_aes=...).'
-  - 'SC-03 (both): the value axis ends at 80 while the Central/Q4 bar reaches 91 and
-    two more exceed 84, so the tallest bars rise past the axis → ticks up to 100 so
-    the axis covers every bar. Likely cause: value_ticks filtered to <= max * 1.02.'
+  - 'SC-02 (both): color encodes Region, which the x axis already places, so it encodes
+    neither the value nor a third categorical variable as the spec''s color bullet
+    asks → color the bars by value with imprint_seq and a color bar, or by a genuine
+    third category with its legend. Likely cause: base_color = IMPRINT_PALETTE[i]
+    indexed by the region position.'
+  - 'CQ-04 (code): hex_to_rgb and rgb_to_hex (lines 77-85) write out color conversion
+    that matplotlib.colors.to_rgb and to_hex compute → use those calls inside shade().
+    Likely cause: hand-rolled hex parsing.'
+  - 'Suggestion: the empty band left of the value axis could be reclaimed by shifting
+    the grid left or widening the legend column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'bar-3d-categorical · python · plotnine · anyplot.ai' centered with clear margin above; vertical value axis at the rear-left corner with ticks 0-80 and rotated title 'Quarterly revenue ($K)'; Q1-Q4 and North-Central tick labels angled along the two front edges with italic 'Quarter' and 'Region' axis titles; framed 'Region' legend on the right. All text dark on light and readable; value-axis ticks are small (6 pt).
-      Data: 20 isometric bars on a 5x4 base grid with subtle grid lines, lighter top faces and darker side faces; North #009E73, South #C475FD, East #4467A3, West #BD8233, Central #AE3030. Bold dark value labels (47-91) on each top face, no collisions. Rear bars partly hidden but all tops visible.
+      Chrome: bold dark title 'bar-3d-categorical · python · plotnine · anyplot.ai' centered; vertical value axis at the rear-left corner with ticks 0-100 at 8 pt and rotated 10 pt title 'Quarterly revenue ($K)'; Q1-Q4 and North-Central tick labels angled along the two front base edges with italic 10 pt 'Quarter' and 'Region' titles; framed 'Region' legend on the right with padded square keys. All text dark on light and readable.
+      Data: 20 isometric bars on a 5x4 base grid with subtle grid lines, lighter top faces and darker side faces, light page-colored face outlines; North #009E73, South #C475FD, East #4467A3, West #BD8233, Central #AE3030. Bold dark value labels (47-91) on each top face, no collisions; rear bars partly hidden but every top visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, ticks, axis titles and legend text flip to light ink and read clearly; legend box uses the dark elevated fill with a light-gray frame; face outlines flip to the page color. No dark-on-dark text.
-      Data: bar colors and face shading identical to the light render. Value labels turn white; on the lightened top faces (lavender, tan, light green) they read with lower contrast but stay legible.
+      Chrome: title, ticks, axis titles and legend text flip to light ink and read clearly; legend box uses the dark elevated fill with a light-gray frame; face outlines flip to the dark page color. No dark-on-dark chrome.
+      Data: bar colors and face shading identical to the light render. Value labels stay dark ink on the lightened top faces and read with good contrast.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Value-axis ticks at 6 pt and axis titles at 7-7.5 pt sit below the
-          8/10 pt references; white value labels on the light top faces read with
-          low contrast in dark (defect line)
+        passed: true
+        comment: Ticks at 8 pt, axis titles at 10 pt, title 12 pt; dark value labels
+          on the lightened top faces read in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No text-on-text or text-on-bar collisions; legend title 'Region'
-          and entry 'Central' touch the legend frame (defect line)
+        passed: true
+        comment: No text collisions; legend entries padded inside the frame
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 20 bars clearly shaded and separated; legend keys are near-invisible
-          dots and the same proxy points leave colored specks at the bar bases (defect
-          line)
+        passed: true
+        comment: 20 bars clearly shaded and separated; legend squares in the region
+          colors are clearly visible; no stray proxy specks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,21 +86,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Chart, axis and legend balanced on the 3200x1800 canvas with breathing
-          room under the title; nothing cut off
+        comment: Grid, value axis and legend balanced on the 3200x1800 canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Value axis titled 'Quarterly revenue ($K)', categorical axes titled
-          'Region' and 'Quarter'
+        comment: Value axis titled 'Quarterly revenue ($K)' with unit; categorical
+          axes titled 'Region' and 'Quarter'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'North = #009E73, remaining regions in canonical Imprint order; backgrounds
+        comment: 'North = #009E73, other regions in canonical Imprint order; backgrounds
           #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 10
@@ -125,23 +110,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Hand-built per-face lighting (top +35 %, sides -10 %/-35 %) on the
-          Imprint hues lifts it above the baseline
+          Imprint hues gives a real 3D material feel beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored face outlines and italic axis titles aligned to the
-          iso edges are refinements beyond the spine/grid rules
+        passed: false
+        comment: Page-colored face outlines that flip with the theme and italic axis
+          titles rotated to the iso edges
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed with value labels; no hierarchy chosen beyond the
-          Notes
+        passed: false
+        comment: Data displayed with value labels as the Notes suggest; no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 14
       max: 15
@@ -151,27 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D categorical bar grid via isometric projection
+        comment: Correct 3D categorical bar grid via an isometric projection (elevation
+          30, azimuth 45)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Spacing, ~30/45 view, base-plane grid, value labels (<25 bars), legend,
-          value axis from zero (C1-C5 met)
+        passed: false
+        comment: Spacing, ~30/45 view, base-plane grid, value labels on the 20-bar
+          grid and a legend are present (C1-C3, C5); color encodes Region, which is
+          already the x category, not the value or a third variable as C4 asks (defect
+          line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars on their cells with heights proportional to value, but the value
-          axis stops at 80 while bars reach 91 (defect line)
+        passed: true
+        comment: Bars on their cells, heights proportional to value; value axis 0-100
+          covers the 91 maximum
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend titled 'Region' with matching
+        comment: Title in the mandated format; legend titled 'Region' with matching
           entries
     data_quality:
       score: 15
@@ -183,7 +171,7 @@ review:
         max: 6
         passed: true
         comment: 20 bars with distinct regional baselines and quarterly growth; occlusion
-          handled with tops visible
+          present but every top visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -197,9 +185,9 @@ review:
         max: 4
         passed: true
         comment: Revenue $47K-$91K with steady quarter-over-quarter growth is plausible;
-          no Check values in the spec
+          the spec carries no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -207,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom flow; project/shade/hex helpers are short pure math
-          helpers above first use
+        comment: Top-to-bottom flow; project/shade/hex helpers are short pure helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (MaxNLocator for tick values)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for a hand-projected 3D chart; no fake UI
+        passed: false
+        comment: hex_to_rgb / rgb_to_hex write out what matplotlib.colors.to_rgb /
+          to_hex compute (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,31 +223,34 @@ review:
         passed: true
         comment: plot.save(f'plot-{THEME}.png'), current plotnine API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Layered grammar (geom_polygon/geom_path/geom_text over data frames,
-          coord_fixed)
+        passed: false
+        comment: 'Layered grammar over tidy frames: geom_polygon faces grouped by
+          poly_id, geom_path grid/axis, geom_text labels, coord_fixed for undistorted
+          isometry'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: scale_fill_identity for precomputed face shades combined with an
-          independent color scale for the legend
+          independent scale_color_manual whose guide_legend(override_aes) turns an
+          invisible layer into square region keys
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T06:20:56Z'
+  rendered_at: '2026-12-03T06:29:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - layer-composition
   - annotations
   - custom-legend
   - manual-ticks
@@ -267,5 +259,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - publication-ready
