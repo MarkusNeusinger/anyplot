@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,11 +19,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint palette position 1 — mountain silhouette
+BRAND = "#009E73"  # Imprint palette position 1 — ridgeline edge
 AMBER = "#DDCC77"  # semantic anchor — focal peak (Matterhorn) spotlight
 
 # Sky fill — Imprint cyan (light) / Imprint blue (dark) for atmospheric mood per spec
-SKY_FILL = "rgba(42,188,205,0.12)" if THEME == "light" else "rgba(68,103,163,0.22)"
+SKY_FILL = "rgba(42,188,205,0.14)" if THEME == "light" else "rgba(42,188,205,0.20)"
+ROCK = "#024582"  # dark solid silhouette fill — Imprint ramp stop, same in both themes
 
 # Constants
 FOCAL_PEAK = "Matterhorn"  # the anchor summit that gets the amber spotlight
@@ -31,7 +32,7 @@ Y_FLOOR = 2500  # lower bound of the elevation axis in m, so the ridgeline sits 
 Y_HEADROOM = 1400  # m above the highest summit kept free for the label tiers
 LABEL_GAP = 150  # m between the highest summit and the lowest label bottom
 TIER_STEP = 170  # m between two label tiers
-TIER_ORDER = [0, 3, 1, 4, 2, 5]  # interleave low/high tiers so neighbouring labels never collide
+TIER_ORDER = [0, 3, 5, 1, 4, 2]  # interleave low/high tiers so neighbouring labels never collide
 
 # Columns: set these to your table's column names
 ANGLE = "Viewing angle (°)"  # role: angle_deg
@@ -73,6 +74,16 @@ for i, (name, ang, el) in enumerate(summits):
         col_el = min(el, next_el) - np.random.uniform(420, 820)
         rows.append((float(col_ang), float(col_el), None))
 rows.append((184.0, 3350.0, None))
+# Midpoint displacement: four passes of shrinking jitter add small notches; summits are never moved
+for amp in (110, 60, 30, 14):
+    refined = []
+    for a, b in zip(rows[:-1], rows[1:], strict=True):
+        refined.append(a)
+        mid_y = (a[1] + b[1]) / 2 + np.random.uniform(-amp, amp)
+        mid_y = min(mid_y, max(a[1], b[1]) - 8)
+        refined.append(((a[0] + b[0]) / 2 + np.random.uniform(-0.15, 0.15) * amp / 110, mid_y, None))
+    refined.append(rows[-1])
+    rows = refined
 df = pd.DataFrame(rows, columns=[ANGLE, ELEVATION, PEAK])
 
 # Plot: reads only df and the constants above
@@ -103,7 +114,7 @@ fig.add_trace(
     )
 )
 
-# Mountain silhouette (first categorical series — Imprint brand green)
+# Mountain silhouette: dark solid rock with an Imprint brand-green ridgeline edge
 fig.add_trace(
     go.Scatter(
         x=poly_x,
@@ -111,7 +122,7 @@ fig.add_trace(
         mode="lines",
         line={"color": BRAND, "width": 2},
         fill="toself",
-        fillcolor=BRAND,
+        fillcolor=ROCK,
         hoverinfo="skip",
         showlegend=False,
     )
@@ -161,28 +172,18 @@ for i, row in peaks.iterrows():
         }
     )
 
-# Subtitle annotation
-annotations.append(
-    {
-        "x": 0.5,
-        "y": 1.09,
-        "xref": "paper",
-        "yref": "paper",
-        "text": f"<span style='color:{INK_SOFT}'>Wallis panorama — {len(peaks)} peaks of the Pennine Alps</span>",
-        "showarrow": False,
-        "font": {"size": 15},
-        "xanchor": "center",
-    }
-)
-
 fig.update_layout(
     autosize=False,
     title={
-        "text": "area-mountain-panorama · python · plotly · anyplot.ai",
+        "text": (
+            "area-mountain-panorama · python · plotly · anyplot.ai<br>"
+            f"<span style='font-size:14px;color:{INK_SOFT}'>Wallis panorama — {len(peaks)} peaks of the Pennine Alps</span>"
+        ),
         "font": {"size": 18, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.95,
+        "yanchor": "top",
     },
     annotations=annotations,
     paper_bgcolor=PAGE_BG,
@@ -210,7 +211,7 @@ fig.update_layout(
         "ticks": "",
         "range": [Y_FLOOR, y_top],
     },
-    margin={"l": 100, "r": 60, "t": 110, "b": 50},
+    margin={"l": 100, "r": 60, "t": 85, "b": 50},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
