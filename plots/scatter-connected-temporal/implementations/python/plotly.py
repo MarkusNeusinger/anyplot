@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 Library: plotly 7.1.0 | Python 3.13.15
 Quality: 83/100 | Updated: 2026-10-08
@@ -7,6 +7,7 @@ Quality: 83/100 | Updated: 2026-10-08
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.colors as pc
 import plotly.graph_objects as go
 
@@ -20,104 +21,54 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint sequential colormap — green (#009E73) → blue (#4467A3)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint palette (single series: the first position is the brand green)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - US Phillips Curve: Unemployment vs Inflation (1990-2023)
-years = np.arange(1990, 2024)
-n = len(years)
-
-unemployment = np.array(
-    [
-        5.6,
-        6.8,
-        7.5,
-        6.9,
-        6.1,
-        5.6,
-        5.4,
-        4.9,
-        4.5,
-        4.2,  # 1990s recovery
-        4.0,
-        4.7,
-        5.8,
-        6.0,
-        5.5,
-        5.1,
-        4.6,
-        4.6,
-        5.8,
-        9.3,  # 2000s + recession
-        9.6,
-        8.9,
-        8.1,
-        7.4,
-        6.2,
-        5.3,
-        4.9,
-        4.4,
-        3.9,
-        3.7,  # 2010s recovery
-        8.1,
-        5.4,
-        3.6,
-        3.6,  # 2020s pandemic
-    ]
+# Imprint sequential ramp for marks (points and lines on the page), low -> high
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
-inflation = np.array(
-    [
-        5.4,
-        4.2,
-        3.0,
-        3.0,
-        2.6,
-        2.8,
-        3.0,
-        2.3,
-        1.6,
-        2.2,  # 1990s
-        3.4,
-        2.8,
-        1.6,
-        2.3,
-        2.7,
-        3.4,
-        3.2,
-        2.8,
-        3.8,
-        -0.4,  # 2000s
-        1.6,
-        3.2,
-        2.1,
-        1.5,
-        1.6,
-        0.1,
-        1.3,
-        2.1,
-        2.4,
-        1.8,  # 2010s
-        1.2,
-        4.7,
-        8.0,
-        4.1,  # 2020s
-    ]
+# Columns: set these to your table's column names
+UNEMPLOYMENT = "Unemployment Rate (%)"  # role: x
+INFLATION = "Inflation Rate (%)"  # role: y
+YEAR = "Year"  # role: time
+
+# Data: replace this block with your own table, for example df = pd.read_csv("phillips.csv")
+# US Phillips curve: annual unemployment vs inflation, 1990-2023, in time order
+df = pd.DataFrame(
+    {
+        YEAR: np.arange(1990, 2024),
+        UNEMPLOYMENT: [5.6, 6.8, 7.5, 6.9, 6.1, 5.6, 5.4, 4.9, 4.5, 4.2]  # 1990s recovery
+        + [4.0, 4.7, 5.8, 6.0, 5.5, 5.1, 4.6, 4.6, 5.8, 9.3]  # 2000s + recession
+        + [9.6, 8.9, 8.1, 7.4, 6.2, 5.3, 4.9, 4.4, 3.9, 3.7]  # 2010s recovery
+        + [8.1, 5.4, 3.6, 3.6],  # 2020s pandemic
+        INFLATION: [5.4, 4.2, 3.0, 3.0, 2.6, 2.8, 3.0, 2.3, 1.6, 2.2]  # 1990s
+        + [3.4, 2.8, 1.6, 2.3, 2.7, 3.4, 3.2, 2.8, 3.8, -0.4]  # 2000s
+        + [1.6, 3.2, 2.1, 1.5, 1.6, 0.1, 1.3, 2.1, 2.4, 1.8]  # 2010s
+        + [1.2, 4.7, 8.0, 4.1],  # 2020s
+    }
 )
 
-t_norm = np.linspace(0, 1, n)
+# Plot: reads only df and the constants above
+n = len(df)
+year_lo, year_hi = df[YEAR].min(), df[YEAR].max()
+x = df[UNEMPLOYMENT].to_numpy()
+y = df[INFLATION].to_numpy()
+t_norm = ((df[YEAR] - year_lo) / (year_hi - year_lo)).to_numpy()
 
 fig = go.Figure()
 
-# Line segments colored by Imprint sequential gradient
-seg_colors = pc.sample_colorscale(imprint_seq, [t_norm[i] for i in range(n - 1)])
-
+# One trace per segment, colored by the ramp at the segment's start (plotly has no per-segment line color)
+seg_colors = pc.sample_colorscale(SEQ_MARKS, list(t_norm[:-1]))
 for i in range(n - 1):
     r, g, b = pc.unlabel_rgb(seg_colors[i])
     fig.add_trace(
         go.Scatter(
-            x=unemployment[i : i + 2],
-            y=inflation[i : i + 2],
+            x=x[i : i + 2],
+            y=y[i : i + 2],
             mode="lines",
             line={"color": f"rgba({r}, {g}, {b}, 0.6)", "width": 3.5},
             hoverinfo="skip",
@@ -125,21 +76,19 @@ for i in range(n - 1):
         )
     )
 
-# Data points with Imprint sequential gradient and colorbar
+# Markers on the same ramp, with a year colorbar
 fig.add_trace(
     go.Scatter(
-        x=unemployment,
-        y=inflation,
+        x=x,
+        y=y,
         mode="markers",
         marker={
             "size": 14,
-            "color": t_norm,
-            "colorscale": imprint_seq,
+            "color": df[YEAR],
+            "colorscale": SEQ_MARKS,
             "line": {"color": PAGE_BG, "width": 2},
             "colorbar": {
-                "title": {"text": "Year", "font": {"size": 12, "color": INK}},
-                "tickvals": [0, 0.2, 0.4, 0.6, 0.8, 1],
-                "ticktext": ["1990", "1997", "2003", "2010", "2017", "2023"],
+                "title": {"text": YEAR, "font": {"size": 12, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
                 "len": 0.75,
                 "thickness": 18,
@@ -148,66 +97,56 @@ fig.add_trace(
                 "bgcolor": PAGE_BG,
             },
         },
-        customdata=np.column_stack([years, unemployment, inflation]),
+        customdata=df[[YEAR, UNEMPLOYMENT, INFLATION]].to_numpy(),
         hovertemplate=(
             "<b>%{customdata[0]:.0f}</b><br>"
-            "Unemployment: %{customdata[1]:.1f}%<br>"
-            "Inflation: %{customdata[2]:.1f}%"
+            f"{UNEMPLOYMENT}: %{{customdata[1]:.1f}}<br>"
+            f"{INFLATION}: %{{customdata[2]:.1f}}"
             "<extra></extra>"
         ),
         showlegend=False,
     )
 )
 
-# Year annotations at key time points
-key_points = {
-    0: ("1990", 45, -35),
-    9: ("1999", -50, -40),
-    19: ("2009", 50, 30),
-    30: ("2020", -55, 35),
-    32: ("2022", -55, -35),
-    33: ("2023", 50, -30),
-}
-
-for idx, (label, ax_off, ay_off) in key_points.items():
+# Key years, chosen by rule: start, end, unemployment peak, inflation peak, biggest one-year jump in unemployment
+key_rows = sorted({0, n - 1, int(np.argmax(x)), int(np.argmax(y)), 1 + int(np.argmax(np.diff(x)))})
+center = np.array([x.mean(), y.mean()])
+for idx in key_rows:
+    # Label sits outward from the middle of the path, in pixel offsets so it stays off the markers
+    away = np.array([x[idx], y[idx]]) - center
+    away = away / (np.hypot(*away) or 1.0)
     fig.add_annotation(
-        x=unemployment[idx],
-        y=inflation[idx],
-        text=f"<b>{label}</b>",
+        x=x[idx],
+        y=y[idx],
+        text=f"<b>{df[YEAR].iloc[idx]}</b>",
         showarrow=True,
         arrowhead=0,
         arrowcolor=INK_MUTED,
         arrowwidth=1.5,
-        ax=ax_off,
-        ay=ay_off,
+        ax=62 * away[0],
+        ay=-62 * away[1],
         font={"size": 11, "color": INK},
         bgcolor=ELEVATED_BG,
         borderpad=4,
     )
 
-# Directional arrows indicating temporal flow
-for start_idx, end_idx in [(10, 13), (27, 30)]:
+# Direction arrows on the two longest single segments, drawn on the middle of the segment between its markers
+seg_len = np.hypot(np.diff(x) / np.ptp(x), np.diff(y) / np.ptp(y))
+for i in np.argsort(seg_len)[-2:]:
     fig.add_annotation(
-        x=unemployment[end_idx],
-        y=inflation[end_idx],
-        ax=unemployment[start_idx],
-        ay=inflation[start_idx],
+        x=x[i] + 0.58 * (x[i + 1] - x[i]),
+        y=y[i] + 0.58 * (y[i + 1] - y[i]),
+        ax=x[i] + 0.4 * (x[i + 1] - x[i]),
+        ay=y[i] + 0.4 * (y[i + 1] - y[i]),
         xref="x",
         yref="y",
         axref="x",
         ayref="y",
         showarrow=True,
-        arrowhead=3,
-        arrowsize=2,
-        arrowwidth=2.5,
+        arrowhead=2,
+        arrowsize=1.1,
+        arrowwidth=1.5,
         arrowcolor=INK_SOFT,
-        opacity=0.6,
-    )
-
-# Decade labels for context
-for x_pos, y_pos, decade in [(6.8, 5.0, "1990s"), (6.4, -0.1, "2000s"), (4.0, 0.3, "2010s"), (5.8, 7.5, "2020s")]:
-    fig.add_annotation(
-        x=x_pos, y=y_pos, text=f"<i>{decade}</i>", showarrow=False, font={"size": 12, "color": INK_MUTED}
     )
 
 # Layout
@@ -217,9 +156,9 @@ title_size = max(round(16 * (67 / title_n if title_n > 67 else 1.0)), 11)
 
 fig.update_layout(
     autosize=False,
-    title={"text": title_text, "font": {"size": title_size, "color": INK}, "x": 0.5, "y": 0.97},
+    title={"text": title_text, "font": {"size": title_size, "color": INK}, "x": 0.5},
     xaxis={
-        "title": {"text": "Unemployment Rate (%)", "font": {"size": 12, "color": INK}},
+        "title": {"text": UNEMPLOYMENT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": GRID,
@@ -231,7 +170,7 @@ fig.update_layout(
         "zerolinecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Inflation Rate (%)", "font": {"size": 12, "color": INK}},
+        "title": {"text": INFLATION, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": GRID,
@@ -245,7 +184,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 80, "r": 100, "t": 80, "b": 60},
+    margin={"l": 80, "r": 100, "t": 60, "b": 60},
 )
 
 # Save
