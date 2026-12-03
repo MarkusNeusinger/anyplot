@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -17,6 +17,7 @@ from plotnine import (
     geom_text,
     ggplot,
     labs,
+    scale_color_manual,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -86,6 +87,10 @@ x_labels = [f"{c}\n(n={t:,})" for c, t in zip(totals[CATEGORY], totals[TOTAL], s
 SEMANTIC = {"Refunded": IMPRINT_PALETTE[4]}
 fill_values = {o: SEMANTIC.get(o, IMPRINT_PALETTE[i]) for i, o in enumerate(outcome_order)}
 
+# Label ink: white on the dark fills, dark ink on the light lavender fill (contrast)
+LIGHT_FILLS = {IMPRINT_PALETTE[1]}
+label_colors = {o: "#1A1A17" if fill_values[o] in LIGHT_FILLS else "white" for o in outcome_order}
+
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     text=element_text(size=7),
@@ -108,7 +113,8 @@ anyplot_theme = theme(
 plot = (
     ggplot(df)
     + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=OUTCOME), color=PAGE_BG, size=0.5)
-    + geom_text(aes(x=XCENTER, y=YLABEL, label=LABEL), color="white", size=7, fontweight="bold")
+    + geom_text(aes(x=XCENTER, y=YLABEL, label=LABEL, color=OUTCOME), size=7, fontweight="bold")
+    + scale_color_manual(values=label_colors, limits=outcome_order, guide=None)
     + scale_fill_manual(values=fill_values, name=OUTCOME, limits=outcome_order)
     + scale_x_continuous(breaks=x_breaks, labels=x_labels, limits=(0, 1), expand=(0, 0))
     + scale_y_continuous(
