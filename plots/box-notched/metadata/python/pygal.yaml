@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:55:50Z'
-updated: '2026-12-03T04:33:03Z'
+updated: '2026-12-03T04:39:46Z'
 generated_by: claude-sonnet
-workflow_run: 47035197091
+workflow_run: 47036233086
 issue: 2019
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,43 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notch
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'pygal draws every mark: each notched box outline, median, whisker and the outliers
-    are XY series added with chart.add(), so the plot sits on pygal''s own axis scaling
-    with no SVG post-processing'
-  - Notch geometry follows the spec formula (median ± 1.57 × IQR / √n) and the median
-    line sits at the narrowest point of each pinch; whiskers end at the most extreme
-    data value inside 1.5 × IQR, outliers drawn beyond them at their values
+  - 'pygal draws every mark: each notched box outline, median, whisker pair and the
+    outliers are XY series added with chart.add(), on pygal''s own axis scaling'
+  - Notch geometry follows the spec formula (median ± 1.57 × IQR / √n) with the median
+    line at the narrowest point; whiskers end at the most extreme value inside 1.5
+    × IQR and outliers sit beyond them at their values
   - Outliers use pygal's per-value dict ({'value', 'color', 'label'}) so each point
-    takes its box color and carries a readable tooltip label in the HTML output
-  - 'Imprint palette in canonical order (Baseline #009E73 first) identical across
-    themes; chrome tokens (PAGE_BG, INK, INK_MUTED, guide strokes) flip correctly
-    and both renders are fully legible'
-  - Uniform 48 px tick labels on both axes, y-only muted grid, x guides off for the
-    categorical axis, value axis fitted to the data rather than forced to zero
+    takes its box colour and carries a tooltip label in the HTML output
+  - 'Imprint palette in canonical order (Baseline #009E73 first), identical across
+    themes; chrome tokens flip correctly and both renders are fully legible'
+  - Value axis fitted to the data (≈10–220 ms) rather than forced to zero, so the
+    boxes use the plot height
   weaknesses:
-  - 'SC-04 (both): the four dark brackets above the boxes (meaning ''notches do not
-    overlap'') have no legend entry or direct label, so a reader cannot tell what
-    they mark → give the bracket encoding a key (a legend entry or a direct label)
-    or drop the bracket layer. Likely cause: show_legend=False hides the ''Notches
-    do not overlap'' series name, which only appears in the HTML tooltip.'
-  - 'Suggestion: a light fill inside each box (pygal fill=True on the box series with
-    a low-opacity Style) would give the boxes more visual weight against the grid.'
-  - 'Suggestion: the headroom above the brackets (about 225–260 ms) could be trimmed
-    so the boxes use more of the plot height.'
+  - 'Suggestion: a light low-opacity fill inside each box would give the boxes more
+    visual weight against the grid while keeping the notch edge crisp.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "box-notched · python · pygal · anyplot.ai" dark, centered, well inside the top edge; y-axis title "Response Time (ms)" and x-axis title "Server Configuration" dark and readable; y ticks 20–260 and x category labels (Baseline, Config A–D) at equal size; subtle dashed muted horizontal grid only; no legend.
-      Data: five outlined notched boxes (Baseline #009E73, Config A #C475FD, Config B #4467A3, Config C #BD8233, Config D #AE3030) with clear inward pinches at the median, median line across the narrowest point, capped whiskers, filled outlier dots in box color (Baseline 45/55/200/210, A 144, B 200, C 27, D 190). Four dark square brackets at ~222 ms span each adjacent pair. First series is #009E73.
+      Chrome: title "box-notched · python · pygal · anyplot.ai" dark and centered; y-axis title "Response Time (ms)" and x-axis title "Server Configuration" dark and readable; y ticks 20–220 and category labels Baseline, Config A–D at equal size; subtle dashed muted horizontal grid only; no legend.
+      Data: five outlined notched boxes (Baseline #009E73, Config A #C475FD, Config B #4467A3, Config C #BD8233, Config D #AE3030), each pinched inward at the median with the median line at the narrowest point; capped whiskers; filled outlier dots in box colour (Baseline 45/55/200/210, A 144, B 200, C 27, D 190). No annotation layer. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, all readable; grid muted and subtle; no dark-on-dark text. Brackets flip to light ink.
-      Data: same five Imprint hues, same geometry and outliers as the light render; categorical colors identical across themes.
+      Chrome: title, axis titles and tick labels in light ink, all readable; grid muted and subtle; no dark-on-dark text.
+      Data: same five Imprint hues, same geometry and outliers as the light render; categorical colours identical across themes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,32 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, ticks 48 both axes); readable in both themes
+        comment: Explicit sizes (title 66, ticks 48 on both axes, axis titles); y
+          ticks 20–220 and category labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outliers and brackets clear of each other
+        comment: No text collisions; outlier dots clear of whisker caps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stroke width 5 for box outlines, outlier dots size 12; all visible
-          in both themes
+        comment: Stroke width 5 for outlines and whiskers, outlier dots size 12; all
+          visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, categories also named on the x axis
+        comment: Imprint hues; categories also named on the x axis, so colour is never
+          the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; nothing cut off
+        comment: Plot area fills the 3200×1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, #009E73 first, theme-correct backgrounds'
+        comment: 'Imprint in canonical order, #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          colours identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -113,17 +107,16 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: x guides off on the categorical axis, notch indent and whisker cap
-          width tuned to the box width
+        comment: Notch indent, whisker cap width and median length tuned to the box
+          width so the median ends exactly at the notch apex
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Bracket layer is an unrequested annotation and earns no credit; data
-          displayed without a chosen focal point
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,20 +130,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Notches ±1.57·IQR/√n, quartile box, whiskers at most extreme value
-          within 1.5·IQR, outliers, color per category; C1–C4 shown
+        comment: Notches at ±1.57·IQR/√n, Q1–Q3 box, whiskers to most extreme value
+          within 1.5·IQR, outliers, colour per category; C1–C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; shared value axis not forced to zero
+        comment: Marks at their values; one shared value axis fitted to the data,
+          not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; bracket encoding has no key (defect line)
+        passed: true
+        comment: Title in the mandated format; single colour per category named on
+          the x axis, legend hidden as N/A for one-series-per-category boxes
     data_quality:
       score: 15
       max: 15
@@ -160,7 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different spreads, medians and outliers on both sides
+        comment: Different medians and spreads, overlapping and non-overlapping notches,
+          outliers above and below
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,8 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Notch half-width computed as 1.57*IQR/sqrt(n) in code; whisker ends
-          computed from data inside the fences; ms values plausible
+        comment: 'Checked in code: notch = 1.57*IQR/sqrt(n) and whisker ends computed
+          from values inside the 1.5·IQR fences; ms values plausible'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +197,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; no fake UI
+        comment: Proportionate; pygal.Box has no notch option, so the XY outline is
+          justified
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via render_to_png/render_to_file
+        comment: plot-{THEME}.png and .html via render_to_png / render_to_file
     library_mastery:
       score: 5
       max: 10
@@ -217,30 +214,26 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with stroked series; default
+        comment: pygal.XY with stroked series and Style tokens; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value dict with color and tooltip label for outliers in the interactive
-          HTML
+        comment: Per-value dicts give each outlier its box colour and a tooltip label
+          in the interactive HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T04:29:17Z'
+  rendered_at: '2026-12-03T04:36:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - groupby-aggregation
-  styling:
-  - minimal-chrome
-  - grid-styling
+  dataprep: []
+  styling: []
