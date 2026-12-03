@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
-Library: bokeh 3.9.2 | Python 3.13.15
-Quality: 93/100 | Updated: 2026-08-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, HoverTool, LabelSet, LinearColorMapper
 from bokeh.plotting import figure
@@ -23,12 +24,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - realistic financial/economic indicators
-variables = ["GDP", "Unemployment", "Inflation", "Interest Rate", "Stock Index", "Consumer Conf.", "Housing", "Exports"]
-n_vars = len(variables)
+# Constants
+CORRELATION = "Correlation"  # role: correlation_matrix
+TEXT_FLIP = 0.45  # |r| above this reads white on the saturated cells
+N_HIGHLIGHT = 2  # strongest off-diagonal relationships to outline
 
-# Generate realistic correlation matrix with known economic relationships
-base_corr = np.array(
+# Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
+# Realistic economic indicators with known relationships (GDP and stock index rise together,
+# unemployment moves against consumer confidence)
+variables = ["GDP", "Unemployment", "Inflation", "Interest Rate", "Stock Index", "Consumer Conf.", "Housing", "Exports"]
+df = pd.DataFrame(
     [
         [1.00, -0.72, 0.35, 0.28, 0.85, 0.78, 0.65, 0.72],  # GDP
         [-0.72, 1.00, -0.15, -0.22, -0.68, -0.82, -0.55, -0.48],  # Unemployment
@@ -38,50 +43,36 @@ base_corr = np.array(
         [0.78, -0.82, -0.25, -0.35, 0.72, 1.00, 0.68, 0.55],  # Consumer Confidence
         [0.65, -0.55, -0.18, -0.42, 0.58, 0.68, 1.00, 0.45],  # Housing
         [0.72, -0.48, 0.22, 0.15, 0.62, 0.55, 0.45, 1.00],  # Exports
-    ]
+    ],
+    index=variables,
+    columns=variables,
 )
+df.index.name = df.columns.name = "Economic Indicators"
 
-# Mask upper triangle (above the diagonal) to avoid redundant mirrored cells
-mask = np.triu(np.ones_like(base_corr, dtype=bool), k=1)
-corr_matrix = np.where(mask, np.nan, base_corr)
+# Plot
+variables = list(df.index)
+corr = df.to_numpy()
 
-# Prepare data for heatmap — text color adapts per-cell so it stays legible
-# against both the strongly-saturated ends AND the near-zero midpoint, which
-# is itself theme-adaptive (near-white on light, near-black on dark).
-x_data = []
-y_data = []
-values = []
-text_values = []
-text_colors = []
-cell_ij = []
+# Mask the upper triangle (above the diagonal) to avoid redundant mirrored cells
+lower = np.tril(np.ones_like(corr, dtype=bool))
+rows, cols = np.nonzero(lower)
+values = corr[rows, cols]
 
-for i, var_y in enumerate(variables):
-    for j, var_x in enumerate(variables):
-        if not np.isnan(corr_matrix[i, j]):
-            x_data.append(var_x)
-            y_data.append(var_y)
-            val = corr_matrix[i, j]
-            values.append(val)
-            text_values.append(f"{val:.2f}")
-            text_colors.append("#FFFFFF" if abs(val) > 0.45 else INK)
-            cell_ij.append((i, j))
+# Highlight the strongest off-diagonal relationships with a bold outline
+strength = np.where(rows == cols, -1.0, np.abs(values))
+strongest = set(np.argsort(-strength)[:N_HIGHLIGHT])
 
-# Highlight the two strongest off-diagonal relationships with a bold outline
-# so the viewer's eye lands on the most important correlations first.
-off_diag = [(idx, abs(v)) for idx, (v, (i, j)) in enumerate(zip(values, cell_ij, strict=True)) if i != j]
-strongest = {idx for idx, _ in sorted(off_diag, key=lambda pair: pair[1], reverse=True)[:2]}
-cell_line_colors = [INK if idx in strongest else PAGE_BG for idx in range(len(values))]
-cell_line_widths = [6 if idx in strongest else 2 for idx in range(len(values))]
-
+# Text color adapts per cell so it stays legible against both the saturated ends
+# and the near-zero midpoint, which is itself theme-adaptive.
 source = ColumnDataSource(
     data={
-        "x": x_data,
-        "y": y_data,
+        "x": [variables[j] for j in cols],
+        "y": [variables[i] for i in rows],
         "values": values,
-        "text": text_values,
-        "text_color": text_colors,
-        "line_color": cell_line_colors,
-        "line_width": cell_line_widths,
+        "text": [f"{v:.2f}" for v in values],
+        "text_color": ["#FFFFFF" if abs(v) > TEXT_FLIP else INK for v in values],
+        "line_color": [INK if k in strongest else PAGE_BG for k in range(len(values))],
+        "line_width": [6 if k in strongest else 2 for k in range(len(values))],
     }
 )
 
@@ -113,7 +104,7 @@ p = figure(
     width=2400,
     height=2400,
     x_range=variables,
-    y_range=list(reversed(variables)),
+    y_range=variables[::-1],
     x_axis_location="below",
     title=title,
     toolbar_location=None,
@@ -143,7 +134,7 @@ hover = HoverTool(
     <div style="background-color:{ELEVATED_BG}; border:1px solid {INK_SOFT};
                 border-radius:4px; padding:8px 10px; font-size:14px; color:{INK};">
         <div><b>@y</b> &times; <b>@x</b></div>
-        <div style="color:{INK_SOFT}; margin-top:2px;">Correlation: <b>@text</b></div>
+        <div style="color:{INK_SOFT}; margin-top:2px;">{CORRELATION}: <b>@text</b></div>
     </div>
     """,
 )
@@ -170,7 +161,7 @@ color_bar = ColorBar(
     label_standoff=20,
     width=60,
     location=(0, 0),
-    title="Correlation",
+    title=CORRELATION,
     title_text_font_size="34pt",
     major_label_text_font_size="28pt",
     title_standoff=15,
@@ -187,8 +178,8 @@ p.title.align = "center"
 p.title.text_color = INK
 
 # Domain-specific axis labels
-p.xaxis.axis_label = "Economic Indicators"
-p.yaxis.axis_label = "Economic Indicators"
+p.xaxis.axis_label = df.columns.name
+p.yaxis.axis_label = df.index.name
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
@@ -234,6 +225,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless; pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
