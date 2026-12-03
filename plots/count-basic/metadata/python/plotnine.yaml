@@ -2,48 +2,48 @@ library: plotnine
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:41:29Z'
-updated: '2026-08-11T07:17:07Z'
+updated: '2026-12-03T01:40:00Z'
 generated_by: claude-sonnet
-workflow_run: 31467632004
+workflow_run: 47012763667
 issue: 2033
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'Intentional data storytelling: the modal category (5 Stars) is highlighted in
-    Imprint brand green #009E73 while all other bars use the adaptive muted anchor,
-    giving the chart an immediate focal point without needing a legend.'
-  - 'Idiomatic plotnine grammar-of-graphics usage: count and percentage labels are
-    both derived natively via stat="count" and after_stat(), with a deliberate aes(group=1)
-    override so prop computes share-of-total instead of plotnine''s default share-of-fill-group.'
-  - Fully explicit, theme-adaptive styling (font sizes, colors, grid, spines) that
-    is correct and consistent in both light and dark renders; canvas is exactly 3200x1800
-    as required.
-  - Realistic, neutral survey-ratings dataset with percentages that sum exactly to
-    100% and a plausible right-skewed satisfaction distribution.
+  - 'Native plotnine count statistics: geom_bar counts the raw per-response rows,
+    and both label layers read after_stat(''count'') and after_stat(''prop'') from
+    stat=''count'', with aes(group=1) forcing prop to share-of-total, so every number
+    on the chart falls out of the data.'
+  - 'Single brand-green #009E73 fill for all five bars, exactly the basic variant''s
+    one-color encoding, identical in both renders.'
+  - Bars ordered by descending frequency through scale_x_discrete(limits=value_counts
+    order), derived from df rather than typed.
+  - 'Two-tier label hierarchy: bold ink count over a smaller muted percentage, both
+    readable in light and dark and clear of each other.'
+  - Theme-adaptive chrome threaded through tokens (PAGE_BG, INK, INK_SOFT, INK_MUTED);
+    the y-axis starts at zero with whole-number ticks and 16 % top expansion reserved
+    for the labels.
   weaknesses:
-  - Axis lines/spines are kept on the left and bottom rather than fully removed, leaving
-    slightly more chrome than a fully polished 'spines removed' treatment would (VQ-05/DE-02).
-  - The after_stat/prop technique for percentage labels is powerful but is common
-    to any grammar-of-graphics library (ggplot2, letsplot); a more plotnine-distinctive
-    touch (e.g. coord_flip for a horizontal count plot) would push Library Mastery
-    further.
+  - 'Suggestion: a slightly larger percentage label (6 pt) would sit closer in weight
+    to the 8 pt count label while keeping the hierarchy.'
+  - 'Suggestion: the x-axis title is the column constant''s raw value ''Rating'';
+    a descriptive form such as ''Star rating'' would read a little better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white and not dark.
-      Chrome: Title "count-basic · python · plotnine · anyplot.ai" is bold dark text, clearly visible. Y-axis title "Number of Responses" with ticks at 0/100/200/300 and faint horizontal gridlines. X-axis title "Rating" with category tick labels "5 Stars".."1 Star". All chrome text is dark-on-light and fully legible.
-      Data: Five vertical bars in descending order (285, 198, 142, 89, 56 responses). The modal "5 Stars" bar is rendered in Imprint brand green #009E73; the remaining four bars use the adaptive "muted" grey (#6B6A63 in light theme). Each bar has a bold black count label and a smaller grey percentage label stacked above it (37%, 26%, 18%, 12%, 7% — sums to 100%).
+      Background: warm off-white #FAF8F1, neither pure white nor dark.
+      Chrome: bold dark title "count-basic · python · plotnine · anyplot.ai" (~56 % of width); y-axis title "Number of Responses" with ticks 0/100/200/300 and faint horizontal gridlines only; x-axis title "Rating" with category ticks "5 Stars" … "1 Star"; left and bottom axis lines in INK_SOFT. All text dark on light and readable.
+      Data: five vertical bars, all brand green #009E73, descending 285, 198, 142, 89, 56 from a zero baseline; a bold dark count label and a smaller muted percentage (37 %, 26 %, 18 %, 12 %, 7 %) above each bar, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black and not light.
-      Chrome: Same title and axis titles, now rendered in light/white text, fully legible against the dark background. Gridlines and axis lines remain subtly visible. No dark-on-dark text found anywhere.
-      Data: The modal "5 Stars" bar remains the identical brand green #009E73, confirming data-color parity with the light render. The four "Other" bars render in the adaptive lighter grey-muted tone (#A8A79F) — this is the documented theme-adaptive "muted" semantic anchor, not one of the fixed 8 categorical hues, so the shift between themes is expected and compliant rather than a violation. Count labels are bold white, percentage labels are a softer grey, both clearly legible.
+      Background: warm near-black #1A1A17, neither pure black nor light.
+      Chrome: same title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0), gridlines subtle but visible; no dark-on-dark text anywhere.
+      Data: the five bars are the identical #009E73 green as in the light render; count labels bold near-white, percentage labels soft grey, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,72 +55,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via theme(); readable in both themes,
-          no overflow, title ~78% of width (expected for the mandated title)
+        comment: All font sizes set explicitly (title 12, axis titles 10, ticks 8,
+          labels 8/6); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Count and percentage labels are cleanly stacked above bars with no
-          collisions
+        comment: Count and percentage labels stacked cleanly above each bar, no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar width (0.62) and spacing well suited to 5 categories
+        comment: Five bars at width 0.62 with even gaps; labels fit their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. muted grey is CVD-safe, no red-green reliance
+        comment: High-contrast fills against both backgrounds; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the large majority of the 3200x1800 canvas with balanced
-          margins
+        comment: 3200x1800 canvas well used; nothing clipped; balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Rating" and "Number of Responses" are descriptive'
+        comment: '''Number of Responses'' and ''Rating'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 on the highlighted bar, adaptive muted anchor
-          for the rest, theme-correct backgrounds in both renders'
+        comment: 'Brand green #009E73 for the first series; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful highlight-based color use and clean typography, clearly
-          above library defaults
+        passed: false
+        comment: Two-tier label typography (bold ink count over smaller muted percentage)
+          chosen beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle single-axis grid and panel border removed, but left/bottom
-          axis lines are kept rather than fully removed
+        passed: false
+        comment: Top expansion of 16 % reserved for the stacked labels and a thin
+          page-colored bar outline; otherwise the baseline spine and grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Color-highlighted modal category plus count+percentage labels let
-          the viewer see the insight immediately
+        passed: false
+        comment: Descending order is what the Notes ask; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Native geom_bar(stat="count") count plot from raw per-observation
-          data, as required
+        comment: Correct count plot, one color, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Descending sort, count labels, and optional percentage annotations
-          all present
+        comment: Descending order, count labels on top, consistent width and spacing;
+          C1-C3 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rating on X, count on Y, all categories visible
+        comment: Bars from zero, untruncated count axis with whole-number ticks; only
+          labels are nudged
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches "count-basic · python · plotnine · anyplot.ai"; no
-          legend needed (fill hidden via show_legend=False, categories self-labeled
-          on X)
+        comment: Mandated title format; single color needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,21 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a full descending frequency distribution across 5 categories
-          with both counts and shares
+        comment: Raw rows counted, a dominant category and a small tail shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible streaming-survey ratings scenario
+        comment: Neutral 1-5 star survey ratings
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sum exactly to 100% and match a realistic right-skewed
-          satisfaction distribution
+        comment: 770 responses; checked percentages 285/770=37 %, 198/770=26 %, 142/770=18
+          %, 89/770=12 %, 56/770=7 % match the labels
     code_quality:
       score: 10
       max: 10
@@ -186,13 +180,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes
+        comment: Imports, tokens, data, plot, save top to bottom; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data construction, no randomness
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,42 +199,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake UI
+        comment: Counts and shares come from stat='count'; nothing hand-computed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f"plot-{THEME}.png", ...) with correct dpi/size, current
-          API
+        comment: Saves plot-{THEME}.png via ggplot.save, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: High-level ggplot()/geom_bar()/geom_text(stat="count") grammar, no
-          manual computation
+        passed: false
+        comment: stat='count' with after_stat labels and scale_x_discrete(limits=…)
+          ordering — the grammar-of-graphics way
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: after_stat("prop") with aes(group=1) override is a genuine grammar-of-graphics
-          technique, though shared with other ggplot-family libraries rather than
-          unique to plotnine
+        passed: false
+        comment: after_stat('prop') with an aes(group=1) override and geom_text format_string
+          percentage formatting
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T01:37:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - edge-highlighting
-  - minimal-chrome
+  - grid-styling
