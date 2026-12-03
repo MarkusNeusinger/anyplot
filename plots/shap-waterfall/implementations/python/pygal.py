@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-waterfall: SHAP Waterfall Plot for Feature Attribution
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-08
@@ -13,6 +13,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != _here]
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -27,28 +28,41 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 POSITIVE = "#AE3030"
 NEGATIVE = "#4467A3"
 
-# Data – customer churn prediction SHAP explanation
-feature_names = [
-    "Monthly Charges",
-    "Contract Type",
-    "Tenure",
-    "Online Security",
-    "Internet Service",
-    "Tech Support",
-    "Num. of Services",
-    "Payment Method",
-    "Device Protection",
-    "Streaming TV",
-]
-shap_raw = [0.20, 0.15, -0.12, -0.10, 0.08, -0.06, 0.05, 0.04, -0.03, 0.02]
-base_value = 0.25
-final_value = round(base_value + sum(shap_raw), 4)  # 0.48
+# Columns: set these to your table's column names
+FEATURE = "Feature"  # role: feature
+SHAP_VALUE = "SHAP value"  # role: shap_value
+BASE_VALUE = "Base value"  # role: base_value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shap.csv")
+df = pd.DataFrame(
+    {
+        FEATURE: [
+            "Monthly Charges",
+            "Contract Type",
+            "Tenure",
+            "Online Security",
+            "Internet Service",
+            "Tech Support",
+            "Num. of Services",
+            "Payment Method",
+            "Device Protection",
+            "Streaming TV",
+        ],
+        SHAP_VALUE: [0.20, 0.15, -0.12, -0.10, 0.08, -0.06, 0.05, 0.04, -0.03, 0.02],
+        BASE_VALUE: [0.25] * 10,
+    }
+)
+
+# Plot: reads only df and the constants above
+known = df.dropna(subset=[SHAP_VALUE, BASE_VALUE]).astype({SHAP_VALUE: float, BASE_VALUE: float})
+base_value = float(known[BASE_VALUE].iloc[0])
+final_value = round(base_value + known[SHAP_VALUE].sum(), 4)
 
 # Sort ascending by abs magnitude (pygal draws the first label at the bottom, the last at the top),
 # so the chain climbs from the base value at the bottom to the prediction next to the largest bar on top
-idx = sorted(range(len(shap_raw)), key=lambda i: abs(shap_raw[i]))
-features = [feature_names[i] for i in idx]
-shap_vals = [shap_raw[i] for i in idx]
+ordered = known.sort_values(SHAP_VALUE, key=abs, kind="stable")
+features = ordered[FEATURE].tolist()
+shap_vals = ordered[SHAP_VALUE].tolist()
 
 # Cumulative chain from the base value to the prediction
 chain = base_value + np.concatenate([[0.0], np.cumsum(shap_vals)])
@@ -58,7 +72,9 @@ left_edges = np.minimum(chain[:-1], chain[1:])
 step = 10 ** np.floor(np.log10(chain.max() - chain.min()))
 axis_lo = np.floor(chain.min() / step) * step
 axis_hi = np.ceil((chain.max() + 0.25 * step) / (step / 2)) * (step / 2)
-ticks = [t for t in np.arange(axis_lo, axis_hi + 1e-9, step) if min(abs(t - base_value), abs(t - final_value)) > 0.3 * step]
+ticks = [
+    t for t in np.arange(axis_lo, axis_hi + 1e-9, step) if min(abs(t - base_value), abs(t - final_value)) > 0.3 * step
+]
 references = [
     {"value": base_value, "label": f"Base {base_value:.2f}"},
     {"value": final_value, "label": f"Prediction {final_value:.2f}"},
@@ -66,9 +82,7 @@ references = [
 
 # Waterfall stacking: a transparent spacer up to each segment's left edge, then the segment itself
 spacer_data = [{"value": float(edge), "style": "fill: none; stroke: none"} for edge in left_edges]
-shap_data = [
-    {"value": abs(v), "color": POSITIVE if v >= 0 else NEGATIVE, "label": f"{v:+.2f}"} for v in shap_vals
-]
+shap_data = [{"value": abs(v), "color": POSITIVE if v >= 0 else NEGATIVE, "label": f"{v:+.2f}"} for v in shap_vals]
 
 # Style
 custom_style = Style(
@@ -102,7 +116,7 @@ chart = pygal.HorizontalStackedBar(
     style=custom_style,
     title="Customer Churn Prediction · shap-waterfall · python · pygal · anyplot.ai",
     x_title="Predicted churn probability (base value + SHAP contributions)",
-    y_title="Feature (ordered by |SHAP value|)",
+    y_title=f"{FEATURE} (ordered by |SHAP value|)",
     show_legend=False,
     show_y_guides=False,
     show_x_guides=False,
