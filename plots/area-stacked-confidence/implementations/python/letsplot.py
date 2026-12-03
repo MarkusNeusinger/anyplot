@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -73,7 +73,7 @@ fills = dict(zip(sources, IMPRINT_PALETTE, strict=False))
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major_y=element_line(color=GRID, size=0.3),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
