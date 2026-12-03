@@ -1,12 +1,13 @@
 """ anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-27
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
 
 import altair as alt
+import numpy as np
 import pandas as pd
 
 
@@ -78,7 +79,10 @@ arrow_df = pd.DataFrame(
         "transition": transitions["upper"] + " → " + transitions["lower"],
     }
 )
-arrow_df["y_mid"] = (arrow_df["y_upper"] + arrow_df["y_lower"]) / 2
+# Label anchor 35% up the arrow on the symlog scale (constant=1), clear of the level lines between the ends
+symlog = arrow_df[["y_upper", "y_lower"]].apply(lambda y: np.sign(y) * np.log1p(y.abs()))
+mid = symlog["y_lower"] + 0.35 * (symlog["y_upper"] - symlog["y_lower"])
+arrow_df["y_mid"] = np.sign(mid) * np.expm1(mid.abs())
 arrow_df["wavelength"] = HC_EV_NM / (arrow_df["y_upper"] - arrow_df["y_lower"])
 arrow_df["wl_label"] = arrow_df["wavelength"].round().astype(int).astype(str) + " nm"
 # Wavelength labels sit just right of their arrow; on a short arrow (on the symlog axis) they hang below its head
@@ -86,7 +90,7 @@ arrow_df["x_label"] = arrow_df["x"] + 0.22
 arrow_df["is_short"] = (arrow_df["y_upper"] - arrow_df["y_lower"]) < 0.5 * df[ENERGY].abs().max() / 4
 
 # Symlog scale spreads the converging upper levels and compresses the n=1 to n=2 gap
-y_scale = alt.Scale(type="symlog", constant=1, domain=[df[ENERGY].min() * 1.1, df[ENERGY].max() + 1])
+y_scale = alt.Scale(type="symlog", constant=1, domain=[df[ENERGY].min() * 1.1, df[ENERGY].max() + 0.3])
 y_axis = alt.Axis(
     titleFontSize=14, labelFontSize=11, titlePadding=10, values=df[ENERGY].tolist(), format=".2f", gridOpacity=0.12
 )
@@ -130,7 +134,13 @@ arrow_shafts = (
             "series:N",
             scale=series_scale,
             legend=alt.Legend(
-                title="Spectral series", orient="top-left", offset=5, titleFontSize=11, labelFontSize=11, symbolSize=150
+                title="Spectral series",
+                orient="top-left",
+                offset=5,
+                padding=10,
+                titleFontSize=11,
+                labelFontSize=11,
+                symbolSize=150,
             ),
         ),
         tooltip=["transition:N", "series:N", alt.Tooltip("wl_label:N", title="Wavelength")],
@@ -153,8 +163,8 @@ wl_beside = (
 )
 wl_below = (
     alt.Chart(arrow_df[arrow_df["is_short"]])
-    .mark_text(align="left", dy=14, **wl_style)
-    .encode(x="x:Q", y="y_lower:Q", text="wl_label:N")
+    .mark_text(align="left", dx=16, **wl_style)
+    .encode(x="x_label:Q", y="y_lower:Q", text="wl_label:N")
 )
 
 chart = (
