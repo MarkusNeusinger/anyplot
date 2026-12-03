@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: matplotlib 3.11.1 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-08-11
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -20,11 +21,20 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 SECONDARY = "#C475FD"  # Imprint palette position 2
 
-# Data - Modeling diminishing returns (economics example)
+# Columns: set these to your table's column names
+INVESTMENT = "Investment (units)"  # role: x
+RETURN = "Return (units)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
+# Modeling diminishing returns (economics example): y = -0.5x² + 6x + 5 + noise
 np.random.seed(42)
-x = np.linspace(0, 10, 80)
-# Quadratic relationship: y = -0.5x² + 6x + 5 + noise
-y = -0.5 * x**2 + 6 * x + 5 + np.random.normal(0, 2, len(x))
+_x = np.linspace(0, 10, 80)
+df = pd.DataFrame({INVESTMENT: _x, RETURN: -0.5 * _x**2 + 6 * _x + 5 + np.random.normal(0, 2, len(_x))})
+
+# Plot: reads only df and the constants above
+observed = df.dropna(subset=[INVESTMENT, RETURN])  # a missing value has no mark and no weight in the fit
+x = observed[INVESTMENT].to_numpy()
+y = observed[RETURN].to_numpy()
 
 # Fit polynomial regression (degree 2 - quadratic)
 coeffs = np.polyfit(x, y, 2)
@@ -38,7 +48,7 @@ ss_res = np.sum((y - y_pred) ** 2)
 ss_tot = np.sum((y - np.mean(y)) ** 2)
 r_squared = 1 - (ss_res / ss_tot)
 
-# Plot — canonical landscape canvas: figsize(8, 4.5) @ dpi=400 => 3200x1800px
+# Canonical landscape canvas: figsize(8, 4.5) @ dpi=400 => 3200x1800px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -105,8 +115,8 @@ ax.annotate(
 )
 
 # Style
-ax.set_xlabel("Investment (units)", fontsize=10, color=INK)
-ax.set_ylabel("Return (units)", fontsize=10, color=INK)
+ax.set_xlabel(INVESTMENT, fontsize=10, color=INK)
+ax.set_ylabel(RETURN, fontsize=10, color=INK)
 ax.set_title(
     "scatter-regression-polynomial · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK
 )
