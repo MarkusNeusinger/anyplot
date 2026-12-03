@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: letsplot 4.11.0 | Python 3.13.15
 Quality: 94/100 | Created: 2026-08-18
@@ -42,9 +42,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette (categorical, canonical order) — position 1 always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — a production line's stage-by-stage cumulative item counts (manufacturing CFD)
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative Items"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# A production line's stage-by-stage cumulative item counts (manufacturing CFD), long format, stages in workflow order
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-04-01", periods=n_days, freq="D")
@@ -59,74 +65,68 @@ cumulative[0] = np.cumsum(daily_intake)
 # capacity above Machining's steady output, letting it drain the queue of
 # Machining-finished items faster than Machining refills it -- the visible
 # Machining band (between the Assembly and Machining curves) narrows during
-# that window before widening again once the surge ends, covering both the
-# widening- and narrowing-band behaviors named in the spec.
-capacity_schedules = []
-for stage_idx, cap in enumerate(base_capacity):
-    if cap is None:
-        capacity_schedules.append(None)
-        continue
-    schedule = np.full(n_days, cap, dtype=float)
-    if stages[stage_idx] == "Assembly":
-        schedule[50:70] = 30
-    capacity_schedules.append(schedule)
-
+# that window, covering both the widening- and narrowing-band behaviors.
 for stage_idx in range(1, len(stages)):
+    capacity = np.full(n_days, base_capacity[stage_idx], dtype=float)
+    if stages[stage_idx] == "Assembly":
+        capacity[50:70] = 30
     upstream = cumulative[stage_idx - 1]
-    capacity = capacity_schedules[stage_idx]
     processed = 0.0
     for day in range(n_days):
-        throughput = min(upstream[day] - processed, capacity[day])
-        processed += throughput
+        processed += min(upstream[day] - processed, capacity[day])
         cumulative[stage_idx, day] = processed
 
-# Locate the widest Machining-band moment (pre-surge congestion peak) to call
-# out the bottleneck directly rather than leaving it for the viewer to spot.
-machining_band_width = cumulative[1] - cumulative[2]
-peak_day = int(np.argmax(machining_band_width))
-peak_label = pd.DataFrame(
-    {
-        "date": [dates[peak_day]],
-        "count": [(cumulative[1, peak_day] + cumulative[2, peak_day]) / 2],
-        "label": ["Machining congestion peak"],
-    }
-)
+df = pd.DataFrame({DATE: np.tile(dates, len(stages)), STAGE: np.repeat(stages, n_days), COUNT: cumulative.flatten()})
+
+# Plot: reads only df and the constants above
+stage_order = list(df[STAGE].unique())  # workflow order, earliest stage first
+n_stages = len(stage_order)
 
 # geom_area(position='identity') stacks layers by *factor level* order: the first
 # level renders in front, the last level renders behind. The smallest (latest-stage)
 # curve must be the first level so it sits in front, and the largest (earliest-stage)
 # curve must be the last level so it sits behind and shows through as the top band.
-z_order = list(reversed(stages))
+df[STAGE] = pd.Categorical(df[STAGE], categories=stage_order[::-1], ordered=True)
 
-flow_df = pd.DataFrame(
-    {
-        "date": np.tile(dates, len(stages)),
-        "stage": pd.Categorical(np.repeat(stages, n_days), categories=z_order, ordered=True),
-        "count": cumulative.flatten(),
-    }
-)
-
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
-plot = (
-    ggplot(flow_df, aes(x="date", y="count", fill="stage"))
-    + geom_area(position="identity", color=PAGE_BG, size=0.6)
-    + geom_line(aes(color="stage"), position="identity", size=0.9, show_legend=False)
-    + geom_label(
-        aes(x="date", y="count", label="label"),
-        data=peak_label,
-        inherit_aes=False,
-        color=INK,
-        fill=ELEVATED_BG,
-        size=3.5,
-        label_padding=0.3,
+# Call out the widest moment of the first processing stage, the one fed straight from intake.
+callout = []
+if n_stages >= 3:
+    table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, observed=False)[stage_order]
+    peak_stage, next_stage = stage_order[1], stage_order[2]
+    peak_date = (table[peak_stage] - table[next_stage]).idxmax()
+    peak_label = pd.DataFrame(
+        {
+            DATE: [peak_date],
+            COUNT: [(table.loc[peak_date, peak_stage] + table.loc[peak_date, next_stage]) / 2],
+            "label": [f"{peak_stage} congestion peak"],
+        }
     )
-    + scale_fill_manual(values=IMPRINT_PALETTE, breaks=stages, name="Stage")
-    + scale_color_manual(values=IMPRINT_PALETTE, breaks=stages)
+    callout = [
+        geom_label(
+            aes(x=DATE, y=COUNT, label="label"),
+            data=peak_label,
+            inherit_aes=False,
+            color=INK,
+            fill=ELEVATED_BG,
+            size=3.5,
+            label_padding=0.3,
+        )
+    ]
+
+stage_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_stages)]
+plot = (
+    ggplot(df, aes(x=DATE, y=COUNT, fill=STAGE))
+    + geom_area(position="identity", color=PAGE_BG, size=0.6)
+    + geom_line(aes(color=STAGE), position="identity", size=0.9, show_legend=False)
+    + scale_fill_manual(values=stage_colors, breaks=stage_order, name=STAGE)
+    + scale_color_manual(values=stage_colors, breaks=stage_order)
     + scale_x_datetime(format="%b %d")
-    + labs(x="Date", y="Cumulative Items")
+    + labs(x=DATE, y=COUNT)
     + ggtitle("area-cumulative-flow · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
 )
+for layer in callout:
+    plot += layer
 
 # Style — theme-adaptive chrome (see prompts/library/letsplot.md)
 plot = (
