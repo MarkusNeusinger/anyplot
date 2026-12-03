@@ -1,7 +1,7 @@
 """ anyplot.ai
 pie-basic: Basic Pie Chart
 Library: pygal 3.1.0 | Python 3.13.13
-Quality: 76/100 | Updated: 2026-05-28
+Quality: 79/100 | Updated: 2026-05-28
 """
 
 import os
