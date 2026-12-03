@@ -1,332 +1,241 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 58/100 | Updated: 2026-05-11
 """
 
+import math
 import os
-import sys
-from pathlib import Path
+from itertools import pairwise
+
+import cairosvg
+import numpy as np
+import pandas as pd
+import pygal
+from pygal.style import Style
 
 
-# Remove script directory from path to avoid name collision with pygal package
-_script_dir = str(Path(__file__).parent)
-sys.path = [p for p in sys.path if p != _script_dir]
-
-import cairosvg  # noqa: E402
-import numpy as np  # noqa: E402
-import pygal  # noqa: E402
-from pygal.style import Style  # noqa: E402
-
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: Mathematical function - Gaussian peaks on a 2D surface
-np.random.seed(42)
-n_points = 80
-x = np.linspace(-3, 3, n_points)
-y = np.linspace(-3, 3, n_points)
-X, Y = np.meshgrid(x, y)
+# Imprint palette (a single series here, so only the brand green is used)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-Z = (
-    1.5 * np.exp(-((X - 1) ** 2 + (Y - 1) ** 2))
-    - 1.0 * np.exp(-((X + 1) ** 2 + (Y + 1) ** 2))
-    + 0.8 * np.exp(-((X - 1) ** 2 + (Y + 1.5) ** 2) / 0.5)
-    + 0.5 * np.exp(-((X + 1.5) ** 2 + (Y - 0.5) ** 2) / 0.8)
+# Imprint diverging ramp for fields: the midpoint is the page color
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+
+# Columns: set these to your table's column names
+X_POS = "X Position (a.u.)"  # role: x
+Y_POS = "Y Position (a.u.)"  # role: y
+INTENSITY = "Intensity"  # role: z
+
+# Data: Gaussian peaks and a basin on a regular 80 x 80 grid
+n_points = 80
+grid_x, grid_y = np.meshgrid(np.linspace(-3, 3, n_points), np.linspace(-3, 3, n_points))
+field = (
+    1.5 * np.exp(-((grid_x - 1) ** 2 + (grid_y - 1) ** 2))
+    - 1.0 * np.exp(-((grid_x + 1) ** 2 + (grid_y + 1) ** 2))
+    + 0.8 * np.exp(-((grid_x - 1) ** 2 + (grid_y + 1.5) ** 2) / 0.5)
+    + 0.5 * np.exp(-((grid_x + 1.5) ** 2 + (grid_y - 0.5) ** 2) / 0.8)
+)
+df = pd.DataFrame({X_POS: grid_x.ravel(), Y_POS: grid_y.ravel(), INTENSITY: field.ravel()})
+
+
+# Plot
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+table = df.pivot(index=Y_POS, columns=X_POS, values=INTENSITY)
+xs, ys = table.columns.to_numpy(float), table.index.to_numpy(float)
+z = np.ma.masked_invalid(table.to_numpy(float))
+
+# Evenly stepped levels, symmetric about zero so the page-colored midpoint is the field's zero
+peak = max(float(np.nanmax(np.abs(z))), 1e-12)
+magnitude = 10 ** math.floor(math.log10(peak / 6))
+step = min((m * magnitude for m in (1, 2, 2.5, 5, 10)), key=lambda s: abs(s - peak / 6))
+limit = math.ceil(peak / step) * step
+levels = np.arange(-limit, limit + step / 2, step)
+band_colors = [ramp_color(DIV_FIELDS, 0.5 + (lo + hi) / (4 * limit)) for lo, hi in pairwise(levels)]
+
+# Canvas and plot area (source pixels)
+width, height = 3200, 1800
+plot_x, plot_y, plot_w, plot_h = 330, 190, 2330, 1330
+
+
+def to_px(px, py):
+    return (
+        plot_x + (px - xs[0]) / (xs[-1] - xs[0]) * plot_w,
+        plot_y + plot_h - (py - ys[0]) / (ys[-1] - ys[0]) * plot_h,
+    )
+
+
+def clip(poly, bound, keep_above):
+    """Sutherland-Hodgman clip of a triangle (x, y, z) against one z bound; z is linear on it."""
+    sign = 1 if keep_above else -1
+    out = []
+    for a, b in pairwise([*poly, poly[0]]):
+        a_in, b_in = sign * (a[2] - bound) >= 0, sign * (b[2] - bound) >= 0
+        if a_in:
+            out.append(a)
+        if a_in != b_in:
+            t = (bound - a[2]) / (b[2] - a[2])
+            out.append(tuple(a[k] + t * (b[k] - a[k]) for k in range(3)))
+    return out
+
+
+def path_of(points):
+    return "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b, _ in points) + " Z"
+
+
+# Marching triangles: every grid cell is two triangles on which the field is linear, so each
+# band is an exact polygon and each level crosses a triangle in one straight segment
+band_paths = [[] for _ in band_colors]
+line_paths = [[] for _ in levels]
+for i in range(len(ys) - 1):
+    for j in range(len(xs) - 1):
+        corners = {(di, dj): (*to_px(xs[j + dj], ys[i + di]), z[i + di, j + dj]) for di in (0, 1) for dj in (0, 1)}
+        for tri in ([corners[0, 0], corners[0, 1], corners[1, 1]], [corners[0, 0], corners[1, 1], corners[1, 0]]):
+            values = [p[2] for p in tri]
+            if not np.all(np.isfinite(values)):
+                continue
+            for k, (lo, hi) in enumerate(pairwise(levels)):
+                if max(values) < lo or min(values) > hi:
+                    continue
+                piece = clip(clip(tri, lo, True), hi, False)
+                if len(piece) >= 3:
+                    band_paths[k].append(path_of(piece))
+            for k, level in enumerate(levels):
+                crossings = [
+                    tuple(a[m] + (level - a[2]) / (b[2] - a[2]) * (b[m] - a[m]) for m in range(2))
+                    for a, b in pairwise([*tri, tri[0]])
+                    if (a[2] - level) * (b[2] - level) < 0
+                ]
+                if crossings:  # a strict sign change crosses a triangle's edges in pairs
+                    (x1, y1), (x2, y2) = crossings
+                    line_paths[k].append(f"M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f}")
+
+svg_parts = []
+
+# Filled bands between neighboring levels; the same-colored hairline hides anti-aliasing seams
+for paths, color in zip(band_paths, band_colors, strict=True):
+    svg_parts.append(f'<path d="{" ".join(paths)}" fill="{color}" stroke="{color}" stroke-width="1.5"/>')
+
+# Contour lines along every band boundary, one path per level so the opacity never doubles at joints
+for paths in line_paths[1:-1]:
+    svg_parts.append(
+        f'<path d="{" ".join(paths)}" fill="none" stroke="{INK}" stroke-width="2.5" '
+        f'stroke-opacity="0.5" stroke-linejoin="round" stroke-linecap="round"/>'
+    )
+
+# Axis frame, ticks and titles
+svg_parts.append(
+    f'<rect x="{plot_x}" y="{plot_y}" width="{plot_w}" height="{plot_h}" fill="none" stroke="{INK_SOFT}" stroke-width="2.5"/>'
+)
+for tick in np.linspace(xs[0], xs[-1], 7):
+    tx, ty = to_px(tick, ys[0])
+    svg_parts.append(
+        f'<line x1="{tx:.1f}" y1="{ty}" x2="{tx:.1f}" y2="{ty + 16}" stroke="{INK_SOFT}" stroke-width="2.5"/>'
+    )
+    svg_parts.append(
+        f'<text x="{tx:.1f}" y="{ty + 62}" text-anchor="middle" fill="{INK_SOFT}" '
+        f'style="font-size:44px;font-family:sans-serif">{tick:g}</text>'
+    )
+svg_parts.append(
+    f'<text x="{plot_x + plot_w / 2}" y="{plot_y + plot_h + 145}" text-anchor="middle" fill="{INK}" '
+    f'style="font-size:56px;font-family:sans-serif">{X_POS}</text>'
+)
+for tick in np.linspace(ys[0], ys[-1], 7):
+    tx, ty = to_px(xs[0], tick)
+    svg_parts.append(
+        f'<line x1="{tx - 16}" y1="{ty:.1f}" x2="{tx}" y2="{ty:.1f}" stroke="{INK_SOFT}" stroke-width="2.5"/>'
+    )
+    svg_parts.append(
+        f'<text x="{tx - 28}" y="{ty + 15:.1f}" text-anchor="end" fill="{INK_SOFT}" '
+        f'style="font-size:44px;font-family:sans-serif">{tick:g}</text>'
+    )
+y_title_x, y_title_y = plot_x - 175, plot_y + plot_h / 2
+svg_parts.append(
+    f'<text x="{y_title_x}" y="{y_title_y}" text-anchor="middle" fill="{INK}" '
+    f'style="font-size:56px;font-family:sans-serif" transform="rotate(-90, {y_title_x}, {y_title_y})">{Y_POS}</text>'
 )
 
-z_min, z_max = Z.min(), Z.max()
+# Discrete color bar: one swatch per band, labeled at the levels
+cb_x, cb_w = plot_x + plot_w + 90, 70
+cb_h = plot_h * 0.9
+cb_y = plot_y + plot_h - cb_h
+seg_h = cb_h / len(band_colors)
+for i, color in enumerate(band_colors):
+    top = cb_y + cb_h - (i + 1) * seg_h
+    svg_parts.append(
+        f'<rect x="{cb_x}" y="{top:.1f}" width="{cb_w}" height="{seg_h:.1f}" fill="{color}" '
+        f'stroke="{color}" stroke-width="1.5"/>'
+    )
+svg_parts.append(
+    f'<rect x="{cb_x}" y="{cb_y:.1f}" width="{cb_w}" height="{cb_h:.1f}" fill="none" stroke="{INK_SOFT}" stroke-width="2.5"/>'
+)
+for i, level in enumerate(levels):
+    ly = cb_y + cb_h - i * seg_h
+    svg_parts.append(
+        f'<line x1="{cb_x + cb_w}" y1="{ly:.1f}" x2="{cb_x + cb_w + 12}" y2="{ly:.1f}" stroke="{INK_SOFT}" stroke-width="2.5"/>'
+    )
+    svg_parts.append(
+        f'<text x="{cb_x + cb_w + 24}" y="{ly + 14:.1f}" fill="{INK_SOFT}" '
+        f'style="font-size:40px;font-family:sans-serif">{level:.2f}</text>'
+    )
+svg_parts.append(
+    f'<text x="{cb_x}" y="{cb_y - 40:.1f}" fill="{INK}" style="font-size:52px;font-family:sans-serif">{INTENSITY}</text>'
+)
 
-# Diverging colormap (blue-white-red) - same for both themes, only chrome adapts
-colormap = [
-    "#08306b",
-    "#08519c",
-    "#2171b5",
-    "#4292c6",
-    "#6baed6",
-    "#9ecae1",
-    "#c6dbef",
-    "#f7f7f7",
-    "#fddbc7",
-    "#f4a582",
-    "#d6604d",
-    "#b2182b",
-    "#67001f",
-]
-
-# Style for 4800x2700 canvas
+# pygal supplies the canvas, background and title; the contour drawing is injected into its SVG
+title = "contour-filled · python · pygal · anyplot.ai"
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
-    colors=("#009E73",),
-    title_font_size=28,
-    legend_font_size=16,
-    label_font_size=22,
-    value_font_size=18,
+    colors=tuple(IMPRINT_PALETTE),
+    title_font_size=66,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=36,
     font_family="sans-serif",
 )
-
-# Create base XY chart
 chart = pygal.XY(
-    width=4800,
-    height=2700,
+    width=width,
+    height=height,
     style=custom_style,
-    title="contour-filled · pygal · anyplot.ai",
+    title=title,
     show_legend=False,
-    margin=120,
-    margin_top=200,
-    margin_bottom=200,
-    margin_left=300,
-    margin_right=350,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    x_title="",
-    y_title="",
+    show_dots=False,
+    stroke=False,
 )
+chart.add("", [(0, 0)])  # pygal needs one point to render
 
-# Plot dimensions (matching chart margins)
-plot_x = 300
-plot_y = 200
-plot_width = 4800 - 300 - 350
-plot_height = 2700 - 200 - 200
+output_svg = chart.render(is_unicode=True).replace("</svg>", "\n".join(svg_parts) + "\n</svg>")
 
-# Cell size for higher resolution
-cell_w = plot_width / (n_points - 1)
-cell_h = plot_height / (n_points - 1)
-
-# Build SVG content for filled contour
-svg_parts = []
-
-# Draw filled cells
-n_levels = 25
-levels = np.linspace(z_min, z_max, n_levels + 1)
-
-for i in range(n_points - 1):
-    for j in range(n_points - 1):
-        cell_val = (Z[i, j] + Z[i, j + 1] + Z[i + 1, j] + Z[i + 1, j + 1]) / 4
-
-        # Inline color interpolation
-        if z_max == z_min:
-            color = colormap[len(colormap) // 2]
-        else:
-            norm = max(0, min(1, (cell_val - z_min) / (z_max - z_min)))
-            pos = norm * (len(colormap) - 1)
-            i1, i2 = int(pos), min(int(pos) + 1, len(colormap) - 1)
-            frac = pos - i1
-            c1, c2 = colormap[i1], colormap[i2]
-            r = int(int(c1[1:3], 16) + (int(c2[1:3], 16) - int(c1[1:3], 16)) * frac)
-            g = int(int(c1[3:5], 16) + (int(c2[3:5], 16) - int(c1[3:5], 16)) * frac)
-            b = int(int(c1[5:7], 16) + (int(c2[5:7], 16) - int(c1[5:7], 16)) * frac)
-            color = f"#{r:02x}{g:02x}{b:02x}"
-
-        cx = plot_x + j * cell_w
-        cy = plot_y + plot_height - (i + 1) * cell_h
-        svg_parts.append(
-            f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cell_w + 0.5:.1f}" '
-            f'height="{cell_h + 0.5:.1f}" fill="{color}" stroke="none"/>'
-        )
-
-# Draw contour lines using marching squares (increased opacity to 0.75)
-line_levels = np.linspace(z_min, z_max, 12)[1:-1]
-
-for level in line_levels:
-    for i in range(n_points - 1):
-        for j in range(n_points - 1):
-            z00, z01 = Z[i, j], Z[i, j + 1]
-            z10, z11 = Z[i + 1, j], Z[i + 1, j + 1]
-
-            case = 0
-            if z00 >= level:
-                case |= 1
-            if z01 >= level:
-                case |= 2
-            if z11 >= level:
-                case |= 4
-            if z10 >= level:
-                case |= 8
-
-            if case == 0 or case == 15:
-                continue
-
-            x0 = plot_x + j * cell_w
-            y0 = plot_y + plot_height - (i + 1) * cell_h
-
-            # Edge midpoints
-            left_t = 0.5 if abs(z10 - z00) < 1e-10 else (level - z00) / (z10 - z00)
-            right_t = 0.5 if abs(z11 - z01) < 1e-10 else (level - z01) / (z11 - z01)
-            top_t = 0.5 if abs(z11 - z10) < 1e-10 else (level - z10) / (z11 - z10)
-            bottom_t = 0.5 if abs(z01 - z00) < 1e-10 else (level - z00) / (z01 - z00)
-
-            left = (x0, y0 + cell_h * left_t)
-            right = (x0 + cell_w, y0 + cell_h * right_t)
-            top = (x0 + cell_w * top_t, y0 + cell_h)
-            bottom = (x0 + cell_w * bottom_t, y0)
-
-            segments = []
-            if case in [1, 14]:
-                segments.append((left, bottom))
-            elif case in [2, 13]:
-                segments.append((bottom, right))
-            elif case in [3, 12]:
-                segments.append((left, right))
-            elif case in [4, 11]:
-                segments.append((right, top))
-            elif case == 5:
-                segments.append((left, top))
-                segments.append((bottom, right))
-            elif case in [6, 9]:
-                segments.append((bottom, top))
-            elif case in [7, 8]:
-                segments.append((left, top))
-            elif case == 10:
-                segments.append((left, bottom))
-                segments.append((right, top))
-
-            for (x1, y1), (x2, y2) in segments:
-                svg_parts.append(
-                    f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
-                    f'stroke="{INK}" stroke-width="2" stroke-opacity="0.75"/>'
-                )
-
-# Axis frame
-svg_parts.append(
-    f'<rect x="{plot_x}" y="{plot_y}" width="{plot_width}" height="{plot_height}" '
-    f'fill="none" stroke="{INK_SOFT}" stroke-width="2"/>'
-)
-
-# X-axis labels and ticks
-n_x_ticks = 7
-for i in range(n_x_ticks):
-    frac = i / (n_x_ticks - 1)
-    tick_x = plot_x + frac * plot_width
-    tick_y = plot_y + plot_height
-    val = x[0] + frac * (x[-1] - x[0])
-    svg_parts.append(
-        f'<line x1="{tick_x:.1f}" y1="{tick_y}" x2="{tick_x:.1f}" y2="{tick_y + 15}" stroke="{INK_SOFT}" stroke-width="2"/>'
-    )
-    svg_parts.append(
-        f'<text x="{tick_x:.1f}" y="{tick_y + 55}" text-anchor="middle" fill="{INK_SOFT}" '
-        f'style="font-size:36px;font-family:sans-serif">{val:.1f}</text>'
-    )
-
-# X-axis title
-svg_parts.append(
-    f'<text x="{plot_x + plot_width / 2}" y="{plot_y + plot_height + 130}" text-anchor="middle" '
-    f'fill="{INK}" style="font-size:44px;font-weight:bold;font-family:sans-serif">X Position (a.u.)</text>'
-)
-
-# Y-axis labels and ticks
-n_y_ticks = 7
-for i in range(n_y_ticks):
-    frac = i / (n_y_ticks - 1)
-    tick_y = plot_y + plot_height - frac * plot_height
-    tick_x = plot_x
-    val = y[0] + frac * (y[-1] - y[0])
-    svg_parts.append(
-        f'<line x1="{tick_x - 15}" y1="{tick_y:.1f}" x2="{tick_x}" y2="{tick_y:.1f}" stroke="{INK_SOFT}" stroke-width="2"/>'
-    )
-    svg_parts.append(
-        f'<text x="{tick_x - 25}" y="{tick_y + 12:.1f}" text-anchor="end" fill="{INK_SOFT}" '
-        f'style="font-size:36px;font-family:sans-serif">{val:.1f}</text>'
-    )
-
-# Y-axis title (rotated)
-y_title_x = plot_x - 180
-y_title_y = plot_y + plot_height / 2
-svg_parts.append(
-    f'<text x="{y_title_x}" y="{y_title_y}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-weight:bold;font-family:sans-serif" '
-    f'transform="rotate(-90, {y_title_x}, {y_title_y})">Y Position (a.u.)</text>'
-)
-
-# Colorbar
-cb_width = 50
-cb_height = plot_height * 0.85
-cb_x = plot_x + plot_width + 60
-cb_y = plot_y + (plot_height - cb_height) / 2
-
-# Colorbar gradient
-n_cb_segments = 80
-seg_h = cb_height / n_cb_segments
-for i in range(n_cb_segments):
-    seg_val = z_max - (z_max - z_min) * i / (n_cb_segments - 1)
-
-    # Inline color interpolation for colorbar
-    if z_max == z_min:
-        seg_color = colormap[len(colormap) // 2]
-    else:
-        norm = max(0, min(1, (seg_val - z_min) / (z_max - z_min)))
-        pos = norm * (len(colormap) - 1)
-        i1, i2 = int(pos), min(int(pos) + 1, len(colormap) - 1)
-        frac = pos - i1
-        c1, c2 = colormap[i1], colormap[i2]
-        r = int(int(c1[1:3], 16) + (int(c2[1:3], 16) - int(c1[1:3], 16)) * frac)
-        g = int(int(c1[3:5], 16) + (int(c2[3:5], 16) - int(c1[3:5], 16)) * frac)
-        b = int(int(c1[5:7], 16) + (int(c2[5:7], 16) - int(c1[5:7], 16)) * frac)
-        seg_color = f"#{r:02x}{g:02x}{b:02x}"
-
-    seg_y = cb_y + i * seg_h
-    svg_parts.append(
-        f'<rect x="{cb_x}" y="{seg_y:.1f}" width="{cb_width}" height="{seg_h + 1:.1f}" fill="{seg_color}"/>'
-    )
-
-# Colorbar border
-svg_parts.append(
-    f'<rect x="{cb_x}" y="{cb_y}" width="{cb_width}" height="{cb_height}" fill="none" stroke="{INK_SOFT}" stroke-width="2"/>'
-)
-
-# Colorbar labels
-n_cb_labels = 5
-for i in range(n_cb_labels):
-    frac = i / (n_cb_labels - 1)
-    val = z_max - (z_max - z_min) * frac
-    label_y = cb_y + frac * cb_height + 12
-    svg_parts.append(
-        f'<text x="{cb_x + cb_width + 15}" y="{label_y:.1f}" fill="{INK_SOFT}" '
-        f'style="font-size:32px;font-family:sans-serif">{val:.2f}</text>'
-    )
-
-# Colorbar title
-cb_title_x = cb_x + cb_width / 2
-cb_title_y = cb_y - 30
-svg_parts.append(
-    f'<text x="{cb_title_x}" y="{cb_title_y}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:38px;font-weight:bold;font-family:sans-serif">Intensity</text>'
-)
-
-# Combine all SVG parts
-custom_svg = "\n".join(svg_parts)
-
-# Add dummy data point (required by pygal)
-chart.add("", [(0, 0)])
-
-# Render base chart and inject custom SVG
-base_svg = chart.render(is_unicode=True)
-
-# Insert custom contour SVG before the closing </svg> tag
-output_svg = base_svg.replace("</svg>", f"{custom_svg}\n</svg>")
-
-# Save SVG (optional, for debugging)
-with open(f"plot-{THEME}.svg", "w", encoding="utf-8") as f:
-    f.write(output_svg)
-
-# Convert to PNG using cairosvg
+# Save
 cairosvg.svg2png(bytestring=output_svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-# Save interactive HTML
 html_content = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
-    <title>contour-filled - pygal</title>
+    <title>{title}</title>
     <style>
         body {{ margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
         .chart {{ max-width: 100%; height: auto; }}
@@ -339,6 +248,5 @@ html_content = f"""<!DOCTYPE html>
 </body>
 </html>
 """
-
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
     f.write(html_content)
