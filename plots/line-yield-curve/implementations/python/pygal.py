@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -82,7 +82,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=32,
     tooltip_font_size=28,
-    stroke_width=2.5,
+    stroke_width=6,
     opacity=0.92,
     opacity_hover=1.0,
     title_font_family="sans-serif",
@@ -101,7 +101,6 @@ chart = pygal.XY(
     style=custom_style,
     show_dots=True,
     dots_size=12,
-    stroke_style={"width": 6},
     show_y_guides=True,
     show_x_guides=False,
     legend_at_bottom=True,
