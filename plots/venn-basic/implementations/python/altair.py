@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import math
@@ -23,23 +23,26 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SET_COLUMNS = ["Machine Learning", "Statistics", "Data Engineering"]  # role: set_labels
-COUNT = "Elements"  # role: intersections
+SET_A = "Machine Learning"  # role: set_labels
+SET_B = "Statistics"  # role: intersections
+SET_C = "Data Engineering"  # role: extra
+COUNT = "Elements"  # role: set_sizes
+SET_COLUMNS = [SET_A, SET_B, SET_C]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
 # One row per region, one True/False column per set, and the exclusive element count of the region.
 # The example follows set sizes 100, 80, 60 with overlaps AB=30, AC=20, BC=25 and ABC=10 (all inclusive).
 df = pd.DataFrame(
     {
-        SET_COLUMNS[0]: [True, False, False, True, True, False, True],
-        SET_COLUMNS[1]: [False, True, False, True, False, True, True],
-        SET_COLUMNS[2]: [False, False, True, False, True, True, True],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
         COUNT: [60, 35, 25, 20, 10, 15, 10],
     }
 )
 
 # Plot: reads only df and the constants above
-VIEW_W, VIEW_H = 760, 400
+VIEW_W, VIEW_H = 580, 545
 membership = df[SET_COLUMNS].fillna(False).to_numpy(dtype=bool)
 counts = df[COUNT].to_numpy(dtype=float)
 
@@ -84,7 +87,7 @@ centers = np.array([[0.0, 0.0], [d01, 0.0], [x2, math.sqrt(max(d02**2 - x2**2, 0
 # Scale the layout to the view and center its bounding box on the origin
 lo_xy = (centers - radii_unit[:, None]).min(axis=0)
 hi_xy = (centers + radii_unit[:, None]).max(axis=0)
-scale = min(500 / (hi_xy[0] - lo_xy[0]), 290 / (hi_xy[1] - lo_xy[1]))
+scale = min(0.68 * VIEW_W / (hi_xy[0] - lo_xy[0]), 0.72 * VIEW_H / (hi_xy[1] - lo_xy[1]))
 centers = (centers - (lo_xy + hi_xy) / 2) * scale
 radii = radii_unit * scale
 
@@ -108,6 +111,7 @@ outward /= np.linalg.norm(outward, axis=1, keepdims=True)
 half_w = 0.3 * LABEL_SIZE * np.array([len(name) for name in SET_COLUMNS])
 reach = radii + 8 + np.abs(outward[:, 0]) * half_w + np.abs(outward[:, 1]) * LABEL_SIZE * 0.6
 label_xy = centers + outward * reach[:, None]
+label_xy[:, 0] = np.clip(label_xy[:, 0], -VIEW_W / 2 + half_w + 4, VIEW_W / 2 - half_w - 4)
 
 sets = pd.DataFrame(
     {
@@ -155,20 +159,21 @@ set_names = (
 chart = (
     alt.layer(circles, region_counts, set_names)
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=600,
+        height=600,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         title=alt.Title("venn-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
 )
 
-# Save outputs, padding (never cropping) the PNG up to the 3200 x 1800 canvas
+# Save outputs, padding (never cropping) the PNG up to the 2400 x 2400 canvas
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-TARGET_W, TARGET_H = 3200, 1800
+TARGET_W, TARGET_H = 2400, 2400
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
 if img.width > TARGET_W or img.height > TARGET_H:
     raise SystemExit(f"vl-convert produced {img.width}x{img.height}, exceeds {TARGET_W}x{TARGET_H}")

@@ -2,139 +2,133 @@ library: altair
 language: python
 specification_id: upset-basic
 created: '2026-05-13T20:51:57Z'
-updated: '2026-05-13T21:10:30Z'
+updated: '2026-12-03T16:49:34Z'
 generated_by: claude-sonnet
-workflow_run: 25825187094
+workflow_run: 47143367803
 issue: 5250
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.html
-quality_score: 67
+quality_score: 84
 review:
   strengths:
-  - Descending sort by intersection size with bold count labels
-  - Degree coloring in Imprint order with muted inactive dots
-  - Theme tokens threaded through chrome in both renders
-  - Tooltips in the HTML view
+  - 'Correct UpSet geometry: top bars, matrix columns and set-size rows share one
+    column width and one quantitative row scale, so every bar aligns with its column
+    or row in both themes'
+  - Connectors join exactly the participating sets, drawn under the active dots, with
+    muted non-member dots still visible in both themes
+  - Intersections computed from the element table with pandas explode/groupby and
+    sorted by size, so the bars count exactly each combination
+  - Bars in brand green with bold count labels while color is reserved for degree
+    in the matrix
+  - Theme tokens threaded through every axis, the legend and the set labels; no dark-on-dark
+    text
+  - Tooltips on intersection bars, set bars and active dots for the HTML view
   weaknesses:
-  - 'VQ-05 (both): the PNG is saved at 5208x2460, off both canonical canvases → 3200x1800
-    (-2008 x -660), with an empty framed spacer box top-left and the degree legend
-    squeezed into the top-left corner. Likely cause: scale_factor=3.0 on oversized
-    views without the pad-to-target step, and the spacer chart keeping its view stroke.'
-  - 'SC-03, SC-02 (both): the connector rules sit on the wrong rows — the Exp A ∩
-    Exp B column draws its line from Exp D to Exp E, and most member dots are not
-    joined at all (C2) → connectors spanning exactly the participating sets. Likely
-    cause: rules on a y_min:Q scale with domain [-0.5, n-0.5] while the dots use row_idx:O.'
-  - 'SC-02 (both): the top intersection bars spread across a wider panel than the
-    matrix, so bar 14 sits right of matrix column 14 (C1) → the same width for both
-    panels. Likely cause: the top bars and the matrix not sharing one column width.'
-  - 'SC-04 (both): the title reads ''upset-basic · altair · anyplot.ai'' without the
-    language → ''upset-basic · python · altair · anyplot.ai''; the legend also lists
-    degrees 4 and 5 that no column shows → only the degrees present. Likely cause:
-    the title string and a fixed domain [1..5].'
-  - 'VQ-01 (both): the Degree legend''s title and labels render far smaller than the
-    18-22 px axis text and are hard to read → legend text in line with the tick labels.
-    Likely cause: legend font sizes at 16 on a scale_factor 3 render beside the larger
-    axis fonts.'
-  - 'LM-01 (code): dots use row_idx:O and connectors y_min:Q in the same layer → one
-    shared scale type for both. Likely cause: mixed encoding types.'
-  - 'CQ-04 (code): the set_label chart (lines 276-280) is defined but never used →
-    delete it. Likely cause: a replaced labelling approach left in place.'
-  - 'DQ-02 (both): the sets are labelled ''Exp A''-''Exp E'', which read as placeholders
-    → named experiments. Likely cause: the set_names list.'
-  - 'Suggestion: drop the INK_SOFT panel frames (configure_view stroke=None) for a
-    lighter look.'
-  - 'Suggestion: connectors could match the degree color of their intersection.'
+  - 'VQ-07 (both): the ordered Degree levels 1-5 take the categorical palette (green,
+    purple, blue, ochre, red) as if they were unrelated groups → discrete steps of
+    the imprint_seq marks ramp of the render''s theme, low to high. Likely cause:
+    degree_color scale range=IMPRINT_PALETTE.'
+  - 'VQ-05 (both): the ''Intersection Size (genes)'' axis title sits about 180 px
+    left of its tick labels, detached from the axis inside the empty top-left block
+    → the title next to its tick labels, as on the set-size axis. Likely cause: minExtent/maxExtent=AXIS_EXTENT=78
+    on the count axis forcing the extent wider than its labels.'
+  - 'Suggestion: connectors could take the degree color of their intersection to tie
+    line and dots together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 5208x2460.
-      Chrome: title 'upset-basic · altair · anyplot.ai' top-left; small Degree legend (1-5) squeezed into the top-left corner; empty framed box top-left; axes 'Intersection Size' 0-220 and 'Set Size' 400-0; all text dark and readable, legend small.
-      Data: 14 green bars sorted 220 to 15 with count labels; dot matrix with degree-colored member dots, but dark connector lines land on the wrong rows (e.g. A∩B column line spans D-E); set-size bars aligned with rows; top bars wider than the matrix columns.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'upset-basic · python · altair · anyplot.ai' bold top-left; 'Intersection Size (genes)' axis 0-200 with subtle grid; 'Set Size (genes)' axis 400-0 below the set bars; set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation between set bars and matrix; framed Degree legend 1-5 top-right. All text dark and readable.
+      Data: 18 brand-green #009E73 intersection bars sorted 220 to 5 with bold count labels; dot matrix with member dots colored by degree (1 green, 2 purple, 3 blue, 4 ochre, 5 red), muted grey non-member dots, dark grey connectors spanning exactly the participating sets; green set-size bars aligned with the rows. The count-axis title sits detached far left of its ticks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: light text throughout, no dark-on-dark; same layout problems.
-      Data: identical colors; light grey connectors with the same row misplacement.
+      Background: warm near-black #1A1A17, 3200x1800.
+      Chrome: light title, axis titles and tick labels, light set names, legend on an elevated dark box; no dark-on-dark text.
+      Data: identical categorical degree colors and green bars as the light render; muted dots dark grey, connectors light grey and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Legend title and labels render small next to the 18-22 px axis text
-          (defect line)
+        comment: Title 18, axis titles 12, ticks/set names 11, count labels 10 bold
+          at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; count labels clear of bars, set names clear of
+          bars and dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, dots and connectors visible in both themes
+        comment: Active dots 190, muted dots 130 at 0.22 opacity, 3.5 px connectors;
+          legend circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Degree hues CVD-distinguishable
+        comment: Degree also readable from the number of joined dots; matrix structure
+          carries the encoding, not color alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
-        passed: false
-        comment: Saved at 5208x2460, off both canonical canvases; an empty framed
-          spacer box top-left and the legend squeezed into the top-left corner (defect
-          line)
+        passed: true
+        comment: Correct 3200x1800 canvas and good fill, but the intersection-size
+          axis title sits detached about 180 px left of its tick labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Intersection Size' and 'Set Size' descriptive
+        comment: '''Intersection Size (genes)'' and ''Set Size (genes)'' with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Bars in #009E73, degree colors in Imprint order, backgrounds correct
-          in both themes'
+        comment: 'Theme chrome correct; but the ordered Degree levels 1-5 use the
+          categorical palette, ending on red #AE3030 (defect line)'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline only
+        comment: 'Deliberate hierarchy: bold 18 px title, bold count labels, color
+          reserved for the matrix while all bars stay brand green'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline grid and spines; nothing beyond
+        passed: true
+        comment: No panel frames, set names placed between set bars and matrix, top
+          bars and matrix columns share one column width
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Size sorting and degree coloring only, as the Notes ask
+        comment: 'Default: data displayed, degree coloring as the Notes suggest'
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,30 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: UpSet layout with degree coloring
+        comment: Correct UpSet layout; degree coloring is allowed by the Notes
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: C2 missed (connectors do not join the member dots) and C1 missed
-          (top bars not aligned with matrix columns) (defect lines)
+        comment: 'All Notes and C1-C5 met: size-sorted columns, connected member dots,
+          muted non-members, set bars left, count bars top'
       - id: SC-03
         name: Data Mapping
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Connectors drawn on a quantitative scale while dots use an ordinal
-          one, so most connectors span the wrong sets (defect line)
+        passed: true
+        comment: Bars from zero, columns and rows aligned; set sizes check out (RNA-seq
+          405 = 220+60+40+25+18+15+10+12+5)
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment; legend lists degrees 4 and 5 that
-          appear nowhere in the chart (defect line)
+        passed: true
+        comment: Title 'upset-basic · python · altair · anyplot.ai'; Degree legend
+          lists only present degrees
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,22 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Singletons, pairwise and 3-way intersections with a long tail
+        comment: All 18 combinations incl. degrees 1-5, dominant singletons and a
+          long tail
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible gene-experiment context, but sets labelled Exp A-E read
-          as placeholders (defect line)
+        comment: Named genomics assays (RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation),
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Set sizes 166-405, intersections 15-220 sensible
+        comment: Counts 5-220 per intersection, set sizes 166-405 plausible for DE
+          gene sets
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,62 +192,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data, seed set
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas block)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: set_label chart defined but never composed (defect line)
+        comment: Intersections computed by pandas groupby/explode; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current API
+        comment: Saves plot-{THEME}.png (fitted to 3200x1800) and plot-{THEME}.html
+          with the current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 4
         max: 5
-        passed: false
-        comment: Ordinal dots mixed with quantitative rules in one layer, against
-          Altair's shared-scale layering (defect line)
+        passed: true
+        comment: One base alt.Chart(dots) split by transform_filter, encoding objects
+          shared across views, bars.mark_text derived layer, shared quantitative row
+          scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltips for the HTML view
+        comment: Tooltips for intersections and sets in the HTML view; vconcat/hconcat
+          composition
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T15:54:55Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
+  - subplots
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
-  - groupby-aggregation
-  - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - set-intersection
+  - aggregation
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
