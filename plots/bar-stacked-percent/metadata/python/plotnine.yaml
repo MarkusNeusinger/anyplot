@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:50:12Z'
-updated: '2026-12-03T06:02:50Z'
+updated: '2026-12-03T06:09:53Z'
 generated_by: claude-sonnet
-workflow_run: 47046315760
+workflow_run: 47047205770
 issue: 2008
 language_version: 3.14.10
 library_version: 0.15.9
@@ -16,65 +16,60 @@ quality_score: 86
 review:
   strengths:
   - geom_bar(stat='identity', position=position_fill()) normalizes each quarter to
-    100% natively, with mizani percent_format() on a 0-100% y-axis that is never truncated
-  - In-segment percentage labels at 4.5 pt sit at precomputed fill-stack midpoints
-    shared with the bars, each matching its segment's share in every bar of both renders
-  - 'Label ink chosen per segment by WCAG luminance (label_ink) and mapped through
-    scale_color_identity(): light ink on Others/Xiaomi, dark ink on Apple/Samsung,
-    readable on every fill in both themes'
-  - 'Imprint palette: Apple = #009E73, Samsung and Xiaomi on positions 2-3, the aggregate
-    Others bucket on the theme-adaptive muted anchor, which keeps the named companies
-    in front'
-  - 'Theme tokens threaded through all chrome; backgrounds #FAF8F1 / #1A1A17, legend
-    order mirrors the visual stack'
-  - Column-role constants and a self-contained Data block make the table replaceable;
-    deterministic data
+    100% natively, with mizani percent_format() on a 0-100% axis that is never truncated
+  - 'Label ink chosen per segment by WCAG luminance and mapped through scale_color_identity():
+    light ink on Others/Xiaomi (light theme), dark ink on Apple/Samsung, readable
+    on every fill in both themes'
+  - 'Imprint palette with Apple = #009E73 and the aggregate Others bucket on the theme-adaptive
+    muted anchor, which keeps the named companies in front'
+  - Theme tokens threaded through all chrome; legend order mirrors the visual stack;
+    column-role constants make the table replaceable
+  - In-segment percentage labels at 6.5 pt, close to the tick size, each matching
+    its segment's share
   weaknesses:
-  - 'VQ-01 (both): the 24 in-segment percentage labels render at 4.5 pt, well below
-    the 8 pt tick labels beside them, and read small at full size → about 6-7 pt (+2
-    pt), which the 12-46% segments hold. Likely cause: geom_text(size=4.5).'
-  - 'Suggestion: inline the once-used label_ink helper or give the stack-midpoint
-    block a shorter form; the reassignment of `quarters` on line 77 shadows the Data
-    block''s list.'
+  - 'CQ-04 (code): lines 82-88 compute each segment''s fraction, cumulative top and
+    midpoint by hand (groupby/transform/cumsum) → geom_text(position=position_fill(vjust=0.5))
+    on the raw shares places the labels at the same midpoints. Likely cause: a hand-built
+    stack instead of plotnine''s position adjustment.'
   - 'Suggestion: a y-axis title naming the unit, such as "Market Share (%)", would
     echo the percent ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "bar-stacked-percent · python · plotnine · anyplot.ai" centered at top, axis titles "Quarter" and "Market Share", tick labels Q1 2023-Q2 2024 and 0%-100%, bordered "Company" legend at right (Others, Xiaomi, Samsung, Apple) — all dark ink, readable. Subtle horizontal grid only, left and bottom axis lines.
-      Data: six full-height 100% bars, stacked bottom-to-top Apple (#009E73), Samsung (#C475FD lavender), Xiaomi (#4467A3 blue), Others (muted #6B6A63 gray). In-segment labels (e.g. Q1 2023: 23%, 22%, 12%, 43%) match the data; dark ink on green/lavender, light ink on blue/gray. Labels are readable but small next to the tick labels.
+      Chrome: title "bar-stacked-percent · python · plotnine · anyplot.ai" centered at top; axis titles "Quarter" and "Market Share"; ticks Q1 2023-Q2 2024 and 0%-100%; bordered "Company" legend at right (Others, Xiaomi, Samsung, Apple). All dark ink and readable; subtle horizontal grid only, left and bottom axis lines.
+      Data: six full-height bars stacked bottom-to-top Apple (#009E73), Samsung (#C475FD), Xiaomi (#4467A3), Others (muted #6B6A63). In-segment labels at about tick size (e.g. Q1 2023: 23%, 22%, 12%, 43%) match the data; dark ink on green/lavender, light ink on blue/gray.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend flip to light ink; legend box on #242420 with a light border — no dark-on-dark text.
-      Data: Apple, Samsung, Xiaomi fills identical to the light render; Others switches to the lighter muted anchor #A8A79F (theme-adaptive by design), its labels switch to dark ink. Brand green clearly visible.
+      Chrome: title, axis titles, ticks and legend in light ink; legend box on #242420 with a light border; no dark-on-dark text.
+      Data: Apple, Samsung, Xiaomi fills identical to the light render; Others switches to the lighter muted anchor #A8A79F and its labels to dark ink. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: In-segment labels at 4.5 pt read small beside 8 pt ticks (defect
-          line); all other text set explicitly and readable in both themes
+        comment: All text set explicitly; in-segment labels at 6.5 pt sit close to
+          the 8 pt ticks and read clearly on every fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; each label sits inside its own segment
+        comment: No collisions; each label inside its own segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at width 0.7 well sized for 6x4; legend swatches match fills
-          in both themes; 24 labels fit their segments
+        comment: Bars at width 0.7 well sized; 24 labels fit their segments; legend
+          swatches match fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, legend close to the panel, nothing
+        comment: 3200x1800, panel fills the canvas, legend close to the panel, nothing
           clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -100,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Apple #009E73, canonical positions 2-3, Others on the muted semantic
-          anchor; correct backgrounds'
+        comment: 'Apple #009E73, Samsung and Xiaomi on positions 2-3, Others on the
+          theme-adaptive muted anchor; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -110,20 +105,20 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Per-segment WCAG label ink and a muted Others bucket go beyond the
-          baseline
+        passed: false
+        comment: Per-segment WCAG-chosen label ink and a muted Others bucket go beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Label ink adapted to each fill, legend order mirrors the stack
+        passed: false
+        comment: Label ink adapted to each fill; legend order mirrors the visual stack
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Muted Others recedes so the three named companies carry the focus
     spec_compliance:
       score: 15
@@ -141,7 +136,7 @@ review:
         max: 4
         passed: true
         comment: Distinct colors, consistent order, legend, optional percentage labels;
-          C1-C5 met
+          C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,16 +164,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral smartphone market share by quarter
+        comment: Neutral smartphone market share by quarter with plausible figures
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Each quarter sums to exactly 100 (checked in the data); no Check
-          values in the spec
+        comment: 'Checked: every quarter sums to exactly 100 in the data; no Check
+          values in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -201,11 +196,12 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no available call replaced by hand-written
-          code
+        passed: false
+        comment: Lines 82-88 compute fill fractions, cumulative tops and midpoints
+          by hand that geom_text(position=position_fill(vjust=0.5)) computes (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +216,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar-of-graphics composition: position_fill, scale_fill_manual,
           theme_minimal + theme override'
       - id: LM-02
@@ -228,18 +224,18 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: scale_color_identity() driving a precomputed per-row ink column;
-          mizani percent_format
+        comment: scale_color_identity() driving a per-row ink column; mizani percent_format
+          on the fill scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T05:59:41Z'
+  rendered_at: '2026-12-03T06:06:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   patterns:
-  - groupby-aggregation
+  - data-generation
   dataprep:
   - normalization
   - cumulative-sum
