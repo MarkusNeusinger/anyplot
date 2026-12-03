@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:44:20Z'
-updated: '2026-12-03T15:26:38Z'
+updated: '2026-12-03T15:37:03Z'
 generated_by: claude-sonnet
-workflow_run: 47136433613
+workflow_run: 47138877091
 issue: 5243
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Constant-spacing Archimedean spiral, one revolution per calendar year with leap
@@ -20,36 +20,31 @@ review:
     year boundaries
   - imprint_seq marks ramp with the theme's own stops sampled into scale_color_gradientn,
     plus a colorbar with readable ticks
-  - Year labels sit cleanly between passes at each January start; month labels around
-    the rim
+  - Year labels sit between passes at each January start; month labels mid-month around
+    the rim between the spokes
   - Fixed-aspect plot wrapped in a page-colored one-panel gggrid on the 2400×2400
     canvas with the legend below
   weaknesses:
-  - 'VQ-05 (both): the month rim labels (geom_text size 8 ≈ 23 pt) and year labels
-    (size 9 ≈ 26 pt) are about twice the 12 pt title and dominate the chrome, well
-    above the library prompt''s 3–5 mm for annotation text → about size 5 (≈14 pt)
-    for months and 5.5 for years (−3 mm each). Likely cause: geom_text(size=8) and
-    geom_text(size=9).'
-  - 'Suggestion: draw each month spoke once (one segment per month at the last revolution)
-    instead of one per month and year, so the five stacked segments do not darken
-    toward the center.'
+  - 'Suggestion: draw each month spoke once (one segment per month to the outer revolution)
+    instead of one per month and year, so the stacked segments do not darken toward
+    the center.'
   - 'Suggestion: a tooltip on geom_path (layer_tooltips with date and temperature)
     would make the HTML version readable day by day.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, painted to every canvas edge (2400x2400)
-      Chrome: title 'Daily Temperatures 2019–2023 · spiral-timeseries · python · letsplot · anyplot.ai' in dark ink at about 80 % width; month labels Jan–Dec around the rim in INK_SOFT; year labels 2019–2023 in INK between passes left of the top spoke; 'Temp (°C)' colorbar below with ticks 0/10/20/30 — all readable
-      Data: five-revolution Archimedean spiral, clockwise from 12 o'clock, colored with the imprint_seq marks ramp (light stops #009E73 → #024582 → #351E45): winters green/teal at the top, summers navy/purple at the bottom; faint month spokes
+      Background: warm off-white #FAF8F1, painted to every edge of the 2400x2400 canvas
+      Chrome: title 'Daily Temperatures 2019–2023 · spiral-timeseries · python · letsplot · anyplot.ai' in dark ink at about 80 % width; month labels Jan–Dec mid-month around the rim in INK_SOFT at about the title's size; year labels 2019–2023 in INK between passes left of the top spoke; 'Temp (°C)' colorbar below with ticks 0/10/20/30 — all readable
+      Data: five-revolution Archimedean spiral clockwise from 12 o'clock, colored with the imprint_seq marks ramp (#009E73 → #024582 → #351E45): winters green/teal at the top, summers navy/purple at the bottom; faint grey month spokes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, painted to every edge
       Chrome: title, year and month labels in light ink; colorbar text light on the #242420 box; no dark-on-dark text
-      Data: same spiral; the continuous ramp uses its dark stops (#6F7E20 → #009E73 → #CDD9FF): winters green, summers pale lavender; spokes subtle
+      Data: same spiral; the continuous ramp uses its dark stops (#6F7E20 → #009E73 → #CDD9FF): winters green/olive, summers pale lavender; spokes subtle
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,40 +52,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, legend 12, geom_text 8/9); every
-          label readable in both themes
+        comment: All sizes set explicitly (title 12, legend 12, geom_text 5/5.5 mm);
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; year labels sit between the passes of the spiral
+        comment: No text collisions; year labels sit between passes of the spiral,
+          month labels clear of the rim
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Path at size 2.5 suits 1826 daily points; colorbar swatches visible
-          in both themes
+        comment: Path at size 2.5 suits 1826 daily points; spokes faint; colorbar
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness ramp keeps winter and summer apart without relying on hue
+        comment: Lightness ramp separates winter and summer without relying on hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas fully painted and well used; month and year labels
-          (≈23/26 pt) dwarf the 12 pt title (defect line)
+        passed: true
+        comment: Square canvas painted to every edge and well used; rim and year labels
+          now in proportion to the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A — no axes; colorbar titled 'Temp (°C)' with unit
+        comment: 'N/A: no axes; colorbar titled ''Temp (°C)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,7 +102,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: Imprint ramp, theme tokens, explicit sizes;
           nothing decided beyond it'
       - id: DE-02
@@ -114,15 +110,14 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Baseline: theme_void, faint spokes; spokes stack five times toward
-          the center, no further refinement'
+        comment: 'Baseline: theme_void, faint spokes; no further refinement'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Seasonality is visible through the ramp, but no hierarchy chosen
-          beyond the Notes
+        comment: Seasonality visible through the ramp, but no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,22 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Archimedean spiral time series, one revolution per year
+        comment: Archimedean spiral time series, one revolution per calendar year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes present: one revolution per cycle, color encodes value,
-          month spokes with rim labels, cycle starts labeled, outward expansion, constant
-          spacing, colorbar'
+        comment: 'All Notes and C1–C5 present: continuous outward spiral, one revolution
+          per year, color + colorbar, month spokes with rim labels, cycle starts labeled,
+          constant spacing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates at correct angle/radius, continuous across year boundaries;
-          colorbar ticks 0/10/20/30 readable
+        comment: Dates at correct angle/radius with leap years handled, continuous
+          across year boundaries; colorbar ticks 0/10/20/30 readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: range about −6 to 32 °C, minimum near Jan, maximum near
-          late June (doy 80 + quarter cycle); plausible for a temperate site'
+        comment: 'Checked in code and colorbar: about −6 to 32 °C, minimum near early
+          January, maximum near late June; plausible temperate site (no Check values
+          in spec)'
     code_quality:
       score: 10
       max: 10
@@ -221,9 +217,10 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Geoms with data, scale_color_gradientn, coord_fixed, gggrid wrap
-          as the library prompt mandates; correct but nothing beyond
+        passed: true
+        comment: Geoms with data (geom_path, geom_segment, geom_text), scale_color_gradientn,
+          coord_fixed, gggrid wrap as the library prompt mandates; correct, nothing
+          beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,18 +230,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T15:20:48Z'
+  rendered_at: '2026-12-03T15:33:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - minimal-chrome
   - custom-colormap
+  - minimal-chrome
