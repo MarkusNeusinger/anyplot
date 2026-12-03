@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-styled: Styled Line Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -27,23 +27,26 @@ DASH_PATTERNS = ["", (4, 1.5), (1, 2), (4, 1.5, 1, 1.5)]
 
 # Columns: set these to your table's column names
 HOUR = "Hour of day"  # role: x
+SERVICES = ["Web API", "Database", "Cache", "Batch worker"]  # role: y_
 SERVICE = "Service"  # role: extra
-CPU_LOAD = "CPU load (%)"  # role: y_
+CPU_LOAD = "CPU load (%)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("cpu_load.csv")
 rng = np.random.default_rng(42)
 hours = np.arange(0, 24, 0.25)
-profiles = {
-    "Web API": 40 + 32 * np.exp(-((hours - 13) ** 2) / 18),
-    "Database": 28 + 14 * np.exp(-((hours - 20) ** 2) / 8) + 6 * np.exp(-((hours - 9) ** 2) / 6),
-    "Cache": 15 + 8 * np.sin(np.pi * (hours - 6) / 12).clip(0),
-    "Batch worker": 12 + 55 * np.exp(-(((hours - 2.5 + 12) % 24 - 12) ** 2) / 5),
-}
-frames = []
-for name, base in profiles.items():
-    noise = np.convolve(rng.normal(0, 2.2, hours.size + 4), np.ones(5) / 5, mode="valid")
-    frames.append(pd.DataFrame({HOUR: hours, SERVICE: name, CPU_LOAD: (base + noise).clip(2, 98)}))
-df = pd.concat(frames, ignore_index=True)
+profiles = [
+    40 + 32 * np.exp(-((hours - 13) ** 2) / 18),
+    28 + 14 * np.exp(-((hours - 20) ** 2) / 8) + 6 * np.exp(-((hours - 9) ** 2) / 6),
+    15 + 8 * np.sin(np.pi * (hours - 6) / 12).clip(0),
+    12 + 55 * np.exp(-(((hours - 2.5 + 12) % 24 - 12) ** 2) / 5),
+]
+noises = [np.convolve(rng.normal(0, 2.2, hours.size + 4), np.ones(5) / 5, mode="valid") for _ in profiles]
+df = pd.DataFrame(
+    {
+        HOUR: hours,
+        **{name: (base + noise).clip(2, 98) for name, base, noise in zip(SERVICES, profiles, noises, strict=True)},
+    }
+)
 
 # Plot
 sns.set_theme(
@@ -63,12 +66,13 @@ sns.set_theme(
     },
 )
 
-services = df[SERVICE].unique()
+long = df.melt(id_vars=HOUR, var_name=SERVICE, value_name=CPU_LOAD)
+services = [c for c in df.columns if c != HOUR]
 n_series = len(services)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 sns.lineplot(
-    data=df,
+    data=long,
     x=HOUR,
     y=CPU_LOAD,
     hue=SERVICE,
@@ -86,7 +90,7 @@ ax.set_ylabel(CPU_LOAD, fontsize=10, color=INK)
 ax.set_xticks(np.arange(0, df[HOUR].max() + 1, 4))
 ax.set_xticklabels([f"{int(h):02d}:00" for h in ax.get_xticks()])
 ax.set_xlim(df[HOUR].min(), df[HOUR].max())
-ax.set_ylim(0, df[CPU_LOAD].max() * 1.12)
+ax.set_ylim(0, long[CPU_LOAD].max() * 1.12)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
 sns.despine(ax=ax)
