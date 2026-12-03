@@ -2,136 +2,127 @@ library: bokeh
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:42:18Z'
-updated: '2026-08-11T07:14:50Z'
+updated: '2026-12-03T01:40:35Z'
 generated_by: claude-sonnet
-workflow_run: 31467354233
+workflow_run: 47012452643
 issue: 2033
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Correct Imprint brand green (#009E73) on every bar, identical between light and
-    dark renders, with theme-adaptive chrome (background, title, axis, tick, grid
-    colors) fully threaded through both themes
-  - Bars sorted by frequency descending per the spec's readability guidance, with
-    precise count labels above each bar
-  - Storytelling callout ('22% of all orders') on the leading category adds a clear
-    focal point beyond a plain bar chart
-  - All text sizes explicitly set (title 50pt, axis labels 42pt, ticks 34pt) per the
-    bokeh sizing guide, legible in both themes
-  - 'Idiomatic bokeh usage: ColumnDataSource-driven vbar with categorical x_range,
-    HoverTool with descriptive per-category tooltips (count + share of total) for
-    the interactive HTML, and a documented LabelSet workaround for annotating a categorical
-    axis'
-  - Realistic, neutral e-commerce order-category scenario with plausible proportions
-    summing correctly to the 500-order sample
+  - Imprint brand green on every bar, chrome fully threaded through theme tokens,
+    page painted in PAGE_BG so neither render shows an edge artifact
+  - Bars sorted by descending frequency with count labels above each bar, on a zero-based
+    count axis with whole-number ticks
+  - 'Clean basic variant: one color, no callouts or reference layers'
+  - 'Idiomatic bokeh: tidy DataFrame into ColumnDataSource, vbar and LabelSet reading
+    named columns of the same source, categorical x_range from the data'
+  - HoverTool with category, count and formatted share for the interactive HTML
+  - Short, linear file (150 lines) with column constants and pandas value_counts for
+    the counting
   weaknesses:
-  - 'Minor tick/label collision: the major tick marks appear to visually merge with
-    the end of each rotated x-axis category label (e.g. a small stray mark right after
-    ''Electronics'', ''Clothing'', etc.) in both renders — shorten the tick line or
-    add a touch more padding between tick and label.'
-  - Axis labels ('Product Category', 'Number of Orders') are descriptive but carry
-    no explicit unit annotation — acceptable as-is since 'Number of Orders' is self-describing,
-    but a unit suffix would be marginally clearer.
-  - The amber (#DDCC77) semantic anchor is documented in the style guide for warning/caution
-    roles; using it here for a positive 'leading category' callout is a mild semantic
-    stretch — consider INK_SOFT/neutral styling for a purely informational callout,
-    reserving amber for actual warning states.
+  - 'VQ-07 (both): fill_alpha=0.85 blends #009E73 with the page, so the bars render
+    rgb(38,171,134) on light and rgb(3,137,101) on dark and the categorical color
+    differs between themes → opaque bars in #009E73 (fill_alpha 1.0, +0.15). Likely
+    cause: vbar(fill_alpha=0.85).'
+  - 'Suggestion: the eight short category names would fit horizontally; dropping the
+    0.5 rad rotation would make them quicker to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white and not dark — matches the light-theme page surface.
-      Chrome: Bold dark title "count-basic · python · bokeh · anyplot.ai" centered at top, clearly legible. Italic axis titles "Product Category" (x) and "Number of Orders" (y) in dark ink. Rotated (~28°) category tick labels and y-axis numeric ticks in a softer dark gray, all legible. Subtle horizontal gridlines barely visible behind the bars. An italic amber "22% of all orders" callout sits above the leading bar.
-      Data: Eight vertical bars in solid Imprint brand green (#009E73) with a subtle darker outline, sorted descending — Electronics (108), Clothing (94), Home & Garden (83), Books (52), Sports (45), Toys (44), Beauty (42), Groceries (32) — each with a black count label directly above it.
-      Legibility verdict: PASS — all title, axis, tick, and annotation text is clearly readable against the light background; no light-on-light issues. Minor cosmetic note: rotated tick labels appear to touch their adjacent axis tick mark.
+      Background: Warm off-white #FAF8F1 (sampled rgb 250,248,241), not pure white, not dark.
+      Chrome: Bold centered title "count-basic · python · bokeh · anyplot.ai" in dark ink; italic axis titles "Product Category" and "Number of Orders"; y ticks 0-120 by 20 and rotated category labels in soft dark grey; faint y-only grid; L-shaped axis lines. All readable.
+      Data: Eight green bars with a thin dark-grey edge, sorted descending — Electronics 108, Clothing 94, Home & Garden 83, Books 52, Sports 45, Toys 44, Beauty 42, Groceries 32 — count labels above each bar. Bar color is #009E73 at 0.85 alpha (renders rgb 38,171,134).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black and not light.
-      Chrome: Same bold title now rendered in light/off-white ink, clearly legible against the dark surface. Axis titles in light ink, tick labels in a lighter soft gray — no dark-on-dark failures anywhere. Gridlines remain subtle. The amber callout text keeps the same amber hue and reads clearly against the dark background.
-      Data: The same eight bars in the identical brand green (#009E73) as the light render — confirmed unchanged data color, only chrome flipped. Same values, same sort order, same count labels (now in light ink).
-      Legibility verdict: PASS — all text is clearly light-colored against the near-black background; no dark-on-dark issues. Same minor tick/label touch-point noted above persists in this render too.
+      Background: Warm near-black #1A1A17, not pure black; no light edge line (page painted in PAGE_BG).
+      Chrome: Title and axis titles in light ink, ticks and count labels in light soft grey, subtle grid. No dark-on-dark text anywhere.
+      Data: Same eight bars, same order and labels, light-grey edge. Same #009E73 fill, but the 0.85 alpha over the dark page renders it darker (rgb 3,137,101) than in the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50/42/34pt), readable in both themes;
-          minor deduction for the tick/label touch-point artifact
+        comment: Sizes set explicitly (title 50pt, axis titles 42pt, ticks 34pt, count
+          labels 32pt); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap, but the rotated category
-          tick labels visually merge with their major tick mark in both renders
+        comment: No text collisions; major_label_standoff=24 keeps the rotated category
+          labels clear of their tick marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 bars at width=0.7 with solid 0.85-alpha fill are clearly visible
-          and well-sized for the category count
+        comment: Eight wide bars with a thin INK_SOFT edge, clearly visible on both
+          surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue bars with strong contrast against both surfaces; no red-green
-          reliance
+        comment: Single hue with strong contrast on both pages; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins via min_border reservations;
-          nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped;
+          page painted in PAGE_BG so no edge line
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Product Category' / 'Number of Orders' labels
+        comment: '''Product Category'' and ''Number of Orders'' are descriptive reader
+          text'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73 in both themes; backgrounds and chrome
-          are theme-correct; amber used only for the non-categorical callout'
+        comment: 'Backgrounds and chrome theme-correct, but fill_alpha=0.85 blends
+          the brand green with each page so the bars render rgb(38,171,134) in light
+          and rgb(3,137,101) in dark instead of #009E73 in both (defect line)'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful brand-green fill with subtle edge line, count labels,
-          and a callout annotation — clearly above bare library defaults
+        comment: Style-guide baseline (Imprint green, theme tokens, explicit sizes)
+          and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: L-shaped spines, subtle 10% y-grid, generous margins — good refinement,
-          not fully minimal
+        passed: false
+        comment: L-shaped frame, y-only grid at 10% — the baseline; nothing beyond
+          it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Descending sort plus the leading-category share callout creates a
-          clear focal point and hierarchy
+        passed: false
+        comment: Descending sort is one of the orders the Notes offer; no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct count/bar plot counting raw categorical occurrences
+        comment: 'Correct count plot: one vertical bar per category, counts derived
+          from 500 raw observations; no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Descending sort, count labels, optional percentage annotation, consistent
-          bar width/spacing — all present
+        comment: Sorted by frequency, count labels above bars, even width/gaps; C1-C4
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, counts on y, all 8 categories visible, y-axis starts
-          at 0
+        comment: Categories on x, counts on y from a zero baseline, whole-number ticks,
+          axis to 1.15x max
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; single-series legend correctly
-          omitted
+        comment: Title in the mandated format; single series, legend correctly omitted
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -172,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 categories (within the 3-20 recommended range) with a realistic
-          wide spread of counts (32-108)
+        comment: Eight categories with a dominant head and a tail (108 down to 32)
+          — shows what a count plot shows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible e-commerce order-category scenario
+        comment: Neutral, plausible e-commerce product-category orders
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts sum correctly to the 500-order sample and roughly track the
-          specified category probabilities
+        comment: Counts sum to 500 and track the sampling probabilities; checked labels
+          against axis (108, 94, 83, 52, 45, 44, 42, 32)
     code_quality:
       score: 10
       max: 10
@@ -196,52 +188,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> theme -> columns -> data -> plot -> save, top level, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(7) set explicitly
+        comment: np.random.seed(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import (numpy, bokeh, selenium, pathlib) is used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or over-engineering, appropriate complexity for the interactivity
-          added
+        comment: Lean; counting via value_counts, no redundant columns or workarounds
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html via the current bokeh.io
-          API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via bokeh.io save +
+          Selenium per the library prompt
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Canonical ColumnDataSource + categorical x_range + vbar pattern,
-          exactly as recommended
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HoverTool with multi-field tooltips for the interactive HTML, plus
-          a documented LabelSet workaround for annotating a categorical axis
+        comment: Tidy df straight into ColumnDataSource, glyph and LabelSet both reading
+          named columns from the same source, categorical x_range from the data —
+          clean bokeh idiom beyond the mandated minimum
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool with braced column names and a {0.0} share formatter for
+          the HTML — a bokeh-specific tooltip template; nothing more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T01:36:41Z'
 impl_tags:
   dependencies:
   - selenium
@@ -252,8 +248,8 @@ impl_tags:
   patterns:
   - data-generation
   - columndatasource
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
