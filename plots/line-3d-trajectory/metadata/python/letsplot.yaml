@@ -2,62 +2,52 @@ library: letsplot
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T09:05:22Z'
-updated: '2026-05-16T09:08:34Z'
-generated_by: claude-haiku
-workflow_run: 25957929209
+updated: '2026-12-03T13:00:20Z'
+generated_by: claude-sonnet
+workflow_run: 47109840205
 issue: 3182
-python_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-dark.html
-quality_score: 63
+quality_score: 83
 review:
   strengths:
-  - Lorenz attractor with standard parameters shows the transient and both wings as
-    one continuous smooth path
-  - Theme tokens threaded through title, axis text and legend; both renders readable
+  - Oblique projection of all three Lorenz variables into a scaled unit box with a
+    faint wireframe and three drawn axes, each with round interior ticks and short
+    tick marks leaving its own edge, reveals both wings' extent in x, y and z
+  - geom_path with the time column mapped to scale_color_gradientn sampled from the
+    theme's imprint_seq marks stops; the colour bar names 'Time (model units)'
+  - Line width 1.1 with alpha 0.9 keeps the 2000-point strands traceable where loops
+    lie close together
+  - 'Two-level text hierarchy for the 3D frame: axis titles in INK, tick values smaller
+    in INK_SOFT, axis edges heavier than the wireframe'
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (−1600 × −900). Likely cause: ggsize(1600,
-    900) with scale=3 instead of ggsize(800, 450) with scale=4.'
-  - 'VQ-07, DE-01 (both): time is encoded with viridis (purple-yellow), a colormap
-    outside Imprint → imprint_seq via scale_color_gradient(low=''#009E73'', high=''#4467A3'').
-    Likely cause: scale_color_viridis().'
-  - 'SC-01, SC-02 (both): the trajectory is drawn flat in the x-y plane with no z
-    axis and no oblique view, so it is a 2D line plot rather than a 3D one (C2) →
-    project x, y, z obliquely and draw and label all three axes. Likely cause: aes(x=''x'',
-    y=''y'') on the raw coordinates.'
-  - 'SC-03 (both): z is computed but mapped to nothing, so one of the three data dimensions
-    is not visible → map z through the projection. Likely cause: z left out of aes.'
-  - 'SC-04 (both): title ''line-3d-trajectory · letsplot · anyplot.ai'' lacks the
-    language segment → ''line-3d-trajectory · python · letsplot · anyplot.ai''. Likely
-    cause: the title string.'
-  - 'VQ-06 (both): axis titles ''X Coordinate'' / ''Y Coordinate'' carry nothing beyond
-    the letter → name the Lorenz variables (for example ''x (convection)''). Likely
-    cause: labs(x=..., y=...).'
-  - 'DE-02 (both): major grid drawn in full-opacity INK at size 0.2 competes with
-    the path → INK at 15 % (rgba) or no grid. Likely cause: panel_grid_major=element_line(color=INK).'
-  - 'CQ-03 (code): `from lets_plot import *` with noqa F403/F405 suppressions on every
-    line → named imports. Likely cause: star import.'
-  - 'CQ-04 (code): line 56 computes z_norm, which is never used, and the comments
-    on lines 52 and 59 claim z is encoded as colour while colour is time → remove
-    z_norm and correct the comments. Likely cause: leftover from an abandoned encoding.'
+  - 'SC-02 (both): C1 asks for a curved path that reads as a smooth curve, but the
+    fast outer loops (the first green arc at the top right, the outer left-wing loop)
+    show visible polyline corners every few segments → a smooth curve at the same
+    data scale. Likely cause: Euler steps of dt=0.01 store too few points where the
+    trajectory moves fastest; integrate with a smaller dt (e.g. 0.005 with the same
+    time span) or keep every point of a finer integration.'
+  - 'Suggestion: small start and end markers on the path would anchor the time direction
+    at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'line-3d-trajectory · letsplot · anyplot.ai' in dark ink; axis titles 'X Coordinate' / 'Y Coordinate' and tick labels readable; major grid drawn in dark ink lines across the whole panel; colour bar 'Time Progression' on the right.
-      Data: Lorenz attractor as one continuous path in the x-y plane only (no z axis), coloured with viridis from purple (start) to yellow (late). Canvas 4800x2700.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas, legend box #FFFDF6.
+      Chrome: title 'line-3d-trajectory · python · letsplot · anyplot.ai' top-left in dark ink; faint wireframe cube with three heavier INK_SOFT axis edges; axis titles 'x (convection)', 'y (temperature difference)', 'z (heat flow)' on two lines in dark ink; round tick values with short outward tick marks (x -10, 0, 10, 20; y -20, 0, 20; z 20, 40) in INK_SOFT; colour bar 'Time (model units)' 0-15 below. All readable, no collisions.
+      Data: Lorenz attractor as one continuous path, both wings in an oblique view, coloured along imprint_seq light marks stops #009E73 (start) -> #024582 -> #351E45 (late). Fast outer loops show visible polyline corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink; grid in light lines; legend box #242420. No dark-on-dark text.
-      Data: identical path and viridis colours to the light render; the early purple segment is faint against the dark background.
+      Background: warm near-black #1A1A17, legend box #242420.
+      Chrome: title and axis titles in light ink, tick values and tick marks light grey, wireframe at 15 % light ink; no dark-on-dark text.
+      Data: same path and geometry; the continuous ramp uses the dark marks stops #6F7E20 (olive start) -> #009E73 -> #CDD9FF (pale late), all visible on the dark page; brand green present.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,100 +55,106 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, axis titles 20, ticks 16 set explicitly; readable in both
-          themes
+        comment: Title 16 pt, axis titles 5.5 mm in INK, tick values 4.5 mm in INK_SOFT,
+          legend 11/12 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collides; the x '20' and y '-20' at the front corner sit
+          apart on their own tick marks; crossing strands are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200-point path at size 1.3, alpha 0.85; colour bar visible
+        comment: Path at size 1.1, alpha 0.9; olive start of the dark ramp still visible;
+          tick marks and colour bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast against both backgrounds
+        comment: Sequential ramp with a lightness progression; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not one of the two canonical sizes (defect line)
+        passed: true
+        comment: 2400x2400 square; box fills the canvas with the colour bar below;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: '''X Coordinate'' / ''Y Coordinate'' carry nothing beyond the letter
-          (defect line)'
+        comment: Axis titles name the Lorenz variables; colour bar 'Time (model units)'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous time encoded with viridis, a forbidden colormap (defect
-          line)
+        passed: true
+        comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 5
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 2
+        score: 5
         max: 8
         passed: false
-        comment: 'Short of the baseline: palette outside Imprint (defect line)'
+        comment: 'Beyond the baseline: two-level text hierarchy for the 3D frame (INK
+          titles, smaller INK_SOFT tick values) and three heavier axis edges over
+          a 15 % wireframe'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: false
-        comment: Major grid drawn in full-opacity INK, high-contrast against the page
-          (defect line)
+        comment: 'Beyond the baseline: grid replaced by a faint wireframe box for
+          the 3D view, tick marks leaving each axis outward, axis titles stacked and
+          pushed off the box centre'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the time gradient the Notes suggest; nothing
-          beyond
+        comment: The time gradient the Notes suggest; no hierarchy chosen beyond it
     spec_compliance:
-      score: 8
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: A flat 2D x-y line plot, a related but different form of the 3D line
-          plot (defect line)
+        passed: true
+        comment: 3D line trajectory in an oblique projection
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: No z axis, no oblique view (C2 missed) (defect line)
+        comment: 'C2, C3, C5 met; C1 partly missed: the fast outer loops show visible
+          polyline corners instead of a smooth curve (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 1
-        max: 3
-        passed: false
-        comment: z is computed but not mapped to anything (defect line)
-      - id: SC-04
-        name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the language segment 'python' (defect line); legend 'Time
-          Progression' fine
+        comment: x, y, z mapped through the projection; round interior ticks on their
+          own axis edge (x -10..20, y -20..20, z 20, 40) read correctly against the
+          data ranges
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'line-3d-trajectory · python · letsplot · anyplot.ai'; colour
+          bar names the variable
     data_quality:
       score: 15
       max: 15
@@ -168,21 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Transient and both attractor wings
+        comment: Transient, both attractor wings and the switching between them
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor, real neutral physics
+        comment: Lorenz convection model with named variables; neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma=10, rho=28, beta=8/3, dt=0.01, 1200 steps'
+        comment: 'Checked: sigma=10, rho=28, beta=8/3, dt=0.01, 2000 steps (inside
+          100-2000); tick values fall inside the classic Lorenz ranges; no Check values
+          in the spec'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,31 +188,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Top to bottom; project() and ramp_color() are short helpers above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic integration
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Star import with noqa suppressions (defect line)
+        comment: All named imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Dead z_norm and a comment contradicting the code (defect line)
+        comment: Projection, box and tick placement are what lets-plot lacks for 3D;
+          ramp_color is the library prompt's gradientn pattern
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html; current lets-plot
+          4 API
     library_mastery:
       score: 4
       max: 10
@@ -224,23 +225,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct grammar usage, nothing beyond
+        comment: 'Correct grammar: geom_path with mapped colour, geom_segment/geom_text
+          layers with their own data, coord_fixed with the gggrid canvas wrap'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Only the mandated HTML export
+        comment: Only the mandated HTML export; nothing beyond what the library prompt
+          mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-552d806a59
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T12:56:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
+  - 3d-projection
+  - colorbar
+  - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
+  - minimal-chrome

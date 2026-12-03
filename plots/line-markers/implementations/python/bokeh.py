@@ -1,30 +1,22 @@
 """ anyplot.ai
 line-markers: Line Plot with Markers
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 0/100 | Updated: 2026-05-12
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
+import calendar
 import os
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
+from bokeh.io import output_file, save
+from bokeh.models import ColumnDataSource
+from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
-
-# Handle import shadowing by temporarily removing current directory from path
-saved_path = sys.path.copy()
-sys.path = [p for p in sys.path if not (p in ("", ".") or p == os.getcwd())]
-
-from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import ColumnDataSource, Legend  # noqa: E402
-from bokeh.plotting import figure  # noqa: E402
-
-
-# Restore sys.path for the rest of script
-sys.path = saved_path
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -33,102 +25,120 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Monthly temperature readings for three weather stations (°C)
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+MARKERS = [
+    "circle",
+    "square",
+    "triangle",
+    "diamond",
+    "inverted_triangle",
+    "hex",
+    "star",
+    "plus",
+]  # one shape per series
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+Y_COLUMNS = ["Mean temperature (°C)"]  # role: y
+TEMPERATURE = Y_COLUMNS[0]
+STATION = "Weather station"  # role: series
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stations.csv")
 np.random.seed(42)
 months = np.arange(1, 13)
-month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-# Temperature patterns for different stations
 base_temp = np.array([2, 4, 8, 12, 17, 21, 24, 23, 19, 13, 7, 3])
-station_a = base_temp + np.random.randn(12) * 1.5
-station_b = base_temp + 3 + np.random.randn(12) * 1.5
-station_c = base_temp - 2 + np.random.randn(12) * 1.5
+offsets = {"Valley Town": 0, "Coastal Port": 3, "Alpine Hut": -2}
+df = pd.DataFrame(
+    {
+        MONTH: np.tile(months, len(offsets)),
+        STATION: np.repeat(list(offsets), len(months)),
+        TEMPERATURE: np.concatenate(
+            [base_temp + shift + np.random.randn(len(months)) * 1.5 for shift in offsets.values()]
+        ),
+    }
+)
 
-# Create ColumnDataSources
-source_a = ColumnDataSource(data={"x": months, "y": station_a})
-source_b = ColumnDataSource(data={"x": months, "y": station_b})
-source_c = ColumnDataSource(data={"x": months, "y": station_c})
-
-# Create figure
+# Plot: reads only df and the constants above
+month_ticks = sorted(df[MONTH].dropna().unique())
 p = figure(
-    width=4800,
-    height=2700,
-    title="line-markers · bokeh · anyplot.ai",
-    x_axis_label="Month",
-    y_axis_label="Temperature (°C)",
+    width=3200,
+    height=1800,
+    title="line-markers · python · bokeh · anyplot.ai",
+    x_axis_label=MONTH,
+    y_axis_label=TEMPERATURE,
+    toolbar_location=None,
+    min_border_bottom=160,
+    min_border_left=180,
+    min_border_top=110,
+    min_border_right=60,
 )
 
-# Okabe-Ito color palette
-color_a = "#009E73"  # Okabe-Ito position 1 (bluish green)
-color_b = "#C475FD"  # Okabe-Ito position 2 (vermillion)
-color_c = "#4467A3"  # Okabe-Ito position 3 (blue)
+for i, station in enumerate(df[STATION].unique()):
+    source = ColumnDataSource(df[df[STATION] == station])
+    color = IMPRINT_PALETTE[i]
+    p.line(x=MONTH, y=TEMPERATURE, source=source, line_width=5, color=color, legend_label=str(station))
+    p.scatter(
+        x=MONTH,
+        y=TEMPERATURE,
+        source=source,
+        size=30,
+        marker=MARKERS[i],
+        fill_color=color,
+        line_color=PAGE_BG,
+        line_width=3,
+        legend_label=str(station),
+    )
 
-# Plot lines with markers - Station A (circles)
-line_a = p.line("x", "y", source=source_a, line_width=4, color=color_a, alpha=0.85)
-scatter_a = p.scatter("x", "y", source=source_a, size=18, color=color_a, marker="circle", alpha=0.85)
-
-# Station B (squares)
-line_b = p.line("x", "y", source=source_b, line_width=4, color=color_b, alpha=0.85)
-scatter_b = p.scatter("x", "y", source=source_b, size=18, color=color_b, marker="square", alpha=0.85)
-
-# Station C (triangles)
-line_c = p.line("x", "y", source=source_c, line_width=4, color=color_c, alpha=0.85)
-scatter_c = p.scatter("x", "y", source=source_c, size=18, color=color_c, marker="triangle", alpha=0.85)
-
-# Legend with improved sizing
-legend = Legend(
-    items=[("Station A", [line_a, scatter_a]), ("Station B", [line_b, scatter_b]), ("Station C", [line_c, scatter_c])],
-    location="top_left",
-)
-
-p.add_layout(legend)
-p.legend.label_text_font_size = "22pt"
-p.legend.glyph_height = 35
-p.legend.glyph_width = 35
-p.legend.spacing = 12
-p.legend.padding = 20
-p.legend.background_fill_color = ELEVATED_BG
-p.legend.border_line_color = INK_SOFT
-p.legend.label_text_color = INK_SOFT
-p.legend.background_fill_alpha = 1.0
-
-# Style text for 4800x2700 canvas
-p.title.text_font_size = "28pt"
+# Style
+p.title.text_font_size = "50pt"
 p.title.text_color = INK
-p.xaxis.axis_label_text_font_size = "22pt"
-p.yaxis.axis_label_text_font_size = "22pt"
+p.xaxis.axis_label_text_font_size = "42pt"
+p.yaxis.axis_label_text_font_size = "42pt"
+p.xaxis.major_label_text_font_size = "34pt"
+p.yaxis.major_label_text_font_size = "34pt"
 p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
-p.xaxis.major_label_text_font_size = "18pt"
-p.yaxis.major_label_text_font_size = "18pt"
 p.xaxis.major_label_text_color = INK_SOFT
 p.yaxis.major_label_text_color = INK_SOFT
 
-# Custom x-axis tick labels for months
-p.xaxis.ticker = months
-p.xaxis.major_label_overrides = dict(zip(months, month_labels, strict=True))
+p.xaxis.ticker = month_ticks
+p.xaxis.major_label_overrides = {m: calendar.month_abbr[int(m)] if 1 <= m <= 12 else f"{m:g}" for m in month_ticks}
 
-# Theme-adaptive styling
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
-
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
-
 p.xgrid.grid_line_color = INK
 p.ygrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.10
-p.ygrid.grid_line_alpha = 0.10
+p.xgrid.grid_line_alpha = 0.15
+p.ygrid.grid_line_alpha = 0.15
 
-# Write the interactive HTML
+p.legend.title = STATION
+p.legend.location = "top_left"
+p.legend.label_text_font_size = "34pt"
+p.legend.title_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
+p.legend.background_fill_color = ELEVATED_BG
+p.legend.background_fill_alpha = 1.0
+p.legend.border_line_color = INK_SOFT
+p.legend.label_text_color = INK_SOFT
+p.legend.title_text_color = INK
+
+# Save
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome
-W, H = 4800, 2700
+W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
@@ -142,6 +152,12 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
