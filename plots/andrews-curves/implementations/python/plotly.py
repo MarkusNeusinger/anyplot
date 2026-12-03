@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 77/100 | Updated: 2026-05-15
@@ -11,6 +11,7 @@ import plotly.graph_objects as go
 from sklearn.datasets import load_iris
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -18,73 +19,89 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
-BRAND = IMPRINT[0]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
-iris = load_iris()
-X = iris.data
-y = iris.target
-species_names = iris.target_names
+# Columns: set these to your table's column names
+VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: variable_
+SPECIES = "Species"  # role: category
 
-# Normalize
-X_normalized = (X - X.mean(axis=0)) / X.std(axis=0)
-
-# Andrews curve transformation parameter
-t = np.linspace(-np.pi, np.pi, 200)
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+iris = load_iris(as_frame=True)
+df = iris.data.set_axis(VARIABLES, axis=1)
+df[SPECIES] = iris.target.map(dict(enumerate(iris.target_names)))
 
 # Plot
+# Normalize each variable to zero mean and unit variance so no variable dominates
+normalized = (df[VARIABLES] - df[VARIABLES].mean()) / df[VARIABLES].std(ddof=0)
+
+# Parameter t over one full period, dense enough for smooth curves
+t = np.linspace(-np.pi, np.pi, 200)
+
+# Andrews basis: 1/sqrt(2), sin t, cos t, sin 2t, cos 2t, ...
+basis = [np.full_like(t, 1 / np.sqrt(2))]
+for j in range(1, len(VARIABLES)):
+    harmonic = (j + 1) // 2
+    basis.append(np.sin(harmonic * t) if j % 2 == 1 else np.cos(harmonic * t))
+curves = normalized.to_numpy() @ np.array(basis)
+
 fig = go.Figure()
+groups = list(df[SPECIES].unique())
 
-# Plot curves for each sample, colored by species
-for species_idx in range(3):
-    species_mask = y == species_idx
-    X_species = X_normalized[species_mask]
+# Legend-only traces: full-opacity glyphs, one entry per species
+for i, group in enumerate(groups):
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="lines",
+            line=dict(color=IMPRINT_PALETTE[i], width=3),
+            name=str(group),
+            legendgroup=str(group),
+        )
+    )
 
-    for i, x in enumerate(X_species):
-        # Inline Andrews curve transformation
-        n_features = len(x)
-        curve = np.ones_like(t) * x[0] / np.sqrt(2)
-        for j in range(1, n_features):
-            freq = (j + 1) // 2
-            if j % 2 == 1:
-                curve += x[j] * np.sin(freq * t)
-            else:
-                curve += x[j] * np.cos(freq * t)
-
+# One translucent curve per observation
+for i, group in enumerate(groups):
+    for curve in curves[(df[SPECIES] == group).fillna(False).to_numpy(dtype=bool)]:
         fig.add_trace(
             go.Scatter(
                 x=t,
                 y=curve,
                 mode="lines",
-                line=dict(color=IMPRINT[species_idx], width=2),
+                line=dict(color=IMPRINT_PALETTE[i], width=1.5),
                 opacity=0.4,
-                name=species_names[species_idx],
-                legendgroup=species_names[species_idx],
-                showlegend=(i == 0),
-                hovertemplate=f"{species_names[species_idx]}<br>t: %{{x:.2f}}<br>f(t): %{{y:.2f}}<extra></extra>",
+                name=str(group),
+                legendgroup=str(group),
+                showlegend=False,
+                hovertemplate=f"{group}<br>t: %{{x:.2f}}<br>f(t): %{{y:.2f}}<extra></extra>",
             )
         )
 
-# Layout
 fig.update_layout(
-    title=dict(text="andrews-curves · plotly · anyplot.ai", font=dict(size=28, color=INK), x=0.5, xanchor="center"),
+    autosize=False,
+    width=800,
+    height=450,
+    margin=dict(l=80, r=40, t=60, b=60),
+    title=dict(
+        text="andrews-curves · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"
+    ),
     xaxis=dict(
-        title=dict(text="Parameter t (radians)", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text="Parameter t (radians)", font=dict(size=12, color=INK)),
+        tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         gridwidth=0.5,
         zeroline=True,
         zerolinecolor=GRID,
         zerolinewidth=1,
         linecolor=INK_SOFT,
-        range=[-np.pi, np.pi],
-        tickvals=[-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
+        range=[t.min(), t.max()],
+        tickvals=np.pi * np.arange(-2, 3) / 2,
         ticktext=["-π", "-π/2", "0", "π/2", "π"],
     ),
     yaxis=dict(
-        title=dict(text="f(t) (normalized units)", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text="f(t) (normalized units)", font=dict(size=12, color=INK)),
+        tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         gridwidth=0.5,
         zeroline=True,
@@ -93,7 +110,8 @@ fig.update_layout(
         linecolor=INK_SOFT,
     ),
     legend=dict(
-        font=dict(size=16, color=INK_SOFT),
+        title=dict(text=SPECIES, font=dict(size=11, color=INK)),
+        font=dict(size=11, color=INK_SOFT),
         x=0.98,
         y=0.98,
         xanchor="right",
@@ -102,12 +120,11 @@ fig.update_layout(
         bordercolor=INK_SOFT,
         borderwidth=1,
     ),
-    margin=dict(l=120, r=80, t=100, b=100),
     plot_bgcolor=PAGE_BG,
     paper_bgcolor=PAGE_BG,
     font=dict(color=INK),
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=1600, height=900, scale=3)
+fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
