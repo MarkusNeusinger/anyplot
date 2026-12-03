@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-overlapping: Overlapping Histograms
-Library: seaborn 0.13.2 | Python 3.13.15
-Quality: 92/100 | Updated: 2026-08-18
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -21,7 +21,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -40,37 +40,42 @@ sns.set_theme(
     },
 )
 
-# Data - employee response times (ms) by department
-# Marketing carries a mild right skew (occasional slow tickets) so the overlap
-# also demonstrates a shape difference, not just a shift in mean/spread.
+# Columns: set these to your table's column names
+VALUE = "Response Time (ms)"  # role: values
+GROUP = "Department"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
+# Employee response times (ms) by department. Marketing carries a mild right skew
+# (occasional slow tickets) so the overlap also shows a shape difference.
 np.random.seed(42)
-group_order = ["Engineering", "Marketing", "Sales"]
 engineering = np.random.normal(450, 80, 200)
 marketing = skewnorm.rvs(a=4, loc=445, scale=90, size=180, random_state=42)
 sales = np.random.normal(480, 60, 160)
 
 df = pd.DataFrame(
     {
-        "values": np.concatenate([engineering, marketing, sales]),
-        "group": ["Engineering"] * len(engineering) + ["Marketing"] * len(marketing) + ["Sales"] * len(sales),
+        VALUE: np.concatenate([engineering, marketing, sales]),
+        GROUP: ["Engineering"] * len(engineering) + ["Marketing"] * len(marketing) + ["Sales"] * len(sales),
     }
 )
 
-# Shared bin edges so all three distributions compare on the same grid
-bin_edges = np.histogram_bin_edges(df["values"], bins=25)
+# Plot: reads only df and the constants above
+group_order = list(df[GROUP].unique())
 
-# Create plot
+# Shared bin edges so all groups compare on the same grid
+bin_edges = np.histogram_bin_edges(df[VALUE].dropna(), bins=25)
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Idiomatic long-form overlapping histogram: one call, seaborn's hue/multiple machinery
 sns.histplot(
     data=df,
-    x="values",
-    hue="group",
+    x=VALUE,
+    hue=GROUP,
     hue_order=group_order,
     multiple="layer",
     bins=bin_edges,
-    palette=IMPRINT[:3],
+    palette=IMPRINT_PALETTE[: len(group_order)],
     alpha=0.55,
     edgecolor=PAGE_BG,
     linewidth=0.5,
@@ -78,7 +83,7 @@ sns.histplot(
 )
 
 # Labels and styling
-ax.set_xlabel("Response Time (ms)", fontsize=10)
+ax.set_xlabel(VALUE, fontsize=10)
 ax.set_ylabel("Count", fontsize=10)
 ax.set_title("histogram-overlapping · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold")
 ax.tick_params(axis="both", labelsize=8)
@@ -90,7 +95,7 @@ sns.despine(ax=ax)
 ax.set_axisbelow(True)
 ax.yaxis.grid(True, linewidth=0.8)
 
-# Legend (seaborn auto-builds it from hue; drop the "group" title, restyle to match theme)
+# Legend (seaborn auto-builds it from hue; drop the title, restyle to match theme)
 sns.move_legend(ax, "upper right", title=None, fontsize=8, frameon=True)
 legend = ax.get_legend()
 legend.get_frame().set_alpha(1)
@@ -98,10 +103,10 @@ for text in legend.get_texts():
     text.set_color(INK)
 
 # Storytelling: call out the fastest department's average response time
-group_means = df.groupby("group")["values"].mean()
+group_means = df.groupby(GROUP)[VALUE].mean()
 fastest_group = group_means.idxmin()
 fastest_mean = group_means[fastest_group]
-fastest_color = IMPRINT[group_order.index(fastest_group)]
+fastest_color = IMPRINT_PALETTE[group_order.index(fastest_group)]
 
 bar_top = ax.get_ylim()[1]
 ax.set_ylim(top=bar_top * 1.18)
