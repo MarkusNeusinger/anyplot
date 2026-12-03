@@ -45,7 +45,7 @@ n_per_site = [N_SAMPLES // 3, N_SAMPLES // 3, N_SAMPLES - 2 * (N_SAMPLES // 3)]
 site_means = [(5.4, 6.0, 24.0), (6.8, 3.0, 36.0), (7.4, 5.0, 12.0)]
 blocks = [
     np.column_stack([np.random.normal(mean[i], spread, n) for i, spread in enumerate((0.3, 0.8, 4.0))])
-    for mean, n in zip(site_means, n_per_site)
+    for mean, n in zip(site_means, n_per_site, strict=True)
 ]
 df = pd.DataFrame(np.vstack(blocks), columns=[SOIL_PH, ORGANIC_MATTER, MOISTURE])
 
