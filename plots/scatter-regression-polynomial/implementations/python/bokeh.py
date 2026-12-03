@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -111,7 +111,7 @@ zone_label = Label(
     x=zone_start + 0.015 * x_span,
     y=y_top - 0.07 * y_height,
     text="Diminishing returns",
-    text_font_size="22pt",
+    text_font_size="28pt",
     text_font_style="italic",
     text_color=INK_MUTED,
 )
@@ -175,7 +175,7 @@ marginal_label = Label(
     text=f"Marginal gain: {marginal_initial:.2f}%/$k at ${crosshair_x:.0f}k (hover to probe)",
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.9,
-    text_font_size="22pt",
+    text_font_size="28pt",
     text_color=INK_SOFT,
 )
 p.add_layout(marginal_label)

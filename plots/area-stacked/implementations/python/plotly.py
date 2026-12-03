@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked: Stacked Area Chart
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 85/100 | Updated: 2026-05-07
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -17,124 +17,90 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Okabe-Ito palette (first series is always brand green)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette (first series is always brand green)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Column constants
+MONTH = "Month"  # role: x
+PRODUCTS = ["Software", "Services", "Enterprise", "Consulting"]  # role: y
+CATEGORY = "Product Category"  # role: category
 
 # Data - Monthly revenue by product category over 2 years
-np.random.seed(42)
+rng = np.random.default_rng(42)
 months = pd.date_range(start="2023-01", periods=24, freq="ME")
+trend = np.linspace(0, 1, 24)
+df = pd.DataFrame(
+    {
+        MONTH: months,
+        "Software": 80000 + 20000 * trend + rng.normal(0, 3000, 24),
+        "Services": 60000 + 15000 * trend + rng.normal(0, 2500, 24),
+        "Enterprise": 35000 + 15000 * trend + rng.normal(0, 2000, 24),
+        "Consulting": 25000 - 8000 * trend + rng.normal(0, 1500, 24),
+    }
+)
+df[PRODUCTS] = df[PRODUCTS].clip(lower=3000).round()
 
-# Generate realistic revenue data with varied trends
-software = 80000 + np.linspace(0, 20000, 24) + np.random.randn(24) * 3000
-services = 60000 + np.linspace(0, 15000, 24) + np.random.randn(24) * 2500
-enterprise = 40000 + np.linspace(-5000, 10000, 24) + np.random.randn(24) * 2000
-consulting = 25000 + np.linspace(0, -8000, 24) + np.random.randn(24) * 1500
-
-# Ensure positive values
-software = np.maximum(software, 10000).astype(int)
-services = np.maximum(services, 5000).astype(int)
-enterprise = np.maximum(enterprise, 5000).astype(int)
-consulting = np.maximum(consulting, 3000).astype(int)
-
-# Create figure
+# Plot
 fig = go.Figure()
-
-# Add traces in order (largest at bottom)
-fig.add_trace(
-    go.Scatter(
-        x=months,
-        y=software,
-        name="Software",
-        mode="lines",
-        line=dict(width=0.5, color=IMPRINT[0]),
-        fill="tozeroy",
-        fillcolor=IMPRINT[0],
-        stackgroup="one",
-        hovertemplate="<b>Software</b><br>%{x|%b %Y}<br>Revenue: $%{y:,.0f}<extra></extra>",
+for i, name in enumerate(PRODUCTS):
+    fig.add_trace(
+        go.Scatter(
+            x=df[MONTH],
+            y=df[name],
+            name=str(name),
+            mode="lines",
+            line=dict(width=1, color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+            fill="tozeroy" if i == 0 else "tonexty",
+            fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+            stackgroup="one",
+            hovertemplate=f"<b>{name}</b><br>%{{x|%b %Y}}<br>Revenue: $%{{y:,.0f}}<extra></extra>",
+        )
     )
-)
 
-fig.add_trace(
-    go.Scatter(
-        x=months,
-        y=services,
-        name="Services",
-        mode="lines",
-        line=dict(width=0.5, color=IMPRINT[1]),
-        fill="tonexty",
-        fillcolor=IMPRINT[1],
-        stackgroup="one",
-        hovertemplate="<b>Services</b><br>%{x|%b %Y}<br>Revenue: $%{y:,.0f}<extra></extra>",
-    )
-)
-
-fig.add_trace(
-    go.Scatter(
-        x=months,
-        y=enterprise,
-        name="Enterprise",
-        mode="lines",
-        line=dict(width=0.5, color=IMPRINT[2]),
-        fill="tonexty",
-        fillcolor=IMPRINT[2],
-        stackgroup="one",
-        hovertemplate="<b>Enterprise</b><br>%{x|%b %Y}<br>Revenue: $%{y:,.0f}<extra></extra>",
-    )
-)
-
-fig.add_trace(
-    go.Scatter(
-        x=months,
-        y=consulting,
-        name="Consulting",
-        mode="lines",
-        line=dict(width=0.5, color=IMPRINT[3]),
-        fill="tonexty",
-        fillcolor=IMPRINT[3],
-        stackgroup="one",
-        hovertemplate="<b>Consulting</b><br>%{x|%b %Y}<br>Revenue: $%{y:,.0f}<extra></extra>",
-    )
-)
-
-# Layout
 fig.update_layout(
-    title=dict(text="area-stacked · plotly · anyplot.ai", font=dict(size=28, color=INK), x=0.5, xanchor="center"),
+    autosize=False,
+    title=dict(
+        text="area-stacked · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"
+    ),
     xaxis=dict(
-        title=dict(text="Month", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text=MONTH, font=dict(size=12, color=INK)),
+        tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         showgrid=True,
         showline=False,
         zeroline=False,
     ),
     yaxis=dict(
-        title=dict(text="Monthly Revenue (USD)", font=dict(size=22, color=INK)),
-        tickfont=dict(size=18, color=INK_SOFT),
+        title=dict(text="Monthly Revenue (USD)", font=dict(size=12, color=INK)),
+        tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         showgrid=True,
-        rangemode="tozero",
+        range=[0, df[PRODUCTS].sum(axis=1).max() * 1.08],
         showline=False,
         zeroline=False,
     ),
     legend=dict(
-        font=dict(size=16, color=INK_SOFT),
+        title=dict(text=CATEGORY, font=dict(size=10, color=INK_SOFT)),
+        font=dict(size=10, color=INK_SOFT),
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=1,
-        orientation="h",
-        yanchor="bottom",
-        y=1.02,
-        xanchor="center",
-        x=0.5,
+        orientation="v",
+        yanchor="top",
+        y=0.98,
+        xanchor="left",
+        x=1.01,
+        traceorder="reversed",
     ),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin=dict(l=100, r=50, t=120, b=100),
+    font=dict(color=INK),
+    margin=dict(l=80, r=110, t=60, b=60),
     hovermode="x unified",
 )
 
 # Save as PNG and HTML
-fig.write_image(f"plot-{THEME}.png", width=1600, height=900, scale=3)
+fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
