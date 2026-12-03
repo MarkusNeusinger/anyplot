@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:29:07Z'
-updated: '2026-12-03T06:54:09Z'
+updated: '2026-12-03T07:02:08Z'
 generated_by: claude-sonnet
-workflow_run: 47052708892
+workflow_run: 47053771215
 issue: 5249
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,53 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Correct spine-plot construction with pygal''s documented Histogram (height, start,
     end) tuples: bar widths follow the marginal class shares (24.7% / 21.2% / 54.2%),
-    bars are adjacent with no gaps, and every bar runs from 0% to 100%'
-  - 'Theme-adaptive value labels via Style.value_colors: the ''survived'' labels on
-    the page flip with the theme while the labels on the colored fill keep dark ink,
-    so all labels read in both renders'
+    bars adjacent with no gaps, every bar from 0% to 100%'
+  - Percentage labels centered inside their own segments in dark ink, readable on
+    both fills in both themes
   - 'Generalized over the outcomes: one series per fill category from a pivot table
-    with a reverse cumulative share, so the code adapts to more fill categories without
-    edits'
-  - Historically accurate Titanic counts per class (200/123, 119/158, 181/528), with
-    x labels carrying each class's marginal share
-  - Per-value labels and per-series formatters give the HTML output descriptive tooltips
-    ('1st Class — 61.9% survived')
+    with reverse cumulative shares and segment midpoints, so more fill categories
+    need no edits'
+  - Historically accurate Titanic counts per class, with x labels carrying each class's
+    marginal share
+  - Per-value labels give the HTML output descriptive tooltips ('1st Class — 61.9%
+    survived')
   weaknesses:
-  - 'SC-02 (both): the percentage labels sit at the top edges of the bars instead
-    of inside their own segments: the three ''survived'' labels are printed on the
-    page above the 100% line, and each ''not survived'' label sits on the green/purple
-    boundary with its text over the green ''survived'' segment, not on the purple
-    one it describes (spec C5) → place each label inside its own segment. Likely cause:
-    print_values_position=''top'' anchors every label to the rect''s top edge; ''center''
-    would put it inside the segment.'
-  - 'VQ-06 (both): the y-axis title ''Survival Rate (%)'' names one outcome while
-    the axis carries the share of every outcome (the purple segment is the non-survival
-    share) → a title for the whole axis such as ''Share of passengers (%)''. Likely
-    cause: Y_TITLE.'
   - 'Suggestion: an x-axis title such as ''Passenger class (share of passengers)''
     would explain the parenthetical percentages.'
-  - 'Suggestion: a thin page-colored outline on the bars would mark where the adjacent
+  - 'Suggestion: a hairline page-colored outline on the bars would mark where adjacent
     bars meet.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matching #FAF8F1.
-      Chrome: serif title "Titanic Survival by Passenger Class · bar-spine · python · pygal · anyplot.ai" in dark ink, about 67% of the width; serif y-axis title "Survival Rate (%)"; monospace y ticks 0%–100% and x labels "1st Class (24.7%)", "2nd Class (21.2%)", "3rd Class (54.2%)" centered under their bars, all dark and readable; x labels and y ticks the same size. Subtle dashed horizontal grid. Legend at the bottom: green "Survived", lavender "Not Survived".
-      Data: three adjacent bars without gaps, widths about 25% / 21% / 54% of the axis, each full height; green #009E73 top segment (survived), lavender #C475FD lower segment (not survived) at 38% / 57% / 74%. Value labels "62% / 43% / 26% survived" in dark ink on the page just above the bars; "38% / 57% / 74% not survived" in dark ink on the segment boundary, over the green.
+      Chrome: serif title "Titanic Survival by Passenger Class · bar-spine · python · pygal · anyplot.ai" in dark ink (~67% of width); serif y-axis title "Share of passengers (%)"; monospace y ticks 0%-100% and x labels "1st Class (24.7%)", "2nd Class (21.2%)", "3rd Class (54.2%)" centered under their bars; subtle dashed horizontal grid; legend at bottom with green "Survived" and lavender "Not Survived". All readable.
+      Data: three adjacent full-height bars, widths ~25/21/54% of the axis; green #009E73 top segments and lavender #C475FD lower segments with boundaries at 38/57/74%. Labels "62% survived", "43% survived", "26% survived", "38% not survived", "57% not survived", "74% not survived" in dark ink centered inside their own segments.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matching #1A1A17.
       Chrome: title, y-axis title, ticks, x labels and legend text in light ink, all readable; grid subtle. No dark-on-dark text.
-      Data: identical green #009E73 and lavender #C475FD segments and geometry as the light render. The 'survived' labels above the bars flip to light ink and read well on the near-black page; the 'not survived' labels stay dark on the colored fill and read well.
+      Data: identical #009E73 and #C475FD segments and geometry as the light render; the in-segment labels stay dark ink on the colored fills and read well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,48 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title scaled, 48 px labels/ticks, 44 legend, 36 values);
-          all text readable in both themes, value labels on the page flip via value_colors
+        comment: Explicit sizes (title scaled from 66, 48 px ticks/x labels, 44 legend
+          and value labels); all text readable in both themes, value labels in dark
+          ink on green and lavender fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; labels sit on bar edges but stay
-          readable (placement deducted under SC-02)
+        comment: No text collisions; each label sits clear inside its own segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Solid segments, clearly visible in both themes; legend swatches match
+        comment: Solid segments clearly visible in both themes; legend swatches match
+          the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe, not red-green
+        comment: Green/lavender pair is CVD-safe, no red-green signal; dark labels
+          have good contrast on both fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced x labels and y ticks, nothing cut
-          off
+        comment: Plot fills the 3200x1800 canvas, balanced x labels and y ticks, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Y title 'Survival Rate (%)' names one outcome for an axis that carries
-          both (defect line)
+        passed: true
+        comment: Y title 'Share of passengers (%)' describes the whole proportion
+          axis; x labels carry class name and marginal share
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD; correct backgrounds in both
-          themes'
+        comment: 'First series #009E73, second #C475FD; #FAF8F1 / #1A1A17 backgrounds;
+          colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -117,8 +107,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Serif title and axis title set against monospace data text: a typographic
-          hierarchy chosen beyond the baseline'
+        comment: 'Serif title and axis title set against monospace tick and value
+          text: a typographic hierarchy chosen beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -130,10 +120,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: X labels carry each class's marginal share, so width and survival
-          share read together without the axis
+        comment: X labels carry each class's marginal share, so bar width and survival
+          share read together without a width axis
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,27 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'True spine plot: variable widths, 100% stacked, adjacent bars'
+        comment: 'True spine plot: variable widths, 100% normalized, adjacent bars'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1–C4 met; C5 missed: percentage labels sit on bar edges, not inside
-          their own segments (defect line)'
+        passed: true
+        comment: 'C1-C5 all met: widths by marginal count, full-height bars, one color
+          per outcome with legend, labels centered under bars, percentage labels inside
+          their own segments'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Widths from marginal counts, heights from conditional shares, full
-          0–100% axis
+          0-100% axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend names both outcomes
+        comment: Title format correct with descriptive prefix; legend names both outcomes,
+          label carriers excluded from it
     data_quality:
       score: 15
       max: 15
@@ -171,7 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clearly different widths and boundaries at different heights
+        comment: Three clearly different widths and segment boundaries at different
+          heights
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Counts match the historical figures; checked shares 61.9/43.0/25.5%
-          and widths 24.7/21.2/54.2% against the data
+        comment: Counts match historical figures; checked widths 24.7/21.2/54.2% (323/277/709
+          of 1309) and survival shares 61.9/43.0/25.5% against the render
     code_quality:
       score: 10
       max: 10
@@ -194,8 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: imports, constants, data, plot, save; no functions or
-          classes'
+        comment: 'Top-down: imports, constants, data, plot, save; only formatter lambdas'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pandas pivot/cumsum computes widths and stacked tops compactly
+        comment: pandas pivot/cumsum/shift compute widths, stacked tops and segment
+          midpoints compactly
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,23 +222,22 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Histogram (height, start, end) as the library prompt names, per-value
-          dict labels, dict x_labels/y_labels at chosen positions
+        comment: Histogram (height, start, end) tuples as the library prompt names,
+          per-value dicts with label/color, dict x_labels/y_labels at chosen positions
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series value formatter plus Style.value_colors for theme-aware
-          print_values; descriptive per-value tooltip labels in the HTML
+        comment: Per-series value formatters with print_values_position='center' and
+          Style.value_colors; descriptive per-value tooltip labels in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T06:50:33Z'
+  rendered_at: '2026-12-03T06:58:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - manual-ticks
   - html-export
   - hover-tooltips
@@ -253,8 +245,5 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - normalization
-  - cumulative-sum
-  - long-to-wide
   styling:
-  - minimal-chrome
-  - grid-styling
+  - publication-ready
