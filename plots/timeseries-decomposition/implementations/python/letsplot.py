@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
 Library: letsplot 4.9.0 | Python 3.13.13
 Quality: 61/100 | Updated: 2026-05-14
@@ -16,13 +16,14 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
+    facet_grid,
     geom_line,
-    gggrid,
     ggplot,
     ggsave,
     ggsize,
     ggtitle,
-    labs,
+    scale_color_manual,
+    scale_x_datetime,
     theme,
 )
 from statsmodels.tsa.seasonal import seasonal_decompose
@@ -35,105 +36,73 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Okabe-Ito palette for components
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette, positions 1-4: one color per component
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
 
-# Data: Monthly temperature readings over 5 years (60 months)
-np.random.seed(42)
-n_months = 60
-dates = pd.date_range("2019-01-01", periods=n_months, freq="MS")
+# Constants
+PERIOD = 12  # months per seasonal cycle
+N_MONTHS = 120
+TITLE = "timeseries-decomposition · python · letsplot · anyplot.ai"
 
-# Create realistic temperature data with trend, seasonality, and noise
-trend = np.linspace(15, 18, n_months)  # Gradual warming trend
-seasonal = 12 * np.sin(2 * np.pi * np.arange(n_months) / 12)  # Annual cycle
-noise = np.random.normal(0, 1.5, n_months)
-values = trend + seasonal + noise
+# Columns
+DATE = "Date"  # role: date
+VALUE = "°C"  # role: value
+COMPONENT = "Component"  # facet label, added by the decomposition
 
-# Create DataFrame for decomposition
-df_ts = pd.DataFrame({"date": dates, "value": values})
-df_ts = df_ts.set_index("date")
+# Data: monthly mean temperature, ten years, decomposed additively
+rng = np.random.default_rng(42)
+dates = pd.date_range("2014-01-01", periods=N_MONTHS, freq="MS")
+months = np.arange(N_MONTHS)
+series = pd.Series(
+    15 + 0.01 * months + 10 * np.sin(2 * np.pi * months / PERIOD) + rng.normal(0, 1.5, N_MONTHS), index=dates
+)
+parts = seasonal_decompose(series, model="additive", period=PERIOD)
+df = pd.concat(
+    [
+        pd.DataFrame({DATE: dates, VALUE: part.to_numpy(), COMPONENT: name})
+        for name, part in [
+            ("Original", series),
+            ("Trend", parts.trend),
+            ("Seasonal", parts.seasonal),
+            ("Residual", parts.resid),
+        ]
+    ]
+).dropna()
+df[COMPONENT] = pd.Categorical(df[COMPONENT], categories=list(df[COMPONENT].unique()), ordered=True)
 
-# Perform seasonal decomposition (additive model)
-decomposition = seasonal_decompose(df_ts["value"], model="additive", period=12)
-
-# Extract components and create plotting DataFrames
-df_original = pd.DataFrame({"date": dates, "value": values, "component": "Original"})
-df_trend = pd.DataFrame({"date": dates, "value": decomposition.trend, "component": "Trend"})
-df_seasonal = pd.DataFrame({"date": dates, "value": decomposition.seasonal, "component": "Seasonal"})
-df_residual = pd.DataFrame({"date": dates, "value": decomposition.resid, "component": "Residual"})
-
-# Create individual plots for each component
-component_colors = {"Original": IMPRINT[0], "Trend": IMPRINT[1], "Seasonal": IMPRINT[2], "Residual": IMPRINT[3]}
-
+# Plot
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.5),
-    axis_title=element_text(color=INK, size=16),
-    axis_text=element_text(color=INK_SOFT, size=14),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_grid_major=element_line(color=GRID, size=0.3),
+    panel_grid_minor=element_blank(),
+    axis_title=element_text(color=INK, size=12),
+    axis_text=element_text(color=INK_SOFT, size=10),
     axis_line=element_line(color=INK_SOFT),
-    plot_title=element_text(color=INK, size=20, face="bold"),
+    plot_title=element_text(color=INK, size=16, face="bold"),
+    strip_text=element_text(color=INK, size=13, face="bold", hjust=0),
+    strip_background=element_blank(),
+    legend_position="none",
 )
 
-# Plot 1: Original Series
-p1 = (
-    ggplot(df_original, aes(x="date", y="value"))
-    + geom_line(color=component_colors["Original"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Original Series")
+plot = (
+    ggplot(df, aes(x=DATE, y=VALUE, color=COMPONENT))
+    + geom_line(size=1.0)
+    + facet_grid(y=COMPONENT, scales="free_y", y_order=0)
+    + scale_color_manual(values=IMPRINT_PALETTE)
+    + scale_x_datetime(limits=[df[DATE].min(), df[DATE].max()], format="%Y")
+    + ggtitle(TITLE)
     + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
+    + ggsize(800, 450)
 )
 
-# Plot 2: Trend Component
-p2 = (
-    ggplot(df_trend.dropna(), aes(x="date", y="value"))
-    + geom_line(color=component_colors["Trend"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Trend")
-    + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
-)
+# Save
+ggsave(plot, f"plot-{THEME}.png", scale=4)
+ggsave(plot, f"plot-{THEME}.html")
 
-# Plot 3: Seasonal Component
-p3 = (
-    ggplot(df_seasonal, aes(x="date", y="value"))
-    + geom_line(color=component_colors["Seasonal"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Seasonal")
-    + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
-)
-
-# Plot 4: Residual Component
-p4 = (
-    ggplot(df_residual.dropna(), aes(x="date", y="value"))
-    + geom_line(color=component_colors["Residual"], size=1.2)
-    + labs(x="Date", y="Temperature (°C)", title="Residual")
-    + anyplot_theme
-    + theme(axis_text_x=element_text(angle=45))
-    + ggsize(1600, 200)
-)
-
-# Create combined plot using gggrid
-combined = gggrid([p1, p2, p3, p4], ncol=1)
-
-# Add overall title
-final_plot = (
-    combined
-    + ggsize(1600, 900)
-    + ggtitle("timeseries-decomposition · letsplot · anyplot.ai")
-    + theme(plot_title=element_text(color=INK, size=24, face="bold"))
-)
-
-# Save as PNG with scale for 4800x2700 resolution
-ggsave(final_plot, f"plot-{THEME}.png", scale=3)
-
-# Save HTML for interactive version
-ggsave(final_plot, f"plot-{THEME}.html")
-
-# Move files from lets-plot subdirectory to current directory if needed
+# lets-plot writes into a subdirectory; move the files next to the script
 lp_dir = "lets-plot-images"
 if os.path.exists(lp_dir):
     for fname in [f"plot-{THEME}.png", f"plot-{THEME}.html"]:
