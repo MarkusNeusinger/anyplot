@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-22
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -61,7 +61,7 @@ ax.set_facecolor(PAGE_BG)
 for i, name in enumerate(values.columns):
     color = IMPRINT_PALETTE[i]
     ax.fill_between(x, base[name], stack[name], color=color, alpha=0.85, label=name, zorder=3)
-    ax.fill_between(x, band_lo[name], band_hi[name], color=color, alpha=0.25, linewidth=0, zorder=2)
+    ax.fill_between(x, band_lo[name], band_hi[name], color=color, alpha=0.35, linewidth=0, zorder=3.5)
     ax.plot(x, band_lo[name], color=color, linewidth=0.5, alpha=0.5, linestyle=":", zorder=1)
     ax.plot(x, band_hi[name], color=color, linewidth=0.5, alpha=0.5, linestyle=":", zorder=1)
     ax.plot(x, stack[name], color=color, linewidth=1.8, zorder=4, solid_capstyle="round")
@@ -72,7 +72,7 @@ ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.set_xlabel(QUARTER, fontsize=10, color=INK)
 ax.set_ylabel("Energy consumption (TWh)", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_ylim(0, np.nanmax(band_hi.to_numpy()) * 1.05)
+ax.set_ylim(0, np.nanmax(band_hi.to_numpy()) * 1.2)
 ax.margins(x=0)
 
 ax.spines["top"].set_visible(False)
@@ -84,7 +84,12 @@ ax.set_axisbelow(True)
 fig.autofmt_xdate(rotation=45)
 
 legend = ax.legend(
-    loc="upper left", fontsize=8, framealpha=0.95, title=f"{SOURCE} (shaded: 90% CI bands)", title_fontsize=8
+    loc="upper left",
+    ncol=len(SOURCES),
+    fontsize=8,
+    framealpha=0.95,
+    title=f"{SOURCE} (shaded: 90% CI bands)",
+    title_fontsize=8,
 )
 legend.get_frame().set_facecolor(ELEVATED_BG)
 legend.get_frame().set_edgecolor(INK_SOFT)
