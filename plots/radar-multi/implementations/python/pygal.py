@@ -1,11 +1,12 @@
 """ anyplot.ai
 radar-multi: Multi-Series Radar Chart
-Library: pygal 3.1.3 | Python 3.13.15
-Quality: 90/100 | Updated: 2026-08-17
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -16,24 +17,35 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — position 1 is always the brand green
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint palette: position 1 is always the brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Team performance comparison across skill dimensions
-categories = ["Communication", "Technical", "Leadership", "Creativity", "Teamwork", "Problem Solving"]
-teams = [
-    ("Alpha Team", [85, 90, 75, 80, 88, 82]),
-    ("Beta Team", [78, 72, 85, 90, 70, 88]),
-    ("Gamma Team", [65, 88, 70, 75, 92, 78]),
-]
+# Columns: set these to your table's column names
+SKILL = "Skill"  # role: category
+SCORE = "Score"  # role: value
+TEAM = "Team"  # role: series
 
-# Highest overall average becomes the visual "hero" series — a bolder, solid
-# stroke and larger dots build a focal point so the viewer immediately spots
-# the top all-round team, while the other two recede behind a thinner dashed
-# outline.
-hero_name, _ = max(teams, key=lambda t: sum(t[1]) / len(t[1]))
+# Data: replace this block with your own table, for example df = pd.read_csv("skills.csv")
+skills = ["Communication", "Technical", "Leadership", "Creativity", "Teamwork", "Problem Solving"]
+scores = {
+    "Alpha Team": [85, 90, 75, 80, 88, 82],
+    "Beta Team": [78, 72, 85, 90, 70, 88],
+    "Gamma Team": [65, 88, 70, 75, 92, 78],
+}
+df = pd.DataFrame(
+    [(skill, score, team) for team, values in scores.items() for skill, score in zip(skills, values, strict=True)],
+    columns=[SKILL, SCORE, TEAM],
+)
 
-# Style — theme-adaptive chrome, Imprint palette, sizing tuned for the 2400x2400 canvas
+# Plot
+table = df.pivot_table(index=SKILL, columns=TEAM, values=SCORE, sort=False)
+
+# The highest overall average becomes the visual "hero" series: a bolder solid
+# stroke and larger dots give the viewer a focal point, while the other series
+# recede behind a thinner dashed outline.
+hero_name = table.mean().idxmax()
+
+# Style: theme-adaptive chrome, Imprint palette, sizing tuned for the 2400x2400 canvas
 custom_style = Style(
     font_family='"Liberation Sans", "DejaVu Sans", Arial, sans-serif',
     background=PAGE_BG,
@@ -41,19 +53,20 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     opacity=0.25,
     opacity_hover=0.5,
 )
 
-# Plot — square canvas for the symmetric radar layout. Legend moved to the
-# bottom (rather than the default left column) so the polar plot area is no
-# longer squeezed toward the top-right of the canvas, balancing whitespace.
+# Square canvas for the symmetric radar layout; the legend sits at the bottom
+# so the polar plot area stays centered.
 chart = pygal.Radar(
     width=2400,
     height=2400,
@@ -69,15 +82,13 @@ chart = pygal.Radar(
     margin=30,
     spacing=16,
 )
-chart.x_labels = categories
+chart.x_labels = table.index.tolist()
 
-# Add data series — hero team gets a bold solid stroke + larger dots, the
-# other two recede behind a thinner dashed outline.
-for team_name, values in teams:
+for team_name in table.columns:
     is_hero = team_name == hero_name
     chart.add(
-        team_name,
-        values,
+        str(team_name),
+        table[team_name].tolist(),
         dots_size=12 if is_hero else 7,
         stroke_style={"width": 6, "linecap": "round", "linejoin": "round"}
         if is_hero
