@@ -12,45 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 77
 review:
   strengths:
-  - Correct sequence logo implementation with information content scaling
-  - Imprint palette applied with appropriate DNA bioinformatics semantic exception
-    (A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030)
-  - Conserved TATA-box core highlighted with subtle background band (positions 2-6)
-  - Proportionally-scaled letter glyphs using dynamic fontsize calculation (contrib
-    × PTS_PER_BIT × FILL_FACTOR)
-  - 'Theme-adaptive chrome fully wired: all text elements use INK/INK_SOFT tokens
-    for both light and dark renders'
-  - Clean KISS code structure — flat script with no functions or classes
-  - TATA-box binding site is a real, biologically accurate motif with plausible frequency
-    distributions
-  - Correct IC formula (2 + Σ f·log2(f)) and proper ordering (most frequent on top)
+  - Information content computed from the frequencies, so stack heights fall out of
+    the data (0.978 bits at position 2, 0.047 at position 7)
+  - Letters ordered by contribution, most frequent on top, at every position
+  - Standard DNA scheme within Imprint, each letter keeping its color at every position
+    and identical in both themes
+  - Theme tokens threaded through every chrome element; all text readable in both
+    themes
+  - Flat notebook-style script
   weaknesses:
-  - 'DE-01: Design sophistication is above defaults but not yet publication-ready
-    — consider a more structured typography hierarchy (bolder title relative to axis
-    labels) and slightly more whitespace padding around the plot area'
-  - 'DE-02: The conserved core band (opacity 0.04) is very subtle — slightly increasing
-    to 0.06–0.07 would make it more visible without distracting from the data; consider
-    adding a small text annotation labeling the band as TATA-box core'
-  - 'LM-01/LM-02: The dynamic glyph sizing is a good Makie technique, but using a
-    `Makie.SpecApi` or custom recipe approach would elevate library mastery further'
+  - 'SC-01 (both): a shaded highlight band over positions 2–6 is an addition the basic
+    variant excludes → remove it. Likely cause: the poly!(ax, Rect2f(1.5, 0.0, 5.0,
+    2.0)) band.'
+  - 'VQ-03 (light): the dominant glyphs at positions 2, 3 and 8 are wider than their
+    bars, and the white parts outside the bar vanish into the #FAF8F1 page, so the
+    A and G look cut → keep each glyph inside its segment''s width. Likely cause:
+    fontsize = contrib * PTS_PER_BIT * FILL_FACTOR with no width limit.'
+  - 'SC-02 (both): the letters are white bold text centred on solid colored rectangles,
+    not glyphs stretched to fill their allocated height → each letter drawn as a glyph
+    in its own nucleotide color, stretched to its segment''s width and height, without
+    a backing rectangle (for example a Char marker with markersize = Vec2f(w, h) and
+    markerspace = :data). Likely cause: poly!(Rect2f(...)) per segment plus text!.'
+  - 'Suggestion: barplot! with stack = would build the stacked segments in one call.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — confirmed correct, clearly distinct from pure white.
-      Chrome: Title "TATA-box Motif · sequence-logo-basic · julia · makie · anyplot.ai" is dark and readable (~60% canvas width). X-axis label "Position" and Y-axis label "Information content (bits)" are dark at 14pt, clearly legible. Tick labels at 12pt are readable in INK_SOFT (#4A4A44). Horizontal y-grid lines are very subtle (15% opacity).
-      Data: 10-position DNA sequence logo. A=brand green (#009E73), C=blue (#4467A3), G=ochre (#BD8233), T=matte red (#AE3030). Positions 2-6 have high IC (~1.0 bits) showing conserved TATA-box core. Position 7 has very low IC (mixed frequencies), visible as thin colored bands. A subtle gray background band spans positions 2-6 (conserved core annotation). White letter glyphs scale proportionally with bar height. Legend shows A/C/G/T nucleotides with correct colors.
-      Legibility verdict: PASS — all text readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "TATA-box Motif · sequence-logo-basic · julia · makie · anyplot.ai", dark axis labels "Position" and "Information content (bits)", INK_SOFT ticks, subtle horizontal grid, framed Nucleotide legend on the right. All readable.
+      Data: 10 stacks of colored rectangles (A #009E73, C #4467A3, G #BD8233, T #AE3030), most frequent on top, white bold letters sized by segment height; the dominant letters at positions 2, 3 and 8 are wider than their bars and their white edges fade into the page. A faint grey shaded band spans positions 2–6 up to 2 bits. Position 7 is a nearly empty column.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — confirmed correct, clearly distinct from pure black.
-      Chrome: Title readable in light color (#F0EFE8). Axis labels and tick labels visible in light INK/INK_SOFT tokens. Subtle grid lines visible. Legend box uses elevated dark background (#242420) with light text.
-      Data: Data colors are identical to light render — A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030. The conserved core band appears as a slightly lighter region against the near-black background (subtle but visible). White letter glyphs visible on colored bars.
-      Legibility verdict: PASS — no dark-on-dark failures observed. All text elements use correct light-theme token equivalents.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, labels and ticks, subtle grid, legend on #242420 with light text. No dark-on-dark text.
+      Data: segment colors identical to the light render; the band over positions 2–6 shows as a slightly lighter region; the overflowing white glyph edges remain visible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,113 +59,102 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize dynamic, xlabelsize=14,
-          ylabelsize=14, xticklabelsize=12, yticklabelsize=12, legend labelsize=12).
-          Proportions good in both themes. Title ~60% canvas width.
+        comment: Explicit sizes (title 20, labels 14, ticks 12, legend 12); all text
+          readable in both themes; tiny letters in short segments are permitted by
+          the spec
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Legend in separate column. All labels
-          clear.
+        comment: No text collisions; the oversized glyphs spill past their bars into
+          the gaps but touch no neighbour
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All bars visible. Colors clearly distinguish nucleotides. Position
-          7 thin bars correctly represent low IC — this is expected sequence logo
-          behavior.
+        passed: false
+        comment: The dominant glyphs at positions 2, 3 and 8 spill past their bar
+          edges, and the white parts outside the bar fade into the light page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette with semantic exception. White text on colored
-          bars provides good contrast.
+        comment: Letters are labelled directly, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct. Plot fills ~70% of canvas. Legend in right
-          column. Balanced margins.
+        comment: 3200x1800, axis fills the canvas, legend in its own column; stacks
+          below the axis maximum are permitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Position'', Y: ''Information content (bits)'' — descriptive
-          with units. Title format correct.'
+        comment: '''Position'' and ''Information content (bits)'' as the Notes ask'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Perfect palette compliance. DNA semantic exception: A=#009E73 (Imprint
-          pos 1), C=#4467A3 (pos 3), G=#BD8233 (pos 4), T=#AE3030 (pos 5). Backgrounds
-          #FAF8F1/#1A1A17 correct. Both renders theme-correct.'
+        comment: 'DNA convention mapped onto Imprint colors, A on #009E73; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above well-configured defaults: conserved core band, proportional
-          glyph sizing, white text overlay, semantic palette. Not yet publication-ready
-          — typography could be more structured.'
+        passed: false
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good refinement: top/right spines removed, y-grid only at 0.15 opacity,
-          subtle bar stroke (0.4), low-opacity background band. Multiple customizations
-          above defaults.'
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Conserved core band highlights TATA-box positions 2-6. Visual hierarchy
-          through bar heights naturally shows conservation vs mixed positions. Clear
-          story.
+        passed: false
+        comment: The highlight band is an excluded addition and earns no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct sequence logo — letters stacked vertically, height proportional
-          to IC.
+        passed: false
+        comment: A shaded highlight band over positions 2–6 is an addition the basic
+          variant excludes (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'All spec features: vertical stacking, IC scaling, DNA color scheme,
-          Position/IC(bits) axes, scaled glyphs.'
+        passed: false
+        comment: 'C3 missed: letters are white text on colored bars, not stretched
+          glyphs (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Position 1-10, Y=Information content (bits) 0-2. All data shown
-          correctly.
+        comment: Stacks start at 0, heights equal IC, segment shares equal frequency
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''TATA-box Motif · sequence-logo-basic · julia · makie ·
-          anyplot.ai''. Legend shows A/C/G/T with correct colors.'
+        comment: Title format correct with descriptive prefix; legend names A/C/G/T
     data_quality:
       score: 15
       max: 15
@@ -174,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 4 DNA nucleotides, conserved positions (high IC ~1.0 bits),
-          mixed position (low IC ~0.04 bits), information content scaling.
+        comment: Conserved and poorly conserved positions, all four nucleotides, varying
+          dominant letters
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: TATA-box transcription factor binding site — a real, well-known biological
-          motif. Neutral scientific context.
+        comment: TATA-box binding-site motif, neutral scientific context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: IC correctly computed (2 + Σf·log2f), max 2 bits for DNA. Frequencies
-          sum to 1.0 per position. Biologically accurate TATA-box pattern (TATAAA).
+        comment: 'Checked: IC 0.978 bits at position 2 and 0.047 at position 7 from
+          the formula, matching the render; max 2 bits for DNA'
     code_quality:
       score: 10
       max: 10
@@ -199,55 +188,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: theme tokens → data → IC calculation → plot → save.
-          No functions or classes.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present. Data is deterministic.
+        comment: Deterministic data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: using CairoMakie, Colors, Random — all three actively used.
+        comment: CairoMakie, Colors, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. No fake interactivity. List comprehensions
-          used appropriately.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) — correct format
-          and API.
+        comment: save('plot-$(THEME).png'; px_per_unit = 2)
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Uses poly!, text!, Rect2f, PolyElement idiomatically. Correct Makie
-          patterns for custom visualization. One step below expert (could use a recipe
-          approach).
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Dynamic fontsize calculation for scaled glyphs, PolyElement for custom
-          legend, Rect2f for both data bars and annotation band — all distinctive
-          Makie features.
+        passed: false
+        comment: poly!/text!/Legend with PolyElement; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
+  last_kept:
+    pr: 16987
+    code: regression
+    note: '#16987 was kept because the review found it worse than the live version
+      here: The glyph font size is clamped at 140, so the dominant letters at positions
+      1–4, 8 and 9 now render at nearly one height and no longer scale with their
+      bits (A at 0.78 bits equals A at 0.61 bits), whe. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

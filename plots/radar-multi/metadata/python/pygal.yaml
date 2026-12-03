@@ -2,121 +2,105 @@ library: pygal
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:07:54Z'
-updated: '2026-08-17T16:59:53Z'
+updated: '2026-12-03T03:09:07Z'
 generated_by: claude-sonnet
-workflow_run: 32046977179
+workflow_run: 47024524709
 issue: 2026
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette with brand green #009E73 as the first (hero) series,
-    canonical categorical order across all three teams, and fully theme-correct chrome
-    (background, text, grid) in both light and dark renders'
-  - The hero-series treatment (bold 6px solid stroke + larger 12px dots for Alpha
-    Team vs. thinner 2.5px dashed strokes + 7px dots for Beta/Gamma) directly resolves
-    the prior attempt's DE-03 weakness by giving the chart a clear focal point and
-    visual hierarchy without hiding the other two series
-  - Legend moved to the bottom with legend_at_bottom_columns=3 resolves the prior
-    attempt's VQ-05 weakness — the radar hexagon is now well-centered with evenly
-    distributed whitespace instead of being shifted toward the top-right
-  - 'All required spec features present: filled polygons at opacity=0.25 with visible
-    outlines, closed hexagonal shapes, regular gridlines at 0/20/40/60/80/100, outer-edge
-    axis labels, and a legend identifying all three teams'
-  - Clean, idiomatic pygal usage via the Style object (theme-adaptive tokens, explicit
-    font sizes) and the Radar chart's high-level API; deterministic, realistic team-skill-assessment
-    data with genuine variation across all six axes
-  - Correct mandated title format and correct output artifacts (plot-{theme}.png and
-    plot-{theme}.html)
+  - Grid rings take guide_stroke_color/major_guide_stroke_color from INK_MUTED, so
+    they stay visible and lighter than the data on both pages
+  - All ring value labels share one size (label_font_size = major_label_font_size
+    = 48)
+  - 'Self-chosen focal point: the highest-average team (computed with table.mean().idxmax())
+    gets a bold solid stroke and larger dots, the others a thinner dashed outline'
+  - Imprint palette in canonical order with theme-correct chrome; data colors identical
+    in both renders
+  - 'Idiomatic pygal: Radar with fill, range=(0,100), inner_radius and per-series
+    stroke_style/dots_size; HTML export keeps native tooltips'
   weaknesses:
-  - 'DE-01: Typography still relies on a single global font_family across all elements
-    — the prior attempt''s suggestion to set distinct title_font_family / legend_font_family
-    for a more distinctive, publication-grade look was not applied.'
-  - 'VQ-02: At the ''Problem Solving'' and ''Teamwork'' vertices the three teams''
-    values are close together (e.g. 82/88/78 and 88/70/92), so the vertex dots nearly
-    touch. The size hierarchy (hero dot larger) keeps them distinguishable, but consider
-    a tiny dots_size bump for the non-hero series or a slight jitter/offset so tightly
-    clustered vertices stay fully separable.'
-  - 'DQ-01: Six axes and three series are within spec range, but per-team variation
-    on a couple of axes (e.g. Communication: 85/78/65) is fairly compressed — slightly
-    wider spread between at least one pair of teams on more axes would make the comparative
-    story even clearer.'
-  - 'LM-02: The added stroke_style dasharray and dots_size differentiation is a good
-    step up from attempt 1, but still basic — pushing further with another pygal-distinctive
-    radar knob (e.g. tuned interpolation, or per-series show_dots toggling) would
-    showcase the library''s strengths more fully.'
+  - 'VQ-03 (dark): the Gamma Team legend swatch (#4467A3 at 25 % fill) is barely visible
+    on #1A1A17 → a swatch that reads like the series'' outline and dots. Likely cause:
+    the legend swatch takes the series fill opacity=0.25.'
+  - 'DQ-02 (both): the series are labelled Alpha Team, Beta Team and Gamma Team, which
+    read as placeholders → concrete team names (e.g. Platform, Mobile, Data). Likely
+    cause: the scores dict keys.'
+  - 'Suggestion: a distinct title_font_family or a heavier title weight would lift
+    the typography beyond the baseline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "radar-multi · python · pygal · anyplot.ai" in dark ink at top, fully visible with no clipping. Six category axis labels (Communication, Problem Solving, Teamwork, Creativity, Leadership, Technical) rotated around the hexagon perimeter, all fully readable and none touching the canvas edge. Radial value labels (0/20/40/60/80/100) run along the top (Communication) axis in dark ink. Legend centered at the bottom in three columns — "Alpha Team" (green swatch), "Beta Team" (purple swatch), "Gamma Team" (blue swatch) — fully visible with comfortable margin below.
-      Data: Three overlapping filled hexagonal polygons at ~25% opacity — Alpha Team in brand green (#009E73) with a bold 6px solid stroke and large 12px dots (the "hero" series), Beta Team in light purple (#C475FD) and Gamma Team in muted blue (#4467A3), both with thinner 2.5px dashed strokes and smaller 7px dots. Dashed light-gray gridlines radiate from the center at each 20-point interval. All three series are distinguishable by both hue and line/dot styling even where their vertices cluster closely (e.g. Problem Solving, Teamwork).
-      Legibility verdict: PASS — all title, axis, tick, and legend text is dark-on-light and clearly readable; no overlapping or clipped text.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'radar-multi · python · pygal · anyplot.ai' dark ink at top; six spoke labels (Communication, Problem Solving, Teamwork, Creativity, Leadership, Technical) at the outer ends, rotated; ring values 0/20/40/60/80/100 all at one size along the Communication spoke; muted gray dashed hexagonal rings; legend Alpha/Beta/Gamma Team in a bottom row. All readable.
+      Data: three translucent filled hexagons - Alpha Team #009E73 with a bold solid stroke and large dots, Beta Team #C475FD and Gamma Team #4467A3 with thin dashed strokes and small dots. Polygons closed, vertices on the spokes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, value ticks, and bottom legend layout as the light render, now rendered in light/off-white text throughout (title, category labels, tick numbers, legend labels). Gridlines are a lighter, subtle gray-blue tone appropriate for the dark surface.
-      Data: The same three series in the identical hex colors as the light render (#009E73 green hero series with bold solid stroke, #C475FD purple and #4467A3 blue with thinner dashed strokes) — confirming data colors and styling are unchanged between themes; only chrome (background, text, grid) flipped.
-      Legibility verdict: PASS — all text is light-on-dark with good contrast; no dark-on-dark failures observed anywhere (title, axis labels, tick numbers, and legend all clear).
+      Background: warm near-black #1A1A17.
+      Chrome: title, spoke labels, ring values and legend text in light ink; grid rings in a muted light-gray dash, clearly visible. No dark-on-dark text. Gamma Team legend swatch is faint.
+      Data: same three colors as the light render; fills blend to muted tones on the dark page but stay distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style; readable in both themes;
-          category labels rotated by pygal defaults but fully legible
+        comment: All font sizes set via Style; title, spoke labels, ring values and
+          legend readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: No text collisions; vertex dots at Problem Solving/Teamwork cluster
-          tightly where team values are close but remain individually distinguishable
-          via size hierarchy
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: dots_size 12/7 and stroke widths 6/2.5 with dasharray well adapted
-          to the sparse 6-axis/3-series data
+        comment: No text collisions; nearly coincident vertices are permitted by the
+          spec (C6)
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Dots 12/7 px and strokes 6/2.5 px suit 18 vertices; Gamma Team legend
+          swatch faint on the dark page (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue combination is CVD-safe, no red-green as sole signal
+        comment: Green/purple/blue is CVD-safe; hero stroke and dash pattern add a
+          second channel
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Legend moved to the bottom balances whitespace evenly around the
-          radar hexagon; no overflow or clipping
+        comment: Radar centered on the square canvas, legend in a bottom row, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive category labels, clear 0-100 value scale
+        comment: Readable skill names on each spoke, 0-100 ring values
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          in both renders'
+        comment: '#009E73 first, Imprint order, #FAF8F1/#1A1A17 backgrounds, data
+          colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,24 +108,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured library default; palette/theme tokens and font sizes
-          applied but typography (font family per element) untouched since attempt
-          1
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle dashed grid, differentiated solid-vs-dashed strokes across
-          series, clean bottom legend styling
+        passed: false
+        comment: Solid-vs-dashed outline styling chosen to separate overlapping series
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Hero-series treatment (bold stroke + larger dots for the top all-round
-          team) creates a clear focal point and visual hierarchy, resolving attempt
-          1's weakness
+        passed: false
+        comment: 'Self-chosen focal point: the highest-average team gets a bold solid
+          stroke and larger dots while the others recede'
     spec_compliance:
       score: 15
       max: 15
@@ -151,50 +132,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-series radar chart
+        comment: Multi-series radar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons with alpha, distinct colors, legend, gridlines, outer-edge
-          axis labels, closed polygons, fill+outline all present
+        comment: Translucent fills (0.25) with outlines, closed polygons, legend,
+          rings at 20-point steps, outer spoke labels; C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 6 axes correctly mapped, 0-100 range set explicitly
+        comment: Vertices at their values on a fixed 0-100 range; no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match series
-          names
+        comment: Mandated title; legend names each team
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 6 axes / 3 series with variation across teams, within spec's recommended
-          ranges; a couple of axes have fairly compressed spread between teams
+        comment: 6 axes x 3 series with crossing profiles, overlap and a dominant
+          series
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Neutral, comprehensible team skill-assessment scenario
+        comment: Team skill assessment is plausible and neutral, but the teams are
+          labelled Alpha/Beta/Gamma Team (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (65-92) plausible on a 0-100 skill scale, no logical violations
+        comment: Scores 65-92 on a 0-100 scale; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,57 +185,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> style -> chart -> save, no functions/classes
+        comment: Imports -> data -> style -> chart -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, pygal, Style - all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: render_to_png + html export, correct plot-{theme} naming
+        comment: plot-{THEME}.png and .html via render_to_png/render
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper Style object, Radar high-level API, x_labels, chart.add loop
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: inner_radius, per-series dots_size and stroke_style (dasharray) now
-          used for meaningful hero differentiation, up from a basic level in attempt
-          1
+        comment: pygal.Radar with a full Style object, x_labels, chart.add per series
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-series stroke_style (dasharray, linejoin) and dots_size, inner_radius,
+          native SVG tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T03:05:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - long-to-wide
   styling:
   - alpha-blending
+  - grid-styling
+  - linewidth
