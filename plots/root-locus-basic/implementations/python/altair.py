@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -36,7 +36,7 @@ DENOMINATOR = [1.0, 3.0, 2.0, 0.0]  # open-loop G(s) = 1 / [s(s+1)(s+2)]: s^3 + 
 SYSTEM = "G(s) = 1/[s(s+1)(s+2)]  ·  Closed-Loop Poles vs Gain K"
 DAMPING_RATIOS = [0.2, 0.4, 0.6, 0.8]
 NATURAL_FREQUENCIES = [1.0, 2.0, 3.0, 4.0]
-VIEW_W, VIEW_H = 500, 460  # plotting area in px; domains below are sized to the same px per unit on both axes
+VIEW_W, VIEW_H = 540, 509  # plotting area in px; domains below are sized to the same px per unit on both axes
 
 # Columns: set these to your table's column names
 REAL = "Real axis (σ)"  # role: real
@@ -120,13 +120,6 @@ for _, branch in df.groupby(BRANCH, sort=False):
 crossing = pd.DataFrame(crossings, columns=[REAL, IMAG, "k"])
 crossing["label"] = [f"s = {w:+.2f}j, K = {k:.1f}" for w, k in zip(crossing[IMAG], crossing["k"], strict=True)]
 
-# Breakaway point: real stationary point of K(s) = -den(s) with positive gain
-stationary = np.roots(np.polyder(DENOMINATOR))
-stationary = stationary[(abs(stationary.imag) < 1e-9) & (-np.polyval(DENOMINATOR, stationary.real) > 0)].real
-breakaway = pd.DataFrame(
-    {REAL: stationary, IMAG: 0.0, "label": [f"Breakaway (s ≈ {s:.2f})".replace("-", "−") for s in stationary]}
-)
-
 # Constant damping-ratio rays and natural-frequency arcs (left half-plane)
 ray_length = max(NATURAL_FREQUENCIES) * 1.3
 rays = pd.DataFrame(
@@ -179,7 +172,6 @@ arrows = pd.DataFrame(arrow_rows, columns=[REAL, IMAG, BRANCH, "angle"])
 
 # Stability boundary
 boundary = pd.DataFrame({REAL: [0.0, 0.0], IMAG: y_domain, "ord": [0, 1]})
-boundary_label = pd.DataFrame({REAL: [0.0], IMAG: [0.8 * y_domain[0]], "label": ["Stability boundary"]})
 
 # Layers
 title = "root-locus-basic · python · altair · anyplot.ai"
@@ -229,11 +221,6 @@ boundary_layer = (
     .mark_line(strokeWidth=1.3, strokeDash=[7, 4], color=INK_SOFT, opacity=0.65)
     .encode(**pos(), order="ord:Q")
 )
-boundary_text = (
-    alt.Chart(boundary_label)
-    .mark_text(fontSize=10, color=INK_SOFT, align="right", fontStyle="italic", dx=-6)
-    .encode(**pos(), text="label:N")
-)
 rays_layer = alt.Chart(rays).mark_line(strokeDash=[5, 4], **guide_line).encode(**pos(), detail="seg:N", order="ord:Q")
 ray_text = (
     alt.Chart(ray_labels)
@@ -248,7 +235,7 @@ real_axis_layer = (
 )
 poles_layer = (
     alt.Chart(poles)
-    .mark_point(shape="cross", size=420, strokeWidth=3, color=CRITICAL, filled=False)
+    .mark_point(shape="cross", size=420, strokeWidth=3, color=CRITICAL, filled=False, angle=45)
     .encode(**pos(), tooltip=[alt.Tooltip("label:N", title="")])
 )
 crossing_layer = (
@@ -260,11 +247,6 @@ crossing_text = (
     alt.Chart(crossing)
     .mark_text(fontSize=10, fontWeight="bold", color=CRITICAL, align="left", dx=18)
     .encode(**pos(), text="label:N")
-)
-breakaway_layer = (
-    alt.Chart(breakaway)
-    .mark_point(shape="square", size=280, color=INK_SOFT, filled=True, opacity=0.7)
-    .encode(**pos(), tooltip=[alt.Tooltip("label:N", title="Point")])
 )
 arrow_layer = (
     alt.Chart(arrows)
@@ -279,7 +261,6 @@ arrow_layer = (
 chart = (
     (
         boundary_layer
-        + boundary_text
         + locus_layer
         + rays_layer
         + ray_text
@@ -288,12 +269,13 @@ chart = (
         + poles_layer
         + crossing_layer
         + crossing_text
-        + breakaway_layer
         + arrow_layer
     )
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title,
