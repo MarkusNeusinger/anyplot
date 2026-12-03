@@ -2,58 +2,51 @@ library: matplotlib
 language: python
 specification_id: histogram-cumulative
 created: '2025-12-30T09:30:33Z'
-updated: '2026-05-11T22:37:05Z'
-generated_by: claude-haiku
-workflow_run: 25701171456
+updated: '2026-12-03T12:17:20Z'
+generated_by: claude-sonnet
+workflow_run: 47103087855
 issue: 2549
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 88
 review:
   strengths:
-  - Native ax.hist(cumulative=True, density=True) in histtype='step' over 'stepfilled'
-    shows 30 discrete bins rising to 1.0
-  - Percentile guides with computed values at each crossing
-  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - Native ax.hist(cumulative=True, density=True) with histtype='step' over 'stepfilled'
+    from the same 30 bins gives a crisp monotone step outline with a light fill, reaching
+    exactly 1.0 at the last bin
+  - Percentile guides run only from the axes to the curve (hlines/vlines), so each
+    25/50/75/90 reading stays tied to its crossing without full-span lines cluttering
+    the plot
+  - Percentile labels are pinned to the y axis with ax.get_yaxis_transform() and offset
+    points, forming one left-aligned column clear of every guide and step
+  - Theme tokens threaded through title, labels, ticks, spines, grid and label boxes;
+    both renders fully legible, canvas exactly 3200x1800
+  - 'Adaptable structure: SCORE column constant, Data block ending in df, plot reads
+    only df'
   weaknesses:
-  - 'VQ-05 (both): canvas is 4766x2670, not a canonical size → 3200x1800 (-1566 x
-    -870). Likely cause: figsize=(16, 9) with savefig dpi=300 and bbox_inches=''tight'';
-    use figsize=(8, 4.5), dpi=400 and no bbox_inches.'
-  - 'SC-04 (both): title ''histogram-cumulative · matplotlib · anyplot.ai'' lacks
-    the language segment → ''histogram-cumulative · python · matplotlib · anyplot.ai''.
-    Likely cause: the set_title string.'
-  - 'VQ-02 (both): the violet reference lines cross the percentile label boxes (the
-    58.4 vertical through the 75th and 90th boxes) → place each box clear of the dashed
-    lines. Likely cause: the hand-set xytext positions for p == 75 and p == 90.'
-  - 'CQ-01 (code): line 32 ends the Data block with `scores = np.clip(scores, 0, 100)`,
-    not a statement that binds df, there is no column constant for the numeric role,
-    and line 40 plots `scores` from the Data block → one Data block ending in df with
-    a SCORE column constant, read only df below it. Likely cause: the data is kept
-    as a bare array.'
-  - 'CQ-04 (code): `n, bins, patches` on line 39 are never used and the `if leg:`
-    guard on line 102 can never be false → drop the assignment and the guard. Likely
-    cause: leftover scaffolding.'
-  - 'Suggestion: the 75th and 90th labels sit far left of their crossings; anchoring
-    them closer would tie each label to its point.'
+  - 'Suggestion: the empty 0-27 score range takes about a quarter of the plot width;
+    a lower x limit derived from the data would give the steps more room.'
+  - 'Suggestion: the y-axis title could say ''Cumulative Proportion'' to match the
+    spec''s wording for a normalized ogive.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4766x2670.
-      Chrome: title 'histogram-cumulative · matplotlib · anyplot.ai' in dark ink, axis titles 'Exam Score (points)' and 'Cumulative Probability', large ticks in INK_SOFT, subtle grid, legend lower right; all readable.
-      Data: #009E73 step line with a 20 % fill rising from about 27 to 1.0 at 100, the closing edge on the right axis limit; four violet dashed percentile guides with label boxes (25th ≈ 58, 50th ≈ 69, 75th ≈ 82, 90th ≈ 88).
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title "histogram-cumulative · python · matplotlib · anyplot.ai" centered in dark ink; x title "Exam Score (points)", y title "Cumulative Probability", ticks 0-100 and 0.0-1.0 in INK_SOFT; subtle grid; top and right spines removed. All readable.
+      Data: 30-bin cumulative step outline in #009E73 over a 20 % green fill, flat at 0 up to ~27, steep rise 50-85, reaching 1.0 at 100. Four dashed violet (#C475FD) guides at 0.25/0.50/0.75/0.90 run from the y axis to the curve and down to the x axis at 58/69/82/88; four boxed labels "Nth percentile (score ≈ X)" sit left-aligned above each horizontal guide, clear of all lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: light text throughout, dark elevated label boxes, no dark-on-dark text.
-      Data: identical green step and violet guides; only chrome flipped.
+      Background: warm near-black #1A1A17, canvas 3200x1800.
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, label boxes on #242420 with light outline and text; no dark-on-dark text.
+      Data: identical #009E73 step and fill (fill reads as dark green), identical violet guides; same layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,75 +54,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 pt, axis titles 20 pt, ticks 16 pt on a 16x9 figure, all
-          readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, labels 7.5 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The violet reference lines run through the percentile label boxes;
-          the 75th label box sits on the 0.75 line (defect line)
+        passed: true
+        comment: Label boxes sit above their guides at the left, clear of every line
+          and step
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step line at 2 px with a 20 % fill, reference lines visible but secondary;
-          legend swatch matches the step
+        comment: 1.8 px step outline with 20 % fill; guides secondary but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green step against violet references, both CVD-distinct; good contrast
-          in both themes
+        comment: Green step vs violet guides, CVD-distinct, good contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4766x2670, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Exam Score (points) with units, Cumulative Probability
+        comment: Exam Score (points) with unit; Cumulative Probability
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Step in #009E73, references in Imprint position 2, backgrounds #FAF8F1
-          / #1A1A17, chrome theme-correct'
+        comment: 'Step #009E73, guides Imprint position 2, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond
-          it'
+        passed: true
+        comment: Percentile labels set as one left-aligned column on the y-axis transform,
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond; label boxes sit far from
-          their crossings
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Quartile and 90th-percentile guides turn the curve into a threshold
-          reader, a focal choice beyond the Notes
+        passed: true
+        comment: Guides stop at the curve instead of spanning the axes, keeping the
+          area right of the curve clean
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Quartile and 90th-percentile readings turn the ogive into a threshold
+          reader with exact scores, a focal choice beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,21 +133,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Steps contiguous and monotone, the closing edge falls on the right
-          axis limit at 100
+        comment: C1 contiguous monotone bins, C2 y from 0 reaching 1.0 at the last
+          bin, C3 steps readable and guides distinct
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Scores on x (0-100), cumulative proportion on y, 30 contiguous bins
+        comment: Scores on x 0-100, cumulative proportion on y, guides at the computed
+          percentiles
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title histogram-cumulative · matplotlib · anyplot.ai lacks the python
-          segment (defect line)
+        passed: true
+        comment: Mandated title format; single series needs no legend, guides directly
+          labeled
     data_quality:
       score: 15
       max: 15
@@ -167,32 +158,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep middle rise, flattening top and an empty left tail show the
+        comment: Empty left tail, steep middle rise and flattening top show the full
           ogive shape
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Exam scores from three performer groups, plausible and neutral
+        comment: Exam scores from a mixture of performer groups, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 0-100, proportion reaches 1.0 at 100; percentile labels (58/69/82/88)
-          match their crossings
+        comment: Scores clipped to 0-100; curve reaches 1.0; labels 58/69/82/88 match
+          the crossings read off the axes
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Data block ends in a bare array, no column constant, plot reads scores
-          directly (defect lines)
+        passed: true
+        comment: Imports, tokens, constants, Data block ending in df, Plot, Save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,19 +195,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy all used
+        comment: os, plt, np, pd all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused n, bins, patches and a dead `if leg:` guard (defect line)
+        passed: true
+        comment: Lean; percentiles via np.percentile, histogram via ax.hist
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
       score: 6
       max: 10
@@ -225,27 +216,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ax.hist with cumulative/density/histtype, annotate with textcoords='offset
-          points' anchored to the data crossing
+        passed: true
+        comment: ax.hist cumulative/density/histtype plus hlines/vlines bounded to
+          the data instead of full-span axlines
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Layered histtype='step' over 'stepfilled' from the same hist call
-          family; nothing more distinctive
+        comment: Blended transform ax.get_yaxis_transform() with offset-points annotations
+          pins labels to the axis while keeping data y
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-d922b380f3
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T12:13:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - binning
+  - cumulative-sum
+  - normalization
   styling:
-  - grid-styling
   - alpha-blending
+  - grid-styling
+  - minimal-chrome
+  - publication-ready
