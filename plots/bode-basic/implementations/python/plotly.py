@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: plotly 6.8.0 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-06-17
+Quality: 93/100 | Updated: 2026-12-03
 """
 
 import os
@@ -14,6 +14,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != _here]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -32,95 +33,76 @@ CLR_MAIN = "#009E73"  # Imprint green (position 1) — main Bode curve
 CLR_GAIN = "#C475FD"  # Imprint lavender (position 2) — gain margin annotation
 CLR_PHASE = "#4467A3"  # Imprint blue (position 3) — phase margin annotation
 
-# Data — Third-order transfer function: H(s) = K / [(s/p1+1)(s²/wn²+2ζs/wn+1)]
+# Constants
+GAIN_REF_DB = 0  # gain crossover level of a Bode plot
+PHASE_REF_DEG = -180  # phase crossover level of a Bode plot
+
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency_hz
+MAGNITUDE = "Magnitude (dB)"  # role: magnitude_db
+PHASE = "Phase (degrees)"  # role: phase_deg
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Third-order transfer function: H(s) = K / [(s/p1+1)(s²/wn²+2ζs/wn+1)]
 # Complex pair at wn=10 Hz with ζ=0.2 produces a clear resonance peak;
 # single real pole at 200 Hz ensures a finite gain margin (phase crosses -180°).
 K = 2
 p1 = 2 * np.pi * 200  # real pole at 200 Hz (well above resonance)
 wn = 2 * np.pi * 10  # resonance at 10 Hz
 zeta = 0.2  # underdamped — visible resonance peak
-
-frequency_hz = np.logspace(-1, 4, 800)
-omega = 2 * np.pi * frequency_hz
-s = 1j * omega
-
+freq = np.logspace(-1, 4, 800)
+s = 1j * 2 * np.pi * freq
 H = K / ((s / p1 + 1) * (s**2 / wn**2 + 2 * zeta * s / wn + 1))
-magnitude_db = 20 * np.log10(np.abs(H))
-phase_deg = np.degrees(np.unwrap(np.angle(H)))
+df = pd.DataFrame({FREQUENCY: freq, MAGNITUDE: 20 * np.log10(np.abs(H)), PHASE: np.degrees(np.unwrap(np.angle(H)))})
 
-# Gain crossover: where magnitude crosses 0 dB
-gain_cross_idx = np.where(np.diff(np.sign(magnitude_db)))[0]
+# Plot
+frequency_hz = df[FREQUENCY].to_numpy()
+magnitude_db = df[MAGNITUDE].to_numpy()
+phase_deg = df[PHASE].to_numpy()
+
+# Gain crossover: where magnitude crosses the 0 dB reference
+gain_cross_idx = np.where(np.diff(np.sign(magnitude_db - GAIN_REF_DB)))[0]
 gc_found = len(gain_cross_idx) > 0
 if gc_found:
     gc_idx = gain_cross_idx[-1]
     gc_freq = frequency_hz[gc_idx]
     gc_phase = phase_deg[gc_idx]
-    phase_margin = 180 + gc_phase
+    phase_margin = gc_phase - PHASE_REF_DEG
 
-# Phase crossover: where phase crosses -180 degrees
-phase_cross_idx = np.where(np.diff(np.sign(phase_deg + 180)))[0]
+# Phase crossover: where phase crosses the -180 degree reference
+phase_cross_idx = np.where(np.diff(np.sign(phase_deg - PHASE_REF_DEG)))[0]
 pc_found = len(phase_cross_idx) > 0
 if pc_found:
     pc_idx = phase_cross_idx[0]
     pc_freq = frequency_hz[pc_idx]
     pc_mag = magnitude_db[pc_idx]
-    gain_margin = -pc_mag
+    gain_margin = GAIN_REF_DB - pc_mag
 
 # Figure — dual-panel Bode layout
 fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.55, 0.45])
 
 # Magnitude trace (Imprint green — first series)
 fig.add_trace(
-    go.Scatter(
-        x=frequency_hz,
-        y=magnitude_db,
-        mode="lines",
-        line={"color": CLR_MAIN, "width": 2.5},
-        name="Magnitude",
-        showlegend=False,
-    ),
+    go.Scatter(x=frequency_hz, y=magnitude_db, mode="lines", line={"color": CLR_MAIN, "width": 2.5}, showlegend=False),
     row=1,
     col=1,
 )
-
-# 0 dB reference line (dashed — zeroline suppressed on y-axis to avoid solid overlay)
-fig.add_hline(y=0, row=1, col=1, line={"color": INK_SOFT, "width": 1, "dash": "dash"})
+fig.add_hline(y=GAIN_REF_DB, row=1, col=1, line={"color": INK_SOFT, "width": 1, "dash": "dash"})
 
 # Phase trace (same Imprint green — single-system Bode)
 fig.add_trace(
-    go.Scatter(
-        x=frequency_hz,
-        y=phase_deg,
-        mode="lines",
-        line={"color": CLR_MAIN, "width": 2.5},
-        name="Phase",
-        showlegend=False,
-    ),
+    go.Scatter(x=frequency_hz, y=phase_deg, mode="lines", line={"color": CLR_MAIN, "width": 2.5}, showlegend=False),
     row=2,
     col=1,
 )
+fig.add_hline(y=PHASE_REF_DEG, row=2, col=1, line={"color": INK_SOFT, "width": 1, "dash": "dash"})
 
-# -180 degree reference line
-fig.add_hline(y=-180, row=2, col=1, line={"color": INK_SOFT, "width": 1, "dash": "dash"})
-
-# Gain margin annotation (Imprint lavender — position 2)
+# Gain margin: from the magnitude curve to the 0 dB line at the phase crossover
 if pc_found:
-    fig.add_shape(
-        type="rect",
-        x0=pc_freq * 0.8,
-        x1=pc_freq * 1.25,
-        y0=pc_mag,
-        y1=0,
-        fillcolor=CLR_GAIN,
-        opacity=0.12,
-        line={"width": 0},
-        row=1,
-        col=1,
-    )
     fig.add_trace(
         go.Scatter(
             x=[pc_freq, pc_freq],
-            y=[pc_mag, 0],
+            y=[pc_mag, GAIN_REF_DB],
             mode="lines+markers",
             line={"color": CLR_GAIN, "width": 2},
             marker={"size": 8, "symbol": "diamond"},
@@ -131,7 +113,7 @@ if pc_found:
     )
     fig.add_annotation(
         x=np.log10(pc_freq),
-        y=(pc_mag + 0) / 2,
+        y=(pc_mag + GAIN_REF_DB) / 2,
         text=f"<b>GM = {gain_margin:.1f} dB</b>",
         showarrow=True,
         arrowhead=0,
@@ -146,14 +128,12 @@ if pc_found:
         borderpad=4,
         xref="x",
         yref="y",
-        row=1,
-        col=1,
     )
-    # Cross-panel marker on phase plot
+    # Phase crossover point on the phase panel
     fig.add_trace(
         go.Scatter(
             x=[pc_freq],
-            y=[-180],
+            y=[PHASE_REF_DEG],
             mode="markers",
             marker={"size": 10, "color": CLR_GAIN, "symbol": "diamond"},
             showlegend=False,
@@ -162,24 +142,12 @@ if pc_found:
         col=1,
     )
 
-# Phase margin annotation (Imprint blue — position 3)
+# Phase margin: from the phase curve to the -180 line at the gain crossover
 if gc_found:
-    fig.add_shape(
-        type="rect",
-        x0=gc_freq * 0.8,
-        x1=gc_freq * 1.25,
-        y0=gc_phase,
-        y1=-180,
-        fillcolor=CLR_PHASE,
-        opacity=0.12,
-        line={"width": 0},
-        row=2,
-        col=1,
-    )
     fig.add_trace(
         go.Scatter(
             x=[gc_freq, gc_freq],
-            y=[gc_phase, -180],
+            y=[gc_phase, PHASE_REF_DEG],
             mode="lines+markers",
             line={"color": CLR_PHASE, "width": 2, "dash": "dash"},
             marker={"size": 8, "symbol": "square"},
@@ -190,7 +158,7 @@ if gc_found:
     )
     fig.add_annotation(
         x=np.log10(gc_freq),
-        y=(gc_phase + (-180)) / 2,
+        y=(gc_phase + PHASE_REF_DEG) / 2,
         text=f"<b>PM = {phase_margin:.1f}°</b>",
         showarrow=True,
         arrowhead=0,
@@ -205,14 +173,12 @@ if gc_found:
         borderpad=4,
         xref="x2",
         yref="y2",
-        row=2,
-        col=1,
     )
-    # Cross-panel marker on magnitude plot
+    # Gain crossover point on the magnitude panel
     fig.add_trace(
         go.Scatter(
             x=[gc_freq],
-            y=[0],
+            y=[GAIN_REF_DB],
             mode="markers",
             marker={"size": 10, "color": CLR_PHASE, "symbol": "square"},
             showlegend=False,
@@ -242,7 +208,7 @@ fig.update_xaxes(
     type="log",
     row=2,
     col=1,
-    title={"text": "Frequency (Hz)", "font": {"size": 12, "color": INK}},
+    title={"text": FREQUENCY, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     showgrid=True,
     gridcolor=GRID,
@@ -272,7 +238,7 @@ fig.update_xaxes(
 fig.update_yaxes(
     row=1,
     col=1,
-    title={"text": "Magnitude (dB)", "font": {"size": 12, "color": INK}},
+    title={"text": MAGNITUDE, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     showgrid=True,
     gridcolor=GRID,
@@ -281,12 +247,12 @@ fig.update_yaxes(
     linecolor=INK_SOFT,
     mirror=False,
     zeroline=False,  # suppress solid zeroline so only the dashed add_hline renders
-    range=[-80, 25],
+    range=[magnitude_db.min() - 5, magnitude_db.max() + 8],
 )
 fig.update_yaxes(
     row=2,
     col=1,
-    title={"text": "Phase (degrees)", "font": {"size": 12, "color": INK}},
+    title={"text": PHASE, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     showgrid=True,
     gridcolor=GRID,
