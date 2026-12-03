@@ -2,61 +2,60 @@ library: pygal
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:06:53Z'
-updated: '2026-08-18T07:26:58Z'
+updated: '2026-12-03T04:49:39Z'
 generated_by: claude-sonnet
-workflow_run: 32108415343
+workflow_run: 47036876651
 issue: 2015
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - All four department totals ($1300K/$580K/$540K/$600K) and all 8 top-category child
-    labels now render correctly — both the hidden-total and dropped-label bugs flagged
-    in the previous review are fully fixed via the self-computed overlay geometry.
-  - 'The spec''s ‘labels on larger segments, legend for smaller ones’ requirement
-    is now fully satisfied: the top-2 categories per department get on-ring labels,
-    the other 8 get a clean two-row callout legend with color-matched swatches.'
-  - Consistent hue-per-department color families (lerp_hex tinting) with the lightest-tint
-    cap tightened to 0.60 (from 0.75 in the prior attempt), fixing the previous low-contrast
-    smallest-category issue.
-  - A new white/black ring-gap stroke visually separates the inner department ring
-    from the outer category ring, addressing the spec's ‘spacing between rings’ suggestion.
-  - 'Canonical Imprint palette order with brand green #009E73 on the first series;
-    both renders are theme-correct (#FAF8F1 light / #1A1A17 dark backgrounds, adaptive
-    ink tokens).'
-  - Deterministic budget data with correct child-to-parent aggregation and a correctly
-    formatted, title-length-aware scaled title.
+  - 'Uses pygal''s dual Pie natively: one multi-value series per department renders
+    the inner parent wedge and the aligned outer child ring, so the child boundaries
+    match the parent arcs exactly'
+  - One hue family per department via per-value color dicts, lightest-first tints
+    capped at 0.60 toward a theme-independent target, so the child colors are identical
+    and distinguishable in both renders
+  - Every department total and the two largest children per department are labelled;
+    the smaller eight sit in a color-matched callout legend, as the spec's Notes ask
+  - Child labels sit on light plates that read the same in both themes, with name
+    and value on two lines
+  - Data table and column constants make the script adaptable; the aggregation is
+    computed from df
   weaknesses:
-  - 'Minor label collision: ''Events & Trade Shows ($150K)'' and ''Digital Advertising
-    ($280K)'' child labels overlap where they meet near the Marketing wedge''s angular
-    midpoint — the closing ''$150K)'' collides with the ''D'' of ''Digital Advertising'',
-    visible in both light and dark renders. Both remain legible with effort but should
-    be repositioned (stagger radius or nudge angularly, or shrink font slightly for
-    long adjacent labels) to remove the collision.'
-  - The two-row callout legend for the 8 smaller categories becomes quite small at
-    mobile/thumbnail scale (~400px wide) — still technically legible but tight; consider
-    a larger font or fewer columns to improve mobile readability.
-  - The label-placement approach still regex-scrapes pygal's rendered SVG internals
-    (the 'big_slice' path structure and the plot-group translate) to recover wedge
-    geometry — functional and now correct, but brittle across pygal versions, same
-    underlying technique flagged as a risk in the previous review.
+  - 'VQ-02 (both): the ''Events & Trade Shows'' and ''Digital Advertising'' label
+    plates overlap by about 10 px at their corners below the Marketing wedge → no
+    overlap between plates (narrower plates or smaller label font for long names).
+    Likely cause: label_pill width len(category) * 19 + 24 at font 34 for two adjacent
+    long names.'
+  - 'VQ-03 (both): the near-opaque (0.92) label plates cover most of the thin outer-ring
+    segments they name — Cloud Infrastructure, Logistics and Travel are mostly hidden
+    under their plates → the segment color must stay visible around its label. Likely
+    cause: label_pill fill-opacity=0.92 and a plate height of 96 px on a ring about
+    90 px wide.'
+  - 'VQ-01 (dark): the ''Marketing $580K'' label in #F0EFE8 on the #C475FD wedge has
+    about 2.4:1 contrast and reads weak → at least 3:1 for bold text on a fill (dark
+    ink on the light lavender). Likely cause: department labels always use INK, regardless
+    of the wedge fill.'
+  - 'Suggestion: the wedge geometry is recovered by regex from pygal''s rendered SVG;
+    a comment pinning the pygal version this relies on would make the dependency explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Title "donut-nested · python · pygal · anyplot.ai" renders in dark ink at the top, clearly legible and comfortably within the canvas. Department legend row (4 swatches) and a two-row, 8-entry callout legend for smaller categories sit below the chart, all in dark ink, legible.
-      Data: Two concentric rings around a punched-out center hole, separated by a thin theme-colored gap stroke. Inner ring = 4 departments in canonical Imprint order (Engineering #009E73 green, Marketing #C475FD lavender, Operations #4467A3 blue, Sales #BD8233 ochre), each with a bold centered department name + total ($1300K/$580K/$540K/$600K -- all four now visible, unlike the prior attempt). Outer ring = child expense categories in lighter tints of the parent hue (tint capped at 0.60). The top-2 categories per department are labeled directly on the ring (8 labels total: Salaries, Cloud Infrastructure, Digital Advertising, Events & Trade Shows, Facilities, Logistics, Commissions, Travel); the remaining 8 smaller categories are covered by the callout legend below. One minor overlap: "Events & Trade Shows ($150K)" and "Digital Advertising ($280K)" labels collide where they meet near the Marketing wedge boundary -- both still readable but visually crowded.
-      Legibility verdict: PASS overall (all content now reaches the viewer, no light-on-light) with one minor overlap noted above; callout-legend text is small at mobile scale but readable at full size.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'donut-nested · python · pygal · anyplot.ai' in dark monospace at the top; department legend row (Engineering, Marketing, Operations, Sales with small squares) and a two-row callout legend of the eight smaller categories below the donut, all dark ink and readable.
+      Data: inner ring of four department wedges (Engineering #009E73, Marketing #C475FD, Operations #4467A3, Sales #BD8233) with bold name + total; thin outer ring of children in lighter tints of each parent hue, separated by a page-colored gap; empty page-colored center. Eight child labels (Salaries, Cloud Infrastructure, Digital Advertising, Events & Trade Shows, Facilities, Logistics, Commissions, Travel) on light rounded plates with name and value on two lines; the Events and Digital Advertising plates overlap at their corners, and the plates cover much of the thin segments they label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Same title, department legend, and callout legend, rendered in light ink (#F0EFE8-family), clearly legible against the dark surface. No dark-on-dark failures observed.
-      Data: Identical hex colors to the light render for every department and tint step (only chrome flipped, as required, including the ring-gap stroke switching to a dark tone). Same label placement and the same minor "Events & Trade Shows" / "Digital Advertising" overlap persists unchanged from the light render.
-      Legibility verdict: PASS overall, same minor overlap as the light render; theme-adaptation of chrome itself is fully correct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, department legend and callout legend in light ink, readable; no dark-on-dark text. Child labels keep dark text on their light plates.
+      Data: department and child colors identical to the light render; the ring gap and the center hole switch to the dark page color. Department names/totals in light ink; 'Marketing $580K' on the lavender wedge reads weaker than the others.
+      Legibility verdict: PASS (Marketing label low-contrast but readable)
   criteria_checklist:
     visual_quality:
       score: 27
@@ -67,84 +66,76 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set via the Style object and the manual
-          overlay; readable in both themes at full size. Callout-legend text is small
-          at ~400px mobile scale, still legible but tight.
+        comment: 'All chrome readable in both themes; Marketing name and total in
+          light ink on the #C475FD wedge read weak in the dark render (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: '''Events & Trade Shows ($150K)'' and ''Digital Advertising ($280K)''
-          labels collide near the Marketing wedge boundary in both renders -- minor
-          but visible overlap, main content still readable. All other labels and the
-          department totals (now all 4 visible) are collision-free.'
+        comment: The Events & Trade Shows and Digital Advertising label plates overlap
+          at their corners (defect line); the text itself does not collide
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 16 segments across 4 departments are all clearly distinguishable;
-          tint cap of 0.60 keeps even the lightest child segment visible against the
-          page background.
+        comment: The near-opaque label plates cover most of the thin outer-ring segments
+          they name, e.g. Cloud Infrastructure and Logistics (defect line); child
+          tints stay distinguishable from the page in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues (green/purple/blue/ochre) are CVD-safe and don't
-          rely on red-green alone; adequate contrast in both themes.
+        comment: Four distinct hues (green, lavender, blue, ochre) with lightness
+          steps; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas is well-used, donut plus legends fill the
-          majority of the frame with balanced margins; nothing clipped at the canvas
-          edge.
+        comment: 2400x2400 square canvas; donut, department legend and callout legend
+          fill the frame with balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a donut; title descriptive and correctly formatted,
-          every segment carries a $-denominated value label.
+        comment: No axes on a donut (N/A); title correct and every labelled segment
+          carries a $K value
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 on the first series, canonical Imprint order
-          for the remaining three, theme-correct #FAF8F1/#1A1A17 backgrounds and adaptive
-          ink in both renders.'
+        comment: 'Departments in canonical Imprint order starting with #009E73; backgrounds
+          #FAF8F1 / #1A1A17 correct; child tints identical in both renders'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful per-department hue-family tinting, title-length-aware
-          font scaling, and a self-authored label/legend layer show clear design intent
-          above library defaults.
+        comment: Hue-family tinting with a controlled lightness cap and a bold/regular
+          type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New ring-gap stroke cleanly separates the two hierarchy levels, generous
-          margins, subtle chrome; the minor label collision keeps this from a perfect
-          score.
+        comment: Theme-independent label plates give every child label a consistent
+          backing; ring gap and hole clean
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Bold centered department totals versus smaller outer-ring category
-          labels create a clear visual hierarchy that guides the reader from whole
-          to parts.
+        comment: Bold department name+total on the inner ring vs. smaller child labels
+          gives a whole-to-part hierarchy the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -154,96 +145,93 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine two-ring nested donut via pygal's native dual-series Pie
-          plus a manual center-hole punch.
+        comment: Genuine two-ring nested donut from pygal's dual (multi-value) Pie
+          with an empty center
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent hue-per-parent color families with varying lightness,
-          child segments aligned to parent boundaries, labels on larger segments with
-          a legend for smaller ones, and visible ring spacing -- all spec notes satisfied.
+        comment: Hue family per parent, children aligned to parent arcs, labels on
+          the two largest children per parent and a legend for the rest, even ring
+          gap
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Child values sum exactly to each parent total; angular spans correctly
-          align outer categories to their parent department wedge.
+        comment: Child angles proportional to value; children sum exactly to their
+          parent totals; rings close the full circle
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; department legend and the new callout legend
-          for smaller categories both accurately match the underlying data.
+        comment: Title 'donut-nested · python · pygal · anyplot.ai' correct; department
+          legend and callout legend match the data
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All 16 data points are now identifiable (label or legend); departments
-          share a uniform 4-category shape rather than varying 2-5 children per the
-          spec's allowed range, a minor missed opportunity to show more structural
-          variety.
+        comment: Both levels, unequal shares, thin slices named in the legend; four
+          children per parent is within the spec range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral corporate department-budget scenario.
+        comment: Plausible, neutral annual department budget
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $40K-$850K range for a company budget breakdown, correct
-          aggregation math throughout.
+        comment: 'Checked the aggregation: Engineering 1300, Marketing 580, Operations
+          540, Sales 600 ($K) all equal their children''s sums'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear script, but three small helper functions (lerp_hex,
-          polar_to_xy, svg_text) are needed to support the manual overlay technique.
+        comment: Top-to-bottom script; lerp_hex, polar_to_xy, svg_text, label_pill
+          are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, re, xml.sax.saxutils.escape, cairosvg, pygal, and Style
-          are all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Regex-scraping pygal's rendered SVG internals ('big_slice' path,
-          plot-group translate) to recover wedge geometry works correctly now but
-          remains a brittle, low-level workaround rather than a clean API-level solution.
+        passed: true
+        comment: No algorithm an available call computes; the overlay replaces pygal's
+          slice text, which drops slices under 0.3 rad, and the hole pygal does not
+          draw on a dual pie
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -251,28 +239,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correctly uses pygal's native dual-series Pie and Style token system,
-          but bypasses pygal's own label/legend rendering entirely in favor of hand-rolled
-          SVG post-processing.
+        comment: 'Default: pygal Pie with Style tokens and per-value color dicts;
+          labels and hole come from an SVG overlay'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Leverages pygal's SVG-native output to compute exact wedge geometry
-          and inject custom labels/legend/hole -- a technique fairly specific to pygal's
-          rendering model, showing resourcefulness beyond generic usage.
+        passed: false
+        comment: pygal's dual Pie (one multi-value series per parent renders the nested
+          ring natively) with per-value color dicts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T04:43:59Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - html-export
   patterns:
+  - groupby-aggregation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
-  styling:
-  - publication-ready
+  dataprep: []
+  styling: []
