@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked: Stacked Area Chart
 Library: seaborn 0.13.2 | Python 3.13.15
 Quality: 94/100 | Updated: 2026-08-17
@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 import seaborn.objects as so
+from matplotlib.lines import Line2D
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -23,7 +24,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+SECTORS = ["Industrial", "Residential", "Commercial", "Transport", "Agriculture"]  # role: y
+CONSUMPTION = "Consumption (GWh)"  # axis title for the stacked values
+SECTOR = "Sector"  # role: category
 
 sns.set_theme(
     style="ticks",
@@ -41,7 +48,8 @@ sns.set_theme(
 )
 sns.set_palette(IMPRINT_PALETTE)
 
-# Data: monthly energy consumption by sector over two years, with seasonality
+# Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
+# Monthly energy consumption by sector over two years, with seasonality
 np.random.seed(42)
 months = pd.date_range("2024-01", periods=24, freq="ME")
 
@@ -61,17 +69,14 @@ commercial = (commercial_base * growth + np.random.randn(24) * 1.2).clip(12)
 transport = (transport_base * growth + np.random.randn(24) * 0.8).clip(8)
 agriculture = (agriculture_base * growth + np.random.randn(24) * 0.5).clip(4)
 
-sectors = ["Industrial", "Residential", "Commercial", "Transport", "Agriculture"]
-series = [industrial, residential, commercial, transport, agriculture]
-
-# Long-form frame for the seaborn.objects interface below — ordered by size
-# (largest first) so so.Stack() lays Industrial at the baseline, per spec.
-long_df = pd.DataFrame(
-    {"month": np.tile(months, len(sectors)), "sector": np.repeat(sectors, len(months)), "value": np.concatenate(series)}
+# Ordered by size (largest first) so so.Stack() lays Industrial at the baseline, per spec.
+df = pd.DataFrame(
+    dict(zip([MONTH, *SECTORS], [months, industrial, residential, commercial, transport, agriculture], strict=True))
 )
-long_df["sector"] = pd.Categorical(long_df["sector"], categories=sectors, ordered=True)
 
 # Plot — see default-style-guide.md "Visual Sizing Defaults" for canvas + sizing
+long_df = df.melt(id_vars=MONTH, value_vars=SECTORS, var_name=SECTOR, value_name=CONSUMPTION)
+sector_colors = dict(zip(SECTORS, IMPRINT_PALETTE, strict=False))
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -80,9 +85,9 @@ ax.set_facecolor(PAGE_BG)
 # reaching for matplotlib's ax.stackplot(). Rendered onto our own pre-sized
 # Axes so the Step-0 canvas contract still holds.
 (
-    so.Plot(long_df, x="month", y="value", color="sector")
+    so.Plot(long_df, x=MONTH, y=CONSUMPTION, color=SECTOR)
     .add(so.Area(alpha=0.85, edgewidth=0.6, edgecolor=PAGE_BG), so.Stack())
-    .scale(color=IMPRINT_PALETTE[: len(sectors)])
+    .scale(color=sector_colors)
     .on(ax)
     .plot()
 )
@@ -93,13 +98,13 @@ fig.legends[0].set_visible(False)
 
 # A crisp ink-colored line traces the cumulative total for emphasis, drawn via
 # seaborn's own lineplot (not raw ax.plot) so the overlay is genuinely seaborn.
-total = np.sum(series, axis=0)
-total_df = pd.DataFrame({"month": months, "total": total})
-sns.lineplot(data=total_df, x="month", y="total", ax=ax, color=INK, linewidth=1.2, alpha=0.6, linestyle=(0, (1, 1.5)))
+total = pd.DataFrame({MONTH: df[MONTH], CONSUMPTION: df[SECTORS].sum(axis=1)})
+total_line = (0, (1, 1.5))
+sns.lineplot(data=total, x=MONTH, y=CONSUMPTION, ax=ax, color=INK, linewidth=1.2, alpha=0.6, linestyle=total_line)
 
-ax.set_xlabel("Month", fontsize=12, color=INK)
-ax.set_ylabel("Consumption (GWh)", fontsize=12, color=INK)
-ax.set_title("area-stacked · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK)
+ax.set_xlabel(MONTH, fontsize=12, color=INK)
+ax.set_ylabel(CONSUMPTION, fontsize=12, color=INK)
+ax.set_title("area-stacked · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=10, colors=INK_SOFT)
 
 ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3))
@@ -112,10 +117,9 @@ plt.setp(ax.xaxis.get_majorticklabels(), rotation=40, ha="right")
 # which reads muddier at legend-swatch size) and positioned with seaborn's
 # move_legend — a seaborn-only convenience for repositioning/restyling a
 # legend in one call — kept borderless for a lighter visual treatment.
-legend_handles = [
-    mpatches.Patch(facecolor=color, label=sector) for color, sector in zip(IMPRINT_PALETTE, sectors, strict=True)
-]
-ax.legend(handles=legend_handles, title="Sector")
+legend_handles = [mpatches.Patch(facecolor=sector_colors[sector], label=sector) for sector in SECTORS]
+legend_handles.append(Line2D([], [], color=INK, linewidth=1.2, alpha=0.6, linestyle=total_line, label="Total"))
+ax.legend(handles=legend_handles, title=SECTOR)
 sns.move_legend(
     ax, "upper left", bbox_to_anchor=(1.01, 1.0), frameon=False, fontsize=9, title_fontsize=10, labelcolor=INK
 )
@@ -130,19 +134,20 @@ sns.despine(ax=ax)
 ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 
-ax.set_ylim(bottom=0)
+ax.set_ylim(0, total[CONSUMPTION].max() * 1.17)
 ax.margins(x=0)
 
 # Callout highlighting the key trend: total consumption growth over the
 # window. Anchored close to the final data point (short, local arrow) rather
 # than sweeping across the whole width, so it can't be mistaken for a second
 # trend line following a path the data doesn't actually take.
-growth_pct = (total[-1] - total[0]) / total[0] * 100
-top = ax.get_ylim()[1]
+first_total, last_total = total[CONSUMPTION].iloc[0], total[CONSUMPTION].iloc[-1]
+growth_pct = (last_total - first_total) / first_total * 100
 ax.annotate(
     f"+{growth_pct:.0f}% growth over two years",
-    xy=(months[-1], total[-1]),
-    xytext=(months[-9], top * 0.94),
+    xy=(total[MONTH].iloc[-1], last_total),
+    xytext=(0.65, 0.94),
+    textcoords="axes fraction",
     fontsize=9,
     color=INK,
     ha="left",
