@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: pygal 3.1.3 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-08-05
+Quality: pending | Updated: 2026-08-05
 """
 
 import os
