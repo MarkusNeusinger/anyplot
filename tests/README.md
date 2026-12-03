@@ -148,6 +148,8 @@ GitHub Actions runs tests on every PR except the plot pipeline's own, which chan
 
 **Note**: Integration tests work with SQLite thanks to custom database types that support both PostgreSQL and SQLite. Each E2E test creates its own schema, so the four workers never share tables.
 
+Because those pipeline PRs run no tests, the unit tests read catalogue implementations and metadata as they were at one fixed commit (`tests/catalogue_pin.py`), never from the working tree. To move the pin, see [Re-pin the catalogue](../docs/development.md#re-pin-the-catalogue).
+
 ## Writing New Tests
 
 ### Unit Test Example

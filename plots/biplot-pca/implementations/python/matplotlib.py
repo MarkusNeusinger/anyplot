@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-09
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -94,7 +94,6 @@ for i, measurement in enumerate(table.columns):
         fontsize=8,
         color=INK,
         path_effects=[patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)],
-        bbox={"boxstyle": "round,pad=0.25", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.85},
         zorder=4,
     )
 
