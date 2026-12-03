@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -35,7 +35,7 @@ maturity_labels = ["1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y",
 maturity_years = [1 / 12, 0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30]
 curves = {
     "Jan 2022 (Normal)": [0.08, 0.21, 0.44, 0.78, 1.18, 1.42, 1.72, 1.90, 1.98, 2.32, 2.27],
-    "Jun 2023 (Flat)": [4.45, 4.50, 4.55, 4.50, 4.45, 4.40, 4.38, 4.40, 4.42, 4.55, 4.50],
+    "Feb 2006 (Flat)": [4.45, 4.50, 4.55, 4.50, 4.45, 4.40, 4.38, 4.40, 4.42, 4.55, 4.50],
     "Oct 2023 (Inverted)": [5.54, 5.55, 5.56, 5.46, 5.05, 4.80, 4.62, 4.65, 4.62, 4.98, 4.81],
 }
 df = pd.DataFrame(
