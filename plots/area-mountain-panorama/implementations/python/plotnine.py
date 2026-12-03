@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -104,7 +104,7 @@ floor = np.floor(df[ELEVATION].min() / 500) * 500
 summit_rows = df[df[PEAK] != ""].reset_index(drop=True)
 summit_rows["tier"] = summit_rows.index % N_TIERS
 tier_gap = (df[ELEVATION].max() - floor) * 0.125
-label_base = df[ELEVATION].max() + tier_gap * 0.8
+label_base = df[ELEVATION].max() + tier_gap * 0.2
 summit_rows["label_y"] = label_base + summit_rows["tier"] * tier_gap
 summit_rows["leader_top"] = summit_rows["label_y"] - tier_gap * 0.06
 summit_rows["label"] = [f"{n}\n{e:,.0f} m" for n, e in zip(summit_rows[PEAK], summit_rows[ELEVATION], strict=True)]
@@ -112,7 +112,7 @@ is_anchor = summit_rows[PEAK] == ANCHOR
 others = summit_rows[~is_anchor]
 anchor = summit_rows[is_anchor]
 df["y_floor"] = floor
-y_top = label_base + (N_TIERS - 1) * tier_gap + tier_gap * 1.15
+y_top = label_base + (N_TIERS - 1) * tier_gap + tier_gap * 0.2
 y_breaks = np.arange(floor, df[ELEVATION].max() + 1, 500)
 
 plot = (
