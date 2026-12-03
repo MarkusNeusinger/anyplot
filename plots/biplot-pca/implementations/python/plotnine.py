@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -15,10 +15,10 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_path,
     geom_point,
     geom_segment,
-    geom_text,
     ggplot,
     labs,
     scale_color_manual,
@@ -96,12 +96,12 @@ anyplot_theme = theme(
     panel_background=element_rect(fill=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-    panel_border=element_rect(color=INK_SOFT, fill=None),
     axis_title=element_text(size=10, color=INK),
     axis_text=element_text(size=8, color=INK_SOFT),
     axis_line=element_line(color=INK_SOFT),
     plot_title=element_text(size=12, color=INK),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(size=8, color=INK_SOFT),
     legend_title=element_text(size=10, color=INK),
     legend_position="bottom",
@@ -119,20 +119,26 @@ plot = (
         size=0.8,
         arrow=arrow(length=0.08, type="closed"),
     )
-    + geom_text(
+    + geom_label(
         df_labels[right_side],
         aes(x="x", y="y", label="variable"),
         size=text_size,
         color=INK,
         fontweight="bold",
+        fill=PAGE_BG,
+        label_size=0,
+        alpha=1,
         ha="left",
     )
-    + geom_text(
+    + geom_label(
         df_labels[~right_side],
         aes(x="x", y="y", label="variable"),
         size=text_size,
         color=INK,
         fontweight="bold",
+        fill=PAGE_BG,
+        label_size=0,
+        alpha=1,
         ha="right",
     )
     + labs(
