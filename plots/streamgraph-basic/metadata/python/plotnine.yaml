@@ -2,55 +2,46 @@ library: plotnine
 language: python
 specification_id: streamgraph-basic
 created: 2025-12-14 19:44:18+00:00
-updated: '2026-08-05T11:36:31Z'
+updated: '2026-12-03T00:41:14Z'
 generated_by: claude-sonnet
-workflow_run: 31001093782
+workflow_run: 47004447602
 issue: 856
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Fixed the attempt-1 weakness: y-axis title/text are now fully hidden (axis_title_y=element_blank(),
-    axis_text_y=element_blank()), removing the misleading negative ''Streaming Hours''
-    readings that were an artifact of the centered baseline'
-  - Cubic B-spline upsampling (scipy.interpolate.make_interp_spline) onto a 240-point
-    fine grid produces genuinely organic, flowing ribbon edges instead of the straight
-    monthly segments geom_ribbon would draw by default
-  - Baseline is exactly symmetric (baseline = -totals/2, top = baseline + totals)
-    at every time step, giving the true centered-stream look the spec asks for
-  - 'Full Imprint palette compliance: Pop is #009E73, remaining genres follow canonical
-    order 2-5, all five hues pixel-identical between light/dark renders'
-  - Theme-adaptive chrome threaded correctly end-to-end — no dark-on-dark or light-on-light
-    failures in either render
-  - Minimalist chrome (grid, spines, axis line, ticks all removed) with a softly elevated
-    legend box; clean, uncluttered composition
-  - Synthetic data has genuine crossovers/rank changes between genres over the 24
-    months, not just parallel offset bands
+  - 'Exact silhouette baseline (baseline = -sum/2) with np.cumsum stacking: layers
+    lie on each other with no gaps, thickness equals value at every month'
+  - Cubic make_interp_spline upsampling of each stacked edge gives flowing layer boundaries
+    that still pass through the monthly values
+  - 'Imprint palette in canonical order with scale_fill_manual(limits=groups), so
+    Pop gets #009E73 and data order drives the legend'
+  - 'Theme tokens threaded through every chrome element: both renders fully legible,
+    fills identical across themes'
+  - Grid, ticks and y-axis removed since only thickness is read, leaving an uncluttered
+    river shape
+  - 'Adaptable structure: column constants and a Data block that can be replaced by
+    the user''s table, with gap interpolation keeping the stack continuous'
   weaknesses:
-  - 'LM-02: the spline+ribbon smoothing technique is generic grammar-of-graphics (would
-    look nearly identical in ggplot2/R), not a plotnine-distinctive touch — the attempt-1
-    feedback on this point was not addressed'
-  - 'DE-03: no explicit visual emphasis or focal point beyond the inherent stream
-    shape — e.g. no direct end-of-stream genre labels or highlighted series'
-  - With the y-axis fully hidden there is no way to gauge absolute magnitude at all
-    now, not even a subtle reference; acceptable for a streamgraph but worth noting
-    as a deliberate trade-off
+  - 'Suggestion: a thin PAGE_BG outline on the ribbons (geom_ribbon color=PAGE_BG,
+    size≈0.2) would sharpen the boundaries where Electronic and Hip-Hop meet in the
+    dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "streamgraph-basic · python · plotnine · anyplot.ai" renders in dark ink, fully visible and centered at the top, spanning ~65% of plot width. X-axis title "Month" and tick labels (Jan '23 / Jul '23 / Jan '24 / Jul '24) are dark ink, clearly legible. Y-axis title and tick labels are intentionally hidden (axis_title_y/axis_text_y = element_blank()) — no misleading numeric axis on the centered baseline. A "Genre" legend sits in a slightly elevated cream box to the right, listing Pop / Hip-Hop / Electronic / Rock / Jazz with clear color swatches.
-      Data: Five spline-smoothed ribbons (teal green Pop, lavender Hip-Hop, blue Electronic, ochre Rock, matte red Jazz, bottom to top) flow left to right with genuine crossovers, forming an organic river shape symmetric around the implicit centerline. Pop confirmed as brand green #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'streamgraph-basic · python · plotnine · anyplot.ai' in dark ink centered at top (~52% of width); x-axis title 'Month' and ticks Jan '23 / Jul '23 / Jan '24 / Jul '24 in dark/soft ink; y-axis title and ticks hidden; 'Genre' legend in an elevated cream box at right. All readable.
+      Data: five spline-smoothed ribbons stacked on a symmetric centered baseline, bottom to top Pop (#009E73), Hip-Hop (#C475FD), Electronic (#4467A3), Rock (#BD8233), Jazz (#AE3030), alpha 0.9; both outer outlines wiggle, layers abut without gaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title now in light cream text, fully visible. Axis title/tick labels flip to light/soft-light gray and remain legible. Legend box uses a slightly elevated dark-gray fill with light text, still readable. Y-axis remains hidden, consistent with the light render.
-      Data: The five ribbon colors are pixel-identical to the light render — only chrome (background, text, legend box fill) flips between themes. No dark-on-dark failures anywhere; text and data both read cleanly against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title and ticks flip to light cream/soft gray; legend box on #242420 with light text. No dark-on-dark text anywhere.
+      Data: same five fill colors and order as the light render (alpha 0.9 over the darker page makes them read slightly deeper); brand green clearly visible; neighboring layers distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,71 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized, readable in both themes
+        comment: Title 12 pt, axis title 10 pt, ticks and legend 8 pt, all explicitly
+          set; readable in both themes (INK/INK_SOFT on the page)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; layers abut without overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbon bands are wide and clearly distinguishable
+        comment: Five wide filled layers, legend swatches clearly visible and matching
+          the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between adjacent bands, no red-green-only encoding
+        comment: Adjacent hues (green/violet/blue/ochre/red) separate by hue and lightness;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title ~65% width, balanced margins,
-          nothing clipped
+        comment: Canvas gate passed (3200x1800); stream fills the panel, legend sits
+          right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: y-axis fully hidden, no more misleading negative
-          ''Streaming Hours'' values; x-axis descriptive with formatted date ticks'
+        comment: x-axis 'Month' with formatted date ticks; y-axis hidden, which the
+          spec permits (C6) since only thickness is read
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pop = #009E73 first series, canonical Imprint order, correct theme-adaptive
-          backgrounds'
+        comment: 'Pop = #009E73, canonical Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          fills identical across themes'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom theme, restrained palette, spline-smoothed organic curves,
-          clearly above library defaults
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid/spines/ticks fully removed, generous whitespace; misleading
-          y-axis quirk from attempt 1 now resolved
+        comment: 'Raised by one: grid, ticks and axis line all dropped for this chart
+          type because only thickness is read, leaving an uncluttered river shape'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Flowing shapes and genre crossovers create visual movement, but still
-          no explicit focal point/emphasis
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes (basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct symmetric-baseline streamgraph
+        comment: Symmetric-baseline streamgraph, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth spline interpolation, centered baseline, distinct harmonious
-          colors, legend all present
+        comment: Smooth spline edges, centered (silhouette) baseline, distinct colors,
+          legend; C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=month (time), band thickness=value per genre, all data represented
+        comment: x = month, thickness = streaming hours; spline passes through each
+          stacked edge at every month, no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match genre
-          names
+        comment: Title in mandated format; legend 'Genre' with the five genre names
     data_quality:
       score: 15
       max: 15
@@ -166,20 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 months, 5 genres, trend + noise + genuine crossovers
+        comment: 24 months, 5 genres with rank changes and pinches — shows the stream's
+          flow and composition
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral music-streaming-hours scenario
+        comment: 'Monthly streaming hours by music genre: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in a sensible streaming-hours range (20-200ish), floored above
-          0
+        comment: Values ~20–200 hours per genre per month, floored at 20; sensible.
+          No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat script: imports → column constants → Data block → stacking
+          → Plot → Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,43 +202,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity for the spline-stacking requirement
+        comment: np.cumsum for the stack, pivot_table + interpolate for the table;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', ...) correct format
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in); current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic ggplot grammar; sensible workaround for plotnine's lack
-          of a native smoothing stat
+        comment: 'Default: grammar-of-graphics ggplot + geom_ribbon + scale_fill_manual(limits=...)
+          + theme composition, as the library prompt mandates'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Spline-smoothed geom_ribbon is a generic grammar-of-graphics technique,
-          not plotnine-specific — attempt-1 feedback on this point unaddressed
+        comment: 'Default: no plotnine-distinctive feature beyond the mandated pattern'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T00:38:01Z'
 impl_tags:
   dependencies:
   - scipy
-  techniques:
-  - manual-ticks
+  techniques: []
   patterns:
   - data-generation
-  - matrix-construction
+  - long-to-wide
   - iteration-over-groups
   dataprep:
+  - cumulative-sum
   - interpolation
+  - time-series
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending

@@ -2,139 +2,124 @@ library: letsplot
 language: python
 specification_id: streamgraph-basic
 created: '2025-12-23T21:54:23Z'
-updated: '2026-08-05T11:40:51Z'
+updated: '2026-12-03T00:46:37Z'
 generated_by: claude-sonnet
-workflow_run: 31001503279
+workflow_run: 47004753992
 issue: 856
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct streamgraph geometry: symmetric baseline computed from ymin/ymax with
-    a -total/2 offset, plus a cubic spline (scipy make_interp_spline) over the 24
-    monthly points for genuinely flowing, organic curves rather than a jagged stacked-area
-    look.'
-  - Theme-adaptive chrome is fully correct in both renders — backgrounds, ink, grid,
-    legend, and the ribbon-separator stroke (set to PAGE_BG so seams stay invisible
-    against either surface) all flip correctly; pixel-level check of the peak annotation
-    box confirms light-bg/dark-text in the light render and dark-bg/light-text in
-    the dark render.
-  - 'Genuine data storytelling: a peak-value annotation (geom_point + geom_segment
-    + geom_label) calls out ''Hip-Hop peaks at 187 hrs — Dec ''24'' as a concrete
-    focal point instead of five equally-weighted ribbons.'
-  - 'Distinctive lets-plot feature used meaningfully: layer_tooltips() on the ribbon
-    layer surfaces genre/month/hours on hover in the HTML export — real interactivity,
-    not decoration.'
-  - 'Clean, reproducible, KISS code: single np.random.seed(42), no unused imports,
-    no functions/classes, correct output naming (plot-{theme}.png/.html), canvas exactly
-    3200×1800 (canvas gate passed).'
+  - 'Correct silhouette streamgraph: the cumulative sum minus half the total centers
+    every stack on zero, and scipy make_interp_spline gives flowing edges while each
+    layer''s thickness stays its value.'
+  - Theme-adaptive chrome is right in both renders; the ribbon seams use PAGE_BG so
+    the layers read as separated in light and dark alike.
+  - layer_tooltips() adds genre, month and hours on hover in the HTML export.
+  - 'Adaptable structure: column constants for the time, category and value roles,
+    a Data block that ends in a tidy df, and ticks, labels and the subtitle''s year
+    range derived from the data.'
   weaknesses:
-  - Y-axis has no title, no ticks, and no numeric scale anywhere in the chart except
-    the single peak annotation — sibling implementations (e.g. plotnine) label the
-    y-axis 'Streaming Hours'. Add at least a y-axis title (ticks can stay hidden per
-    streamgraph convention) so absolute magnitude isn't only inferable from one annotation.
-  - The peak marker and its leader line sit exactly on the right plot border (Dec
-    '24, the last x value) — not clipped, but visually cramped against the frame.
-    Add a touch of x-axis expansion or nudge the annotation inward so the marker has
-    breathing room from the axis line.
-  - Design excellence is solid but not exceptional beyond the peak annotation and
-    the background-matched ribbon-separator trick — the rest of the composition follows
-    fairly conventional theme_minimal() overrides; a bit more typographic hierarchy
-    would push this further.
+  - 'Suggestion: a storytelling choice through the data (for example a clearer rise
+    of one genre across the two years) would give the stream a focal point without
+    adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold black title "streamgraph-basic · letsplot · anyplot.ai" and gray subtitle "Monthly streaming hours by genre, 2023-2024" both clearly legible. X-axis tick labels (Jan '23, Jul '23, Jan '24, Jul '24, Dec '24) and axis title "Month" are dark and readable. Y-axis intentionally has no ticks/labels (streamgraph baseline is arbitrary). Legend "Genre" with 5 swatches (Pop, Rock, Hip-Hop, Electronic, Jazz) is readable with dark text on a light panel.
-      Data: Five smoothly interpolated ribbons stacked around a centered baseline in Pop=#009E73 (green, first series), Rock=#C475FD (purple), Hip-Hop=#4467A3 (blue), Electronic=#BD8233 (amber), Jazz=#AE3030 (red) — matches the canonical Imprint order. A peak annotation ("Hip-Hop peaks at 187 hrs — Dec '24") with a marker, leader line, and light label box (dark text) sits near the right edge.
+      Background: warm off-white #FAF8F1, no panel box; only left and bottom axis lines in INK_SOFT.
+      Chrome: bold dark title 'streamgraph-basic · python · letsplot · anyplot.ai' (about 58 % of the width), grey subtitle 'Monthly streaming hours by genre, 2023-2024', x ticks Jan '23, Jul '23, Jan '24, Jul '24, Dec '24 with axis title 'Month', rotated y title 'Streaming hours (layer thickness)' without value ticks, faint dashed vertical grid at the ticks. Legend 'Genre' on a light panel at the right. All text readable.
+      Data: five spline-smoothed ribbons on a symmetric centered baseline: Pop #009E73 (first series), Rock #C475FD, Hip-Hop #4467A3, Electronic #BD8233, Jazz #AE3030, separated by thin page-colored seams; outlines wiggle top and bottom, no annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: White title and light-gray subtitle are clearly legible against the dark background. X-axis tick labels and "Month" title are light-colored and readable. Legend panel is dark with light text, fully readable. No dark-on-dark failures observed anywhere.
-      Data: Same five ribbon colors as the light render, confirmed identical via visual comparison — only the chrome (background, text, ribbon-separator stroke color, legend panel, annotation box fill) flips. The peak annotation box correctly switches to a dark fill with light text (confirmed via pixel-level crop comparison of both renders), so it is not a light box stranded on the dark theme.
+      Background: warm near-black #1A1A17, same axis lines in the light INK_SOFT.
+      Chrome: light title, grey subtitle, light tick labels and axis titles, dark legend panel with light text, subtle dashed grid. No dark-on-dark text anywhere.
+      Data: the same five Imprint colors as the light render in the same order; the seams switch to the dark page color, so neighbouring layers stay distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes and at 400px thumbnail;
-          annotation label text is small but legible.
+        comment: Title 16 bold, subtitle 11, axis titles 12, ticks 10, legend 10/11
+          all set explicitly; readable in both themes, title fills about 58 % of the
+          width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, ribbons, or the annotation box.
+        comment: No text collides with text or ribbons; legend sits outside the panel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons and the peak marker are clearly visible; smooth spline avoids
-          jagged overplotting.
+        comment: Five ribbons at alpha 0.9 with a page-colored seam are clearly separated;
+          legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Legend labels back every color; red and green are not adjacent in
-          the stack.
+        comment: Neighbouring layers differ in hue and lightness, seams separate them;
+          green and red never touch, legend backs every color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); peak marker/leader line sit exactly
-          on the right plot border — cramped, not clipped.
+        comment: Stream fills the panel, legend close at the right, balanced margins
+          on the 3200x1800 canvas
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X-axis title present ('Month') but y-axis has no title or units anywhere
-          on the chart.
+        passed: true
+        comment: '''Month'' and ''Streaming hours (layer thickness)'': descriptive,
+          with the unit and a note on how to read the axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series Pop=#009E73, canonical Imprint order, correct theme-adaptive
-          backgrounds in both renders.
+        comment: 'Pop #009E73 first, then Imprint positions 2-5 in canonical order,
+          identical in both renders; #FAF8F1 / #1A1A17 backgrounds and theme-correct
+          chrome'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Background-matched ribbon separators and a themed peak annotation
-          show real design intent beyond defaults.
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          font sizes; the subtitle is clean but nothing beyond the baseline is decided'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Minimal grid (dashed x-only), y ticks/text removed, generous whitespace.
+        comment: 'Beyond the baseline: page-colored 0.6 seams between ribbons that
+          read as gaps in both themes, an x-only dashed grid placed at the half-year
+          ticks, y ticks removed since only thickness is read'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point via the peak call-out instead of five equally-weighted
-          ribbons.
+        passed: false
+        comment: Data displayed without a chosen focal point or hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamgraph with symmetric centered baseline.
+        comment: Streamgraph with a symmetric silhouette baseline and no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth spline interpolation, centered baseline, distinct harmonious
-          colors, legend all present.
+        comment: Spline smoothing, centered stack, distinct colors, legend; C1-C5
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=month, fill=genre, ribbon stacking correct.
+        comment: Month on x, layer thickness = hours; ribbons lie directly on each
+          other; no visible spline swings past the monthly values; y ticks absent
+          as the spec permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated '{spec-id} · {library} · anyplot.ai' format
-          used across sibling implementations; legend labels match genres.
+        comment: Title 'streamgraph-basic · python · letsplot · anyplot.ai'; legend
+          'Genre' with the five genre names
     data_quality:
       score: 15
       max: 15
@@ -174,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 genres, 24 months — within the 3-8 categories / 10-100 points spec
-          range.
+        comment: 5 genres over 24 months with rising and falling layers, pinches and
+          swells, a wiggling outline
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly streaming hours by genre — plausible and neutral.
+        comment: Monthly streaming hours by music genre, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (~25-200 hrs) are sensible for the illustrative domain.
+        comment: 'Checked: values clipped at 25 and smoothed with a floor of 10, about
+          25-200 hours per genre per month, plausible; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -197,65 +185,72 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, straightforward procedural flow.
+        comment: 'Top to bottom: imports, tokens, column constants, Data block, Plot,
+          Save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) fixed.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, numpy, pandas, lets_plot, ggsave, scipy) are used.
+        comment: os, numpy, pandas, lets_plot, ggsave, make_interp_spline all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; annotation built from real geoms.
+        comment: pivot_table, scipy make_interp_spline and vectorised cumsum for the
+          silhouette; no hand-rolled algorithm or dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via ggsave, current lets-plot API.
+        comment: ggsave plot-{THEME}.png at scale 4 and plot-{THEME}.html, current
+          lets-plot 4 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Proper grammar-of-graphics composition; ribbon-separator uses a manual
-          color=PAGE_BG trick rather than a built-in option.
+        comment: Correct grammar-of-graphics composition with geom_ribbon over precomputed
+          ymin/ymax and scale_fill_manual; nothing beyond the mandated patterns
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() provides genuine hover interactivity unique to lets-plot
-          among the static grammar libraries.
+        comment: layer_tooltips() with genre, month and hours lines on the ribbon
+          layer, lets-plot's own hover template for the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T00:42:48Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - hover-tooltips
   - html-export
-  - annotations
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
   dataprep:
   - interpolation
-  - time-series
   - cumulative-sum
+  - time-series
   styling:
-  - publication-ready
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
