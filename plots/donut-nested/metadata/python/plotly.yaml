@@ -12,132 +12,130 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/plotly/plot-dark.html
-quality_score: 95
+quality_score: 80
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are demonstrably fixed: a clear radial gap now
-    separates the inner and outer rings (domain shrunk to [0.3776, 0.6624] vs. outer
-    [0.16, 0.88]), the legend was pulled in (x=0.84) tightening the dead whitespace,
-    and the largest segments (Engineering inner, Salaries outer) now carry an explicit
-    focal-point treatment via bold text and a subtle pull-out.'
-  - Precise domain math still aligns the inner ring's outer edge with the outer ring's
-    inner boundary per parent segment, so child wedges visually nest exactly under
-    their parent instead of drifting.
-  - 'Consistent color families per parent (precomputed literal tints of each department''s
-    Imprint hue) satisfy the spec''s hierarchy-coloring note while keeping the first
-    series on brand green #009E73 in canonical Imprint order.'
-  - Threshold-based labeling (>=5) places direct labels only on segments large enough
-    to hold text, deferring small categories (Tools, Content, Training, IT Support)
-    to the legend exactly per the spec's guidance.
-  - Values aggregate correctly and verifiably from children to parents (e.g. Salaries
-    22 + Infrastructure 12 + R&D 8 + Tools 3 = Engineering 45 = 45% of the $100M center
-    annotation).
-  - The lighten_hex() helper from attempt 1 was replaced with a precomputed literal
-    color list, bringing the code back to a clean imports->data->plot->save KISS structure.
-  - Full theme-adaptive chrome correctly threaded through INK/INK_SOFT/PAGE_BG/ELEVATED_BG
-    tokens with identical data colors across both renders.
+  - Children carry their parent's Imprint hue in graded tints, one color family per
+    department, distinguishable in both themes
+  - Page-colored segment strokes and a ring gap separate the two levels cleanly in
+    both themes
+  - Center annotation with the $100M total in bold over a regular label gives the
+    donut hole a clear role
+  - Labels only on segments of 5 or more with the legend for the thin slices, as the
+    Notes ask
+  - Hover template shows each segment's dollar value and share in the HTML
   weaknesses:
-  - The Tools wedge (value=3, the smallest outer-ring slice) is still visually very
-    thin next to its neighbors — acceptable since it correctly defers to the legend
-    rather than a direct label, but it's the one slice where the tint is hard to distinguish
-    at a glance.
-  - A modest whitespace band still remains between the donut's right edge and the
-    legend column (~9% of canvas width) — narrower than attempt 1 but could be tightened
-    a touch further by nudging the outer domain right edge or legend x closer together.
-  - The focal-point pull-out (0.04) on the Engineering/Salaries wedges is subtle at
-    this radius; the bold text weight is what actually carries the emphasis — a slightly
-    larger pull would make the pull-out itself more perceptible.
+  - 'SC-02 (both): the outer ring is not aligned with the inner ring: the green Engineering
+    children Infrastructure, R&D and Tools sit outside purple Marketing, purple Advertising
+    outside blue Sales, and the tan and blue children outside green Engineering, so
+    no parent''s children span its arc (C2) → each parent''s children inside that
+    parent''s arc, boundaries aligned. Likely cause: the two go.Pie traces get plotly''s
+    default start angle, which depends on each trace''s first slice; set the same
+    explicit rotation and direction on both traces (or build the rings with go.Sunburst).'
+  - 'DQ-01 (both): the aggregation of children into parents, the defining aspect of
+    a nested donut, cannot be read off the chart because of the misaligned rings →
+    aligned rings make each parent''s breakdown visible. Likely cause: the same default
+    rotation of the two pie traces.'
+  - 'VQ-01 (both): plotly shrinks the inner-ring labels Engineering 45 %, Marketing
+    25 % and Operations 12 % to about half of the 11 px set (Engineering reads around
+    6 px) while Sales stays at 11 px → all inner labels at the set size. Likely cause:
+    textposition=''inside'' with uniformtext unset; use layout uniformtext (minsize
+    11, mode ''show'') or shorter text.'
+  - 'Suggestion: go.Sunburst with a hole would show plotly''s native hierarchical
+    rings.'
+  - 'Suggestion: the legend repeats the parents; legend groups per department would
+    read more compactly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white, not dark — correct light-theme surface.
-      Chrome: Dark-ink title "Company Budget Allocation · donut-nested · python · plotly · anyplot.ai" is crisp and fully visible at top, not clipped. Outer-ring category labels (Salaries, Infrastructure, R&D, Advertising, Events, Commissions, Travel, Facilities) sit outside the ring in dark ink and are clearly readable; smaller categories (Tools, Content, Training, IT Support) correctly defer to the legend instead of a direct label. Center annotation "$100M / Total Budget" is bold dark text, clearly legible in the donut hole. Legend on the right lists all 16 entries (4 departments + 12 categories) in dark-ink text on an elevated off-white panel with a visible border.
-      Data: Inner ring = 4 departments in Imprint colors (Engineering #009E73 green, Marketing purple, Sales blue, Operations amber), each with white "name + percent" text. Outer ring = 12 expense categories rendered as progressively lighter tints of their parent department's hue, radially aligned with the parent boundaries. A clear radial gap now separates the inner and outer rings (visible white band), and the largest segments (Engineering inner, Salaries outer) are bolded and slightly pulled outward as a focal point. First series is confirmed #009E73.
-      Legibility verdict: PASS — no light-on-light issues anywhere; all text (title, outer labels, center annotation, legend, inner-ring wedge text) reads cleanly against the light background.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title 'Company Budget Allocation · donut-nested · python · plotly · anyplot.ai' dark and centered; outer labels (Salaries bold, Infrastructure, R&D, Advertising, Events, Commissions, Travel, Facilities) dark and readable; center '$100M / Total Budget' dark; legend in an elevated #FFFDF6 box with a dark-gray border lists 4 parents then 12 children.
+      Data: inner ring Engineering #009E73 (45 %, pulled out, bold), Marketing #C475FD, Sales #4467A3, Operations #BD8233 with white labels; Engineering, Marketing and Operations labels shrunk to about half size. Outer ring in tints of each parent, Salaries pulled out. The outer ring is not aligned with the inner ring: green Engineering children sit outside purple Marketing, purple children outside blue Sales and tan and blue children outside green Engineering.
+      Legibility verdict: PASS (shrunk inner labels read small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black, not light — correct dark-theme surface.
-      Chrome: Same title, same layout, now rendered in light/off-white ink and fully legible against the dark surface. Outer-ring labels, center annotation ("$100M / Total Budget" in light text), and legend entries all flip to light-on-dark correctly, with no dark-on-dark failures. Legend panel background flips to the dark elevated tone with a visible border, text stays legible.
-      Data: Confirmed identical to the light render — Engineering green #009E73, Marketing purple, Sales blue, Operations amber on the inner ring, and the same tint families on the outer ring. Only chrome (background, text ink, legend panel, ring separator stroke) flipped; the wedge fill colors themselves are pixel-identical between the two renders. The same inner/outer ring gap and Engineering/Salaries focal-point treatment (bold text + pull) are preserved.
-      Legibility verdict: PASS — no dark-on-dark failures found; inner-ring wedge text stays fixed white (by design) which reads fine on both saturated fills regardless of theme, and all chrome text uses the correct light-on-dark ink.
+      Background: warm near-black #1A1A17.
+      Chrome: title, outer labels and center annotation in light ink, legend box #242420 with light-gray border and light text; no dark-on-dark text.
+      Data: categorical colors identical to the light render; strokes and ring gap in the dark page color. Same misalignment between rings.
+      Legibility verdict: PASS (same shrunk inner labels)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
         passed: true
-        comment: All font sizes explicitly set, fully readable in both themes, title
-          fits without clipping
+        comment: Outer labels, title, legend and center annotation readable in both
+          themes; plotly auto-shrinks the inner labels Engineering, Marketing and
+          Operations to about half of their 11 px size (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; label threshold + legend fallback avoids crowding
+        comment: No text collides with text or data; small slices defer to the legend
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All wedges distinguishable via distinct tints; the Tools slice (value=3)
-          is still visually very narrow
+        comment: All wedges visible with page-colored strokes; thin slices are permitted
+          (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint tint families, white strokes separate adjoining
-          wedges
+        comment: Imprint hue families are CVD-safe; strokes separate neighbors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Outer domain widened and legend pulled in per prior feedback; balanced
-          layout, nothing cut off
+        comment: Donut and legend fill the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title + center annotation gives full context and units
+        comment: N/A for axes; descriptive title plus a $100M Total Budget center
+          annotation give the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          in both renders'
+        comment: 'Parents in canonical Imprint order starting at #009E73; correct
+          #FAF8F1 / #1A1A17 chrome'
     design_excellence:
-      score: 18
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom domain math for exact ring alignment, per-department tint
-          families, and a new focal-point pull/bold treatment
+        comment: Center total annotation with bold/regular hierarchy and bold focal
+          labels raise it above the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Radial gap now separates inner and outer rings, addressing the prior
-          'rings touch directly' weakness
+        comment: Page-colored ring gap and segment strokes give clean separation in
+          both themes
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Explicit focal point via bold text + subtle pull-out on Engineering/Salaries
-          fixes the prior 'no emphasis' finding; pull magnitude is modest
+        comment: The largest parent and child are emphasized with bold text and a
+          pull-out, and the total sits in the center
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -145,48 +143,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct nested/multi-level donut with two concentric pie rings
+        comment: 'Correct nested donut: two concentric rings around an empty center'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: Color families per parent, boundary alignment, threshold labeling,
-          ring spacing, 2-level hierarchy all present
+        passed: false
+        comment: 'C2 missed: the outer ring is not aligned with the inner ring (e.g.
+          green Engineering children sit outside purple Marketing); color families,
+          threshold labels, legend and ring gap are present (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Child values sum exactly to parent totals
+        comment: Segment angles proportional to values, each ring closes the circle
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend lists all labels correctly
+        comment: Title in the mandated format with a descriptive prefix; legend names
+          every segment
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Varied segment counts (4/3/3/2) and sizes ($3M-$22M) show good range
+        comment: The defining aspect, the visible aggregation of children into their
+          parent's arc, does not show because the rings are misaligned (defect line);
+          varied child counts (4/3/3/2)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic company budget-allocation scenario
+        comment: Neutral, realistic company budget scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible proportions, consistent aggregation to $100M
+        comment: 'Checked: children sum to 45/25/18/12 = $100M and the inner labels
+          read 45%, 25%, 18%, 12%'
     code_quality:
       score: 10
       max: 10
@@ -196,51 +199,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: lighten_hex() helper removed; now a clean imports->data->plot->save
-          script with a precomputed literal color list
+        comment: Imports, data, plot, save top to bottom without functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects, both used
+        comment: os and plotly.graph_objects, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity for the domain-alignment math required
+        comment: Precomputed tint literals and plain lists; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{THEME}.png (3200x1800) + plot-{THEME}.html, current
-          API
+        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html;
+          current API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Canonical plotly nested-donut idiom: two go.Pie traces with hole+domain'
+        comment: Two go.Pie traces with hole and domain, the default plotly idiom
+          for rings
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Precise domain/hole math for exact ring-boundary alignment plus pull-based
-          focal point is genuinely plotly-specific
+        passed: false
+        comment: Per-slice pull, hovertemplate with $ values and percent, insidetextorientation
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 17067
+    code: no_visible_improvement
+    note: '#17067 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
