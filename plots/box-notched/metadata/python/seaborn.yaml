@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:52:22Z'
-updated: '2026-12-03T04:20:53Z'
+updated: '2026-12-03T04:27:14Z'
 generated_by: claude-sonnet
-workflow_run: 47033770647
+workflow_run: 47034704540
 issue: 2019
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notch
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Notched box plot drawn natively by sns.boxplot(notch=True) from the tidy df:
@@ -24,26 +24,24 @@ review:
   - 'Adaptable code layout: column constants COHORT/SCORE above a single Data block,
     palette sliced by df[COHORT].nunique()'
   weaknesses:
-  - 'DQ-02 (both): the groups are labelled ''Cohort A''-''Cohort D'', placeholder
-    names that read as generic → named cohorts a reader recognizes (e.g. ''Fall 2023
-    intake'', ''Spring 2024 intake'', or school/class names). Likely cause: the keys
-    of the data dict.'
   - 'Suggestion: set the box edge color from INK_SOFT (linecolor=INK_SOFT) so the
     box and notch outlines match the whiskers in the dark render, where seaborn''s
-    auto dark-grey outline nearly disappears.'
+    auto dark-grey outline is faint on #1A1A17.'
   - 'Suggestion: drop showmeans so the notch and median, the spec''s focus, carry
     the comparison alone.'
+  - 'Suggestion: update the plot comment that still refers to ''Cohort B'' to the
+    new cohort names.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'box-notched · python · seaborn · anyplot.ai' in dark ink, centered, ~45% of the width; axis titles 'Student Cohort' and 'Test Score (%)' dark ink at matching size; tick labels INK_SOFT, readable; subtle y-only grid; top/right spines removed; no legend (x axis names the categories).
-      Data: four notched boxes Cohort A-D in Imprint order green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233 (alpha 0.88) with dark-grey outlines; black median line at each notch waist; white diamond mean markers; INK_SOFT whiskers and caps; grey outlier points below A (~61) and D (~39). A/D notches clearly separate, B/C notches overlap. y axis ~36-103.
+      Chrome: title 'box-notched · python · seaborn · anyplot.ai' in dark ink, centered, ~45% of the width; axis titles 'Student Cohort' and 'Test Score (%)' in dark ink at matching size; tick labels INK_SOFT (Fall 2022 intake, Spring 2023 intake, Fall 2023 intake, Spring 2024 intake; 40-100 on y), all readable; subtle y-only grid; top/right spines removed; no legend (x axis names the categories).
+      Data: four notched boxes in Imprint order green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233 (alpha 0.88) with dark-grey outlines; dark median line at each notch waist; white diamond mean markers; INK_SOFT whiskers and caps; grey outlier points below Fall 2022 (~61) and Spring 2024 (~39). Fall 2022 / Spring 2024 notches clearly separate, Spring 2023 / Fall 2023 notches overlap. y axis ~36-103, not forced to zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and tick labels flip to light tones and are fully readable; no dark-on-dark text; grid subtle but visible.
-      Data: box fills identical hues to the light render; medians now light INK, mean diamonds dark-filled with light edge, whiskers/caps light grey, outliers light grey. The box outlines stay seaborn's dark grey and are faint on the dark surface, but the colored fills show the notch shapes clearly. Brand green reads well.
+      Data: box fills identical hues to the light render; medians light INK, mean diamonds dark-filled with light edge, whiskers/caps light grey, outliers light grey. Box outlines stay seaborn's dark grey and are faint on the dark surface, but the colored fills show the notch shapes clearly. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,34 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12 pt, axis titles 10 pt, ticks
-          8 pt, the library prompt's reference sizes); all text readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly (style-guide
+          reference sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; mean diamonds sit on the median lines without
-          hiding them
+        comment: No text collisions; category tick labels well spaced; mean diamonds
+          sit on the median lines without hiding the notch waist
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Boxes, notches, whiskers, caps and outlier points clearly visible
-          in both themes; the colored fills carry the notch shape on the dark surface
+          in both themes; colored fills carry the notch shape on the dark surface
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-distinct; category also encoded by x position
+        comment: Imprint hues CVD-distinct; category also encoded by x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used via tight_layout; nothing cut off
+        comment: 3200x1800 canvas well used via tight_layout; nothing cut off; balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first box #009E73; #FAF8F1 / #1A1A17
-          backgrounds; categorical colors identical across themes'
+        comment: 'Imprint canonical order, first box #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          categorical fills identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -112,16 +111,16 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the spine and grid rules: median line in full INK (flips
-          to light in dark) set against INK_SOFT whiskers and caps, a deliberate line
-          hierarchy; box width 0.5 leaves even gutters'
+        comment: 'Beyond the spine and grid rules: median in full INK set against
+          INK_SOFT whiskers and caps, a deliberate line hierarchy; box width 0.5 leaves
+          even gutters'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; the mean diamonds are an addition the spec does not
-          ask for and earn no credit
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
+          (mean diamonds are an unrequested extra and earn no credit)
     spec_compliance:
       score: 15
       max: 15
@@ -137,15 +136,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Notches (C1), visible notch shapes in both themes (C2), quartile
-          boxes / 1.5 IQR whiskers / outlier points (C3), one color per category on
-          a non-zero axis (C4)
+        comment: Notches at the bootstrap-free 1.57*IQR/sqrt(n) CI (C1), notch shapes
+          readable in both themes (C2), quartile boxes / 1.5 IQR whiskers / outlier
+          points (C3), one color per category on a non-zero axis (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cohort on x, score on y; axis fitted to 36-103, not forced to zero;
+        comment: Cohort on x, score on y; axis fitted to ~36-103, not forced to zero;
           readable 10-point ticks
       - id: SC-04
         name: Title & Legend
@@ -154,7 +153,7 @@ review:
         passed: true
         comment: Title in the mandated format; legend N/A (x axis names every category)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different spreads, outliers below A and D, overlapping (B/C) and
-          non-overlapping (A/D) notches
+        comment: Different spreads, outliers below the first and last group, overlapping
+          and clearly non-overlapping notches
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible, neutral test-score scenario, but the groups are labelled
-          Cohort A-D (defect line)
+        passed: true
+        comment: Plausible, neutral test-score scenario with recognizable cohort names
+          (Fall 2022 intake ... Spring 2024 intake)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores clipped to 0-100 %; medians 68-81 plausible; no Check values
+        comment: Scores clipped to 0-100 %; medians ~68-81 plausible; no Check values
           in the spec
     code_quality:
       score: 10
@@ -211,8 +210,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches, current hue+palette+legend=False
-          API
+        comment: Saves plot-{THEME}.png; current hue+palette+legend=False API
     library_mastery:
       score: 5
       max: 10
@@ -222,20 +220,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-level sns.boxplot fed the tidy df with hue=category, palette
-          slice and legend=False; native notch/whisker/cap/median props; theme set
-          once through sns.set_theme(rc=...)
+        comment: Axes-level sns.boxplot on the tidy df with hue=category, palette
+          slice and legend=False; native notch/median/whisker/cap/flier props; theme
+          set once via sns.set_theme(rc=...)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates; showmeans is an
-          unrequested addition and earns no credit
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T04:17:35Z'
+  rendered_at: '2026-12-03T04:24:31Z'
 impl_tags:
   dependencies: []
   techniques: []
@@ -245,5 +242,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - grid-styling

@@ -2,146 +2,128 @@ library: pygal
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:55:50Z'
-updated: '2026-08-18T05:05:28Z'
+updated: '2026-12-03T04:33:03Z'
 generated_by: claude-sonnet
-workflow_run: 32100305690
+workflow_run: 47035197091
 issue: 2019
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Notch geometry follows the spec formula exactly (±1.57 × IQR / √n) and is visually
-    correct — adjacent boxes with non-overlapping notches are automatically flagged
-    with a significance bracket + dot, delivering the 'quick visual hypothesis test'
-    the spec calls for.
-  - Real synthetic-yet-plausible outliers (baseline, Config B, Config C) and distinct
-    spreads/means per configuration give the notched-box feature set full coverage
-    (median, quartiles, whiskers at 1.5×IQR, outliers, plus a bonus mean-diamond marker).
-  - Pygal has no native notched-box or grouped-bar-overlay primitive; the implementation
-    introspects pygal's own rendered SVG (plot origin, x tick centers, y-value-to-pixel
-    regression) to align a hand-built overlay pixel-perfectly with the axes, regardless
-    of font/margin choices.
-  - 'Imprint palette applied correctly and identically across both themes (Baseline
-    #009E73 through Config D #AE3030, canonical order); chrome (background, ink, muted
-    text, grid) is fully theme-adaptive and both renders are legible.'
-  - 'Clean L-shaped-frame layout: no top/right spine, y-only subtle dashed grid, generous
-    whitespace, bottom legend near the plot, title comfortably sized without clipping.'
+  - 'pygal draws every mark: each notched box outline, median, whisker and the outliers
+    are XY series added with chart.add(), so the plot sits on pygal''s own axis scaling
+    with no SVG post-processing'
+  - Notch geometry follows the spec formula (median ± 1.57 × IQR / √n) and the median
+    line sits at the narrowest point of each pinch; whiskers end at the most extreme
+    data value inside 1.5 × IQR, outliers drawn beyond them at their values
+  - Outliers use pygal's per-value dict ({'value', 'color', 'label'}) so each point
+    takes its box color and carries a readable tooltip label in the HTML output
+  - 'Imprint palette in canonical order (Baseline #009E73 first) identical across
+    themes; chrome tokens (PAGE_BG, INK, INK_MUTED, guide strokes) flip correctly
+    and both renders are fully legible'
+  - Uniform 48 px tick labels on both axes, y-only muted grid, x guides off for the
+    categorical axis, value axis fitted to the data rather than forced to zero
   weaknesses:
-  - Significance-bracket dot markers (r=7px on a 3200px canvas) shrink to well under
-    1px when scaled to the ~400px mobile preview — nearly invisible at that size.
-    Increase dot radius (or bracket tick length) so the significance markers survive
-    the mobile srcset.
-  - The box/whisker/notch geometry is 100% hand-built SVG overlay rather than pygal's
-    own chart API (pygal.Bar is only used to source axis ticks from an invisible placeholder
-    series) — clever and necessary since pygal lacks native notch support, but it
-    means none of pygal's high-level box-plot API is actually exercised.
-  - One helper function (`y_px`) is defined for the coordinate transform — a minor
-    deviation from the KISS 'no functions' guideline, though justified by how often
-    the mapping is reused across the box/bracket loops.
-  - Every adjacent category pair is flagged significant, which is plausible given
-    the generated means/stds but leaves no non-significant comparison in the example
-    data to show the notch test correctly withholding a claim — a slightly more overlapping
-    pair (e.g. Config B vs. Baseline, which are close in median) would demonstrate
-    the negative case too.
+  - 'SC-04 (both): the four dark brackets above the boxes (meaning ''notches do not
+    overlap'') have no legend entry or direct label, so a reader cannot tell what
+    they mark → give the bracket encoding a key (a legend entry or a direct label)
+    or drop the bracket layer. Likely cause: show_legend=False hides the ''Notches
+    do not overlap'' series name, which only appears in the HTML tooltip.'
+  - 'Suggestion: a light fill inside each box (pygal fill=True on the box series with
+    a low-opacity Style) would give the boxes more visual weight against the grid.'
+  - 'Suggestion: the headroom above the brackets (about 225–260 ms) could be trimmed
+    so the boxes use more of the plot height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "box-notched · python · pygal · anyplot.ai" is dark ink text, large and fully visible with comfortable margin from the top edge. Y-axis title "Response Time (ms)" and x-axis title "Server Configuration" are dark, clearly readable. Tick labels (0-220 on y, category names on x) are dark and legible. Bottom legend (5 swatches + labels) is dark text, readable, positioned close to the plot. Grid: thin dashed horizontal lines only (y-axis guides), subtle, not competing with data.
-      Data: 5 notched boxes (Baseline green #009E73, Config A lavender, Config B blue, Config C ochre, Config D red) with top-to-bottom gradient fill, colored stroke, whiskers with caps, hollow outlier circles, white diamond mean markers, and black significance brackets with a dot above each of the 4 adjacent-pair comparisons (all flagged significant). First series is confirmed brand green #009E73.
-      Legibility verdict: PASS — no text is light-on-light; all chrome elements read clearly against the warm cream background.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "box-notched · python · pygal · anyplot.ai" dark, centered, well inside the top edge; y-axis title "Response Time (ms)" and x-axis title "Server Configuration" dark and readable; y ticks 20–260 and x category labels (Baseline, Config A–D) at equal size; subtle dashed muted horizontal grid only; no legend.
+      Data: five outlined notched boxes (Baseline #009E73, Config A #C475FD, Config B #4467A3, Config C #BD8233, Config D #AE3030) with clear inward pinches at the median, median line across the narrowest point, capped whiskers, filled outlier dots in box color (Baseline 45/55/200/210, A 144, B 200, C 27, D 190). Four dark square brackets at ~222 ms span each adjacent pair. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, tick labels, and legend text are all light/off-white (matches INK token #F0EFE8), fully readable against the dark surface. Grid lines are light-colored and subtle. Significance brackets and dots switch from black (light theme) to white (dark theme) via the theme-adaptive INK token — no dark-on-dark elements found.
-      Data: Same 5 box colors as the light render (green, lavender, blue, ochre, red) — confirmed identical hues, only the gradient's underlying page-background-colored diamond/outlier fills flip from cream to near-black to match the new page background, which is correct theme-adaptive behavior, not a data-color change.
-      Legibility verdict: PASS — no dark-on-dark text; all title/axis/tick/legend elements clearly visible on the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, all readable; grid muted and subtle; no dark-on-dark text. Brackets flip to light ink.
+      Data: same five Imprint hues, same geometry and outliers as the light render; categorical colors identical across themes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (title/axis/label/legend/value all
-          set via Style); readable in both themes; title fits comfortably without
-          clipping.
+        comment: Explicit sizes (title 66, ticks 48 both axes); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, boxes, brackets, or the legend.
+        comment: No text collisions; outliers and brackets clear of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Boxes/whiskers/markers well-sized for 5 categories, but significance-bracket
-          dot markers (r=7px) risk being nearly invisible at ~400px mobile scale.
+        comment: Stroke width 5 for box outlines, outlier dots size 12; all visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint hues, no red-green-only signal.
+        comment: Imprint hues, categories also named on the x axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, chart area uses a healthy portion of the 3200x1800
-          canvas, nothing cut off, legend sits directly under the plot.
+        comment: Plot fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units 'Response Time (ms)'; x-axis is descriptive categorical
-          'Server Configuration'.
+        comment: '''Response Time (ms)'' with unit, ''Server Configuration'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order through position 5,
-          identical across themes; backgrounds and chrome theme-correct in both renders.'
+        comment: 'Imprint in canonical order, #009E73 first, theme-correct backgrounds'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom gradient-filled notched boxes, diamond mean markers, and significance
-          brackets are clearly above library defaults, though the composition stops
-          short of full publication polish.
+        passed: false
+        comment: Style-guide baseline; outline-only boxes, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped frame (no top/right spine), subtle y-only dashed grid, generous
-          whitespace, legend integrated near the plot.
+        passed: false
+        comment: x guides off on the categorical axis, notch indent and whisker cap
+          width tuned to the box width
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Significance brackets are a genuine visual hypothesis test — exactly
-          the insight a notched box plot exists to deliver — creating a clear focal
-          point above the boxes.
+        passed: false
+        comment: Bracket layer is an unrequested annotation and earns no credit; data
+          displayed without a chosen focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,28 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct notched box plot.
+        comment: Notched box plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Notches at the spec's exact ±1.57×IQR/√n formula, median/quartiles/whiskers
-          at 1.5×IQR, outliers as points, distinct color per category.
+        comment: Notches ±1.57·IQR/√n, quartile box, whiskers at most extreme value
+          within 1.5·IQR, outliers, color per category; C1–C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = server configuration categories, Y = response time; all 5 categories
-          and their full distributions are shown.
+        comment: Marks at their values; shared value axis not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches 'box-notched · python · pygal · anyplot.ai' exactly;
-          legend labels match category names.
+        passed: false
+        comment: Title correct; bracket encoding has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -180,90 +160,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows outliers, varying spreads/means, and a mean-vs-median comparison
-          across categories.
+        comment: Different spreads, medians and outliers on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Server response-time benchmarking across configurations — real, neutral,
-          comprehensible scenario.
+        comment: Server response-time benchmark, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Response times (ms) and spreads are realistic for a web-server latency
-          benchmark.
+        comment: Notch half-width computed as 1.57*IQR/sqrt(n) in code; whisker ends
+          computed from data inside the fences; ms values plausible
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly top-to-bottom procedural script, but defines one helper function
-          (y_px) for the coordinate transform.
+        comment: Top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, re, ElementTree, cairosvg, numpy, pygal — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is proportional to the task (working around pygal's lack
-          of native notch support); no fake UI or interactivity.
+        comment: Proportionate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via cairosvg and plot-{THEME}.html; current
-          pygal API.
+        comment: plot-{THEME}.png and .html via render_to_png/render_to_file
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct pygal usage for axis/legend geometry, but the actual box-plot
-          marks bypass pygal's chart API entirely in favor of a manual SVG overlay.
+        passed: false
+        comment: pygal.XY with stroked series; default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Introspects pygal's own rendered SVG (regex-parsed plot origin, tick
-          centers, y-value-to-pixel regression) to build a pixel-perfect overlay —
-          a technique unique to pygal's SVG-native rendering that other libraries
-          couldn't replicate the same way.
+        passed: false
+        comment: Per-value dict with color and tooltip label for outliers in the interactive
+          HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T04:29:17Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - gradient-fill
-  - alpha-blending
+  - minimal-chrome
+  - grid-styling
