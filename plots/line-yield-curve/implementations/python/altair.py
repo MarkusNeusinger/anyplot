@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -110,7 +110,13 @@ color_enc = alt.Color(
     scale=alt.Scale(domain=dates, range=colors),
     sort=dates,
     legend=alt.Legend(
-        title=None, labelFontSize=10, labelLimit=300, orient="bottom-right", symbolStrokeWidth=3, symbolSize=100
+        title=None,
+        labelFontSize=10,
+        labelLimit=300,
+        orient="bottom-right",
+        symbolStrokeWidth=3,
+        symbolSize=100,
+        padding=8,
     ),
 )
 tooltip = [
