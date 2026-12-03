@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: polar-scatter
 created: '2025-12-26T16:15:54Z'
-updated: '2026-12-03T14:07:36Z'
+updated: '2026-12-03T14:14:54Z'
 generated_by: claude-sonnet
-workflow_run: 47121460212
+workflow_run: 47123367840
 issue: 2023
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-sca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - 'Polar layout built in plotnine''s grammar: geom_path speed rings, geom_segment
@@ -21,26 +21,18 @@ review:
     Morning on #009E73'
   - Ring step and rim radius are computed from the data, so the radius axis starts
     at 0 and always reaches past the largest speed
-  - Speed labels run along the empty 112.5 deg half-spoke between the two clusters,
-    so no marker covers them
+  - Speed labels run along the empty 112.5° half-spoke between the two clusters, so
+    no marker covers them
   - Theme tokens threaded through every text, grid and legend element; both renders
     read cleanly
   weaknesses:
-  - 'VQ-01 (both): speed ring labels at 5.5 pt and compass labels at 7 pt sit below
-    the style guide''s 8 pt tick reference and read small beside the 8 pt legend →
-    speed labels 8 pt (+2.5 pt), compass labels 8-9 pt bold (+1 to +2 pt). Likely
-    cause: geom_text(size=5.5) and geom_text(size=7).'
-  - 'VQ-05 (both): the polar disc fills only about 57 % of the canvas height, with
-    wide empty bands above the N label and below the S label → scale limits near 1.25
-    x max radius so the disc fills more of the square. Likely cause: extent = max_radius
-    * 1.4.'
   - 'Suggestion: a little more inner padding in the legend frame; ''Time of day''
     and ''Afternoon'' nearly touch its border.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400.
-      Chrome: title 'polar-scatter · python · plotnine · anyplot.ai' dark and centered; bold dark compass labels N..NW; small soft-gray speed labels 5-25 m/s along the ESE half-spoke; dashed rings and solid spokes subtle gray; legend 'Time of day' in an elevated box on the right. All readable.
-      Data: 120 markers, Morning #009E73, Afternoon #C475FD, Evening #4467A3, alpha 0.75 with darker edges; clusters around NE (~45 deg, 5-12 m/s) and SW (~225 deg, up to ~24 m/s); SE and NW sectors nearly empty.
+      Chrome: title 'polar-scatter · python · plotnine · anyplot.ai' dark and centered; bold dark compass labels N..NW at 9 pt; soft-gray speed labels 5-25 m/s at 8 pt along the ESE half-spoke; dashed rings and solid spokes subtle gray; legend 'Time of day' in an elevated framed box on the right. All readable.
+      Data: 120 markers, Morning #009E73, Afternoon #C475FD, Evening #4467A3, alpha 0.75 with darker edges; clusters around NE (~45°, 5-12 m/s) and SW (~225°, up to ~23 m/s); SE and NW sectors nearly empty. The disc with its compass labels fills most of the square height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,32 +42,32 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Speed ring labels at 5.5 pt and compass labels at 7 pt sit below
-          the 8 pt tick reference and read small beside the 8 pt legend (defect line);
-          title, legend readable in both themes
+        passed: true
+        comment: Title 12 pt, compass labels 9 pt bold, speed labels and legend 8
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or markers; speed labels sit in the empty
-          ESE sector; marker overlap in the clusters is permitted (C6)
+        comment: No text collides with text or markers; speed labels run along the
+          empty 112.5° half-spoke; marker overlap in the NE/SW clusters is permitted
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 markers at size 2.2, alpha 0.75 with a darker edge; dense NE/SW
-          clusters read darker, outliers stay visible; legend glyphs match the marks
-          in both themes
+        comment: 120 markers at size 2.2, alpha 0.75 with a darker edge; dense clusters
+          read darker, outliers stay visible; legend glyphs match the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,12 +76,11 @@ review:
         comment: Green / purple / blue differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 2400x2400 canvas (gate passed), but extent = 1.4 x max radius leaves
-          wide empty bands above and below the disc, which fills only about 57 % of
-          the canvas height (defect line)
+        passed: true
+        comment: 2400x2400 (gate passed); the disc with its compass labels fills most
+          of the square height, legend balanced on the right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,22 +103,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold INK compass labels over
-          small INK_SOFT speed labels, unit only on the outermost ring'
+        passed: false
+        comment: 'Typographic hierarchy beyond the baseline: bold INK compass labels
+          over INK_SOFT speed labels, unit only on the outermost ring'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Speed labels placed along the empty 112.5 deg half-spoke between
-          the two clusters; dashed rings vs solid spokes
+        passed: false
+        comment: Speed labels placed along the empty 112.5° half-spoke between the
+          two clusters; dashed rings against solid spokes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,8 +134,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Radial rings at regular 5 m/s steps, angular ticks every 45 deg as
-          compass labels, color by time of day with legend, centered with padding
+        comment: Radial rings at regular 5 m/s steps, angular ticks every 45° as compass
+          labels, color by time of day with legend, centered with padding
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -182,7 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds 1-25 m/s, plausible surface wind; no Check values in the spec
+        comment: Speeds 1-25 m/s, plausible surface wind; checked against the speed
+          rings; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -210,8 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; ring step computed from the data; plotnine
-          0.15 has no coord_polar, so the Cartesian transform is the only route
+        comment: Appropriate complexity; ring step computed from the data; no available
+          call replaces the polar-to-Cartesian transform
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar layering with geom_path/geom_segment/geom_text/geom_point,
           scale_color_manual(limits=...), coord_fixed: the library-prompt baseline'
       - id: LM-02
@@ -238,17 +230,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T14:03:47Z'
+  rendered_at: '2026-12-03T14:11:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - layer-composition
+  - manual-ticks
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
-  - minimal-chrome
+  - edge-highlighting
