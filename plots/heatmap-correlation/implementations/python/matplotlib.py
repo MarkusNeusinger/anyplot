@@ -1,14 +1,16 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
-Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: 90/100 | Updated: 2026-08-18
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 
@@ -21,9 +23,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 EMPHASIS_POS = "#009E73"  # Imprint palette position 1 — strong positive correlation
 EMPHASIS_NEG = "#AE3030"  # Imprint palette position 5 — strong negative correlation
 
-# Data - realistic weather-station correlation matrix
-np.random.seed(42)
+# Constants
+STRONG = 0.75  # |r| above this gets an outlined cell
 
+# Data: weather-station correlation matrix; replace with your own, for example df = data.corr()
 variables = [
     "Temperature",
     "Humidity",
@@ -34,9 +37,7 @@ variables = [
     "UV Index",
     "Cloud Cover",
 ]
-n_vars = len(variables)
-
-correlation_matrix = np.eye(n_vars)
+corr = np.eye(len(variables))
 correlations = {
     (0, 1): -0.82,  # Temperature - Humidity (strong negative)
     (0, 2): 0.15,  # Temperature - Wind Speed (weak positive)
@@ -67,9 +68,16 @@ correlations = {
     (5, 7): -0.79,  # Solar Radiation - Cloud Cover (strong negative)
     (6, 7): -0.71,  # UV Index - Cloud Cover (strong negative)
 }
-for (i, j), corr in correlations.items():
-    correlation_matrix[i, j] = corr
-    correlation_matrix[j, i] = corr
+for (i, j), value in correlations.items():
+    corr[i, j] = value
+    corr[j, i] = value
+
+df = pd.DataFrame(corr, index=variables, columns=variables)
+
+# Plot
+variables = list(df.index)
+n_vars = len(variables)
+correlation_matrix = df.to_numpy()
 
 # Mask the upper triangle so each pair is shown once
 mask = np.triu(np.ones_like(correlation_matrix, dtype=bool), k=1)
@@ -111,7 +119,7 @@ ax.set_ylabel("Weather Variables", fontsize=10, labelpad=12, color=INK)
 # so the sign reads even without checking the colorbar
 for i in range(n_vars):
     for j in range(n_vars):
-        if not mask[i, j] and i != j and abs(correlation_matrix[i, j]) > 0.75:
+        if not mask[i, j] and i != j and abs(correlation_matrix[i, j]) > STRONG:
             positive = correlation_matrix[i, j] > 0
             rect = Rectangle(
                 (j - 0.45, i - 0.45),
@@ -142,6 +150,19 @@ for i in range(n_vars):
 # to stay clear of the colorbar's top tick label.
 fig.suptitle(
     "heatmap-correlation · python · matplotlib · anyplot.ai", fontsize=11, y=0.97, fontweight="medium", color=INK
+)
+
+# Caption explaining the outlined cells
+fig.legend(
+    handles=[
+        Line2D([0], [0], color=EMPHASIS_POS, lw=1.8, label=f"Positive, r > {STRONG}"),
+        Line2D([0], [0], color=EMPHASIS_NEG, lw=1.8, ls="--", label=f"Negative, r < -{STRONG}"),
+    ],
+    loc="outside lower center",
+    ncol=2,
+    fontsize=8,
+    frameon=False,
+    labelcolor=INK_SOFT,
 )
 
 for spine in ax.spines.values():
