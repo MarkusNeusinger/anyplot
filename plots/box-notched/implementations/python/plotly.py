@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -145,7 +145,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     showlegend=False,
-    margin=dict(l=80, r=40, t=80, b=60),
+    margin=dict(l=80, r=40, t=60, b=60),
 )
 
 # Save - hard target 3200x1800 (landscape)
