@@ -1,25 +1,20 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-05-07
 """
 
-import math
 import os
-import sys
 
-
-# Ensure we import plotnine module, not this file
-sys.path = [p for p in sys.path if p != os.path.dirname(__file__)]
-
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from plotnine import (  # noqa: E402
+import numpy as np
+import pandas as pd
+from plotnine import (
     aes,
+    coord_fixed,
     element_blank,
     element_rect,
     element_text,
-    geom_line,
+    geom_path,
     geom_point,
     geom_polygon,
     geom_text,
@@ -33,110 +28,98 @@ from plotnine import (  # noqa: E402
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Product comparison across key attributes
-categories = ["Price", "Quality", "Durability", "Support", "Features", "Design"]
-n = len(categories)
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Four products for comparison (scale 0-100)
-products = {
-    "Product A": [85, 90, 75, 80, 70, 85],
-    "Product B": [70, 75, 90, 65, 85, 70],
-    "Product C": [95, 60, 70, 90, 75, 60],
-    "Product D": [60, 80, 85, 75, 90, 80],
-}
+# Constants
+RING_STEP = 20  # value distance between gridline rings
 
-# Okabe-Ito palette - first series is always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Columns: set these to your table's column names
+CATEGORY = "Attribute"  # role: category
+VALUE = "Score (0-100)"  # role: value
+SERIES = "Product"  # role: series
 
-# Create angles for each category (evenly spaced around circle)
-angles = [i * 2 * math.pi / n for i in range(n)]
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: ["Price", "Quality", "Durability", "Support", "Features", "Design"] * 4,
+        SERIES: ["Product A"] * 6 + ["Product B"] * 6 + ["Product C"] * 6 + ["Product D"] * 6,
+        VALUE: [85, 90, 75, 80, 70, 85, 70, 75, 90, 65, 85, 70, 95, 60, 70, 90, 75, 60, 60, 80, 85, 75, 90, 80],
+    }
+)
 
-# Build dataframe with x,y coordinates for polar plotting
-# For radar chart, we need to close each polygon by repeating first point
-data_rows = []
-for series_name, values in products.items():
-    for i, (cat, val, angle) in enumerate(zip(categories, values, angles, strict=True)):
-        data_rows.append({"category": cat, "value": val, "angle": angle, "series": series_name, "order": i})
-    # Close the polygon
-    data_rows.append(
-        {"category": categories[0], "value": values[0], "angle": angles[0], "series": series_name, "order": n}
-    )
+# Plot: reads only df and the constants above
+categories = df[CATEGORY].unique().tolist()
+series_names = df[SERIES].unique().tolist()
+n_axes = len(categories)
+top = np.ceil(df[VALUE].max() / RING_STEP) * RING_STEP
+angle = {cat: 2 * np.pi * i / n_axes for i, cat in enumerate(categories)}
 
-df = pd.DataFrame(data_rows)
 
-# Convert to cartesian coordinates for plotting
-df["x"] = df["value"] * np.cos(df["angle"] - math.pi / 2)
-df["y"] = df["value"] * np.sin(df["angle"] - math.pi / 2)
+def to_xy(radius, theta):
+    """Cartesian position of a radius on the spoke at angle theta, spoke 0 pointing up."""
+    return radius * np.sin(theta), radius * np.cos(theta)
 
-# Create gridlines data (circles at 20, 40, 60, 80, 100)
-grid_rows = []
-grid_angles = np.linspace(0, 2 * math.pi, 101)
-for radius in [20, 40, 60, 80, 100]:
-    for angle in grid_angles:
-        grid_rows.append(
-            {"x": radius * math.cos(angle - math.pi / 2), "y": radius * math.sin(angle - math.pi / 2), "radius": radius}
-        )
 
-grid_df = pd.DataFrame(grid_rows)
+# Polygons: rows in axis order, the first row repeated at the end to close each outline
+rows = pd.concat([pd.concat([g, g.iloc[[0]]]) for _, g in df.groupby(SERIES, sort=False)], ignore_index=True)
+rows["x"], rows["y"] = to_xy(rows[VALUE], rows[CATEGORY].map(angle))
+vertices = rows.groupby(SERIES, sort=False).head(n_axes)
 
-# Create axis lines (spokes)
-spoke_rows = []
-for angle in angles:
-    spoke_rows.append({"x": 0, "y": 0, "angle_group": angle})
-    spoke_rows.append(
-        {"x": 105 * math.cos(angle - math.pi / 2), "y": 105 * math.sin(angle - math.pi / 2), "angle_group": angle}
-    )
+# Gridline rings as closed polygons through the spokes
+ring_rows = []
+for radius in np.arange(RING_STEP, top + 1, RING_STEP):
+    for k in range(n_axes + 1):
+        x, y = to_xy(radius, 2 * np.pi * (k % n_axes) / n_axes)
+        ring_rows.append({"x": x, "y": y, "ring": radius})
+rings = pd.DataFrame(ring_rows)
 
-spoke_df = pd.DataFrame(spoke_rows)
+# Spokes from the center to the outer ring
+spokes = pd.DataFrame(
+    [{"x": x, "y": y, "spoke": cat} for cat in categories for x, y in [(0.0, 0.0), to_xy(top, angle[cat])]]
+)
 
-# Create axis labels data (positioned just outside the chart)
-label_rows = []
-for cat, angle in zip(categories, angles, strict=True):
-    label_rows.append(
-        {"label": cat, "x": 120 * math.cos(angle - math.pi / 2), "y": 120 * math.sin(angle - math.pi / 2)}
-    )
+# Axis labels at the outer end of each spoke, ring values along the first spoke
+label_x, label_y = to_xy(top * 1.16, np.array([angle[cat] for cat in categories]))
+axis_labels = pd.DataFrame({"label": categories, "x": label_x, "y": label_y})
+ring_values = pd.DataFrame({"label": [f"{r:g}" for r in sorted(rings["ring"].unique())], "x": 5.0})
+ring_values["y"] = sorted(rings["ring"].unique())
 
-label_df = pd.DataFrame(label_rows)
-
-# Plot
 plot = (
     ggplot()
-    # Gridlines (circles)
-    + geom_line(
-        aes(x="x", y="y", group="radius"), data=grid_df, color=INK_SOFT, size=0.5, alpha=0.15, linetype="dashed"
+    + geom_path(aes(x="x", y="y", group="ring"), data=rings, color=INK_SOFT, size=0.4, alpha=0.35, linetype="dashed")
+    + geom_path(aes(x="x", y="y", group="spoke"), data=spokes, color=INK_SOFT, size=0.4, alpha=0.35)
+    + geom_polygon(aes(x="x", y="y", fill=SERIES, group=SERIES), data=rows, alpha=0.2, size=0)
+    + geom_path(aes(x="x", y="y", color=SERIES, group=SERIES), data=rows, size=1.3)
+    + geom_point(aes(x="x", y="y", color=SERIES), data=vertices, size=3.5)
+    + geom_text(aes(x="x", y="y", label="label"), data=axis_labels, size=11, color=INK)
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=ring_values, size=8, color=INK_SOFT, ha="left", va="bottom", nudge_y=1
     )
-    # Spokes
-    + geom_line(aes(x="x", y="y", group="angle_group"), data=spoke_df, color=INK_SOFT, size=0.5, alpha=0.15)
-    # Filled polygons for each series (with transparency for overlap visibility)
-    + geom_polygon(aes(x="x", y="y", fill="series", group="series"), data=df, alpha=0.2)
-    # Lines connecting points
-    + geom_line(aes(x="x", y="y", color="series", group="series"), data=df, size=1.5)
-    # Points at each vertex (exclude closing points)
-    + geom_point(aes(x="x", y="y", color="series"), data=df[df["order"] < n], size=5)
-    # Category labels
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=5, color=INK)
-    # Apply Okabe-Ito colors
-    + scale_fill_manual(values=IMPRINT)
-    + scale_color_manual(values=IMPRINT)
-    # Axis scaling
-    + scale_x_continuous(limits=(-150, 150))
-    + scale_y_continuous(limits=(-150, 150))
-    # Labels and title
-    + labs(title="radar-multi · plotnine · anyplot.ai", fill="Product", color="Product")
-    # Theme for clean radar appearance with theme-adaptive colors
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=series_names)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=series_names)
+    + scale_x_continuous(limits=(-top * 1.3, top * 1.3))
+    + scale_y_continuous(limits=(-top * 1.25, top * 1.25))
+    + coord_fixed()
+    + labs(title="radar-multi · python · plotnine · anyplot.ai", fill=SERIES, color=SERIES)
     + theme(
-        figure_size=(12, 12),
+        figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        plot_title=element_text(size=24, color=INK),
-        legend_background=element_rect(fill=PAGE_BG, color=INK_SOFT),
-        legend_title=element_text(size=18, color=INK),
-        legend_text=element_text(size=16, color=INK_SOFT),
+        plot_title=element_text(size=14, color=INK),
+        legend_position="bottom",
+        legend_direction="horizontal",
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_title=element_text(size=11, color=INK),
+        legend_text=element_text(size=10, color=INK_SOFT),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
@@ -147,4 +130,4 @@ plot = (
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=300)
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in")
