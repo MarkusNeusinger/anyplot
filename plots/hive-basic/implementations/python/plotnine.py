@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-12
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -74,7 +74,6 @@ nodes = pd.DataFrame(
             "websocket",
         ],
         GROUP: ["core"] * 7 + ["utility"] * 7 + ["interface"] * 7,
-        DEGREE: [8, 7, 9, 6, 5, 4, 6, 5, 6, 4, 5, 4, 3, 4, 6, 5, 4, 5, 5, 3, 4],
     }
 )
 df = pd.DataFrame(
@@ -152,8 +151,11 @@ angles = {g: np.radians(FIRST_AXIS_ANGLE + 360 * i / len(groups)) for i, g in en
 group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
 
 # Node positions: on the axis of the group, distance from the center set by degree
-top_degree = nodes[DEGREE].max()
+# degree = number of edges a module appears in, counted from the edge list
+degree_counts = pd.concat([df[EDGE_ENDS[0]], df[EDGE_ENDS[1]]]).value_counts()
+top_degree = degree_counts.max()
 pos = nodes.copy()
+pos[DEGREE] = pos[NODE].map(degree_counts).fillna(0)
 pos["radius"] = INNER_RADIUS + (pos[DEGREE] / top_degree) * (OUTER_RADIUS - INNER_RADIUS)
 pos["angle"] = pos[GROUP].map(angles)
 pos["x"] = pos["radius"] * np.cos(pos["angle"])
@@ -161,10 +163,10 @@ pos["y"] = pos["radius"] * np.sin(pos["angle"])
 
 # Perpendicular label positions beside each node
 # (alternating sides along the axis keeps neighbouring labels apart)
-label_offset = 0.05
+label_offset = 0.075
 rank = pos.groupby(GROUP)[DEGREE].rank(method="first")
 side = np.where(rank % 2 == 0, 1, -1)
-dist = label_offset + 0.09 * (((rank - 1) // 2) % 2)  # every other pair sits further out
+dist = label_offset + 0.13 * (((rank - 1) // 2) % 2)  # every other pair sits further out
 pos["lx"] = pos["x"] + side * dist * np.cos(pos["angle"] + np.pi / 2)
 pos["ly"] = pos["y"] + side * dist * np.sin(pos["angle"] + np.pi / 2)
 # text grows away from the axis, so same-side neighbours never run into each other
@@ -213,8 +215,8 @@ plot = (
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend", color=GROUP), data=edge_df, size=0.55, alpha=0.5)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend", color=GROUP), data=axis_df, size=1.3, alpha=0.8)
     + geom_point(aes(x="x", y="y", color=GROUP, size=DEGREE), data=pos, alpha=0.95)
-    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "left"], size=5.5, color=INK, ha="left")
-    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "right"], size=5.5, color=INK, ha="right")
+    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "left"], size=7, color=INK, ha="left")
+    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "right"], size=7, color=INK, ha="right")
     + geom_text(aes(x="x", y="y", label="label", color=GROUP), data=label_df, size=11, fontweight="bold")
     + scale_color_manual(values=group_colors, limits=groups)
     + scale_size_continuous(range=(2.5, 8))
