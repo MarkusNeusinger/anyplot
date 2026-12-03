@@ -2,12 +2,12 @@ library: bokeh
 language: python
 specification_id: wireframe-3d-basic
 created: '2025-12-24T09:50:50Z'
-updated: '2026-08-04T18:41:21Z'
+updated: '2026-12-02T22:57:07Z'
 generated_by: claude-sonnet
-workflow_run: 30937734090
+workflow_run: 46988711885
 issue: 1015
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/bokeh/plot-light.html
@@ -15,134 +15,121 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe
 quality_score: 85
 review:
   strengths:
-  - 'Fixed both attempt-1 weaknesses: the title now includes the required ''python''
-    language segment (''wireframe-3d-basic · python · bokeh · anyplot.ai''), and the
-    schematic X/Y/Z axis is now scaled to the true data extent (length 4, matching
-    the x,y ± 4 data range) with numeric tick labels (1/2/3/4, 0.25/0.5/0.75/1) instead
-    of the previous unscaled, unlabeled stub.'
-  - Creative custom 3D-to-2D projection pipeline (elevation 30°, azimuth 45°) renders
-    a genuine grid wireframe mesh in bokeh, a library with no native 3D support.
-  - Height-based line coloring via a custom imprint_seq (brand green -> blue) LinearColorMapper
-    with a matching ColorBar gives an immediate visual read of z-value magnitude (peaks
-    vs. troughs) at a glance.
-  - Both light and dark renders are fully theme-correct — identical data colors, properly
-    flipped chrome, no dark-on-dark or light-on-light failures.
-  - HoverTool adds real interactive value (slice direction, grid index, average height)
-    in the HTML detail view without harming the static PNG.
-  - Canonical 3200x1800 canvas hit exactly; no clipped elements at any edge (title,
-    colorbar, and axis labels all verified clear of the canvas border via close-up
-    crops).
+  - 'The library draws the data: one vectorized multi_line glyph over a ColumnDataSource
+    with one entry per grid segment, colored with transform(''seg_z'', color_mapper),
+    so color follows z along every strand.'
+  - The three axes sit on the bounding box's front floor edges and a back vertical
+    edge, pushed outward by a fixed gap, so every tick value and the X/Y/Z titles
+    stay clear of the mesh in both renders.
+  - Height coloring uses the imprint_seq marks ramp with each theme's own stops (green
+    to indigo on light, olive to green to pale blue on dark), keyed by a matching
+    ColorBar.
+  - HoverTool with line_policy='nearest' reports each segment's direction, grid index
+    and mean Z in the HTML view.
+  - 'Theme chrome is correct in both renders: #FAF8F1 and #1A1A17 surfaces, INK titles,
+    INK_SOFT ticks, no dark-on-dark or light-on-light text.'
   weaknesses:
-  - Lengthening the schematic axis to match the true data extent (the attempt-1 fix)
-    now routes the X/Y/Z axis lines, tick marks, and numeric labels directly through
-    the densest part of the wireframe mesh in both renders — the axis and dozens of
-    crossing mesh strands visually tangle near the origin, making the schematic axis
-    harder to parse as a distinct reference even though each element stays individually
-    legible. Consider offsetting the axis into a clearer quadrant, drawing it with
-    a subtle halo/outline so it separates from the data lines, or thinning the mesh
-    near the axis.
-  - Helper functions (_lerp_hex, project_point, project_grid, draw_axis_ticks) deviate
-    from the KISS 'Imports -> Data -> Plot -> Save' structure — understandable given
-    the custom projection math needed for 3D-in-bokeh, but still a CQ-01 deduction
-    (unchanged from attempt 1).
+  - 'VQ-05 (both): the color bar''s labels end about 10 display px (~16 px source)
+    from the right canvas edge while about 200 display px left of the Z axis title
+    stay empty, so the drawing sits off-balance on the canvas → keep at least ~40
+    px source margin right of the color bar labels and shift or widen the drawing
+    into the empty left band. Likely cause: ColorBar placed with location=(0, 0) in
+    the right panel with no padding, and min_border_left=60 against a left-hand Range1d
+    padding that leaves the Z axis far from the edge.'
+  - 'Suggestion: placing the color bar title ''Z'' horizontally above the bar would
+    read more naturally than the small rotated letter at its bottom end.'
+  - 'Suggestion: a true perspective projection (a camera distance dividing u and v)
+    would make far cells look smaller, as the spec''s Notes describe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold black title "wireframe-3d-basic · python · bokeh · anyplot.ai" top-left, clearly readable (now includes the 'python' segment, fixed from attempt 1). Italic gray formula annotation "z = sin(√(x² + y²))" upper-left, readable. Custom X/Y/Z schematic axis near the projected origin, now scaled to the full data extent (length 4) with numeric tick labels (1, 2, 3, 4 on X/Y; 0.25, 0.5, 0.75, 1 on Z) — legible individually, but the axis lines/ticks/labels run directly through the densest region of the wireframe mesh, visually tangling with dozens of crossing mesh strands. ColorBar on the right labeled "z height" with tick labels 0.5, 0, -0.5 in soft dark gray, fully legible with no clipping at the canvas edge (confirmed via close crop).
-      Data: Wireframe mesh of ~60 lines (30 row / 30 column slices) colored on a green (#009E73) -> blue (#4467A3) ramp keyed to average line height (imprint_seq). Brand green anchors the low end of the continuous ramp, confirming palette compliance.
-      Legibility verdict: PASS — all text (title, formula, axis letters/ticks, colorbar) is readable against the light background; no light-on-light issues. The axis/mesh visual tangle is a clutter concern, not a legibility failure.
+      Background: Warm off-white #FAF8F1 across the whole canvas, no white frame.
+      Chrome: Bold near-black title "wireframe-3d-basic · python · bokeh · anyplot.ai" top-left. Three drawn axes in INK_SOFT: Y along the front-left floor edge and X along the front-right floor edge (ticks -4..4), Z vertical at the back-left (ticks -1..1), with bold X, Y, Z titles set beyond the tick values. Tick values at 34 pt. Vertical ColorBar at the far right (0.5, 0, -0.5 labels, small rotated "Z" at its bottom), its labels close to the right edge but unclipped. All text readable.
+      Data: 30 x 30 ripple mesh z = sin(sqrt(x^2 + y^2)) as lines in both directions with open cells, elevation 30 / azimuth 45 orthographic view. Each segment colored by its own height: #009E73 green at low z to deep blue/indigo on the dome crest; strands fade from indigo at the crest to green at the floor. The central dip and the far corner spike read clearly.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: White title (same corrected format), light-gray italic formula annotation, readable. Axis labels and tick marks rendered in near-white/light-gray ink, legible against the dark background but crossed by the same tangled mesh pattern seen in the light render. ColorBar tick labels in light gray, legible, no edge clipping.
-      Data: Same green -> blue wireframe color ramp as the light render — data colors are identical between renders; only chrome (background, text, axis-line ink) flips per theme.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/label/tick text is clearly visible against the near-black background.
+      Background: Warm near-black #1A1A17, no light frame.
+      Chrome: Title and axis titles in near-white, axis lines, ticks and tick values in light grey INK_SOFT, color bar labels light grey. No dark-on-dark text.
+      Data: Same mesh and geometry; the continuous ramp uses the dark stops (olive #6F7E20 at the low end, brand green in the lower middle, pale blue #CDD9FF at the crest). All lines visible on the dark surface, the olive floor lines dimmest but distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50pt title, 42pt axis letters, 34pt
-          formula/colorbar title, 26-34pt tick labels); readable in both themes. Axis
-          tick numbers lose some at-a-glance clarity from the busy mesh behind them,
-          though contrast itself is fine.
+        comment: Tick values and color bar labels at 34 pt, axis letters 42 pt, title
+          50 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The now-full-length schematic axis (lines, ticks, numeric labels)
-          is drawn directly through the densest part of the wireframe mesh in both
-          renders, visually tangling with dozens of crossing data lines near the origin.
-          Individually legible but a real collision between chrome and data.
+        comment: Axes and labels pushed outward off the mesh; no text collisions;
+          mesh line crossings permitted (C5)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line width 2.5px and alpha 0.85 keep the ~60-line mesh readable;
-          busiest where lines cross near the peak and around the axis indicator.
+        comment: 2.5 px lines at alpha 0.85 on a 30x30 grid, visible in both themes
+          including the olive low end on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green->blue ramp is CVD-safe and not used as sole categorical
-          signal.
+        comment: Sequential lightness ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas (verified via image dimensions); no overflow
-          or cut-off elements at any edge (title, colorbar, axis labels all confirmed
-          clear via close crops); balanced margins.
+        comment: Mesh spans most of the width now, but the color bar's labels press
+          against the right canvas edge while a wide band left of the Z axis stays
+          empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z labeled per spec; descriptive, correctly-formatted title present.
+        comment: X, Y, Z for a unitless math surface
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Continuous imprint_seq ramp anchored at brand green for low values;
-          theme backgrounds correct in both renders.
+        comment: 'imprint_seq marks ramp with each theme''s own stops; #FAF8F1 / #1A1A17
+          surfaces'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom 3D projection, height-mapped colorbar, and formula annotation
-          show real design thought beyond generic defaults.
+        comment: 'Clear typographic hierarchy: bold 42 pt axis letters set apart from
+          soft 34 pt tick values; axes drawn as a bounding-box frame rather than a
+          floating compass'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Default axes hidden, grid disabled, generous whitespace around the
-          mesh overall, but the lengthened schematic axis now visually tangles with
-          the mesh near the origin, reading as cluttered rather than refined in that
-          region.
+        comment: Axes offset from the mesh by one consistent gap with outward ticks
+          and labels aligned along each edge
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Height-based coloring gives an immediate visual read of peaks vs.
-          troughs and a clear focal point at the center peak, though the tangled axis
-          slightly muddies the schematic near the origin.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -152,124 +139,122 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe mesh.
+        comment: Single wireframe mesh, no unasked layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines in both x/y directions, optional height coloring, elev=30/azim=45
-          perspective, and now numeric tick-value labels are all present.
+        comment: Both directions, elevation 30 / azimuth 45, three labeled ticked
+          axes clear of the mesh, color now follows each segment's z with a color
+          bar (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped; the schematic axis indicator is now scaled
-          to the actual -4..4 data extent, fixing attempt 1's undersized axis.
+        comment: Vertices at their z values; axes ticked over -4..4 and -1..1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title now matches the required format exactly: ''wireframe-3d-basic
-          · python · bokeh · anyplot.ai''.'
+        comment: Correct title; color bar keys the height coloring
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full ripple surface with mesh + height coloring covers the plot type
-          well.
+        comment: Ripple shows rise, fall, ring crest and central dip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic, neutral, real-world-plausible math function (radial ripple
-          / sombrero).
+        comment: The spec's example function, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30x30 grid within the recommended 20-50 range; x,y in [-4,4], z in
-          [-1,1] are sensible.
+        comment: 'Checked: 30x30 grid in the 20-50 range, x,y in [-4,4], z in [-1,1],
+          center z = sin(0) = 0 shown as the dip'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Four helper functions (_lerp_hex, project_point, project_grid, draw_axis_ticks)
-          deviate from the no-functions KISS structure, though needed for the custom
-          projection math.
+        passed: true
+        comment: Top to bottom; short math helpers project, ramp_color and edges above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness used.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (numpy, bokeh, selenium for the required export
-          path).
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/functionality; complexity matches the technique required.
+        comment: No dead code; vectorized edge construction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via current bokeh API.
+        comment: plot-{THEME}.html and .png, Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, transform(), LinearColorMapper, ColorBar, HoverTool
-          all used idiomatically per library rules.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: multi_line() creatively repurposed to fake a 3D wireframe in a 2D-only
-          library, plus HoverTool for per-slice inspection.
+        comment: Vectorized multi_line over a ColumnDataSource, color via transform()
+          with LinearColorMapper, p.text glyphs for tick labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool with line_policy='nearest' reports direction, grid index
+          and mean Z per segment
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-02T22:53:24Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - colorbar
-  - annotations
+  - hover-tooltips
   - html-export
   - 3d-projection
+  - manual-ticks
   patterns:
   - data-generation
   - columndatasource
-  - matrix-construction
+  - long-to-wide
   dataprep: []
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
   - minimal-chrome

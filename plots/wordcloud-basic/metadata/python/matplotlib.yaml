@@ -2,136 +2,123 @@ library: matplotlib
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:51:02Z'
-updated: '2026-08-04T23:04:33Z'
+updated: '2026-12-02T22:59:24Z'
 generated_by: claude-sonnet
-workflow_run: 30957512916
+workflow_run: 46989245581
 issue: 1012
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Fixed both flagged weaknesses from attempt 1: min_font_size raised 14->18 for
-    small-word legibility, and 9 mid-frequency filler words added (39->48 total, with
-    the 4 least-legible terms dropped) alongside a tighter margin/relative_scaling
-    to spread density more evenly'
-  - Deliberate rank-based Imprint color mapping (not hash-based) - the highest-frequency
-    word is always brand green, tapering through the palette by rank, giving color
-    real data meaning
-  - Exact 3200x1800 canvas confirmed with zero edge clipping on any side; theme-adaptive
-    chrome correctly implemented with pixel-identical data colors between light and
-    dark renders
-  - 'Idiomatic wordcloud API usage: generate_from_frequencies + recolor(color_func=...),
-    with tuned prefer_horizontal, relative_scaling, and margin'
+  - matplotlib draws every word as an ax.text artist from wc.layout_ (size, position,
+    orientation), with FontProperties matching the layout font
+  - 'Preprocessed terms as the spec asks: common words lowercase, acronyms and proper
+    nouns (API, CI/CD, Python, Kubernetes) in their usual case'
+  - Cloud fills the whole canvas under the title with even word spacing, no word touching
+    another and nothing cut off
+  - 'Theme tokens threaded correctly: page and title ink flip, word colors identical
+    in both renders, top word in #009E73'
   weaknesses:
-  - 'Rightmost canvas column is still measurably sparser than the rest (grid fill-fraction
-    check: ~0.01-0.04 vs ~0.05-0.12) - the words placed there (Networking, Onboarding,
-    IoT, Azure) are narrow vertical strings; try nudging a couple more mid-size horizontal
-    words toward the right edge or lowering prefer_horizontal slightly further to
-    bulk up that region'
-  - Smallest-frequency terms (Networking, Onboarding, Automation, Azure, Mentoring)
-    sit close to the min_font_size floor and become hard to read at the ~400px mobile
-    thumbnail - consider trimming the very smallest few terms or raising min_font_size
-    a bit more
-  - Only 8 Imprint hues cycle across 48 words, so words several ranks apart share
-    identical colors (e.g. Python and DevOps are both green) - compliant with the
-    palette rules but limits how far the rank-color device differentiates at this
-    word count
-  - No distinctive technique beyond color_func (e.g. a shaped mask) to further showcase
-    the library's capabilities
+  - 'Suggestion: a proportional font_path instead of the default monospaced Droid
+    Sans Mono would make the words read less mechanical.'
+  - 'Suggestion: the comment above rank_color says color carries meaning, but the
+    hues repeat every 8 ranks; calling it decorative would match the render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "wordcloud-basic · python · matplotlib · anyplot.ai" rendered in dark ink, centered near the top, spanning ~51% of plot width - clearly readable. No axes/legend (correctly hidden via ax.axis('off')).
-      Data: 48 tech-skill terms packed into an organic cloud, sized by frequency (Python largest, tapering down to Networking smallest). Colors are drawn from the 8-hue Imprint palette assigned by frequency rank - top word "Python" is brand green (#009E73), cycling through JavaScript, Data, Machine Learning, Cloud, API, Database, Security, then wrapping back to green for DevOps. Fill density is good overall; a pixel-diff grid check shows the rightmost column still sparser (~0.01-0.04 fill fraction) than the rest (~0.05-0.12), mostly narrow vertical words there (Networking, Onboarding, IoT, Azure).
-      Legibility verdict: PASS - all words legible at full resolution; smallest terms approach the readability floor at ~400px mobile thumbnail scale.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "wordcloud-basic · python · matplotlib · anyplot.ai" in dark ink, centered at the top, about half the width; no axes or grid. All text readable.
+      Data: 48 tech-skill words, horizontal and vertical; Python (#009E73) largest, then JavaScript, data, machine learning, cloud; common words lowercase, acronyms and proper nouns in usual case. Imprint hues cycle by frequency rank. Cloud spans the full width with even spacing; no word touches another, nothing cut off.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title now rendered in light ink, fully legible against the dark background. Layout and title position match the light render exactly.
-      Data: Same word placement and identical per-word colors as the light render (Python still #009E73 green, same palette cycling) - confirms only chrome flipped between themes. No dark-on-dark or light-on-light failures observed.
-      Legibility verdict: PASS - no dark-on-dark issues; same mobile-scale legibility caveat as the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title in light ink, fully readable; no dark-on-dark text.
+      Data: identical placement and identical per-word Imprint colors as the light render; blue #4467A3 and plum #954477 words slightly dimmer on dark but readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title and mid/large-frequency words crisp in both themes; smallest
-          terms near the min-font floor get hard to read at ~400px mobile scale
+        comment: Title 12 pt readable in both themes; the words are the encoding and
+          follow the spec, the smallest (networking, architecture, backend) still
+          readable at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between words or with the title in either render
+        comment: No word covers or touches another (checked at full resolution around
+          Kubernetes/API/backend, Redis/Terraform, Python/Java/TypeScript); title
+          clear of the cloud
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Density much improved vs. attempt 1, but rightmost canvas column
-          still measurably sparser (~0.01-0.04 fill fraction) than the rest (~0.05-0.12)
+        comment: All 48 words visible against both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 8 distinct Imprint hues, no red-green-only signal
+        comment: Imprint hues used decoratively; no red-green signal; blue and plum
+          words a little dimmer on dark but readable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, no edge clipping verified on all four sides,
-          title ~51% width
+        comment: 3200x1800 canvas; the cloud spans the full width under the title
+          with an even 70 px pad, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title formatted exactly per spec; axes correctly omitted for a word
-          cloud
+        comment: N/A for axes (word cloud); title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Top-ranked word is #009E73 brand green; all colors from the Imprint
-          palette in canonical order; backgrounds theme-correct in both renders'
+        comment: 'Imprint hues only, top word Python in #009E73, backgrounds #FAF8F1
+          / #1A1A17, word colors identical across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Deliberate rank-based color mapping (not hash-based) ties color to
-          data meaning, above generic defaults
+        passed: false
+        comment: Style-guide baseline; default monospaced wordcloud font, nothing
+          beyond
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal chrome, tuned margin/relative_scaling spreads words more
-          evenly now, but the right-side sparse pocket keeps this short of full marks
+        passed: false
+        comment: 'Raised: word margin tuned to 14 px and a 70 px pad around the cloud
+          give every word even breathing room across the whole canvas'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Size and color both reinforce the same frequency ranking, creating
-          a clear focal point and readable hierarchy
+        passed: false
+        comment: Size carries the ranking; hues cycle every 8 ranks, so color adds
+          no hierarchy of its own
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct word cloud
+        comment: Correct basic word cloud, no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Size encodes frequency, decorative-but-meaningful color, packed arrangement
+        comment: 'C1-C5 met: size grows with frequency, layout-placed with no axes,
+          common words lowercase with acronyms/proper nouns kept (API, SQL, Python,
+          Docker), decorative color, basic words only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Word size correctly ordered by frequency
+        comment: Font size from frequency via relative_scaling; layout-positioned
+          type, positions exempt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'wordcloud-basic · python · matplotlib · anyplot.ai';
-          no legend needed
+        comment: Title matches the mandated format; color is decorative so no key
+          needed
     data_quality:
       score: 15
       max: 15
@@ -170,20 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 48 terms across a wide frequency range (11-150) shows the technique
-          thoroughly
+        comment: 48 terms over an 11-150 long tail, horizontal and vertical orientations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Tech-skill survey framing is plausible and neutral
+        comment: Tech-skill survey, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency values form a sensible long-tail distribution
+        comment: Sensible mention counts with a long-tail distribution; the spec has
+          no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,58 +183,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the required color_func callback; no unnecessary abstraction
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: random_state=42
+        comment: random_state=42 and fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, WordCloud - all used
+        comment: All imports used (os, pyplot, pandas, FontProperties, WordCloud)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: WordCloud computes the layout; one loop of ax.text draws it; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with bbox_inches left at default
+        comment: Saves plot-{THEME}.png, bbox_inches default
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: generate_from_frequencies + recolor(color_func=...) is the textbook
-          idiomatic pattern for externally-driven word coloring
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Well-tuned prefer_horizontal/relative_scaling/margin and rank-based
-          recoloring, but no further distinctive technique (e.g. a custom mask/shape)
-          applied
+        comment: matplotlib draws every word as an ax.text artist from wc.layout_,
+          with FontProperties matching the layout font and an inverted y-limit so
+          pixel rows map directly; default idiomatic use
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Text artists with rotation are generic; nothing distinctive to matplotlib
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T22:55:54Z'
 impl_tags:
   dependencies:
   - wordcloud
-  techniques: []
+  techniques:
+  - annotations
   patterns:
-  - data-generation
   - explicit-figure
   dataprep: []
-  styling:
-  - minimal-chrome
+  styling: []

@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-annotated: Annotated Heatmap
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-08-05
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 
 # Remove script's own directory from sys.path so 'bokeh' resolves to the installed package
@@ -32,22 +33,14 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: Correlation matrix for financial metrics
-np.random.seed(42)
-variables = ["Revenue", "Profit", "Assets", "Debt", "Growth", "ROI", "Market Cap", "Volume"]
-n = len(variables)
-
-# Generate realistic correlation matrix
-base = np.random.randn(100, n)
-base[:, 1] = base[:, 0] * 0.8 + np.random.randn(100) * 0.5
-base[:, 5] = base[:, 1] * 0.7 + np.random.randn(100) * 0.6
-base[:, 6] = base[:, 0] * 0.6 + np.random.randn(100) * 0.7
-base[:, 3] = -base[:, 5] * 1.0 + np.random.randn(100) * 0.5
-corr_matrix = np.corrcoef(base.T)
-np.fill_diagonal(corr_matrix, 1.0)
+# Imprint diverging ramp for signed data: matte red -> theme-adaptive midpoint
+# (the page color, as fields require) -> blue
+RAMP_NEG = "#AE3030"
+RAMP_POS = "#4467A3"
+RAMP_MID = PAGE_BG
 
 
-def _lerp_hex(c0, c1, t):
+def lerp_hex(c0, c1, t):
     r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
     r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
     r = int(round(r0 + (r1 - r0) * t))
@@ -56,60 +49,55 @@ def _lerp_hex(c0, c1, t):
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
-def _luminance(hex_color):
+def luminance(hex_color):
     r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def _value_to_hex(v):
+def value_to_hex(v):
     v = max(-1.0, min(1.0, v))
-    return _lerp_hex("#AE3030", _midpoint, v + 1.0) if v < 0 else _lerp_hex(_midpoint, "#4467A3", v)
+    return lerp_hex(RAMP_NEG, RAMP_MID, v + 1.0) if v < 0 else lerp_hex(RAMP_MID, RAMP_POS, v)
 
 
-# Imprint diverging colormap (matte-red -> theme-adaptive midpoint -> blue) for
-# signed correlation data. Never a library-native cmap (BrBG etc.) — Imprint identity.
-_midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ANYPLOT_DIV256 = [_lerp_hex("#AE3030", _midpoint, t / 127.0) for t in range(128)] + [
-    _lerp_hex(_midpoint, "#4467A3", t / 127.0) for t in range(128)
-]
-mapper = LinearColorMapper(palette=ANYPLOT_DIV256, low=-1, high=1)
+# Columns: set these to your table's column names
+ROW = "Row metric"  # role: y
+COLUMN = "Column metric"  # role: x
+CORRELATION = "Pearson correlation"  # role: value
 
-# Prepare data for bokeh. Text color picks the ink that contrasts with each
-# cell's ACTUAL fill (not a fixed light/dark split) — the diverging colormap's
-# midpoint equals the page background, so near-zero cells in dark mode render
-# near-black and a fixed "black" text would be invisible against them. Cell
-# borders get the same near-background treatment, so |value| < 0.05 cells get
-# a faint INK_SOFT-tinted border instead of a pure PAGE_BG one to keep the grid
-# structure visible where the fill would otherwise vanish into the canvas.
-_floor_line = _lerp_hex(PAGE_BG, INK_SOFT, 0.15)
-x_coords = []
-y_coords = []
-values = []
-text_values = []
-text_colors = []
-line_colors = []
-
-for i, row_var in enumerate(variables):
-    for j, col_var in enumerate(variables):
-        x_coords.append(col_var)
-        y_coords.append(row_var)
-        val = corr_matrix[i, j]
-        values.append(val)
-        text_values.append(f"{val:.2f}")
-        fill_hex = _value_to_hex(val)
-        text_colors.append("#1A1A17" if _luminance(fill_hex) > 0.5 else "#F0EFE8")
-        line_colors.append(_floor_line if abs(val) < 0.05 else PAGE_BG)
-
-source = ColumnDataSource(
-    data={
-        "x": x_coords,
-        "y": y_coords,
-        "value": values,
-        "text": text_values,
-        "text_color": text_colors,
-        "line_color": line_colors,
-    }
+# Data: replace this block with your own table, for example df = pd.read_csv("matrix_long.csv")
+np.random.seed(42)
+names = ["Revenue", "Profit", "Assets", "Debt", "Growth", "ROI", "Market Cap", "Volume"]
+base = np.random.randn(100, len(names))
+base[:, 1] = base[:, 0] * 0.8 + np.random.randn(100) * 0.5
+base[:, 5] = base[:, 1] * 0.7 + np.random.randn(100) * 0.6
+base[:, 6] = base[:, 0] * 0.6 + np.random.randn(100) * 0.7
+base[:, 3] = -base[:, 5] * 1.0 + np.random.randn(100) * 0.5
+corr_matrix = np.corrcoef(base.T)
+np.fill_diagonal(corr_matrix, 1.0)
+df = pd.DataFrame(
+    {ROW: [r for r in names for _ in names], COLUMN: names * len(names), CORRELATION: corr_matrix.ravel()}
 )
+
+# Plot: reads only df and the constants above
+variables = list(df[ROW].unique())
+columns = list(df[COLUMN].unique())
+
+mapper = LinearColorMapper(
+    palette=[lerp_hex(RAMP_NEG, RAMP_MID, t / 127.0) for t in range(128)]
+    + [lerp_hex(RAMP_MID, RAMP_POS, t / 127.0) for t in range(128)],
+    low=-1,
+    high=1,
+)
+
+# Text color picks the ink that contrasts with each cell's ACTUAL fill: the
+# diverging midpoint equals the page background, so near-zero cells in dark mode
+# render near-black. Near-zero cells get a faint border so the grid stays visible.
+floor_line = lerp_hex(PAGE_BG, INK_SOFT, 0.15)
+fills = df[CORRELATION].map(value_to_hex)
+df["text"] = df[CORRELATION].map(lambda v: f"{v:.2f}")
+df["text_color"] = ["#1A1A17" if luminance(c) > 0.5 else "#F0EFE8" for c in fills]
+df["line_color"] = np.where(df[CORRELATION].abs() < 0.05, floor_line, PAGE_BG)
+source = ColumnDataSource(df)
 
 # Canvas: 2400x2400 px square (hard contract — symmetric matrix, no preferred
 # horizontal axis). min_border_top is large because x_axis_location="above"
@@ -118,7 +106,7 @@ W, H = 2400, 2400
 p = figure(
     width=W,
     height=H,
-    x_range=variables,
+    x_range=columns,
     y_range=list(reversed(variables)),
     title="heatmap-annotated · python · bokeh · anyplot.ai",
     x_axis_location="above",
@@ -131,20 +119,20 @@ p = figure(
 
 # Add heatmap rectangles
 p.rect(
-    x="x",
-    y="y",
+    x=COLUMN,
+    y=ROW,
     width=1,
     height=1,
     source=source,
-    fill_color=transform("value", mapper),
+    fill_color=transform(CORRELATION, mapper),
     line_color="line_color",
     line_width=3,
 )
 
 # Add text annotations
 p.text(
-    x="x",
-    y="y",
+    x=COLUMN,
+    y=ROW,
     text="text",
     source=source,
     text_align="center",
@@ -155,7 +143,8 @@ p.text(
 
 # Add hover tooltip for interactivity
 hover = HoverTool(
-    tooltips=[("Row Metric", "@y"), ("Column Metric", "@x"), ("Pearson Correlation", "@value{0.00}")], mode="mouse"
+    tooltips=[(ROW, f"@{{{ROW}}}"), (COLUMN, f"@{{{COLUMN}}}"), (CORRELATION, f"@{{{CORRELATION}}}{{0.00}}")],
+    mode="mouse",
 )
 p.add_tools(hover)
 
@@ -168,8 +157,8 @@ p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.title.align = "center"
 
-p.xaxis.axis_label = "Financial Metric"
-p.yaxis.axis_label = "Financial Metric"
+p.xaxis.axis_label = COLUMN
+p.yaxis.axis_label = ROW
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
@@ -196,7 +185,7 @@ color_bar = ColorBar(
     label_standoff=12,
     major_label_text_font_size="26pt",
     major_label_text_color=INK_SOFT,
-    title="Pearson Correlation",
+    title=CORRELATION,
     title_text_font_size="30pt",
     title_text_color=INK,
     major_tick_line_color=INK_SOFT,
@@ -231,6 +220,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()

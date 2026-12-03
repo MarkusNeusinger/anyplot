@@ -1,13 +1,14 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-08-05
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-02
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from scipy.stats import gaussian_kde
 
 
@@ -17,26 +18,39 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
-ACCENT = "#C475FD"  # Imprint palette position 2 — KDE curve
 
-# Data - simulate stock daily returns blending calm, volatile, and tail-risk regimes
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # histogram bars
+ACCENT = IMPRINT_PALETTE[1]  # KDE curve
+RISK = IMPRINT_PALETTE[4]  # matte-red semantic anchor for loss/risk
+
+# Constants
+VAR_QUANTILE = 5  # percentile that marks the downside tail (5% Value-at-Risk)
+
+# Columns: set this to your table's column name
+RETURN = "Daily Return (%)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
 np.random.seed(42)
 normal_returns = np.random.normal(0.0005, 0.015, 800)
 volatile_returns = np.random.normal(-0.002, 0.035, 150)
 extreme_returns = np.random.normal(0.001, 0.05, 50)
-returns = np.concatenate([normal_returns, volatile_returns, extreme_returns]) * 100
-np.random.shuffle(returns)
-mean_return = returns.mean()
-var_5 = np.percentile(returns, 5)  # 5% Value-at-Risk — marks the downside tail
+sample = np.concatenate([normal_returns, volatile_returns, extreme_returns]) * 100
+np.random.shuffle(sample)
+df = pd.DataFrame({RETURN: sample})
 
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
+# Plot: reads only df and the constants above
+returns = df[RETURN].dropna().to_numpy()
+mean_return = returns.mean()
+var_5 = np.percentile(returns, VAR_QUANTILE)  # marks the downside tail
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Shade the downside tail-risk region (below the 5% VaR threshold) behind
 # everything else, using the matte-red semantic anchor reserved for loss/risk
-ax.axvspan(returns.min() - 0.5, var_5, color="#AE3030", alpha=0.08, zorder=0)
+ax.axvspan(returns.min() - 0.5, var_5, color=RISK, alpha=0.08, zorder=0)
 
 # Histogram with density scaling (semi-transparent, brand color)
 ax.hist(
@@ -68,9 +82,9 @@ ax.set_ylim(0, y_top)
 ax.text(
     (returns.min() - 0.5 + var_5) / 2,
     y_top * 0.94,
-    "tail risk\n(5% VaR)",
-    fontsize=7,
-    color="#AE3030",
+    f"tail risk\n({VAR_QUANTILE}% VaR)",
+    fontsize=9,
+    color=RISK,
     ha="center",
     va="top",
     linespacing=1.3,
@@ -94,7 +108,7 @@ ax.annotate(
 
 # Style
 title = "histogram-kde · python · matplotlib · anyplot.ai"
-ax.set_xlabel("Daily Return (%)", fontsize=10, color=INK)
+ax.set_xlabel(RETURN, fontsize=10, color=INK)
 ax.set_ylabel("Density", fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)

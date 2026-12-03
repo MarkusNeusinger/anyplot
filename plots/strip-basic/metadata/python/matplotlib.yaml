@@ -2,140 +2,117 @@ library: matplotlib
 language: python
 specification_id: strip-basic
 created: '2025-12-23T21:54:18Z'
-updated: '2026-08-05T05:46:11Z'
+updated: '2026-12-02T23:40:16Z'
 generated_by: claude-sonnet
-workflow_run: 30978262658
+workflow_run: 46995981307
 issue: 975
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Clear data storytelling: the flagged Line C is called out with amber color, a
-    matching mean-reference line, and a contextual callout box explaining the +0.038mm
-    drift and ~2x spread — the viewer sees the insight immediately'
-  - Correct, well-justified Imprint palette use — first three lines use canonical
-    positions 1-3 and the flagged line intentionally borrows the amber semantic anchor
-    for its 'warning/caution' role, explained in the annotation text
-  - Tolerance band (axhspan) and target reference line (axhline) give the strip plot
-    a factual frame of 'in spec' vs 'out of spec' that ties directly into the realistic
-    QC scenario
-  - Full theme-adaptive chrome — both plot-light.png and plot-dark.png are clean,
-    legible, and use identical data colors with correctly flipped background/text/grid
-  - 'Realistic, appropriately scaled manufacturing tolerance data (25.000mm +/- 0.050mm)
-    with genuine feature coverage: different means and spreads per production line,
-    including a visibly wider-spread flagged group'
-  - Correct canvas (3200x1800), explicit font sizing throughout, mandated title format,
-    no clipping at any canvas edge in either render
+  - 'Pure basic strip plot: jittered points per production line (uniform jitter ±0.18)
+    with the per-line mean bars the Notes allow, and nothing else layered on the data'
+  - 'Canonical Imprint order across the four lines (#009E73, #C475FD, #4467A3, #BD8233),
+    identical in both renders, with theme tokens flipping only background, text, grid
+    and the mean bars'
+  - Points at s=110, alpha=0.65 with page-colored edges so piled-up values read darker
+    while individual observations stay distinguishable
+  - Data drawn from a tidy df through column constants and df.groupby(sort=False);
+    tick labels and axis titles come from the data and constants, not typed lists
+  - Realistic shaft-diameter QC data where Line C's upward drift and wider spread
+    show in the data itself
   weaknesses:
-  - Title occupies only ~48% of the plot width — on the low end of the typical range
-    for a plain mandated title; a touch more fontsize (e.g. 13-13.5pt) would balance
-    it closer to the 50-70% target without risking overflow
-  - X-axis margins are slightly asymmetric — noticeably more empty space to the right
-    of Line D than to the left of Line A; tightening set_xlim's right bound would
-    balance canvas utilization
-  - Distinctive-feature usage (annotate + axhspan) is solid but fairly replicable
-    in other libraries; a more matplotlib-specific touch (e.g. custom Path/patch for
-    the callout, or violin-style KDE outline behind the strip) would push Library
-    Mastery higher
+  - 'Suggestion: a median instead of a mean bar would make the bar less sensitive
+    to Line C''s two high outliers'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "strip-basic · python · matplotlib · anyplot.ai" in dark ink, centered top. X-axis "Production Line" with categorical ticks Line A/B/C/D; y-axis "Shaft Diameter (mm)" with numeric ticks from 24.950 to 25.100. Subtle horizontal gridlines, L-shaped spines (top/right removed). A shaded tolerance band (24.95-25.05) and a dashed target line at 25.000 sit behind the data. All text renders in dark ink, clearly legible.
-      Data: Four jittered strip columns. Line A = brand green (#009E73), Line B = lavender (#C475FD), Line C = amber (#DDCC77, semantic "warning" override in place of the canonical blue slot) with a matching amber mean line and a callout box reading "Line C: +0.038mm above target, ~2x spread — check tooling wear", Line D = ochre (#BD8233). Solid horizontal mean-reference lines sit within each column (dark ink for A/B/D, amber for C). Markers are appropriately sized (s=110) with alpha=0.65 and background-matched edges to separate overlapping points.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable; no clipping at any canvas edge; annotation box and arrow stay clear of the data cloud.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "strip-basic · python · matplotlib · anyplot.ai" in dark ink at top center; y-axis "Shaft Diameter (mm)" with ticks 24.950-25.100; x-axis "Production Line" with Line A-D tick labels in INK_SOFT; subtle horizontal grid; top/right spines removed. All text readable.
+      Data: four jittered strips — Line A #009E73 green, Line B #C475FD lavender, Line C #4467A3 blue, Line D #BD8233 ochre — at alpha 0.65 with page-colored edges; a dark-ink mean bar across each strip. Line C sits higher with a wider spread. Clear gaps between strips.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and ticks now rendered in light ink (off-white/light-gray), clearly visible against the dark surface. Gridlines and spines flip to light, subtle tones. Tolerance band and dashed target line remain visible at low contrast, as intended.
-      Data: Identical four data colors to the light render — green, lavender, amber, ochre — confirming palette consistency across themes. Mean-reference lines are white/light for A, B, D and amber for the flagged Line C, both clearly distinguishable from the dark background. The callout box uses the dark "elevated" fill (#242420) with a light border and light text, fully legible.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title, axis label, tick label, and annotation is clearly readable against the #1A1A17 surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, all clearly readable; grid and spines in light, subtle tones. No dark-on-dark text.
+      Data: same four categorical colors as the light render; mean bars flip to light ink (#F0EFE8) and stand out on the dark surface; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 12pt, axis 10pt, ticks 8pt, annotation
-          10pt); readable in both themes. Title runs ~48% of plot width, slightly
-          below the 50-70% ballpark for a non-prefixed title.
+        comment: Explicit sizes (title 13, axes 10, ticks 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap; annotation arrow terminates
-          cleanly before the data cloud.
+        comment: No text collisions; point overlap is translucent and permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=110, alpha=0.65 matches the spec's own guidance (0.5-0.7) for 48-60
-          point groups; density-through-accumulation reads well, especially in the
-          dense Line C cluster.
+        comment: s=110, alpha 0.65, page-colored edges suit 48-60 points per strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint hues; amber vs green is not a red-green
-          pairing.
+        comment: Imprint hues distinct, separated by position too; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced canvas utilization, no cut-off content, annotation stays
-          near the plot.
+        comment: 3200x1800, balanced x-limits, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (mm); x-axis is categorical and descriptive.
+        comment: Shaft Diameter (mm) with unit; Production Line
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; amber used correctly as the semantic warning
-          anchor with the reason spelled out in the annotation; identical data colors
-          and theme-correct chrome in both renders; backgrounds match #FAF8F1/#1A1A17.'
+        comment: Imprint positions 1-4 in canonical order; correct backgrounds in
+          both themes
     design_excellence:
-      score: 17
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color use, tolerance band, and mean lines clearly
-          above library defaults.
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (top/right), subtle y-grid, background-matched marker
-          edges, generous margins; minor asymmetry in x-axis whitespace keeps this
-          from a perfect score.
+        comment: Page-colored marker edges separate overlapping points; mean bars
+          sized to the strip width
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Amber highlight + matching mean line + tolerance band + callout annotation
-          combine to make the tooling-wear insight immediately obvious.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +122,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct strip plot: individual points with horizontal jitter per
-          category.'
+        comment: Basic strip plot with only the mean lines the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width 0.18 (within 0.1-0.3), alpha 0.65 (within 0.5-0.7),
-          and mean reference lines all present per spec notes.
+        comment: Jitter 0.18, alpha 0.65, mean lines; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, numeric value on y, all data visible.
+        comment: Category on x, value on y; categorical jitter only; all points in
+          range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no formal legend needed since
-          categories are labeled on the x-axis and the flagged line is explained via
-          annotation.
+        comment: Mandated title; categories labelled on the axis, no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -177,22 +152,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups show varying means and spreads, including a visibly wider-spread
-          flagged group and natural outliers at each column's extremes.
+        comment: Different means, spreads and counts per strip, outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible manufacturing QC scenario (shaft diameter inspection
-          across production lines).
+        comment: Neutral shaft-diameter QC scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and tolerances (25.000mm +/- 0.050mm, drift/spread magnitudes)
-          are realistic for precision machining.
+        comment: 25 mm shafts with 0.015-0.035 mm spread; no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -202,61 +174,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Imports, tokens, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy — all used.
+        comment: os, pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake UI or interactivity.
+        comment: Compact, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via current Axes-based API.
+        comment: plot-{THEME}.png, Axes API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct Axes-method usage throughout (scatter, hlines, axhspan, axhline,
-          annotate) but nothing beyond standard patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: ax.annotate with arrowprops/bbox styling plus axhspan tolerance band
-          are matplotlib-specific touches, though replicable with effort in other
-          libraries.
+        comment: Axes methods (scatter, hlines) as the library prompt shows; nothing
+          beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-02T23:37:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - manual-ticks
+  - jitter
+  - reference-lines
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - groupby
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
-  - grid-styling

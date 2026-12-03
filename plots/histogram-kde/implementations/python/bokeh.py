@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-05
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
+from scipy.stats import gaussian_kde
 
 
 # Remove current directory from path to avoid importing bokeh.py instead of bokeh package
@@ -38,29 +40,32 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 HISTOGRAM_COLOR = "#009E73"  # Imprint palette position 1
 KDE_COLOR = "#C475FD"  # Imprint palette position 2
 
-# Data - Simulating stock returns distribution (realistic financial data)
+# Columns: set this to your table's column name
+RETURN = "Daily Return (%)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
+# Simulated stock returns: normal market days plus some fat-tail events
 np.random.seed(42)
-# Mix of normal market conditions and some fat-tail events
-main_returns = np.random.normal(0.05, 2.5, 800)  # Daily returns in %
+main_returns = np.random.normal(0.05, 2.5, 800)
 tail_events = np.concatenate(
     [
         np.random.normal(-8, 1.5, 50),  # Negative tail events
         np.random.normal(10, 2, 50),  # Positive tail events
     ]
 )
-values = np.concatenate([main_returns, tail_events])
+df = pd.DataFrame({RETURN: np.concatenate([main_returns, tail_events])})
+
+# Plot: reads only df and the constants above
+values = df[RETURN].dropna().to_numpy()
 
 # Histogram computation (density-normalized)
 bin_count = 40
 hist, bin_edges = np.histogram(values, bins=bin_count, density=True)
 
-# KDE computation using Gaussian kernel (Scott's rule bandwidth)
+# KDE computation using a Gaussian kernel (Scott's rule bandwidth)
 x_kde = np.linspace(values.min() - 2, values.max() + 2, 500)
-bandwidth = 1.06 * np.std(values) * len(values) ** (-1 / 5)
-y_kde = np.zeros_like(x_kde)
-for xi in values:
-    y_kde += np.exp(-0.5 * ((x_kde - xi) / bandwidth) ** 2)
-y_kde /= len(values) * bandwidth * np.sqrt(2 * np.pi)
+y_kde = gaussian_kde(values)(x_kde)
+density_top = max(float(hist.max()), float(y_kde.max()))
 mean_return = float(np.mean(values))
 
 # Create figure — toolbar_location=None prevents extra height above the canvas
@@ -69,7 +74,7 @@ p = figure(
     width=3200,
     height=1800,
     title="histogram-kde · python · bokeh · anyplot.ai",
-    x_axis_label="Daily Return (%)",
+    x_axis_label=RETURN,
     y_axis_label="Density",
     toolbar_location=None,
     tools=[hist_hover],
@@ -108,7 +113,7 @@ mean_span = Span(location=mean_return, dimension="height", line_color=INK_SOFT, 
 p.add_layout(mean_span)
 mean_label = Label(
     x=mean_return,
-    y=float(y_kde.max()) * 1.02,
+    y=density_top * 1.03,
     text=f"Mean: {mean_return:.2f}%",
     text_font_size="24pt",
     text_color=INK_SOFT,
@@ -118,24 +123,29 @@ p.add_layout(mean_label)
 
 # Fat-tail annotation — calls out the positive tail bump to sharpen the
 # visual story beyond the single mean-line focal point
-tail_mask = x_kde > 8
-tail_peak_idx = np.where(tail_mask)[0][np.argmax(y_kde[tail_mask])]
-tail_peak_x = float(x_kde[tail_peak_idx])
-tail_peak_y = float(y_kde[tail_peak_idx])
-tail_label = Label(
-    x=tail_peak_x,
-    y=tail_peak_y + float(y_kde.max()) * 0.08,
-    text="Fat-tail events",
-    text_font_size="22pt",
-    text_font_style="italic",
-    text_color=INK_SOFT,
-    text_align="center",
-)
-p.add_layout(tail_label)
+tail_mask = x_kde > mean_return + 2 * np.std(values)
+tail_idx = np.where(tail_mask)[0]
+# Drawn only when the tail holds a bump: a peak inside the region, not at its edge
+if len(tail_idx) > 2 and 0 < np.argmax(y_kde[tail_idx]) < len(tail_idx) - 1:
+    tail_peak_idx = tail_idx[np.argmax(y_kde[tail_idx])]
+    tail_label = Label(
+        x=float(x_kde[tail_peak_idx]),
+        y=float(y_kde[tail_peak_idx]) + float(y_kde.max()) * 0.08,
+        text="Fat-tail events",
+        text_font_size="22pt",
+        text_font_style="italic",
+        text_color=INK_SOFT,
+        text_align="center",
+    )
+    p.add_layout(tail_label)
 
 # Add hover tool for KDE curve
-kde_hover = HoverTool(tooltips=[("Return (%)", "@x{0.00}"), ("Density", "@y{0.0000}")])
+kde_hover = HoverTool(tooltips=[(RETURN, "@x{0.00}"), ("Density", "@y{0.0000}")])
 p.add_tools(kde_hover)
+
+# Headroom so the mean label sits in free space above the tallest bar
+p.y_range.start = 0
+p.y_range.end = density_top * 1.2
 
 # Title styling
 p.title.text_font_size = "50pt"
@@ -159,6 +169,11 @@ p.ygrid.grid_line_alpha = 0.12
 # Legend styling
 p.legend.label_text_font_size = "34pt"
 p.legend.location = "top_right"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
@@ -196,6 +211,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
