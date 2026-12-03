@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import importlib
@@ -26,8 +26,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: the time gradient runs from position 1 (brand green) to position 3 (blue)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint continuous marks ramp (single-polarity), as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 YEAR = "Year"  # role: time
@@ -66,8 +70,13 @@ y_enc = alt.Y(y_f, type="quantitative", title=INFLATION, scale=alt.Scale(domain=
 # Row position along the path: the drawing order of the line
 df["order"] = np.arange(len(df))
 
-# Direction of time: Imprint green (first year) to blue (last year), marks ramp
-year_scale = alt.Scale(range=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]], domain=[df[YEAR].min(), df[YEAR].max()])
+# Direction of time: the Imprint marks ramp, placed by its stop positions over the year range
+year_lo, year_hi = df[YEAR].min(), df[YEAR].max()
+year_scale = alt.Scale(
+    domain=[float(year_lo + p * (year_hi - year_lo)) for p, _ in SEQ_MARKS],
+    range=[c for _, c in SEQ_MARKS],
+    interpolate="rgb",
+)
 
 path = (
     alt.Chart(df)
