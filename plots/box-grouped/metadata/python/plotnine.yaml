@@ -2,55 +2,54 @@ library: plotnine
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:54:59Z'
-updated: '2026-08-18T08:52:25Z'
+updated: '2026-12-03T04:57:01Z'
 generated_by: claude-sonnet
-workflow_run: 32117825151
+workflow_run: 47038236688
 issue: 2017
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette usage — first series is #009E73, remaining series (#C475FD,
-    #4467A3) follow canonical order and stay identical across light and dark renders'
-  - Layered geom_jitter + geom_boxplot design shows both summary statistics and raw
-    score distribution, adding real distributional texture beyond a plain box plot
-  - Fully theme-adaptive chrome — background, ink text, grid, axis lines, legend box,
-    and even outlier marker color all correctly branch on ANYPLOT_THEME for both renders
-  - Consistent box widths via position_dodge2(preserve='single') and position_jitterdodge,
-    with realistic HR performance data including outliers and varying spreads across
-    departments and experience levels
-  - Clean, idiomatic plotnine grammar-of-graphics code — KISS structure, reproducible
-    via np.random.seed(42), only used imports
+  - 'Fully theme-adaptive chrome: page, ink, grid, axis line, frameless elevated legend
+    and outlier color all switch on ANYPLOT_THEME; medians read on every fill in both
+    renders'
+  - position_dodge2(preserve='single') keeps one box width in every department, and
+    position_jitterdodge aligns each translucent raw-score layer with its box
+  - Department clusters clearly set apart with the x grid removed and y-only subtle
+    grid
+  - Data block driven by a profiles dict with column constants; reads top to bottom
+    with seed 42
+  - Plausible HR scenario with outliers on both sides and spreads that tighten with
+    seniority
   weaknesses:
-  - Title is missing the mandated language segment — reads 'box-grouped · plotnine
-    · anyplot.ai' instead of 'box-grouped · python · plotnine · anyplot.ai' (SC-04
-    format). Note this repo's own plotnine implementation for donut-nested correctly
-    includes 'python', so this is an inconsistency worth fixing.
-  - Legend keeps a visible box frame (legend_background border) — consider dropping
-    the border for a slightly more refined minimal-chrome look, per the style guide's
-    decoration-removal checklist.
-  - Small axis tick marks remain visible on both axes — per the style guide checklist,
-    consider removing the tick marks themselves while keeping the tick labels.
+  - 'VQ-07 (both): the ordered levels Junior → Mid-Level → Senior are colored with
+    unrelated categorical hues #009E73/#C475FD/#4467A3, which hides their order →
+    three ordered steps of the imprint_seq marks ramp (the theme''s stops), Junior
+    lightest to Senior darkest. Likely cause: scale_fill_manual/scale_color_manual
+    with IMPRINT_PALETTE.'
+  - 'Suggestion: the outlier circles are drawn twice (once by the jitter layer, once
+    by geom_boxplot); outlier_shape='''' would leave the jitter dots as the single
+    mark per value.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "box-grouped · plotnine · anyplot.ai" at top; dark "Department" x-axis title and dark "Performance Score (0-100)" y-axis title; softer dark-gray tick labels on both axes; subtle horizontal gridlines only; thin dark axis lines (L-shaped, no top/right spines); legend box "Experience Level" at right with a light elevated fill, dark border, and dark text listing Junior/Mid-Level/Senior swatches.
-      Data: Four departments (Engineering, Marketing, Sales, Support) each with three side-by-side dodged box plots (Junior=green #009E73, Mid-Level=lavender #C475FD, Senior=blue #4467A3), dark ink box outlines, gray outlier dots above/below whiskers, and small semi-transparent jittered points of matching series color scattered beneath each box showing the raw score distribution.
-      Legibility verdict: PASS — all title, axis, tick, and legend text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'box-grouped · python · plotnine · anyplot.ai' (~52% width); dark axis titles 'Department' and 'Performance Score (points)'; soft-gray tick labels, no tick marks; subtle y-only grid; L-shaped axis lines; frameless elevated legend 'Experience Level' with Junior/Mid-Level/Senior keys at right.
+      Data: four departments, three dodged equal-width boxes each (Junior #009E73, Mid-Level #C475FD, Senior #4467A3) with dark outlines and dark medians, dark-gray outlier circles (low one near 17 in Sales Junior, high one near 117 in Marketing Senior), translucent jittered raw scores in each series color.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as the light render but chrome inverted — light/off-white title and axis titles, lighter gray tick labels, subtle horizontal gridlines, light axis lines, and a legend box with a dark elevated fill, light border, and light text.
-      Data: Same three-series box plots (Junior/Mid-Level/Senior) in the identical green/lavender/blue Imprint colors as the light render, now with light-colored box outlines (theme-adaptive ink) and light-gray outlier dots for contrast against the dark surface; jittered points use the same series colors as in the light render.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, axis, tick, and legend text is clearly readable against the dark background, and the data colors are identical to the light render (only chrome flipped).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light title and axis titles, light-gray ticks, subtle grid, legend on a dark elevated panel with light text; no dark-on-dark text.
+      Data: identical green/lavender/blue fills as the light render; outlines and medians flip to light ink and stay visible on every fill; outliers light gray; jitter dots dimmer but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,75 +57,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via element_text(size=...); readable
-          in both themes, no overflow
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 8/9 pt as the
+          library prompt sets; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions
+        comment: No text collisions; jitter dots sit translucently under the boxes
+          without hiding anything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes prominent; jittered points appropriately small (size=0.8) and
-          transparent (alpha=0.28) for ~40 pts/group; outliers sized for visibility
+        comment: Boxes prominent, outliers at size 2.2, raw-score jitter small and
+          translucent for ~40 points per box; legend keys visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, dark ink box borders aid separation beyond
-          hue alone
+        comment: Imprint hues plus ink box outlines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot + legend use ~90% of canvas width, balanced margins, nothing
-          cut off
+        comment: Plot and legend fill the 3200x1800 canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels; y-axis includes explicit 0-100 range
+        comment: 'Department, Performance Score (points), Experience Level: reader
+          text with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; canonical order; theme-correct chrome and
-          backgrounds in both renders'
+        passed: false
+        comment: Backgrounds and chrome theme-correct; but the ordered Junior/Mid-Level/Senior
+          levels get unrelated categorical hues instead of ordered steps of one Imprint
+          ramp (defect line)
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful raincloud-style jitter+box layering, custom Imprint palette,
-          clearly above library defaults
+        passed: false
+        comment: 'Beyond baseline: box fills at 0.88 alpha over a translucent raw-score
+          layer, ink box outlines that flip with the theme so medians read on every
+          fill'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle y-only grid, L-shaped spines, generous whitespace; tick marks
-          and legend box frame still present
+        passed: false
+        comment: Frameless elevated legend panel, tick marks removed, x grid dropped
+          so the department clusters read as groups
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear visual hierarchy — color-coded experience progression and tightening
-          spread with seniority is immediately visible across all departments
+        passed: false
+        comment: Data displayed; no focal point chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,28 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped/dodged box plot
+        comment: Grouped, dodged box plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side boxes with distinct colors, clear legend, consistent
-          widths, median/quartiles/whiskers/outliers all present
+        comment: Side-by-side boxes, distinct colors, legend, equal widths, median/quartiles/1.5
+          IQR whiskers/outliers; all C1-C4 properties visible
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Department on x, Score on y, Experience as fill/color — correct
+        comment: Department on x, score on y, axis not forced to zero, all data shown
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Legend is correct, but title omits the mandated language segment
-          ('python') — reads 'box-grouped · plotnine · anyplot.ai' instead of 'box-grouped
-          · python · plotnine · anyplot.ai'
+        passed: true
+        comment: Title 'box-grouped · python · plotnine · anyplot.ai'; legend 'Experience
+          Level' with the three levels
     data_quality:
       score: 15
       max: 15
@@ -165,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Outliers present in multiple groups, spreads vary meaningfully by
-          department and experience level
+        comment: Outliers on both sides, varying spreads and medians, overlapping
+          neighbours
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible HR performance-score scenario
+        comment: 'Plausible neutral HR scenario: performance by department and seniority'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 performance scale with sensible values and seniority-based
-          progression
+        comment: Scores roughly 17-117 points, seniority raising medians and tightening
+          spread; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,38 +201,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: Profiles dict replaces the predecessor's if/elif chain; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png, current API
+        comment: ggsave plot-{THEME}.png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert layering of geom_jitter/geom_boxplot with position_jitterdodge
-          and position_dodge2(preserve='single')
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: position_dodge2(preserve='single') + position_jitterdodge is a ggplot2/plotnine-specific
-          grammar not trivially replicated elsewhere
+        passed: false
+        comment: position_dodge2(preserve='single') for boxes and position_jitterdodge
+          aligning the raw points with their box
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: position_jitterdodge is a grammar-of-graphics position adjustment
+          specific to the ggplot family
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T04:53:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,4 +246,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling

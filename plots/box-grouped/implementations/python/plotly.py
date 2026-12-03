@@ -1,12 +1,13 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: plotly 6.9.0 | Python 3.13.15
-Quality: 91/100 | Updated: 2026-08-18
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,61 +20,42 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Employee performance scores by department and experience level
+# Constants
+TARGET_SCORE = 75  # company-wide performance target
+
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+LEVEL = "Experience Level"  # role: subcategory
+SCORE = "Performance Score (points)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
-
-categories = ["Sales", "Engineering", "Marketing", "Support"]
-subcategories = ["Junior", "Mid-Level", "Senior"]
-
-# Generate realistic performance data with varying distributions
-data = {
-    "Sales": {
-        "Junior": np.random.normal(65, 12, 50),
-        "Mid-Level": np.random.normal(75, 10, 50),
-        "Senior": np.random.normal(85, 8, 50),
-    },
-    "Engineering": {
-        "Junior": np.random.normal(60, 15, 50),
-        "Mid-Level": np.random.normal(78, 9, 50),
-        "Senior": np.random.normal(88, 6, 50),
-    },
-    "Marketing": {
-        "Junior": np.random.normal(62, 14, 50),
-        "Mid-Level": np.random.normal(72, 11, 50),
-        "Senior": np.random.normal(82, 9, 50),
-    },
-    "Support": {
-        "Junior": np.random.normal(58, 13, 50),
-        "Mid-Level": np.random.normal(70, 10, 50),
-        "Senior": np.random.normal(80, 7, 50),
-    },
+spread = {
+    "Sales": {"Junior": (65, 12), "Mid-Level": (75, 10), "Senior": (85, 8)},
+    "Engineering": {"Junior": (60, 15), "Mid-Level": (78, 9), "Senior": (88, 6)},
+    "Marketing": {"Junior": (62, 14), "Mid-Level": (72, 11), "Senior": (82, 9)},
+    "Support": {"Junior": (58, 13), "Mid-Level": (70, 10), "Senior": (80, 7)},
 }
+# A few hand-placed extreme scores so every department shows outliers
+extra = {("Sales", "Junior"): [35, 95], ("Engineering", "Senior"): [55, 95], ("Marketing", "Mid-Level"): [40, 98]}
+rows = []
+for dept, levels in spread.items():
+    for level, (mean, sd) in levels.items():
+        scores = np.append(np.random.normal(mean, sd, 50), extra.get((dept, level), []))
+        rows += [(dept, level, score) for score in scores]
+df = pd.DataFrame(rows, columns=[DEPARTMENT, LEVEL, SCORE])
 
-# Add some outliers for feature coverage
-data["Sales"]["Junior"] = np.append(data["Sales"]["Junior"], [35, 95])
-data["Engineering"]["Senior"] = np.append(data["Engineering"]["Senior"], [55, 95])
-data["Marketing"]["Mid-Level"] = np.append(data["Marketing"]["Mid-Level"], [40, 98])
-
-# Create figure
+# Plot: reads only df and the constants above
 fig = go.Figure()
-
-# Add box traces for each subcategory
-for i, subcat in enumerate(subcategories):
-    x_vals = []
-    y_vals = []
-    for cat in categories:
-        values = data[cat][subcat]
-        x_vals.extend([cat] * len(values))
-        y_vals.extend(values)
-
+for i, (level, group) in enumerate(df.groupby(LEVEL, sort=False)):
     fig.add_trace(
         go.Box(
-            x=x_vals,
-            y=y_vals,
-            name=subcat,
-            marker_color=IMPRINT[i],
+            x=group[DEPARTMENT],
+            y=group[SCORE],
+            name=str(level),
+            marker_color=IMPRINT_PALETTE[i],
             boxmean="sd",
             notched=True,
             line={"width": 1.5},
@@ -85,8 +67,7 @@ for i, subcat in enumerate(subcategories):
     )
 
 # Second storytelling layer — call out the department with the strongest overall performance
-dept_medians = {cat: float(np.median(np.concatenate([data[cat][s] for s in subcategories]))) for cat in categories}
-best_dept = max(dept_medians, key=dept_medians.get)
+best_dept = df.groupby(DEPARTMENT, sort=False)[SCORE].median().idxmax()
 fig.add_annotation(
     x=best_dept,
     xref="x",
@@ -102,13 +83,17 @@ fig.add_annotation(
 )
 
 # Benchmark line for visual hierarchy — flags a company-wide performance target
-TARGET_SCORE = 75
-fig.add_hline(
+fig.add_hline(y=TARGET_SCORE, line={"color": INK_SOFT, "width": 1.5, "dash": "dash"})
+# Label sits in the gap between the first two department clusters, clear of the boxes
+fig.add_annotation(
+    x=0.5,
+    xref="x",
     y=TARGET_SCORE,
-    line={"color": INK_SOFT, "width": 1.5, "dash": "dash"},
-    annotation_text=f"Company target: {TARGET_SCORE}",
-    annotation_position="top left",
-    annotation_font={"size": 10, "color": INK_SOFT},
+    yref="y",
+    text=f"Target: {TARGET_SCORE}",
+    showarrow=False,
+    yanchor="bottom",
+    font={"size": 10, "color": INK_SOFT},
 )
 
 # Update layout — canonical 3200x1800 landscape canvas
@@ -117,14 +102,14 @@ fig.update_layout(
     autosize=False,
     title={"text": title_text, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Department", "font": {"size": 12, "color": INK}},
+        "title": {"text": DEPARTMENT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "showline": False,
         "zeroline": False,
     },
     yaxis={
-        "title": {"text": "Performance Score (0-100)", "font": {"size": 12, "color": INK}},
+        "title": {"text": SCORE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -132,7 +117,7 @@ fig.update_layout(
         "zeroline": False,
     },
     legend={
-        "title": {"text": "Experience Level", "font": {"size": 10, "color": INK}},
+        "title": {"text": LEVEL, "font": {"size": 10, "color": INK}},
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "borderwidth": 0,
