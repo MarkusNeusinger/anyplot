@@ -1,7 +1,7 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -20,18 +20,24 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Sequential Imprint colormap: low counts green, high counts blue (same in both themes)
-imprint_seq = [[0.0, IMPRINT_PALETTE[0]], [1.0, IMPRINT_PALETTE[2]]]
+# Sequential Imprint ramp (fields: colored cells fill the plot), own stops per theme
+imprint_seq = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Constants
-CELL_TEXT_DARK = "#1A1A17"  # annotation color on the lighter half of the scale
-CELL_TEXT_LIGHT = "#FFFFFF"  # annotation color on the darker half of the scale
+CELL_TEXT_DARK = "#1A1A17"  # annotation color on light cells
+CELL_TEXT_LIGHT = "#F0EFE8"  # annotation color on dark cells
+# Share of the maximum count above which the annotation ink flips: light ramp darkens, dark ramp lightens
+FLIP_SHARE = 0.6 if THEME == "light" else 0.3
 COUNT = "Count"  # colorbar title: cell values are raw counts
 
 # Columns: set these to your table's column names
 TRUE_LABEL = "True class"  # role: true_labels
 PREDICTED_LABEL = "Predicted class"  # role: predicted_labels
-CLASS_NAMES = "Class"  # role: class_names
+CLASS_NAMES = "Class"  # name of the shared class axis in df
 
 # Data: replace this block with your own labeled square matrix (rows = true class, columns = predicted class)
 # for example df = pd.crosstab(y_true, y_pred)
@@ -49,12 +55,19 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 top = np.nanmax(df.to_numpy(dtype=float))
+
+
+def cell_ink(value):
+    on_dark_cell = (value / top > FLIP_SHARE) if THEME == "light" else (value / top < FLIP_SHARE)
+    return CELL_TEXT_LIGHT if on_dark_cell else CELL_TEXT_DARK
+
+
 annotations = [
     dict(
         x=predicted,
         y=true,
         text=str(df.loc[true, predicted]),
-        font=dict(size=15, color=CELL_TEXT_LIGHT if df.loc[true, predicted] > top / 2 else CELL_TEXT_DARK),
+        font=dict(size=15, color=cell_ink(df.loc[true, predicted])),
         showarrow=False,
     )
     for true in df.index
