@@ -2,109 +2,95 @@ library: bokeh
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:48:28Z'
-updated: '2026-08-18T12:49:41Z'
+updated: '2026-12-03T05:31:14Z'
 generated_by: claude-sonnet
-workflow_run: 32138065081
+workflow_run: 47042409730
 issue: 2009
-language_version: 3.13.15
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Correctly implements the diverging structure: bars sorted by value, extending
-    from a clear zero baseline (Span) with opposite alignment for positive/negative
-    value labels'
-  - Semantic color choice (brand green for positive, matte red for negative) matches
-    the documented Imprint 'sentiment/polarity' exception and is reinforced by bar
-    direction and signed +/- value labels, so color is never the sole signal
-  - Theme-adaptive chrome is threaded through consistently — both plot-light.png and
-    plot-dark.png are fully legible with correct backgrounds, ink tokens, and identical
-    data colors
-  - Direct value labels at each bar end make a legend unnecessary and improve at-a-glance
-    readability
-  - 'Idiomatic bokeh usage: ColumnDataSource, HoverTool for HTML-only interactivity,
-    LabelSet for direct labeling, Span for the zero baseline'
-  - Deterministic, seed-free data; clean imports; no fake UI; correct plot-{theme}.png/.html
-    output contract
+  - 'Correct diverging structure: horizontal bars from a solid ink zero baseline (Span),
+    sorted so the largest positive value is on top and the most negative at the bottom'
+  - 'Semantic polarity colors (brand green #009E73 positive, #AE3030 negative) reinforced
+    by side of zero and signed value labels'
+  - Theme-adaptive chrome threaded through every element; the page is painted in PAGE_BG
+    before the screenshot, so both renders are clean edge to edge
+  - 'Idiomatic bokeh: a tidy df into ColumnDataSource, glyphs and LabelSets named
+    by column constants, HoverTool for the HTML view'
+  - Axis range derived from the data with zero inside, no typed limits
   weaknesses:
-  - Y-axis label 'Category' is largely redundant with the self-explanatory category
-    tick labels directly beside it (Product Quality, Tech Support, etc.) — consider
-    dropping it per the style guide's 'redundant axis labels' guidance to reclaim
-    a little left margin
-  - Value labels use the secondary INK_SOFT gray for both positive and negative bars
-    — legible in both themes, but a touch more contrast (or matching each label to
-    its bar's hue) would make the labels pop slightly more at a glance, especially
-    at mobile scale
+  - 'Suggestion: the y-axis title ''Category'' repeats what the category tick labels
+    already say; it could be dropped to reclaim left margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white and not dark.
-      Chrome: Bold dark title "bar-diverging · bokeh · anyplot.ai" top-left, clearly visible. Italic axis titles "Net Satisfaction Score" (x) and "Category" (y) in dark ink. Category tick labels (Return Policy, Product Quality, ... Tech Support) in soft gray, fully readable. Subtle vertical gridlines at -40/-20/0/20/40/60 on the value axis only; no horizontal gridlines. A solid black vertical line marks the zero baseline.
-      Data: 10 horizontal bars sorted descending by value from +52 (Return Policy, top) to -35 (Tech Support, bottom). Positive bars are brand green (#009E73), negative bars are matte red (#AE3030). Each bar has a signed value label ("+52", "-35", etc.) in soft gray positioned just past the bar end, aligned away from the zero baseline.
-      Legibility verdict: PASS — all title, axis, tick, and data-label text is clearly readable against the light background; no overlap or clipping observed.
+      Background: warm off-white #FAF8F1 edge to edge, no white seam.
+      Chrome: bold dark title 'bar-diverging · python · bokeh · anyplot.ai' top-left; italic axis titles 'Net Satisfaction Score' (x) and 'Category' (y) in INK; category ticks and x ticks (-40..60) in soft gray; faint vertical value grid only; solid dark zero line; thin soft outline frame. All readable.
+      Data: 10 horizontal bars sorted from Return Policy +52 (top) to Tech Support -35 (bottom); 6 positive bars in #009E73, 4 negative bars in #AE3030; signed value labels (+52 ... -35) just past each bar end, aligned away from zero.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black and not light.
-      Chrome: Title and axis titles render in light off-white ink; tick and value labels in the lighter secondary gray token. Gridlines and zero-baseline line flip to light-on-dark equivalents. Layout, spacing, and label positions are identical to the light render.
-      Data: Same bar colors and same sorted order as the light render — brand green for positive, matte red for negative — confirming the Imprint categorical data colors are held constant across themes; only chrome (background, text, grid, outline) adapts.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures; every text element (title, axis labels, category ticks, value labels) is clearly legible against the near-black background.
+      Background: warm near-black #1A1A17 edge to edge, no light seam.
+      Chrome: title and axis titles in light ink, ticks and value labels in light soft gray, zero line in light ink, grid faint but visible. No dark-on-dark text.
+      Data: identical bar colors and order to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable at full size in both themes; explicit font sizes
-          throughout
+        comment: Explicit sizes at the bokeh native-pixel references (50/42/34pt,
+          30pt categories, 24pt value labels); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, bars, or axis text
+        comment: Value labels sit clear past each bar end; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar height (0.62) and subtle edge stroke give clear, well-proportioned
-          elements for 10 categories
+        comment: Ten bars at height 0.62 with a page-colored edge stroke; well proportioned
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red is reinforced by bar direction and signed value labels,
-          so color is never the sole signal
+        comment: Green/red is reinforced by side of zero and signed labels, so color
+          is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, generous min_border reservations, nothing
-          cut off or overflowing
+        comment: 3200x1800 canvas, plot fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles and mandated chart title present
+        comment: '''Net Satisfaction Score'' and ''Category'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first-series, matte-red semantic exception for negative
-          sentiment, correct theme backgrounds
+        comment: 'Brand green positive, #AE3030 negative (polarity exception), correct
+          #FAF8F1/#1A1A17 backgrounds edge to edge in both themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,22 +98,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate semantic color mapping and clear typographic hierarchy;
-          not highly novel beyond that
+        comment: 'Beyond the baseline: ink-weight zero Span stronger than the soft
+          outline, value labels in INK_SOFT a step below the category ticks'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Value-axis-only grid at low alpha, category-axis grid off, subtle
-          bar edge stroke, generous margins
+        comment: Page-colored bar edge stroke separates bars; category-axis grid off,
+          value grid only; labels aligned away from zero by sign
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Sort-by-value plus zero baseline plus direct labels create a clear
-          positive/negative narrative
+        comment: Signed +/- value labels at bar ends let the reader read each net
+          score without the axis
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +123,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct diverging bar chart
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contrasting colors, horizontal orientation, zero baseline indicator,
-          sorted by value — all present
+        comment: Contrasting colors, horizontal bars, zero baseline line, sorted by
+          value; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category -> y, value -> x, all 10 categories shown
+        comment: Bars start at zero, axis includes zero, all 10 categories shown,
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches sibling bar-diverging implementations; no legend
-          needed since color is self-explanatory via signed labels
+        comment: Title matches the mandated format; no legend needed, color repeats
+          side and signed labels
     data_quality:
       score: 15
       max: 15
@@ -167,21 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows sorted categories, positive/negative divergence, signed labels,
-          zero baseline
+        comment: Positive and negative values, varying magnitudes, short bars near
+          zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral customer-satisfaction NPS-style survey data
+        comment: Plausible, neutral customer-satisfaction net scores by service area
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values -35 to +52, sensible within the spec's -100 to +100 satisfaction-score
-          domain
+        comment: Values -35 to +52 within the spec's -100..+100 survey range; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,58 +178,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Canonical ColumnDataSource + figure high-level API usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HoverTool, LabelSet, and Span are well-chosen bokeh-distinctive features
-          for this chart type
+        comment: ColumnDataSource with column-named hbar, categorical y_range, LabelSet
+          driven by data sources, Span for the baseline
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool on the bar renderer for the HTML view; LabelSet fed from
+          sign-split ColumnDataSources
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T05:28:26Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
-  - hover-tooltips
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - columndatasource
   dataprep: []
-  styling: []
+  styling:
+  - edge-highlighting
+  - grid-styling
