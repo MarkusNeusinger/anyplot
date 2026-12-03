@@ -52,7 +52,7 @@ PRODUCT = "Product"  # role: series
 # Data: replace this block with your own long table (one row per product and attribute)
 df = pd.DataFrame(
     {
-        PRODUCT: ["Galaxy S24"] * 6 + ["iPhone 15"] * 6 + ["Pixel 8"] * 6 + ["OnePlus 12"] * 6,
+        PRODUCT: ["Model Aster"] * 6 + ["Model Borealis"] * 6 + ["Model Cinder"] * 6 + ["Model Delta"] * 6,
         ATTRIBUTE: ["Battery", "Camera", "Display", "Performance", "Storage", "Price Value"] * 4,
         SCORE: [85, 92, 90, 88, 75, 70, 75, 95, 88, 92, 70, 65, 80, 90, 82, 85, 65, 85, 90, 78, 85, 90, 80, 90],
     }
