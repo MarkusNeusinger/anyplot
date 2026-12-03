@@ -1,13 +1,14 @@
 """ anyplot.ai
 radar-multi: Multi-Series Radar Chart
-Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-08-17
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -17,63 +18,68 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first three series, canonical order)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "h"]
 
-# Data: product comparison across key attributes — Product B is the overall leader
-categories = ["Performance", "Battery Life", "Camera", "Display", "Build Quality", "Value"]
-products = {
+# Columns: set these to your table's column names
+ATTRIBUTE = "Attribute"  # role: category
+SCORE = "Score (0-100)"  # role: value
+PRODUCT = "Product"  # role: series
+
+# Data: product comparison across key attributes — replace with your own long table,
+# for example df = pd.read_csv("scores.csv")
+_attributes = ["Performance", "Battery Life", "Camera", "Display", "Build Quality", "Value"]
+_scores = {
     "Product A": [85, 70, 90, 88, 75, 65],
     "Product B": [72, 95, 78, 82, 88, 80],
     "Product C": [90, 60, 85, 75, 70, 90],
 }
-leader_idx = 1  # Product B carries the highest average score — given visual emphasis
+df = pd.DataFrame(
+    {
+        PRODUCT: [p for p in _scores for _ in _attributes],
+        ATTRIBUTE: _attributes * len(_scores),
+        SCORE: [v for vals in _scores.values() for v in vals],
+    }
+)
 
-# Number of variables
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=ATTRIBUTE, columns=PRODUCT, values=SCORE, sort=False)
+categories = list(table.index)
 n_categories = len(categories)
+leader = table.mean().idxmax()  # highest average score gets visual emphasis
 
-# Compute angle for each axis
+# Angle for each axis, closed back to the first
 angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False).tolist()
-angles += angles[:1]  # Close the polygon
+angles += angles[:1]
 
-# Create figure (square format for radar)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"polar": True}, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Orient the radar with the first category at the top, going clockwise, so
-# no category label lands due-east where the legend sits
+# First category at the top, going clockwise
 ax.set_theta_zero_location("N")
 ax.set_theta_direction(-1)
 
-# Per-series visual weight — the leader draws bolder and on top, guiding the eye
-# to the strongest overall performer without adding any text annotation
-markers = ["o", "s", "^"]
-linewidths = [2.5, 2.5, 2.5]
-markersizes = [8, 8, 8]
-fill_alphas = [0.18, 0.18, 0.18]
-zorders = [1, 1, 1]  # below the default radial-grid/tick-label zorder (~2.5)
-linewidths[leader_idx] = 3.5
-markersizes[leader_idx] = 12
-fill_alphas[leader_idx] = 0.35
-zorders[leader_idx] = 1.5
-
-# Plot each product
-for idx, (product, values) in enumerate(products.items()):
-    values_closed = values + values[:1]  # Close the polygon
+# The leader draws bolder and on top, guiding the eye without a text annotation
+for idx, product in enumerate(table.columns):
+    is_leader = product == leader
+    values_closed = table[product].tolist()
+    values_closed += values_closed[:1]
+    z = 1.5 if is_leader else 1
     ax.plot(
         angles,
         values_closed,
-        marker=markers[idx],
+        marker=MARKERS[idx],
         linestyle="-",
-        linewidth=linewidths[idx],
+        linewidth=3.5 if is_leader else 2.5,
         label=product,
-        color=IMPRINT[idx],
-        markersize=markersizes[idx],
+        color=IMPRINT_PALETTE[idx],
+        markersize=12 if is_leader else 8,
         markeredgecolor=PAGE_BG,
         markeredgewidth=1,
-        zorder=zorders[idx],
+        zorder=z,
     )
-    ax.fill(angles, values_closed, alpha=fill_alphas[idx], color=IMPRINT[idx], zorder=zorders[idx])
+    ax.fill(angles, values_closed, alpha=0.35 if is_leader else 0.18, color=IMPRINT_PALETTE[idx], zorder=z)
 
 # Set category labels at each axis, nudged outward and aligned by their
 # rendered screen position (accounting for the N-zero/clockwise rotation
@@ -115,17 +121,27 @@ fig.suptitle("radar-multi · python · matplotlib · anyplot.ai", fontsize=12, f
 
 # Legend outside the circular grid, vertically centered — leader label
 # rendered bold to echo its bolder polygon
-leg = ax.legend(loc="center left", bbox_to_anchor=(1.08, 0.5), fontsize=13, framealpha=1.0)
+leg = ax.legend(
+    title=PRODUCT,
+    loc="lower center",
+    bbox_to_anchor=(0.5, 0.03),
+    bbox_transform=fig.transFigure,
+    ncol=len(table.columns),
+    fontsize=13,
+    title_fontsize=13,
+    framealpha=1.0,
+)
+leg.get_title().set_color(INK)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 leg.get_frame().set_linewidth(0.8)
-for idx, text in enumerate(leg.get_texts()):
+for text in leg.get_texts():
     text.set_color(INK)
-    if idx == leader_idx:
+    if text.get_text() == leader:
         text.set_fontweight("bold")
 
 # Explicit margins (not tight_layout) so the polar axes sit vertically
 # centered in the square canvas — top/bottom margins balanced, right margin
 # reserved for the legend
-fig.subplots_adjust(left=0.32, right=0.66, top=0.80, bottom=0.20)
+fig.subplots_adjust(left=0.25, right=0.75, top=0.82, bottom=0.18)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

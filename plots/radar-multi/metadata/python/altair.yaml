@@ -2,131 +2,134 @@ library: altair
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:10:03Z'
-updated: '2026-08-17T17:05:03Z'
+updated: '2026-12-03T03:14:50Z'
 generated_by: claude-sonnet
-workflow_run: 32046647961
+workflow_run: 47025128267
 issue: 2026
-language_version: 3.13.15
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - 'Fill-spike rendering bug from Attempt 1 is fixed: switching from mark_area()
-    to mark_line(interpolate="linear-closed", fill=..., strokeWidth=0) produces a
-    properly closed polygon fill contained within the hexagon on both renders — no
-    stray spikes.'
-  - 'Correct Imprint categorical palette in canonical order (#009E73, #C475FD, #4467A3)
-    with fully correct theme-adaptive chrome (backgrounds, text, grid, legend box)
-    in both light and dark renders.'
-  - Axis domain is derived from the actual hexagon label geometry (x_half/y_half from
-    cos(30deg) and the label radius) rather than a generic square, keeping the chart
-    tightly and correctly framed within the padded canvas.
-  - 'Genuine Altair/Vega-Lite-specific interactivity: legend-bound selection_point(bind="legend")
-    drives fill/stroke/point opacity for click-to-isolate behavior in the saved HTML.'
-  - Clean, flat, deterministic KISS script with only used imports (numpy, pandas,
-    PIL for the mandatory pad step, altair).
+  - mark_line(interpolate='linear-closed') closes and fills each polygon natively,
+    so the radar polygons have no baseline spikes and need no duplicated closing row
+  - autosize type='fit' with contains='padding' makes the chart fill the 2400x2400
+    canvas exactly, centring the hexagon with balanced margins
+  - Imprint palette in canonical order with theme-correct chrome; all text readable
+    in both renders
+  - Legend-bound selection_point lets a reader click a product in the HTML legend
+    to isolate its polygon, with per-vertex tooltips
   weaknesses:
-  - Grid value labels (20/40/60/80/100) are drawn on all six spokes (30 text elements
-    total) instead of a single reference axis, adding visual clutter to an otherwise
-    clean hexagon — consider limiting value labels to one axis (e.g. Price) to reduce
-    noise.
-  - 'Design Excellence is solid but not yet publication-tier: typography hierarchy
-    and per-series visual emphasis (e.g. subtle leader highlighting) could be pushed
-    further for a top score.'
+  - 'VQ-02 (both): ring value labels collide with data vertices — ''80'' sits under
+    Product B''s marker on the Design and Features spokes, ''100'' under Product C''s
+    marker on Features, ''60'' under the Product A/C markers on Quality → no text
+    under a marker. Likely cause: value_label_df places the 20-100 labels on every
+    spoke (lines 81-85), right where the vertices fall.'
+  - 'VQ-03 (both): the same five ring values (20-100) are printed on all six spokes,
+    30 labels where one spoke states the scale, crowding the polygons → label the
+    rings on a single spoke (5 labels, -25). Likely cause: value_label_df built over
+    all angle_list entries (lines 81-83).'
+  - 'DQ-02 (both): the products are labelled Product A, Product B, Product C, which
+    read as placeholders → plausible product names (e.g. three named laptop or headphone
+    models invented for the example). Likely cause: the keys of the scores dict.'
+  - 'Suggestion: a subtle emphasis on the product that leads most attributes would
+    give the comparison a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "radar-multi · python · altair · anyplot.ai" in dark ink, top-left, fully legible. Six bold dark category labels (Price, Quality, Durability, Support, Features, Design) sit at the outer edge of each spoke. Grid value labels (20/40/60/80/100) in soft grey are drawn along every spoke, forming a hexagonal grid of rings. A boxed "Series" legend with light elevated fill sits top-right, listing Product A/B/C with correctly colored swatches.
-      Data: Three semi-transparent filled hexagonal polygons with solid outlines and circular markers — Product A green (#009E73), Product B lavender (#C475FD), Product C blue (#4467A3). No fill-spike artifact remains (the Attempt 1 defect is fixed); all fills stay cleanly within the intended hexagon boundary.
-      Legibility verdict: PASS — all title, axis, tick, and legend text is clearly readable against the light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
+      Chrome: title 'radar-multi · python · altair · anyplot.ai' centred at the top in dark ink; six bold dark category labels at the outer spoke ends; ring value labels 20-100 in soft grey on every spoke; boxed 'Product' legend top-left on an elevated fill. All readable.
+      Data: three translucent filled hexagonal polygons with 3.5 px outlines and circle vertices — Product A #009E73 (first series), Product B #C475FD, Product C #4467A3; grid rings and spokes stay visible through the fills. Several ring labels sit under vertex markers (Design/Features '80', Features '100', Quality '60').
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as the light render; title, category labels, and grid value labels flip to light ink/grey and remain fully legible. Legend box flips to the dark elevated fill with light text, still fully readable.
-      Data: Colors are identical to the light render (green/lavender/blue) — confirms the Imprint data palette is held constant across themes as required. Fill polygons are cleanly contained, no spike artifact.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and category labels in light ink, ring labels in light grey, legend box on the dark elevated fill with light text; no dark-on-dark text.
+      Data: categorical colors identical to the light render; fills read as darker translucent tints, outlines and markers clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes; small grid-value
-          labels (fontSize=10) may get tight at mobile thumbnail scale
+        comment: Font sizes set explicitly (title 16, axis labels 13 bold, ring values
+          and legend 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No hard text/data collisions; some grid value labels sit close to
-          markers/lines near data vertices
+        passed: false
+        comment: 'Ring value labels collide with data vertices on several spokes:
+          ''80'' under Product B on Design and Features, ''100'' under Product C on
+          Features, ''60'' under Products A/C on Quality (defect line)'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Circle markers (size=160) and 3.5px outlines are well-sized for this
-          sparse 18-point dataset
+        passed: false
+        comment: Markers (size 160) and 3.5 px outlines suit 18 points; but the same
+          five ring values are repeated on all six spokes, 30 labels where one spoke
+          states the scale (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe, no red-green-only signal
+        comment: Green, lavender and blue differ in luminance as well as hue; translucent
+          fills keep overlaps readable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fill-spike bug fixed; hexagon is cleanly contained, well-framed,
-          legend near plot, balanced margins
+        comment: type='fit' autosize fills the 2400x2400 canvas; hexagon centred with
+          balanced margins, legend in the top-left corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive category labels (Price, Quality, Durability, Support,
-          Features, Design)
+        comment: Axis category labels descriptive (Price, Quality, Durability, Support,
+          Features, Design); 0-100 score scale labelled on the rings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme-adaptive chrome
-          in both renders'
+        comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in canonical order,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful hexagon-fit geometry, cohesive palette, polished legend
-          styling — clearly above library defaults
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, spikes removed, generous whitespace, but 30 repeated
-          grid-value labels across all spokes add some clutter
+        passed: false
+        comment: No axes or frame, subtle grid; nothing beyond the spine and grid
+          rules
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Overlapping semi-transparent polygons with distinct outlines create
-          clear visual hierarchy for comparing products at a glance
+        passed: false
+        comment: Data displayed without a chosen focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-series radar/spider chart
+        comment: Correct multi-series radar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled polygons with alpha, distinct series colors, legend, gridlines
-          at 20/40/60/80/100, outer axis labels, closed polygons, fill+outline
+        comment: Translucent fills (0.25) with outlines, distinct colors, legend,
+          rings at 20-100, labels at outer spoke ends, closed polygons; all C1-C5
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 6 categories x 3 series mapped correctly, full 0-100 range shown
+        comment: Vertices sit at their values on evenly spaced spokes; 0-100 scale,
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels (Product A/B/C)
-          match data
+        comment: Title in mandated format; legend titled 'Product' with Product A/B/C
+          matching the colors
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 6 axes populated for all 3 series with varied, non-identical
-          values
+        comment: '6 axes x 3 series with crossing profiles: each product leads on
+          different attributes'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Neutral, plausible product-comparison scenario
+        passed: false
+        comment: Plausible product comparison, but the products are labelled Product
+          A/B/C (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 scale sensible; values 60-95 realistic and well-differentiated
-          across products
+        comment: Scores 60-95 on a 0-100 scale; checked each vertex against the scores
+          dict (e.g. Product C Features 95 at the 95 position)
     code_quality:
       score: 10
       max: 10
@@ -190,58 +196,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script, no functions/classes
+        comment: Imports -> Data -> Plot -> Save at top level; one short polar() helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: numpy, pandas, PIL (mandatory pad step), altair — all used
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: mark_line(interpolate=linear-closed) is the correct, elegant fix
-          for the prior mark_area bug
+        comment: Appropriate complexity; polygon closing left to linear-closed interpolation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 2400x2400) and plot-{THEME}.html,
-          current altair 6.x API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current altair
+          6 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: linear-closed line interpolation is the standard Vega-Lite technique
-          for closed-polygon radar fills
+        passed: false
+        comment: 'Raised: layered Vega-Lite charts, mark_line(interpolate=''linear-closed'')
+          for closed filled polygons, autosize fit, conditional opacity encodings'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Legend-bound selection_point isolating series opacity is genuinely
-          Altair/Vega-Lite-specific, exposed in saved HTML
+        passed: false
+        comment: 'Raised: legend-bound selection_point (bind=''legend'') isolates
+          a series in the HTML; tooltips per vertex'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T03:11:18Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - polar-projection
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
