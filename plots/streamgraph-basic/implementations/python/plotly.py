@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-05
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import sys
@@ -25,12 +25,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette — first series always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Monthly streaming hours by music genre over 2 years.
-# Each genre gets its own trend so the shape itself tells a story: Pop's
-# share visibly grows while Rock fades, Electronic pulses with summer
-# festival season, and Jazz/Classical stay steady — no annotations needed.
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: time
+GENRE = "Genre"  # role: category
+HOURS = "Streaming hours"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("streaming.csv")
+# Monthly streaming hours by music genre over 2 years. Each genre gets its own
+# trend so the shape itself tells a story: Pop grows while Rock fades,
+# Electronic pulses with the seasons, and Jazz/Classical stay steady.
 np.random.seed(42)
 months = pd.date_range(start="2022-01-01", periods=24, freq="ME")
 genres = ["Pop", "Rock", "Hip-Hop", "Electronic", "Jazz", "Classical"]
@@ -42,24 +47,26 @@ data["Hip-Hop"] = 28 + np.linspace(0, 18, 24) + np.random.randn(24) * 2.5
 data["Electronic"] = 22 + 8 * np.sin(np.linspace(0, 4 * np.pi, 24) - np.pi / 2) + np.random.randn(24) * 2
 data["Jazz"] = 16 + np.random.randn(24) * 2
 data["Classical"] = 13 + np.random.randn(24) * 1.5
-for genre in genres:
-    data[genre] = np.maximum(data[genre], 5)
 
-df = pd.DataFrame(data, index=months)
-month_labels = months.strftime("%Y-%m").tolist()
+df = pd.DataFrame(
+    {
+        MONTH: np.tile(months.strftime("%Y-%m"), len(genres)),
+        GENRE: np.repeat(genres, len(months)),
+        HOURS: np.concatenate([np.maximum(data[genre], 5) for genre in genres]),
+    }
+)
 
-# Calculate streamgraph layout (centered baseline)
-values_array = df.values.T  # Shape: (n_genres, n_time_points)
-n_genres, n_time = values_array.shape
-
-cumsum = np.vstack([np.zeros(n_time), np.cumsum(values_array, axis=0)])
+# Plot: centered baseline (silhouette) computed from df
+table = df.pivot_table(index=MONTH, columns=GENRE, values=HOURS, sort=False)
+month_labels = table.index.tolist()
+values_array = table.to_numpy().T  # (n_genres, n_time_points)
+cumsum = np.vstack([np.zeros(values_array.shape[1]), np.cumsum(values_array, axis=0)])
 total = cumsum[-1]
 offset = total / 2
 
-# Plot
 fig = go.Figure()
 
-for i, genre in enumerate(genres):
+for i, genre in enumerate(table.columns):
     values = values_array[i]
     y_lower = cumsum[i] - offset
     y_upper = cumsum[i + 1] - offset
@@ -69,17 +76,14 @@ for i, genre in enumerate(genres):
     y_fill = list(y_upper) + list(y_lower)[::-1]
     customdata = np.stack([np.concatenate([values, values[::-1]]), np.concatenate([share, share[::-1]])], axis=-1)
 
-    if i == 0:
-        pop_y_upper = y_upper  # traced as a top-layer highlight after the loop
-
     fig.add_trace(
         go.Scatter(
             x=x_fill,
             y=y_fill,
             fill="toself",
-            fillcolor=IMPRINT[i],
+            fillcolor=IMPRINT_PALETTE[i],
             opacity=1.0,
-            line={"color": IMPRINT[i], "width": 0.5, "shape": "spline", "smoothing": 1.0},
+            line={"color": IMPRINT_PALETTE[i], "width": 0.5, "shape": "spline", "smoothing": 1.0},
             name=genre,
             mode="none",
             customdata=customdata,
@@ -87,20 +91,6 @@ for i, genre in enumerate(genres):
             hoveron="fills",
         )
     )
-
-# Pop is the story's focal point: an ink-toned highlight line traces its crest
-# on top of every fill, giving it clear visual weight without dimming the
-# other streams (all keep full opacity — no subtle-opacity trick).
-fig.add_trace(
-    go.Scatter(
-        x=month_labels,
-        y=pop_y_upper,
-        mode="lines",
-        line={"color": INK, "width": 2, "shape": "spline", "smoothing": 1.0},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
 
 subtitle = f"<span style='font-size:12px;color:{INK_SOFT}'>Monthly streaming hours by music genre, 2022–2023</span>"
 
@@ -115,7 +105,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Month", "font": {"size": 12, "color": INK}},
+        "title": {"text": MONTH, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "showline": True,
@@ -124,31 +114,33 @@ fig.update_layout(
         "zeroline": False,
     },
     yaxis={
-        "showticklabels": False,  # hide confusing centered-offset values
+        "title": {"text": f"{HOURS} (band thickness)", "font": {"size": 12, "color": INK}},
+        "showticklabels": False,  # centered-offset values carry no meaning
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
         "zeroline": True,
         "zerolinecolor": INK_SOFT,
         "zerolinewidth": 1,
-        "showline": False,  # no left spine (y labels hidden anyway)
+        "showline": False,
         "mirror": False,
     },
     legend={
+        "title": {"text": GENRE, "font": {"size": 10, "color": INK_SOFT}},
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "orientation": "h",
         "yanchor": "top",
-        "y": -0.16,
+        "y": -0.24,
         "xanchor": "center",
         "x": 0.5,
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     hovermode="x unified",
-    margin={"l": 60, "r": 40, "t": 90, "b": 100},
+    margin={"l": 60, "r": 40, "t": 90, "b": 110},
 )
 
 # Save

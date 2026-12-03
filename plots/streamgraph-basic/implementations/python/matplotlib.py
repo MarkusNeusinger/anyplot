@@ -1,119 +1,114 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-08-05
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from scipy.interpolate import make_interp_spline
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — first series always #009E73, positions 1-6 in canonical order
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette: all eight positions in canonical order, one per category in data order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: time
+GENRE = "Genre"  # role: category
+HOURS = "Streaming hours (millions)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("streaming.csv")
 np.random.seed(42)
+n_months = 24
+idx = np.arange(n_months)
+months = pd.date_range("2023-01-01", periods=n_months, freq="MS")
 
-months = np.arange(24)
-month_labels = [
-    "Jan'23",
-    "Feb'23",
-    "Mar'23",
-    "Apr'23",
-    "May'23",
-    "Jun'23",
-    "Jul'23",
-    "Aug'23",
-    "Sep'23",
-    "Oct'23",
-    "Nov'23",
-    "Dec'23",
-    "Jan'24",
-    "Feb'24",
-    "Mar'24",
-    "Apr'24",
-    "May'24",
-    "Jun'24",
-    "Jul'24",
-    "Aug'24",
-    "Sep'24",
-    "Oct'24",
-    "Nov'24",
-    "Dec'24",
-]
+# Monthly streaming hours by music genre: diverse trend patterns
+series = {
+    "Pop": 50 + 10 * np.sin(idx / 6) + np.random.randn(n_months) * 3 + idx * 0.3,
+    "Rock": 35 + 8 * np.cos(idx / 4) + np.random.randn(n_months) * 2,
+    "Hip-Hop": 25 + idx * 0.8 + 5 * np.sin(idx / 3) + np.random.randn(n_months) * 3,
+    "Electronic": 20 + 15 * np.sin((idx - 3) / 6 * np.pi) + np.random.randn(n_months) * 2,
+    "Jazz": 18 - idx * 0.15 + 4 * np.cos(idx / 5) + np.random.randn(n_months) * 1.5,
+    "Classical": 15 + 8 * np.cos(idx / 6 * np.pi) + np.random.randn(n_months) * 1.5,
+}
+df = pd.DataFrame(
+    {
+        MONTH: np.tile(months, len(series)),
+        GENRE: np.repeat(list(series), n_months),
+        HOURS: np.maximum(np.concatenate(list(series.values())), 5),
+    }
+)
 
-# Monthly streaming hours by music genre — diverse trend patterns
-pop = 50 + 10 * np.sin(months / 6) + np.random.randn(24) * 3 + months * 0.3
-rock = 35 + 8 * np.cos(months / 4) + np.random.randn(24) * 2
-hiphop = 25 + months * 0.8 + 5 * np.sin(months / 3) + np.random.randn(24) * 3
-electronic = 20 + 15 * np.sin((months - 3) / 6 * np.pi) + np.random.randn(24) * 2
-jazz = 18 - months * 0.15 + 4 * np.cos(months / 5) + np.random.randn(24) * 1.5
-classical = 15 + 8 * np.cos(months / 6 * np.pi) + np.random.randn(24) * 1.5
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=MONTH, columns=GENRE, values=HOURS, sort=False)
+table = table.interpolate(limit_direction="both")
+categories = list(table.columns)
+position = np.arange(len(table))
 
-data_raw = [pop, rock, hiphop, electronic, jazz, classical]
-for arr in data_raw:
-    np.maximum(arr, 5, out=arr)
-
-categories = ["Pop", "Rock", "Hip-Hop", "Electronic", "Jazz", "Classical"]
-
-# Cubic spline interpolation → smooth, flowing curves
-months_fine = np.linspace(0, 23, 300)
-data_smooth = np.array([np.maximum(make_interp_spline(months, series, k=3)(months_fine), 1.0) for series in data_raw])
+# Cubic spline interpolation gives smooth, flowing curves
+position_fine = np.linspace(position[0], position[-1], 300)
+data_smooth = np.array(
+    [
+        np.maximum(make_interp_spline(position, table[c], k=min(3, len(position) - 1))(position_fine), 1.0)
+        for c in categories
+    ]
+)
 
 # Inside-out layer ordering (Byron & Wattenberg): the highest-volume genre sits
 # in the visual center with progressively smaller genres flanking it, so the
-# dominant trend (Pop) reads immediately without needing a text callout.
-totals = data_smooth.sum(axis=1)
-ranked = np.argsort(totals)[::-1]
+# dominant trend reads immediately without needing a text callout.
+ranked = np.argsort(data_smooth.sum(axis=1))[::-1]
 left_side, right_side = [], []
-for rank, idx in enumerate(ranked):
-    (right_side if rank % 2 == 0 else left_side).append(idx)
+for rank, i in enumerate(ranked):
+    (right_side if rank % 2 == 0 else left_side).append(i)
 stack_order = left_side[::-1] + right_side
-
-stacked_data = data_smooth[stack_order]
-stacked_colors = [IMPRINT[i] for i in stack_order]
-stacked_labels = [categories[i] for i in stack_order]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
+# Wiggle baseline keeps the stack centered on the middle axis with minimal slope change
 ax.stackplot(
-    months_fine,
-    stacked_data,
-    labels=stacked_labels,
-    colors=stacked_colors,
+    position_fine,
+    data_smooth[stack_order],
+    labels=[categories[i] for i in stack_order],
+    colors=[IMPRINT_PALETTE[i] for i in stack_order],
     baseline="wiggle",
     alpha=0.9,
     edgecolor=PAGE_BG,
     linewidth=1.2,
 )
 
+# Style
 title = "streamgraph-basic · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, color=INK, fontweight="medium")
-ax.set_xlabel("Month (Jan 2023 – Dec 2024)", fontsize=10, color=INK)
+ax.set_xlabel(f"{MONTH} ({table.index[0]:%b %Y} – {table.index[-1]:%b %Y})", fontsize=10, color=INK)
 
-tick_positions = list(range(0, 24, 3))
+tick_positions = position[::3]
 ax.set_xticks(tick_positions)
-ax.set_xticklabels([month_labels[i] for i in tick_positions], fontsize=8)
+ax.set_xticklabels([f"{table.index[i]:%b}'{table.index[i]:%y}" for i in tick_positions], fontsize=8)
 ax.tick_params(axis="x", colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.set_yticks([])
+ax.set_ylabel(f"{HOURS} (layer thickness)", fontsize=10, color=INK)
 
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 ax.spines["left"].set_visible(False)
 ax.spines["bottom"].set_color(INK_SOFT)
 
-ax.set_xlim(months_fine[0], months_fine[-1])
+ax.set_xlim(position_fine[0], position_fine[-1])
 
-# Legend sits outside the axes (right margin) — the streamgraph fills nearly
+# Legend sits outside the axes (right margin): the streamgraph fills nearly
 # the full plot height everywhere, so an inside legend would always cover data.
 leg = ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=8, framealpha=0.9, borderaxespad=0)
 leg.get_frame().set_facecolor(ELEVATED_BG)
