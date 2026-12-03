@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: bokeh 3.9.2 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-08-05
@@ -13,9 +13,11 @@ from pathlib import Path
 sys.path.pop(0)
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Band, ColumnDataSource, HoverTool, Label, Title
 from bokeh.plotting import figure
+from scipy import stats
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -28,66 +30,70 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
-OUTLIER_COLOR = IMPRINT[4]  # matte red — semantic anchor for "anomalous / off-model" points
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Semantic exception: matte red marks anomalous points; the lavender position 2 is the fitted line
+OUTLIER_COLOR = IMPRINT_PALETTE[4]
 
-# Data - Study hours vs exam scores
+# Constants
+CONFIDENCE = 0.95  # width of the confidence band the spec recommends
+OUTLIER_SIGMA = 2  # residuals beyond this many standard deviations are flagged
+
+# Columns: set these to your table's column names
+HOURS = "Study hours"  # role: x
+SCORE = "Exam score (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sessions.csv")
 np.random.seed(42)
-n_points = 80
-x = np.random.uniform(1, 10, n_points)  # Study hours
-noise = np.random.normal(0, 7, n_points)
-y = 45 + 5 * x + noise  # Exam scores
-y = np.clip(y, 0, 100)  # Ensure realistic scores (0-100%)
+hours = np.random.uniform(1, 10, 80)
+noise = np.random.normal(0, 7, 80)
+score = np.clip(45 + 5 * hours + noise, 0, 100)
+df = pd.DataFrame({HOURS: hours, SCORE: score})
 
-# Linear regression calculation
+# Plot
+complete = df.dropna(subset=[HOURS, SCORE])  # a missing value draws nothing and joins no fit
+x = complete[HOURS].to_numpy(dtype=float)
+y = complete[SCORE].to_numpy(dtype=float)
+n = len(complete)
+
+# Linear regression, R² and the confidence band of the fitted line
 slope, intercept = np.polyfit(x, y, 1)
-y_pred = slope * x + intercept
-
-# Calculate R-squared
-ss_res = np.sum((y - y_pred) ** 2)
-ss_tot = np.sum((y - np.mean(y)) ** 2)
-r_squared = 1 - (ss_res / ss_tot)
-
-# Flag statistical outliers (|residual| > 2 std) to surface model fit quality
-residuals = y - y_pred
-residual_std = np.std(residuals)
-is_outlier = np.abs(residuals) > 2 * residual_std
-
-# Calculate 95% confidence interval
-n = len(x)
-x_mean = np.mean(x)
+residuals = y - (slope * x + intercept)
+ss_res = np.sum(residuals**2)
+r_squared = 1 - ss_res / np.sum((y - y.mean()) ** 2)
 se = np.sqrt(ss_res / (n - 2))
-t_value = 1.99  # t-value for 95% CI with ~78 degrees of freedom
+t_value = stats.t.ppf((1 + CONFIDENCE) / 2, n - 2)
 
-# Create sorted x values for smooth regression line and confidence band
 x_line = np.linspace(x.min(), x.max(), 100)
 y_line = slope * x_line + intercept
+se_line = se * np.sqrt(1 / n + (x_line - x.mean()) ** 2 / np.sum((x - x.mean()) ** 2))
 
-# Standard error of prediction for confidence interval
-se_y = se * np.sqrt(1 / n + (x_line - x_mean) ** 2 / np.sum((x - x_mean) ** 2))
-ci_upper = y_line + t_value * se_y
-ci_lower = y_line - t_value * se_y
+# Statistical outliers get their own source so they can carry a redundant non-color
+# channel (larger size, heavier outline): red against green alone is a CVD confusion pair
+is_outlier = np.abs(residuals) > OUTLIER_SIGMA * residuals.std()
+fit = complete.assign(Predicted=slope * x + intercept, Residual=residuals)
+normal_source = ColumnDataSource(fit[~is_outlier])
+outlier_source = ColumnDataSource(fit[is_outlier])
+line_source = ColumnDataSource({"x": x_line, "y": y_line})
+band_source = ColumnDataSource({"x": x_line, "lower": y_line - t_value * se_line, "upper": y_line + t_value * se_line})
 
-# Create figure
-# `width`/`height` are the TOTAL canvas; min_border_* reserve room for the
-# 34-50pt native-pixel chrome so nothing clips at the PNG edges.
+# `width`/`height` are the TOTAL canvas; min_border_* reserve room for the tick and label stack
 p = figure(
     width=3200,
     height=1800,
-    title="scatter-regression-linear · bokeh · anyplot.ai",
-    x_axis_label="Study Hours",
-    y_axis_label="Exam Score (%)",
-    toolbar_location=None,  # default toolbar adds ~30-50px above the plot, shrinking the PNG below 1800px
+    title="scatter-regression-linear · python · bokeh · anyplot.ai",
+    x_axis_label=HOURS,
+    y_axis_label=SCORE,
+    toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=140,
     min_border_right=50,
 )
 
-# Subtitle giving the sample size + fit quality at a glance (bokeh Title layout)
+# Subtitle: sample size and what the band shows
 p.add_layout(
     Title(
-        text=f"n = {n_points} study sessions · linear fit with 95% confidence band",
+        text=f"n = {n} study sessions · linear fit with {CONFIDENCE:.0%} confidence band",
         text_font_size="24pt",
         text_font_style="normal",
         text_color=INK_SOFT,
@@ -95,96 +101,78 @@ p.add_layout(
     "above",
 )
 
-# Create data sources — outliers get their own source so they can carry a
-# redundant non-color channel (larger size + heavier outline), since red-vs-green
-# alone is a CVD confusion pair
-normal_source = ColumnDataSource(
-    data={"x": x[~is_outlier], "y": y[~is_outlier], "y_pred": y_pred[~is_outlier], "residual": residuals[~is_outlier]}
+p.add_layout(
+    Band(
+        base="x",
+        lower="lower",
+        upper="upper",
+        source=band_source,
+        fill_color=IMPRINT_PALETTE[0],
+        fill_alpha=0.15,
+        line_color=IMPRINT_PALETTE[0],
+        line_alpha=0.2,
+        line_width=1,
+    )
 )
-outlier_source = ColumnDataSource(
-    data={"x": x[is_outlier], "y": y[is_outlier], "y_pred": y_pred[is_outlier], "residual": residuals[is_outlier]}
-)
-line_source = ColumnDataSource(data={"x": x_line, "y": y_line})
-band_source = ColumnDataSource(data={"x": x_line, "lower": ci_lower, "upper": ci_upper})
 
-# Add confidence interval band
-band = Band(
-    base="x",
-    lower="lower",
-    upper="upper",
-    source=band_source,
-    fill_color=IMPRINT[0],
-    fill_alpha=0.15,
-    line_color=IMPRINT[0],
-    line_alpha=0.2,
-    line_width=1,
-)
-p.add_layout(band)
+p.line("x", "y", source=line_source, line_color=IMPRINT_PALETTE[1], line_width=4, legend_label="Linear Regression")
 
-# Add regression line
-p.line("x", "y", source=line_source, line_color=IMPRINT[1], line_width=4, legend_label="Linear Regression")
-
-# Add scatter points
 normal_scatter = p.scatter(
-    "x",
-    "y",
+    HOURS,
+    SCORE,
     source=normal_source,
     size=11,
-    color=IMPRINT[0],
+    color=IMPRINT_PALETTE[0],
     alpha=0.7,
     line_color=PAGE_BG,
     line_width=1,
     legend_label="Data Points",
 )
-
-# Outliers beyond 2 std of the residual get the matte-red semantic anchor PLUS a
-# redundant non-color channel (larger size, heavier ink-colored outline) so the
-# distinction survives when red/green cannot be resolved (CVD-safe)
 outlier_scatter = p.scatter(
-    "x",
-    "y",
+    HOURS,
+    SCORE,
     source=outlier_source,
     size=17,
     color=OUTLIER_COLOR,
     alpha=0.85,
     line_color=INK,
     line_width=2.5,
-    legend_label="Outlier (|residual| > 2σ)",
+    legend_label=f"Outlier (|residual| > {OUTLIER_SIGMA}σ)",
 )
 
-# Add hover tooltip to both point layers
-hover = HoverTool(
-    renderers=[normal_scatter, outlier_scatter],
-    tooltips=[
-        ("Study Hours", "@x{0.0}"),
-        ("Exam Score", "@y{0.0}"),
-        ("Predicted", "@y_pred{0.0}"),
-        ("Residual", "@residual{+0.0}"),
-    ],
+p.add_tools(
+    HoverTool(
+        renderers=[normal_scatter, outlier_scatter],
+        tooltips=[
+            (HOURS, f"@{{{HOURS}}}{{0.0}}"),
+            (SCORE, f"@{{{SCORE}}}{{0.0}}"),
+            ("Predicted", "@Predicted{0.0}"),
+            ("Residual", "@Residual{+0.0}"),
+        ],
+    )
 )
-p.add_tools(hover)
 
-# Add R² and equation annotation
-r2_text = f"R² = {r_squared:.3f}"
-equation_text = f"y = {slope:.2f}x + {intercept:.2f}"
-annotation = Label(
-    x=1.5,
-    y=92,
-    text=f"{equation_text}\n{r2_text}",
-    text_font_size="22pt",
-    text_color=INK,
-    background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.9,
-    border_line_color=INK_SOFT,
-    border_line_width=1.5,
-    border_radius=8,
+# Equation and R², in the open upper-left corner above the rising line
+p.add_layout(
+    Label(
+        x=x.min(),
+        y=y.max() - 0.1 * (y.max() - y.min()),
+        text=f"y = {slope:.2f}x + {intercept:.2f}\nR² = {r_squared:.3f}",
+        text_font_size="30pt",
+        text_color=INK,
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.9,
+        border_line_color=INK_SOFT,
+        border_line_width=1.5,
+        border_radius=8,
+        padding=14,
+    )
 )
-p.add_layout(annotation)
 
-# Styling - theme-adaptive chrome
+# Theme-adaptive chrome
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
@@ -209,18 +197,22 @@ p.ygrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_alpha = 0.15
 
-p.legend.label_text_font_size = "34pt"
 p.legend.location = "bottom_right"
+p.legend.label_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
-p.legend.click_policy = "hide"  # interactive: click a legend entry to toggle it (HTML view)
+p.legend.click_policy = "hide"  # click a legend entry to toggle it in the HTML view
 
-# Save HTML
+# Save HTML, then screenshot it with headless Chrome
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with Selenium
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -236,10 +228,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-# headless Chrome's --window-size sets the OUTER window, which still reserves
-# a phantom title-bar height even headless — pin the viewport exactly via CDP.
+# --window-size sets the OUTER window, so pin the viewport exactly via CDP
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
