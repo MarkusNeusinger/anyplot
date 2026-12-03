@@ -12,63 +12,60 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-dark.html
-quality_score: 64
+quality_score: 63
 review:
   strengths:
-  - Labels alternate above and below a drawn timeline line, tied to markers by connectors
+  - Labels alternate above and below a drawn timeline line, tied to markers by dotted
+    connectors
   - Theme tokens threaded through all chrome; both renders readable
   - Hover template with customdata shows the event name and full date in the HTML
   weaknesses:
-  - 'SC-03, SC-02, DQ-01 (both): the nine markers are placed at integer positions
-    0-8, evenly spaced, so a 4-month gap looks like a 14-month gap and the clusters
-    and gaps of the dates vanish (C1) → plot each marker at its datetime on a date
-    x-axis. Likely cause: df[''x_pos''] = range(len(df)) used as x.'
-  - 'SC-02, SC-04 (both): six categories share four colours - Market and Growth are
-    both #009E73, Recovery and Correction both #C475FD - so the legend cannot tell
-    them apart (C4) → one Imprint position per category in order. Likely cause: the
-    colors dict reusing IMPRINT[0] and IMPRINT[1].'
+  - 'SC-03, SC-02, DQ-01 (both): the nine markers sit at integer positions 0-8, evenly
+    spaced, so a 4-month gap looks like a 14-month gap and the clusters and gaps of
+    the dates vanish (C1) → plot each marker at its datetime on a date x-axis. Likely
+    cause: df[''x_pos''] = range(len(df)) used as x.'
+  - 'SC-02, SC-04 (both): six categories share four colors - Market and Growth both
+    #009E73, Recovery and Correction both #C475FD - so the legend cannot tell them
+    apart (C4) → one Imprint position per category in order. Likely cause: the colors
+    dict reusing IMPRINT[0] and IMPRINT[1].'
   - 'SC-04 (both): the title reads ''timeline-basic · plotly · anyplot.ai'' without
     the language segment → ''timeline-basic · python · plotly · anyplot.ai''. Likely
     cause: the title text.'
-  - 'VQ-05 (both): canvas is 4800x2700 instead of 3200x1800 (+1600 x +900 px), and
-    large empty bands sit above and below the labels → 3200x1800. Likely cause: write_image(width=1600,
+  - 'VQ-05 (both): canvas is 4800x2700 instead of 3200x1800 (+1600 x +900 px), with
+    wide empty bands above and below the labels → 3200x1800. Likely cause: write_image(width=1600,
     height=900, scale=3).'
   - 'VQ-02 (both): the dotted connectors run through every date label (''Dec 2018'',
-    ''Jul 2019'', ...) → end the connector short of the label or place the date with
+    ''Jul 2019'', ...) → end the connector short of the label or set the date with
     the event name. Likely cause: date annotations at y=±0.15 on connectors spanning
     0 to ±0.4.'
-  - 'DQ-02 (both): real market events carry dates and names that do not match them:
-    ''Bank Crisis Resolved'' sits on 2023-03-10, the day the bank failure began; ''AI
-    Boom Peaks'' (Jan 2024) and ''Bull Run Begins'' (Jul 2019) are invented milestones;
-    and the six categories Market / Growth / Expansion / Recovery overlap in meaning
-    → a self-contained milestone set (for example a fictional product roadmap with
-    Planning / Build / Launch phases), or real events at their correct dates with
-    distinct categories. Likely cause: the DATE / EVENT / CATEGORY lists in the data
-    dict.'
+  - 'DQ-02 (both): real market events carry wrong or invented dates (''Bank Crisis
+    Resolved'' on 2023-03-10, the day the bank failure began; ''AI Boom Peaks'', ''Bull
+    Run Begins'') and the categories Market / Growth / Expansion / Recovery overlap
+    → a self-contained fictional milestone set with distinct categories. Likely cause:
+    the date / event / category lists.'
   - 'CQ-04 (code): tickvals [0, 2, 4, 6, 8] with hand-typed ticktext duplicate the
-    dates, and the palette comments name Okabe-Ito colours (vermillion, reddish purple)
-    that the hex values are not → a datetime x-axis derives the ticks; fix the comments.
-    Likely cause: the index-based x axis.'
+    dates, and the palette comments name Okabe-Ito colors the hex values are not →
+    let a datetime x-axis derive the ticks; fix the comments. Likely cause: the index-based
+    x axis.'
   - 'LM-01 (code): integer x positions with typed tick labels bypass plotly''s native
     date axis → pass the datetimes as x and format with tickformat. Likely cause:
-    x_pos column.'
-  - 'Suggestion: a smaller canvas-filling layout would bring the labels closer to
-    the line.'
+    the x_pos column.'
+  - 'Suggestion: a canvas-filling layout would bring the labels closer to the line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; canvas 4800x2700.
-      Chrome: title 'timeline-basic · plotly · anyplot.ai' (no language segment), x-axis title 'Economic Timeline (2018-2024)', five typed date ticks, legend box at top with six categories - all dark text, readable.
-      Data: nine markers evenly spaced on a drawn horizontal line, dotted connectors to event names alternating above and below; date labels struck through by the connectors. Colours: Market and Growth both #009E73, Recovery and Correction both #C475FD, Crisis #4467A3, Expansion #BD8233.
+      Chrome: title 'timeline-basic · plotly · anyplot.ai' (no language segment), x-axis title 'Economic Timeline (2018-2024)', five typed date ticks, boxed horizontal legend at top with six categories; all dark text, readable.
+      Data: nine markers evenly spaced on a drawn horizontal line, dotted connectors to event names alternating above and below; the date labels sit on the connectors and are struck through. Market and Growth both #009E73, Recovery and Correction both #C475FD, Crisis #4467A3, Expansion #BD8233.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis title, ticks and legend in light text; no dark-on-dark.
-      Data: same positions and colours as light; connectors in light grey.
+      Data: identical positions and colors to the light render; connectors in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -77,10 +74,10 @@ review:
         max: 8
         passed: true
         comment: Title 28, axis title 22, ticks 16, event labels 18, date labels 14
-          px; readable in both themes
+          at 1600x900; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Dotted connectors run straight through every date label (defect line)
@@ -89,19 +86,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Markers size 14 with page-coloured outline, clearly visible
+        comment: Markers size 14 with page-colored outline, clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Colour not the only signal; every event labelled
+        comment: Every event labelled; color not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 2
         max: 4
         passed: false
-        comment: Canvas 4800x2700 instead of 3200x1800 (defect line)
+        comment: Canvas 4800x2700 instead of 3200x1800, wide empty bands above and
+          below the labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,7 +111,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colours, first #009E73, correct backgrounds in both themes'
+        comment: 'Imprint hues, first #009E73, correct backgrounds in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -137,7 +135,7 @@ review:
         passed: true
         comment: Default
     spec_compliance:
-      score: 7
+      score: 8
       max: 15
       items:
       - id: SC-01
@@ -148,27 +146,27 @@ review:
         comment: Horizontal event timeline with markers, connectors and labels
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 2
         max: 4
         passed: false
         comment: C1 missed (markers evenly spaced) and C4 missed (two categories share
-          each colour) (defect lines)
+          each of two colors) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 0
         max: 3
         passed: false
-        comment: Markers placed at integer index positions, not at their dates (defect
+        comment: Markers at integer index positions 0-8, not at their dates (defect
           line)
       - id: SC-04
         name: Title & Legend
         score: 1
         max: 3
         passed: false
-        comment: Title lacks the language segment; legend entries share colours (defect
-          line)
+        comment: Title lacks the language segment; legend entries share colors (defect
+          lines)
     data_quality:
-      score: 11
+      score: 10
       max: 15
       items:
       - id: DQ-01
@@ -180,10 +178,10 @@ review:
           line)
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Real market events with wrong or invented dates and overlapping category
+        comment: Real market events with wrong or invented dates, overlapping category
           names (defect line)
       - id: DQ-03
         name: Appropriate Scale
@@ -218,8 +216,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Hand-typed tickvals/ticktext and palette comments naming the wrong
-          colours (defect line)
+        comment: Hand-typed tickvals/ticktext duplicate the dates; palette comments
+          name wrong colors (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,8 +233,8 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Integer x positions with typed tick labels instead of plotly's date
-          axis
+        comment: Integer x positions with typed tick labels bypass plotly's date axis
+          (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -245,7 +243,13 @@ review:
         comment: 'Default: customdata hover only'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 17490
+    code: regression
+    note: '#17490 was kept because the review found it worse than the live version
+      here: data scenario replaced on a -basic spec (data and labels of both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
