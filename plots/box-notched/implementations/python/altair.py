@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -178,7 +178,7 @@ median_line = (
 # Mean diamond — a second, distinct central-tendency marker beside the median notch
 mean_marker = (
     alt.Chart(stats_df)
-    .mark_point(shape="diamond", size=160, filled=True, color=INK, opacity=0.9, stroke=PAGE_BG, strokeWidth=1)
+    .mark_point(shape="diamond", size=70, filled=False, color=INK, opacity=1, strokeWidth=2.5)
     .encode(x=x_enc, y=alt.Y("mean", type="quantitative"), tooltip=tooltip_fields)
 )
 
