@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: bokeh 3.9.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-05
@@ -9,8 +9,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,36 +24,50 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first series is always #009E73)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette, all eight positions in canonical order (first series is always #009E73)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: monthly sales (thousands $) for 4 product lines over 12 months
-np.random.seed(42)
+# Constants
+LINE_DASHES = ["solid", "solid", "dashed", "dotted"]  # varied styles as a second cue next to color
+
+# Columns
+MONTH = "Month"  # role: x
+SALES = ["Electronics", "Clothing", "Furniture", "Groceries"]  # role: y
+SALES_LABEL = "Sales (thousands $)"  # role: extra
+PRODUCT = "Product line"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+rng = np.random.RandomState(42)
 months = np.arange(1, 13)
 month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+df = pd.DataFrame(
+    {
+        MONTH: month_labels,
+        SALES[0]: 45 + np.cumsum(rng.randn(12) * 3) + months * 2,
+        SALES[1]: 35 + np.cumsum(rng.randn(12) * 2.5) + np.sin(months * np.pi / 6) * 8,
+        SALES[2]: 25 + np.cumsum(rng.randn(12) * 2) + months * 0.5,
+        SALES[3]: 55 + np.cumsum(rng.randn(12) * 1.5),
+    }
+)
 
-electronics = 45 + np.cumsum(np.random.randn(12) * 3) + months * 2
-clothing = 35 + np.cumsum(np.random.randn(12) * 2.5) + np.sin(months * np.pi / 6) * 8
-furniture = 25 + np.cumsum(np.random.randn(12) * 2) + months * 0.5
-groceries = 55 + np.cumsum(np.random.randn(12) * 1.5)
+# Plot
+months_in_order = list(df[MONTH])
 
-series_names = ["Electronics", "Clothing", "Furniture", "Groceries"]
-series_data = [electronics, clothing, furniture, groceries]
-line_dashes = ["solid", "solid", "dashed", "dotted"]
+# The line that closes the period highest is the focal series: full opacity,
+# thicker line and an end-of-line value label; the others recede slightly.
+end_row = df[SALES].dropna(how="all").iloc[-1]
+focal_series = end_row.idxmax()
+end_month = df.loc[end_row.name, MONTH]
 
-# Electronics closes the year as the strongest performer — give it visual
-# emphasis (full opacity, thicker line) so the eye has a focal point; the
-# other series recede slightly but stay fully legible.
-focal_series = "Electronics"
-
-# Figure — 3200x1800 landscape canvas (see prompts/library/bokeh.md "Canvas — hard rule")
+# Figure: 3200x1800 landscape canvas (see prompts/library/bokeh.md "Canvas, hard rule")
 title = "line-multi · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Month",
-    y_axis_label="Sales (thousands $)",
+    x_range=months_in_order,
+    x_axis_label=MONTH,
+    y_axis_label=SALES_LABEL,
     toolbar_location=None,  # avoids the ~30-50px toolbar padding that shrinks the PNG
     min_border_bottom=160,
     min_border_left=180,
@@ -60,58 +75,71 @@ p = figure(
     min_border_right=50,
 )
 
-for name, data, color, dash in zip(series_names, series_data, IMPRINT_PALETTE, line_dashes, strict=True):
-    source = ColumnDataSource(data={"x": months, "y": data, "month": month_labels})
+source = ColumnDataSource(df)
+for i, name in enumerate(SALES):
     is_focal = name == focal_series
+    color = IMPRINT_PALETTE[i]
 
     p.line(
-        x="x",
-        y="y",
+        x=MONTH,
+        y=name,
         source=source,
         line_width=4.5 if is_focal else 3,
         line_color=color,
-        line_dash=dash,
+        line_dash=LINE_DASHES[i % len(LINE_DASHES)],
         line_alpha=1.0 if is_focal else 0.75,
-        legend_label=name,
+        legend_label=str(name),
     )
     scatter = p.scatter(
-        x="x", y="y", source=source, size=20 if is_focal else 15, color=color, alpha=1.0 if is_focal else 0.75
+        x=MONTH,
+        y=name,
+        source=source,
+        name=name,
+        size=20 if is_focal else 15,
+        color=color,
+        alpha=1.0 if is_focal else 0.75,
+    )
+    # "$name" is the series (the glyph's name), "@$name" its value in the hovered row
+    p.add_tools(
+        HoverTool(
+            renderers=[scatter],
+            tooltips=[(PRODUCT, "$name"), (MONTH, f"@{{{MONTH}}}"), (SALES_LABEL, "$@$name{0,0.0}k")],
+        )
     )
 
-    hover = HoverTool(renderers=[scatter], tooltips=[("Month", "@month"), ("Sales", "$@y{0,0.0}k")])
-    p.add_tools(hover)
-
-# End-of-line value annotation on the focal series — reinforces the "strongest
-# performer" story beyond what the line/marker emphasis alone conveys.
-focal_index = series_names.index(focal_series)
-focal_end_x, focal_end_y = months[-1], series_data[focal_index][-1]
-end_label = Label(
-    x=focal_end_x,
-    y=focal_end_y,
-    text=f"${focal_end_y:.0f}k",
+# End-of-line value label above the focal series' last marker
+focal_end = ColumnDataSource(
+    {"x": [end_month], "y": [end_row[focal_series]], "label": [f"${end_row[focal_series]:.0f}k"]}
+)
+p.text(
+    x="x",
+    y="y",
+    text="label",
+    source=focal_end,
     text_font_size="30pt",
     text_font_style="bold",
-    text_color=IMPRINT_PALETTE[focal_index],
+    text_color=IMPRINT_PALETTE[SALES.index(focal_series)],
     text_align="right",
     text_baseline="bottom",
-    x_offset=-8,
-    y_offset=-16,
+    x_offset=10,
+    y_offset=-26,
 )
-p.add_layout(end_label)
 
-# Legend — inside the plot frame, click a label to hide that series
-if p.legend:
-    p.legend.location = "top_left"
-    p.legend.click_policy = "hide"
-    p.legend.label_text_font_size = "34pt"
-    p.legend.glyph_height = 36
-    p.legend.glyph_width = 36
-    p.legend.spacing = 14
-    p.legend.padding = 24
-    p.legend.background_fill_color = ELEVATED_BG
-    p.legend.background_fill_alpha = 0.9
-    p.legend.border_line_color = INK_SOFT
-    p.legend.label_text_color = INK_SOFT
+# Legend: inside the plot frame, click a label to hide that series
+p.legend.location = "top_left"
+p.legend.click_policy = "hide"
+p.legend.label_text_font_size = "34pt"
+p.legend.title = PRODUCT
+p.legend.title_text_font_size = "34pt"
+p.legend.title_text_color = INK
+p.legend.glyph_height = 36
+p.legend.glyph_width = 36
+p.legend.spacing = 14
+p.legend.padding = 24
+p.legend.background_fill_color = ELEVATED_BG
+p.legend.background_fill_alpha = 0.9
+p.legend.border_line_color = INK_SOFT
+p.legend.label_text_color = INK_SOFT
 
 # Title styling
 p.title.text_font_size = "50pt"
@@ -147,10 +175,6 @@ p.outline_line_color = None
 p.y_range.range_padding = 0.12
 p.x_range.range_padding = 0.04
 
-# Month tick labels
-p.xaxis.ticker = list(range(1, 13))
-p.xaxis.major_label_overrides = dict(zip(range(1, 13), month_labels, strict=True))
-
 # Save HTML
 output_file(f"plot-{THEME}.html")
 save(p)
@@ -174,6 +198,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # a phantom title-bar height even headless — pin the viewport exactly via CDP.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
