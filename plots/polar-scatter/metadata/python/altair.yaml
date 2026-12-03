@@ -2,58 +2,58 @@ library: altair
 language: python
 specification_id: polar-scatter
 created: '2025-12-26T16:15:41Z'
-updated: '2026-05-09T10:47:02Z'
-generated_by: claude-haiku
-workflow_run: 25599071742
+updated: '2026-12-03T17:29:54Z'
+generated_by: claude-sonnet
+workflow_run: 47161414209
 issue: 2023
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-dark.html
-quality_score: 74
+quality_score: 83
 review:
   strengths:
-  - Theme tokens applied throughout; both renders readable
-  - 'Imprint colours with #009E73 first and correct page backgrounds'
-  - Typed tooltips and .interactive() zoom/pan in the HTML output
-  - Wind scenario with two prevailing directions and scattered evening winds
+  - Compass bearing mapped correctly (0° at north, clockwise via x=r·sin θ, y=r·cos
+    θ), with compass names paired with degrees
+  - Subtitle states the axis roles and the bearing convention, giving the chart a
+    clear title/subtitle hierarchy
+  - Ring labels placed on the 67.5° ray, clear of spokes and compass labels; ring
+    step computed as a nice step from the data
+  - Translucent markers with a page-colored outline keep the dense NW/SE clusters
+    readable in both themes
+  - Full eight-color Imprint list with theme tokens threaded through every chrome
+    element; both renders theme-correct
+  - Typed, escaped tooltips and .interactive() pan/zoom in the HTML output
   weaknesses:
-  - 'VQ-05 (both): the saved PNG is 5262x4929, neither 3200x1800 nor 2400x2400, and
-    the legend is jammed into the top-right corner → 2400x2400 (−2862 × −2529 px).
-    Likely cause: .properties(width=1600, height=1600) with scale_factor=3.0 and no
-    pad-to-target step.'
-  - 'SC-03 (both): wind directions are drawn counter-clockwise from east while the
-    labels name compass bearings, so 315° (north-westerly) winds sit under ''SE (315°)''
-    and the ''N'' label reads 90° → 0° at north, increasing clockwise. Likely cause:
-    x = r·cos(θ), y = r·sin(θ) and the direction_names dict.'
-  - 'SC-04 (both): title ''polar-scatter · altair · anyplot.ai'' lacks the language
-    segment → ''polar-scatter · python · altair · anyplot.ai''. Likely cause: the
-    alt.Title string.'
-  - 'VQ-03 (light): rings and spokes at opacity 0.10 nearly vanish on #FAF8F1, so
-    the radial gridlines the Notes ask for barely read → about 0.2 (+0.1). Likely
-    cause: mark_line(opacity=0.10).'
-  - 'CQ-01 (code): no # Data / # Plot zones, no column constants for theta / radius
-    / category, and IMPRINT lists 3 of 8 positions → column constants above one Data
-    block that binds df, and the full eight-colour list. Likely cause: data generation,
-    Cartesian conversion and plotting interleaved.'
-  - 'Suggestion: a subtle emphasis on the two prevailing sectors could guide the eye.'
+  - 'SC-02 (both): the outer ring sits at 20 m/s, exactly the clipped maximum, so
+    markers at 20 m/s (e.g. the NW outlier) lie on the rim instead of inside it as
+    C2 asks → a rim one step past the largest value (25 m/s, +5). Likely cause: the
+    nice-step search picks step ≥ max/RING_COUNT, which equals the max when it is
+    already a multiple; use a strict > or add one ring.'
+  - 'VQ-05 (both): the legend sits flush left in the bottom band, off the vertical
+    axis the title and polar disc are centred on, leaving the right half of the band
+    empty → centre it under the disc. Likely cause: configure_legend(orient="bottom")
+    without legendX / a centred layout.'
+  - 'Suggestion: size the chart with autosize=alt.AutoSizeParams(type="fit", contains="padding")
+    as the library prompt''s canvas section describes, instead of relying on the resize-and-pad
+    block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 5262x4929 canvas.
-      Chrome: bold title 'polar-scatter · altair · anyplot.ai' at the very top; compass labels 'E (0°)', 'N (90°)', 'W (180°)', 'S (270°)' and diagonals in bold INK_SOFT; radial labels '5/10/15/20 m/s' along the east spoke; rings and spokes at opacity 0.10 are barely visible; small legend 'Time of Day' squeezed into the top-right corner.
-      Data: 120 filled circles at 0.8 opacity — Morning #009E73 in the lower-right sector labelled SE, Afternoon #C475FD in the upper-left sector labelled NW, Evening #4467A3 near the centre.
-      Legibility verdict: PASS (text readable; grid very faint)
+      Background: warm off-white #FAF8F1 on a 2400x2400 canvas.
+      Chrome: bold dark title 'polar-scatter · python · altair · anyplot.ai' centred at top, INK_SOFT subtitle explaining radius = wind speed (m/s) and angle = compass bearing clockwise from north; bold compass labels N (0°) at top through NW (315°); ring labels 5/10/15/20 along a 67.5° ray; four rings and eight spokes in soft grey at 0.35 opacity, visible but lighter than markers; legend 'Time of day' in an elevated box at bottom left. All text readable.
+      Data: 120 translucent circles with a thin page-colored outline — Morning #009E73 clustered toward NW with strong outliers, Afternoon #C475FD clustered SE, Evening #4467A3 near the centre; one afternoon outlier near S.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light INK, compass and radial labels in light grey, grid faint grey, legend on #242420 with light text; no dark-on-dark text.
-      Data: identical hues and positions to the light render.
+      Chrome: title in light INK, subtitle, compass and ring labels in light grey INK_SOFT, rings and spokes subtle grey, legend box on #242420 with light text and light frame. No dark-on-dark text.
+      Data: identical categorical hues and positions to the light render; outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,70 +61,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, compass labels 18 bold, radial labels 14 at scale 3 all
-          at or above reference in both themes
+        comment: Title, subtitle, bold compass labels and ring labels all explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or markers
+        comment: No text collides with text or markers; ring labels sit on a ray between
+          spokes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Rings and spokes at opacity 0.10 almost vanish on the light background
-          (defect line)
+        comment: 120 markers at size 110, alpha 0.75 with a page-colored outline;
+          rings and spokes at 0.35 opacity visible but lighter than markers in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-distinguishable trio
+        comment: Green / purple / blue trio is CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
         passed: false
-        comment: Saved PNG is 5262x4929, neither canonical size; legend squeezed into
-          the top-right corner (defect line)
+        comment: Square 2400x2400 canvas; polar disc well sized, but the legend sits
+          flush left in the bottom band, off the chart's centre axis (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass/degree labels, m/s radial units
+        comment: Subtitle names radius as Wind speed (m/s) and angle as compass bearing;
+          compass labels carry degrees
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint order, correct backgrounds in both themes'
+        comment: '#009E73 first, Imprint order, full eight-color list; #FAF8F1 / #1A1A17
+          backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Clear title/subtitle hierarchy with a subtitle that states the bearing
+          convention; compass names paired with degrees in bold INK_SOFT
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline; nothing beyond
+        comment: Ring labels placed on the 67.5° ray clear of spokes and compass labels;
+          nice-step ring spacing computed from the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no chosen hierarchy
+        comment: Data displayed; prevailing NW/SE clusters emerge from the data, no
+          hierarchy chosen beyond that
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,27 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar scatter
+        comment: Polar scatter on a layered Cartesian projection; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Radial gridlines, 45° angular ticks, colour legend, radius from zero
+        passed: false
+        comment: 'Radial rings, 45° compass ticks in degrees, color legend, translucency
+          and outline present; C2 missed: rim at 20 equals the clipped maximum, so
+          markers at 20 m/s sit on the rim rather than inside it (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'Wind directions drawn counter-clockwise from east with compass names
-          on mathematical angles: 315° (NW) winds sit under the ''SE'' label (defect
-          line)'
+        comment: Compass bearing mapped clockwise from north via x=r·sin θ, y=r·cos
+          θ; marks at their data values; radius starts at 0
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the language segment (defect line)
+        comment: Title 'polar-scatter · python · altair · anyplot.ai' correct; legend
+          'Time of day' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -162,30 +171,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, scatter, outliers
+        comment: Two prevailing clusters, scattered light winds, a few strong outliers,
+          interleaving categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wind observations, neutral
+        comment: 'Wind observations by time of day: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1–20 m/s, 0–360°
+        comment: 1–20 m/s speeds and 0–360° bearings are sensible for surface wind
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot zones, no column constants, 3-colour palette list (defect
-          line)
+        passed: true
+        comment: Imports → constants → Data → Plot → Save at top level; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,19 +206,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used (PIL for the canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: Appropriate; comprehensions build grids, no over-engineering
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
       score: 5
       max: 10
@@ -219,25 +228,33 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered charts, configure_* methods
+        comment: 'Layered alt.Chart objects on one shared scale with configure_* chrome:
+          the default idiomatic level'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltips plus .interactive()
+        comment: Typed, escaped tooltips and .interactive() pan/zoom in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T17:25:29Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
+  - polar-projection
   - layer-composition
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep: []
   styling:
+  - alpha-blending
+  - edge-highlighting
   - grid-styling
+  - minimal-chrome
