@@ -1,7 +1,7 @@
 """ anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-09
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -22,9 +22,14 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions; the Sharpe ratio uses the sequential Imprint colormap
+# Imprint palette: all eight positions; the Sharpe ratio uses the sequential Imprint colormap (marks stops)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 RISK_FREE_RATE = 3.0  # annual risk-free rate, in the unit of the return column (%)
