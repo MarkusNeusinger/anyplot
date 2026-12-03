@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -127,7 +127,7 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="curve-dose-response · python · pygal · anyplot.ai",
-    x_title=f"log₁₀ {CONC}",
+    x_title="Concentration (log scale)",
     y_title=RESPONSE,
     show_dots=False,
     stroke=True,
