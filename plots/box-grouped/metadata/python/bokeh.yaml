@@ -2,134 +2,130 @@ library: bokeh
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:55:50Z'
-updated: '2026-08-18T08:58:35Z'
+updated: '2026-12-03T05:05:46Z'
 generated_by: claude-sonnet
-workflow_run: 32117476255
+workflow_run: 47038791492
 issue: 2017
-language_version: 3.13.15
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - Correct manual grouped box-plot construction — segments for whiskers/caps, vbar
-    for the quartile box, and correctly computed 1.5*IQR whisker bounds with outliers
-    plotted separately
-  - Consistent box widths (0.22) across all category/subcategory combinations, with
-    distinct Imprint-palette colors assigned in canonical order (Junior=#009E73, Senior=#C475FD,
-    Lead=#4467A3)
-  - Theme-adaptive chrome fully threaded through title, axes, grid, legend, and median-line
-    color — both renders are legible and data colors are identical between light and
-    dark
-  - 'Data-driven DE-03 annotation: an Arrow + Label call out the department with the
-    largest Junior→Lead score gap, computed from the actual medians rather than hardcoded
-    — creates a real focal point instead of generic color coding'
-  - Bokeh-distinctive HoverTool with four tooltip fields (Department, Level, Median,
-    Q1–Q3) wired to the box renderers in the HTML artifact — genuine library-specific
-    interactivity, doesn't affect the static PNG
-  - Legend clearly separated to the right with an elevated background panel, border,
-    and appropriately sized text
-  - Realistic, neutral synthetic data (department x experience-level performance scores)
-    with plausible outliers for visual interest
+  - 'Boxes built the bokeh way: vbar on a ColumnDataSource for Q1-Q3 with segment
+    whiskers, caps and median lines; whiskers at 1.5 IQR and outliers at their values'
+  - Theme tokens threaded through title, axes, grid, legend and median lines; median
+    line flips INK so it stays visible on every fill in both themes
+  - Imprint colors in canonical order, identical across themes, with one consistent
+    box width and offsets computed from the subcategory count
+  - HoverTool on the box renderers exposes department, level, median and Q1-Q3 in
+    the HTML artifact
+  - Page background painted in the theme color before the screenshot, so the dark
+    render has no light canvas-edge line
   weaknesses:
-  - Aesthetic sophistication is solid but not exceptional — alpha-blended fills and
-    a styled legend panel are the main flourishes; further typographic hierarchy or
-    a more distinctive color treatment would push DE-01 higher
-  - Visual refinement stops at the subtle dashed grid and borderless outline; no further
-    refinement (e.g. finer grid weight variation, more deliberate whitespace rhythm)
-    beyond that baseline
-  - calc_boxplot_stats is a small standalone helper function rather than fully inlined
-    KISS-style code — acceptable given the repeated per-group percentile math, but
-    still noted for CQ-01
+  - 'VQ-01 (both): the callout ''Junior → Lead: +19 pts'' is set at 22 pt italic in
+    INK_SOFT and reads small beside the 34 pt tick labels → about 30-34 pt (+8 to
+    +12 pt). Likely cause: Label text_font_size="22pt".'
+  - 'DQ-03 (both): scores are clipped to 40-100, yet the Sales Junior outlier is placed
+    at 105, above the scale''s own ceiling, and several whiskers pile up exactly at
+    100 → keep every generated value inside one plausible range (e.g. outliers at
+    98 or 38 within 0-100, or drop the clip). Likely cause: extra_points value 105
+    with np.clip(…, 40, 100).'
+  - 'Suggestion: give the legend a title from the LEVEL constant so it reads ''Level''
+    above the entries.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "box-grouped · python · bokeh · anyplot.ai" centered at top; dark "Department"/"Performance Score" axis labels; softer-gray tick labels; subtle dashed gridlines. A dark italic annotation "Junior → Lead: +19 pts" with a horizontal double-headed arrow sits above the Sales group, connecting the Junior and Lead box positions. Legend sits top-right in an elevated off-white panel with a thin border, well clear of the canvas edge.
-      Data: Three boxes per department (Sales, Engineering, Marketing, Support) in Imprint canonical order — green #009E73 (Junior), purple #C475FD (Senior), blue-gray #4467A3 (Lead) — each with a dark median line, whisker stems/caps, and outlier circles. The annotation arrow's start point sits just right of the Sales-Junior outlier dot with a small visible gap, no overlap.
-      Legibility verdict: PASS — all title, axis, tick, legend, and annotation text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1 across the whole canvas, no white edge.
+      Chrome: bold INK title 'box-grouped · python · bokeh · anyplot.ai' centered top; italic 'Department' / 'Performance Score' axis titles; INK_SOFT ticks 30-110 and Sales/Engineering/Marketing/Support; faint dashed grid; L-shaped axes only; small italic callout 'Junior → Lead: +19 pts' with a double-headed arrow above Sales; legend Junior/Senior/Lead top-right in an elevated panel. All readable.
+      Data: four clusters of three boxes, Junior #009E73, Senior #C475FD, Lead #4467A3, INK_SOFT outlines, dark median lines, whiskers with caps, outlier dots in the box colors (Sales 105/35, Sales Senior ~52, Engineering Lead ~58/38, Support Junior 100, Support Lead three low points).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis labels, and tick labels flip to light/white tones and remain fully legible; grid stays subtle. The "Junior → Lead: +19 pts" annotation and arrow flip to light gray, still positioned identically above the Sales group. Legend uses a dark elevated background with light border and light text.
-      Data: Box fill colors are identical to the light render (green/purple/blue-gray Imprint values), confirming only chrome flipped. Median lines flip to white/light for contrast against the fills. No dark-on-dark failures anywhere — title, ticks, legend text, and annotation are all light-on-dark and legible.
-      Legibility verdict: PASS — no dark-on-dark or unreadable elements found; both renders are theme-correct.
+      Background: warm near-black #1A1A17, no light edge line.
+      Chrome: title, axis titles, ticks, callout and legend text flip to light tones and are readable; grid subtle; legend panel #242420 with light border. No dark-on-dark text.
+      Data: box and outlier colors identical to the light render; median lines flip to near-white and stay visible on every fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit font sizes throughout; all text readable in both themes
+        passed: false
+        comment: Explicit sizes (50/42/34 pt) readable in both themes; the 22 pt italic
+          callout text reads small beside the 34 pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; annotation arrow sits clear of the Sales-Junior
-          outlier dot
+        comment: No text collides with text or marks; callout arrow sits clear of
+          the Sales-Junior outlier
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Consistent box widths, appropriately sized outlier markers, whiskers/caps
-          all distinct
+        comment: Boxes, whiskers, caps and 18 px outlier dots clearly visible; legend
+          swatches match the box fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; not reliant on red-green as sole signal
+        comment: Green/purple/blue are CVD-distinguishable; INK_SOFT outlines separate
+          boxes from the page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing clipped
+        comment: Plot fills the 3200x1800 canvas, legend tucked top-right, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units implied; correct title format
+        comment: Department / Performance Score are reader text; a score has no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (Junior=#009E73, Senior=#C475FD, Lead=#4467A3);
-          correct theme backgrounds both renders
+        comment: 'Junior #009E73, Senior #C475FD, Lead #4467A3 in canonical order;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Alpha-blended fills and styled legend panel are solid but not exceptional
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend
+          panel; nothing typographic beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle dashed grid, borderless outline, elevated legend panel with
-          border — decent but no further refinement beyond that
+        comment: L-shaped frame, subtle dashed grid at alpha 0.15; nothing beyond
+          the spine and grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Data-driven Junior->Lead annotation with arrow gives the chart a
-          clear, computed focal point
+        passed: false
+        comment: A computed callout marks the department with the largest first-to-last
+          level median gap, giving the chart a focal point the spec does not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot
+        comment: Grouped box plot; spec is not -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median, quartile box, 1.5*IQR whiskers, outliers all present
+        comment: Side-by-side boxes per category, distinct colors, legend, one box
+          width, median/quartiles/1.5 IQR whiskers/outliers all present (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, correctly grouped by subcategory
+        comment: Category on x, score on y, axis 30-110 not forced to zero, outliers
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match subcategories
+        comment: Title in the required format; legend names Junior/Senior/Lead
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -167,29 +165,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 categories x 3 subcategories, ~50 points each, outliers included
+        comment: 4 categories x 3 levels, ~50 points each, outliers on both sides
+          of the whiskers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible department/experience-level performance scores
+        comment: Neutral department x seniority performance scores
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Scores clipped to sensible 40-100 range
+        passed: false
+        comment: Scores clipped to 40-100, yet a Sales Junior point sits at 105 above
+          that ceiling (defect line)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One small helper function (calc_boxplot_stats), otherwise flat script
+        comment: Flat script, one short calc_boxplot_stats helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,47 +201,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; appropriate complexity
+        comment: Quartiles via np.nanpercentile; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html via current bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via current bokeh API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Standard manual box-plot pattern (segment+vbar+ColumnDataSource)
-          is the correct idiom since bokeh has no native boxplot glyph
+        passed: false
+        comment: vbar on a ColumnDataSource plus segment whiskers, bokeh's standard
+          box-plot pattern; default credit
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool with 4 tooltip fields, Arrow+Label annotation, FixedTicker
-          with label overrides — genuine bokeh-specific interactivity
+        passed: false
+        comment: HoverTool on the box renderers with formatted median/IQR fields,
+          FixedTicker with major_label_overrides for the offset category axis
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T05:02:14Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - annotations
-  - manual-ticks
   - custom-legend
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -249,3 +252,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

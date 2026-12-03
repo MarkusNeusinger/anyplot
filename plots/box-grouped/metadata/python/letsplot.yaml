@@ -2,128 +2,122 @@ library: letsplot
 language: python
 specification_id: box-grouped
 created: '2025-12-25T19:56:13Z'
-updated: '2026-08-18T09:05:57Z'
+updated: '2026-12-03T05:07:41Z'
 generated_by: claude-sonnet
-workflow_run: 32118355184
+workflow_run: 47039325953
 issue: 2017
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Fix confirmed: panel_grid_minor_x/panel_grid_minor_y are now explicitly blanked,
-    so the stray un-themed bright vertical lines that broke the dark render at department-group
-    boundaries in attempt 1 are gone -- both renders now show only the intended subtle
-    y-axis grid'
-  - Mean-diamond overlay (geom_point with position_dodge, shape=18, inherit_aes=False,
-    show_legend=False) cleanly separates the median (box line) from the mean as two
-    distinct visual summaries per subgroup
-  - 'Imprint palette applied correctly: first series (Junior) = #009E73, canonical
-    order continues with #C475FD (Mid-Level) and #4467A3 (Senior); data colors pixel-identical
-    between light and dark renders'
-  - Canvas dimensions correct (3200x1800 landscape), title format exactly matches
-    the mandated pattern
-  - Clean, reproducible, KISS-structured code with correct save/move convention for
-    lets-plot-images/ output; np.random.seed(42) for determinism
+  - Box outlines, whiskers, medians and outliers all take the INK_SOFT token, so every
+    box component reads in both themes
+  - Shared position_dodge(width=0.7) keeps boxes and per-group mean points aligned
+    within each department cluster
+  - Imprint palette in canonical order, identical across themes; chrome fully theme-adaptive
+    with the 15 % grid token and an unframed panel
+  - Column constants and a replaceable data block make the file adaptable
   weaknesses:
-  - 'Design Excellence is solid but not top-tier: the mean-diamond overlay is the
-    only storytelling layer beyond the standard grouped box plot, with no further
-    annotation or emphasis (e.g. callout on the largest Junior-vs-Senior gap) to push
-    data storytelling further'
-  - 'Library Mastery is competent but fairly standard: position_dodge + geom_boxplot
-    + layered geom_point is correct grammar-of-graphics usage but doesn''t showcase
-    a more distinctive lets-plot-only feature (e.g. tooltips config, interactive legend,
-    geom_violin hybrid)'
+  - 'DQ-03 (both): the Sales Senior group shows an outlier at about 100.5 on a performance
+    score that reads as a 0-100 scale -> keep generated scores within 0-100 (about
+    -1). Likely cause: the high outliers base + 3 * spread + randn * 2 are not clipped
+    (np.clip(values, 0, 100)).'
+  - 'Suggestion: a layer_tooltips() on geom_boxplot naming the quartiles and n would
+    make the HTML view more informative.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Bold dark title "box-grouped · python · letsplot · anyplot.ai" top-left, dark axis titles "Department"/"Performance Score", dark tick labels along both axes, legend "Experience Level" at right with matching swatches for Junior/Mid-Level/Senior -- all clearly readable, no light-on-light issues. Only a subtle horizontal (y-axis) grid is visible; x-axis grid is blanked.
-      Data: Grouped boxplots for 4 departments (Engineering, Marketing, Sales, Operations), each with 3 side-by-side boxes (Junior=#009E73 green, Mid-Level=#C475FD purple, Senior=#4467A3 blue). Median line, quartile box, whiskers, gray semi-transparent outlier dots, and small light-diamond mean markers are all visible and distinguishable per box.
+      Background: warm off-white #FAF8F1, no panel frame.
+      Chrome: bold near-black title 'box-grouped · python · letsplot · anyplot.ai', axis titles 'Department' / 'Performance Score', dark-grey ticks 10-100, legend 'Experience Level' on an elevated box at right; subtle y-only grid. All readable.
+      Data: 4 departments x 3 dodged boxes (Junior #009E73, Mid-Level #C475FD, Senior #4467A3), INK_SOFT outlines, medians, whiskers and grey outlier dots, small white mean diamonds.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Light-colored title, axis titles, and tick labels -- all clearly readable, no dark-on-dark failures. Critically, the four bright un-themed vertical lines at department-group boundaries that were present in attempt 1 (an unblanked panel_grid_minor_x default) are gone in this render -- only the same subtle horizontal grid as the light render remains, confirming the fix (panel_grid_minor_x=element_blank(), panel_grid_minor_y=element_blank()) landed correctly.
-      Data: Box colors (green/purple/blue) are pixel-consistent with the light render -- only chrome flipped, as required. Outlier dots and mean-diamond markers remain visible against the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks; legend box on #242420 with light text; grid subtle. No dark-on-dark text.
+      Data: fill colors identical to the light render; outlines, medians, whiskers and outliers flip to light grey and read clearly; mean diamonds dark.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes
+        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions
+        comment: No text collisions; the few touching outlier dots are permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Boxes, whiskers, outlier dots, mean diamonds all visible; outlier
-          alpha (0.6) slightly soft
+        comment: Box outlines, whiskers, medians and outliers in INK_SOFT read clearly
+          on both pages; outliers at 1.3 with alpha 0.8
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinguishable, no red-green-only signal
+        comment: Green/purple/blue fills are CVD-distinguishable; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; attempt-1 stray-grid artifact confirmed fixed
-          in dark render
+        comment: Landscape canvas well used; right legend balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels, mandated title format
+        comment: Department / Performance Score / Experience Level taken from readable
+          column names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Data colors and backgrounds correct; dark chrome now correctly themed
-          with no un-themed panel_grid_minor artifact
+        comment: 'Junior #009E73, Mid-Level #C475FD, Senior #4467A3 identical in both
+          renders; pages #FAF8F1/#1A1A17; grid at the 15 % token'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom palette, mean-diamond overlay adds a real secondary summary
-          layer
+        passed: false
+        comment: Style-guide baseline typography and palette; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Subtle, consistent grid in both themes now that the dark-render clutter
-          is fixed
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Mean-vs-median overlay is a light second layer; no further emphasis/annotation
+        comment: 'Baseline met: no panel frame, y-only grid at 15 %; nothing beyond'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the mean diamonds are a second summary, not a chosen
+          focal point
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped/dodged box plot
+        comment: Correct dodged grouped box plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Side-by-side boxes, legend, consistent widths, full box anatomy
+        comment: Side-by-side boxes per department (C1), consistent colors and a legend
+          (C2), one width on a non-zero shared axis (C3), Q1-Q3 box, median visible
+          in both themes, 1.5 IQR whiskers and outlier points (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/fill correctly mapped
+        comment: x = Department, y = Performance Score, fill = Experience Level; axis
+          fitted to data, not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match
+        comment: Mandated title; legend 'Experience Level' with readable entries
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -161,20 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 categories x 3 subcategories, n=40+outliers per group, within spec
-          ranges
+        comment: 4 departments x 3 levels, ~40-44 points each, outliers on both sides,
+          differing spreads
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible and neutral domain
+        comment: Neutral HR performance-review scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Sensible performance-score range with realistic offsets
+        passed: false
+        comment: 'Domain-plausible 10-100 performance scores with sensible Junior
+          < Mid < Senior offsets; checked the axis: one Sales Senior outlier sits
+          at about 100.5, above the 0-100 scale the label implies (defect line). The
+          spec carries no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script
+        comment: Flat Imports -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,40 +202,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct save/move convention
+        comment: plot-{THEME}.png and .html via ggsave, moved from lets-plot-images
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper position_dodge + geom_boxplot grammar-of-graphics usage
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Mean overlay is a nice touch but otherwise fairly standard usage
+        comment: Standard geom_boxplot + scale_fill_manual + theme grammar; nothing
+          beyond the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: No lets-plot-specific feature beyond the mandated ggsave HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T05:04:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - position-dodge
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   - groupby-aggregation
   dataprep: []
   styling:
-  - publication-ready
-  - theme-adaptive-chrome
+  - alpha-blending
+  - grid-styling
