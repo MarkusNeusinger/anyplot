@@ -1,7 +1,7 @@
 """anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: pygal 3.1.3 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-08-11
+Quality: pending | Updated: 2026-08-11
 """
 
 import os
