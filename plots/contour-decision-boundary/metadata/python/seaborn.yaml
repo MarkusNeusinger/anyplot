@@ -2,67 +2,58 @@ library: seaborn
 language: python
 specification_id: contour-decision-boundary
 created: '2025-12-31T05:44:32Z'
-updated: '2026-05-16T07:06:16Z'
-generated_by: claude-haiku
-workflow_run: 25955609342
+updated: '2026-12-03T10:57:50Z'
+generated_by: claude-sonnet
+workflow_run: 47089726875
 issue: 2921
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 66
+quality_score: 81
 review:
   strengths:
-  - Theme tokens threaded through all chrome; both renders readable
-  - Translucent class regions keep the points the strongest marks
-  - SVM accuracy gives the reader a headline number
+  - Misclassified points keep their true-class color and switch only the marker shape
+    (circle → X) through seaborn's style= semantic, so a wrongly classified point
+    reads as a point of one class lying on the other class's region (C2, C3)
+  - One sns.scatterplot(data=df, hue=..., style=..., markers=...) call produces the
+    points and a sectioned legend ('True class' / 'Prediction') explaining both the
+    class colors and the correct/misclassified marker shapes (C5)
+  - A 1000×1000 prediction mesh gives smooth curved boundaries with no visible grid
+    stair-steps (C4), and the region fill at alpha 0.28 keeps the ink-outlined points
+    the strongest marks in both themes (C1)
+  - 'Theme tokens reach every chrome element; region fills, boundary line (INK_SOFT)
+    and point outlines (INK) adapt so everything stays readable on #FAF8F1 and #1A1A17'
+  - Canvas is exactly 3200×1800 and the drawing uses it, with title, axes and legend
+    balanced
   weaknesses:
-  - 'VQ-05 (both): canvas is 4748x2653 px, neither canonical size → 3200x1800 (−1548
-    × −853). Likely cause: figsize=(16, 9) at dpi=300 with bbox_inches="tight" instead
-    of figsize=(8, 4.5), dpi=400 and the default bbox.'
-  - 'SC-04 (both): title reads ''contour-decision-boundary · seaborn · anyplot.ai'',
-    missing the language segment → ''contour-decision-boundary · python · seaborn
-    · anyplot.ai''. Likely cause: the ax.set_title string.'
-  - 'SC-02 (both): misclassified points are drawn as uniform orange (#BD8233) hollow
-    rings, so their true class cannot be read and matched to a region (C2, C3) → keep
-    the true-class color and change only the marker shape. Likely cause: separate
-    ax.scatter with facecolors="none", edgecolors="#BD8233".'
-  - 'SC-02 (both): the boundary shows the mesh as visible stair-steps, most clearly
-    on the near-vertical stretches left and right (C4) → a finer mesh (e.g. 400–500
-    steps) or contourf on decision_function values. Likely cause: 200-step mesh of
-    hard predict() labels.'
-  - 'DQ-02, VQ-06 (both): axes ''Feature 1 (Normalized)'' / ''Feature 2 (Normalized)''
-    and classes ''Class 0'' / ''Class 1'' are abstract → a real domain with named
-    quantities, units and class names. Likely cause: make_moons data with generic
-    labels.'
-  - 'VQ-03 (dark): legend point glyphs carry a white line stroke through the marker
-    that the plotted points do not have → linestyle none. Likely cause: Line2D([0],[0],
-    color="w") handles.'
-  - 'CQ-01 (code): no column-0 # Data block and no column constants for the X1, X2
-    and y roles → one Data block binding df and one string constant per role. Likely
-    cause: data generated and used inline as arrays.'
-  - 'CQ-04 (code): lines 77–122 build a five-entry legend by hand from Patch/Line2D
-    → sns.scatterplot(data=df, hue=class, style=prediction) produces it. Likely cause:
-    correct and misclassified points plotted in separate calls with legend=False.'
-  - 'Suggestion: a lighter boundary line weight would let the points stay the strongest
-    marks.'
+  - 'VQ-06, DQ-02 (both): axis titles ''Feature 1'' / ''Feature 2'' and classes ''Class
+    0'' / ''Class 1'' are abstract, with no quantity or unit → named features with
+    units and named classes (e.g. a sensor or biology scenario whose two measurements
+    form the two moons). Likely cause: the X1, X2 and class-label constants and the
+    f"Class {c}" labels in the Data block.'
+  - 'Suggestion: the ''SVM accuracy'' box in the top-left corner sits over a short
+    stretch of the boundary line; placing it where no boundary runs would keep the
+    whole boundary visible.'
+  - 'Suggestion: a slightly larger marker (s≈60–70) would give the 200 points a little
+    more presence against the region fills.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'contour-decision-boundary · seaborn · anyplot.ai', axis titles 'Feature 1 (Normalized)' / 'Feature 2 (Normalized)', ticks in dark ink, all readable; bold 'SVM Accuracy: 94.0%' box top-left, legend top-right
-      Data: two moon-shaped classes, #009E73 and #C475FD regions at alpha 0.3 with a thick dark boundary line showing grid stair-steps; correct points filled with page-colored outlines; misclassified points as hollow #BD8233 rings
+      Background: warm off-white #FAF8F1, 3200×1800.
+      Chrome: title 'contour-decision-boundary · python · seaborn · anyplot.ai' in dark ink, axis titles 'Feature 1' / 'Feature 2', tick labels in INK_SOFT, top/right spines removed, no grid; bold 'SVM accuracy: 94.0%' box top-left; legend top-right on an elevated panel with sections 'True class' (Class 0, Class 1) and 'Prediction' (Correct circle, Misclassified X). All text readable.
+      Data: the feature plane is filled with a translucent #009E73 region (left/upper moon) and a translucent #C475FD region (right/lower moon), separated by a smooth thin INK_SOFT boundary line with no stair-steps; a small purple island in the top-left corner. 200 points outlined in dark ink, first class #009E73, second #C475FD; 12 misclassified points drawn as X markers in their true-class color (purple X on the green region, green X on the purple region).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, all readable, no dark-on-dark text; legend point glyphs show a white line stroke through them
-      Data: same colors as light; boundary line in light gray
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, legend panel #242420 with light text and light-outlined glyphs; accuracy box with light text. No dark-on-dark text.
+      Data: categorical colors identical to the light render (#009E73, #C475FD) over the same regions, which now read as deep green and deep purple; boundary line light grey; points outlined in light ink and clearly visible on both regions; X markers keep their true-class colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -70,51 +61,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (24/20/16/14 pt on a 16x9 figure); all
-          text readable in both themes
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend 8, box
+          9); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend and accuracy box sit on region fill without
-          covering points
+        comment: No text collisions; legend sits over empty region area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Points well sized, but in the dark render the legend's point glyphs
-          carry a white line stroke the marks do not have (defect line)
+        passed: true
+        comment: 200 points at s=45 with ink outlines stay visible on every region
+          in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple regions plus an outlined ring for misclassified points;
-          CVD-safe
+        comment: Green/purple pair plus circle vs X shape; not hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 4748x2653, neither canonical size (defect line)
+        passed: true
+        comment: 3200×1800, drawing fills the canvas, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 1
         max: 2
         passed: false
-        comment: '''Feature 1 (Normalized)'' / ''Feature 2 (Normalized)'' — generic,
-          no real quantity or unit (defect line)'
+        comment: '''Feature 1'' / ''Feature 2'' descriptive-generic, no units (defect
+          line)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second, misclassified ring #BD8233 from the
-          Imprint palette; chrome theme-correct'
+        comment: '#009E73 first, #C475FD second; backgrounds and chrome theme-correct;
+          identical categorical colors across themes'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -122,22 +111,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline and nothing decided beyond it
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines removed; boundary line weight heavy, no refinement beyond
-          baseline
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: SVM accuracy box gives a headline number
+        comment: Misclassified markers are the Notes' option; no hierarchy chosen
+          beyond it
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,29 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision-boundary plot
+        comment: Decision-boundary regions with overlaid training points
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Misclassified points lose their true-class color (C2, C3) and the
-          boundary shows grid stair-steps (C4) (defect lines)
+        passed: true
+        comment: 'C1–C5 all met: translucent regions, true-class points, shared colors,
+          smooth 1000-step mesh, legend explaining classes and marker styles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features mapped correctly, mesh covers the data
+        comment: Points at their exact feature values; mesh covers data plus 0.5 padding
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' language segment (defect line); legend labels
-          fine
+        passed: true
+        comment: Mandated title format; legend sections 'True class' and 'Prediction'
+          readable
     data_quality:
-      score: 11
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -175,36 +164,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two interleaved classes with misclassified points on both sides of
-          a curved boundary
+        comment: Curved boundary, misclassified points on both sides, a small island
       - id: DQ-02
         name: Realistic Context
-        score: 1
+        score: 3
         max: 5
         passed: false
-        comment: Abstract labels 'Feature 1/2', 'Class 0/1' (defect line)
+        comment: make_moons (spec example) but with abstract labels Feature 1/2, Class
+          0/1 (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: make_moons values in a sensible normalized range
+        comment: 'Checked: 12 X markers in the render = 6.0% error, matching the 94.0%
+          accuracy box computed from classifier.predict'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'No # Data block and no column constants for X1, X2, y (defect line)'
+        passed: true
+        comment: Imports → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42
+        comment: random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,43 +203,44 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: ~50-line hand-built Patch/Line2D legend replaces seaborn's hue/style
-          legend (defect line)
+        passed: true
+        comment: Legend and markers from seaborn's semantics; no hand-built stand-ins
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, default bbox
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: sns.scatterplot used, but with legend=False plus a raw ax.scatter
-          layer and a manual legend
+        comment: Tidy df with column constants fed to one sns.scatterplot using hue,
+          style, style_order and a markers dict
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Generic usage; nothing seaborn-specific beyond the scatter call
+        comment: seaborn's multi-semantic hue+style mapping with its automatic sectioned
+          legend encodes class and prediction outcome in one call
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T10:53:57Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
+  - layer-composition
   - annotations
-  - custom-legend
   patterns:
   - data-generation
   - explicit-figure
