@@ -897,7 +897,11 @@ class TestCli:
         spec = PLOTS / "bar-grouped" / "specification.md"
         assert main(["check", str(FIXTURES / "bar_grouped_matplotlib.py"), "--spec", str(spec), "--out", str(out)]) == 0
         assert json.loads(out.read_text())["status"] == "pass"
-        assert main(["check", str(PLOTS / "bar-grouped/implementations/python/matplotlib.py")]) == 1
+        unconverted = tmp_path / "plots/bar-grouped/implementations/python/matplotlib.py"
+        unconverted.parent.mkdir(parents=True)
+        unconverted.write_text((DESIGN / "bar-grouped/matplotlib.py").read_text(encoding="utf-8"), encoding="utf-8")
+        (tmp_path / "plots/bar-grouped/specification.md").write_text(spec.read_text(encoding="utf-8"), encoding="utf-8")
+        assert main(["check", str(unconverted)]) == 1  # the spec found beside it, as in the catalogue
         printed = capsys.readouterr().out
         assert "CQ-01 (code):" in printed
         assert main(["check", str(tmp_path / "missing.py"), "--spec", str(spec)]) == 2

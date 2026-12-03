@@ -25,6 +25,7 @@ from core.adaptability_mirror import MIRROR, ROOT, SOURCES, build_mirror
 
 MIRROR_PATH = ROOT / MIRROR
 PLOTS = ROOT / "plots"
+UNCONVERTED = ROOT / "tests/unit/core/fixtures/adaptability/design/bar-grouped/matplotlib.py"
 
 
 def _load_mirror() -> ModuleType:
@@ -103,7 +104,12 @@ def test_the_mirror_runs_without_core(tmp_path: Path) -> None:
     """`python -I` from a directory without `core`: the runner's situation."""
     copy = tmp_path / "adaptability_check.py"
     copy.write_text(MIRROR_PATH.read_text(encoding="utf-8"), encoding="utf-8")
-    impl = PLOTS / "bar-grouped/implementations/python/matplotlib.py"
+    # The catalogue's layout around the file before its conversion: the live file is regenerated and now converted.
+    impl = tmp_path / "plots/bar-grouped/implementations/python/matplotlib.py"
+    impl.parent.mkdir(parents=True)
+    impl.write_text(UNCONVERTED.read_text(encoding="utf-8"), encoding="utf-8")
+    spec = PLOTS / "bar-grouped/specification.md"
+    (tmp_path / "plots/bar-grouped/specification.md").write_text(spec.read_text(encoding="utf-8"), encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-I", str(copy), "check", str(impl)],
         cwd=tmp_path,

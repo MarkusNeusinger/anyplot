@@ -38,6 +38,9 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "impl-review.yml"
 TOOLS = REPO_ROOT / "automation" / "scripts"
 FIXTURE = REPO_ROOT / "tests" / "unit" / "core" / "fixtures" / "adaptability" / "bar_grouped_matplotlib.py"
 SPEC_ID, LIB = "bar-grouped", "matplotlib"
+UNCONVERTED = REPO_ROOT / "tests" / "unit" / "core" / "fixtures" / "adaptability" / "design" / SPEC_ID / f"{LIB}.py"
+"""The catalogue's file before its conversion, as main's side of the pair: the live file is regenerated, and its
+conversion left no unconverted file for the route to replace."""
 IMPL = f"plots/{SPEC_ID}/implementations/python/{LIB}.py"
 SPEC = f"plots/{SPEC_ID}/specification.md"
 ADAPT = "Adaptability check (record-only)"
@@ -102,7 +105,7 @@ def _outputs(path: Path) -> list[tuple[str, str]]:
 
 
 class Pair:
-    """A PR head (the converted fixture) over origin/main (the catalogue's file), plus staging."""
+    """A PR head (the converted fixture) over origin/main (the catalogue's file before its conversion), plus staging."""
 
     def __init__(self, tmp_path: Path) -> None:
         self.tmp = tmp_path
@@ -114,10 +117,10 @@ class Pair:
         self.gsutil_log = tmp_path / "gsutil_log"
         self.work.mkdir()
         _git(tmp_path, self.work, "init", "-q", "-b", "main")
-        for rel in (IMPL, SPEC):
+        for rel, source in ((IMPL, UNCONVERTED), (SPEC, REPO_ROOT / SPEC)):
             path = self.work / rel
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text((REPO_ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+            path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
         _git(tmp_path, self.work, "add", "-A")
         _git(tmp_path, self.work, "commit", "-q", "-m", "main")
         _git(tmp_path, self.work, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -125,7 +128,7 @@ class Pair:
         (self.work / IMPL).write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
         _git(tmp_path, self.work, "commit", "-q", "-am", "converted")
         self.new_text = (self.work / IMPL).read_text(encoding="utf-8")
-        self.prev_text = (REPO_ROOT / IMPL).read_text(encoding="utf-8")
+        self.prev_text = UNCONVERTED.read_text(encoding="utf-8")
         # The workflow-ref copies "Checkout PR code" takes, with the adapt-route stub.
         tools = self.runner / "regen-tools"
         tools.mkdir(parents=True)
