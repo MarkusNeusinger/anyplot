@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -120,7 +120,7 @@ if pc_found:
         arrowwidth=1.5,
         arrowcolor=CLR_GAIN,
         ax=65,
-        ay=0,
+        ay=-30,
         font={"size": 12, "color": CLR_GAIN},
         bgcolor=ELEVATED_BG,
         bordercolor=CLR_GAIN,
@@ -165,7 +165,7 @@ if gc_found:
         arrowwidth=1.5,
         arrowcolor=CLR_PHASE,
         ax=-65,
-        ay=0,
+        ay=32,
         font={"size": 12, "color": CLR_PHASE},
         bgcolor=ELEVATED_BG,
         bordercolor=CLR_PHASE,
@@ -195,12 +195,13 @@ fig.update_layout(
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "y": 0.98,
+        "yanchor": "top",
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     showlegend=False,
-    margin={"l": 80, "r": 40, "t": 70, "b": 60},
+    margin={"l": 80, "r": 40, "t": 40, "b": 60},
 )
 
 # X-axes (log scale — shared between both panels)
