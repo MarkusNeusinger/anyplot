@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked: Stacked Area Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -113,11 +113,11 @@ plt.setp(ax.xaxis.get_majorticklabels(), rotation=40, ha="right")
 
 # Legend sits outside the stacked area (fully filled top-to-bottom, no clear
 # gap to dock a legend inside) so it never occludes data. Handles are rebuilt
-# as flat swatches (so.Area's own legend proxies inherit its 0.85 fill alpha,
-# which reads muddier at legend-swatch size) and positioned with seaborn's
+# as swatches drawn at the layers' own 0.85 alpha, so each swatch matches its
+# layer on the page, and positioned with seaborn's
 # move_legend — a seaborn-only convenience for repositioning/restyling a
 # legend in one call — kept borderless for a lighter visual treatment.
-legend_handles = [mpatches.Patch(facecolor=sector_colors[sector], label=sector) for sector in SECTORS]
+legend_handles = [mpatches.Patch(facecolor=sector_colors[sector], alpha=0.85, label=sector) for sector in SECTORS]
 legend_handles.append(Line2D([], [], color=INK, linewidth=1.2, alpha=0.6, linestyle=total_line, label="Total"))
 ax.legend(handles=legend_handles, title=SECTOR)
 sns.move_legend(

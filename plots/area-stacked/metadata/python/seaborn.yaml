@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: area-stacked
 created: '2025-12-25T17:39:22Z'
-updated: '2026-12-03T02:49:34Z'
+updated: '2026-12-03T02:55:56Z'
 generated_by: claude-sonnet
-workflow_run: 47021844258
+workflow_run: 47022962223
 issue: 2022
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - 'Idiomatic seaborn.objects stacked area: so.Plot + so.Area + so.Stack rendered
@@ -20,30 +20,27 @@ review:
   - Layers ordered largest at the bottom with a zero baseline and a value axis that
     reaches past the highest total
   - Page-colored layer edges separate neighboring layers cleanly in both themes
-  - Legend keys every sector and the dotted Total line, docked outside the data
+  - Legend keys every sector and the dotted Total line, docked outside the data, with
+    swatches matching the semi-transparent layers
   - Theme-correct chrome in both renders with identical Imprint data colors
   weaknesses:
-  - 'VQ-03 (both): the legend swatches are opaque while the layers are drawn at alpha
-    0.85, so each swatch is visibly more saturated (light) or brighter (dark) than
-    its layer → swatches drawn with the fills'' alpha 0.85 so they match their layers.
-    Likely cause: mpatches.Patch(facecolor=...) without alpha=0.85.'
   - 'Suggestion: the dotted Total line repeats the top edge of the stack; dropping
     it would simplify the chart without losing information.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'area-stacked · python · seaborn · anyplot.ai' in dark ink (~68% of the width), 'Month' and 'Consumption (GWh)' axis titles, quarterly 'Feb 2024'…'Nov 2025' ticks rotated 40°, y ticks 0-175, subtle y-only grid, borderless 'Sector' legend outside right with five swatches and a dotted 'Total' entry; all readable.
-      Data: five stacked layers from the zero baseline — Industrial #009E73 at the bottom, then Residential violet, Commercial blue, Transport amber, Agriculture red — separated by page-colored edges; a dotted ink total line on the top edge; the '+13% growth over two years' callout sits in headroom above the stack with a short arrow to the last total.
+      Chrome: title 'area-stacked · python · seaborn · anyplot.ai' in dark ink (~45% of the width), 'Month' and 'Consumption (GWh)' axis titles, quarterly 'Feb 2024'...'Nov 2025' ticks rotated 40 degrees, y ticks 0-175, subtle y-only grid, borderless 'Sector' legend outside right with five swatches and a dotted 'Total' entry; all readable.
+      Data: five stacked layers from the zero baseline - Industrial #009E73 at the bottom, then Residential violet, Commercial blue, Transport amber, Agriculture red - separated by page-colored edges at alpha 0.85; legend swatches drawn at the same alpha and match the layers; dotted ink total line on the top edge; '+13% growth over two years' callout in headroom with a short arrow to the last total.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles, tick labels, legend and callout in light ink, all readable; no dark-on-dark text.
-      Data: layer colors identical to the light render; layer edges now near-black; dotted total line light grey; legend swatches outlined lightly and visible.
+      Data: layer colors identical to the light render; layer edges near-black; dotted total line light grey; legend swatches match their layers, outlined lightly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,28 +55,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data; layer edges separate cleanly
+        comment: No text collides with other text or data; the callout sits in headroom
+          above the stack
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend swatches are opaque while the fills are drawn at alpha 0.85,
-          so swatch and layer differ slightly in both themes (defect line)
+        passed: true
+        comment: Layers clearly visible; legend swatches drawn at the fills' alpha
+          0.85 and match their layers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues differ in lightness; red and green are never the sole
-          signal, legend and position also identify the layers
+        comment: Imprint hues differ in lightness; legend and position also identify
+          layers, red/green never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 canvas filled; legend outside right within the
-          canvas, nothing cut off
+        comment: 3200x1800 landscape canvas well used; legend outside right within
+          the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +92,7 @@ review:
         comment: 'Industrial #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17
           backgrounds; data colors identical in both themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -102,22 +100,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: layer edges in the page color as crisp separators,
-          borderless outside legend with title hierarchy, medium-weight title'
+        comment: 'Beyond baseline: page-colored layer edges as crisp separators, borderless
+          outside legend with title hierarchy, medium-weight title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Headroom (ylim to 1.17x the highest total) gives the callout its
-          own space clear of the data; x margins removed, y-only subtle grid
+        comment: Headroom (ylim 1.17x highest total) gives the callout its own space;
+          x margins removed so the stack spans the full axis
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: A growth callout and a dotted total line make overall growth the
-          focal point
+        comment: A growth callout and a dotted total line make the overall growth
+          the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -133,8 +131,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: contiguous layers, zero
-          baseline, consistent size order, legend, semi-transparent fills'
+        comment: 'Notes and C1-C4 met: contiguous layers, zero baseline, consistent
+          size order, legend, semi-transparent fills'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -147,8 +145,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend keys every layer and the dotted
-          Total line
+        comment: Mandated title format; legend keys every sector and the dotted Total
+          line
     data_quality:
       score: 15
       max: 15
@@ -171,9 +169,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: totals 124-166 GWh, sector magnitudes ordered Industrial
-          > Residential > Commercial > Transport > Agriculture on average; spec has
-          no Check values'
+        comment: 'Checked: totals about 124-166 GWh, sector means ordered Industrial
+          > Residential > Commercial > Transport > Agriculture; spec has no Check
+          values'
     code_quality:
       score: 10
       max: 10
@@ -207,9 +205,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with current seaborn.objects API
+        comment: Saves plot-{THEME}.png with the current seaborn.objects API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,20 +219,19 @@ review:
           idiom for stacked areas'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: seaborn.objects Stack move, sns.move_legend, sns.lineplot overlay
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T02:46:21Z'
+  rendered_at: '2026-12-03T02:53:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   - wide-to-long
@@ -243,3 +240,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
