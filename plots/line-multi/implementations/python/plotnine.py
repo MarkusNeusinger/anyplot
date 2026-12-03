@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -95,12 +95,12 @@ plot = (
         mapping=aes(x=MONTH, y=LABEL_Y, label=LABEL, color=PRODUCT),
         ha="left",
         nudge_x=0.35,
-        size=5.5,
+        size=8,
         fontweight="bold",
         show_legend=False,
     )
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups, guide=None)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
     + scale_x_discrete(limits=x_order, expand=(0, 0.6, 0, 1.3))
     + labs(title="line-multi · python · plotnine · anyplot.ai")
     + theme_minimal()
