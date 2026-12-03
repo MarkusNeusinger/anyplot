@@ -1,7 +1,7 @@
 """anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
