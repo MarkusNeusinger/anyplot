@@ -19,9 +19,9 @@ review:
     geom_ribbon layer starts where the one below ends and each band is centred on
     its own stacked edge at every x
   - Imprint chrome threaded through theme tokens (INK, INK_SOFT, GRID at 15%, ELEVATED_BG
-    legend); both renders theme-correct
+    legend); both renders theme-correct with a subtle y-only grid
   - Three ggplot layers (band ribbon, layer ribbon, edge line) mapped to one fill/color
-    scale, so the series colours stay consistent between layers, bands and legend
+    scale, so series colours stay consistent between layers, bands and legend
   - Caption in INK_SOFT names the 90% prediction interval, readable in both themes
   - Canonical 3200x1800 canvas via ggsize(800, 450) and scale=4, plus native HTML
     export with hover
@@ -35,7 +35,7 @@ review:
     only the caption.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; panel has only left and bottom axis lines (L-shaped), enclosed by a thin four-sided frame
+      Background: warm off-white #FAF8F1; panel enclosed by a thin four-sided frame in INK_SOFT
       Chrome: title 'area-stacked-confidence · python · letsplot · anyplot.ai' in dark ink top-left; axis titles 'Quarter' and 'Energy Consumption (TWh)', ticks 2023-Q1 … 2028-Q1 and 0–400 all dark and readable; subtle y-only grid; right legend 'Energy Source' (Solar, Wind, Hydro) on an elevated box; caption bottom-right naming the 90% prediction interval, readable
       Data: three stacked layers from a zero baseline — Solar #009E73 at the bottom, Wind #C475FD, Hydro #4467A3 on top — each with a stronger edge line and a lighter translucent band centred on the edge that widens over time; stacked total rises from about 230 to 385 TWh
       Legibility verdict: PASS
@@ -43,7 +43,7 @@ review:
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; panel enclosed by a thin four-sided frame in a muted tone
       Chrome: title, axis titles, ticks, legend and caption in light tokens, all readable; no dark-on-dark; grid subtle; legend on #242420
-      Data: identical Imprint colours and stacking to the light render; bands read as translucent strips around each edge, layers and edges distinct; brand green clearly visible
+      Data: identical Imprint colours and stacking to the light render; bands read as translucent strips around each edge; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -106,15 +106,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette; nothing decided beyond
-          it
+        comment: Style-guide baseline typography and Imprint palette; nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 0
         max: 6
         passed: false
-        comment: Panel enclosed by a four-sided frame where nothing requires it (defect
-          line)
+        comment: Panel enclosed by a four-sided frame, top and right included, where
+          nothing requires it (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -178,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: stacked total about 230 -> 385 TWh on the axis; bands symmetric
-          (base ± spread·growth) in code; no Check values in the spec'
+          (base +/- spread*growth) in code; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -237,9 +237,9 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-22T11:58:29Z'
   last_kept:
-    pr: 17249
+    pr: 17556
     code: no_defect_improvement
-    note: '#17249 was kept because none of its visible changes fixed a defect the
+    note: '#17556 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
