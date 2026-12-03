@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-08-11
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -12,6 +12,7 @@ import sys
 sys.path.pop(0)
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.formatters import Significant
 from pygal.style import Style
@@ -25,41 +26,51 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette positions 1-6 at 65% opacity to handle overlapping points
-IMPRINT_ALPHA = (
-    "rgba(0,158,115,0.65)",  # #009E73 brand green
-    "rgba(196,117,253,0.65)",  # #C475FD lavender
-    "rgba(68,103,163,0.65)",  # #4467A3 blue
-    "rgba(189,130,51,0.65)",  # #BD8233 ochre
-    "rgba(174,48,48,0.65)",  # #AE3030 matte red
-    "rgba(42,188,205,0.65)",  # #2ABCCD cyan
-)
+# Imprint palette, canonical order
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+POINT_ALPHA = 0.65  # slight transparency for overlapping points
 
-CELL_TYPES = ["T-cells", "B-cells", "NK cells", "Monocytes", "Dendritic cells", "Neutrophils"]
+# Columns
+X = "t-SNE Dimension 1"  # role: x
+Y = "t-SNE Dimension 2"  # role: y
+CELL_TYPE = "Cell type"  # role: label
 
-# Data — 15-D single-cell RNA-seq-style blobs reduced to 2-D with t-SNE
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# 15-D single-cell RNA-seq-style blobs reduced to 2-D with t-SNE
+cell_types = ["T-cells", "B-cells", "NK cells", "Monocytes", "Dendritic cells", "Neutrophils"]
 np.random.seed(42)
-X_high, labels = make_blobs(n_samples=600, n_features=15, centers=len(CELL_TYPES), cluster_std=2.0, random_state=42)
-
-tsne = TSNE(n_components=2, perplexity=30, max_iter=500, random_state=42)
-X_2d = tsne.fit_transform(X_high)
-
-centroids = [X_2d[labels == i].mean(axis=0) for i in range(len(CELL_TYPES))]
+X_high, cluster_id = make_blobs(n_samples=600, n_features=15, centers=len(cell_types), cluster_std=2.0, random_state=42)
+embedding = TSNE(n_components=2, perplexity=30, max_iter=500, random_state=42).fit_transform(X_high)
+order = np.argsort(cluster_id, kind="stable")
+df = pd.DataFrame(
+    {X: embedding[order, 0], Y: embedding[order, 1], CELL_TYPE: [cell_types[i] for i in cluster_id[order]]}
+)
 
 # Plot — pygal splits the title on "\n" into stacked lines, giving a native
 # subtitle slot for the algorithm + key parameter (pygal has no dedicated
 # subtitle field). value_formatter trims hover-tooltip coordinates to 3
 # significant digits instead of pygal's noisy float default.
+groups = df[CELL_TYPE].unique().tolist()
+centroids = df.groupby(CELL_TYPE, sort=False)[[X, Y]].mean()
+
+
+def with_alpha(hex_color, alpha):
+    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alpha})"
+
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_ALPHA + (INK,),
+    colors=tuple(with_alpha(c, POINT_ALPHA) for c in IMPRINT_PALETTE[: len(groups)]) + (INK,),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
     value_font_size=36,
 )
@@ -74,8 +85,8 @@ chart = pygal.XY(
     width=3200,
     height=1800,
     title="scatter-embedding · python · pygal · anyplot.ai\nt-SNE embedding · perplexity=30",
-    x_title="t-SNE Dimension 1",
-    y_title="t-SNE Dimension 2",
+    x_title=X,
+    y_title=Y,
     show_x_labels=False,
     show_y_labels=False,
     stroke=False,
@@ -86,11 +97,10 @@ chart = pygal.XY(
     css=("file://style.css", "file://graph.css", f"inline:{dot_outline_css}"),
 )
 
-for i, name in enumerate(CELL_TYPES):
-    points = [(float(x), float(y)) for x, y in X_2d[labels == i]]
-    chart.add(name, points)
+for name in groups:
+    chart.add(name, list(zip(df.loc[df[CELL_TYPE] == name, X], df.loc[df[CELL_TYPE] == name, Y], strict=True)))
 
-chart.add("Cluster centroids", [(float(x), float(y)) for x, y in centroids], dots_size=16)
+chart.add("Cluster centroids", list(zip(centroids[X], centroids[Y], strict=True)), dots_size=16)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
