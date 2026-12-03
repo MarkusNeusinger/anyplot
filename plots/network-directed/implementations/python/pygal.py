@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -25,7 +25,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, one per node in order
+# Imprint palette: all eight positions, one per node in order (cycled past eight nodes)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
@@ -47,6 +47,10 @@ df = pd.DataFrame(
             "queue",
             "monitoring",
             "monitoring",
+            "api",
+            "worker",
+            "config",
+            "config",
         ],
         TARGET: [
             "auth",
@@ -60,6 +64,10 @@ df = pd.DataFrame(
             "cache",
             "api",
             "database",
+            "logging",
+            "logging",
+            "api",
+            "worker",
         ],
     }
 )
@@ -84,12 +92,16 @@ for _ in range(200):
         forces[j] -= pull
     pos += np.clip(forces * 0.1, -5, 5)
 
-# Scale into pixel-like canvas units (1 unit is about 1 px of the 3200 x 1800 canvas)
+# Scale into pixel units of the plot area (1 unit is 1 px)
 CANVAS_W, CANVAS_H = 3200, 1800
-PAD_X, PAD_Y = 330, 260
+PLOT_W, PLOT_H = (
+    2920,
+    1174,
+)  # pygal's inner plot area in px (canvas minus margins, title and legend), so x and y units are equal
+PAD_X, PAD_Y = 150, 110
 span = pos.max(axis=0) - pos.min(axis=0) + 1e-8
 pos = (pos - pos.min(axis=0)) / span
-pos = pos * [CANVAS_W - 2 * PAD_X, CANVAS_H - 2 * PAD_Y] + [PAD_X, PAD_Y]
+pos = pos * [PLOT_W - 2 * PAD_X, PLOT_H - 2 * PAD_Y] + [PAD_X, PAD_Y]
 xy = {node: pos[node_idx[node]] for node in nodes}
 
 NODE_RADIUS = 44
@@ -108,12 +120,14 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple([EDGE_COLOR] * (2 * len(edges)) + [IMPRINT_PALETTE[i] for i in range(n_nodes)]),
+    colors=tuple([EDGE_COLOR] * (2 * len(edges)) + [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_nodes)]),
     title_font_size=60,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=44,
+    value_label_font_size=44,
+    value_colors=tuple([INK] * (2 * len(edges) + n_nodes)),
     tooltip_font_size=36,
     stroke_width=4,
     opacity=1,
@@ -125,18 +139,20 @@ chart = pygal.XY(
     height=CANVAS_H,
     title="network-directed · python · pygal · anyplot.ai",
     show_legend=True,
+    print_labels=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=n_nodes,
+    legend_at_bottom_columns=5,
     legend_box_size=34,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    xrange=(0, CANVAS_W),
-    range=(0, CANVAS_H),
+    xrange=(0, PLOT_W),
+    range=(0, PLOT_H),
     margin=0,
     margin_left=180,
     margin_right=100,
+    margin_bottom=40,
     style=style,
     explicit_size=True,
 )
@@ -164,7 +180,7 @@ for source, target in edges:
 # Nodes as labelled dots, labels above the node
 for node in nodes:
     x, y = xy[node]
-    chart.add(node, [(float(x), float(y))], stroke=False, dots_size=NODE_RADIUS)
+    chart.add(node, [{"value": (float(x), float(y)), "label": node}], stroke=False, dots_size=NODE_RADIUS)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
