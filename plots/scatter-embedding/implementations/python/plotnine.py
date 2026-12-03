@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -68,7 +68,7 @@ groups = df[CLUSTER].dropna().unique().tolist()
 centroids = df.groupby(CLUSTER, observed=True)[[DIM_1, DIM_2]].mean().reset_index()
 
 anyplot_theme = theme(
-    figure_size=(8, 4.5),
+    figure_size=(6, 6),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
@@ -96,7 +96,7 @@ plot = (
         data=centroids,
         mapping=aes(x=DIM_1, y=DIM_2, label=CLUSTER),
         inherit_aes=False,
-        size=3.0,
+        size=8,
         color=INK,
         fill=ELEVATED_BG,
         boxcolor=INK_SOFT,
@@ -115,4 +115,4 @@ plot = (
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in")
