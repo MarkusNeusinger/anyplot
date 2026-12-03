@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -54,21 +54,21 @@ WEIGHT = "Interaction strength"  # role: weights
 # Nodes sit on the line in order of first appearance across the rows, read left to right.
 df = pd.DataFrame(
     [
-        (("Alice", "Bob"), 3),
-        (("Bob", "Carol"), 2),
-        (("Carol", "David"), 3),
-        (("Carol", "Eve"), 1),
-        (("David", "Frank"), 2),
-        (("Eve", "Grace"), 1),
-        (("Alice", "Henry"), 1),
-        (("Alice", "David"), 2),
-        (("Bob", "Frank"), 2),
-        (("Frank", "Iris"), 1),
-        (("Grace", "Jack"), 2),
-        (("Alice", "Jack"), 1),
-        (("David", "Henry"), 2),
-        (("Henry", "Iris"), 1),
-        (("Iris", "Jack"), 2),
+        (("Elizabeth", "Darcy"), 3),
+        (("Darcy", "Jane"), 2),
+        (("Jane", "Bingley"), 3),
+        (("Jane", "Wickham"), 1),
+        (("Bingley", "Lydia"), 2),
+        (("Wickham", "Charlotte"), 1),
+        (("Elizabeth", "Collins"), 1),
+        (("Elizabeth", "Bingley"), 2),
+        (("Darcy", "Lydia"), 2),
+        (("Lydia", "Kitty"), 1),
+        (("Charlotte", "Gardiner"), 2),
+        (("Elizabeth", "Gardiner"), 1),
+        (("Bingley", "Collins"), 2),
+        (("Collins", "Kitty"), 1),
+        (("Kitty", "Gardiner"), 2),
     ],
     columns=[EDGE, WEIGHT],
 )
@@ -107,7 +107,7 @@ top = arc_df["y"].max()
 
 baseline_df = pd.DataFrame({"x": [x_positions[0]], "xend": [x_positions[-1]], "y": [0.0], "yend": [0.0]})
 node_df = pd.DataFrame({"x": x_positions, "y": 0.0})
-label_df = pd.DataFrame({"x": x_positions, "y": -0.05 * top, "name": nodes})
+label_df = pd.DataFrame({"x": x_positions, "y": -0.045 * top, "name": nodes})
 
 weight_levels = sorted(df[WEIGHT].unique())
 weight_names = {1: "Weak", 2: "Medium", 3: "Strong"}
@@ -132,8 +132,8 @@ plot = (
     + scale_size_identity()
     + scale_alpha_identity()
     + geom_point(node_df, aes(x="x", y="y"), size=6, color=INK, stroke=1.2, fill=PAGE_BG)
-    + geom_text(label_df, aes(x="x", y="y", label="name"), size=6, color=INK, fontweight="bold", va="top")
-    + coord_cartesian(xlim=(-0.06, 1.06), ylim=(-0.17 * top, 1.14 * top))
+    + geom_text(label_df, aes(x="x", y="y", label="name"), size=8, color=INK, fontweight="bold", va="top")
+    + coord_cartesian(xlim=(-0.06, 1.06), ylim=(-0.11 * top, 1.03 * top))
     + labs(
         title=title, subtitle="Narrative connections in Chapter 1 — arc thickness and color encode interaction strength"
     )
