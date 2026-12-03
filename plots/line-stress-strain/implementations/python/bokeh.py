@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -148,6 +148,9 @@ hover = HoverTool(
 p.add_tools(hover)
 
 # 0.2% offset line
+if THEME == "light":
+    # Amber is 1.5:1 on the light page: a wider ink stroke of the same dash sits under it
+    p.line(x=offset_x, y=offset_y, line_width=7, line_dash="dashed", color=INK_SOFT)
 offset_line = p.line(x=offset_x, y=offset_y, line_width=4, line_dash="dashed", color=color_yield)
 
 # Elastic-slope reference line
@@ -155,7 +158,13 @@ elastic_ref_line = p.line(x=elastic_x, y=elastic_y, line_width=3, line_dash="das
 
 # Key points — sized for 3200x1800 canvas
 yield_glyph = p.scatter(
-    x=[yield_x], y=[yield_y], size=26, color=color_yield, marker="circle", line_color=PAGE_BG, line_width=3
+    x=[yield_x],
+    y=[yield_y],
+    size=26,
+    color=color_yield,
+    marker="circle",
+    line_color=INK_SOFT if THEME == "light" else PAGE_BG,
+    line_width=3,
 )
 uts_glyph = p.scatter(
     x=[uts_x], y=[uts_y], size=26, color=color_uts, marker="triangle", line_color=PAGE_BG, line_width=3
@@ -263,12 +272,13 @@ legend = Legend(
         LegendItem(label="Ultimate Tensile Strength", renderers=[uts_glyph]),
         LegendItem(label="Fracture Point", renderers=[fracture_glyph]),
     ],
-    location=(2350, 550),
+    location=(1150, 178),
 )
-legend.label_text_font_size = "20pt"
+legend.label_text_font_size = "34pt"
 legend.label_text_color = INK_SOFT
-legend.glyph_height = 34
-legend.glyph_width = 34
+legend.glyph_height = 60
+legend.glyph_width = 60
+legend.label_standoff = 16
 legend.spacing = 12
 legend.padding = 24
 legend.margin = 24
