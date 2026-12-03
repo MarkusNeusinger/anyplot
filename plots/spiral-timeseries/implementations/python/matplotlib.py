@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -110,9 +110,7 @@ for yi in range(n_years + 1):
         ax.text(0, ring_r + 0.08, str(year0 + yi), ha="center", va="bottom", fontsize=12, fontweight="bold", color=INK)
 
 # Colorbar
-sm = plt.cm.ScalarMappable(cmap=imprint_div, norm=norm)
-sm.set_array([])
-cbar = fig.colorbar(sm, ax=ax, fraction=0.030, pad=0.04, aspect=25)
+cbar = fig.colorbar(lc, ax=ax, fraction=0.030, pad=0.04, aspect=25)
 cbar.set_label(TEMPERATURE, fontsize=11, color=INK)
 cbar.ax.tick_params(labelsize=11, colors=INK_SOFT, labelcolor=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
