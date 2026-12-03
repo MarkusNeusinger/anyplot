@@ -1,7 +1,7 @@
 """ anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-03
+Quality: 79/100 | Updated: 2026-12-03
 """
 
 import os
@@ -18,6 +18,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+TILE_INK = "#1A1A17"  # dark text on the tiles: the fills are identical in both themes and need 4.5:1 contrast
 
 # Imprint palette: all eight positions in canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -90,7 +91,7 @@ for level_1 in levels_1:
                 va="center",
                 fontsize=11,
                 fontweight="bold",
-                color="white",
+                color=TILE_INK,
             )
         y_start += height + gap / 2
 
