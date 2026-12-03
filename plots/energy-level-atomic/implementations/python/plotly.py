@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-27
@@ -20,29 +20,20 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette, canonical order; the amber warning color sits outside the categorical pool
+# Imprint palette, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-AMBER = "#DDCC77"
 
 # Constants
 HC_EV_NM = 1239.84  # photon energy times wavelength, eV·nm
 IONIZATION = 0.0  # energy of the ionization limit (n → ∞), eV
 CROWDED = 0.08  # levels within this share of the ground-state depth of the limit are labelled together
 GREEK = "αβγδ"
-# Spectral series of hydrogen: name, region, label prefix, lower level, upper levels, arrow colors,
-# schematic x of the series center. Colors follow the spectral region: UV purple, visible warm/cool, IR green/amber.
+# Spectral series of hydrogen: name, region, label prefix, lower level, upper levels, arrow color of the region,
+# schematic x of the series center. Semantic exception of the style guide: UV purple, visible green, infrared red.
 SERIES = [
-    ("Lyman", "Ultraviolet", "Ly-", 1, [2, 3, 4], [IMPRINT_PALETTE[1], IMPRINT_PALETTE[6], IMPRINT_PALETTE[2]], 0.27),
-    (
-        "Balmer",
-        "Visible",
-        "H",
-        2,
-        [3, 4, 5, 6],
-        [IMPRINT_PALETTE[4], IMPRINT_PALETTE[3], IMPRINT_PALETTE[5], IMPRINT_PALETTE[7]],
-        0.52,
-    ),
-    ("Paschen", "Infrared", "Pa-", 3, [4, 5], [IMPRINT_PALETTE[0], AMBER], 0.77),
+    ("Lyman", "Ultraviolet", "Ly-", 1, [2, 3, 4], IMPRINT_PALETTE[1], 0.27),
+    ("Balmer", "Visible", "H", 2, [3, 4, 5, 6], IMPRINT_PALETTE[0], 0.52),
+    ("Paschen", "Infrared", "Pa-", 3, [4, 5], IMPRINT_PALETTE[4], 0.77),
 ]
 ARROW_SPACING = 0.06  # schematic horizontal gap between neighboring arrows of a series
 LINE_LEFT, LINE_RIGHT = 0.14, 0.88  # schematic extent of each level line
@@ -79,7 +70,7 @@ for n, energy in energies.items():
 # Ionization limit: dashed muted line
 fig.add_trace(
     go.Scatter(
-        x=[LINE_LEFT - 0.04, LINE_RIGHT + 0.04],
+        x=[LINE_LEFT, LINE_RIGHT],
         y=[IONIZATION, IONIZATION],
         mode="lines",
         line={"color": INK_MUTED, "width": 2, "dash": "dash"},
@@ -123,8 +114,17 @@ fig.add_annotation(
 fig.add_annotation(
     x=LINE_LEFT - 0.02,
     y=IONIZATION,
+    text=f"<b>{IONIZATION:g}</b> eV",
+    showarrow=False,
+    font={"size": 12, "color": INK_MUTED},
+    xanchor="right",
+    yanchor="middle",
+)
+fig.add_annotation(
+    x=LINE_RIGHT,
+    y=IONIZATION,
     yshift=3,
-    text=f"<b>{IONIZATION:g}</b> eV  <i>Ionization</i>",
+    text="<i>Ionization limit</i>",
     showarrow=False,
     font={"size": 12, "color": INK_MUTED},
     xanchor="right",
@@ -133,7 +133,7 @@ fig.add_annotation(
 
 # Transitions: one downward emission arrow per upper level, each series in its own column of the diagram
 hover = []
-for name, _region, prefix, lower, uppers, colors, center in SERIES:
+for name, _region, prefix, lower, uppers, color, center in SERIES:
     for k, upper in enumerate(uppers):
         if upper not in energies or lower not in energies:
             continue  # a table without these levels has no such transition
@@ -142,7 +142,7 @@ for name, _region, prefix, lower, uppers, colors, center in SERIES:
         gap = e_up - e_low
         wavelength = HC_EV_NM / gap
         label = f"{prefix}{GREEK[k]} {wavelength:.0f} nm"
-        gap_pad = min(0.015 * depth, 0.1 * gap)
+        gap_pad = min(0.01 * depth, 0.04 * gap)
         fig.add_annotation(
             x=x,
             y=e_low + gap_pad,
@@ -154,9 +154,9 @@ for name, _region, prefix, lower, uppers, colors, center in SERIES:
             ayref="y",
             showarrow=True,
             arrowhead=2,
-            arrowsize=1.0,
+            arrowsize=0.6,
             arrowwidth=2.5,
-            arrowcolor=colors[k],
+            arrowcolor=color,
             text="",
         )
         mid = (e_up + e_low) / 2
@@ -167,13 +167,7 @@ for name, _region, prefix, lower, uppers, colors, center in SERIES:
         else:
             lx, ly, anchor = x, energies[2] - 0.03 * depth, "top"
         fig.add_annotation(
-            x=lx,
-            y=ly,
-            text=label,
-            textangle=-90,
-            showarrow=False,
-            font={"size": 11, "color": colors[k]},
-            yanchor=anchor,
+            x=lx, y=ly, text=label, textangle=-90, showarrow=False, font={"size": 11, "color": INK_SOFT}, yanchor=anchor
         )
         hover.append((x, mid, name, upper, lower, wavelength, gap))
 
@@ -195,13 +189,13 @@ for name, *_ in SERIES:
     )
 
 # Series group headers above the limit
-for name, region, _prefix, _lower, _uppers, colors, center in SERIES:
+for name, region, _prefix, _lower, _uppers, _color, center in SERIES:
     fig.add_annotation(
         x=center,
-        y=0.115 * depth,
+        y=0.17 * depth,
         text=f"<b>{name}</b><br><i>{region}</i>",
         showarrow=False,
-        font={"size": 13, "color": colors[0]},
+        font={"size": 13, "color": INK},
     )
 
 # Style
@@ -217,7 +211,7 @@ fig.update_layout(
     yaxis={
         "title": {"text": ENERGY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [IONIZATION - 1.04 * depth, IONIZATION + 0.18 * depth],
+        "range": [IONIZATION - 1.04 * depth, IONIZATION + 0.23 * depth],
         "zeroline": False,
         "showgrid": True,
         "gridcolor": GRID,
