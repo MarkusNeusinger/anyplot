@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 94/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy.cluster.hierarchy import leaves_list, linkage
 from scipy.spatial.distance import squareform
@@ -23,7 +24,12 @@ LIGHT_TEXT = "#FFFDF6"  # near-white text for saturated diverging-cmap extremes
 # Imprint diverging colormap for signed correlation data (midpoint = page bg)
 IMPRINT_DIV = [[0.0, "#AE3030"], [0.5, PAGE_BG], [1.0, "#4467A3"]]
 
-# Data: correlation matrix between daily weather-station metrics
+# Columns: set these to your table's column names
+X = "Metric A"  # role: x
+Y = "Metric B"  # role: y
+VALUE = "Correlation"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("correlations.csv")
 np.random.seed(42)
 
 metrics = [
@@ -36,7 +42,6 @@ metrics = [
     "Cloud Cover",
     "Visibility",
 ]
-n_metrics = len(metrics)
 n_days = 200
 
 # Simulate a seasonal cycle, then derive each metric from physically
@@ -52,22 +57,37 @@ wind_speed = np.clip(50 - 0.05 * pressure + np.random.normal(0, 5, n_days), 0, N
 uv_index = np.clip(9 - 0.07 * cloud_cover + 0.05 * temperature + np.random.normal(0, 1.5, n_days), 0, 11)
 visibility = np.clip(20 - 0.1 * cloud_cover - 0.05 * precipitation + np.random.normal(0, 2, n_days), 0, 20)
 
-data = np.column_stack([temperature, humidity, wind_speed, precipitation, pressure, uv_index, cloud_cover, visibility])
-correlation_matrix = np.round(np.corrcoef(data.T), 2)
+observations = np.column_stack(
+    [temperature, humidity, wind_speed, precipitation, pressure, uv_index, cloud_cover, visibility]
+)
+correlation = np.round(np.corrcoef(observations.T), 2)
+df = pd.DataFrame({X: np.tile(metrics, len(metrics)), Y: np.repeat(metrics, len(metrics)), VALUE: correlation.ravel()})
+
+# Plot: reads only df and the constants above
+labels = list(dict.fromkeys(df[Y]))
+matrix = df.pivot_table(index=Y, columns=X, values=VALUE, sort=False).reindex(index=labels, columns=labels)
 
 # Hierarchical-clustering reorder: group metrics with similar correlation
 # profiles adjacently (average-linkage on 1 - correlation as distance), so
 # the block structure of related weather metrics reads visually instead of
 # requiring the eye to scan the whole matrix for it.
-distance = squareform(1 - correlation_matrix, checks=False)
-order = leaves_list(linkage(distance, method="average"))
-metrics = [metrics[i] for i in order]
-correlation_matrix = correlation_matrix[np.ix_(order, order)]
+values = matrix.to_numpy()
+limit = float(np.nanmax(np.abs(values)))  # color scale runs -limit..limit, centered on zero
+distance = np.clip(np.nan_to_num(1 - values, nan=1.0), 0, None)
+distance = (distance + distance.T) / 2
+np.fill_diagonal(distance, 0)
+order = (
+    leaves_list(linkage(squareform(distance, checks=False), method="average"))
+    if len(labels) > 2
+    else range(len(labels))
+)
+metrics = [labels[i] for i in order]
+correlation_matrix = values[np.ix_(order, order)]
 n_metrics = len(metrics)
 
 # Locate the strongest off-diagonal relationship to give the plot an
 # explicit focal point (outlined cell + subtitle) beyond raw color scanning.
-off_diag = correlation_matrix.copy()
+off_diag = np.nan_to_num(correlation_matrix)
 np.fill_diagonal(off_diag, 0)
 peak_row, peak_col = np.unravel_index(np.argmax(np.abs(off_diag)), off_diag.shape)
 peak_val = correlation_matrix[peak_row, peak_col]
@@ -87,14 +107,14 @@ fig = go.Figure(
         y=positions,
         colorscale=IMPRINT_DIV,
         zmid=0,
-        zmin=-1,
-        zmax=1,
+        zmin=-limit,
+        zmax=limit,
         xgap=3,
         ygap=3,
         customdata=[[(metrics[col], metrics[row]) for col in range(n_metrics)] for row in range(n_metrics)],
-        hovertemplate="%{customdata[0]} vs %{customdata[1]}<br>Correlation: %{z:.2f}<extra></extra>",
+        hovertemplate="%{customdata[0]} vs %{customdata[1]}<br>" + VALUE + ": %{z:.2f}<extra></extra>",
         colorbar=dict(
-            title=dict(text="Correlation", font=dict(size=14, color=INK)),
+            title=dict(text=VALUE, font=dict(size=14, color=INK)),
             tickfont=dict(size=11, color=INK_SOFT),
             outlinewidth=1,
             outlinecolor=INK_SOFT,
@@ -111,7 +131,9 @@ fig = go.Figure(
 for row in range(n_metrics):
     for col in range(n_metrics):
         val = correlation_matrix[row, col]
-        text_color = LIGHT_TEXT if abs(val) > 0.5 else INK
+        if np.isnan(val):
+            continue
+        text_color = LIGHT_TEXT if abs(val) > 0.5 * limit else INK
         is_peak = (row, col) == (peak_row, peak_col)
         label = f"<b>{val:.2f}</b>" if is_peak else f"{val:.2f}"
         fig.add_annotation(
