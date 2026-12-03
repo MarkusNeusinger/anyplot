@@ -1,7 +1,7 @@
 """ anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -22,8 +22,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Imprint sequential colormap (single polarity), used for the Sharpe ratio coloring
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+# Imprint sequential colormap (single polarity, marks stops), used for the Sharpe ratio coloring
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 RISK_FREE = 0.02  # annualized risk-free rate for the Sharpe ratio and the capital market line
@@ -105,9 +109,12 @@ y_enc = alt.Y(
     axis=alt.Axis(format=".0%"),
 )
 
+sharpe_lo, sharpe_hi = cloud_df[SHARPE].min(), cloud_df[SHARPE].max()
+sharpe_ticks = [round(v, 2) for v in np.arange(np.ceil(sharpe_lo / 0.02) * 0.02, sharpe_hi, 0.02)]
+
 cloud = (
     alt.Chart(cloud_df)
-    .mark_circle(size=25, opacity=0.6)
+    .mark_circle(size=25, opacity=0.4)
     .encode(
         x=x_enc,
         y=y_enc,
@@ -115,8 +122,14 @@ cloud = (
             SHARPE,
             type="quantitative",
             title=SHARPE,
-            scale=alt.Scale(range=IMPRINT_SEQ),
-            legend=alt.Legend(orient="right", gradientLength=110, direction="vertical"),
+            scale=alt.Scale(
+                domain=[sharpe_lo + p * (sharpe_hi - sharpe_lo) for p, _ in SEQ_MARKS],
+                range=[c for _, c in SEQ_MARKS],
+                interpolate="rgb",
+            ),
+            legend=alt.Legend(
+                orient="right", gradientLength=200, direction="vertical", values=sharpe_ticks, format=".2f"
+            ),
         ),
         tooltip=[
             alt.Tooltip(RISK.translate(ESCAPE), title=RISK, format=".3f"),
@@ -207,7 +220,7 @@ chart = (
         labelColor=INK_SOFT,
         titleColor=INK,
         titleFontSize=10,
-        labelFontSize=9,
+        labelFontSize=10,
         symbolSize=90,
     )
 )
