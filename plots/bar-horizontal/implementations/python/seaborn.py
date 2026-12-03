@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-horizontal: Horizontal Bar Chart
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-08-05
@@ -37,48 +37,55 @@ sns.set_theme(
     },
 )
 
-# Data — most populous countries (UN 2024 estimates)
-data = {
-    "Country": [
-        "India",
-        "China",
-        "United States",
-        "Indonesia",
-        "Pakistan",
-        "Brazil",
-        "Nigeria",
-        "Bangladesh",
-        "Russia",
-        "Mexico",
-    ],
-    "Population": [1417, 1412, 338, 275, 235, 215, 223, 170, 144, 128],
-}
-df = pd.DataFrame(data)
+# Constants
+TOP_N = 3  # the countries that get the graduated brand-green emphasis
 
-# Rank ascending so the largest bar lands at the top of the horizontal axis
-order = df.sort_values("Population", ascending=True)["Country"].tolist()
-top_country = df.loc[df["Population"].idxmax(), "Country"]
+# Columns: set these to your table's column names
+COUNTRY = "Country"  # role: category
+POPULATION = "Population (millions)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("population.csv")
+# Most populous countries (UN 2024 estimates)
+df = pd.DataFrame(
+    {
+        COUNTRY: [
+            "India",
+            "China",
+            "United States",
+            "Indonesia",
+            "Pakistan",
+            "Brazil",
+            "Nigeria",
+            "Bangladesh",
+            "Russia",
+            "Mexico",
+        ],
+        POPULATION: [1417, 1412, 338, 275, 235, 215, 223, 170, 144, 128],
+    }
+)
+
+# Plot
+# Rank descending so the largest bar lands at the top of the horizontal axis
+ranked = df.sort_values(POPULATION, ascending=False)[COUNTRY].tolist()
+top_country = ranked[0]
 
 # Focal-point emphasis, graduated by rank: sns.light_palette generates a brand-anchored
-# tint ramp (reverse=True keeps index 0 pixel-identical to BRAND), so the top-3 countries
-# step from full brand green down to a soft tint instead of a flat two-tone split — the
-# rest stay muted ink. hue=Country + palette=dict is the seaborn-idiomatic per-bar recolor.
-top_n = 3
-ranked = df.sort_values("Population", ascending=False)["Country"].tolist()
-rank_shades = sns.light_palette(BRAND, n_colors=top_n + 1, reverse=True)[:top_n]
+# tint ramp (reverse=True keeps index 0 pixel-identical to BRAND), so the top countries
+# step from full brand green down to a soft tint instead of a flat two-tone split; the
+# rest stay muted ink. hue=country + palette=dict is the seaborn-idiomatic per-bar recolor.
+rank_shades = sns.light_palette(BRAND, n_colors=TOP_N + 1, reverse=True)[:TOP_N]
 color_map = {
-    country: (rank_shades[ranked.index(country)] if country in ranked[:top_n] else INK_MUTED)
-    for country in df["Country"]
+    country: (rank_shades[ranked.index(country)] if country in ranked[:TOP_N] else INK_MUTED) for country in df[COUNTRY]
 }
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 sns.barplot(
     data=df,
-    y="Country",
-    x="Population",
-    order=order,
-    hue="Country",
+    y=COUNTRY,
+    x=POPULATION,
+    order=ranked,
+    hue=COUNTRY,
     palette=color_map,
     legend=False,
     dodge=False,
@@ -98,8 +105,8 @@ ratio = 67 / n if n > 67 else 1.0
 title_fontsize = round(12 * ratio)
 ax.set_title(title, fontsize=title_fontsize, fontweight="bold", color=INK, pad=16)
 
-ax.set_xlabel("Population (millions)", fontsize=10, color=INK)
-ax.set_ylabel("Country", fontsize=10, color=INK)
+ax.set_xlabel(POPULATION, fontsize=10, color=INK)
+ax.set_ylabel(COUNTRY, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 # Bold the highlighted tick label to reinforce the visual emphasis
@@ -110,7 +117,7 @@ for tick_label in ax.get_yticklabels():
 
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.8)
 ax.set_axisbelow(True)
-ax.set_xlim(0, df["Population"].max() * 1.12)
+ax.set_xlim(0, df[POPULATION].max() * 1.12)
 
 sns.despine(ax=ax)
 
