@@ -12,141 +12,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Term energies come from the real d2 Tanabe-Sugano matrices rather than hand-fitted
-    splines: at Delta_o/B = 0 the eigenvalues reproduce the free-ion terms exactly
-    (3F = -8B, 3P = +7B, 1D = -3B + 2C, 1G = 4B + 2C, 1S = 14B + 7C), and np.linalg.eigvalsh
-    on each 2x2 same-symmetry block (lines 54-69) keeps every pair an avoided crossing
-    that never swaps identity.'
-  - All eleven terms of the d2 configuration are drawn (3F -> 3T1g/3T2g/3A2g, 3P,
-    1D -> 1Eg/1T2g, 1G -> 1A1g/1Eg/1T1g/1T2g, 1S), with the ground 3T1g(F) a visible
-    thick line along E/B = 0 rather than an omitted baseline.
-  - 'Mapping color, linetype and size to the same `spin` factor is the plotnine/ggplot
-    merged-guide idiom: the single bottom legend draws a thick solid #009E73 key and
-    a thin dashed #C475FD key that match the curves exactly, in both themes.'
-  - Theme tokens are threaded through plot background, panel background, major grid,
-    axis line, axis titles, tick text, title, subtitle and legend, so both renders
-    are theme-correct with identical data colors and only the chrome flipping.
-  - Term labels are typeset with matplotlib mathtext through geom_text, so the multiplicity
-    is a true superscript and the Mulliken numeral and g a true subscript; the two
-    near-coincident 1D-derived curves and the two window-leaving upper partners are
-    labelled along the curve instead of in the right gutter, each resting on the line
-    it names.
+  - 'Term energies come from diagonalizing the d2 Tanabe-Sugano blocks with np.linalg.eigvalsh
+    (lines 61-76), and they reproduce the spec''s check values: 3T1g(P) at E/B = 15
+    at the left edge and 1A1g(G) at 34.6 at Delta_o/B = 40.'
+  - All eleven d2 terms drawn, every avoided-crossing pair with both roots, and the
+    ground 3T1g(F) a visible thick line along E/B = 0.
+  - Colour, linetype and size mapped to one spin factor give a single merged plotnine
+    legend whose keys match the curves in both themes.
+  - 'Term labels typeset with mathtext through geom_text: true superscript multiplicity
+    and subscript numeral and g, coloured by class, in a right gutter or along the
+    curve where the 1D pair and the window-leaving partners need it.'
+  - Theme tokens threaded through every chrome element; data colours identical across
+    themes.
   weaknesses:
-  - 'VQ-01 (both): axis tick labels are the smallest text on the 2400x2400 canvas
-    at 8 pt and fall to roughly 7 px in the 400 px thumbnail, below the 9-10 pt the
-    rest of the chrome sits at -> about 9-10 pt (+1 to +2 pt). Likely cause: axis_text=element_text(size=8)
-    in the theme block (line 140).'
   - 'Suggestion: the x-axis line runs about 7.5 Delta_o/B past the last tick at 40
-    into the empty label gutter; ending it at the last tick would tidy the lower right.'
-  - 'Suggestion: the band of empty space between the x-axis title and the legend box
-    is generous even for this style; a smaller legend_margin would tighten the lower
-    third of the square canvas.'
-  - 'Suggestion: a more distinctive plotnine idiom - for example coord_fixed() to
-    lock the near-square panel aspect the Notes ask for, instead of leaning on figure_size
-    alone - would show more of the library.'
+    into the label gutter; ending it at 40 would tidy the lower right.'
+  - 'Suggestion: the band between the x-axis title and the legend box is generous;
+    a smaller legend_margin would tighten the lower third.'
+  - 'Suggestion: a focal point of the implementation''s own, e.g. a darker shade for
+    the three spin-allowed excited terms a chemist reads band ratios from, would raise
+    the storytelling beyond the Notes'' hierarchy.'
   image_description: |-
-    Light render (plot-light.png): 2400x2400 px square canvas.
-      Background: warm off-white #FAF8F1 across both the plot background and the panel — not pure white, not dark. Major grid only, drawn in INK at alpha 0.15, so it stays clearly behind the curves; no minor grid, no panel border.
-      Chrome: title "line-tanabe-sugano · python · plotnine · anyplot.ai" in near-black at the top left, spanning roughly 67 % of the canvas width; subtitle "V³⁺ d² in an octahedral field, C/B = 4.42" below it in soft ink. Axis titles "Ligand-field strength Δ_o/B" (x) and "Term energy E/B" (y) in near-black, visually balanced in size; tick labels 0,5,…,40 and 0,10,…,80 in soft grey. Thin left and bottom axis lines, no ticks. A faint elevated-surface legend box at the bottom centre with two keys: a thick solid green line "Spin-allowed (triplet)" and a thin dashed purple line "Spin-forbidden (singlet)". All text is clearly readable against the light background; nothing is light-on-light and nothing is clipped at any canvas edge.
-      Data: eleven term curves. The four triplets are thick solid #009E73 (Imprint position 1, the first series): the ground ³T₁g(F) flat along E/B = 0 the full width of the panel, ³T₂g and ³A₂g both rising from the origin to about 37.8 and 77.5, and ³T₁g(P) from 15 to about 50. The seven singlets are thin dashed #C475FD (Imprint position 2): ¹A₁g(S) from 53 and ¹Eg(G) from 21 both leaving the top of the window, ¹T₁g(G) and ¹T₂g(G) converging near 55–58 at the right, ¹A₁g(G) flattening to about 34.7, and the near-coincident ¹Eg(D)/¹T₂g(D) pair holding at about 15. Same-symmetry pairs curve around each other as avoided crossings and never swap. Each curve carries its term symbol in its own series colour — seven in the right-hand gutter past Δ_o/B = 40, four along the curve — with the multiplicity as a true superscript and the Mulliken numeral and g as true subscripts.
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across plot and panel, not pure white; major grid only, faint ink at alpha 0.15.
+      Chrome: title 'line-tanabe-sugano · python · plotnine · anyplot.ai' near-black top left (~67 % width), subtitle 'V3+ d2 in an octahedral field, C/B = 4.42' in soft ink; axis titles 'Ligand-field strength Delta_o/B' and 'Term energy E/B' near-black; tick labels 0-40 step 5 and 0-80 step 10 in soft grey at 8 pt, the style guide's tick size. Legend at bottom centre on the elevated surface. All readable, nothing clipped.
+      Data: four thick solid #009E73 triplet curves (3T1g(F) flat at 0, 3T2g to ~37.8, 3A2g to ~77.5, 3T1g(P) from 15 to ~50) and seven thin dashed #C475FD singlet curves (1A1g(S) from 53 and 1Eg(G) from 21 leaving the top, 1T1g(G)/1T2g(G) to ~58/55, 1A1g(G) to ~34.6, the near-coincident 1Eg(D)/1T2g(D) at ~15). Mathtext term labels in curve colours, seven in the right gutter, four along the curve. First series is #009E73.
       Legibility verdict: PASS
 
-    Dark render (plot-dark.png): 2400x2400 px square canvas.
-      Background: warm near-black #1A1A17 across plot and panel — not pure black, not light. Grid drawn in the light ink token at alpha 0.15, subtle but visible; legend box on the slightly lighter #242420 elevated surface.
-      Chrome: title and axis titles in #F0EFE8, subtitle, tick labels and legend text in #B8B7B0 — every one of them clearly readable against the near-black background. No dark-on-dark failure anywhere: no title, axis title, tick label, subtitle or legend label renders in a near-black ink. Nothing clipped at any edge.
-      Data: identical to the light render — triplets in #009E73, singlets in #C475FD, same line weights (thick solid vs. thin dashed), same curve geometry, same label positions and same label colours. Only the chrome flipped. The brand green reads strongly on the dark surface and the purple stays clearly separable from it.
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, legend box on #242420.
+      Chrome: title and axis titles in light #F0EFE8, subtitle, ticks and legend text in #B8B7B0; no dark-on-dark anywhere.
+      Data: identical to light: triplets #009E73, singlets #C475FD, same weights, geometry and labels; only the chrome flipped. Brand green reads clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; tick labels
-          at 8 pt are the smallest element on the 2400x2400 canvas and drop to ~7
-          px in the 400 px thumbnail.
+        comment: 'Every size set explicitly: title 12 pt, axis titles 10 pt, tick
+          labels 8 pt, subtitle 9 pt, legend 8 pt, term labels geom_text size 10;
+          all readable in both themes, x/y balanced.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides with other text or with a curve: the closest pairs
-          measure 27 px (1T2g(D) label to the 3T2g curve) and 22 px (3T2g to 1A1g(G)
-          in the gutter). Gutter labels sitting close where curves converge is named
-          as expected, not a defect, by the spec.'
+        comment: No text collides with other text or a curve; the 1T2g(D) label clears
+          the 3T2g curve and the gutter labels 3T2g / 1A1g(G) sit close but apart,
+          as the spec permits where curves converge.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights 1.7 vs 0.75 plus solid/dashed make the two spin classes
-          separable at a glance; the legend keys are drawn with the same colour, weight
-          and linetype as the curves and are visible on both backgrounds.
+        comment: Line weights 1.7 vs 0.75 plus solid vs dashed make the two spin classes
+          separable; legend keys match the curves in colour, weight and dash in both
+          themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple is CVD-safe and is redundantly encoded by line weight
-          and dash pattern; no red-green signal.
+        comment: Green vs purple is CVD-safe and redundantly encoded by weight and
+          dash; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square hits the canonical target exactly; near-square panel
-          with both axes starting at 0, title at ~67 % width, balanced axis titles,
-          no overflow and no clipping.
+        comment: 2400x2400 square, near-square panel filling the canvas, right gutter
+          holds the term labels, legend close below; no overflow, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes named with their reduced quantities (Delta_o/B, E/B) in
-          mathtext; the configuration and C/B ratio are stated in the subtitle.
+        comment: Both axes name the reduced dimensionless quantities (Delta_o/B, E/B)
+          in mathtext; a ratio has no unit to add.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, both Imprint positions 1-2
-          and identical across themes; backgrounds exactly #FAF8F1 / #1A1A17.'
+        comment: '#009E73 first, #C475FD second (Imprint positions 1-2), identical
+          across themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Deliberate composition: a dedicated right-hand label gutter, per-series
-          label colours, a subtitle carrying the physical parameters, and a merged
-          single legend. Polished well beyond theme_minimal defaults.'
+        comment: 'Above baseline: term labels coloured by their curve''s class, a
+          subtitle carrying the physical parameters in soft ink under the title, mathtext
+          throughout; a clear typographic hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Panel border and ticks removed, minor grid dropped, major grid at
-          alpha 0.15, thin axis lines. Whitespace in the lower third is more generous
-          than the composition needs.
+        comment: 'Beyond baseline: ticks removed, a dedicated label gutter right of
+          the curves, legend on the elevated surface with wide keys. The x-axis line
+          runs on past the last tick into the gutter.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Thick green spin-allowed curves read as the foreground the chemist
-          actually measures while the dashed singlets recede; the ground term along
-          the axis anchors the reading. No further emphasis guides the eye to the
-          avoided crossings.
+        passed: false
+        comment: The thick-solid vs thin-dashed hierarchy is the one the Notes prescribe;
+          no further focal point chosen. Default.
     spec_compliance:
       score: 15
       max: 15
@@ -156,33 +140,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A Tanabe-Sugano diagram: E/B against Delta_o/B, one continuous curve
-          per term for one d-n configuration.'
+        comment: 'A Tanabe-Sugano diagram: E/B against Delta_o/B, one curve per term
+          for one d2 configuration.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet met: one configuration with C/B in the subtitle,
-          energies from diagonalized TS matrices, ground term as a visible flat line,
-          spin-allowed thick solid vs spin-forbidden thin dashed, marked-up term labels,
-          avoided crossings held as near-touches, near-square panel with both axes
-          at 0 and a light grid. The d4-d7 crossover line does not apply to d2.'
+        comment: 'Every Notes bullet that applies to d2 met: config and C/B in subtitle,
+          diagonalized matrices, visible flat ground term, thick solid triplets /
+          thin dashed singlets, mathtext term labels at the right edge or along the
+          curve, avoided crossings with both roots, near-square panel, both axes from
+          0, light grid. The crossover line is conditional on d4-d7.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 321 samples over Delta_o/B = 0-40 against E/B = 0-80, every point
-          at its computed value; no smoothing, nudging or displacement. Upper partners
-          are clipped at the window top by design.
+        comment: 321 samples over 0-40 at their computed values; no smoothing or displacement;
+          ticks at round 5 / 10 steps; axes from 0 as the Notes ask.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'line-tanabe-sugano · python · plotnine · anyplot.ai';
-          legend labels name the two spin classes and match the curves they explain.
+        comment: Title exactly 'line-tanabe-sugano · python · plotnine · anyplot.ai';
+          the single merged legend explains both colour, linetype and weight.
     data_quality:
       score: 15
       max: 15
@@ -192,24 +175,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All eleven d2 terms, both spin classes, four avoided crossings, the
-          flat ground term and the linear single-occurrence symmetries — the full
-          feature set of the diagram for this configuration.
+        comment: All eleven d2 terms, both spin classes, four avoided-crossing pairs
+          with both roots, the flat ground term.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: V(III) d2 in an octahedral field at the literature C/B = 4.42; a
-          textbook-plausible and entirely neutral subject.
+        comment: V(III) d2 at C/B = 4.42, a textbook complex; neutral science.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Delta_o/B 0-40 and E/B 0-80 are the conventional reduced ranges the
-          spec names, and the free-ion limits at Delta_o/B = 0 land on their textbook
-          values.
+        comment: 'Checked: (1) 3T1g(P) at E/B = 15 at Delta_o/B = 0 (render; eigenvalues
+          of [[-5,-6],[-6,4]] give -8 and 7); (3) 1A1g(G) from 20.84 = 12 + 2*4.42
+          to 34.6 at Delta_o/B = 40 (render, and the 1A1g block of lines 65-69 minus
+          the 3T1g lower root at Dq = 4 gives 34.60); 1D at 13.84 and 1S at 52.94
+          at the left edge. (2) is for d7 and skipped.'
     code_quality:
       score: 10
       max: 10
@@ -219,39 +202,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: tokens, data, plot, save. No functions
+        comment: 'Flat top-to-bottom script: tokens, data, plot, save; no functions
           or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — closed-form matrices on a linspace, no randomness
-          at all.
+        comment: Deterministic closed-form matrices on a linspace.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every one of the sixteen plotnine names plus os, numpy and pandas
-          is used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.linalg.eigvalsh on a stacked (n,2,2) array does the diagonalization
-          in one vectorized call instead of a hand-written quadratic formula or a
-          Python loop; nothing dead or duplicated.
+        comment: np.linalg.eigvalsh on a stacked (n,2,2) array diagonalizes every
+          block in one call; nothing dead or duplicated.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=6, height=6, units='in')
-          — current API, correct themed filename, canonical square size.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=6, height=6, units='in');
+          current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -259,21 +239,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar-of-graphics throughout: one long-form frame, aes with group
-          and colour, layered geom_text layers with their own data, scale_*_manual,
-          theme_minimal plus a theme() override. No matplotlib escape hatch.'
+        comment: 'Grammar of graphics throughout: one long frame, group + colour aes,
+          separate geom_text layers each with its own data and alignment, scale_*_manual,
+          theme_minimal + theme override.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Mapping colour, linetype and size to the same factor so plotnine
-          merges them into one guide is a real ggplot-family idiom, as is show_legend=False
-          on the annotation layers. Stays within scales and theme otherwise.
+        passed: false
+        comment: Colour, linetype and size mapped to the same factor so plotnine merges
+          them into one guide, a ggplot-family idiom; otherwise generic.
   verdict: APPROVED
-  model: claude-opus-5
-  criteria_version: qc-08c3141e4a.aqr-cfd364e1ff.sg-7006008fc6.lib-336b5823b3
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   rendered_at: '2026-10-01T20:02:15Z'
+  last_kept:
+    pr: 17196
+    code: no_visible_improvement
+    note: '#17196 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
