@@ -2,55 +2,49 @@ library: matplotlib
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:35Z'
-updated: '2026-08-18T12:51:08Z'
+updated: '2026-12-03T05:35:08Z'
 generated_by: claude-sonnet
-workflow_run: 32137520102
+workflow_run: 47042951390
 issue: 2009
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Bars sorted by value for pattern recognition, with a clear zero-baseline (axvline)
-    — matches every spec requirement (contrasting colors, horizontal orientation,
-    baseline indicator, sorting)
-  - 'Correct Imprint palette use: brand green #009E73 for positive, matte-red semantic
-    anchor #AE3030 for negative — a legitimate semantic exception (sentiment polarity),
-    not an arbitrary override'
-  - 'Both renders are fully theme-correct: all chrome (title, ticks, spines, grid,
-    legend, annotation boxes) uses theme-adaptive tokens, no dark-on-dark or light-on-light
-    failures, no overlap or edge clipping found on close inspection'
-  - Curved-arrow annotations ('Strongest driver' / 'Biggest pain point') add real
-    data storytelling and guide the viewer straight to the insight
-  - Value labels at bar ends with direction-aware offset/alignment (left-aligned positive,
-    right-aligned negative) read cleanly with no collisions
-  - Clean KISS code structure, deterministic hardcoded data (no seed needed), only
-    used imports
+  - 'Every characteristic property shown: bars from a full-span zero line, one color
+    per sign, sorted from +85 to -52, horizontal for the long area names'
+  - Theme tokens threaded through every element (ticks, spines, grid, legend frame,
+    callout boxes) — both renders fully legible
+  - Signed, direction-aligned value labels (left of negative bars, right of positive)
+    read cleanly without collisions
+  - Data block ends in one tidy DataFrame with column-role constants, so the file
+    adapts to a user's table
   weaknesses:
-  - 'Design is strong but stops short of publication-grade: could push typography/hierarchy
-    further (e.g. a subtitle or slightly bolder title) for the top Aesthetic Sophistication
-    tier'
-  - Annotation/legend/grid refinement is good but not maximal — a touch more whitespace
-    between the legend box and plot edge would tighten Visual Refinement further
-  - Library Mastery relies on standard barh + annotate patterns; a more distinctive
-    matplotlib-only technique (e.g. path effects, blended transforms) would raise
-    Distinctive Features beyond 'uses some library-specific features'
+  - 'SC-03 (both): the value axis runs symmetric from -110 to +110 while the most
+    negative bar ends at -52, leaving the band left of about -60 (roughly a quarter
+    of the plot width) empty and squeezing the bars → fit the left limit to the data
+    plus room for the value label, about -70 (+40). Likely cause: ax.set_xlim(-max_abs
+    - 25, max_abs + 25) mirrors the positive extreme onto the negative side.'
+  - 'Suggestion: the two callout arrows end at the zero end of their bars; pointing
+    them at the value end (+85, -52) would tie each callout to the magnitude it names.'
+  - 'Suggestion: value labels at 7 pt bold could match the 8 pt tick labels for a
+    more even text scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-diverging · python · matplotlib · anyplot.ai" in dark ink, centered-right, fully visible. Y-axis shows 12 category labels (Brand Trust, Product Quality, Payment Options, Return Policy, Customer Support, Product Range, Website Experience, Loyalty Program, Sustainability, Delivery Speed, Pricing, Mobile App) in dark-soft gray. X-axis "Net Satisfaction Score" in dark ink with tick labels -100 to 100. Subtle vertical gridlines. Two callout boxes ("Strongest driver", "Biggest pain point") with curved arrows, styled with an elevated off-white fill and soft-ink border. Legend box (bottom right) with green/red swatches labeled "Positive (Satisfied)" / "Negative (Dissatisfied)".
-      Data: Horizontal diverging bars — green (#009E73) for positive values (18 to 85), matte red (#AE3030) for negative values (-8 to -52), sorted descending. Bold value labels (+85, +72, ... -52) at each bar end. Vertical line at x=0 marks the baseline.
-      Legibility verdict: PASS — all text (title, tick labels, category labels, value labels, annotations, legend) is clearly readable against the light background; no overlap or edge clipping found on close inspection.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-diverging · python · matplotlib · anyplot.ai' in dark ink at the top, about 48 % of the width; 12 category tick labels (Brand Trust ... Mobile App) in soft dark gray; x-axis 'Net Satisfaction Score' with ticks -100 to 100; subtle vertical grid; top/right spines removed; legend lower right in an elevated off-white frame; two rounded callout boxes 'Strongest driver' and 'Biggest pain point' with curved arrows. All text readable.
+      Data: horizontal bars, green #009E73 for the eight positive areas (+85 to +18), Imprint red #AE3030 for the four negative ones (-8 to -52), sorted top to bottom from largest to most negative; bold signed value labels at each bar end; solid zero line across the full span. Axis runs -110..110, leaving the left quarter empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, tick labels, and category labels now rendered in light ink/off-white and light gray. Gridlines subtle and visible against the dark surface. Annotation callout boxes use the dark elevated fill (#242420) with light-gray border and light arrow. Legend box also uses the dark elevated fill with light text.
-      Data: Bar colors identical to the light render — green #009E73 and matte red #AE3030, confirming only chrome flipped, not data colors.
-      Legibility verdict: PASS — no dark-on-dark failures found; all title/label/tick/annotation/legend text is clearly legible in light ink against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title and value labels in light ink, tick labels light gray, grid subtle but visible, legend and callout boxes on the dark elevated fill with light borders and text, arrows light gray. No dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 / #AE3030); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,77 +55,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, xlabel 10pt, ticks 8pt,
-          value labels 7pt); readable in both themes, no overflow
+        comment: All sizes set explicitly (title 12, axis title 10, ticks/legend 8,
+          value labels and callouts 7 pt, which read clearly in the full render);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Zoomed crops of annotation/legend region confirm no collisions in
-          either theme
+        comment: No text collides with text, bars, legend or callouts in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars at height=0.7 well-spaced and clearly visible, appropriate
-          for sparse category count
+        comment: 12 bars at height 0.7 clearly visible; one signed value label per
+          bar fits beside its bar; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red distinguished by direction from baseline + explicit +/-
-          value labels, not hue alone; Imprint palette CVD-optimized
+        comment: Green/red direction is also carried by side of zero and signed labels,
+          so hue is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills canvas well with balanced
-          margins
+        comment: 3200x1800 canvas well used; title near top, legend inside the plot
+          next to the data
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Net Satisfaction Score" is fully descriptive for this unitless
-          metric'
+        comment: '''Net Satisfaction Score'' is descriptive for a unitless score;
+          category axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, red is the matte-red semantic anchor for sentiment
-          polarity (legitimate exception); chrome theme-correct in both renders'
+        comment: 'Positive = #009E73, negative = Imprint red #AE3030 (semantic polarity);
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful colors, styled callout boxes, clear typography hierarchy
-          — clearly above defaults, short of top-tier publication polish
+        passed: false
+        comment: 'Above baseline: bold signed value labels as a second text tier and
+          themed elevated callout boxes; otherwise the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed top/right, subtle x-axis grid, generous whitespace;
-          minor room for tighter legend/plot spacing
+        passed: false
+        comment: 'Beyond baseline: x-only grid chosen for horizontal bars, direction-aware
+          value-label alignment, thin ink-soft bar outlines'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Sorted bars + explicit callouts on the extremes give a clear, immediate
-          insight
+        passed: false
+        comment: Callouts on the strongest and weakest areas give the chart a focal
+          point the spec does not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,26 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct diverging horizontal bar chart
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contrasting colors, horizontal orientation, zero baseline line, sorted
-          by value — all spec notes satisfied
+        comment: C1 bars from zero, C2 zero line full span in both themes, C3 one
+          color per sign, C4 sorted largest positive to most negative, horizontal
+          — all present
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category on Y, value on X, all 12 categories visible
+        passed: false
+        comment: Bars at their values from zero, but the axis runs to -110 while data
+          ends at -52 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match data semantics
+        comment: Mandated title exact; legend 'Positive (Satisfied)' / 'Negative (Dissatisfied)'
+          explains both colors
     data_quality:
       score: 15
       max: 15
@@ -168,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide range of positive and negative magnitudes across 12 categories
+        comment: Both directions, a wide spread of magnitudes and a short bar near
+          zero (-8)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic product-satisfaction survey scenario
+        comment: Neutral customer-satisfaction survey across 12 named service areas
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values within the -100..+100 range noted in spec, plausible NPS-like
-          magnitudes
+        comment: Scores within the spec's -100..+100 example range; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -191,50 +189,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports -> data -> plot -> save
+        comment: Linear imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, Patch — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity
+        comment: Appropriate complexity, no fake UI, nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no deprecated calls, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct Axes-based API usage (barh, annotate, legend with custom
-          handles)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Curved connectionstyle annotation arrows + styled bbox are a nice
-          matplotlib-specific touch, but not maximally distinctive
+        passed: false
+        comment: Standard Axes API (barh with per-bar colors, axvline, Patch legend
+          handles) — the expected idiom, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ax.annotate with arc3 connectionstyle arrows and rounded bbox is
+          a matplotlib-specific touch
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T05:31:57Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,9 +244,7 @@ impl_tags:
   - manual-ticks
   patterns:
   - explicit-figure
-  - data-generation
   dataprep: []
   styling:
   - edge-highlighting
-  - alpha-blending
   - grid-styling
