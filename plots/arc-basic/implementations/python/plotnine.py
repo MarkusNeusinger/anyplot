@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -46,35 +46,35 @@ SEQ_MARKS = (
     else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Columns: set these to your table's column names
-EDGE_ENDS = ["Source", "Target"]  # role: edges
+# Columns: set these to your table's column names (each Edge cell is a (source, target) pair)
+EDGE = "Edge"  # role: edges
 WEIGHT = "Interaction strength"  # role: weights
 
 # Data: replace this block with your own edge table, for example df = pd.read_csv("edges.csv").
 # Nodes sit on the line in order of first appearance across the rows, read left to right.
 df = pd.DataFrame(
     [
-        ("Alice", "Bob", 3),
-        ("Bob", "Carol", 2),
-        ("Carol", "David", 3),
-        ("Carol", "Eve", 1),
-        ("David", "Frank", 2),
-        ("Eve", "Grace", 1),
-        ("Alice", "Henry", 1),
-        ("Alice", "David", 2),
-        ("Bob", "Frank", 2),
-        ("Frank", "Iris", 1),
-        ("Grace", "Jack", 2),
-        ("Alice", "Jack", 1),
-        ("David", "Henry", 2),
-        ("Henry", "Iris", 1),
-        ("Iris", "Jack", 2),
+        (("Alice", "Bob"), 3),
+        (("Bob", "Carol"), 2),
+        (("Carol", "David"), 3),
+        (("Carol", "Eve"), 1),
+        (("David", "Frank"), 2),
+        (("Eve", "Grace"), 1),
+        (("Alice", "Henry"), 1),
+        (("Alice", "David"), 2),
+        (("Bob", "Frank"), 2),
+        (("Frank", "Iris"), 1),
+        (("Grace", "Jack"), 2),
+        (("Alice", "Jack"), 1),
+        (("David", "Henry"), 2),
+        (("Henry", "Iris"), 1),
+        (("Iris", "Jack"), 2),
     ],
-    columns=[*EDGE_ENDS, WEIGHT],
+    columns=[EDGE, WEIGHT],
 )
 
 # Plot: reads only df and the constants above
-nodes = pd.unique(df[EDGE_ENDS].to_numpy().ravel())
+nodes = pd.unique(np.array(df[EDGE].tolist()).ravel())
 n_nodes = len(nodes)
 pos = {name: i for i, name in enumerate(nodes)}
 x_positions = np.linspace(0, 1, n_nodes)
@@ -87,7 +87,7 @@ theta = np.linspace(0, np.pi, 60)
 max_span = n_nodes - 1
 arc_rows = []
 for arc_id, row in df.iterrows():
-    start, end = pos[row[EDGE_ENDS[0]]], pos[row[EDGE_ENDS[1]]]
+    start, end = (pos[name] for name in row[EDGE])
     x_start, x_end = x_positions[start], x_positions[end]
     height = 0.72 * abs(end - start) / max_span
     arc_rows.append(
