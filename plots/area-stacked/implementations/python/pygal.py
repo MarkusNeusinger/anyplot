@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 area-stacked: Stacked Area Chart
-Library: pygal 3.1.3 | Python 3.13.15
-Quality: pending | Updated: 2026-08-17
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import math
