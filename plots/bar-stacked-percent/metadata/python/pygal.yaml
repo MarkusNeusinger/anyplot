@@ -2,63 +2,54 @@ library: pygal
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:48:48Z'
-updated: '2026-08-18T15:04:54Z'
+updated: '2026-12-03T05:59:12Z'
 generated_by: claude-sonnet
-workflow_run: 32150483357
+workflow_run: 47045759810
 issue: 2008
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Directly and correctly fixed the Attempt-1 weakness: value_formatter now suppresses
-    printed percentages below 7% (`f"{x:.0f}%" if x >= 7 else ""`), so the previously
-    overflowing ''Strongly Disagree'' labels on the thinnest bands (2.5%-6.25%) no
-    longer spill outside their color segment.'
-  - 'Correct 100% stacked bar mechanics: raw Likert response counts are normalized
-    to per-topic percentages and chart.range is fixed to (0, 100), so every bar sums
-    cleanly to 100%.'
-  - 'Well-reasoned, explicitly documented semantic-exception color ramp for the Likert
-    scale (green -> lime -> muted gray -> amber -> red), with #009E73 correctly anchored
-    to the first series (''Strongly Agree''); matches the style guide''s ''sentiment/polarity''
-    exception exactly.'
-  - 'Strong data storytelling: topics are sorted descending by favorable response
-    share (Agree + Strongly Agree), turning the chart into a ranked narrative from
-    the organization''s strongest area to its weakest.'
-  - Theme tokens (PAGE_BG, INK, INK_MUTED) are threaded consistently through the Style
-    object so light/dark chrome flips correctly while all five data colors stay pixel-identical
-    between renders.
-  - 'Clean, deterministic, KISS-structured script: no unused imports, no randomness,
-    no fake interactivity, correct render_to_png + HTML export API usage.'
+  - 'Correct 100% stacked mechanics: counts pivoted with pandas and normalized per
+    topic, chart.range=(0, 100) so every bar runs the full 0-100% axis'
+  - In-segment percentage labels via pygal's print_values with a conditional value_formatter
+    that leaves slivers below 7% unlabeled, so no label spills out of its segment
+  - Topics ranked by favorable share, giving the chart a clear strongest-to-weakest
+    reading order
+  - Theme tokens threaded through the Style object, including guide_stroke_color from
+    INK_MUTED, so the grid stays visible on the dark page
+  - Column-role constants and a single Data block make the script easy to point at
+    a user's own table
   weaknesses:
-  - The rotated x-axis category label 'Management Support' (and similarly 'Recognition'/'Communication')
-    passes very close to the x_title 'Survey Topic' beneath it -- no pixels actually
-    overlap under zoom, but the vertical gap is tight enough to warrant a touch more
-    margin_bottom or x_title offset for comfortable breathing room.
-  - Visual refinement is still fairly standard beyond the color/sort choices -- no
-    additional polish touch (e.g. a subtle max-share callout, alternating category
-    shading, or refined legend swatch styling) that would push this into top-tier
-    design territory.
-  - 'Library mastery is good but not maximal: the value_formatter threshold fix is
-    a solid distinctive use of the API, but pygal''s secondary_range or per-value
-    CSS classes remain unused and could further differentiate label rendering for
-    very thin vs. thick segments.'
+  - 'VQ-01 (dark): the black value labels 9%, 11%, 12% and 15% on the Strongly Disagree
+    segments sit on a red darkened by pygal''s translucent fill over #1A1A17 and read
+    with low contrast → light ink on that fill, or an opaque fill (Style(opacity=''1''))
+    on which dark text keeps contrast. Likely cause: pygal''s default fill opacity
+    plus value labels in one dark color for every fill.'
+  - 'VQ-07 (both): the five Likert levels are drawn as green, categorical lime #99B314,
+    muted ink, amber anchor #DDCC77 and red, a mix of palette members and anchors
+    rather than ordered steps of one Imprint ramp → five steps of the imprint_div
+    marks ramp with #009E73 and #AE3030 poles and the grey midpoint (#6B6A63 light
+    / #686762 dark). Likely cause: the SEMANTIC dict.'
+  - 'Suggestion: an opaque fill would keep Strongly Agree at exactly #009E73 in the
+    dark render instead of a darkened teal.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "bar-stacked-percent · python · pygal · anyplot.ai" is centered at top in dark ink, fully visible, not clipped at the top edge. X-axis title "Survey Topic" and y-axis title "Respondents (%)" are dark and readable. Y-axis tick labels (0%-100% in 10% steps) are dark and legible. X-axis category labels (Team Collaboration, Management Support, Communication, Recognition, Career Growth, Work-Life Balance, Job Security, Compensation) are rotated ~25° in dark ink, fully visible with no chopped characters at the canvas edges. Dashed horizontal y-guides are subtle gray, visible but not dominant. Legend sits below the x-axis title with five square swatches + labels (Strongly Agree, Agree, Neutral, Disagree, Strongly Disagree), all dark text, clearly readable and not overlapping the title above it.
-      Data: Eight vertical 100%-stacked bars, one per survey topic, each divided into five colored segments (teal #009E73 "Strongly Agree" at the bottom, olive/lime "Agree", gray "Neutral", tan/khaki "Disagree", red "Strongly Disagree" at the top). Black percentage value labels are printed inside each segment that is >=7% of the bar; the four thinnest "Strongly Disagree" bands (2.5%-6.25%, first four bars) correctly have their labels suppressed instead of overflowing -- confirms the Attempt-1 overflow weakness is fixed.
-      Legibility verdict: PASS (all chrome and printed value text is readable against the light background; no label overflow observed).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-stacked-percent · python · pygal · anyplot.ai' centered at the top (~50% of width), y-axis title 'Respondents (%)', x-axis title 'Survey Topic', y ticks 10%-100% all one size, eight topic labels rotated 25 degrees, legend of five Likert levels in two rows at the bottom; all dark ink, all readable, nothing clipped; dashed muted grid visible but quiet.
+      Data: eight full-height 100% stacked bars; bottom to top Strongly Agree (#009E73 green, translucent), Agree (lime), Neutral (grey), Disagree (pale amber), Strongly Disagree (red). Black percentage labels centered in every segment of 7% and more; thinner slivers unlabeled. Topics sorted from Team Collaboration (81% favorable) to Compensation (37%).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title, axis titles, tick labels, x-axis category labels, and legend text all render in light/white ink and are clearly legible against the dark background -- no dark-on-dark failures observed anywhere. Dashed y-guides remain subtly visible.
-      Data: Same five segment colors as the light render (teal #009E73, olive/lime, gray, tan, red) in the same stacking order -- confirmed pixel-identical to the light render; only chrome (background + text color) flips between themes. The brand green #009E73 "Strongly Agree" segment reads clearly on the dark surface. Value labels inside segments remain black-on-color and legible; the same 7%-threshold suppression applies, so no thin-segment overflow appears here either.
-      Legibility verdict: PASS (all chrome and data-region text is readable in this theme; no dark-on-dark or light-on-light collisions found).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, topic labels and legend in light ink, all readable; grid lines muted grey and visible; no dark-on-dark chrome.
+      Data: same series colors and order; the translucent fills mix with the dark page, so the segments read deeper (dark teal, olive, dark red). Value labels stay black: readable on teal, olive, grey and amber, but low-contrast on the dark red Strongly Disagree segments (9%, 11%, 12%, 15%).
+      Legibility verdict: PASS with a VQ-01 deduction for the labels on dark red
   criteria_checklist:
     visual_quality:
       score: 28
@@ -69,82 +60,77 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All chrome text and printed value labels are readable in both themes
-          at explicit font sizes; the Attempt-1 thin-segment overflow is fixed via
-          the >=7% value_formatter threshold.
+        comment: Chrome text at the library reference sizes and readable in both themes;
+          in the dark render the black value labels on the darkened red Strongly Disagree
+          segments (9%, 11%, 12%, 15%) read with low contrast (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap under pixel zoom; minor deduction
-          for the tight vertical gap between the rotated 'Management Support' tick
-          label and the 'Survey Topic' x_title beneath it.
+        comment: No text collides with text or data; value labels sit inside their
+          segments
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 bars at 3200px width have comfortable spacing; all five segment
-          colors are clearly distinguishable from each other and from both backgrounds.
+        comment: Eight wide bars, five segments each, legend swatches visible and
+          matching the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential-lightness Likert ramp plus consistent left-to-right position
-          and printed percentages means color is never the sole signal; no red-green-only
-          pairing.
+        comment: Lightness and hue differ between neighbouring segments; percentages
+          and fixed order back up color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed (3200x1800, no /tmp/anyplot-canvas-gate.txt).
-          Title ~70-75% width as expected for the mandated long title. No overflow
-          beyond canvas bounds; margins accommodate rotated labels and bottom legend.
+        comment: Canvas well used; ticks one size; mandated title ~50% of width; nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x_title 'Survey Topic' and y_title 'Respondents (%)' are descriptive
-          and include the unit.
+        comment: '''Survey Topic'' and ''Respondents (%)'' descriptive, with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First added series (#009E73) is brand green; remaining four colors
-          form a documented semantic-exception diverging Likert ramp using only Imprint
-          palette members + anchors. Backgrounds are exactly #FAF8F1/#1A1A17; both
-          renders theme-correct with identical data colors.'
+        comment: Backgrounds and chrome theme-correct; Likert levels drawn in a mix
+          of categorical lime, amber anchor and muted ink instead of ordered steps
+          of one Imprint ramp (defect line)
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Deliberately reasoned semantic color ramp, tuned font sizes, custom
-          value formatter with a threshold fix. Not yet publication-tier polish.
+        comment: 'Style-guide baseline: tokens, sizes, Imprint-based colors; nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid and adequate whitespace, but otherwise a fairly
-          standard stacked-bar treatment with no extra refinement touches.
+        comment: Value labels suppressed below 7% so no label spills out of a thin
+          sliver; legend at bottom clears the plot area
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Descending sort by favorable-response share gives the chart a clear
-          ranked narrative; printed percentages aid reading without a stronger additional
-          focal point.
+        comment: Topics ordered by favorable share (Agree + Strongly Agree), giving
+          a ranked read from strongest to weakest area, a hierarchy the Notes do not
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -154,29 +140,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine 100% stacked bar chart; every bar's segments sum to 100%.
+        comment: Genuine 100% stacked bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct harmonious colors, clear legend, percentage labels in segments
-          where space permits, consistent component order across all bars -- all spec
-          notes satisfied.
+        comment: Distinct colors, legend, percentage labels where space permits, consistent
+          order; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category -> x-axis topics, component -> stacked segments, value ->
-          normalized percentage. Correct throughout.
+        comment: Shares computed from counts; axis 0-100% fixed by chart.range; segments
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated 'bar-stacked-percent · python
-          · pygal · anyplot.ai' format; legend labels match the five Likert components.
+        comment: Mandated title format; legend entries are the five Likert levels
     data_quality:
       score: 15
       max: 15
@@ -186,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 categories x 5 components, within the spec's 3-12 / 2-6 recommendation;
-          percentages sum to 100 in every bar.
+        comment: 8 categories x 5 components with shares from 2.5% to 45%, slivers
+          and large segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee engagement survey across 8 realistic HR topics is plausible
-          and neutral, not controversial.
+        comment: Employee engagement survey across eight HR topics, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Underlying response counts (summing to a plausible ~400 respondents
-          per topic) and resulting percentages are sensible for the domain.
+        comment: 400 respondents per topic; printed shares match counts (e.g. 145/400
+          = 36%, 60/400 = 15%); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -211,34 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat top-to-bottom script; only a formatter lambda passed to the
+          API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pygal, and Style are all used; nothing extraneous.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple; no simulated/fake UI elements.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via render_to_png and plot-{THEME}.html via
-          render(); current pygal API.
+        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html via render()
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -246,25 +229,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses pygal.StackedBar with a full Style object as the library recommends;
-          idiomatic high-level API throughout.
+        comment: pygal.StackedBar with one add() per component and a full Style object;
+          chart.range pins the percentage scale
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Uses several pygal-distinctive knobs (print_values with a conditional
-          value_formatter, x_label_rotation, truncate_label, legend_at_bottom) --
-          the threshold-based label suppression is a genuinely distinctive fix for
-          a real rendering problem.
+        passed: false
+        comment: print_values with print_values_position='center' and a conditional
+          value_formatter for in-segment labels; pygal's native HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T05:55:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
+  - hover-tooltips
   patterns:
+  - data-generation
+  - long-to-wide
   - iteration-over-groups
   dataprep:
   - normalization
-  styling:
-  - grid-styling
+  styling: []

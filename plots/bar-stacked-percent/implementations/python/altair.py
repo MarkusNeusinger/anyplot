@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
-Library: altair 6.2.2 | Python 3.13.15
-Quality: 93/100 | Updated: 2026-08-18
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -18,131 +18,97 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first series is always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per component in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Stack/legend order (must match the color domain so segment position is
-# traceable to the legend swatch above it)
-SOURCE_ORDER = ["Fossil Fuels", "Nuclear", "Renewables", "Hydro"]
+# Constants
+LABEL_MIN_SHARE = 0.10  # segments below this share of their bar are left unlabeled
 
-# Data - Energy mix by country
-data = pd.DataFrame(
+# Columns: set these to your table's column names
+COUNTRY = "Country"  # role: category
+SOURCE = "Energy Source"  # role: component
+SHARE = "Share of Energy Mix (%)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
+df = pd.DataFrame(
     {
-        "Country": [
-            "USA",
-            "USA",
-            "USA",
-            "USA",
-            "China",
-            "China",
-            "China",
-            "China",
-            "Germany",
-            "Germany",
-            "Germany",
-            "Germany",
-            "Brazil",
-            "Brazil",
-            "Brazil",
-            "Brazil",
-            "India",
-            "India",
-            "India",
-            "India",
-        ],
-        "Source": ["Fossil Fuels", "Nuclear", "Renewables", "Hydro"] * 5,
-        "Value": [
-            60,
-            18,
-            15,
-            7,  # USA
-            65,
-            5,
-            18,
-            12,  # China
-            40,
-            12,
-            38,
-            10,  # Germany
-            15,
-            3,
-            12,
-            70,  # Brazil
-            72,
-            3,
-            18,
-            7,
-        ],  # India
+        COUNTRY: ["USA"] * 4 + ["China"] * 4 + ["Germany"] * 4 + ["Brazil"] * 4 + ["India"] * 4,
+        SOURCE: ["Fossil Fuels", "Nuclear", "Renewables", "Hydro"] * 5,
+        SHARE: [60, 18, 15, 7, 65, 5, 18, 12, 40, 12, 38, 10, 15, 3, 12, 70, 72, 3, 18, 7],
     }
 )
 
-# Rank each source to match the legend's domain order, so the stack reads
-# bottom-to-top in the same sequence as the legend top-to-bottom.
-order_map = {source: i for i, source in enumerate(SOURCE_ORDER)}
-data["SourceOrder"] = data["Source"].map(order_map)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+sources = list(pd.unique(df[SOURCE]))
 
-# In-segment percentage labels for segments wide enough to hold text;
-# narrow slivers (e.g. Nuclear at 3-5%) are left unlabeled.
-data["Label"] = data["Value"].apply(lambda v: f"{v:.0f}%" if v >= 10 else "")
+# Rank each component by first appearance so every bar stacks in the same order,
+# bottom to top, matching the legend top to bottom.
+plot_df = df.assign(Rank=df[SOURCE].map({s: i for i, s in enumerate(sources)}))
+plot_df = plot_df.sort_values([COUNTRY, "Rank"], kind="stable")
 
-# Segment midpoint (as a 0-1 fraction of the stack) for centering labels;
-# rows are already ordered Fossil Fuels/Nuclear/Renewables/Hydro per country,
-# matching SOURCE_ORDER, so a plain cumsum reproduces the bars' stack order.
-group_total = data.groupby("Country")["Value"].transform("sum")
-cum_end = data.groupby("Country")["Value"].cumsum() / group_total
-cum_start = cum_end - data["Value"] / group_total
-data["Mid"] = (cum_start + cum_end) / 2
+# Segment midpoint (fraction of its bar) for centering labels, and the label text
+bar_total = plot_df.groupby(COUNTRY, sort=False)[SHARE].transform("sum")
+seg_end = plot_df.groupby(COUNTRY, sort=False)[SHARE].cumsum() / bar_total
+plot_df["Mid"] = seg_end - plot_df[SHARE] / bar_total / 2
+share = (plot_df[SHARE] / bar_total).astype(float)
+text = (share * 100).round().astype("Int64").astype(str) + "%"
+plot_df["Label"] = text.where(share >= LABEL_MIN_SHARE, "")
 
-# 100% stacked bars
 bars = (
-    alt.Chart(data)
+    alt.Chart(plot_df)
     .mark_bar(stroke="white", strokeWidth=1)
     .encode(
-        x=alt.X("Country:N", axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=0), title="Country"),
+        x=alt.X(
+            COUNTRY.translate(ESCAPE),
+            type="nominal",
+            sort=None,
+            title=COUNTRY,
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=0),
+        ),
         y=alt.Y(
-            "Value:Q",
+            SHARE.translate(ESCAPE),
+            type="quantitative",
             stack="normalize",
+            title=SHARE,
             axis=alt.Axis(labelFontSize=10, titleFontSize=12, format="%"),
-            title="Share of Energy Mix (%)",
         ),
         color=alt.Color(
-            "Source:N",
-            scale=alt.Scale(domain=SOURCE_ORDER, range=IMPRINT),
+            SOURCE.translate(ESCAPE),
+            type="nominal",
+            title=SOURCE,
+            scale=alt.Scale(domain=sources, range=IMPRINT_PALETTE),
             legend=alt.Legend(
-                title="Energy Source",
-                titleFontSize=10,
-                labelFontSize=10,
-                orient="right",
-                symbolSize=80,
-                symbolStrokeWidth=0,
+                titleFontSize=10, labelFontSize=10, orient="right", symbolSize=80, symbolStrokeWidth=0, padding=8
             ),
         ),
-        order=alt.Order("SourceOrder:Q", sort="ascending"),
+        order=alt.Order("Rank:Q", sort="ascending"),
         tooltip=[
-            alt.Tooltip("Country:N", title="Country"),
-            alt.Tooltip("Source:N", title="Source"),
-            alt.Tooltip("Value:Q", title="Value", format=".1f"),
+            alt.Tooltip(COUNTRY.translate(ESCAPE), type="nominal", title=COUNTRY),
+            alt.Tooltip(SOURCE.translate(ESCAPE), type="nominal", title=SOURCE),
+            alt.Tooltip(SHARE.translate(ESCAPE), type="quantitative", title=SHARE, format=".1f"),
         ],
     )
 )
 
 # Percentage labels centered within each segment via the precomputed midpoint
 labels = (
-    alt.Chart(data)
-    .mark_text(fontSize=9, fontWeight="bold", color="#FFFFFF")
+    alt.Chart(plot_df)
+    .mark_text(fontSize=11, fontWeight="bold", color="#FFFFFF")
     .encode(
-        x=alt.X("Country:N"),
-        y=alt.Y("Mid:Q", title="Share of Energy Mix (%)", scale=alt.Scale(domain=[0, 1])),
+        x=alt.X(COUNTRY.translate(ESCAPE), type="nominal", sort=None),
+        y=alt.Y("Mid:Q", title=SHARE, scale=alt.Scale(domain=[0, 1])),
         text=alt.Text("Label:N"),
     )
 )
 
-# Create 100% stacked bar chart
 chart = (
-    (bars + labels)
+    alt.layer(bars, labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("bar-stacked-percent · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
@@ -157,18 +123,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad the saved PNG up to the canonical landscape canvas (3200x1800).
-# vl-convert pads the view with title/axis/legend extents outside width/height,
-# so the raw save rarely lands exactly on target - never crop, only pad.
+# Fit-to-canvas safety net: a chart that fits is untouched; never crop.
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
