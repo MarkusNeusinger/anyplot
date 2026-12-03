@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -212,12 +212,22 @@ df_nodes = pd.DataFrame(node_data)
 
 
 # Label placement: above, below, left or right of each node, whichever side keeps
-# the label centre farthest from every edge (straight-line approximation).
+# the label centre farthest from every edge, measured along the curve geom_curve draws.
 def seg_dist(p, a, b):
     ab, ap = b - a, p - a
     t = np.clip(np.dot(ap, ab) / max(np.dot(ab, ab), 1e-9), 0, 1)
     return np.linalg.norm(p - (a + t * ab))
 
+
+CURVATURE = 0.15
+bow_t = np.linspace(0, 1, 9)
+curves = []
+for s, t in edges:
+    a, b = np.array(pos[s]), np.array(pos[t])
+    # geom_curve bows the edge sideways by a share of its length; sample that arc as short segments
+    perp = np.array([b[1] - a[1], a[0] - b[0]])
+    arc = [a + u * (b - a) + CURVATURE * 4 * u * (1 - u) * perp * 0.5 for u in bow_t]
+    curves.append(list(zip(arc[:-1], arc[1:], strict=True)))
 
 label_x, label_y = [], []
 for node in nodes:
@@ -228,7 +238,7 @@ for node in nodes:
         p = np.array([x + dx, y + dy])
         # sample along the label's width so a passing edge is detected anywhere on it
         probes = [p + np.array([s * 0.011 * len(node["label"]) / 2, 0]) for s in (-1, 0, 1)]
-        score = min(seg_dist(q, np.array(pos[s]), np.array(pos[t])) for q in probes for s, t in edges)
+        score = min(seg_dist(q, c0, c1) for q in probes for curve in curves for c0, c1 in curve)
         # also keep clear of other nodes and of labels already placed
         others = [np.array(pos[o["id"]]) for o in nodes if o["id"] != node["id"]]
         others += [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
