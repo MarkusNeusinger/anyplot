@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 78/100 | Updated: 2026-05-29
@@ -6,10 +6,11 @@ Quality: 78/100 | Updated: 2026-05-29
 
 import importlib.util
 import os
+import re
 import sys
-import xml.etree.ElementTree as ET
 
 import cairosvg
+import pandas as pd
 
 
 # Guard against self-import: this file is named pygal.py, so a plain
@@ -34,39 +35,54 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Qualitative range band colors: warm-neutral grays, theme-adaptive
-if THEME == "light":
-    BAND_POOR = "#E4E3DC"
-    BAND_SAT = "#C0BFB8"
-    BAND_GOOD = "#8E8D87"
-else:
-    BAND_POOR = "#3A3A30"
-    BAND_SAT = "#484843"
-    BAND_GOOD = "#60605A"
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint semantic anchors: green for at/above target, red for below
-COLOR_ABOVE = "#009E73"  # brand green — at or above target
-COLOR_BELOW = "#AE3030"  # matte red — below target
-COLOR_TARGET = INK  # theme-adaptive neutral for target marker
+# Qualitative range bands: warm-neutral grays in a steady light-to-dark progression
+BAND_COLORS = ["#E4E3DC", "#C0BFB8", "#8E8D87"] if THEME == "light" else ["#3A3A30", "#4C4C46", "#64645E"]
+BAND_NAMES = ["Poor", "Satisfactory", "Good"]
+COLOR_MEASURE = IMPRINT_PALETTE[0]  # one measure-bar color throughout
+COLOR_TARGET = INK  # theme-adaptive neutral for the target marker
 
-# Manufacturing & supply chain KPIs (7 metrics across ops domains)
-metrics = [
-    {"label": "On-Time Delivery", "actual": 91, "target": 95, "max": 100, "fmt": "{}%"},
-    {"label": "First Pass Yield", "actual": 88, "target": 90, "max": 100, "fmt": "{}%"},
-    {"label": "OEE", "actual": 72, "target": 85, "max": 100, "fmt": "{}%"},
-    {"label": "Inventory Turnover", "actual": 8, "target": 10, "max": 12, "fmt": "{}x"},
-    {"label": "Supplier On-Time", "actual": 87, "target": 90, "max": 100, "fmt": "{}%"},
-    {"label": "Capacity Utilization", "actual": 82, "target": 80, "max": 100, "fmt": "{}%"},
-    {"label": "Quality Score", "actual": 94, "target": 92, "max": 100, "fmt": "{}/100"},
+# Columns: set these to your table's column names
+METRIC = "Metric"  # role: label
+UNIT = "Unit"  # role: extra
+ACTUAL = "Actual"  # role: actual
+TARGET = "Target"  # role: target
+RANGES = ["Poor up to", "Satisfactory up to", "Good up to"]  # role: range_
+
+# Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
+df = pd.DataFrame(
+    {
+        METRIC: [
+            "On-Time Delivery",
+            "First Pass Yield",
+            "OEE",
+            "Inventory Turnover",
+            "Supplier On-Time",
+            "Capacity Utilization",
+            "Quality Score",
+        ],
+        UNIT: ["%", "%", "%", "x", "%", "%", "/100"],
+        ACTUAL: [91, 88, 72, 8, 87, 82, 94],
+        TARGET: [95, 90, 85, 10, 90, 80, 92],
+        RANGES[0]: [50, 50, 50, 6, 50, 50, 50],
+        RANGES[1]: [75, 75, 75, 9, 75, 75, 75],
+        RANGES[2]: [100, 100, 100, 12, 100, 100, 100],
+    }
+)
+
+# Plot: every metric is put on one 0-100 scale of its own maximum (the last band edge)
+scale = 100 / df[RANGES[-1]]
+actual_pcts = (df[ACTUAL] * scale).round(1).tolist()
+target_pcts = (df[TARGET] * scale).round(1).tolist()
+edges = df[RANGES].mul(scale, axis=0).round(1)
+band_widths = edges.diff(axis=1).fillna(edges).round(1)
+labels = [f"{m} ({a}{u})" for m, a, u in zip(df[METRIC], df[ACTUAL], df[UNIT], strict=True)]
+first_row_edges = edges.iloc[0].tolist()
+band_labels = [
+    f"{name} ({lo:g}–{hi:g}%)"
+    for name, lo, hi in zip(BAND_NAMES, [0.0, *first_row_edges[:-1]], first_row_edges, strict=True)
 ]
-
-POOR_PCT = 50
-SAT_PCT = 75
-
-actual_pcts = [round((m["actual"] / m["max"]) * 100, 1) for m in metrics]
-target_pcts = [round((m["target"] / m["max"]) * 100, 1) for m in metrics]
-above_target = [m["actual"] >= m["target"] for m in metrics]
-labels = [f"{m['label']} ({m['fmt'].format(m['actual'])})" for m in metrics]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -74,11 +90,15 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    colors=(COLOR_ABOVE, COLOR_BELOW, COLOR_TARGET, BAND_POOR, BAND_SAT, BAND_GOOD),
+    colors=(COLOR_MEASURE, COLOR_TARGET, *BAND_COLORS),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -91,6 +111,7 @@ chart = pygal.HorizontalStackedBar(
     style=custom_style,
     show_legend=True,
     legend_at_bottom=True,
+    truncate_legend=-1,
     legend_box_size=26,
     print_values=False,
     print_zeroes=False,
@@ -105,68 +126,55 @@ chart = pygal.HorizontalStackedBar(
 )
 chart.x_labels = labels
 
-# Legend-only placeholder series (serie-0/1/2): first series gets brand green (#009E73)
-chart.add("Above Target", [None] * len(metrics))
-chart.add("Below Target", [None] * len(metrics))
-chart.add("Target", [None] * len(metrics))
+# Legend-only placeholders for the injected measure bar and target marker (serie-0/1)
+chart.add(ACTUAL, [None] * len(df))
+chart.add(TARGET, [None] * len(df))
 
-# Background bands: stacked segments for Poor / Satisfactory / Good zones (serie-3/4/5)
-chart.add("Poor (0–50%)", [{"value": POOR_PCT, "label": lbl} for lbl in labels])
-chart.add("Satisfactory (50–75%)", [{"value": SAT_PCT - POOR_PCT, "label": lbl} for lbl in labels])
-chart.add("Good (75–100%)", [{"value": 100 - SAT_PCT, "label": lbl} for lbl in labels])
+# Background bands: one stacked segment per qualitative range (serie-2/3/4)
+for name, widths in zip(band_labels, band_widths.to_numpy().T.tolist(), strict=True):
+    chart.add(name, [{"value": w, "label": lbl} for w, lbl in zip(widths, labels, strict=True)])
 
-# Parse rendered SVG for coordinate-space injection of actual bars and markers
-ET.register_namespace("", "http://www.w3.org/2000/svg")
-ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-svg_bytes = chart.render()
-root = ET.fromstring(svg_bytes)
-NS = "http://www.w3.org/2000/svg"
+# Inject the measure bars and target markers in the SVG's own coordinates
+svg = chart.render().decode("utf-8")
 
-parent_map = {child: parent for parent in root.iter() for child in parent}
+# Leave a clear gap between the x-axis title and the bottom legend
+svg = re.sub(
+    r'<g transform="translate\(([\d.]+), ([\d.]+)\)"( class="legends")',
+    lambda m: f'<g transform="translate({m[1]}, {float(m[2]) + 40})"{m[3]}',
+    svg,
+)
 
-# Make all stroked lines solid — style guide requires solid reference lines
-for elem in root.iter():
-    if "stroke-dasharray" in elem.attrib:
-        del elem.attrib["stroke-dasharray"]
+# The first band's rects are the coordinate reference (serie-2, up to serie-3)
+band_svg = svg[svg.index('class="series serie-2') : svg.index('class="series serie-3')]
+band_bars = [
+    tuple(float(v) for v in m.groups())
+    for m in re.finditer(
+        r'<rect x="([\d.]+)" y="([\d.]+)" rx="[\d.]+" ry="[\d.]+" width="([\d.]+)" height="([\d.]+)"', band_svg
+    )
+]
 
-# serie-3 (Poor band) rects serve as the coordinate reference for injection
-serie_0 = next((g for g in root.iter(f"{{{NS}}}g") if "serie-3" in g.get("class", "")), None)
-
-poor_bars = []
-if serie_0 is not None:
-    for rect in serie_0.iter(f"{{{NS}}}rect"):
-        w, h = float(rect.get("width", "0")), float(rect.get("height", "0"))
-        if w > 1 and h > 1:
-            poor_bars.append((float(rect.get("x")), float(rect.get("y")), w, h))
-
-inject_parent = parent_map.get(serie_0, root)
-for i, (bx, by, bw, bh) in enumerate(poor_bars):
-    px_per_pct = bw / POOR_PCT
+marks = []
+for i, (bx, by, bw, bh) in enumerate(band_bars):
+    px_per_pct = bw / band_widths.iloc[i, 0]
     cy = by + bh / 2
 
-    # Actual value bar at 42% of band height (classic bullet chart layering)
-    actual_w = actual_pcts[i] * px_per_pct
+    # Measure bar at 42% of band height (classic bullet chart layering)
     bar_h = bh * 0.42
-    bar_color = COLOR_ABOVE if above_target[i] else COLOR_BELOW
-    a = ET.SubElement(inject_parent, f"{{{NS}}}rect")
-    a.set("x", f"{bx:.1f}")
-    a.set("y", f"{cy - bar_h / 2:.1f}")
-    a.set("width", f"{actual_w:.1f}")
-    a.set("height", f"{bar_h:.1f}")
-    a.set("fill", bar_color)
-    a.set("rx", "2")
+    marks.append(
+        f'<rect x="{bx:.1f}" y="{cy - bar_h / 2:.1f}" width="{actual_pcts[i] * px_per_pct:.1f}" '
+        f'height="{bar_h:.1f}" rx="2" fill="{COLOR_MEASURE}" />'
+    )
 
-    # Target marker: prominent vertical rectangle at target percentage
+    # Target marker: thin vertical rectangle at the target percentage
     tx = bx + target_pcts[i] * px_per_pct
     marker_h = bh * 0.75
-    t = ET.SubElement(inject_parent, f"{{{NS}}}rect")
-    t.set("x", f"{tx - 6:.1f}")
-    t.set("y", f"{cy - marker_h / 2:.1f}")
-    t.set("width", "12")
-    t.set("height", f"{marker_h:.1f}")
-    t.set("fill", COLOR_TARGET)
+    marks.append(
+        f'<rect x="{tx - 6:.1f}" y="{cy - marker_h / 2:.1f}" width="12" height="{marker_h:.1f}" fill="{COLOR_TARGET}" />'
+    )
 
-svg_modified = ET.tostring(root, encoding="utf-8")
+# Append the marks to the plot group, after the last band so they draw on top
+plot_end = svg.rfind("<g", 0, svg.index('class="plot text-overlay"'))
+svg_modified = (svg[: plot_end - len("</g>")] + "".join(marks) + svg[plot_end - len("</g>") :]).encode("utf-8")
 
 # Save PNG at canonical 3200x1800 and interactive HTML
 cairosvg.svg2png(bytestring=svg_modified, write_to=f"plot-{THEME}.png")
