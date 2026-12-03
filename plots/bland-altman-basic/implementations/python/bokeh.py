@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
-Library: bokeh 3.9.2 | Python 3.13.14
-Quality: pending | Updated: 2026-08-11
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
