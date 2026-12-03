@@ -8,7 +8,9 @@ reads implementations or metadata reads them here: `plots/` of the commit `PIN`,
 into the user's cache, where every checkout, worktree and pytest-xdist worker finds it.
 
 A test that reads only specification files (`specification.md`, `specification.yaml`) keeps reading the working
-tree: a change to one of them runs the tests, so a spec pull request that breaks such a test is red itself.
+tree: a change to one of them runs the tests, so a spec pull request that breaks such a test is red itself. A
+catalogue snapshot the agents tests build (`tests/unit/agents/conftest.py`) comes from here whole, its specification
+text included, so its code and its roles always belong together.
 
 Re-pinning is a deliberate change of its own ("Re-pin the catalogue" in `docs/development.md`): set `PIN` to a newer
 commit on `main`, run the unit tests, and adapt the tests that fail to the files as they are now, in the same pull

@@ -9,6 +9,8 @@
   request found, which happened twice in one week; the regenerations of the
   R, Julia and JavaScript plots in blocks of about 200 files would have done
   it again. Tests that read only specification files still read the working
-  tree, because a specification change runs the tests. Moving the pin is a
+  tree, because a specification change runs the tests; a plot snapshot that
+  the chat's tests build comes from the pin whole, its specification text
+  included. Moving the pin is a
   deliberate pull request of its own (`docs/development.md`, "Re-pin the
   catalogue").

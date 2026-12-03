@@ -146,7 +146,9 @@ it), which every checkout and worktree shares. If your clone lacks the commit,
 the tests stop with a message that names the fetch command; they never fall
 back to the working tree. Tests that read only `specification.md` or
 `specification.yaml` files still read the working tree, because a change to a
-specification file runs the tests.
+specification file runs the tests. A catalogue snapshot that the agents tests
+build with `snapshot_from_repo` comes from the pin as a whole, its
+specification text included.
 
 ### Re-pin the catalogue
 
