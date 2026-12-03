@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -26,20 +27,13 @@ STRONG = 0.7  # |r| at or above this is a strong pair (outlined and labelled "St
 MODERATE = 0.4  # |r| at or above this is a moderate pair
 
 
-def hex_to_rgb(hex_color):
-    hex_color = hex_color.lstrip("#")
-    return tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
-
-
-def cell_text_color(r, mid_rgb):
-    # Re-derive the interpolated cell color to pick a legibly-contrasting text
-    # color — the midpoint stop is theme-adaptive, so a fixed threshold on |r|
-    # would pick the wrong tone for one of the two themes.
-    red_rgb, blue_rgb = hex_to_rgb("#AE3030"), hex_to_rgb("#4467A3")
-    position = (r + 1) / 2
-    lo, hi, t = (red_rgb, mid_rgb, position / 0.5) if position <= 0.5 else (mid_rgb, blue_rgb, (position - 0.5) / 0.5)
-    cell_rgb = [lo[k] + (hi[k] - lo[k]) * t for k in range(3)]
-    luminance = 0.299 * cell_rgb[0] + 0.587 * cell_rgb[1] + 0.114 * cell_rgb[2]
+def cell_text_color(r):
+    # Sample the fill the colorscale gives this r, then pick the legible ink —
+    # the midpoint stop is theme-adaptive, so a fixed threshold on |r| would
+    # pick the wrong tone for one of the two themes.
+    fill = sample_colorscale(imprint_div, [float(np.clip((r + 1) / 2, 0, 1))])[0]
+    red, green, blue = (float(v) for v in fill[4:-1].split(","))
+    luminance = 0.299 * red + 0.587 * green + 0.114 * blue
     return "#1A1A17" if luminance > 140 else "#FAF8F1"
 
 
@@ -61,17 +55,15 @@ names = [
 ]
 
 # Create realistic correlation matrix with meaningful health relationships
-base = np.random.randn(200, len(names))
+base = np.random.randn(200, len(names))  # BMI (3) and Stress (6) stay independent columns
 
 # Add realistic correlations based on health domain knowledge
 base[:, 1] = base[:, 0] * 0.65 + np.random.randn(200) * 0.4  # BP ~ Heart Rate
 base[:, 2] = base[:, 0] * 0.5 + base[:, 3] * 0.6 + np.random.randn(200) * 0.4  # Cholesterol
-base[:, 3] = np.random.randn(200)  # BMI (independent)
 base[:, 4] = -base[:, 6] * 0.7 + np.random.randn(200) * 0.4  # Sleep ~ -Stress
 base[:, 5] = (
     -base[:, 0] * 0.5 - base[:, 6] * 0.4 + np.random.randn(200) * 0.5
 )  # Exercise inversely related to HR and Stress
-base[:, 6] = np.random.randn(200)  # Stress (independent)
 base[:, 7] = base[:, 4] * 0.6 + np.random.randn(200) * 0.5  # O2 ~ Sleep
 
 df = pd.DataFrame(np.corrcoef(base.T), index=names, columns=names)
@@ -87,7 +79,6 @@ masked_corr = np.where(mask, np.nan, correlation_matrix)
 
 # Numeric axis positions keep shape placement simple (see strong-pair highlight below)
 positions = list(range(n_vars))
-mid_rgb = hex_to_rgb(midpoint)
 
 # Cell annotations — text color follows the actual interpolated cell color so it
 # stays legible whether that cell renders light (near the theme midpoint) or a
@@ -99,13 +90,7 @@ for i in range(n_vars):
             continue
         r = correlation_matrix[i, j]
         annotations.append(
-            {
-                "x": j,
-                "y": i,
-                "text": f"{r:.2f}",
-                "showarrow": False,
-                "font": {"size": 11, "color": cell_text_color(r, mid_rgb)},
-            }
+            {"x": j, "y": i, "text": f"{r:.2f}", "showarrow": False, "font": {"size": 11, "color": cell_text_color(r)}}
         )
 
 # Rich hover text interpreting correlation strength and direction
