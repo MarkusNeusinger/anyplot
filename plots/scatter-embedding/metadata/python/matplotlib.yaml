@@ -2,142 +2,141 @@ library: matplotlib
 language: python
 specification_id: scatter-embedding
 created: '2026-05-07T10:25:22Z'
-updated: '2026-08-11T09:03:53Z'
+updated: '2026-12-03T01:51:27Z'
 generated_by: claude-sonnet
-workflow_run: 31474379375
+workflow_run: 47013992354
 issue: 5236
-language_version: 3.13.14
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - Title now includes the full mandated format "Document Topic Embeddings · scatter-embedding
-    · python · matplotlib · anyplot.ai" with a formula-correct fontsize (10pt) so
-    it fits without overflow.
-  - 'Marker edge treatment fixed: edgecolors changed from PAGE_BG to none, eliminating
-    the previous quilted/holed texture in dense clusters — overlapping markers now
-    blend into smooth, soft cloud shapes in both themes.'
-  - Added matplotlib.patheffects.withStroke halo to centroid labels, a genuine library-specific
-    technique that keeps bold text crisp against dense marker fields — directly addresses
-    prior LM-02 feedback.
-  - 'Excellent Imprint palette compliance: first series (Finance) is #009E73, remaining
-    six clusters follow canonical order, identical across light/dark renders.'
-  - Redundant color + marker-shape encoding across all 7 series — genuinely CVD-safe
-    design at a series count that sits at the discrimination floor.
-  - 'Full spec feature coverage: centroid annotations, alpha-blended overlap handling,
-    algorithm subtitle, and tick labels correctly suppressed (embedding coordinates
-    aren''t directly interpretable).'
-  - Theme-adaptive chrome fully correct in both renders; canvas gate passed cleanly
-    at 3200×1800.
-  - Fully reproducible via fixed seeds (np.random.seed(42), random_state=42 throughout).
+  - 'Imprint palette in canonical order starting with #009E73, identical in both renders,
+    paired with a distinct marker shape per topic for color-independent identification'
+  - Real t-SNE (perplexity=30) on 50-D synthetic document embeddings with the algorithm
+    and parameter named in the subtitle
+  - 'Theme tokens threaded through every chrome element: title, axis titles, legend
+    frame and text, label boxes, subtitle; both renders fully legible'
+  - patheffects.withStroke halo keeps the bold centroid labels crisp
+  - 'Adaptable structure: column constants drive axis titles and legend title, groups
+    come from the data via groupby in their listed order'
   weaknesses:
-  - cluster_std was raised from 2.5 to 3.3 to introduce boundary overlap/noise, but
-    the rendered clusters (both themes) still show zero inter-cluster bleed or stray
-    points — visually indistinguishable from the prior cleanly-separated version.
-    t-SNE's local-structure emphasis absorbs the extra high-dimensional spread; a
-    more effective fix would inject a handful of points that are genuinely near a
-    neighboring cluster's centroid in the 2D projection, or lower TSNE perplexity
-    slightly, so a few points visibly sit between clusters.
-  - The "farthest from centroid" annotation points to a point still well within the
-    Science cluster's own boundary — it doesn't read as a meaningful outlier relative
-    to its neighbors, weakening the intended embedding-quality-checking storytelling
-    moment. Consider annotating a point that visibly sits closer to a different cluster
-    instead.
+  - 'VQ-02 (both): the centroid label boxes (ELEVATED_BG at alpha 0.85, pad 0.3) hide
+    the center of every compact cluster; the Entertainment and Healthcare boxes are
+    about as wide as their clusters and cover roughly half of their points → keep
+    the labels legible without an opaque box over the points (no box with the halo
+    only, or a much lower box alpha). Likely cause: the bbox dict on the centroid
+    ax.text calls.'
+  - 'VQ-03 (both): 150 markers per topic at s=90 and alpha 0.65 pile up inside each
+    small t-SNE cluster until it is one uniformly saturated blob, so dense regions
+    no longer read darker than the edges (C3) → about s=20-35 (-55 to -70) so the
+    density structure shows. Likely cause: ax.scatter s=90 for a 1050-point embedding.'
+  - 'Suggestion: the ''farthest from centroid'' callout points at a point that still
+    sits inside the Science cluster; it is an annotation the spec does not ask for,
+    and dropping it would leave the plot cleaner.'
+  - 'Suggestion: placing the algorithm subtitle directly under the title rather than
+    below the x-axis title would read as a subtitle at first glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme page surface — not pure white.
-      Chrome: Title "Document Topic Embeddings · scatter-embedding · python · matplotlib · anyplot.ai" in dark ink, fully visible, not clipped, spans ~72% of plot width (expected range for the mandated title format). "t-SNE 1"/"t-SNE 2" axis labels readable; tick labels are intentionally suppressed per spec since embedding coordinates aren't directly interpretable. Subtle y/x grid (alpha 0.15) visible but not competing with data. Legend box ("Topic") sits inside the plot at lower right with all 7 entries fully visible, no clipping.
-      Data: Seven clusters (Finance, Healthcare, Technology, Sports, Politics, Science, Entertainment), each in a distinct Imprint color AND distinct marker shape (circle/square/triangle/diamond/inverted-triangle/plus/x) — Finance correctly uses #009E73 (brand green), remaining six follow Imprint canonical order. Markers now have no edge stroke (edgecolors="none"), producing smooth soft-cloud cluster shapes with no quilted texture. Bold centroid labels sit in light rounded boxes with a white text halo (PathEffects) that keeps them crisp over dense markers. An arrow-annotated "farthest from centroid" callout points to an edge point within the Science cluster.
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no clipped elements at canvas edges (checked right edge near Sports cluster, top edge near title, left edge near Entertainment, bottom edge near subtitle/legend — all have healthy margin).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Document Topic Embeddings · scatter-embedding · python · matplotlib · anyplot.ai' in dark ink across ~73% of the width; axis titles 't-SNE 1' / 't-SNE 2' dark and readable, no tick labels (per spec); subtle grid; legend 'Topic' in the lower right on an elevated off-white box; muted subtitle 't-SNE (perplexity=30) · 50-dimensional document embeddings · 7 topic clusters' at the bottom; small muted 'farthest from centroid' callout with arrow at the Science cluster. All readable.
+      Data: seven compact, widely separated clusters - Finance #009E73 circles, Healthcare #C475FD squares, Technology #4467A3 triangles, Sports #BD8233 diamonds, Politics #AE3030 down-triangles, Science #2ABCCD plus, Entertainment #954477 x. Each cluster saturates into a solid blob; bold boxed centroid labels sit over the middle of each cluster and cover much of it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme page surface — not pure black.
-      Chrome: Title, axis labels, subtitle, legend, and centroid-label text all flip to light ink (#F0EFE8 / #B8B7B0) and remain fully legible. Grid stays subtle but visible against the dark surface. Legend frame and centroid-label boxes flip to the dark elevated surface (#242420) with light borders.
-      Data: Colors and marker shapes are pixel-identical to the light render (Finance still #009E73, etc.) — only chrome flipped, confirmed by direct crop comparison of the Finance cluster in both themes. No dark-on-dark failures anywhere; centroid-label halo and outlier annotation both remain legible on the dark surface.
-      Legibility verdict: PASS — no dark-on-dark text, no wrong-theme background, brand green #009E73 clearly visible against the near-black surface.
-
-    Both renders pass the theme-readability check with no edge clipping (AR-09 clear) and no fake-interactivity elements (AR-08 clear).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, legend text, subtitle and callout flip to light ink; label boxes and legend frame on the dark elevated surface with light borders; grid subtle but visible. No dark-on-dark text anywhere.
+      Data: marker colors and shapes identical to the light render; #009E73 Finance clearly visible. Same saturated blobs and covering label boxes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title fontsize correctly computed
-          from length formula (10pt), fits without overflow in both themes
+        comment: All text sized explicitly (title 10 pt from the length formula for
+          the 81-char title, axis titles 10 pt, legend 8/9 pt, centroid labels 9 pt
+          bold); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlap between any text/data elements, verified via crops
+        passed: false
+        comment: No text-on-text collisions, but the opaque centroid label boxes (alpha
+          0.85) cover the center of every compact cluster and the whole middle of
+          Entertainment and Healthcare (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: s=90, alpha=0.65 matches the 100-300pt medium-density guideline exactly
+        passed: false
+        comment: 's=90 at alpha 0.65 on 150 points packed into a small area saturates
+          each cluster into a uniform solid blob: dense regions no longer read darker
+          than the edges (C3, defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Marker-shape redundancy on top of color addresses the 7-series CVD
-          discrimination floor
+        comment: Each of the 7 groups pairs its Imprint color with its own marker
+          shape, so groups stay apart under CVD
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, legend well-placed near plot,
-          canvas gate passed
+        comment: Plot fills the 3200x1800 canvas with balanced margins; legend inside
+          lower right clear of data; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels; embedding dimensions have no physical units
-          by definition
+        comment: Axis titles 't-SNE 1' / 't-SNE 2' name the embedding dimensions;
+          no units by definition
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          both renders'
+        comment: 'Finance = #009E73, then Imprint canonical order; identical marks
+          in both renders; #FAF8F1 / #1A1A17 backgrounds and theme tokens for chrome'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom palette + marker-shape pairing, clearly above defaults, not
-          yet FiveThirtyEight-level
+        passed: false
+        comment: 'Above baseline: color + marker-shape pairing, boxed bold centroid
+          labels on the elevated surface, a muted-ink subtitle line separating method
+          info from the title'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Quilted marker-edge issue from attempt 1 fully resolved (edgecolors=none);
-          spines/grid/whitespace/halo all polished
+        passed: false
+        comment: Legend frame and label boxes on the elevated surface with soft-ink
+          borders, axis ticks removed (length 0) while keeping a light orientation
+          grid
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Centroid labels + outlier callout give a focal point, though the
-          annotated point isn't a visually convincing outlier
+        passed: false
+        comment: 'Default: clusters displayed; the outlier callout points at a point
+          inside the Science cluster''s own boundary, so it creates no real focal
+          insight'
     spec_compliance:
       score: 15
       max: 15
@@ -147,51 +146,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter/embedding plot
+        comment: Correct 2D embedding scatter colored by class
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color+legend, centroid annotations, alpha for overlap, algorithm
-          subtitle, hidden ticks — all present
+        comment: Distinct colors + legend, centroid labels (optional), moderate size
+          with alpha, subtitle 't-SNE (perplexity=30)', no tick labels; all C bullets
+          checked
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: t-SNE 1/2 correctly mapped to x/y
+        comment: t-SNE output mapped straight to x/y, no displacement; all points
+          within the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the required "python" language token; legend labels
-          match cluster names
+        comment: Title 'Document Topic Embeddings · scatter-embedding · python · matplotlib
+          · anyplot.ai' matches the format; legend titled 'Topic' with readable class
+          names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: cluster_std raised to 3.3 but rendered clusters still show no visible
-          inter-cluster overlap/stray points
+        comment: 'Seven groups, class-colored projection, centroid labels and alpha
+          overlap handling: the plot type''s aspects are shown; separation of groups
+          is permitted'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral document-topic classification scenario (news-category style),
-          matches the spec's NLP use case
+        comment: Neutral NLP document-topic clustering scenario matching the spec's
+          application list
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No factual proportions to violate; embedding coordinates are abstract
+        comment: 1050 points in the 500-5000 range, 50-D input, perplexity 30; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,49 +205,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports->data->plot->save, no functions/classes
+        comment: Linear Imports -> Theme -> Columns -> Data -> Plot -> Style -> Save;
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) plus random_state=42 throughout
+        comment: np.random.seed(42) and random_state=42 for make_blobs and TSNE
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (patheffects, pyplot, numpy, sklearn)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI
+        comment: Appropriate complexity, TSNE computed by sklearn, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches=tight
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Consistent Axes-level API, correct patterns throughout
+        passed: false
+        comment: Axes-level API throughout; per-group ax.scatter with label= feeding
+          ax.legend; ax.annotate with offset-points text coordinates and arrowprops
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: PathEffects.withStroke halo added per prior feedback — a genuine
-          matplotlib-specific technique
+        passed: false
+        comment: matplotlib.patheffects.withStroke halo on the centroid labels, a
+          matplotlib-specific text effect
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T01:48:07Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -253,8 +262,7 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep:
-  - dimensionality-reduction
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling

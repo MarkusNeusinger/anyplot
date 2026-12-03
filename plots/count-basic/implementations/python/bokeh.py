@@ -1,7 +1,7 @@
 """ anyplot.ai
 count-basic: Basic Count Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -36,13 +36,14 @@ orders = np.random.choice(
     size=500,
     p=[0.22, 0.18, 0.15, 0.13, 0.10, 0.08, 0.08, 0.06],
 )
-df = pd.Series(orders, name=CATEGORY).value_counts().rename(COUNT).rename_axis(CATEGORY).reset_index()
-df[SHARE] = df[COUNT] / df[COUNT].sum() * 100
+df = pd.DataFrame({CATEGORY: orders})
 
 # Plot
-source = ColumnDataSource(df)
+counts = df[CATEGORY].value_counts().rename(COUNT).rename_axis(CATEGORY).reset_index()
+counts[SHARE] = counts[COUNT] / counts[COUNT].sum() * 100
+source = ColumnDataSource(counts)
 p = figure(
-    x_range=list(df[CATEGORY]),
+    x_range=list(counts[CATEGORY]),
     width=3200,
     height=1800,
     title="count-basic · python · bokeh · anyplot.ai",
@@ -61,7 +62,7 @@ bars = p.vbar(
     source=source,
     width=0.7,
     fill_color=IMPRINT_PALETTE[0],
-    fill_alpha=0.85,
+    fill_alpha=1.0,
     line_color=INK_SOFT,
     line_width=2,
 )
@@ -112,7 +113,7 @@ p.xaxis.major_tick_out = 8
 p.xaxis.major_label_standoff = 24
 p.xaxis.major_label_orientation = 0.5
 p.y_range.start = 0
-p.y_range.end = df[COUNT].max() * 1.15
+p.y_range.end = counts[COUNT].max() * 1.15
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
