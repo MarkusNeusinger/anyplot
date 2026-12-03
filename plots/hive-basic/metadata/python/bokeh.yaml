@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:42Z'
-updated: '2026-11-11T02:48:42Z'
+updated: '2026-12-03T12:25:23Z'
 generated_by: claude-sonnet
-workflow_run: 42947779565
+workflow_run: 47104156954
 issue: 1879
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,49 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/bokeh/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - 'Hive layout follows deterministic rules: nodes sit by degree rank on their group''s
-    axis, so the same network always draws the same way'
-  - Edges are quadratic curves pulled toward the centre at alpha 0.4, thinner than
-    the nodes and colored by source axis, so bands stay traceable
-  - Theme tokens thread through every text element; both renders read cleanly with
-    identical Imprint data colors
-  - Data block uses tidy pandas tables and column constants, and axes are derived
-    from the data rather than hard-coded
+  - 'Hive layout follows deterministic rules: each node sits on its group''s axis
+    at its degree rank, and a caption ''Distance from center = degree rank'' names
+    the position property, so the same network always draws the same way'
+  - Degree is counted from the edge list itself (pd.concat of both edge columns, value_counts),
+    so positions, node sizes and the size legend's Low (1) / Medium (3) / High (5)
+    agree with the drawn edges
+  - Edges are one vectorised p.quadratic glyph from a ColumnDataSource, pulled toward
+    the center at alpha 0.4 and colored by field from the source axis, so the Utility→Interface
+    and Core→Utility bands stay traceable
+  - Theme tokens thread through every text element and the page is painted in PAGE_BG,
+    so both renders read cleanly with identical Imprint data colors and no frame artefact
   weaknesses:
-  - 'SC-02 (both): the render names node size = degree but nothing says the distance
-    from the centre is the degree rank (C2 asks for a caption, legend or axis note
-    naming the position property) → add a short note such as ''Distance from centre
-    = degree rank''. Likely cause: only the size legend title carries the property.'
-  - 'DQ-03 (code): the Degree column contradicts the edge list it labels: core_main
-    is given 8 but has 5 edges (-3), core_init 7 vs 3 (-4), core_config 5 vs 2 (-3),
-    api_web 6 vs 3 (-3), core_base 4 vs 1 (-3) → compute degree from the edge list
-    (pd.concat of both edge columns, value_counts) so positions, sizes and the legend''s
-    Low/High show real degrees. Likely cause: DEGREE values typed into the nodes table.'
-  - 'CQ-04 (code): lines 166-178 evaluate the quadratic Bezier by hand on 30 samples
-    and draw one p.line per edge → `p.quadratic(x0=..., y0=..., x1=..., y1=..., cx=...,
-    cy=..., source=edge_source)` with the same control point (0.2 × endpoint sum),
-    about 8 lines shorter. Likely cause: curve math carried over instead of bokeh''s
-    quadratic glyph.'
-  - 'DE-02 (dark): a thin full rectangular frame encloses the plot area in the dark
-    render, a box the style guide''s no-decorative-border rule excludes → no frame.
-    Likely cause: the plot outline or border not suppressed for the dark theme (check
-    outline_line_color / the HTML body styling).'
+  - 'Suggestion: draw the node names with one LabelSet over a ColumnDataSource holding
+    the label offsets instead of 15 Label annotations in a loop.'
   - 'Suggestion: drop the node-size encoding, which repeats the degree the position
     already shows, so the plot stays the plain basic variant.'
+  - 'Suggestion: enable a HoverTool on the nodes (module name, type, degree) for the
+    HTML view instead of tools="".'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no frame.
-      Chrome: title 'hive-basic · python · bokeh · anyplot.ai' top-left in dark ink (~40% of width); bold group labels Utility (upper left), Core (upper right), Interface (bottom); node labels (log, io, validate, parse, cache, helper / main, init, data, config, base / cli, graphql, web, rest) in dark ink beside the nodes; size legend 'Node size = degree' with Low (2), Medium (5), High (8) grey circles at upper left. All readable.
-      Data: three radial axes in #009E73 (Core), #C475FD (Utility), #4467A3 (Interface); 15 nodes sized by degree with page-colored outlines; 26 translucent curved edges colored by source axis. First series is #009E73.
+      Chrome: title 'hive-basic · python · bokeh · anyplot.ai' top-left in dark ink (~40% of width); bold group labels Utility (upper left), Core (upper right), Interface (bottom) at the axis ends; node labels (log, io, validate, parse, cache, helper / main, data, init, config, base / cli, web, graphql, rest) in dark ink beside their nodes on the outer side; size legend 'Node size = degree' with Low (1), Medium (3), High (5) grey circles and the bold caption 'Distance from center = degree rank' at upper left. All readable.
+      Data: three radial axes in #009E73 (Core), #C475FD (Utility), #4467A3 (Interface) at 120° spacing; 15 nodes sized by degree with page-colored outlines; 26 translucent quadratic edges pulled toward the center, colored by source axis. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a thin grey rectangular frame encloses the plot area.
-      Chrome: title, group labels, node labels and legend in light ink; no dark-on-dark text. Legend circles light grey, visible.
-      Data: axis, node and edge colors identical to the light render; edges read darker on the dark page through alpha but stay traceable. Green #009E73 well visible.
+      Background: warm near-black #1A1A17, no frame or light edge line.
+      Chrome: title, group labels, node labels, legend and caption in light ink; legend labels in INK_SOFT light grey; no dark-on-dark text.
+      Data: axis, node and edge colors identical to the light render; edges read dimmer on the dark page through alpha 0.4 but the bands stay traceable. Green #009E73 well visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,65 +55,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, group labels 36pt bold, node labels 26pt, legend 26-30pt;
-          all readable in both themes
+        comment: Title 50pt, group labels 36pt bold, node labels 26pt, legend 26-30pt,
+          all explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels sit beside their nodes on the outer side; no text collisions
+        comment: Node labels sit beside their nodes on the outer side of each axis;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 sparse nodes at 26-62 px with page-colored outline; edges at 3
-          px and alpha 0.4; legend circles visible in both themes
+        comment: 15 sparse nodes at 20-44 px with page-colored outline; edges 3 px
+          at alpha 0.4; legend circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint positions 1-3, CVD-safe, plus axis position
-          separates groups
+        comment: Imprint positions 1-3, CVD-safe; axis position also separates the
+          groups
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, whole radial shape and all labels on canvas; empty corners
-          are permitted (C5)
+        comment: Radial shape spans the canvas height, legend near the drawing; empty
+          corners are permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for numeric axes; each radial axis carries its group name
+        comment: N/A for numeric axes; each radial axis carries its group name and
+          a caption names the position property
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 7
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, bold group
-          labels; nothing beyond it'
+        comment: 'Beyond baseline: three-level typographic hierarchy (bold group labels,
+          regular node labels, soft legend entries) and edges tinted by source axis
+          so bands read as the axis they leave'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: true
-        comment: Dark render draws a full rectangular frame around the plot area (defect
-          line)
+        comment: 'Beyond baseline: node labels set perpendicular to their axis with
+          side-dependent alignment, page-colored node outlines separating stacked
+          nodes'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +126,7 @@ review:
         passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,30 +135,30 @@ review:
         max: 5
         passed: true
         comment: 'Correct hive plot: 3 radial axes, nodes on axes, curved edges between
-          axes'
+          axes; no reference rings, highlights or callouts'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: No caption or note says the distance from the centre is the degree
-          rank; the legend only names node size (defect line)
+        passed: true
+        comment: 'C1-C4 met: labelled axes, rank positions with the caption naming
+          the property, translucent curved edges'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes at their rank positions on the correct axis; all 15 nodes and
+        comment: Every node on its group axis at its degree rank; all 15 nodes and
           26 edges drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; size legend labelled 'Node size
-          = degree'
+        comment: Title matches the mandated format; size legend keyed; edge colors
+          repeat the axis colors
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,22 +166,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three axes, edges between every axis pair, a spread of degrees
+        comment: Three axes, edges between every axis pair, degrees spread 1-5
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency network with readable module names, neutral
+        comment: Software module dependency network (the spec's example) with readable
+          module names
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Degree column contradicts the edge list, e.g. core_main 8 vs 5 edges,
-          core_init 7 vs 3 (defect line)
+        passed: true
+        comment: 'Checked: degree computed from the edge list (line 93); core_main
+          5, core_base 1, api_rest 5, util_helper 1 match the edges; order log>io>validate>parse>cache>helper
+          matches rank-first ties; legend 1/3/5 matches min/mid/max'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -210,11 +206,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Quadratic Bezier written out by hand where bokeh's quadratic glyph
-          draws it (defect line)
+        passed: true
+        comment: Curves via p.quadratic; degree via value_counts; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,32 +226,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource per group, Label annotations; default idiomatic
-          level
+        comment: ColumnDataSource per group and field-mapped edge colors; node labels
+          as 15 Label annotations rather than a LabelSet; default level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates; the quadratic glyph
+          is the call any bokeh version of the required curves uses
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-3b9198ae16
-  rendered_at: '2026-11-11T02:44:48Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T12:20:57Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - bezier-curves
-  - custom-legend
   - annotations
+  - custom-legend
   - html-export
   patterns:
-  - iteration-over-groups
   - columndatasource
-  - explicit-figure
-  dataprep:
-  - groupby-aggregation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting

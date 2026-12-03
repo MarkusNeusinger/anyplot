@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-11
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -30,10 +30,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 NODE = "Module"  # role: nodes
 GROUP = "Module type"  # role: axis_attribute
 DEGREE = "Degree"  # role: extra
-EDGE_ENDS = ["Source", "Target"]  # role: edges
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: edges
 
 # Data: software module dependency network. Replace this block with your own tables:
-# `nodes` holds one row per node (NODE, GROUP, DEGREE) and `df` is the edge list (EDGE_ENDS),
+# `nodes` holds one row per node (NODE, GROUP; DEGREE is counted from the edges) and `df` is the edge list (SOURCE, TARGET),
 # for example df = pd.read_csv("edges.csv")
 nodes = pd.DataFrame(
     {
@@ -55,10 +56,9 @@ nodes = pd.DataFrame(
             "api_web",
         ],
         GROUP: ["Core"] * 5 + ["Utility"] * 6 + ["Interface"] * 4,
-        DEGREE: [8, 6, 5, 7, 4, 5, 4, 3, 6, 2, 4, 7, 5, 4, 6],
     }
 )
-df = pd.DataFrame(
+edges = pd.DataFrame(
     [
         ("core_main", "util_io"),
         ("core_main", "util_log"),
@@ -87,8 +87,11 @@ df = pd.DataFrame(
         ("core_data", "api_graphql"),
         ("core_init", "api_cli"),
     ],
-    columns=EDGE_ENDS,
+    columns=[SOURCE, TARGET],
 )
+# Degree is the number of edges touching each node
+nodes[DEGREE] = nodes[NODE].map(pd.concat([edges[SOURCE], edges[TARGET]]).value_counts()).fillna(0).astype(int)
+df = edges
 
 # Plot: reads only df, nodes and the constants above
 W, H = 3200, 1800
@@ -163,20 +166,32 @@ for i, g in enumerate(groups):
     )
 
 # Edges as quadratic Bezier curves pulled toward the center, colored by the source axis
-t = np.linspace(0, 1, 30)
 group_index = {g: i for i, g in enumerate(groups)}
-for src, tgt in zip(df[EDGE_ENDS[0]], df[EDGE_ENDS[1]], strict=True):
-    s, e = pos.loc[src], pos.loc[tgt]
-    cx, cy = (s["x"] + e["x"]) * 0.2, (s["y"] + e["y"]) * 0.2
-    curve_x = (1 - t) ** 2 * s["x"] + 2 * (1 - t) * t * cx + t**2 * e["x"]
-    curve_y = (1 - t) ** 2 * s["y"] + 2 * (1 - t) * t * cy + t**2 * e["y"]
-    p.line(
-        curve_x.tolist(),
-        curve_y.tolist(),
-        line_width=3,
-        line_color=IMPRINT_PALETTE[group_index[s[GROUP]]],
-        line_alpha=0.4,
-    )
+src = pos.loc[df[SOURCE]]
+tgt = pos.loc[df[TARGET]]
+edge_source = ColumnDataSource(
+    {
+        "x0": src["x"].to_numpy(),
+        "y0": src["y"].to_numpy(),
+        "x1": tgt["x"].to_numpy(),
+        "y1": tgt["y"].to_numpy(),
+        "cx": (src["x"].to_numpy() + tgt["x"].to_numpy()) * 0.2,
+        "cy": (src["y"].to_numpy() + tgt["y"].to_numpy()) * 0.2,
+        "color": [IMPRINT_PALETTE[group_index[g]] for g in src[GROUP]],
+    }
+)
+p.quadratic(
+    x0="x0",
+    y0="y0",
+    x1="x1",
+    y1="y1",
+    cx="cx",
+    cy="cy",
+    source=edge_source,
+    line_width=3,
+    line_color="color",
+    line_alpha=0.4,
+)
 
 # Nodes: one scatter per axis group
 for i, g in enumerate(groups):
@@ -248,6 +263,20 @@ for i, (deg, name) in enumerate(zip([low, (low + high) / 2, high], ["Low", "Medi
         )
     )
 
+# Caption naming the position property
+p.add_layout(
+    Label(
+        x=legend_x,
+        y=legend_y - 170 - 3 * 150 - 20,
+        text="Distance from center = degree rank",
+        text_font_size="26pt",
+        text_align="left",
+        text_baseline="middle",
+        text_color=INK,
+        text_font_style="bold",
+    )
+)
+
 # Save HTML and screenshot it with headless Chrome
 output_file(f"plot-{THEME}.html")
 save(p)
@@ -267,6 +296,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
