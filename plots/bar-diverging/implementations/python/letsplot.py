@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-diverging: Diverging Bar Chart
-Library: letsplot 4.11.0 | Python 3.13.15
-Quality: pending | Updated: 2026-08-18
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-03
 """
 
 import os
