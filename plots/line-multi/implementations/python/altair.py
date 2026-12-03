@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -90,10 +90,11 @@ base_chart = alt.Chart(long).encode(
             symbolSize=140,
             fillColor=ELEVATED_BG,
             strokeColor=INK_SOFT,
+            padding=8,
         ),
     ),
     strokeWidth=alt.condition(is_hero, alt.value(3.4), alt.value(1.8)),
-    opacity=alt.condition(is_hero, alt.value(1.0), alt.value(0.7)),
+    opacity=alt.condition(is_hero, alt.value(1.0), alt.value(0.9)),
     tooltip=[
         alt.Tooltip(month_f, type="temporal", title=MONTH),
         alt.Tooltip(sales_f, type="quantitative", title=SALES),
