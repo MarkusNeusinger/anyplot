@@ -12,53 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 68
+quality_score: 70
 review:
   strengths:
   - Theme tokens threaded through every chrome element; both renders readable
   - Ordered pd.Categorical fixes the feature order on the discrete axis
+  - Color bar labelled from 0.00 to 1.00, marking its low and high end
   - Zero line drawn subtly in INK_SOFT, visible in both themes
   weaknesses:
   - 'VQ-07, SC-02 (both): dots colored by the BrBG colormap (brown low, teal high),
-    which is neither an Imprint continuous map nor the blue-to-red scale the spec
-    asks for → Imprint diverging stops #4467A3 (low) and #AE3030 (high). Likely cause:
-    scale_color_cmap(cmap_name="BrBG").'
+    which is neither an Imprint continuous ramp nor the blue-to-red scale the spec
+    asks for → Imprint diverging marks stops #4467A3 (low), grey mid, #AE3030 (high).
+    Likely cause: scale_color_cmap(cmap_name="BrBG").'
   - 'SC-02 (both): the most important feature (Concave Points) sits at the bottom
-    and the least important (Smoothness) at the top, inverting the order the spec
-    asks for → most important on top. Likely cause: categories listed in descending
-    importance while ggplot draws the first category at the bottom.'
+    and the least important (Smoothness) at the top → most important on top. Likely
+    cause: categories listed in descending importance while ggplot draws the first
+    category at the bottom.'
   - 'VQ-03, SC-02 (light): mid-scale dots (feature value near 0.5) are near-white
-    and almost vanish on #FAF8F1 → a mid color visible on both pages, such as a muted
-    grey. Likely cause: the BrBG midpoint.'
+    and almost vanish on #FAF8F1 → a mid color that keeps 3:1 on both pages, the Imprint
+    marks grey. Likely cause: the BrBG midpoint.'
   - 'VQ-05 (both): canvas is 4800x2700 instead of 3200x1800 → 3200x1800 (−1600 x −900).
     Likely cause: figure_size=(16, 9) with ggsave(dpi=300, width=16, height=9).'
   - 'SC-04 (both): title "shap-summary · plotnine · anyplot.ai" lacks the language
     segment → "shap-summary · python · plotnine · anyplot.ai". Likely cause: the labs()
     title string.'
   - 'DQ-01 (code): feature values are drawn independently of the SHAP values, so every
-    row mixes colors randomly and no feature shows the direction of its effect the
-    spec''s description names → generate SHAP values as a function of the feature
-    value for most features. Likely cause: unrelated np.random.normal / np.random.uniform
-    draws in the data loop.'
+    row mixes colors randomly and no feature shows the direction of its effect → generate
+    SHAP values as a function of the feature value. Likely cause: unrelated np.random.normal
+    / np.random.uniform draws in the data loop.'
   - 'DE-01 (both): a colormap outside Imprint falls short of the style-guide baseline
     → the Imprint diverging stops. Likely cause: scale_color_cmap(cmap_name="BrBG").'
   - 'Suggestion: vertical jitter inside each row (position_jitter with width=0) would
     show where SHAP values are dense.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, thin dark panel border, faint grid.
-      Chrome: title "shap-summary · plotnine · anyplot.ai", axis titles "SHAP Value (impact on prediction)" and "Feature", 15 feature tick labels, x ticks -5.0…5.0, legend "Feature Value (low → high)" with ticks 0.00–1.00; all dark text, readable.
-      Data: one unjittered line of dots per feature colored by the BrBG colormap (brown low, near-white middle, teal high); near-white mid-scale dots barely show on the page; Smoothness at the top, Concave Points at the bottom; grey zero line.
+      Background: warm off-white #FAF8F1, full panel border, faint grid.
+      Chrome: title "shap-summary · plotnine · anyplot.ai", axis titles "SHAP Value (impact on prediction)" and "Feature", 15 feature tick labels with Smoothness at the top and Concave Points at the bottom, x ticks -5.0 to 5.0, framed color bar "Feature Value (low → high)" with ticks 0.00-1.00. All text dark and readable.
+      Data: one unjittered line of dots per feature colored by BrBG (brown low, near-white middle, teal high), colors mixed randomly in every row; near-white mid-scale dots almost vanish on the page; grey zero line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, light panel border, subtle grid.
-      Chrome: title, axis titles and tick labels in light text, legend box #242420 with light text; no dark-on-dark text.
-      Data: dot colors identical to the light render; mid-scale near-white dots stand out on the dark page.
+      Chrome: title, axis titles and tick labels in light ink, legend box #242420 with light text; no dark-on-dark text.
+      Data: dot colors identical to the light render; near-white mid dots stand out on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -73,7 +73,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dot overlap within rows is permitted by the spec
+        comment: No text collisions; dot overlap inside rows is permitted
       - id: VQ-03
         name: Element Visibility
         score: 5
@@ -86,10 +86,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Brown-teal diverging scale separates low and high without red-green
+        comment: Brown-teal diverging scale, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 2
         max: 4
         passed: false
         comment: Canvas 4800x2700 instead of 3200x1800 (defect line)
@@ -104,7 +104,7 @@ review:
         score: 0
         max: 2
         passed: false
-        comment: BrBG colormap, not an Imprint continuous map (defect line)
+        comment: BrBG colormap, not an Imprint continuous ramp (defect line)
     design_excellence:
       score: 7
       max: 20
@@ -114,18 +114,19 @@ review:
         score: 3
         max: 8
         passed: false
-        comment: Palette outside Imprint falls short of the style-guide baseline
+        comment: A colormap outside Imprint falls short of the style-guide baseline
+          (defect line)
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The library prompt's theme block, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 11
@@ -143,7 +144,7 @@ review:
         max: 4
         passed: false
         comment: Order inverted (most important at the bottom), scale not blue-to-red,
-          mid-scale dots not visible on light (defect lines)
+          mid-scale dots vanish on light (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -172,13 +173,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Breast-cancer tumour features, neutral ML context
+        comment: Tumour-morphology features, neutral ML context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values; SHAP range about -5…+5 and feature values 0–1 checked
+        comment: No Check values; SHAP range about -5 to +5 and feature values 0-1
+          plausible
     code_quality:
       score: 10
       max: 10
@@ -200,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; the sys.path guard is exempt
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Row-building loop is a handful of lines (suggestion at most)
+        comment: Row-building loop is short
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,17 +223,24 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Correct grammar usage, nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 17458
+    code: regression
+    note: '#17458 was kept because the review found it worse than the live version
+      here: The color bar lost its end labels: the predecessor marked 0.00 and 1.00,
+      the new bar is labelled only 0.25-0.75, so its low and high ends are no longer
+      marked (C3) (color bar, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
