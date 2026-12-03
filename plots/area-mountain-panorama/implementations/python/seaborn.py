@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -20,7 +20,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint palette position 1 — single-series plot
+BRAND = "#009E73"  # Imprint palette position 1 — ridgeline edge
+SILHOUETTE = "#10332B"  # dark solid fill (deep green-black) below the ridgeline, read against the sky in both themes
 
 sns.set_theme(
     style="ticks",
@@ -42,12 +43,13 @@ sns.set_theme(
 # Constants
 ANCHOR_PEAK = "Matterhorn"  # the summit the panorama is anchored on (spec: focal point)
 LABEL_LEVELS = 8  # staggered label rows available
-CHAR_HALF_WIDTH = 0.85  # half the width of one label character, in degrees of bearing
+LABEL_GAP = 3.0  # minimum free bearing between two labels on one row, in degrees
+CHAR_HALF_WIDTH = 0.8  # half the width of one label character, in degrees of bearing
 
 ANGLE = "Compass bearing"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
-SUMMIT = "Summit"  # role: peaks
+PEAK = "Peak"  # role: peak
+SUMMIT = "Summit"  # role: extra
 
 # Data: replace this block with your own skyline table, for example df = pd.read_csv("skyline.csv")
 # Wallis (Valais, Switzerland) panorama from Gornergrat, west → east sweep. `df` is the skyline
@@ -105,30 +107,40 @@ peak_names[apex_idx] = summits[PEAK]
 df = pd.DataFrame({ANGLE: sample_angles, ELEVATION: ridge, PEAK: peak_names, SUMMIT: pd.notna(peak_names)})
 
 # Plot
-peaks = df[df[SUMMIT].fillna(False).astype(bool)].reset_index(drop=True)
+peaks = df[df[SUMMIT]].reset_index(drop=True)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Label rows: a peak takes the lowest row where its label clears every placed label and no leader
-# (its own or a neighbour's) runs through a label text, using the label's width in degrees
+# Label rows: a peak is centred on its leader on the lowest row that fits, else left- or right-aligned
+# to the leader, where its label clears every placed label and no leader runs through a label text
 peak_angles = peaks[ANGLE].to_numpy()
-half_widths = peaks[PEAK].str.len().to_numpy() * CHAR_HALF_WIDTH + 1.0
+half_widths = peaks[PEAK].str.len().to_numpy() * CHAR_HALF_WIDTH + 0.2
+ALIGN_SPANS = {"center": (-1.0, 1.0), "left": (0.0, 2.0), "right": (-2.0, 0.0)}  # label extent in half-widths
 label_levels = np.zeros(len(peaks), dtype=int)
+label_align = ["center"] * len(peaks)
+label_lo = peak_angles - half_widths
+label_hi = peak_angles + half_widths
 for i in range(1, len(peaks)):
-    for lvl in range(LABEL_LEVELS):
-        clear = True
-        for j in range(i):
-            dx = abs(peak_angles[j] - peak_angles[i])
-            if label_levels[j] == lvl:
-                clear = clear and dx >= half_widths[i] + half_widths[j]
-            elif label_levels[j] < lvl:
-                clear = clear and dx >= half_widths[j]  # leader i passes through label j
-            else:
-                clear = clear and dx >= half_widths[i]  # leader j passes through label i
-        if clear:
-            label_levels[i] = lvl
+    placed = False
+    for align, (span_lo, span_hi) in ALIGN_SPANS.items():
+        for lvl in range(LABEL_LEVELS):
+            lo = peak_angles[i] + span_lo * half_widths[i]
+            hi = peak_angles[i] + span_hi * half_widths[i]
+            clear = True
+            for j in range(i):
+                if label_levels[j] == lvl:
+                    clear = clear and (hi + LABEL_GAP < label_lo[j] or lo - LABEL_GAP > label_hi[j])
+                elif label_levels[j] < lvl:
+                    clear = clear and not (label_lo[j] <= peak_angles[i] <= label_hi[j])  # leader i through label j
+                else:
+                    clear = clear and not (lo <= peak_angles[j] <= hi)  # leader j through label i
+            if clear:
+                label_levels[i], label_align[i], label_lo[i], label_hi[i] = lvl, align, lo, hi
+                placed = True
+                break
+        if placed:
             break
-    else:
+    if not placed:
         label_levels[i] = i % LABEL_LEVELS
 
 x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
@@ -157,8 +169,8 @@ ax.imshow(
 )
 
 # Filled mountain silhouette + crisp ridgeline edge via sns.lineplot
-ax.fill_between(df[ANGLE], df[ELEVATION], y_floor, color=BRAND, alpha=1.0, linewidth=0, zorder=2)
-sns.lineplot(data=df, x=ANGLE, y=ELEVATION, color=BRAND, linewidth=1.2, ax=ax, legend=False, zorder=2)
+ax.fill_between(df[ANGLE], df[ELEVATION], y_floor, color=SILHOUETTE, alpha=1.0, linewidth=0, zorder=2)
+sns.lineplot(data=df, x=ANGLE, y=ELEVATION, color=BRAND, linewidth=1.6, ax=ax, legend=False, zorder=2)
 
 # Peak labels (name on top, elevation below) with semi-transparent leader lines
 for i, row in peaks.iterrows():
@@ -175,12 +187,19 @@ for i, row in peaks.iterrows():
         fontsize=9 if is_anchor else 8,
         fontweight="semibold" if is_anchor else "regular",
         color=INK,
-        ha="center",
+        ha=label_align[i],
         va="bottom",
         zorder=4,
     )
     ax.text(
-        row[ANGLE], elev_y, f"{int(row[ELEVATION])} m", fontsize=8, color=INK_MUTED, ha="center", va="bottom", zorder=4
+        row[ANGLE],
+        elev_y,
+        f"{int(row[ELEVATION])} m",
+        fontsize=8,
+        color=INK_MUTED,
+        ha=label_align[i],
+        va="bottom",
+        zorder=4,
     )
 
 # Anchor summit marker — open circle at the summit via sns.scatterplot
