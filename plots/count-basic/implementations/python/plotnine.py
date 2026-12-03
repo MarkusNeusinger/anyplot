@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 count-basic: Basic Count Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 94/100 | Updated: 2026-08-11
@@ -18,7 +18,7 @@ from plotnine import (
     geom_text,
     ggplot,
     labs,
-    scale_fill_manual,
+    scale_x_discrete,
     scale_y_continuous,
     theme,
     theme_minimal,
@@ -32,32 +32,32 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — brand green marks the modal category, muted grey covers the rest
+# Imprint palette: one color for the single categorical variable
 BRAND = "#009E73"
 
-# Data - Netflix user ratings from a streaming survey
+# Columns: set these to your table's column names
+RATING = "Rating"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
 ratings = ["5 Stars"] * 285 + ["4 Stars"] * 198 + ["3 Stars"] * 142 + ["2 Stars"] * 89 + ["1 Star"] * 56
-rating_order = ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"]
-df = pd.DataFrame({"Rating": pd.Categorical(ratings, categories=rating_order, ordered=True)})
+df = pd.DataFrame({RATING: ratings})
 
-# Highlight the modal category so the count plot makes a point, not just a tally
-mode_rating = df["Rating"].value_counts().idxmax()
-df["Highlight"] = df["Rating"].apply(lambda r: "Mode" if r == mode_rating else "Other")
+# Plot: reads only df and the constants above
+order = df[RATING].value_counts().index.tolist()
+top = df[RATING].value_counts().max()
 
-# Plot - native stat='count' drives the bars and the count labels; the percentage
-# labels read plotnine's own `prop` stat variable, forced to share-of-total (its
-# default is share-of-fill-group) via the aes(group=1) override — a
-# grammar-of-graphics idiom that keeps the annotation fully data-driven.
+# Native stat='count' drives the bars and the count labels; the percentage labels read
+# plotnine's `prop` stat variable, forced to share-of-total by the aes(group=1) override.
 plot = (
-    ggplot(df, aes(x="Rating", fill="Highlight"))
-    + geom_bar(width=0.62, color=PAGE_BG, size=0.6, show_legend=False)
+    ggplot(df, aes(x=RATING))
+    + geom_bar(width=0.62, fill=BRAND, color=PAGE_BG, size=0.6)
     + geom_text(
         aes(label=after_stat("count")),
         stat="count",
         color=INK,
         size=8,
         va="bottom",
-        nudge_y=10,
+        nudge_y=top * 0.035,
         fontweight="bold",
         format_string="{:.0f}",
     )
@@ -67,12 +67,12 @@ plot = (
         color=INK_MUTED,
         size=6,
         va="bottom",
-        nudge_y=27,
+        nudge_y=top * 0.095,
         format_string="{:.0%}",
     )
-    + scale_fill_manual(values={"Mode": BRAND, "Other": INK_MUTED})
-    + scale_y_continuous(breaks=[0, 100, 200, 300], expand=(0, 0, 0.16, 0))
-    + labs(x="Rating", y="Number of Responses", title="count-basic · python · plotnine · anyplot.ai")
+    + scale_x_discrete(limits=order)
+    + scale_y_continuous(expand=(0, 0, 0.16, 0))
+    + labs(y="Number of Responses", title="count-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
