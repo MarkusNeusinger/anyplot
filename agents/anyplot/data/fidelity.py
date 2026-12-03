@@ -192,6 +192,7 @@ SEPARATE_ROLES: dict[str, frozenset[str]] = {
     "spectrogram-basic": frozenset({"sample_rate"}),
     "spectrogram-mel": frozenset({"sample_rate", "n_mels"}),
     "stock-event-flags": frozenset({"event_date"}),
+    "swimmer-clinical-timeline": frozenset({"event_time"}),
     "timeseries-forecast-uncertainty": frozenset(
         {"actual", "forecast", "lower_80", "upper_80", "lower_95", "upper_95"}
     ),
