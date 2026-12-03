@@ -2,65 +2,49 @@ library: plotnine
 language: python
 specification_id: venn-basic
 created: '2025-12-29T22:49:39Z'
-updated: '2026-05-11T11:35:42Z'
-generated_by: claude-haiku
-workflow_run: 25667163653
+updated: '2026-12-03T17:42:26Z'
+generated_by: claude-sonnet
+workflow_run: 47163964101
 issue: 2444
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 71
+quality_score: 83
 review:
   strengths:
-  - All seven regions labelled with correct exclusive counts
-  - Theme tokens threaded through title, labels, counts and outlines; readable in
-    both themes
-  - Imprint colours 1–3 with translucent fills so overlaps read as blends
+  - 'Proportional geometry: radii from sqrt(size/pi) and centre distances solved from
+    each pairwise lens area, so the 100-member set is visibly the largest circle'
+  - Exclusive region counts derived by inclusion-exclusion from the inclusive table,
+    each placed at its region's widest point
+  - Theme tokens threaded through title, names, counts and outlines; readable in both
+    themes with identical Imprint fills
+  - coord_fixed(xlim, ylim, expand=False) keeps the circles round and the frame derived
+    from the data
   weaknesses:
-  - 'VQ-05 (both): canvas is 3600×3600, not a canonical size → 2400×2400 square (−1200
-    × −1200). Likely cause: figure_size=(12, 12) with plot.save(dpi=300); use figure_size=(6,
-    6) and plot.save(width=6, height=6, dpi=400).'
-  - 'VQ-02 (both): the set names sit on their circles'' outlines — "Developers" crosses
-    circle A''s edge, "ML" sits on circle C''s bottom outline, "Scientists" touches
-    circle B → clear each name of its outline. Likely cause: set_name_labels offsets
-    of radius*0.8/0.9/1.1 that land on the circle edge.'
-  - 'SC-02 (both): all three circles share radius 5, so the 100-member set is drawn
-    the same size as the 60-member set and overlap areas ignore the intersection sizes
-    → radii from sqrt(size/π) and centre distances solved from the overlap areas.
-    Likely cause: radius = 5 and a fixed offset for every circle.'
-  - 'SC-04 (both): title reads "venn-basic · plotnine · anyplot.ai", missing the language
-    segment → "venn-basic · python · plotnine · anyplot.ai". Likely cause: the labs(title=...)
-    string.'
-  - 'VQ-07 (dark): a white hairline frames the canvas edge on the #1A1A17 surface
-    → the frame in the page colour. Likely cause: plot_background=element_rect(fill=PAGE_BG,
-    color=None) leaves matplotlib''s white figure edge; set color=PAGE_BG.'
-  - 'CQ-01 (code): the Data block (lines 36–132) reads the theme token IMPRINT, ends
-    with color_map instead of a tidy df, and binds circle_df, count_labels_df and
-    set_name_df that the plot reads; no column constants for set_labels, set_sizes,
-    intersections → one df with column constants, drawing tables derived from it below
-    the block. Likely cause: styling and geometry written inside the data section.'
-  - 'CQ-04 (code): line 33 comments the Imprint colours as the "Okabe-Ito palette"
-    → name it Imprint. Likely cause: a stale comment.'
-  - 'Suggestion: derive the region counts from the inclusive sizes in code instead
-    of typing them in the region_counts dict.'
+  - 'VQ-05 (both): the drawing sits in a frame 1.6x its extent, leaving an empty band
+    of about a fifth of the canvas height between the title and the circles and a
+    wide margin below the ML Engineers label → enlarge the drawing by about 25 % so
+    the names reach toward the edges. Likely cause: span = max(...) * 1.6 in the limits.'
+  - 'Suggestion: set names in INK_SOFT read slightly softer than the counts; a heavier
+    name colour would tie each name to its circle more firmly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3600×3600 canvas
-      Chrome: title "venn-basic · plotnine · anyplot.ai" in dark INK; set names in bold INK_SOFT sitting on the circles' outlines; no axes
-      Data: three equal-size translucent circles — #009E73 green, #C475FD purple, #4467A3 blue — with dark outlines; counts 60, 35, 25, 20, 10, 15, 10 in bold dark text inside their regions
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas
+      Chrome: title "venn-basic · python · plotnine · anyplot.ai" in dark INK at the top; set names "Python Developers", "Data Scientists", "ML Engineers" in bold INK_SOFT outside their circles; no axes
+      Data: three translucent circles of different size (#009E73 largest, #C475FD, #4467A3 smallest) with dark outlines; counts 60, 35, 25, 20, 10, 15, 10 in bold dark text inside their regions; overlaps read as blends
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a white hairline at the canvas edge
-      Chrome: title and set names in light text, readable; no dark-on-dark
-      Data: identical fill colours; outlines and counts flip to light tokens
+      Background: warm near-black #1A1A17, no frame line
+      Chrome: title in light INK, set names in light INK_SOFT; no dark-on-dark text
+      Data: identical Imprint fills; outlines and counts flip to light tokens; all counts readable on every blend
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -68,47 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, counts and set names readable in both themes
+        comment: Title 13 pt, bold counts and set names, all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Set names Python Developers, Data Scientists and ML Engineers sit
-          on their circles' outlines (defect line)
+        passed: true
+        comment: Set names sit clear outside their circles; counts clear of every
+          outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Translucent fills with outlines; all regions visible
+        comment: Translucent fills with outlines; every region visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/purple/blue; no red-green signal
+        comment: Imprint green, purple, blue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
         passed: false
-        comment: Canvas 3600×3600, not one of the canonical sizes (defect line)
+        comment: Empty band of about a fifth of the height between title and circles,
+          and wide margins below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title present; axes stripped (N/A)
+        comment: Mandated title; no axes (N/A)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint positions 1–3, correct backgrounds; a white hairline frames
-          the dark canvas (defect line)
+        passed: true
+        comment: 'Imprint positions 1-3 in data order, #FAF8F1 / #1A1A17 surfaces,
+          no frame line'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -116,13 +101,14 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Each count placed at the point of its region farthest from every
+          outline, computed rather than hand-tuned
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +116,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,26 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-circle Venn
+        comment: Three-circle proportional Venn, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Equal circles: areas do not follow set sizes as the Notes ask (defect
-          line)'
+        passed: true
+        comment: 'C1-C5 all met: names outside circles, exclusive counts in their
+          regions, areas follow sizes, translucent distinct fills'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Counts in their correct regions
+        comment: Radii from sqrt(size/pi), centre distances solved from the pairwise
+          overlap areas; counts in their regions
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the python language segment (defect line)
+        passed: true
+        comment: Title venn-basic · python · plotnine · anyplot.ai; circles named
+          directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -167,29 +155,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven regions present
+        comment: All seven regions, including the triple overlap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Team skills, plausible and neutral
+        comment: Tech-team skill overlap, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts 60, 35, 25, 20, 10, 15, 10 match the inclusive sizes
+        comment: 'Checked exclusive counts against the inclusive sizes: 60, 35, 25,
+          20, 10, 15, 10, computed by inclusion-exclusion'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Data block mixes styling and drawing tables (defect line)
+        passed: true
+        comment: Top to bottom; lens_area and inclusive are short helpers above their
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,26 +194,27 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Comment calls the Imprint colours the Okabe-Ito palette (defect line)
+        passed: true
+        comment: Appropriate complexity; nothing an available call computes more leanly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 2400x2400
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: geom_polygon, geom_text, scale_fill_manual
+        comment: geom_polygon with fill mapped, scale_fill_manual limits keep data
+          order, coord_fixed(xlim, ylim, expand=False) keeps circles round
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,13 +223,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T17:38:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - alpha-blending
+  - annotations
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - theme-adaptation
+  - alpha-blending
+  - minimal-chrome
