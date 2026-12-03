@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -33,6 +33,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Constants
 # Imprint diverging colormap (imprint_div) — matte-red <-> page background <-> blue
 DIV_LOW = "#AE3030"
 DIV_HIGH = "#4467A3"
@@ -75,14 +76,16 @@ def text_color_for(hex_color):
     return DARK_TEXT if _relative_luminance(hex_color) > 0.5 else LIGHT_TEXT
 
 
-# Data - realistic financial/portfolio variables for correlation analysis
-np.random.seed(42)
+# Columns: set these to your table's labels
+ASSET = "Portfolio Asset"  # role: variables
 
+# Data: replace this block with your own labeled square correlation matrix, for example
+# df = pd.read_csv("correlations.csv", index_col=0)
 variables = ["Stock_A", "Stock_B", "Stock_C", "Bonds", "Gold", "Real_Estate", "Oil", "Tech_Index"]
 
 # Realistic correlation matrix: positive correlations among stocks, negative
 # correlations for bonds vs. stocks, and near-zero correlations for gold.
-base_corr = np.array(
+df = pd.DataFrame(
     [
         [1.00, 0.85, 0.72, -0.35, -0.15, 0.42, 0.28, 0.91],  # Stock_A
         [0.85, 1.00, 0.68, -0.28, -0.22, 0.38, 0.31, 0.82],  # Stock_B
@@ -92,18 +95,22 @@ base_corr = np.array(
         [0.42, 0.38, 0.52, 0.12, 0.08, 1.00, 0.22, 0.48],  # Real_Estate
         [0.28, 0.31, 0.45, -0.25, 0.35, 0.22, 1.00, 0.32],  # Oil
         [0.91, 0.82, 0.75, -0.32, -0.18, 0.48, 0.32, 1.00],  # Tech_Index
-    ]
+    ],
+    index=pd.Index(variables, name=ASSET),
+    columns=variables,
 )
 
+# Plot: reads only df and the constants above
 # Long format, lower triangle only (incl. diagonal) to avoid redundancy.
 # The diagonal is trivially 1.00 for every asset, so its fill is masked to a
 # neutral tone (still annotated with the real value) — this keeps the two
 # strong-color endpoints reserved for genuinely informative relationships.
+labels = df.index.tolist()
 rows = []
-for i, var1 in enumerate(variables):
-    for j, var2 in enumerate(variables):
+for i, var1 in enumerate(labels):
+    for j, var2 in enumerate(df.columns):
         if i >= j:
-            value = base_corr[i, j]
+            value = df.iloc[i, j]
             is_diagonal = i == j
             fill_hex = INK_MUTED if is_diagonal else cell_fill_hex(value)
             rows.append(
@@ -117,16 +124,16 @@ for i, var1 in enumerate(variables):
                 }
             )
 
-df = pd.DataFrame(rows)
-df["Var1"] = pd.Categorical(df["Var1"], categories=variables, ordered=True)
-df["Var2"] = pd.Categorical(df["Var2"], categories=variables, ordered=True)
+long_df = pd.DataFrame(rows)
+long_df["Var1"] = pd.Categorical(long_df["Var1"], categories=labels, ordered=True)
+long_df["Var2"] = pd.Categorical(long_df["Var2"], categories=df.columns.tolist(), ordered=True)
 
 # Strong relationships (|r| >= 0.7) get a bolder outline — a lightweight,
 # distinctive cue that draws the eye to the correlations worth acting on.
-strong_df = df[df["is_strong"]]
+strong_df = long_df[long_df["is_strong"]]
 
 plot = (
-    ggplot(df, aes(x="Var2", y="Var1"))
+    ggplot(long_df, aes(x="Var2", y="Var1"))
     + geom_tile(aes(fill="Correlation_fill"), color=INK_SOFT, size=0.5)
     + geom_tile(data=strong_df, mapping=aes(x="Var2", y="Var1"), fill=None, color=INK, size=1.6)
     + geom_text(aes(label="Correlation", color="text_color"), format_string="{:.2f}", size=6.5)
@@ -141,7 +148,7 @@ plot = (
     )
     + scale_color_identity()
     + coord_fixed(ratio=1)
-    + labs(title="heatmap-correlation · python · plotnine · anyplot.ai", x="Portfolio Asset", y="Portfolio Asset")
+    + labs(title="heatmap-correlation · python · plotnine · anyplot.ai", x=ASSET, y=ASSET)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),  # 6x6 at 400 DPI = 2400x2400 px
