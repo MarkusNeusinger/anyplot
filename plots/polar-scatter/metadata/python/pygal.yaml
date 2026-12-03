@@ -2,198 +2,194 @@ library: pygal
 language: python
 specification_id: polar-scatter
 created: '2026-05-09T10:46:29Z'
-updated: '2026-05-09T10:55:55Z'
-generated_by: claude-haiku
-workflow_run: 25599151151
+updated: '2026-12-03T14:11:18Z'
+generated_by: claude-sonnet
+workflow_run: 47121897353
 issue: 2023
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/pygal/plot-dark.html
-quality_score: 61
+quality_score: 85
 review:
   strengths:
-  - Theme tokens threaded through Style; both renders theme-correct with identical
-    Imprint data colors
-  - Realistic, neutral wind scenario with three prevailing directions by time of day
-  - Interactive HTML output keeps pygal's native hover tooltips
+  - 'A true polar frame built from pygal XY series: rings every 5 m/s and spokes every
+    45°, in a muted tone lighter than the markers'
+  - Ring step and rim derived from the data (1-2-5 rule), so the radius axis starts
+    at 0 and reaches past the largest speed
+  - Frame series added with a None title stay out of the legend; the legend names
+    only the three times of day
+  - Theme tokens threaded through Style (guide strokes, value colors); both renders
+    theme-correct with identical Imprint data colors
+  - Interactive HTML keeps pygal's native hover tooltips
   weaknesses:
-  - 'SC-01 (both): the plot is a Cartesian scatter of x/y wind components on a square
-    grid, not a polar scatter → draw concentric radius rings and angular spokes with
-    markers at their angle and radius. Likely cause: pygal.XY used with plain x/y
-    axes and guides.'
-  - 'SC-02, DQ-01 (both): no radial gridlines, no angular ticks and no degree or compass
-    labels, so direction cannot be read (C2, C3) → rings at regular speed steps and
-    spokes at 0°, 90°, 180°, 270° or every 45°, labeled in degrees. Likely cause:
-    show_x_guides/show_y_guides square grid only.'
-  - 'VQ-01 (both): title 28 px, tick labels 18 px and legend 16 px on a 4800x2700
-    canvas read small → style-guide sizes for the canvas (about +2x). Likely cause:
-    Style font sizes not scaled to the canvas.'
-  - 'VQ-03, VQ-05 (both): 8 px dots and a 16 px legend crammed into the top-left corner
-    read small on the 4800 px canvas → larger markers and a legend placed with breathing
-    room. Likely cause: dots_size=8, default legend position.'
-  - 'VQ-06 (both): axis titles ''X Component (m/s)'' / ''Y Component (m/s)'' describe
-    derived components, not wind direction and speed → label the radius quantity and
-    the angle. Likely cause: x_title/y_title.'
-  - 'SC-04 (both): title ''polar-scatter · pygal · anyplot.ai'' lacks the language
-    segment → ''polar-scatter · python · pygal · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'CQ-01, CQ-04 (code): lines 15-27 guard the pygal import with importlib and sys.path
-    surgery → a plain import pygal. Likely cause: a filename-shadowing workaround
-    left in the script.'
+  - 'VQ-05 (both): the legend row starts near the left margin (about x=300 px of 2400)
+    instead of centered under the polar frame, and an empty band of about 230 px stays
+    below it, so the lower part reads unbalanced → center the legend under the frame
+    and give the freed height to the frame. Likely cause: legend_at_bottom with pygal''s
+    left-aligned legend columns and margin_left/right=290 against margin=40.'
   - 'Suggestion: use the compass convention (0° at the top, clockwise) for wind direction.'
+  - 'Suggestion: place each radius label on its ring instead of just inside it, so
+    the ring it belongs to is unambiguous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 4800x2700 canvas
-      Chrome: small dark title 'polar-scatter · pygal · anyplot.ai' at top; Cartesian axes 'X Component (m/s)' / 'Y Component (m/s)' with -12..16 and -20..20 ticks; dotted square grid; tiny legend in the top-left corner. Text readable but very small for the canvas
-      Data: Morning #009E73 in the lower right, Afternoon #C475FD upper right, Evening #4467A3 left; small 8 px dots
-      Legibility verdict: PASS (small)
+      Background: warm off-white #FAF8F1 on a 2400x2400 canvas
+      Chrome: dark title 'polar-scatter · python · pygal · anyplot.ai' at top; four concentric rings (5, 10, 15, 20 m/s, labels on the 112.5° bearing) and eight spokes labeled 0°-315° outside the rim, all in muted grey; axis title 'Wind speed (m/s) · Wind direction (°)' and a legend row Morning / Afternoon / Evening below; all text readable
+      Data: 110 translucent dots: Morning #009E73 around 315° (lower right), Afternoon #C475FD around 45° (upper right), Evening #4467A3 around 180° (left)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, ticks and axis titles; faint dark grid; no dark-on-dark text
-      Data: identical colors and positions to the light render
-      Legibility verdict: PASS (small)
+      Chrome: light title, axis title and legend text; rings, spokes and their labels in a light muted grey, clearly visible; no dark-on-dark text
+      Data: identical colors and positions to the light render; legend swatches slightly darker from the opacity but visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 8
         max: 8
-        passed: false
-        comment: Title 28 px, ticks 18 px, legend 16 px on a 4800x2700 canvas read
-          small, far below the style-guide sizes (defect line)
+        passed: true
+        comment: Title 64 px, tick labels 40 px, legend 48 px on the 2400 px canvas;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; radius labels on the 112.5° bearing sit clear
+          of the markers
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 8 px dots read small on the 4800 px canvas; legend swatches tiny
-          (defect line)
+        passed: true
+        comment: 15 px dots for 110 points at 0.72 opacity, clearly visible; legend
+          swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, CVD-safe
+        comment: Green, purple and blue Imprint hues, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Legend crammed into the top-left corner at 16 px; tiny title leaves
-          the frame unbalanced (defect line)
+        comment: Polar frame centered on the 2400x2400 canvas, but the legend row
+          is left-aligned and an empty band remains below it (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles 'X Component' / 'Y Component' describe Cartesian components,
-          not direction and speed (defect line)
+        passed: true
+        comment: Axis title 'Wind speed (m/s) · Wind direction (°)' names both quantities
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Morning #009E73 first, Imprint order; backgrounds correct in both
-          themes'
+        comment: 'Morning #009E73 first, Imprint order; #FAF8F1 / #1A1A17 backgrounds;
+          frame in INK_MUTED in both themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Default
+        comment: Frame drawn in a muted tone clearly lighter than the markers, ring
+          step derived to a nice 1-2-5 value, compact title against a larger axis
+          title gives a clear hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Default
+        comment: Degree labels pushed outside the rim at 1.07 x rim with room reserved
+          (reach 1.16), radius labels placed on one bearing between the clusters
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default
+        comment: Data displayed; no focal point chosen beyond the spec
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: A Cartesian scatter of converted components with a square grid, no
-          polar frame (defect line)
+        passed: true
+        comment: 'A polar scatter: concentric rings, spokes and markers at angle and
+          radius'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: No radial rings, no angular ticks, no degrees shown (C2, C3) (defect
-          line)
+        passed: true
+        comment: Rings every 5 m/s, spokes every 45° labeled in degrees, color by
+          time of day with a legend, radius from 0 past the maximum, translucent markers
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points placed at their converted coordinates
+        comment: Equal x/y range keeps angles true; every marker at its own angle
+          and radius; rim at 20 above the 18 m/s maximum
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment 'python' (defect line)
+        passed: true
+        comment: Title 'polar-scatter · python · pygal · anyplot.ai'; legend Morning
+          / Afternoon / Evening; frame series kept out of the legend
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'The angular structure of the data cannot be read: no angles anywhere
-          (defect line)'
+        passed: true
+        comment: Three prevailing directions, varied speeds, a few outliers and interleaving
+          clouds
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral wind scenario
+        comment: Neutral wind observations by time of day
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic speeds
+        comment: Speeds 5-18 m/s, directions 0-360°, plausible for surface wind
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: An import-guard block with sys.path manipulation (lines 15-27) breaks
-          the linear script (defect line)
+        passed: true
+        comment: Imports, constants, Data block, plot, save read top to bottom; to_xy
+          is a short math helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,44 +201,56 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 15-27 work around a filename shadowing that a plain import
-          pygal does not need (defect line)
+        passed: true
+        comment: pygal has no polar scatter type; the conversion and frame are as
+          short as XY allows
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png / .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Default
+        comment: pygal.XY with per-series stroke/show_dots overrides, untitled series
+          (None) kept out of the legend, Style-driven colors per series
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Default
+        comment: Per-value dict labels with print_labels for the degree and ring labels;
+          native hover tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T14:07:00Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - polar-projection
+  - manual-ticks
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  - explicit-figure
+  dataprep:
+  - coordinate-transform
+  styling:
+  - alpha-blending
+  - minimal-chrome
