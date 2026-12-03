@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -18,6 +18,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_fill_manual,
+    scale_x_discrete,
     stat_summary,
     theme,
     theme_minimal,
@@ -31,10 +32,14 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - clinical trial outcomes across treatment groups
+# Columns: set these to your table's column names
+GROUP = "Treatment Group"  # role: category
+SCORE = "Clinical Score"  # role: value
+
+# Data: clinical trial outcomes across treatment groups
 np.random.seed(42)
 
 groups = ["Control", "Treatment A", "Treatment B", "Treatment C", "Long-term"]
@@ -53,18 +58,18 @@ data.extend([{"group": "Treatment C", "score": v} for v in treatment_c])
 # Long-term: sustained benefit
 data.extend([{"group": "Long-term", "score": v} for v in np.random.normal(75, 9, n_per_group[4])])
 
-df = pd.DataFrame(data)
-df["group"] = pd.Categorical(df["group"], categories=groups, ordered=True)
+df = pd.DataFrame(data).rename(columns={"group": GROUP, "score": SCORE})
 
 # Plot
 plot = (
-    ggplot(df, aes(x="group", y="score", fill="group"))
-    + geom_boxplot(notch=True, notchwidth=0.5, outlier_size=2.5, outlier_alpha=0.7, size=0.7)
+    ggplot(df, aes(x=GROUP, y=SCORE, fill=GROUP))
+    + geom_boxplot(color=INK_SOFT, notch=True, notchwidth=0.5, outlier_size=2.5, outlier_alpha=0.7, size=0.7)
     # Mean markers (diamond) layered over the median-based box — a plotnine-native
     # way to expose the mean-vs-median gap that notches alone don't show.
     + stat_summary(fun_y=np.mean, geom="point", shape="D", size=2.5, color=INK, alpha=0.9)
-    + scale_fill_manual(values=IMPRINT)
-    + labs(x="Treatment Group", y="Clinical Score", title="box-notched · plotnine · anyplot.ai")
+    + scale_x_discrete(limits=df[GROUP].unique().tolist())
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=df[GROUP].unique().tolist())
+    + labs(title="box-notched · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
