@@ -1,12 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: altair 6.2.2 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-08-18
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
 
-import altair
+import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -19,17 +19,18 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (positions 1, 2, 3 for Junior, Mid, Senior)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Employee performance scores across departments and experience levels
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+EXPERIENCE = "Experience Level"  # role: subcategory
+SCORE = "Performance Score (%)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
-
 departments = ["Engineering", "Sales", "Marketing", "Support"]
 experience_levels = ["Junior", "Mid", "Senior"]
-
-data = []
-# Create varied distributions for each combination
 distributions = {
     ("Engineering", "Junior"): (65, 12),
     ("Engineering", "Mid"): (75, 10),
@@ -44,63 +45,72 @@ distributions = {
     ("Support", "Mid"): (68, 12),
     ("Support", "Senior"): (78, 10),
 }
-
+rows = []
 for dept in departments:
     for exp in experience_levels:
         mean, std = distributions[(dept, exp)]
-        n_samples = 50
-        values = np.random.normal(mean, std, n_samples)
-        # Add some outliers
+        values = np.random.normal(mean, std, 50)
         if np.random.random() > 0.5:
             values = np.append(values, [mean + 3.5 * std, mean - 3 * std])
-        # Clip to realistic range
         values = np.clip(values, 0, 100)
-        for v in values:
-            data.append({"Department": dept, "Experience": exp, "Performance Score": v})
+        rows.extend({DEPARTMENT: dept, EXPERIENCE: exp, SCORE: v} for v in values)
+df = pd.DataFrame(rows)
 
-df = pd.DataFrame(data)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+dept_field, exp_field, score_field = (c.translate(ESCAPE) for c in (DEPARTMENT, EXPERIENCE, SCORE))
 
-# Order departments by descending Senior-level median score, giving the
-# grouped comparison a clear takeaway (best- to worst-performing department).
+# Order departments by the median of the last experience level, best to worst
+levels = df[EXPERIENCE].drop_duplicates().tolist()
 dept_order = (
-    df[df["Experience"] == "Senior"]
-    .groupby("Department")["Performance Score"]
-    .median()
-    .sort_values(ascending=False)
-    .index.tolist()
+    df[df[EXPERIENCE] == levels[-1]].groupby(DEPARTMENT)[SCORE].median().sort_values(ascending=False).index.tolist()
 )
 
-# Create grouped box plot with theme-adaptive styling
 chart = (
-    altair.Chart(df)
-    .mark_boxplot(size=22, median={"stroke": INK, "strokeWidth": 1.5}, outliers={"size": 28, "strokeOpacity": 0.7})
+    alt.Chart(df)
+    .mark_boxplot(
+        size=38,
+        median={"stroke": INK, "strokeWidth": 2},
+        outliers={"size": 40, "strokeOpacity": 0.8},
+        rule={"color": INK_SOFT, "strokeWidth": 2},
+    )
     .encode(
-        x=altair.X(
-            "Department:N",
-            title="Department",
+        x=alt.X(
+            dept_field,
+            type="nominal",
+            title=DEPARTMENT,
             sort=dept_order,
-            axis=altair.Axis(labelFontSize=11, titleFontSize=12, labelAngle=0),
+            axis=alt.Axis(labelFontSize=11, titleFontSize=12, labelAngle=0),
         ),
-        y=altair.Y(
-            "Performance Score:Q",
-            title="Performance Score (%)",
-            scale=altair.Scale(domain=[0, 105]),
-            axis=altair.Axis(labelFontSize=10, titleFontSize=12),
+        xOffset=alt.XOffset(exp_field, type="nominal", sort=levels),
+        y=alt.Y(
+            score_field,
+            type="quantitative",
+            title=SCORE,
+            scale=alt.Scale(zero=False),
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12),
         ),
-        color=altair.Color(
-            "Experience:N",
-            title="Experience Level",
-            scale=altair.Scale(domain=["Junior", "Mid", "Senior"], range=IMPRINT),
-            legend=altair.Legend(titleFontSize=10, labelFontSize=10, symbolSize=100, orient="top-left"),
+        color=alt.Color(
+            exp_field,
+            type="nominal",
+            title=EXPERIENCE,
+            sort=levels,
+            scale=alt.Scale(range=IMPRINT_PALETTE),
+            legend=alt.Legend(titleFontSize=10, labelFontSize=10, symbolSize=100),
         ),
-        xOffset="Experience:N",
-        tooltip=["Department:N", "Experience:N", "Performance Score:Q"],
+        tooltip=[
+            alt.Tooltip(DEPARTMENT.translate(ESCAPE), title=DEPARTMENT),
+            alt.Tooltip(exp_field, title=EXPERIENCE),
+            alt.Tooltip(score_field, title=SCORE),
+        ],
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=altair.Title(text="box-grouped · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
+        title=alt.Title(text="box-grouped · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
@@ -114,16 +124,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Canvas contract: pad (never crop) the exported PNG up to the exact target.
+# Canvas contract: scale an overshoot down and centre on the target canvas (never crop)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
