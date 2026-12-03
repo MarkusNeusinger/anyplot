@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -46,8 +46,8 @@ sns.set_theme(
 LOA_Z = 1.96  # limits of agreement: mean difference ± 1.96 SD
 
 # Columns: set these to your table's column names
-METHOD1 = "Method 1 (mmHg)"  # role: method1
-METHOD2 = "Method 2 (mmHg)"  # role: method2
+METHOD1 = "Mercury (mmHg)"  # role: method1
+METHOD2 = "Oscillometric (mmHg)"  # role: method2
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 # Simulated blood pressure readings from two sphygmomanometers
