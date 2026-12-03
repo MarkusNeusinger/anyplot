@@ -25,9 +25,9 @@ from agents.evals.eligibility import (
 )
 from core.spec_roles import MAP_SPECS
 from core.utils import strip_noqa_comments
+from tests.catalogue_pin import PINNED_PLOTS
 
 
-REPO_PLOTS = Path(__file__).resolve().parents[4] / "plots"
 NO_THEME = """import matplotlib.pyplot as plt
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
@@ -43,13 +43,13 @@ def catalogue(root: Path) -> Path:
         (
             "scatter-basic",
             "matplotlib",
-            (REPO_PLOTS / "scatter-basic/implementations/python/matplotlib.py").read_text(),
+            (PINNED_PLOTS / "scatter-basic/implementations/python/matplotlib.py").read_text(),
         ),
         ("plain-line", "matplotlib", NO_THEME),
         (
             "scatter-basic",
             "seaborn",
-            "import subprocess\n" + (REPO_PLOTS / "scatter-basic/implementations/python/seaborn.py").read_text(),
+            "import subprocess\n" + (PINNED_PLOTS / "scatter-basic/implementations/python/seaborn.py").read_text(),
         ),
     ):
         target = plots / spec / "implementations" / "python" / f"{library}.py"
@@ -116,7 +116,7 @@ def assert_the_sweep_follows_the_profiles(library: str, occurring: tuple[str, ..
     SECURITY profile flags it or its structure fails, and for those reasons only; the counts by category and by
     rule, the eligible share and the Markdown row follow from those files."""
     normalise, validate, structure = PROFILES[library]
-    files = sorted(REPO_PLOTS.glob(implementation_glob(library)))
+    files = sorted(PINNED_PLOTS.glob(implementation_glob(library)))
     expected: dict[str, set[str]] = {}
     rules: Counter[str] = Counter()
     for path in files:
@@ -131,7 +131,7 @@ def assert_the_sweep_follows_the_profiles(library: str, occurring: tuple[str, ..
         if categories:
             expected[spec_id] = categories
 
-    result = sweep(REPO_PLOTS, (library,))
+    result = sweep(PINNED_PLOTS, (library,))
     counts = result["by_library"][library]
     statuses = counts["statuses"]
     assert counts["files"] == len(files) == sum(statuses.values())
@@ -168,7 +168,7 @@ def test_the_real_catalogue_keeps_most_pairs_eligible(tmp_path: Path) -> None:
     """A smoke check over a copy of five real specs: the sweep runs on catalogue files as they are."""
     plots = tmp_path / "plots"
     for spec in ("scatter-basic", "line-basic", "bar-grouped", "heatmap-basic", "pie-basic"):
-        shutil.copytree(REPO_PLOTS / spec / "implementations" / "python", plots / spec / "implementations" / "python")
+        shutil.copytree(PINNED_PLOTS / spec / "implementations" / "python", plots / spec / "implementations" / "python")
 
     result = sweep(plots)
 
