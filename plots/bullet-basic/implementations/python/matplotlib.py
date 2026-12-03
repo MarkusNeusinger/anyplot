@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-27
@@ -27,18 +27,14 @@ BRAND = "#009E73"
 # Qualitative range band shading — neutral grayscale ramp, theme-adaptive, poor -> good
 BAND_RAMP = ["#DCDCDC", "#949494"] if THEME == "light" else ["#34342F", "#66665E"]
 
-# Constants
-BAND_NAMES = ["Poor", "Satisfactory", "Good"]
-
 # Column constants
 METRIC = "Metric"  # role: label
-BAND = "Band"  # role: extra
 ACTUAL = "Actual (%)"  # role: actual
 TARGET = "Target (%)"  # role: target
-RANGES = "Band limit (%)"  # role: ranges
+RANGES = ["Poor limit (%)", "Satisfactory limit (%)", "Good limit (%)"]  # role: range_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
-# One row per metric and band: the band's upper limit, plus the metric's actual and target.
+# One row per metric: actual, target and the upper limit of each band.
 kpis = {
     "Revenue": (92, 85, [40, 70, 100]),
     "Profit Margin": (38, 45, [20, 40, 60]),
@@ -48,27 +44,26 @@ kpis = {
 }
 df = pd.DataFrame(
     [
-        {METRIC: name, BAND: band, ACTUAL: actual, TARGET: target, RANGES: limit}
+        {METRIC: name, ACTUAL: actual, TARGET: target, **dict(zip(RANGES, limits, strict=True))}
         for name, (actual, target, limits) in kpis.items()
-        for band, limit in zip(BAND_NAMES, limits, strict=True)
     ]
 )
 
 # Plot
 bar_height = 0.32
 band_height = bar_height * 2.4
-x_max = df[RANGES].max()
+x_max = df[RANGES].max().max()
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-metrics = df[METRIC].unique()
-band_names = df[BAND].unique()
+metrics = df[METRIC].tolist()
+band_names = [c.removesuffix(" limit (%)") for c in RANGES]
 band_cmap = LinearSegmentedColormap.from_list("bands", BAND_RAMP)
 band_colors = [band_cmap(k / max(len(band_names) - 1, 1)) for k in range(len(band_names))]
-for y, (_, rows) in enumerate(df.groupby(METRIC, sort=False)):
+for y, (_, row) in enumerate(df.iterrows()):
     # Qualitative range bands, each ending at its threshold
-    limits = rows[RANGES].tolist()
+    limits = row[RANGES].tolist()
     starts = [0, *limits[:-1]]
     for j, (start, end) in enumerate(zip(starts, limits, strict=True)):
         ax.add_patch(
@@ -82,7 +77,6 @@ for y, (_, rows) in enumerate(df.groupby(METRIC, sort=False)):
                 zorder=1,
             )
         )
-    row = rows.iloc[0]
 
     # Measure bar from zero to the actual value
     ax.add_patch(
