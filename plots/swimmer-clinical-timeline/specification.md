@@ -12,9 +12,11 @@ A swimmer plot displays individual patient timelines as horizontal bars, commonl
 
 ## Data
 
-- `patient_id` (string) - Unique identifier for each patient (e.g., "PT-001")
-- `duration` (numeric) - Total time on study or treatment in weeks/months
-- `events` (list of objects) - Clinical events with `time` (numeric), `event_type` (categorical: "partial_response", "complete_response", "progressive_disease", "adverse_event", "ongoing"), and optional `label` (string)
+- `patient_id` (string) - Unique identifier for each patient (e.g., "PT-001"); one row per clinical event of a patient, or one row for a patient without events
+- `duration` (numeric) - Total time on study or treatment in weeks/months, the same on every row of a patient
+- `event_time` (numeric) - the time of the row's clinical event on the duration's scale, empty on a row without an event
+- `event_type` (categorical) - the kind of the row's event: "partial_response", "complete_response", "progressive_disease", "adverse_event" or "ongoing", empty on a row without an event
+- `event_label` (string, optional) - a short label for the event
 - `group` (categorical, optional) - Treatment arm or patient subgroup for color coding
 - Size: 15-60 patients (typical clinical study cohort)
 - Example: Simulated Phase II oncology trial with 25 patients across two treatment arms, including response and progression events

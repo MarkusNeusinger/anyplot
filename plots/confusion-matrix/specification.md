@@ -15,7 +15,7 @@ A specialized heatmap visualization for evaluating classification model performa
 
 - `true_labels` (categorical) - ground truth class labels for each sample
 - `predicted_labels` (categorical) - model-predicted class labels for each sample
-- `class_names` (string) - display names for each class on the axes
+- Classes: the distinct values of `true_labels` and `predicted_labels`, which label both axes in the same order
 - Size: 2-20 classes (larger matrices may have readability issues)
 - Example: Classification results from a trained model on test data
 

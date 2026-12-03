@@ -12,8 +12,10 @@ A network graph (node-link diagram) visualizes relationships between entities as
 
 ## Data
 
-- `nodes` (list of dicts) - entities with unique IDs and optional attributes like label or group
-- `edges` (list of tuples/dicts) - connections as (source_id, target_id) pairs with optional weight
+- `source`, `target` (categorical) - the two nodes a connection joins; one row per edge
+- `weight` (numeric, optional) - edge weight that can affect edge width
+- `source_group`, `target_group` (categorical, optional) - the group of the edge's start and end node (e.g., a circle of friends), for coloring nodes by group
+- Nodes: the distinct values of `source` and `target`; each node is labeled with its name
 - Size: 10-50 nodes for clear static visualization (larger networks require interactive exploration)
 - Example: A small social network with 20 people and their friendship connections
 

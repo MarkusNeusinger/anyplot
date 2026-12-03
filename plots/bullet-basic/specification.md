@@ -13,12 +13,12 @@ A bullet chart displays a single measure against qualitative ranges and a target
 
 ## Data
 
-- `actual` (numeric) - The current/measured value to display as the primary bar
+- `actual` (numeric) - The current/measured value to display as the primary bar; one row per bullet
 - `target` (numeric) - The goal or target value shown as a vertical marker line
-- `ranges` (list of numeric) - Thresholds defining qualitative bands (e.g., [50, 75, 100] for poor/satisfactory/good)
+- `range_1` through `range_n` (numeric) - the upper thresholds of the qualitative bands, ascending, one column per band (e.g., 50, 75 and 100 for poor, satisfactory and good)
 - `label` (string, optional) - Category or metric name for the bullet chart
 - Size: Single value display per bullet; multiple bullets can be stacked vertically
-- Example: actual = 75, target = 90, ranges = [50, 75, 100] for a KPI at 75% with 90% target
+- Example: actual = 75, target = 90, range_1 to range_3 = 50, 75, 100 for a KPI at 75% with 90% target
 
 ## Notes
 

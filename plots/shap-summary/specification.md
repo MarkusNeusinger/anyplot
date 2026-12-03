@@ -12,9 +12,9 @@ A SHAP (SHapley Additive exPlanations) summary plot displaying the distribution 
 
 ## Data
 
-- `shap_values` (numeric matrix) - SHAP values for each sample and feature, shape (n_samples, n_features)
-- `feature_values` (numeric matrix) - Original feature values for coloring, same shape as shap_values
-- `feature_names` (categorical) - Names of features for y-axis labels
+- `shap_values` (numeric) - the SHAP value of one sample for one feature; one row per sample and feature
+- `feature_values` (numeric) - the original value of that feature in that sample, for coloring
+- `feature_names` (categorical) - the feature the row belongs to, for the y-axis labels
 - Size: 100-1000 samples recommended for clear distributions
 - Example: SHAP values from shap.TreeExplainer on XGBoost/LightGBM model
 

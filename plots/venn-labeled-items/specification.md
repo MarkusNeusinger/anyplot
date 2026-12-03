@@ -14,14 +14,10 @@ An editorial, WIRED "Chartgeist"-style three-circle Venn diagram where pop-cultu
 
 ## Data
 
-- `circles` (list of 3 objects) - One per category, each with:
-  - `name` (string) - Category label shown outside the circle (e.g., "Overhyped")
-  - `color` (string, optional) - Fill/outline color for that circle
-- `items` (list of objects) - Labeled items placed inside the diagram, each with:
-  - `label` (string) - Item name rendered at the placement point (e.g., "NFTs", "Sourdough", "TikTok")
-  - `zone` (string) - One of `A`, `B`, `C`, `AB`, `AC`, `BC`, `ABC`, or `outside`
-- Size: Exactly 3 circles; 10-25 items distributed across the 7 interior zones (plus optional `outside`)
-- Example: Circles "Overhyped", "Actually Useful", "Secretly Loved"; items include "NFTs" in `A`, "Google Maps" in `B`, "Board games" in `BC`, "Sourdough" in `ABC`
+- `item` (text) - the item's label, rendered at its placement point (e.g., "NFTs", "Sourdough", "TikTok"); one row per item
+- `circle_a`, `circle_b`, `circle_c` (boolean) - whether the item belongs to each of the three circles; each column's name is that circle's label, shown outside the circle (e.g., "Overhyped"), and an item in none of them sits outside the circles
+- Size: Exactly 3 circles; 10-25 items distributed across the 7 interior zones (plus optional items outside the circles)
+- Example: Circles "Overhyped", "Actually Useful", "Secretly Loved"; "NFTs" only in "Overhyped", "Google Maps" only in "Actually Useful", "Board games" in "Actually Useful" and "Secretly Loved", "Sourdough" in all three
 
 ## Notes
 

@@ -13,9 +13,10 @@ An energy level diagram displays quantized energy states as horizontal lines pos
 
 ## Data
 
-- `level` (string) - quantum state label identifying the energy level (e.g., n=1, n=2, 1s, 2p)
-- `energy` (numeric) - energy value in eV or arbitrary units, determining vertical position of the level line
-- `transitions` (list of tuples, optional) - pairs of levels connected by arrows representing emission or absorption events, each with optional wavelength/label
+- `level` (string) - quantum state label identifying the energy level (e.g., n=1, n=2, 1s, 2p); one row per level, repeated once per transition that starts at it
+- `energy` (numeric) - energy value in eV or arbitrary units, determining vertical position of the level line; the same on every row of a level
+- `transition_to` (string, optional) - the level an arrow runs to from the row's level, downward for an emission and upward for an absorption; empty on a row without a transition
+- `wavelength` (numeric, optional) - the transition's wavelength (e.g., in nm), for its label and color
 - Size: 5-15 energy levels, 3-10 transitions
 - Example: Hydrogen atom energy levels from n=1 to n=6 with Lyman and Balmer series transitions
 

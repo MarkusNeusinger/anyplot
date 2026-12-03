@@ -12,7 +12,7 @@ A PCA biplot simultaneously displays both observation scores (as points) and var
 
 ## Data
 
-- `features` (numeric matrix) - Multiple continuous variables for PCA decomposition (columns are features, rows are observations)
+- `feature_1` through `feature_n` (numeric) - the original continuous variables for the PCA decomposition, one column per feature and one row per observation; each column's name labels its loading arrow
 - `labels` (optional categorical) - Group labels for coloring observations
 - Variables: 4-10 original features recommended for readable loading arrows
 - Size: 30-200 observations for visual clarity

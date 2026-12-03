@@ -15,7 +15,7 @@ A semicircular parliament seat chart visualizes political party representation b
 
 - `party` (str) - Invented name of a fictional party or group
 - `seats` (int) - Invented number of seats held by each party
-- `color` (str) - Hex color code assigned to the party
+- `color` (str, optional) - Hex color code assigned to the party; without it, the parties take the palette's colors in order
 - Size: 3-15 parties, total seats typically 50-700
 - Example: A fictional chamber with made-up seat counts, colors from the Imprint palette, and made-up party names built from a neutral noun (a place, a river, a craft) plus a group word
 

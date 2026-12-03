@@ -186,13 +186,13 @@ SEPARATE_ROLES: dict[str, frozenset[str]] = {
     "lightcurve-transit": frozenset({"period"}),
     "line-annotated-events": frozenset({"event_date"}),
     "line-growth-percentile": frozenset({"patient_age", "patient_value"}),
-    "phase-diagram-pt": frozenset({"triple_point", "critical_point"}),
     "recurrence-basic": frozenset({"threshold"}),
     "scatter-constellation-diagram": frozenset({"ideal_i", "ideal_q"}),
     "shap-waterfall": frozenset({"base_value"}),
     "spectrogram-basic": frozenset({"sample_rate"}),
     "spectrogram-mel": frozenset({"sample_rate", "n_mels"}),
     "stock-event-flags": frozenset({"event_date"}),
+    "swimmer-clinical-timeline": frozenset({"event_time"}),
     "timeseries-forecast-uncertainty": frozenset(
         {"actual", "forecast", "lower_80", "upper_80", "lower_95", "upper_95"}
     ),

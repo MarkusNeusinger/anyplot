@@ -13,8 +13,8 @@ An UpSet plot visualizes intersections of multiple sets using a matrix-based lay
 
 ## Data
 
-- `element` (str) — unique item identifier
-- `sets` (list[str]) — which sets this element belongs to (each element can belong to one or more sets)
+- `element` (str) — unique item identifier; one row per element
+- `set_1` through `set_n` (boolean) — whether the element belongs to each set, one column per set; each column's name is the set's name (each element can belong to one or more sets)
 - Size: 4–15 sets, 100–10,000 elements
 - Example: genomic experiment results where each gene (element) belongs to one or more differential expression sets
 

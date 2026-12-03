@@ -12,9 +12,10 @@ A hive plot arranges network nodes on radial axes based on node properties (such
 
 ## Data
 
-- `nodes` (list of dicts) - entities with unique IDs and axis assignment attribute (e.g., role, category, or degree-based grouping)
-- `edges` (list of tuples/dicts) - connections as (source_id, target_id) pairs with optional weight
-- `axis_attribute` (string) - the node property used to assign nodes to axes (typically 2-3 axes)
+- `source`, `target` (categorical) - the two nodes an edge connects; one row per edge
+- `source_group`, `target_group` (categorical) - the group of the edge's start and end node, which assigns each node to its axis (typically 2-3 groups, e.g., module type)
+- `weight` (numeric, optional) - edge weight that can affect edge width
+- Nodes: the distinct values of `source` and `target`; a node's position along its axis comes from a property computed from the edges, such as its degree
 - Size: 20-100 nodes for clear visualization; axes should have balanced node counts
 - Example: A software module dependency network with nodes assigned to axes by module type (core, utility, interface)
 

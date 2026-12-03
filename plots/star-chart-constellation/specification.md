@@ -17,7 +17,7 @@ A celestial map that plots stars on a sky projection (stereographic or azimuthal
 - `dec` (float) - Declination in degrees (-90 to +90)
 - `magnitude` (float) - apparent visual magnitude (lower values = brighter stars, typically -1.5 to 6.5)
 - `constellation` (string) - IAU constellation abbreviation the star belongs to (e.g., "Ori", "UMa")
-- `edges` (list of tuples) - pairs of star IDs that form constellation stick-figure lines
+- `links` (text) - the IDs of the stars this star's constellation stick-figure lines run to, separated by `;`, empty for a star outside the figures; each line is listed at one of its two stars
 - Size: 200-500 stars covering 20-30 constellations for a clear, readable chart
 
 ## Notes

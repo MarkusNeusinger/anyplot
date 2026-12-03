@@ -12,7 +12,8 @@ A grid of scatter plots showing all pairwise relationships between multiple vari
 
 ## Data
 
-- `variables` (list of numeric columns) - Multiple continuous variables to compare pairwise
+- `variable_1` through `variable_n` (numeric) - the continuous variables to compare pairwise, one column per variable; each column's name labels its row and column of the grid
+- `group` (categorical, optional) - a grouping of the points for color encoding
 - Variables: 3-6 recommended for clarity (grid grows quadratically)
 - Size: 50-500 points recommended per scatter for visual clarity
 - Example: Iris dataset or similar multivariate numeric data

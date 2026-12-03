@@ -379,6 +379,26 @@ class TestLeftOutLine:
         assert len(held) == 4
         assert left_out_line(held, "line-annotated-events", roles, profile.rows) is None
 
+    def test_a_patient_without_an_event_is_the_layout(self) -> None:
+        """`swimmer-clinical-timeline` has one row per event and one row for a patient without events, by the spec's
+        own words, so the empty event times of those rows leave no mark out; an unlisted spec would report them."""
+        text = (
+            "Patient,Weeks,Event week,Event\n"
+            "PT-01,24,8,partial_response\n"
+            "PT-01,24,20,complete_response\n"
+            "PT-02,12,,\n"
+            "PT-03,30,10,progressive_disease\n"
+            "PT-04,6,,\n"
+        )
+        roles, profile = roles_of("swimmer-clinical-timeline"), profile_of(text)
+        bindings = bind(patient_id="Patient", duration="Weeks", event_time="Event week", event_type="Event")
+
+        held = valid_bindings(bindings, roles, profile)
+        assert len(held) == 4
+        assert left_out_line(held, "swimmer-clinical-timeline", roles, profile.rows) is None
+        unlisted = left_out_line(held, "unlisted-spec", roles, profile.rows)
+        assert unlisted is not None and "2 rows without event_time ('Event week')" in unlisted
+
     def test_a_value_written_once_is_no_row_left_out(self) -> None:
         """A limit written in one row only is a single value, whether or not `SEPARATE_ROLES` lists its spec."""
         roles = roles_of("histogram-capability")

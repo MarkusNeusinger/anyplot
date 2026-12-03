@@ -13,9 +13,9 @@ An arc diagram arranges nodes along a single horizontal line and draws connectio
 
 ## Data
 
-- `nodes` (list) - Ordered sequence of entity names or identifiers
-- `edges` (list of tuples) - Pairs of node indices or names indicating connections
+- `source`, `target` (categorical) - the two nodes a connection joins; one row per connection
 - `weights` (numeric, optional) - Edge weights affecting arc thickness
+- Nodes: the distinct values of `source` and `target`, placed along the line in the order they first appear in the data
 - Size: 10-50 nodes typical for readability
 - Example: Character interactions in a novel — nodes as characters, edges as dialogue exchanges
 
