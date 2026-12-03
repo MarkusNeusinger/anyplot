@@ -2,157 +2,132 @@ library: matplotlib
 language: python
 specification_id: count-basic
 created: '2025-12-25T12:41:15Z'
-updated: '2026-09-30T12:35:00Z'
+updated: '2026-12-03T07:11:13Z'
 generated_by: claude-sonnet
-workflow_run: 36714494880
+workflow_run: 47055131639
 issue: 2033
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Every bar is the same Imprint brand green #009E73 at full opacity with page-colored
-    (1.5 px) bar edges for separation — the basic variant''s single categorical variable
-    reads as exactly one series, with no second hue and no per-bar emphasis.'
-  - ax.bar_label with a custom labels= list and linespacing=1.3 puts the count and
-    its share on two lines above each bar — a matplotlib-native direct-labeling idiom
-    that makes every value readable without hunting along an axis.
-  - 'Theme-adaptive chrome is complete in both renders: backgrounds #FAF8F1 / #1A1A17,
-    title and both axis titles in INK, category tick labels in INK_SOFT, grid derived
-    from INK at alpha 0.08 — and the brand green is identical between light and dark.'
-  - Categories are sorted by descending frequency at one uniform bar width (0.62)
-    with even gaps, so the distribution (69 / 47 / 39 / 33 / 12) reads left-to-right
-    at a glance.
-  - Idiomatic Axes-based matplotlib throughout (ax.bar, ax.bar_label, ax.yaxis.grid,
-    ax.spines, ax.tick_params) with the top/right/left spines removed and only a soft
-    bottom spine kept — flat KISS script, seeded, no functions or classes.
+  - Count computed from raw observations with pandas value_counts(), which also gives
+    the descending-frequency order the spec allows, so no separate sort step is needed.
+  - The count axis runs from a zero baseline with whole-number ticks (0-80 in steps
+    of 10) from MaxNLocator(integer=True), so a value can be read off the axis as
+    well as off the labels.
+  - ax.bar_label with a custom labels= list and linespacing=1.3 places a two-line
+    count-and-share label (69 / 34%) above every bar, and the shares sum to 100%.
+  - 'Theme-adaptive chrome is complete in both renders: #FAF8F1 / #1A1A17 backgrounds,
+    INK title and axis titles, INK_SOFT ticks and bottom spine, grid from INK at alpha
+    0.08. The bars stay the same Imprint #009E73 in both themes.'
+  - 'The basic variant is respected: one color for every bar, uniform width 0.62 with
+    even gaps, no reference line, highlight or callout.'
   weaknesses:
-  - 'SC-02, VQ-06 (both): the count axis carries no whole-number ticks — the five
-    gridlines are unlabeled and sit at 0, 22.4, 44.9, 67.3 and 89.7, so a reader cannot
-    read a count off the axis even though it is titled ''Number of Responses'' → label
-    the y ticks at whole-number counts (e.g. 0 / 20 / 40 / 60) in INK_SOFT at 8 pt.
-    Likely cause: ax.set_yticks(np.linspace(0, counts.max() * 1.3, 5)) followed by
-    ax.set_yticklabels([]).'
-  - 'Suggestion: the category tick labels at 8 pt are the smallest text on the canvas;
-    9 pt would hold up better on a ~400 px mobile thumbnail.'
-  - 'Suggestion: the two near-identical comment blocks explaining the minimalist y-axis
-    (above ax.bar_label and above ax.set_xlabel) could be collapsed into one.'
+  - 'Suggestion: Likert levels have a natural order (Strongly Agree to Strongly Disagree);
+    keeping that order instead of sorting by frequency would let the reader see the
+    shape of agreement, which the spec allows as ''original order''.'
+  - 'Suggestion: a descriptive title prefix naming the survey question would give
+    the generic ''Survey Response'' scenario a concrete subject.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 — not pure white, not dark. Fills the full 3200x1800 canvas including the area behind the title.
-      Chrome: Title "count-basic · python · matplotlib · anyplot.ai" centered in dark INK at 12 pt medium, spanning roughly 47% of the canvas width with comfortable breathing room — no clipping, no overflow. X-axis title "Survey Response" and rotated y-axis title "Number of Responses" both in dark INK at 10 pt, visually balanced against each other. Category tick labels (Agree, Neutral, Disagree, Strongly Agree, Strongly Disagree) in soft-dark INK_SOFT at 8 pt, horizontal, no rotation, no collisions. Only the bottom spine is drawn, in INK_SOFT; top, right and left spines removed. Five faint horizontal gridlines at alpha 0.08 are visible but subtle and carry NO numeric labels — the count axis has no whole-number ticks.
-      Data: Five vertical bars, all in the identical Imprint brand green #009E73 at full opacity, uniform width with even gaps, rising from a zero baseline. Thin page-colored (#FAF8F1) bar edges separate each bar from the grid. Each bar carries a two-line label above it in dark INK at 10 pt: 69/34%, 47/24%, 39/20%, 33/16%, 12/6%. No reference line, no highlighted bar, no annotation layer, no legend (single series).
-      Legibility verdict: PASS — title, both axis titles, category tick labels and all ten value/percentage labels read clearly against the warm off-white; no light-on-light text anywhere; no element touches or crosses a canvas border.
+      Background: Warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
+      Chrome: Title "count-basic · python · matplotlib · anyplot.ai" centered at the top in dark INK at 12 pt (about 46% of the width). X-axis title "Survey Response" and y-axis title "Number of Responses" in INK at 10 pt and balanced. Category tick labels (Agree, Neutral, Disagree, Strongly Agree, Strongly Disagree) and y tick labels 0, 10, ..., 80 in INK_SOFT at 8 pt. Only the bottom spine remains, and faint horizontal gridlines sit at every whole-number tick. Nothing is clipped and nothing overlaps.
+      Data: Five vertical bars in Imprint brand green #009E73, all the same width with even gaps, rising from zero in descending order: 69, 47, 39, 33, 12. Each bar has a two-line label above it (69/34%, 47/24%, 39/20%, 33/16%, 12/6%) in INK at 10 pt. There is no legend, which is correct for a single series.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 — not pure black, not light. Same full-canvas coverage.
-      Chrome: Identical layout. Title and both axis titles now render in light INK (#F0EFE8), category tick labels in light INK_SOFT (#B8B7B0) — every one clearly legible against the near-black surface. NO dark-on-dark failures: no near-black text survives anywhere on the dark render. The bottom spine and the five gridlines flip to the light ink token and stay subtle but visible.
-      Data: The same five bars in exactly the same Imprint brand green #009E73 — the data color is unchanged between themes, only chrome flipped, as required. Bar edges flip to the dark page color (#1A1A17). The two-line count/percentage labels (69/34%, 47/24%, 39/20%, 33/16%, 12/6%) render in light INK and are fully readable. Brand green remains vivid and clearly distinguishable from the near-black background.
-      Legibility verdict: PASS — all text readable, no dark-on-dark, no clipping at any canvas edge.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same layout. The title, axis titles and bar labels are in light INK (#F0EFE8), and the tick labels and bottom spine are in light INK_SOFT (#B8B7B0). All of them are clearly readable, with no dark-on-dark text. The gridlines are subtle but visible.
+      Data: The bars are the same #009E73 as in the light render; only the chrome changes. The page-colored bar edges switch to #1A1A17. All count and share labels are readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 12 pt medium, axis titles 10 pt,
-          category ticks 8 pt, bar labels 10 pt); readable in both themes, no overflow,
-          balanced x/y axis titles. Title fills about 47% of the canvas width, well
-          clear of the 90% overflow bar. The 8 pt category ticks are the smallest
-          text and sit near the floor for a ~400 px mobile thumbnail.
+        comment: All sizes set explicitly (title 12 pt, axis titles 10 pt, bar labels
+          10 pt, ticks 8 pt, at the style-guide references); readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions anywhere: the two-line bar labels clear the bar tops
-          by a 10 pt pad, the tallest label sits well below the title inside the 1.3x
-          headroom, and category tick labels do not touch each other in either render.'
+        comment: 'No collisions: bar labels clear the bar tops with 10 pt padding
+          and stay below the title within the 1.3x headroom; category ticks do not
+          touch.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five bars at width 0.62 with even gaps; all clearly visible and fully
-          opaque in both themes, including the shortest (12). Page-colored 1.5 px
-          edges keep each bar distinct from the grid. No legend needed for a single
-          series.
+        comment: Five opaque bars, all clearly visible including the shortest (12),
+          in both themes; single series, so no legend is needed.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single brand hue #009E73 against both surfaces; strong luminance
-          contrast in light and dark, no hue-only signal, no red-green reliance. Categories
-          are distinguished by position and label, not color.'
+        comment: Single hue with strong contrast on both surfaces; categories are
+          told apart by position and label, not by color.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 exactly (canvas gate passed, no gate file). Plot area fills
-          a well-balanced majority of the canvas, margins even on all four sides,
-          nothing cut off or pushed outside the frame in either render.
+        comment: 3200x1800 (canvas gate passed); the plot area fills the canvas with
+          balanced margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Both axis titles are descriptive (''Survey Response'', ''Number
-          of Responses'') but the y axis they title carries no readable scale: the
-          gridlines are unlabeled and land on non-integer values, so the count axis
-          has no whole-number ticks.'
+        passed: true
+        comment: '''Survey Response'' and ''Number of Responses'' are descriptive
+          text for a reader.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series is exactly Imprint position 1 (#009E73), identical
-          between the two renders. Backgrounds are #FAF8F1 / #1A1A17, and title, axis
-          titles, tick labels, spine and grid all come from the theme-adaptive INK
-          / INK_SOFT tokens. No custom hexes, no non-Imprint colormap.'
+        comment: 'All bars are Imprint #009E73 in both renders; backgrounds are #FAF8F1
+          / #1A1A17; chrome comes from the INK / INK_SOFT tokens.'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Clearly above a configured default: intentional typography hierarchy
-          (12 pt medium title / 10 pt axis titles / 10 pt value labels / 8 pt ticks),
-          page-colored bar edges, restrained single-hue treatment. Short of publication-grade
-          polish — the unlabeled decorative gridlines and the generous but unstructured
-          headroom keep it from the top band.'
+        comment: Clean typographic hierarchy at the style-guide baseline; nothing
+          beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Spines reduced to a soft bottom rule only, y tick marks length 0,
-          grid at alpha 0.08 (well inside the subtle band), generous whitespace, tight_layout.
-          Minor deduction: the five gridlines carry no labels and sit at arbitrary
-          non-integer positions, so they read as decoration rather than a scale.'
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above the default 2: descending-frequency sorting plus direct count+share
-          labels on every bar let a viewer read the whole distribution without decoding
-          an axis. No focal emphasis beyond that, which is correct for the basic variant
-          — the spec''s C4 bullet excludes highlighted bars and callouts.'
+        comment: 'Beyond the baseline: left spine removed too, y tick marks at length
+          0 so the labels float beside the grid, page-colored 1.5 px bar edges, and
+          headroom sized for the two-line labels.'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: 'Default: the data is displayed with the sort and labels the Notes
+          suggest; no hierarchy of its own, which the basic variant does not need.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -160,40 +135,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct count plot: raw categorical responses counted with np.unique(...,
-          return_counts=True) and drawn as vertical bars from a zero baseline. No
-          variant creep — one color for all bars, no reference or mean line, no highlighted
-          bar or band, no callout, no second grouping variable, no stacking, error
-          bars or cumulative line.'
+        comment: A correct count plot from raw observations; no variant creep (one
+          color, no reference line, highlight or callout).
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Notes bullets all met: sorted by descending frequency, count labels
-          above the bars, percentage annotations, consistent bar width with adequate
-          spacing. C2, C3 and C4 met. C1 partially missed: the count axis is not truncated
-          (0 to 1.3x max) but has no whole-number ticks — the five gridlines are unlabeled
-          and sit at 0, 22.4, 44.9, 67.3, 89.7.'
+        passed: true
+        comment: 'Notes met: descending-frequency sort, count labels above bars, optional
+          percentages, consistent width and spacing. C1 (zero baseline, untruncated
+          axis, whole-number ticks), C2, C3 and C4 are all met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, count on y; all five categories present at their true
-          values; bars rise from a zero baseline so height stays proportional to the
-          count. No jitter, nudge, dodge or collision pass anywhere — marks sit exactly
-          at their data values.
+        comment: Category on x, count on y; the axis runs from 0 to 1.3x the maximum
+          with readable integer ticks every 10.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'count-basic · python · matplotlib · anyplot.ai'
-          — spec-id, language, library, domain, correct separators. Legend correctly
-          omitted for a single-series count plot.
+        comment: The title matches the mandated format exactly; a legend is N/A for
+          a single series.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -201,28 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Five categories with genuinely varied frequencies: a dominant one
-          (69), a mid band (47 / 39 / 33) and a small tail (12). The unequal heights
-          are exactly what the spec''s C5 permission calls the point of the chart,
-          and every aspect of a count plot — zero baseline, proportional heights,
-          ordered categories, count and share labels — is exercised.'
+        comment: Five categories with a dominant one, a middle band and a rare tail
+          (69/47/39/33/12) show everything the plot type needs to show.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: A five-point Likert survey-response distribution — real, comprehensible
-          and fully neutral (no politics, no sensitive topic). Deducted one point
-          because the scenario is the generic textbook survey rather than a specific
-          domain.
+        comment: 'A five-point Likert survey: real, comprehensible and neutral, and
+          the spec''s own example domain.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 total responses; the five counts sum to exactly 200 and the printed
-          shares (34+24+20+16+6) sum to 100%. Response magnitudes are plausible for
-          a survey of that size and the Likert ordering is internally coherent.
+        comment: 'Checked: the counts sum to 200 and the shares 34+24+20+16+6 sum
+          to 100%; each share equals count/200 rounded. The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -232,77 +193,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> theme tokens -> data -> count -> sort -> plot ->
-          style -> save. No functions, no classes, no branching beyond the theme ternaries.
+        comment: Flat imports -> tokens -> column constant -> data df -> count ->
+          plot -> save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before np.random.choice, so both the light
-          and the dark run produce identical counts.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, matplotlib.pyplot and numpy — every one used. The patheffects
-          and to_rgba imports the predecessor needed are gone with the code that used
-          them.
+        comment: os, sys, plt, np, pd and MaxNLocator are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: '82 lines, appropriate for the plot; no over-engineering, no dead
-          code, no fake UI. Uses strict=True on the label zip. Only nit: the minimalist-y-axis
-          rationale is written out twice in near-identical comment blocks.'
+        comment: 73 lines; value_counts gives counts and order in one call; no dead
+          code and no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves f'plot-{THEME}.png' at dpi=400 with facecolor=PAGE_BG and no
-          bbox_inches='tight', so figsize x dpi yields the exact 3200x1800 target.
-          Current API throughout (bar_label, tick_params, set_facecolor) — no deprecated
-          calls.
+        comment: Saves plot-{THEME}.png at dpi=400 with the current API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Axes-based API throughout (ax.bar, ax.bar_label, ax.set_xlabel/ylabel/title,
-          ax.tick_params, ax.spines, ax.yaxis.grid, ax.set_ylim) — never the pyplot
-          state machine for plotting, exactly the pattern the library prompt asks
-          for, closed with plt.tight_layout() and plt.savefig.
+        comment: Axes API throughout, plus the ticker idiom MaxNLocator(integer=True)
+          for integer count ticks instead of hand-placed ticks.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: ax.bar_label with a custom labels= list, padding and linespacing
-          to emit two-line count+share labels is a matplotlib-specific convenience
-          that other libraries need manual text placement for. Above the default of
-          1, but a single such feature rather than a deeper showcase.
+        comment: ax.bar_label with a custom labels= list and linespacing produces
+          the two-line count+share labels from the bar container directly; a single
+          matplotlib convenience, not a deeper showcase.
   verdict: APPROVED
-  model: claude-opus-5
-  criteria_version: qc-0af6a3cb51.aqr-5ae4f38ad1.sg-7006008fc6.lib-e97ebfa5c3
-  rendered_at: '2026-09-30T12:27:11Z'
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T07:07:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   patterns:
   - data-generation
   - explicit-figure
+  - groupby-aggregation
   dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
   - grid-styling
-  - edge-highlighting
