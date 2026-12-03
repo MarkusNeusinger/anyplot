@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
-Library: altair 6.2.2 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-08-05
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -19,271 +19,200 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Simulated hourly wind measurements for one year
-np.random.seed(42)
-n_samples = 8760  # One year of hourly data
+# Imprint palette: ordered speed bins take discrete steps of the imprint_seq marks ramp, calm to strong
+if THEME == "light":
+    SEQ_MARKS = [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+else:
+    SEQ_MARKS = [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 
-# Generate wind directions with prevailing westerly/southwesterly pattern
+# Constants
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # eight sectors, clockwise from north
+SPEED_UNIT = "m/s"
+SPEED_STEP = 3  # width of one speed bin
+SPEED_BINS = 5  # the last bin is open-ended
+SECTOR_WIDTH = 30  # drawn width of a wedge in degrees, leaves a gap between neighbours
+VIEW = 500  # side of the square plotting area in px, so that rings stay circles
+
+# Columns: set these to your table's column names
+DIRECTION = "Wind direction (degrees)"  # role: direction
+SPEED = "Wind speed (m/s)"  # role: speed
+
+# Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
+# Simulated hourly wind measurements for one year with a prevailing south-westerly / westerly pattern
+np.random.seed(42)
+n_samples = 8760
 direction_weights = np.array([0.05, 0.04, 0.06, 0.08, 0.12, 0.18, 0.22, 0.15, 0.06, 0.04])
 direction_centers = np.array([0, 45, 90, 135, 180, 225, 270, 315, 337.5, 22.5])
+directions = (
+    direction_centers[
+        np.random.choice(len(direction_centers), size=n_samples, p=direction_weights / direction_weights.sum())
+    ]
+    + np.random.normal(0, 15, n_samples)
+) % 360
+speeds = np.random.weibull(2, n_samples) * 8  # Weibull-like speeds, typical for wind
+df = pd.DataFrame({DIRECTION: directions, SPEED: speeds})
 
-directions = []
-for _ in range(n_samples):
-    center_idx = np.random.choice(len(direction_centers), p=direction_weights / direction_weights.sum())
-    direction = direction_centers[center_idx] + np.random.normal(0, 15)
-    directions.append(direction % 360)
+# Plot: reads only df and the constants above
+valid = df.dropna(subset=[DIRECTION, SPEED])
+n_sectors = len(COMPASS)
+sector_angle = np.arange(n_sectors) * 360 / n_sectors  # compass bearing of each sector centre
+sector_idx = np.round(valid[DIRECTION].to_numpy() / (360 / n_sectors)).astype(int) % n_sectors
+speed_idx = np.minimum((valid[SPEED].to_numpy() // SPEED_STEP).astype(int), SPEED_BINS - 1)
+speed_labels = [f"{i * SPEED_STEP}-{(i + 1) * SPEED_STEP} {SPEED_UNIT}" for i in range(SPEED_BINS - 1)]
+speed_labels.append(f">{(SPEED_BINS - 1) * SPEED_STEP} {SPEED_UNIT}")
+ramp_pos, ramp_hex = zip(*SEQ_MARKS, strict=True)
+ramp_rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for h in ramp_hex])
+step_rgb = [np.interp(np.linspace(0, 1, SPEED_BINS), ramp_pos, ramp_rgb[:, c]) for c in range(3)]
+speed_colors = ["#" + "".join(f"{round(step_rgb[c][i]):02X}" for c in range(3)) for i in range(SPEED_BINS)]
 
-directions = np.array(directions)
-
-# Generate wind speeds with Weibull-like distribution (typical for wind)
-speeds = np.random.weibull(2, n_samples) * 8  # Scale for realistic m/s values
-
-# Define direction bins (8 sectors)
-direction_bins = [0, 22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5, 360]
-direction_labels = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-
-# Define speed bins
-speed_bins = [0, 3, 6, 9, 12, np.inf]
-speed_labels = ["0-3 m/s", "3-6 m/s", "6-9 m/s", "9-12 m/s", ">12 m/s"]
-
-# Bin directions (handle wraparound at North)
-dir_binned = np.digitize(directions, direction_bins[:-1]) - 1
-dir_binned[dir_binned == 8] = 0  # Wrap 337.5-360 to North
-dir_names = [direction_labels[i] for i in dir_binned]
-
-# Bin speeds
-speed_binned = np.digitize(speeds, speed_bins) - 1
-speed_binned = np.clip(speed_binned, 0, len(speed_labels) - 1)
-speed_names = [speed_labels[i] for i in speed_binned]
-
-# Create DataFrame and calculate frequencies
-df = pd.DataFrame({"direction": dir_names, "speed_range": speed_names})
-freq_df = df.groupby(["direction", "speed_range"]).size().reset_index(name="count")
-freq_df["frequency"] = freq_df["count"] / n_samples * 100
-
-# Add all combinations to ensure complete data
-all_combinations = pd.DataFrame([{"direction": d, "speed_range": s} for d in direction_labels for s in speed_labels])
-freq_df = all_combinations.merge(freq_df, on=["direction", "speed_range"], how="left").fillna(0)
-
-# Set categorical order
-direction_order = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-speed_order = ["0-3 m/s", "3-6 m/s", "6-9 m/s", "9-12 m/s", ">12 m/s"]
-
-freq_df["direction"] = pd.Categorical(freq_df["direction"], categories=direction_order, ordered=True)
-freq_df["speed_range"] = pd.Categorical(freq_df["speed_range"], categories=speed_order, ordered=True)
-freq_df = freq_df.sort_values(["direction", "speed_range"])
-
-# Calculate angle for polar positioning (N at top = 90 degrees in standard math coords)
-direction_angles = {"N": 90, "NE": 45, "E": 0, "SE": -45, "S": -90, "SW": -135, "W": 180, "NW": 135}
-freq_df["angle"] = freq_df["direction"].map(direction_angles)
-
-# Calculate cumulative frequency for stacking
-freq_df = freq_df.sort_values(["direction", "speed_range"])
-freq_df["cumulative"] = freq_df.groupby("direction", observed=True)["frequency"].cumsum()
-freq_df["cumulative_start"] = freq_df["cumulative"] - freq_df["frequency"]
-
-# Convert polar to cartesian for each bar segment (using arc approach)
-wedge_data = []
-bar_width = 38  # Angular width in degrees
-
-for _, row in freq_df.iterrows():
-    if row["frequency"] > 0:
-        angle_center = row["angle"]
-        r_inner = row["cumulative_start"]
-        r_outer = row["cumulative"]
-
-        # Create arc points - trace the closed polygon
-        n_arc_points = 20
-        points = []
-
-        # Inner arc (left to right)
-        for i in range(n_arc_points + 1):
-            angle_offset = (i / n_arc_points - 0.5) * bar_width
-            angle_rad = np.radians(angle_center + angle_offset)
-            points.append((r_inner * np.cos(angle_rad), r_inner * np.sin(angle_rad)))
-
-        # Outer arc (right to left)
-        for i in range(n_arc_points, -1, -1):
-            angle_offset = (i / n_arc_points - 0.5) * bar_width
-            angle_rad = np.radians(angle_center + angle_offset)
-            points.append((r_outer * np.cos(angle_rad), r_outer * np.sin(angle_rad)))
-
-        # Add all points with order
-        for idx, (px, py) in enumerate(points):
-            wedge_data.append(
-                {
-                    "direction": str(row["direction"]),
-                    "speed_range": str(row["speed_range"]),
-                    "x": px,
-                    "y": py,
-                    "path_order": idx,
-                    "segment_id": f"{row['direction']}_{row['speed_range']}",
-                    "frequency": row["frequency"],
-                }
-            )
-
-wedge_df = pd.DataFrame(wedge_data)
-
-# Color scale - Imprint palette, canonical order (first series is always brand green)
-colors = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
-
-max_freq = freq_df["cumulative"].max()
+counts = np.zeros((n_sectors, SPEED_BINS))
+np.add.at(counts, (sector_idx, speed_idx), 1)
+freq = counts / len(valid) * 100  # percent of all observations
+outer = freq.cumsum(axis=1)
+inner = outer - freq
+max_freq = outer[:, -1].max()
 max_radius = max_freq * 1.15
 axis_range = [-max_radius - 5, max_radius + 5]
 
-# Create the wind rose chart - wedges
+# Stacked wedges as closed polygons: inner arc left to right, outer arc right to left
+seg_dir, seg_speed = np.nonzero(freq > 0)
+sweep = np.linspace(-0.5, 0.5, 21) * SECTOR_WIDTH
+theta = np.radians(sector_angle[seg_dir][:, None] + np.concatenate([sweep, sweep[::-1]]))
+radius = np.where(
+    np.arange(2 * len(sweep)) < len(sweep), inner[seg_dir, seg_speed][:, None], outer[seg_dir, seg_speed][:, None]
+)
+wedge_df = pd.DataFrame(
+    {
+        "x": (radius * np.sin(theta)).ravel(),
+        "y": (radius * np.cos(theta)).ravel(),
+        "path_order": np.tile(np.arange(theta.shape[1]), len(seg_dir)),
+        "segment_id": np.repeat(np.arange(len(seg_dir)), theta.shape[1]),
+        "direction": np.repeat(np.array(COMPASS)[seg_dir], theta.shape[1]),
+        "speed_range": np.repeat(np.array(speed_labels)[seg_speed], theta.shape[1]),
+        "frequency": np.repeat(freq[seg_dir, seg_speed], theta.shape[1]),
+    }
+)
+
+# Frequency rings and sector spokes
+circle_step = 5 if max_freq > 15 else 3
+circle_radii = np.arange(circle_step, max_freq + 1e-9, circle_step)
+ring_angle = np.radians(np.linspace(0, 360, 181))
+circle_df = pd.DataFrame(
+    {
+        "x": (circle_radii[:, None] * np.cos(ring_angle)).ravel(),
+        "y": (circle_radii[:, None] * np.sin(ring_angle)).ravel(),
+        "radius": np.repeat(circle_radii, len(ring_angle)),
+        "point_order": np.tile(np.arange(len(ring_angle)), len(circle_radii)),
+    }
+)
+spoke_df = pd.DataFrame(
+    {
+        "x": 0.0,
+        "y": 0.0,
+        "x2": (max_freq + 1) * np.sin(np.radians(sector_angle)),
+        "y2": (max_freq + 1) * np.cos(np.radians(sector_angle)),
+    }
+)
+
+# Compass labels around the rim
+label_radius = max_radius + 3
+label_df = pd.DataFrame(
+    {
+        "label": COMPASS,
+        "x": label_radius * np.sin(np.radians(sector_angle)),
+        "y": label_radius * np.cos(np.radians(sector_angle)),
+    }
+)
+
+# Ring labels and axis title run along the spoke of the shortest sector, starting just outside each
+# ring and beyond that sector's tip, so they stay clear of the wedges
+totals = outer[:, -1]
+shortest = np.argmin(totals)
+gap_angle = np.radians(sector_angle[shortest])
+label_start = np.maximum(circle_radii, totals[shortest]) + 0.8
+pct_df = pd.DataFrame(
+    {
+        "label": [f"{r:g}%" for r in circle_radii],
+        "x": label_start * np.sin(gap_angle),
+        "y": label_start * np.cos(gap_angle),
+    }
+)
+title_radius = label_start.max() + 5
+axis_title_df = pd.DataFrame(
+    {"label": ["Frequency (%)"], "x": [title_radius * np.sin(gap_angle)], "y": [title_radius * np.cos(gap_angle)]}
+)
+
+x_enc = alt.X("x:Q").scale(domain=axis_range).axis(None)
+y_enc = alt.Y("y:Q").scale(domain=axis_range).axis(None)
+
+circles = (
+    alt.Chart(circle_df)
+    .mark_line(strokeWidth=1, color=INK_SOFT, opacity=0.3)
+    .encode(x=x_enc, y=y_enc, detail="radius:O", order="point_order:O")
+)
+
+spokes = (
+    alt.Chart(spoke_df)
+    .mark_rule(strokeWidth=1, color=INK_SOFT, opacity=0.3)
+    .encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q")
+)
+
 wedges = (
     alt.Chart(wedge_df)
     .mark_line(strokeWidth=1, stroke=PAGE_BG, filled=True)
     .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
+        x=x_enc,
+        y=y_enc,
         fill=alt.Fill(
             "speed_range:N",
-            scale=alt.Scale(domain=speed_order, range=colors),
+            title=SPEED,
+            sort=speed_labels,
+            scale=alt.Scale(domain=speed_labels, range=speed_colors),
             legend=alt.Legend(
-                title="Wind Speed",
-                titleFontSize=18,
+                titleFontSize=16,
                 labelFontSize=14,
-                orient="right",
+                orient="bottom",
+                direction="horizontal",
+                titleOrient="top",
+                columns=SPEED_BINS,
                 symbolSize=260,
-                titleLimit=160,
                 symbolType="square",
+                padding=8,
             ),
         ),
-        order=alt.Order("path_order:O"),
-        detail=alt.Detail("segment_id:N"),
+        order="path_order:O",
+        detail="segment_id:N",
         tooltip=[
             alt.Tooltip("direction:N", title="Direction"),
-            alt.Tooltip("speed_range:N", title="Speed"),
+            alt.Tooltip("speed_range:N", title=SPEED),
             alt.Tooltip("frequency:Q", format=".1f", title="Frequency (%)"),
         ],
     )
 )
 
-# Add compass direction labels
-label_radius = max_radius + 3
-label_data = pd.DataFrame(
-    [
-        {"label": d, "x": label_radius * np.cos(np.radians(a)), "y": label_radius * np.sin(np.radians(a))}
-        for d, a in direction_angles.items()
-    ]
-)
-
-labels = (
-    alt.Chart(label_data)
-    .mark_text(fontSize=24, fontWeight="bold", color=INK)
-    .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
-        text="label:N",
-    )
-)
-
-# Add concentric circles for reference as line marks
-circle_step = 5 if max_freq > 15 else 3
-circle_radii = list(range(circle_step, int(max_freq) + circle_step, circle_step))
-
-# Create smooth circles using many points
-circle_points = []
-for r in circle_radii:
-    angles = np.linspace(0, 360, 180)
-    for point_order, angle in enumerate(angles):
-        circle_points.append(
-            {
-                "radius": r,
-                "x": r * np.cos(np.radians(angle)),
-                "y": r * np.sin(np.radians(angle)),
-                "point_order": point_order,
-            }
-        )
-circle_df = pd.DataFrame(circle_points)
-
-circles = (
-    alt.Chart(circle_df)
-    .mark_line(strokeWidth=1, color=INK_SOFT, opacity=0.3)
-    .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
-        detail=alt.Detail("radius:O"),
-        order=alt.Order("point_order:O"),
-    )
-)
-
-# Add radial lines as separate rule marks using mark_rule
-radial_data = []
-for d, a in direction_angles.items():
-    angle_rad = np.radians(a)
-    radial_data.append(
-        {
-            "direction": d,
-            "x": 0,
-            "y": 0,
-            "x2": (max_freq + 1) * np.cos(angle_rad),
-            "y2": (max_freq + 1) * np.sin(angle_rad),
-        }
-    )
-
-radial_df = pd.DataFrame(radial_data)
-
-radial_lines = (
-    alt.Chart(radial_df)
-    .mark_rule(strokeWidth=1, color=INK_SOFT, opacity=0.3)
-    .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
-        x2="x2:Q",
-        y2="y2:Q",
-    )
-)
-
-# Add percentage labels on circles (positioned at 115° between N and NW to avoid NE overlap)
-pct_label_data = pd.DataFrame(
-    [
-        {"label": f"{r}%", "x": r * np.cos(np.radians(115)) - 1.5, "y": r * np.sin(np.radians(115)) + 0.5}
-        for r in circle_radii
-    ]
-)
-
-# Add radial axis title "Frequency (%)", same 115° column as the percentage labels but
-# pushed past the outermost one (circle_radii max) so the two text elements never overlap.
-axis_title_radius = max(circle_radii) + 2
-axis_title_data = pd.DataFrame(
-    [
-        {
-            "label": "Frequency (%)",
-            "x": axis_title_radius * np.cos(np.radians(115)) - 3,
-            "y": axis_title_radius * np.sin(np.radians(115)) + 2,
-        }
-    ]
+compass_labels = (
+    alt.Chart(label_df).mark_text(fontSize=24, fontWeight="bold", color=INK).encode(x=x_enc, y=y_enc, text="label:N")
 )
 
 pct_labels = (
-    alt.Chart(pct_label_data)
+    alt.Chart(pct_df)
     .mark_text(fontSize=16, align="left", color=INK_SOFT, fontWeight="bold")
-    .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
-        text="label:N",
-    )
+    .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
 axis_title = (
-    alt.Chart(axis_title_data)
-    .mark_text(fontSize=18, align="center", color=INK, fontWeight="bold", angle=335)
-    .encode(
-        x=alt.X("x:Q").scale(domain=axis_range).axis(None),
-        y=alt.Y("y:Q").scale(domain=axis_range).axis(None),
-        text="label:N",
-    )
+    alt.Chart(axis_title_df)
+    .mark_text(fontSize=18, align="center", color=INK, fontWeight="bold", dy=-28)
+    .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
 # Combine all layers - order matters: grid first, then data, then labels
 chart = (
-    (circles + radial_lines + wedges + labels + pct_labels + axis_title)
+    alt.layer(circles, spokes, wedges, compass_labels, pct_labels, axis_title)
     .properties(
-        width=460,
-        height=460,
+        width=VIEW,
+        height=VIEW,
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("windrose-basic · python · altair · anyplot.ai", fontSize=22, anchor="middle", color=INK),
     )
@@ -294,18 +223,15 @@ chart = (
 # Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# PAD-only to the canonical 2400x2400 square target — never crop (would clip title/labels).
+# Equal axes need a square view, which "fit" cannot give next to a legend: scale an overshoot down
+# as a whole, then centre the chart on the square 2400x2400 canvas (never crop).
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")

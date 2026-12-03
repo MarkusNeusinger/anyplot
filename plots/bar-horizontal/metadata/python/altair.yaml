@@ -2,126 +2,123 @@ library: altair
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:36:06Z'
-updated: '2026-08-05T17:22:09Z'
+updated: '2026-12-03T01:26:56Z'
 generated_by: claude-sonnet
-workflow_run: 31028191243
+workflow_run: 47010902236
 issue: 1946
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Title now exactly matches the mandated {spec-id} · {language} · {library} · anyplot.ai
-    format
-  - Real interactivity via pointer-hover alt.selection_point and modern alt.when()
-    chaining, not simulated UI
-  - New top-bar emphasis (opacity, label size, label color) creates a clear focal
-    point and directly answers prior review feedback
-  - Careful headroom calculation (x_max = max * 1.15) keeps end-of-bar labels from
-    clipping or overlapping the axis frame
-  - Realistic, neutral dataset that sums cleanly to 100%, appropriately sized (10
-    categories)
+  - 'All ten bars share one solid Imprint green #009E73 (no opacity), so the bar color
+    is identical in the light and dark renders'
+  - autosize type='fit' with padding=10 makes the layered chart fill the 3200x1800
+    canvas exactly, with no padded empty frame
+  - Value axis starts at zero with 15 % headroom (x_max = max * 1.15) so end-of-bar
+    labels never clip, and bars are sorted descending with sort='-x'
+  - Bold end-of-bar value labels in INK_SOFT, with the leading 28.5 % label larger
+    and in full INK, give a quiet typographic hierarchy that reads in both themes
+  - 'Native Altair interactivity: alt.selection_point on pointerover plus alt.when()
+    conditional opacity and typed tooltips in the HTML output'
+  - Column names are held in constants with escaped field names, so the plot block
+    reads only df and the constants
   weaknesses:
-  - '0.75-opacity on 9 of 10 bars composites differently against light (#FAF8F1) vs
-    dark (#1A1A17) backgrounds, so those bars render as visibly different colors between
-    themes (#3FB492 light vs #077D5C dark) despite an identical source color value'
-  - Design Excellence remains close to default Vega-Lite chrome outside the new top-bar
-    emphasis - grid, spines, and typography unchanged since the previous review
-  - Distinctive Altair capabilities remain underused beyond the hover highlight -
-    functionally a mark_bar + mark_text layered composition
+  - 'Suggestion: the ESCAPE translate table and the two escaped field constants add
+    four lines for column names with special characters; Altair''s alt.datum or a
+    plain shorthand would read more directly if the columns stay simple.'
+  - 'Suggestion: a slightly lighter weight on the nine secondary value labels would
+    let the bold 28.5 % label stand out more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, sampled RGB (250,248,241) = #FAF8F1, matches spec exactly.
-      Chrome: bold dark title "bar-horizontal · python · altair · anyplot.ai" centered at top (language token now present, fixing attempt-1 gap); bold rotated Y-axis title "Programming Language"; X-axis title "Popularity (%)"; subtle 10%-opacity vertical gridlines. All text clearly readable against the light background.
-      Data: 10 horizontal bars sorted descending (Python 28.5% -> Kotlin 1.6%). Top bar (Python) samples ~#0DA379 (close to brand #009E73). Remaining 9 bars at opacity 0.75 sample ~#3FB492 - lighter/mintier than the brand hex due to alpha blending over the cream background. Value labels at bar ends: bold ink for top bar, softer gray for the rest.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; the chart fills the canvas with a small even margin.
+      Chrome: bold centered title "bar-horizontal · python · altair · anyplot.ai" in dark ink; rotated bold y-axis title "Programming language"; x-axis title "Popularity (%)"; tick labels 0-34 in soft dark gray; y tick marks removed; subtle vertical gridlines on the value axis; left and bottom domain lines only. All text readable.
+      Data: ten horizontal bars in solid #009E73 with rounded ends, sorted descending Python 28.5 % to Kotlin 1.6 %, from a zero baseline; even thickness and gaps. Bold value labels at the bar ends, the Python label larger and in full ink. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, sampled RGB (26,26,23) = #1A1A17, matches spec exactly.
-      Chrome: same layout; title and axis titles in light ink, tick/value labels in soft light gray. All text clearly legible against the dark background - no dark-on-dark failures.
-      Data: top (Python) bar samples ~#019766, consistent with the light render's top bar. The 9 non-highlighted bars sample ~#077D5C - a darker, more saturated green than their light-theme counterpart (#3FB492), because the same 0.75-opacity fill composites differently over the near-black background. Underlying source color is identical in code; the composited pixel color is not identical across themes for most bars. Flagged as a VQ-07 partial deduction, not a legibility failure.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink #F0EFE8, tick and value labels in light gray #B8B7B0, gridlines faint light lines; no dark-on-dark text anywhere.
+      Data: the same solid #009E73 bars as the light render (identical fill, no opacity blending), same layout and labels; 28.5 % label in full light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, balanced axis titles/ticks, no overflow;
-          non-highlighted value labels slightly small at mobile scale
+        comment: Explicit sizes (title 16, axis titles 13, ticks and labels 11-13);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Headroom calculation keeps end-of-bar labels from colliding with
-          gridlines or axis frame
+        comment: Value labels sit clear of each other and the axis frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar thickness/spacing appropriate for 10 categories, rounded ends
-          crisp in both renders
+        comment: Ten thick bars, ten value labels that fit their slots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, no red/green-as-sole-signal issue
+        comment: Single hue, strong contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, balanced margins, nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off; balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units
+        comment: '''Programming language'', ''Popularity (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Top bar and backgrounds correct, but 9/10 bars render at different
-          composited colors between light (#3FB492) and dark (#077D5C) due to opacity
-          over different theme backgrounds
+        passed: true
+        comment: 'Solid #009E73 identical in both themes; correct page backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: New secondary treatment on top bar (opacity + label size/color) is
-          a clear step up from the prior single-flat-color version
+        comment: Bold value labels with a size and ink step for the leader; rounded
+          bar ends
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, ticks removed on y-axis, generous whitespace; largely
-          unchanged from prior attempt
+        comment: y ticks removed, value-axis-only grid, headroom chosen so labels
+          breathe
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Opacity + label contrast on top bar creates a clear focal point on
-          top of the descending sort
+        comment: Leader's value label larger and in full ink as a quiet focal point
+          on a descending ranking
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +128,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal bar chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted, single-hue with highlighted top bar,
-          end-of-bar labels, adequate spacing
+        comment: 'C1-C5 met: zero baseline, even bars, sorted, horizontal full labels,
+          one color, end-of-bar labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: popularity on X, language on Y, all 10 categories shown
+        comment: Value on x from zero, categories on y, all shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now exactly matches mandated format - python token gap from
-          attempt 1 fixed
+        comment: Mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -161,21 +157,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ranking, value labels, consistent geometry, and now the optional
-          top-bar-highlight variant
+        comment: Ranking with a dominant bar and a long tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral programming-language popularity data summing to
-          100%
+        comment: Neutral programming-language popularity survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sensible and internally consistent
+        comment: Percentages summing to 100; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -185,31 +179,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Static deterministic DataFrame
+        comment: Static data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real alt.selection_point/alt.when interactivity, not simulated UI
+        comment: No hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html, current Altair 6 API
+        comment: plot-{THEME}.png and .html, current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -219,26 +213,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper encodings, layered marks, configure_* chrome, modern alt.when()
-          chain
+        comment: Layered mark_bar + mark_text, sort='-x', alt.when() conditions, autosize
+          fit, configure_* chrome
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Real hover selection is genuinely distinctive, but no further Altair-specific
-          capabilities (faceting, repeat, compound views)
+        passed: true
+        comment: alt.selection_point hover highlight with conditional opacity and
+          typed tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T01:23:41Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
-  - publication-ready
+  - grid-styling
