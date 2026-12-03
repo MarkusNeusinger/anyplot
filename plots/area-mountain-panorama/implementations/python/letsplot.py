@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
@@ -55,8 +55,8 @@ ANCHOR = "Matterhorn"  # the focal summit, drawn with the larger label
 # Columns: set these to your table's column names
 BEARING = "Bearing"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
-SUMMITS = "Summit elevation (m)"  # role: peaks
+PEAK = "Peak"  # role: peak
+SUMMITS = "Summit elevation (m)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("panorama.csv")
 # One row per skyline sample; summit rows carry the peak name and the summit elevation.

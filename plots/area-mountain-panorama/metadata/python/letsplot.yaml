@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T21:44:24Z'
-updated: '2026-12-02T10:13:23Z'
+updated: '2026-12-03T22:03:50Z'
 generated_by: claude-sonnet
-workflow_run: 46857662012
+workflow_run: 47212156179
 issue: 5365
 language_version: 3.14.10
 library_version: 4.11.0
@@ -15,33 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-moun
 quality_score: 87
 review:
   strengths:
-  - Piecewise-linear tent functions with asymmetric flank widths, sub-peaks and random-walk
-    roughness give a jagged alpine skyline, never bell curves
-  - Dark silhouette is darker than the sky in both themes (theme-adaptive MOUNTAIN_FILL/SKY_COLOR)
-    with a brand-green ridge outline
-  - 'The Matterhorn reads as the focal point: a larger hollow #009E73 ring marker
-    with a page-colored fill plus a larger bold name'
-  - Three-row label stagger keeps all 16 clustered labels clear; leader lines stop
-    below each label block
-  - layer_tooltips() adds name and elevation on hover in the HTML output
-  - Summit rows pinned to their exact spec elevations; axes and label rows derived
-    from the data
+  - Piecewise-linear tent functions with per-summit asymmetric flank widths, minor
+    sub-peaks and random-walk roughness give a jagged alpine skyline with sharp apexes,
+    never bell curves
+  - 'Dark silhouette (#2C3E50 light, #070B10 dark) stands out against a theme-adaptive
+    sky panel in both renders, with a #009E73 ridge outline'
+  - 'The Matterhorn reads as the focal point through a larger hollow #009E73 ring
+    marker with a page-colored fill and a larger bold name'
+  - A three-row label stagger keeps all 16 name/elevation blocks clear where summits
+    cluster (Dom/Täschhorn, Castor/Pollux); leader lines stop just below each label
+    block
+  - layer_tooltips() adds the peak name and elevation on hover in the HTML output
+  - Summit samples pinned to their exact elevations; axis limits, label rows and compass
+    breaks derive from the data
   weaknesses:
-  - 'Suggestion: elevation sub-labels at 3.0 could step up to 3.2 to balance the bold
-    names.'
+  - 'Suggestion: elevation sub-labels at geom_text size 3.0 could step up to about
+    3.2 to balance the bold peak names.'
   - 'Suggestion: a subtle sky gradient (the Notes allow one) would add photographic
     mood behind the silhouette.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; light-blue sky panel (#B8D4E8) behind the ridgeline.
-      Chrome: title 'Wallis Panorama from Gornergrat · area-mountain-panorama · python · letsplot · anyplot.ai' in dark ink at ~70% width; grey subtitle naming Gornergrat (3089 m); y axis 'Elevation (m)' 3,000–4,500; x axis 'Bearing' with WSW/W/NW/N/NE; all readable.
-      Data: dark slate (#2C3E50) silhouette with a #009E73 ridge outline and #009E73 summit dots; 16 jagged triangular peaks with asymmetric flanks and notches; thin dark-grey leader lines up to three staggered rows of bold names over grey elevations; the Matterhorn carries a large hollow green ring marker (page-colored fill) and a larger name.
+      Chrome: title 'Wallis Panorama from Gornergrat · area-mountain-panorama · python · letsplot · anyplot.ai' in dark ink at about 70% of the width; grey subtitle naming Gornergrat (3089 m); y axis 'Elevation (m)' with ticks 3,000–4,500; x axis 'Bearing' with WSW/W/NW/N/NE; all readable.
+      Data: dark slate silhouette with a #009E73 ridge outline and #009E73 summit dots; 16 jagged triangular peaks with asymmetric flanks, notches and unnamed sub-peaks; thin dark-grey leader lines up to three staggered rows of bold names over grey elevations; the Matterhorn carries a large hollow green ring and a larger name.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; slate-blue sky panel (#24415F).
-      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark.
-      Data: near-black (#070B10) silhouette clearly darker than the sky; ridge outline, summit dots and the Matterhorn ring identical #009E73 (ring filled with the dark page color); light-grey leader lines, near-white names, grey elevations — readable.
+      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark text.
+      Data: near-black silhouette clearly darker than the sky; ridge outline, summit dots and the Matterhorn ring identical #009E73 to the light render (ring filled with the dark page color); light-grey leader lines, near-white names, grey elevations, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,15 +55,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title ~11 pt scaled for length, axis titles 12,
-          ticks 10, names 3.5/4.5, elevations 3.0); every text readable in both themes
+        comment: All sizes explicit (title scaled for length, axis titles 12, ticks
+          10, names 3.5/4.5 mm, elevations 3.0 mm ≈ 8.5 pt); all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Three staggered label rows keep all 16 name/elevation blocks clear;
-          leader lines stop below each label block
+        comment: Three staggered label rows keep all 16 label blocks clear; leaders
+          end below each block
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; ridgeline in the lower part, label rows fill
-          the sky; nothing clipped
+        comment: 3200x1800 landscape; ridgeline fills the panel width, label rows
+          fill the sky; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,15 +108,14 @@ review:
         max: 8
         passed: false
         comment: Three-level label typography (bold name, softer smaller elevation,
-          larger anchor name) over a themed sky with a dark silhouette and green ridge
-          line
+          larger anchor name) over a themed sky panel with a green ridge line
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Leader lines end just below each label block; the y axis line and
-          ticks dropped in favour of a single x baseline with compass ticks
+        comment: Leader lines end just below each label block; y axis line and ticks
+          dropped for a single x baseline with compass ticks
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -130,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Panorama area silhouette with labelled summits, the spec's plot type
+        comment: Panorama area silhouette with labelled summits
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All Notes features present; the Matterhorn reads as the focal point
-          through its larger hollow ring marker and larger name (C4)
+        comment: 'All Notes and A-good-version properties present: jagged skyline,
+          dark fill, leaders with name over elevation, staggered labels, focal Matterhorn,
+          y axis in metres from 2800 m'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bearing on x, elevation on y; summit rows pinned to their exact elevations;
-          y axis from 2800 m so the ridge sits in the plot's lower-middle and labels
-          above
+        comment: Bearing on x, elevation on y; summit samples sit at their exact elevations;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Wallis Panorama from Gornergrat · area-mountain-panorama ·
-          python · letsplot · anyplot.ai'; no legend needed (N/A)
+        comment: Title in the mandated format with a descriptive prefix; no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tent-function peaks with asymmetric flanks, notches and sub-peaks,
-          clustered summits with staggered labels
+        comment: Asymmetric tent peaks, notches, sub-peaks, deep saddles, clustered
+          summits with staggered labels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,9 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All 16 labelled elevations match the spec list (4478, 4358, 4063,
-          4221, 4506, 4545, 4491, 4206, 4027, 4199, 4190, 4634, 4527, 4223, 4092,
-          4164); no Check values in the Notes
+        comment: 'Checked all 16 labelled elevations against the spec list (4478 …
+          4164 m): all match; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -222,7 +223,8 @@ review:
         max: 5
         passed: false
         comment: Layered grammar with per-layer data frames, scale breaks/labels for
-          compass bearings, theme() with element_* tokens
+          compass bearings, axis titles from column names, theme() with element_*
+          tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -232,14 +234,14 @@ review:
           in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T10:10:20Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T22:00:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
