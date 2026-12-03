@@ -12,125 +12,112 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Correct Imprint palette in canonical order (Software=#009E73, Hardware=#C475FD,
-    Services=#4467A3, Support=#BD8233), identical across both themes
-  - Theme-adaptive chrome is fully correct in both renders — warm off-white/near-black
-    backgrounds, readable text, no dark-on-dark or light-on-light failures
-  - Layered composition (stacked areas + dashed total-revenue trace + decline annotation)
-    adds real data storytelling beyond a bare stacked area chart
-  - Explicit stack order via Order encoding with series sized largest-at-bottom, matching
-    the spec's readability guidance
-  - Baseline correctly starts at zero (stack='zero'), avoiding misleading proportions
-    per spec
-  - Subtle back-to-front opacity gradient (0.80-0.95) gives gentle band separation
-    without looking gimmicky
-  - 'Clean, idiomatic Altair grammar-of-graphics usage: mark_area + mark_line + mark_point
-    + mark_text layered via alt.layer, proper Scale/Axis/Legend configuration'
-  - Interactive HTML export includes well-formatted tooltips for all layers, correctly
-    not penalized in the static PNG review
-  - Canvas correctly padded to exact 3200x1800 target with no clipping at any edge
-    (title, ticks, legend, annotation all fully visible)
+  - 'Imprint palette in canonical order from #009E73, identical in both themes, with
+    correct theme-adaptive chrome'
+  - Stack order set explicitly with alt.Order, largest series at the bottom, zero
+    baseline via stack='zero'
+  - Opacity channel encodes a subtle back-to-front fill gradient while legend swatches
+    still match the bands
+  - Interactive HTML with per-layer and total-revenue tooltips
   weaknesses:
-  - Annotation text 'Revenue decline begins' at fontSize=10 is a touch small given
-    its prominence as the chart's key callout — could go to 11-12pt for more visual
-    weight
-  - Example data shows one gentle decline trend but no additional feature variety
-    (e.g. a seasonal bump or a category reordering event) that would fully exercise
-    DQ-01 feature coverage
-  - Design is polished but stops short of full publication-level distinctiveness (DE-01)
-    — e.g. the legend swatches and layout are still fairly standard Altair defaults
-    beyond the opacity gradient
+  - 'Suggestion: the ''Revenue decline begins'' label sits over Nov 2023-Jan 2024
+    and crosses the dashed total trace, away from its Mar 2024 point; placing it next
+    to the point would tie it to the marker.'
+  - 'Suggestion: a ''Total'' legend entry or direct label for the dashed trace would
+    name it for readers who miss the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "area-stacked · python · altair · anyplot.ai" in bold dark ink, fully visible with generous top margin. X-axis "Month" and Y-axis "Revenue ($ thousands)" labels dark and readable. Rotated (-45°) month tick labels (Jan 2023 ... Nov 2024) are dark gray, legible, no overlap. Legend "Product Category / ordered by size" (two-line title) with 4 swatches (Software/Hardware/Services/Support) all readable in dark text, positioned near the top-right of the plot area, not isolated. Subtle horizontal gridlines only, opacity ~12%.
-      Data: Four stacked bands — Software (bottom, green #009E73), Hardware (purple #C475FD), Services (blue #4467A3), Support (top, ochre #BD8233) — with a dark dashed total-revenue line traced along the top of the stack, plus a solid dark point and bold "Revenue decline begins" annotation label near March 2024 where the total starts a sustained decline. Annotation text (black) reads clearly against the ochre band beneath it.
-      Legibility verdict: PASS — all text elements readable, no clipping at any canvas edge (verified via top/bottom/left/right crops), no overlap between annotation and other elements.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title centered; y-axis 'Revenue ($ thousands)' 0-300 with faint grid; x-axis 'Month' with -45° labels; legend right 'Product Category / ordered by size' with four entries. All dark text, readable; slightly wider empty margins around the chart.
+      Data: four stacked bands Software #009E73 (bottom), Hardware #C475FD, Services #4467A3, Support #BD8233; dark dashed total trace; dark dot at Mar 2024 on the total and a bold 'Revenue decline begins' label floating over the Support band around Nov 2023-Jan 2024, crossing the dashed trace.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/off-white and light gray respectively — fully legible against the dark background, no dark-on-dark failures anywhere (title, axis titles, tick labels, legend text, annotation text all confirmed light-colored via pixel crops). Legend swatches and text mirror the light render's layout, fully readable.
-      Data: Identical band colors to the light render (#009E73 green bottom band confirmed unchanged, same purple/blue/ochre bands above it) — only the chrome (background, text, dashed total line color which is theme-ink) flips. The decline-annotation point is now a light/cream filled circle (was dark in light mode) consistent with using the theme INK token, and its bold callout text is light-colored and clearly readable against the ochre band.
-      Legibility verdict: PASS — no dark-on-dark text found in any of the four edge crops (top/bottom/left/right) or the annotation close-up; brand green remains vivid and distinguishable on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink, readable; no dark-on-dark.
+      Data: band colors identical to light; total trace, dot and callout in light ink, readable on the ochre band.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes, no overflow;
-          annotation text slightly small given its prominence
+        comment: Ticks 10, axis titles 12, legend 10, title 16, callout 10 (at tick
+          reference); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No collision under the rubric; the unrequested callout crossing the
+          total trace is a suggestion only
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Band edges clearly delineated via stroke, decline point/line clearly
-          visible against the stack
+        comment: Four bands with 1.5 px edge strokes, legend circles match the fills
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues with opacity variation, no red-green-only signal
+        comment: Imprint hues green/purple/blue/ochre are CVD-distinguishable; no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend adjacent to plot, nothing cut off, gate
-          passed
+        comment: Chart fills the 3200x1800 canvas; nothing cut off; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Revenue ($ thousands) and Month, both descriptive with units where
-          applicable
+        comment: '''Month'' and ''Revenue ($ thousands)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, identical across
-          themes, correct theme-adaptive chrome'
+        comment: 'Imprint canonical order from #009E73; backgrounds #FAF8F1/#1A1A17;
+          data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Opacity gradient, layered total-trend line, and callout annotation
-          are clearly above library defaults
+        comment: 'Above baseline: back-to-front opacity gradient and a two-line legend
+          title stating the ordering'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, no top/right spines, generous whitespace
+        comment: 'Beyond baseline: x-grid switched off with only a faint y-grid, band
+          edges stroked for separation'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Total-line overlay plus explicit 'Revenue decline begins' annotation
-          gives the viewer an immediate insight
+        comment: Dashed total trace plus a 'Revenue decline begins' callout; the label
+          floats over Nov 2023 away from its Mar 2024 point, so the focal point guides
+          less clearly
     spec_compliance:
       score: 15
       max: 15
@@ -140,51 +127,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart with zero baseline
+        comment: Correct stacked area chart (stack='zero')
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, size ordering, zero baseline, semi-transparent
-          fills all present
+        comment: Distinct colors, legend, largest-at-bottom order, semi-transparent
+          fills, zero baseline; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on X (temporal), Revenue stacked on Y, all series shown
+        comment: Month on temporal x, revenue stacked on y from 0 to 300 past the
+          ~295k peak total
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend labels match category
-          names
+        comment: Mandated title format; legend title and entries readable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows trend and a sustained decline; could add more variety (e.g.
-          a seasonal bump)
+        comment: Four series of different size, varying total, steady and changing
+          layers over 24 months
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral business revenue-by-category scenario
+        comment: Monthly revenue by product line (Software/Hardware/Services/Support),
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible dollar-thousands magnitudes and proportions for a mid-size
-          business
+        comment: 'Revenue in $ thousands at 20-140k per line, totals 240-295k: plausible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> chart -> save, no functions/classes
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,32 +200,39 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or over-engineering
+        comment: No hand-rolled computation; stacking done by Vega-Lite
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via current vl-convert API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of alt.Chart/mark_*/encode with Scale, Axis, Legend, Tooltip
-          configuration
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: alt.layer composition of area+line+point+text plus explicit Order/Opacity
-          encodings — distinctly Altair's declarative grammar
+        comment: 'Above default: Order encoding controls the stack, opacity scale
+          encoding, layered composition via alt.layer'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Above default: data-driven Opacity channel for back-to-front fill
+          gradient and tooltips per layer in the interactive HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 16974
+    code: no_defect_improvement
+    note: '#16974 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - pillow
