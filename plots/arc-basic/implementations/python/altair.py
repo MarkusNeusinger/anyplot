@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import importlib
@@ -39,8 +39,8 @@ ARC_RISE = 0.42  # arc height per node of distance, in node-spacing units
 POINTS_PER_ARC = 60
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 EDGE_ENDS = [SOURCE, TARGET]
 WEIGHT = "Interaction strength"  # role: weights
 
