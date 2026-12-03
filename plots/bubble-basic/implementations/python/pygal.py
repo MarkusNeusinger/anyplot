@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Created: 2026-12-03
@@ -47,18 +47,21 @@ vehicles = np.clip(200 + congestion * 4 + rng.normal(0, 60, len(coverage)), 150,
 df = pd.DataFrame({COVERAGE: coverage.round(1), CONGESTION: congestion.round(1), VEHICLES: vehicles.round(0)})
 
 # Plot: reads only df and the constants above
-# Area-scaled bubble sizing via quantile tiers, so every tier is populated and
-# the dense middle of the chart is not absorbed by one tier.
-size_min, size_max = df[VEHICLES].min(), df[VEHICLES].max()
+# Quantile tiers keep every tier populated (pygal has one dot size per series, not per point).
+size_max = df[VEHICLES].max()
 bin_edges = np.nanquantile(df[VEHICLES], np.linspace(0, 1, N_TIERS + 1))
 tier = np.clip(np.digitize(df[VEHICLES], bin_edges[1:-1]), 0, N_TIERS - 1)
 
-# Radius grows with the square root of the tier's midpoint value, so dot area is proportional to it.
-mid_norm = [((bin_edges[t] + bin_edges[t + 1]) / 2 - size_min) / (size_max - size_min) for t in range(N_TIERS)]
-tier_radius = [int(10 + 50 * norm**0.5) for norm in mid_norm]
-
-# The size legend: one entry per tier, labeled in the size variable's units
+# Bubble area is proportional to the value: radius = R_MAX * sqrt(value / max value).
+R_MAX = 55
+tier_radius = [round(R_MAX * (((bin_edges[t] + bin_edges[t + 1]) / 2) / size_max) ** 0.5) for t in range(N_TIERS)]
 tier_labels = [f"{bin_edges[t]:.0f}–{bin_edges[t + 1]:.0f} vehicles/1,000" for t in range(N_TIERS)]
+
+# Size legend: reference bubbles drawn like the data marks, in the empty top-right of the plot.
+ref_values = np.round(np.linspace(df[VEHICLES].min(), size_max, 3), -1)
+ref_radius = [round(R_MAX * (v / size_max) ** 0.5) for v in ref_values]
+y_top = df[CONGESTION].max() * 1.3
+ref_x = np.linspace(df[COVERAGE].quantile(0.45), df[COVERAGE].max() - 4, len(ref_values))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -66,7 +69,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(IMPRINT_PALETTE[0] for _ in range(N_TIERS)),
+    colors=tuple(IMPRINT_PALETTE[0] for _ in range(N_TIERS + len(ref_values))),
     guide_stroke_color=GRID,
     major_guide_stroke_color=GRID,
     # `dot_opacity` (not `opacity`) governs the static fill alpha of XY dots:
@@ -91,12 +94,10 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="bubble-basic · python · pygal · anyplot.ai",
-    x_title=f"{COVERAGE}  —  bubble area ↔ vehicle registrations",
+    x_title=f"{COVERAGE}  —  bubble area = vehicles per 1,000 residents",
     y_title=CONGESTION,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=4,
-    legend_box_size=36,
+    show_legend=False,
+    range=(0, y_top),
     stroke=False,
     dots_size=20,
     show_x_guides=True,
@@ -104,13 +105,13 @@ chart = pygal.XY(
     x_value_formatter=lambda x: f"{x:.0f}%",
     value_formatter=lambda x: f"{x:.0f}",
     margin_top=80,
-    margin_bottom=200,
+    margin_bottom=80,
     margin_left=100,
     margin_right=80,
     tooltip_border_radius=8,
     tooltip_fancy_mode=True,
     print_values=False,
-    truncate_legend=30,
+    print_labels=True,  # only the size-legend bubbles carry a label
     spacing=30,
 )
 
@@ -120,6 +121,7 @@ chart = pygal.XY(
 chart.css = (
     "file://style.css",
     "file://graph.css",
+    f"inline:text.label {{ font-size: 40px !important; fill: {INK} !important; stroke: none !important; text-anchor: middle !important; }}",
     f"inline:.dot {{ stroke: {PAGE_BG} !important; stroke-width: 6px !important; stroke-opacity: 1 !important; }}",
 )
 
@@ -127,6 +129,10 @@ for t in range(N_TIERS):
     members = df[tier == t]
     points = [{"value": (float(x), float(y))} for x, y in zip(members[COVERAGE], members[CONGESTION], strict=True)]
     chart.add(tier_labels[t], points, dots_size=tier_radius[t])
+
+for x, v, r in zip(ref_x, ref_values, ref_radius, strict=True):
+    point = {"value": (float(x), float(y_top * 0.82)), "label": f"{v:.0f}"}
+    chart.add(f"Size reference: {v:.0f}", [point], dots_size=r)
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
