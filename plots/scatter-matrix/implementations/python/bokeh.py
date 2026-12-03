@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column, gridplot
-from bokeh.models import ColumnDataSource, Range1d
+from bokeh.models import ColumnDataSource, LinearAxis, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -62,8 +62,8 @@ n_vars = len(MEASURES)
 CANVAS = 2400
 TITLE_H = 115
 PAD = 15  # border of an interior cell
-LEFT_B = 165  # left border of the first column: tick labels + axis title
-BOTTOM_B = 140  # bottom border of the last row: tick labels + axis title
+LEFT_B = 195  # left border of the first column: tick labels + axis title
+BOTTOM_B = 165  # bottom border of the last row: tick labels + axis title
 frame_w = (CANVAS - LEFT_B - PAD - (n_vars - 1) * 2 * PAD - PAD) // n_vars
 frame_h = (CANVAS - TITLE_H - (n_vars + 1) * PAD - (n_vars - 1) * PAD - BOTTOM_B + PAD) // n_vars
 
@@ -94,7 +94,7 @@ for i in range(n_vars):
             x_range=ranges[j],
             y_range=y_range,
             x_axis_label=MEASURES[j] if last_row else None,
-            y_axis_label=MEASURES[i] if first_col else None,
+            y_axis_label=MEASURES[i] if first_col and i != j else None,
             toolbar_location=None,
             tools="",
             min_border_left=LEFT_B if first_col else PAD,
@@ -104,7 +104,7 @@ for i in range(n_vars):
         )
 
         if i == j:
-            # Diagonal: one histogram per species, translucent so overlaps stay readable
+            # Diagonal: one histogram per species, faint fill and solid outline so each species stays readable
             edges = np.linspace(ranges[i].start, ranges[i].end, 19)
             for k, sp in enumerate(species):
                 p.quad(
@@ -113,9 +113,9 @@ for i in range(n_vars):
                     left=edges[:-1],
                     right=edges[1:],
                     fill_color=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
-                    fill_alpha=0.55,
+                    fill_alpha=0.25,
                     line_color=IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)],
-                    line_width=2,
+                    line_width=3,
                     legend_label=sp,
                 )
         else:
@@ -131,6 +131,11 @@ for i in range(n_vars):
                     line_color=None,
                 )
 
+        if i == j and first_col:
+            # The count axis is hidden below; a second left axis carries this row's variable ticks
+            p.extra_y_ranges = {"variable": ranges[i]}
+            p.add_layout(LinearAxis(y_range_name="variable", axis_label=MEASURES[i]), "left")
+
         # Chrome
         p.background_fill_color = PAGE_BG
         p.border_fill_color = PAGE_BG
@@ -142,7 +147,7 @@ for i in range(n_vars):
             axis.axis_label_text_font_size = "26pt"
             axis.axis_label_text_font_style = "normal"
             axis.major_label_text_color = INK_SOFT
-            axis.major_label_text_font_size = "21pt"
+            axis.major_label_text_font_size = "26pt"
             axis.axis_line_color = INK_SOFT
             axis.major_tick_line_color = INK_SOFT
             axis.minor_tick_line_color = None
@@ -156,9 +161,7 @@ for i in range(n_vars):
         p.xaxis.visible = last_row
         p.yaxis.visible = first_col
         if i == j and first_col:
-            # The count axis of a diagonal histogram stays unlabeled: the row title names the variable
-            p.yaxis.major_label_text_font_size = "0pt"
-            p.yaxis.major_tick_line_color = None
+            p.yaxis[0].visible = False
 
         # One legend for the whole grid, in the top-left cell
         if i == 0 and j == 0:
