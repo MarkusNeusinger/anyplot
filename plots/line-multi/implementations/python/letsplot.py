@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-08-05
@@ -20,46 +20,48 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (first 3 categorical positions)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: monthly sales for 3 product lines over 12 months
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+SALES = ["Sales (thousands USD)"]  # role: y
+PRODUCT_LINE = "Product Line"  # role: series
+MONTH_LABEL = "Month label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
 months = np.arange(1, 13)
 month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-# Realistic sales trajectories with distinct shapes
 electronics = 150 + np.cumsum(np.random.randn(12) * 8) + np.linspace(0, 40, 12)
 clothing = 120 + np.cumsum(np.random.randn(12) * 6) + np.sin(np.linspace(0, 2 * np.pi, 12)) * 20
 home_goods = 90 + np.cumsum(np.random.randn(12) * 5) + np.linspace(0, 25, 12)
-
-# Long-format DataFrame for ggplot grammar
 df = pd.DataFrame(
     {
-        "Month": np.tile(months, 3),
-        "MonthLabel": np.tile(month_labels, 3),
-        "Sales": np.concatenate([electronics, clothing, home_goods]),
-        "Product Line": np.repeat(["Electronics", "Clothing", "Home Goods"], 12),
+        MONTH: np.tile(months, 3),
+        MONTH_LABEL: np.tile(month_labels, 3),
+        SALES[0]: np.concatenate([electronics, clothing, home_goods]),
+        PRODUCT_LINE: np.repeat(["Electronics", "Clothing", "Home Goods"], 12),
     }
 )
 
-# Split so Electronics (top performer) can be drawn with stronger visual weight
-electronics_df = df[df["Product Line"] == "Electronics"]
-other_df = df[df["Product Line"] != "Electronics"]
+# Plot
+# The first series in the data is the top performer: drawn with stronger visual weight
+series = list(df[PRODUCT_LINE].unique())
+lead_df = df[df[PRODUCT_LINE] == series[0]]
+other_df = df[df[PRODUCT_LINE] != series[0]]
 
-# Distinctive lets-plot feature: interactive per-point tooltips (custom formatting,
-# not just a ggplot2 port) surfaced in the saved HTML.
-line_tooltips = layer_tooltips().line("^color").line("@MonthLabel|@Sales").format("@Sales", "{,.0f}k USD")
+month_ticks = df.dropna(subset=[MONTH, MONTH_LABEL]).drop_duplicates(MONTH).sort_values(MONTH)
 
 plot = (
-    ggplot(df, aes(x="Month", y="Sales", color="Product Line"))
-    + geom_line(data=other_df, size=0.9, alpha=0.55, tooltips=line_tooltips)
-    + geom_point(data=other_df, size=2.5, alpha=0.55, tooltips=line_tooltips)
-    + geom_line(data=electronics_df, size=2.2, alpha=1.0, tooltips=line_tooltips)
-    + geom_point(data=electronics_df, size=4.5, alpha=1.0, tooltips=line_tooltips)
-    + scale_color_manual(values=IMPRINT, breaks=["Electronics", "Clothing", "Home Goods"])
-    + scale_x_continuous(breaks=months.tolist(), labels=month_labels)
-    + labs(title="line-multi · python · letsplot · anyplot.ai", x="Month", y="Sales (thousands USD)")
+    ggplot(df, aes(x=MONTH, y=SALES[0], color=PRODUCT_LINE))
+    + geom_line(data=other_df, size=0.9, alpha=0.55)
+    + geom_point(data=other_df, size=2.5, alpha=0.55)
+    + geom_line(data=lead_df, size=2.2, alpha=1.0)
+    + geom_point(data=lead_df, size=4.5, alpha=1.0)
+    + scale_color_manual(values=IMPRINT_PALETTE, breaks=series)
+    + scale_x_continuous(breaks=month_ticks[MONTH].tolist(), labels=month_ticks[MONTH_LABEL].tolist())
+    + labs(title="line-multi · python · letsplot · anyplot.ai")
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -77,8 +79,6 @@ plot = (
     + ggsize(800, 450)
 )
 
-# Save PNG (scale 4x for canonical 3200 x 1800 px)
+# Save PNG (scale 4x for canonical 3200 x 1800 px) and HTML
 ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
-
-# Save HTML for interactivity (custom tooltips)
 ggsave(plot, f"plot-{THEME}.html", path=".")
