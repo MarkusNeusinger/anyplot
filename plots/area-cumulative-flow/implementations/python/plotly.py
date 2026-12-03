@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 94/100 | Updated: 2026-08-18
@@ -20,16 +20,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26, 26, 23, 0.10)" if THEME == "light" else "rgba(240, 239, 232, 0.10)"
 
 # Imprint palette — first series is always #009E73
-FILL_COLORS = [
-    "rgba(0, 158, 115, 0.80)",  # #009E73 Done
-    "rgba(196, 117, 253, 0.80)",  # #C475FD Testing
-    "rgba(68, 103, 163, 0.80)",  # #4467A3 Development
-    "rgba(189, 130, 51, 0.80)",  # #BD8233 Analysis
-    "rgba(174, 48, 48, 0.80)",  # #AE3030 Backlog
-]
-LINE_COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Kanban board for a software team over 90 days
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative Items"  # role: count
+
+# Data: Kanban board for a software team over 90 days
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-01-15", periods=n_days, freq="D")
@@ -75,36 +73,44 @@ done = np.minimum(
     np.maximum.accumulate((test_s.shift(5, fill_value=0) * done_rate + done_noise).astype(int).values), testing
 )
 
-# WIP per stage = difference between adjacent cumulative bounds
-# Stack order: Done (bottom) → Testing → Development → Analysis → Backlog (top)
-stage_names = ["Done", "Testing", "Development", "Analysis", "Backlog"]
-stage_wip = [
-    np.maximum(done, 0),
-    np.maximum(testing - done, 0),
-    np.maximum(development - testing, 0),
-    np.maximum(analysis - development, 0),
-    np.maximum(backlog - analysis, 0),
-]
+# Long table: one row per date and stage, in workflow order (Backlog first)
+df = pd.concat(
+    [
+        pd.DataFrame({DATE: dates, STAGE: name, COUNT: counts})
+        for name, counts in zip(
+            ["Backlog", "Analysis", "Development", "Testing", "Done"],
+            [backlog, analysis, development, testing, done],
+            strict=True,
+        )
+    ],
+    ignore_index=True,
+)
 
 # Plot
+# Stack order: Done (bottom) → Testing → Development → Analysis → Backlog (top)
+cumulative = df.pivot(index=DATE, columns=STAGE, values=COUNT)
+workflow = list(df[STAGE].unique())
+stack = workflow[::-1]
 fig = go.Figure()
 
-for name, wip, fill, line_color in zip(stage_names, stage_wip, FILL_COLORS, LINE_COLORS, strict=False):
+for i, name in enumerate(stack):
+    # WIP per stage = gap between this stage's cumulative count and the next stage's
+    wip = cumulative[name] - (cumulative[stack[i - 1]] if i > 0 else 0)
     fig.add_trace(
         go.Scatter(
-            x=dates,
-            y=wip,
+            x=cumulative.index,
+            y=wip.clip(lower=0),
             name=name,
             stackgroup="one",
             mode="none",
-            fillcolor=fill,
-            line={"width": 1.5, "color": line_color},
+            fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+            opacity=0.8,
             hovertemplate=f"<b>{name}</b><br>%{{x|%b %d, %Y}}<br>WIP: %{{y:,.0f}} items<extra></extra>",
         )
     )
 
 # Bi-weekly tick marks
-tick_dates = pd.date_range("2024-01-15", "2024-04-13", freq="14D")
+tick_dates = pd.date_range(df[DATE].min(), df[DATE].max(), freq="14D")
 
 fig.update_layout(
     autosize=False,
@@ -117,7 +123,7 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {"text": "Date", "font": {"size": 12, "color": INK}},
+        "title": {"text": DATE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "linecolor": INK_SOFT,
         "showgrid": False,
@@ -126,7 +132,7 @@ fig.update_layout(
         "tickangle": 0,
     },
     yaxis={
-        "title": {"text": "Cumulative Items", "font": {"size": 12, "color": INK}},
+        "title": {"text": COUNT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
