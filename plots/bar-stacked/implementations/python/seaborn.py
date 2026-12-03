@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-stacked: Stacked Bar Chart
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Updated: 2026-05-09
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
