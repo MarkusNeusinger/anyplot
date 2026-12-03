@@ -2,59 +2,44 @@ library: seaborn
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:47Z'
-updated: '2026-08-18T12:46:19Z'
+updated: '2026-12-03T05:28:33Z'
 generated_by: claude-sonnet
-workflow_run: 32137704441
+workflow_run: 47042131056
 issue: 2009
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Correct semantic Imprint palette use: Profit uses brand green #009E73 (position
-    1), Loss uses matte red #AE3030 (position 5) per the style guide''s documented
-    finance semantic exception, and the code comments explicitly justify the choice.'
-  - Zero baseline drawn as a clear theme-adaptive vertical rule, bars sorted ascending
-    by value for pattern recognition, and direct value labels at every bar tip (both
-    matching the spec's explicit notes).
-  - 'Data storytelling touches beyond the minimum: bolded value labels for the best/worst
-    performer and a ''Net Q1'' summary callout in an elevated card, giving the chart
-    a clear focal point.'
-  - Theme-adaptive chrome is threaded correctly through every element (title, axes,
-    ticks, grid, legend, callout box) and the data colors are pixel-identical between
-    light and dark renders.
-  - 'Idiomatic seaborn usage: hue-mapped palette dict with dodge=False instead of
-    a manual per-bar color loop.'
-  - Canvas is exactly 3200x1800, bbox_inches left at the safe default, deterministic
-    hardcoded data, clean KISS structure.
+  - Profit/loss mapped through sns.barplot hue with a palette dict and hue_order,
+    so seaborn builds the matching legend itself
+  - 'Semantic Imprint pair (#009E73 profit, #AE3030 loss), identical in both themes,
+    with theme-adaptive chrome threaded through title, ticks, grid, legend and zero
+    line'
+  - Bars sorted by value with a clear zero line and y tick marks trimmed; best (+65)
+    and worst (-25) performers emphasized in bold INK against INK_SOFT labels
+  - Full mandated title with the language segment; column constants and a clean Data
+    block make the script easy to point at a new table
   weaknesses:
-  - 'Title omits the required {language} component: it renders ''bar-diverging · seaborn
-    · anyplot.ai'' but the SC-04 format is ''{spec-id} · {language} · {library} ·
-    anyplot.ai'' — fix to ''bar-diverging · python · seaborn · anyplot.ai'' (and re-check
-    the title fontsize/proportion once the string is longer).'
-  - Y-axis tick marks are still drawn (small dashes before each category label) —
-    the style guide's decoration checklist asks to remove tick marks while keeping
-    the tick labels (e.g. ax.tick_params(axis='y', length=0)).
-  - 'Design Excellence is good but stops short of ''publication-ready'': the callout
-    box and bold extremes create hierarchy, but there''s no additional refinement
-    (e.g., a subtler legend frame, or de-emphasizing mid-range bars) that would push
-    it into top-tier polish.'
+  - 'Suggestion: the ''Net Q1: +177M'' callout is an annotation the spec does not
+    request; the bold extremes and sorted order already carry the story, so it could
+    be dropped for a cleaner read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-diverging · seaborn · anyplot.ai" in dark ink, centered, fully visible. Axis labels "Profit / Loss ($ Millions)" (x) and "Business Unit" (y) in dark ink with clear units. Tick labels in soft grey, all readable. Subtle vertical grid lines on the x-axis only. Legend box (Profit/Loss swatches) top-right with an off-white elevated card and thin border; "Net Q1: +177M" callout above it in a matching card.
-      Data: 10 horizontal bars, sorted ascending by value. Six bars right of the zero line in brand green (#009E73, "Profit"), four bars left of zero in matte red (#AE3030, "Loss"). A vertical zero-baseline rule separates them. Value labels (+/-NN) at each bar tip; the extremes (-25 and +65) are bold.
-      Legibility verdict: PASS — no light-on-light text, no clipping, no overlap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-diverging · python · seaborn · anyplot.ai' (12 pt, dark ink), axis titles 'Profit / Loss ($ Millions)' and 'Business Unit' in dark ink, soft-grey tick labels with no y tick marks, subtle x-only grid, Profit/Loss legend card and a 'Net Q1: +177M' card at top right. All readable.
+      Data: 10 horizontal bars sorted by value; six #009E73 profit bars right of a dark zero line, four #AE3030 loss bars left of it; signed value labels at each tip, -25 and +65 bold in INK.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/soft-grey tones, clearly readable against the dark surface. Grid lines are the same subtle low-alpha style. Legend and callout cards use the dark elevated surface (#242420-ish) with light text and a soft border.
-      Data: Same 10 bars in the identical green (#009E73) and red (#AE3030) hues as the light render — bars now show a thin light edge outline (seaborn's default patch edge for the "ticks" style), which adds contrast against the dark background but doesn't change the fill hues. Value labels and bold extremes match the light render exactly.
-      Legibility verdict: PASS — no dark-on-dark text found; all title/axis/tick/legend/callout text is clearly legible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same text in light ink / soft grey, cards on the #242420 elevated surface; no dark-on-dark text anywhere.
+      Data: identical green and red fills as the light render (with a thin light edge); zero line in light ink, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -65,78 +50,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, labels 10pt, ticks/legend
-          8pt); readable in both themes and still legible at the 400px mobile thumbnail.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, value labels
+          8-8.5 pt, all at their style-guide references and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between value labels, legend, callout box, or bars.
+        comment: Value labels, legend and net-total box are clear of each other and
+          of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse categories with prominent, clearly visible bars — appropriate
-          for the data density.
+        comment: 10 wide bars, clearly visible; legend swatches match the bar fills
+          in both themes; value labels fit beside each bar
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red is redundantly encoded by bar direction (left/right of
-          zero) and signed value labels, so it is not the sole distinguishing signal;
-          the Imprint pair is CVD-optimized.
+        comment: Green/red is backed by side of zero and signed labels, so color is
+          not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a well-balanced majority of the canvas; legend and
-          callout sit near the plot, nothing is cut off.
+        comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
+          titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels are descriptive and the x-axis includes units ($
-          Millions).
+        comment: '''Profit / Loss ($ Millions)'' with unit and ''Business Unit'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Profit uses Imprint position 1 (#009E73), Loss uses the documented
-          semantic-exception red (#AE3030); backgrounds and chrome are theme-correct
-          in both renders; data colors identical across themes.
+        comment: 'Profit #009E73, Loss #AE3030 per the semantic exception; #FAF8F1
+          / #1A1A17 backgrounds; theme-adaptive chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Above a plain default (semantic palette, styled callout card, bolded
-          extremes) but not yet publication-level polish.
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: extreme value labels
+          bold in INK, the rest regular in INK_SOFT'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Spines removed, subtle x-only grid, generous whitespace — but y-axis
-          tick marks are left visible instead of being trimmed to zero length.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Sorted bars, bolded best/worst performers, and a net-total callout
-          give the reader an immediate read on direction and magnitude.
+        comment: Value labels placed with a span-relative pad on the outer side of
+          each bar; y tick marks trimmed, x-only grid
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Best (+65) and worst (-25) performers emphasized as focal points
+          on top of the sorted order
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,28 +127,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal diverging bar chart.
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contrasting profit/loss colors, zero-baseline indicator, and value
-          sorting are all present as the spec's notes request.
+        comment: Contrasting colors, zero line, sorted by value, horizontal for long
+          labels; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value on x, category on y; all 10 categories visible.
+        comment: Value on x from -25 to +65 with zero included, all 10 units on y
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Legend labels (Profit/Loss) correctly match the data, but the title
-          omits the required {language} segment — reads 'bar-diverging · seaborn ·
-          anyplot.ai' instead of 'bar-diverging · python · seaborn · anyplot.ai'.
+        passed: true
+        comment: Title 'bar-diverging · python · seaborn · anyplot.ai'; legend Profit/Loss
     data_quality:
       score: 15
       max: 15
@@ -175,21 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both positive and negative values across a wide magnitude range
-          (-25 to +65).
+        comment: Both signs, a range of magnitudes including a short bar near zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible quarterly business-unit profit/loss scenario.
+        comment: Neutral quarterly profit/loss by named business unit
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in $ millions are sensible for quarterly business-unit results;
-          net total matches the sum of the displayed values.
+        comment: $ millions values plausible; net +177M checked against the sum of
+          the ten values
     code_quality:
       score: 10
       max: 10
@@ -199,54 +179,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Linear imports, theme, constants, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no randomness.
+        comment: Hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys (path cleanup), pandas, numpy, seaborn, matplotlib —
-          all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with bbox_inches left at the safe
-          default.
+        comment: Saves plot-{THEME}.png at dpi 400
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Uses sns.barplot's declarative hue+palette dict mapping (dodge=False)
-          instead of manual per-bar coloring — the recommended seaborn pattern for
-          semantic categorical color.
+        comment: sns.barplot with hue + palette dict and hue_order building the legend
+          automatically, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Hue-based semantic color mapping is a seaborn-idiomatic touch, but
-          the overall chart could be replicated with modest effort in another library
-          — no feature unique to seaborn.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T05:25:20Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,4 +233,5 @@ impl_tags:
   - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - grid-styling
