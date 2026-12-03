@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:14:34Z'
-updated: '2026-11-20T02:39:36Z'
+updated: '2026-12-03T14:28:57Z'
 generated_by: claude-sonnet
-workflow_run: 44661438050
+workflow_run: 47125720812
 issue: 2035
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,66 +12,61 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Single sns.pairplot call with vars=, hue= and diag_kind='kde' builds the full
+  - A single sns.pairplot call with vars=, hue= and diag_kind='kde' builds the full
     symmetric 4x4 matrix with shared row/column axes
   - sns.move_legend places one legend for the whole grid below the matrix, clear of
     every cell
   - MaxNLocator(3) keeps tick labels sparse so neighboring cells never collide
   - Small translucent points (s=14, alpha 0.7, thin page-colored edge) show each cloud's
     shape; common_norm=False keeps every segment's KDE readable
-  - Exact 2400x2400 canvas and correct theme-adaptive chrome; Imprint colors identical
-    in both renders
+  - Exact 2400x2400 canvas and theme-adaptive chrome; Imprint colors identical in
+    both renders
   weaknesses:
-  - 'VQ-01 (both): tick labels at 5.5 pt and axis titles at 7 pt sit below the style
-    guide''s 8 pt / 10 pt and read small beside the 8 pt legend text → ticks about
-    7 pt (+1.5 pt) and axis titles about 9 pt (+2 pt), which the sparse 3-tick locator
-    leaves room for. Likely cause: ax.tick_params(labelsize=5.5) and set_xlabel/set_ylabel(fontsize=7)
-    in the per-axes loop.'
   - 'Suggestion: tighten the legend''s column spacing (columnspacing) so the box does
     not span nearly half the canvas width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'scatter-matrix · python · seaborn · anyplot.ai' in dark ink at the top; variable names (Annual Return (%), Volatility (%), P/E Ratio, Dividend Yield (%)) along the left and bottom edges in dark ink; sparse tick labels (2-3 per axis) in soft ink; subtle grid; legend 'Segment' with Growth/Value/Dividend in a framed box centered below the grid. All readable; ticks are small (5.5 pt).
-      Data: 4x4 matrix, KDE fills on the diagonal, scatters off-diagonal; Growth #009E73 first, Value #C475FD, Dividend #4467A3; small translucent points
+      Chrome: title 'scatter-matrix · python · seaborn · anyplot.ai' in dark ink at the top; variable names (Annual Return (%), Volatility (%), P/E Ratio, Dividend Yield (%)) along the left and bottom edges at 9 pt in dark ink; sparse tick labels (2-3 per axis) at 7 pt in soft ink; subtle grid; framed 'Segment' legend (Growth/Value/Dividend) centered below the grid. All text readable.
+      Data: 4x4 matrix, filled per-segment KDEs on the diagonal, scatters off-diagonal; Growth #009E73 first, Value #C475FD, Dividend #4467A3; small translucent points with a thin page-colored edge
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis titles and legend text in light ink, ticks in light soft ink, spines light; no dark-on-dark text; legend box on the elevated #242420 surface
-      Data: identical colors to the light render; Dividend blue is lower-contrast on the dark page but clearly visible; brand green reads well
+      Data: categorical colors identical to the light render; Dividend blue is lower-contrast on the dark page but clearly visible; brand green reads well
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes explicitly set; all text readable in both themes, but
-          tick labels at 5.5 pt and axis titles at 7 pt sit below the style guide's
-          8/10 pt and read small beside the 8 pt legend text (defect line)
+        passed: true
+        comment: Font sizes explicitly set (ticks 7 pt, axis titles 9 pt, legend 8
+          pt, title 11 pt); all text clearly readable in both themes and well-proportioned
+          for the small cells
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the legend sits below the grid, clear of every
-          cell
+        comment: No text collisions; neighboring axis titles and tick labels stay
+          clear, the legend sits below the grid clear of every cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 120 points at s=14, alpha 0.7 with a thin page-colored edge show
-          each cloud's shape; KDE lines 1.2 pt visible; legend dots visible in both
-          themes
+          each cloud's shape; 1.2 pt KDE outlines visible; legend dots visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square canvas; balanced 4x4 grid, title ~55% of width,
-          nothing overflows
+        comment: Exact 2400x2400 square canvas (gate passed); the 4x4 grid fills the
+          canvas with title and legend, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order (#009E73 first); #FAF8F1
-          / #1A1A17 backgrounds; chrome flips correctly'
+        comment: 'Imprint positions 1-3 in canonical order (#009E73 first), identical
+          in both renders; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
       score: 8
       max: 20
@@ -115,8 +110,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; sparse ticks are what the spec's C3 asks
-          for; nothing beyond
+        comment: Spine and grid rules met; sparse ticks are what C3 asks for; nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -155,8 +150,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-matrix · python · seaborn · anyplot.ai' correct; legend
-          'Segment' with Growth/Value/Dividend
+        comment: Title 'scatter-matrix · python · seaborn · anyplot.ai' correct; one
+          legend 'Segment' with Growth/Value/Dividend
     data_quality:
       score: 15
       max: 15
@@ -173,7 +168,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral equity-segment metrics
+        comment: Plausible, neutral equity-segment metrics (Growth/Value/Dividend)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -225,7 +220,7 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Beyond the mandated pairplot: sns.move_legend for one figure legend
+        comment: 'Beyond the plain pairplot: sns.move_legend for one figure legend
           below the grid, vars= with column constants, common_norm=False in diag_kws
           so each segment''s KDE keeps its own shape'
       - id: LM-02
@@ -233,17 +228,17 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: pairplot's figure-level grid with hue-aware KDE diagonal and shared
-          row/column axes in a single call
+        comment: pairplot's figure-level PairGrid with hue-aware KDE diagonal and
+          shared row/column axes in a single call
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-b410a80c99
-  rendered_at: '2026-11-20T02:35:49Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T14:25:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
-  - manual-ticks
+  - subplots
   patterns:
   - data-generation
   dataprep:
