@@ -2,64 +2,57 @@ library: letsplot
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:04:02Z'
-updated: '2026-06-02T14:02:49Z'
+updated: '2026-12-03T11:47:35Z'
 generated_by: claude-sonnet
-workflow_run: 26823484664
+workflow_run: 47097724319
 issue: 3830
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-dark.html
-quality_score: 76
+quality_score: 84
 review:
   strengths:
-  - All three dependency types anchored at the correct bar ends with a dependency
-    legend
-  - Ink aggregate phase bars with bold phase names and direct task labels
-  - 'Imprint palette from #009E73 with theme-correct chrome'
-  - layer_tooltips() on bars, headers and arrows in the HTML
-  - 'Logically consistent schedule: no FS successor starts early'
+  - All three dependency types anchored at the bar ends their type names, each with
+    its own colour and line style (solid FS, dashed SS, dotted FF) and a legend explaining
+    them
+  - Ink aggregate header bars with bold phase names above each group's tasks, bars
+    thinner than the row pitch so every row keeps a gap
+  - Outline-free alternating phase bands and a vertical-only weekly grid keep the
+    chrome quiet
+  - 'Imprint palette from #009E73 with theme-correct chrome in both renders'
+  - layer_tooltips() on header bars, task bars and arrows (link and type) in the HTML
+    output
   weaknesses:
-  - 'DE-02 (both): every phase band carries a thick high-contrast outline (about 5
-    px dark in light, grey in dark) and the panel has a four-sided frame, boxing the
-    chart in heavy lines that cross arrows and run along bar edges → bands without
-    outlines and no panel frame. Likely cause: geom_rect without size=0 / color=None,
-    and the theme''s border.'
-  - 'VQ-03, SC-02 (both): the phase header bars (size 11) cover the top third of each
-    group''s first task bar and adjacent task bars (size 7) touch with no gap, so
-    rows merge into blocks and arrows have no gap between rows to run through (C3)
-    → thinner bars leaving a gap per row (tasks about size 5, headers about size 6).
-    Likely cause: segment sizes 11 and 7 at a row pitch of 1.'
-  - 'SC-02 (both): all three dependency types are solid lines differing by colour
-    only, while the spec (Notes, C5) asks for a different line style per type → a
-    linetype per type, legend samples included. Likely cause: geom_segment without
-    linetype.'
-  - 'VQ-02 (both): ''Stakeholder Interviews'' and ''Unit Testing'' labels end on the
-    SS arrowheads and ''Integration'' touches the Testing header bar and the band
-    outline → a few px of clearance. Likely cause: 1-day label offset with bars filling
-    the row pitch.'
-  - 'VQ-05 (both): an empty band of about one sixth of the panel height below the
-    dependency legend → lower y limit just under the last legend line. Likely cause:
-    scale_y_continuous limits [-3.8, n + 0.5].'
-  - 'Suggestion: the subtitle promises a critical path that the chart never singles
-    out.'
+  - 'SC-02 (both): the dependency arrows are straight bar-end-to-bar-end segments
+    that cut across other bars: Architecture Design → Backend API crosses the UI/UX
+    Mockups, Database Schema, Development header and Frontend Components bars, Document
+    Specs → UI/UX Mockups crosses the Architecture Design bar, and the vertical Database
+    Schema → Backend API and Integration → Integration Testing links run over the
+    Development and Testing header bars, so near Jan 30 the arrows are hard to trace
+    (C3) → route each link through the row gaps (a short horizontal stub off the bar
+    end, then the vertical run in the gap beside the bars, then into the successor''s
+    start). Likely cause: one geom_segment per link from (x, y) to (xend, yend).'
+  - 'Suggestion: map aes(color=''kind'', linetype=''kind'') on one arrow layer with
+    scale_color_manual / scale_linetype_manual to get the dependency legend natively
+    instead of hand-built segments and texts.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, alternating grey/page bands per phase, each band outlined by a thick dark rectangle
-      Chrome: bold dark title, grey subtitle, grey 45° date ticks, x title 'Project Timeline (2024)'; four-sided panel frame; all text readable
-      Data: ink header bars with bold phase names; task bars green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233; arrows red FS, cyan SS, rose FF; dependency legend lower right. Header bars overlap first task bars, adjacent task bars touch
+      Background: warm off-white #FAF8F1; Requirements and Development bands a faint warm grey without outlines, no panel frame
+      Chrome: bold dark title 'gantt-dependencies · python · letsplot · anyplot.ai', grey subtitle, grey 45° weekly date ticks Jan 01–Mar 25, x title 'Project timeline (2024)'; faint vertical grid; all text readable
+      Data: four ink header bars with bold phase names to their right; task bars green #009E73 (Requirements), lavender #C475FD (Design), blue #4467A3 (Development), ochre #BD8233 (Testing), each on its own row with a gap; arrows red solid FS, cyan dashed SS, rose dotted FF with closed heads; 'Dependencies:' legend lower right. Straight arrows cut across several bars around Jan 17–31 and over the Development/Testing header bars
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, bands #242420 faint but separated by grey band outlines
-      Chrome: light title, labels and ticks; no dark-on-dark text
-      Data: categorical colours identical to light; header bars flip to light ink
+      Background: warm near-black #1A1A17; bands #242420, subtle but visible
+      Chrome: light title, grey subtitle, ticks and axis title readable; no dark-on-dark text
+      Data: task and arrow colours identical to light; header bars flip to light ink with light bold phase names; legend text readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,81 +60,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, subtitle 13, axis title 12, ticks
-          10, phase labels 5 mm, task labels 4.5 mm); every text readable in both
-          themes
+        comment: Sizes set explicitly (title 16, subtitle 13, axis title 12, ticks
+          10, phase labels 5, task labels 4); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Three labels touch neighbouring marks: ''Stakeholder Interviews''
-          and ''Unit Testing'' end at the SS arrowheads, ''Integration'' sits on the
-          top edge of the Testing header bar (defect line)'
+        comment: Task labels clear of the arrowheads and of the neighbouring bars;
+          phase names clear right of the header bars; legend sits in the empty lower-right
+          corner
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Header bars (size 11) cover the top of each group's first task bar
-          and adjacent task bars (size 7) touch with no gap, so rows merge into blocks
-          (defect line)
+        comment: Bars thinner than the row pitch leave a gap per row; arrows at size
+          1.5 with closed heads visible on both surfaces; legend samples match the
+          arrows
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues on light/dark surfaces, arrows separable from bars;
-          no red-green sole signal
+        comment: Dependency types differ by line style as well as hue; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: An empty band of about one sixth of the panel height below the dependency
-          legend, plus empty x-padding left of the task labels (defect line)
+        comment: Panel fills the canvas; the y limit ends just under the legend, no
+          empty band; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project timeline (2024)'' names the time axis with its year; y
-          axis carries direct row labels'
+        comment: '''Project timeline (2024)'' names the time axis with its year; rows
+          labelled directly'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Groups in Imprint positions 1-4 starting with #009E73, arrows in
+        comment: 'Phases in Imprint positions 1-4 from #009E73, dependency types in
           positions 5-7, identical in both themes; backgrounds #FAF8F1 / #1A1A17,
           chrome theme-correct'
     design_excellence:
-      score: 6
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Baseline: the same ink header bars and phase bands, but heavy dark
-          band outlines make the layout look boxed and crude'
+        passed: true
+        comment: 'Clear typographic hierarchy: bold ink phase names at the header
+          bar ends, softer task names, ink header bars set apart from the coloured
+          task bars'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
-        passed: false
-        comment: 'Short of baseline: thick high-contrast outlines around every phase
-          band plus a four-sided panel frame (defect line)'
+        passed: true
+        comment: Outline-free alternating phase bands, vertical-only weekly grid,
+          legend tucked into the empty lower-right corner
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the header/task hierarchy and the arrow chain are what
-          the spec asks for; no emphasis chosen beyond it'
+        comment: 'Default: the phase hierarchy and the arrow chain are what the spec
+          asks for; no focal point chosen beyond it'
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,16 +142,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart with dependency arrows and aggregate group rows
+        comment: Gantt chart with dependency arrows and aggregate group rows
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
-        passed: false
-        comment: 'Two Notes/characteristic properties missed: all dependency types
-          are drawn as solid lines distinguished by colour only (C5 asks for different
-          line styles), and rows abut so arrows cannot run through gaps between rows
-          (C3) (defect lines)'
+        passed: true
+        comment: 'C1, C2, C4, C5 met (solid/dashed/dotted per type with legend); C3
+          missed: straight arrows cut across task and header bars instead of running
+          through the row gaps (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -171,8 +163,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; dependency-type legend present; phase colours
-          explained by the phase header labels
+        comment: Title format correct; dependency legend explains colour and line
+          style; phase colours named by the header labels
     data_quality:
       score: 15
       max: 15
@@ -182,25 +174,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: FS, SS and FF links, parallel and overlapping tasks, multi-predecessor
-          tasks, four phases
+        comment: FS, SS and FF links, multi-predecessor tasks, parallel tasks, four
+          phases
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic software project lifecycle with concrete task
-          names
+        comment: Neutral software project with concrete task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked every FS link: Stakeholder end Jan 10 = Document Specs start,
-          Document Specs end Jan 17 = Architecture/UI start-or-before, Database Schema
-          end Jan 31 = Backend start, UI/UX end Jan 30 = Frontend start, Frontend
-          end Feb 18 = Integration start, Integration end Feb 28 = Integration Testing
-          start, Integration Testing end Mar 8 = UAT start; no successor starts early'
+        comment: 'Checked every FS link in data and render: Document Specs Jan 10
+          = Stakeholder end, Architecture Jan 17 / UI Jan 20 >= Jan 17, Backend Jan
+          31 >= Jan 31 and Jan 27, Frontend Jan 30 = UI end, Integration Feb 18 =
+          Frontend end, Integration Testing Feb 28, UAT Mar 8; no successor starts
+          early. Group spans match min start / max end'
     code_quality:
       score: 10
       max: 10
@@ -210,13 +201,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom in the six zones, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -245,35 +236,35 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'Default: grammar-of-graphics layers with geom_segment + arrow();
-          the dependency legend is hand-built from geoms rather than a mapped scale'
+        passed: true
+        comment: 'Default: geom_segment layers with arrow(); the dependency legend
+          is hand-built from geoms rather than a mapped linetype/colour scale'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips() with .title()/.line() formatting on bars, headers
-          and each arrow (link and type) in the HTML output
+        passed: true
+        comment: layer_tooltips() with .title()/.line() on header bars, task bars
+          and every arrow (link and type) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15263
-    code: no_defect_improvement
-    note: '#15263 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-03T11:43:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - custom-legend
+  - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - minimal-chrome

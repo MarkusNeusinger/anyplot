@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 89/100 | Updated: 2026-12-03
 """
 
 import os
@@ -96,8 +96,8 @@ exons = [
     (55_200_500, 55_201_000),
     (55_203_800, 55_205_000),
 ]
-gene_rows = [("genes", "gene", 55_086_714, 55_205_000, "+", "EGFR", np.nan)]
-gene_rows += [("genes", "exon", s, e, "+", f"EGFR exon {i + 1}", np.nan) for i, (s, e) in enumerate(exons)]
+gene_rows = [("genes", "gene", 55_086_714, 55_205_000, "+", "GENE7A", np.nan)]
+gene_rows += [("genes", "exon", s, e, "+", f"GENE7A exon {i + 1}", np.nan) for i, (s, e) in enumerate(exons)]
 gene_rows += [("genes", "UTR", 55_086_714, 55_087_000, "+", "5' UTR", np.nan)]
 gene_rows += [("genes", "UTR", 55_204_500, 55_205_000, "+", "3' UTR", np.nan)]
 
