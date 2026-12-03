@@ -2,138 +2,130 @@ library: plotnine
 language: python
 specification_id: bar-diverging
 created: '2025-12-25T22:47:40Z'
-updated: '2026-08-18T13:00:00Z'
+updated: '2026-12-03T05:42:36Z'
 generated_by: claude-sonnet
-workflow_run: 32138429563
+workflow_run: 47043796241
 issue: 2009
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - Added redundant per-bar value labels (+72 ... -62) directly addressing the attempt-1
-    VQ-04/DE-03 feedback — sentiment is now legible via bar direction, color, AND
-    explicit signed numbers, and every bar's magnitude is called out rather than just
-    the two extremes
-  - 'Correct diverging bar chart: 12 categories sorted from +72 (Mobile App) down
-    to -62 (Warranty) with a clear geom_hline zero baseline, matching the spec''s
-    request to sort by value and mark the baseline'
-  - 'Theme-adaptive chrome is threaded through correctly — backgrounds, grid, axis
-    text, title, and legend border all flip between #FAF8F1/#1A1A17 while the Imprint
-    data colors (#009E73/#AE3030) stay pixel-identical across light and dark renders'
-  - Clean, deterministic data (realistic customer-satisfaction categories, no randomness)
-    with descriptive unit-bearing axis titles and the exact mandated title format;
-    legend labels match the sentiment field
+  - 'Correct diverging bar chart that meets all four ''A good version shows'' properties:
+    horizontal bars sorted from +72 (Mobile App) to -62 (Warranty), every bar starting
+    at zero on an untruncated value axis, a geom_hline zero baseline across the full
+    span, and one color per direction'
+  - 'Semantic Imprint exception applied correctly: Positive in brand green #009E73
+    and Negative in matte red #AE3030, with the legend held in Positive-then-Negative
+    order through scale_fill_manual(limits=...)'
+  - Theme tokens threaded through every chrome element, including both major and minor
+    grids at INK with alpha 0.10/0.05, so the dark render is as calm and readable
+    as the light one
+  - Signed value labels sit just outside each bar end, placed by a gap derived from
+    the data range (LABEL_GAP) and aligned outward per side, giving a color-independent
+    cue for direction and magnitude
+  - 'Idiomatic plotnine grammar: plain from plotnine import (...), column-name constants
+    that title the axes and legend automatically, coord_flip for horizontal bars,
+    and a Data block that ends in one tidy df'
   weaknesses:
-  - Import section still uses a heavy importlib.util.spec_from_file/module_from_spec
-    workaround plus per-symbol reassignment (aes = plotnine.aes, coord_flip = plotnine.coord_flip,
-    ...) to dodge the implementations/python/plotnine.py self-shadowing issue. Every
-    other plotnine implementation in the catalog (e.g. violin-box, area-cumulative-flow)
-    solves the same problem with a two-line sys.path filter and a normal `from plotnine
-    import (...)` block — simplify to that pattern
-  - Design is solid but still reads as a well-executed grammar-of-graphics default
-    rather than a distinctive plotnine showcase — no facet/stat layer or extra annotation
-    beyond the per-bar value labels calls out the single best/worst category
-  - panel_grid_major_y (alpha=0.10) renders as fairly visible vertical gridlines in
-    both previews — could be pulled a touch more subtle for a more polished feel
+  - 'Suggestion: drop the category-axis grid lines (panel_grid_major_y after coord_flip)
+    and keep only the value-axis grid, which the style guide recommends for bar charts.'
+  - 'Suggestion: geom_col() is the shorter form of geom_bar(stat="identity").'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-diverging · python · plotnine · anyplot.ai" centered at top in dark ink, clearly legible. Y-axis "Product Category" with 12 category labels (Mobile App ... Warranty), X-axis "Net Satisfaction Score (%)" with tick labels -40/0/40/80, all in dark/soft-dark ink, clearly legible. Subtle vertical gridlines at tick positions. Legend box "Sentiment" (Negative/Positive) with visible border sits to the right of the plot, fully readable, not overlapping data.
-      Data: 12 horizontal bars sorted from +72 (Mobile App, top) to -62 (Warranty, bottom). Positive bars are Imprint green (#009E73), negative bars are Imprint red (#AE3030). A darker vertical line marks the zero baseline. Each bar has a signed value label (+72, +45, ..., -48, -62) printed just past its end in soft ink, giving a color-independent redundant cue for direction and magnitude.
+      Background: Warm off-white matching #FAF8F1, not pure white.
+      Chrome: The title "bar-diverging · python · plotnine · anyplot.ai" is centered at the top in dark ink at about 46% of the width. The y-axis title "Product Category" and the x-axis title "Net Satisfaction Score (%)" are in dark ink. The tick labels -40, 0, 40 and 80 and the 12 category labels are in soft dark ink. An L-shaped axis line runs on the left and bottom. Grid lines are very faint at the value ticks and the categories. The "Sentiment" legend sits on the right on an elevated fill with no frame, listing Positive (green) then Negative (red). All text is readable.
+      Data: 12 horizontal bars are sorted from Mobile App +72 at the top to Warranty -62 at the bottom. The positive bars are #009E73 and the negative bars #AE3030. A dark zero baseline runs the full height. Signed value labels (+72 … -62) sit just outside each bar end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis titles, tick labels, category labels, and legend now render in light ink (near-white/soft-light), clearly legible against the dark surface — no dark-on-dark issues found anywhere (title, ticks, category labels, value labels, legend text all confirmed readable). Gridlines and zero-baseline line are light-colored and visible but subtle.
-      Data: Bar colors, sort order, value labels, and zero-baseline position are pixel-identical to the light render — confirms only chrome (background/text/grid/legend frame) flipped between themes, not the data-series colors.
+      Background: Warm near-black matching #1A1A17, not pure black.
+      Chrome: The title and axis titles are in light ink, and the tick and category labels in soft light ink. All are clearly readable, with no dark-on-dark text. Grid lines are faint and the same density as in the light render. The zero baseline and the axis lines are light grey. The legend sits on a #242420 elevated fill with readable text.
+      Data: The bar colors (#009E73 and #AE3030), sort order, baseline position and value labels are identical to the light render; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via theme(); readable in both themes
-          with no overflow, but sizes are on the smaller side rather than perfectly
-          tuned
+        comment: 'Title 12, axis titles 10, ticks and legend 8, value labels 7: all
+          at the style-guide sizes and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between bars, labels, category text, or legend
+        comment: Value labels clear their bar ends and the grid; no text collisions
+          in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars at width=0.7 are clearly visible and well-spaced for the
-          category count
+        comment: 12 bars at width 0.7 are clearly visible; the legend swatches match
+          the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Red/green pair is CVD-confusable in isolation, but sentiment is
-          now triple-redundant: bar direction (left/right of zero), color, AND explicit
-          signed value labels — hue is no longer the sole signal'
+        comment: Red/green is backed up by the side of zero and by the signed value
+          labels, so hue is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a healthy majority of the 3200x1800 canvas with balanced
-          margins; legend sits near the plot, not isolated
+        comment: 3200x1800 canvas well used, with balanced margins; the legend sits
+          close to the plot; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Product Category'' and ''Net Satisfaction Score (%)'' are descriptive
-          with units'
+        comment: '''Product Category'' and ''Net Satisfaction Score (%)'' are descriptive,
+          with a unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Positive=#009E73, Negative=#AE3030 — both Imprint palette members,
-          semantic exception justified by spec's own positive/negative framing; backgrounds
-          and chrome are theme-correct in both renders
+        comment: 'Semantic exception: Positive #009E73 and Negative #AE3030; correct
+          backgrounds; grid, axis and text from the theme tokens in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Semantic color mapping, sorted layout, and value labels show intentional
-          hierarchy, but overall still reads as a competently configured theme_minimal
-          rather than a highly distinctive design
+        comment: Clean style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: theme_minimal, generous whitespace, spines mostly removed; grid could
-          be a touch more subtle
+        comment: Value labels are placed by a gap derived from the data range and
+          aligned outward per side; the legend sits on an elevated fill without a
+          frame
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Sort-by-value + zero baseline + per-bar value labels together create
-          a clear, immediately readable narrative from top performer to biggest laggard
+        comment: The data is displayed sorted as the Notes ask; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -143,29 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct diverging bar chart with bars extending in opposite directions
-          from a zero baseline
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contrasting colors, explicit zero-baseline line, and value-sorted
-          bars all present
+        comment: 'Contrasting colors, horizontal orientation, a zero baseline across
+          the full span, and sorting by value: all Notes and good-version bullets
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on the flipped y-axis, value on x-axis; all 12 data points
-          visible
+        comment: Bars start at zero, the value axis covers -62..72 untruncated, and
+          the ticks at 40-unit steps are readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; legend labels
-          (Negative/Positive) match the sentiment field
+        comment: Mandated title; the 'Sentiment' legend reads Positive/Negative
     data_quality:
       score: 15
       max: 15
@@ -175,24 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both positive and negative values across a wide magnitude range
-          (+72 to -62)
+        comment: Both directions, short bars near zero and an asymmetric spread
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer satisfaction survey across product/service categories —
-          real, neutral, comprehensible scenario
+        comment: 'Net satisfaction scores across e-commerce service areas: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Net satisfaction scores in the plausible -100..+100 range noted by
-          the spec
+        comment: Net scores from -62 to +72 sit within the -100..+100 range of a net
+          score; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,62 +190,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; Imports -> Data -> Plot -> Save order preserved
+        comment: Imports, tokens, Data, Plot and Save run top to bottom with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported plotnine symbol is used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unnecessarily heavy importlib.util module-loading workaround plus
-          per-symbol reassignment for what every other plotnine implementation solves
-          with a two-line sys.path filter
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save() with correct dpi/units, no
-          deprecated calls
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Clean layered grammar-of-graphics usage: geom_bar + geom_hline +
-          two geom_text layers + coord_flip + scale_fill_manual'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-layer data override (separate pos_df/neg_df feeding two geom_text
-          layers within one plot object) showcases a ggplot2-family-specific layering
-          capability beyond generic bar-chart code
+        comment: Grammar-of-graphics layering with ggplot/aes/geom_bar/coord_flip;
+          the column-name titles and the limits follow the library prompt's mandated
+          pattern
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T05:38:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
-  patterns:
-  - data-generation
+  - annotations
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
   - grid-styling
