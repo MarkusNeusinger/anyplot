@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: bubble-basic
 created: '2025-12-23T01:30:31Z'
-updated: '2026-12-03T06:31:17Z'
+updated: '2026-12-03T06:38:34Z'
 generated_by: claude-sonnet
-workflow_run: 47049775039
+workflow_run: 47050902038
 issue: 755
 language_version: 3.14.10
 library_version: 0.13.2
@@ -15,44 +15,41 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
+  - 'Bubble area is proportional to population: sizes=(0, 650) with size_norm=(0,
+    max) makes twice the population twice the area, and the 10 M bubbles stay visible.'
   - One sns.scatterplot call maps x, y, hue and size from a tidy DataFrame, with seaborn's
     combined hue+size legend placed via sns.move_legend.
   - Log x-axis with curated thousands-formatted ticks spreads all four income tiers
     across the width instead of crushing the Low Income cluster.
   - Translucent bubbles (alpha 0.58) with page-colored outlines keep overlapping bubbles
     distinguishable in both themes.
-  - Size-legend circles carry the data marks' translucency and stay visible on the
-    elevated legend panel in both themes.
   - 'Theme tokens threaded through sns.set_theme rc params: both renders pass legibility
     with identical Imprint data colors.'
   weaknesses:
-  - 'SC-02 (both): bubble area is not proportional to population (C1) — seaborn normalizes
-    the observed 10-~55 M range linearly onto sizes=(50, 650), so the 10 M legend
-    circle has about 1/12 the area of the 50 M circle instead of 1/5 → area proportional
-    to the value (twice the population, twice the area). Likely cause: sizes=(50,
-    650) with the default size_norm; pass size_norm=(0, df[POPULATION].max()) with
-    sizes=(0, k), or map s = value * k.'
+  - 'VQ-03 (both): the size legend''s reference circles are drawn with a gray INK_SOFT
+    fill and a solid INK_SOFT outline, while the data bubbles carry a page-colored
+    outline → reference circles outlined like the data marks (page-colored edge, same
+    alpha). Likely cause: handle.set_markeredgecolor(INK_SOFT) in the legend loop.'
   - 'Suggestion: the legend title "Income Tier / Population (M)" repeats the two sub-headers
     seaborn already writes inside the legend; a single title or none would shorten
     the panel.'
-  - 'Suggestion: listing the size legend''s levels explicitly (legend="full" or a
-    sizes key that reaches the largest bubble) would let readers read the biggest
-    bubbles off the key.'
+  - 'Suggestion: a size key level near the largest bubble (~60 M) would let readers
+    read the biggest bubbles off the key.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "bubble-basic · python · seaborn · anyplot.ai" in dark ink, centered, ~45 % of width. Axis labels "Healthcare Spending ($ / year)" (log x, ticks 100/300/1,000/3,000/8,000) and "Child Mortality (per 1,000 births)" (0-140) dark and readable; soft-gray tick labels readable. Elevated cream legend upper right with semibold title "Income Tier / Population (M)", tier entries and size circles 10-50 in translucent gray.
+      Chrome: Title 'bubble-basic · python · seaborn · anyplot.ai' in dark ink, centered; axis labels 'Healthcare Spending ($ / year)' (log x, ticks 100/300/1,000/3,000/8,000) and 'Child Mortality (per 1,000 births)' (0-140) dark and readable; soft-gray tick labels readable. Elevated cream legend upper right with semibold title, four tier entries and size circles 10-50 in translucent gray; the 10 M circle is now about 1/5 the area of the 50 M circle.
       Data: 60 bubbles, Low Income #009E73, Lower-Middle #C475FD, Upper-Middle #4467A3, High #BD8233; alpha ~0.58 with page-colored outlines keep overlapping bubbles distinguishable. No trend line or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, axis labels and tick labels in light ink, all readable; legend panel dark elevated with light text and light-gray translucent size circles. No dark-on-dark text.
+      Chrome: Title, axis labels and tick labels in light ink, all readable; dark elevated legend panel with light text and light-gray translucent size circles. No dark-on-dark text.
       Data: Same four Imprint colors and positions as the light render; outlines now dark page color. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,28 +58,29 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt; all readable
-          in both themes, no dark-on-dark text.
+          in both themes, no dark-on-dark or light-on-light text.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubble overlap in the Lower-Middle and Upper-Middle
+        comment: No text collisions; bubble overlap in the Upper-Middle and High Income
           clusters is handled by alpha 0.58 and page-colored outlines (permitted by
-          C2).
+          the spec).
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 60 bubbles at 50-650 pt area are prominent; legend hue dots and size
-          circles visible in both themes.
+        passed: false
+        comment: 60 bubbles prominent and visible in both themes; size-legend reference
+          circles carry a solid INK_SOFT outline and gray fill while the data bubbles
+          carry a page-colored outline (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue, amber are CVD-distinguishable; no red-green
+        comment: Green, purple, blue and amber are CVD-distinguishable; no red-green
           sole signal.
       - id: VQ-05
         name: Layout & Canvas
@@ -113,26 +111,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Log x-axis with curated 100/300/1,000/3,000/8,000 ticks and thousands
-          formatting, semibold legend title on an elevated panel: decisions beyond
+        passed: false
+        comment: 'Log x-axis with curated 100/300/1,000/3,000/8,000 thousands-formatted
+          ticks and a semibold legend title on an elevated panel: decisions beyond
           the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Tightened legend padding/markerscale so the combined legend stays
-          out of the data; tick marks suppressed (length=0) for a quieter frame.
+        passed: false
+        comment: Tightened legend padding, labelspacing and markerscale keep the combined
+          legend compact in the empty corner; major tick marks suppressed (length=0).
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The log scale chosen by the implementation spreads the tiers evenly
-          so the inverse spending/mortality gradient reads at a glance.
+        passed: false
+        comment: The log scale chosen by the implementation spreads the four tiers
+          so the falling spending/mortality gradient reads at a glance.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,15 +138,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bubble chart; categorical color is the optional feature the
-          Notes allow; no trend line, callouts or other layers.
+        comment: Correct bubble chart; the categorical color is the optional feature
+          the Notes allow; no trend line, callouts or other layers.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Alpha, outline and size legend present; C1 missed: seaborn''s linear
-          range normalization makes area not proportional to population (defect line).'
+        comment: Alpha, outline and size legend present; bubble area proportional
+          to population via sizes=(0, 650) with size_norm=(0, max); no unasked layers.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,8 +159,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend labels readable text for tier and
-          Population (M).
+        comment: Title in the mandated format; legend entries are reader text for
+          tier and Population (M).
     data_quality:
       score: 15
       max: 15
@@ -172,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: x, y, size and optional category all shown; overlap and size range
+        comment: x, y, size and optional category shown; overlap and a wide size range
           exhibited.
       - id: DQ-02
         name: Realistic Context
@@ -186,8 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Spending $35-8,500, mortality 0.5-150 per 1,000, population 10-~55
-          M: plausible for the domain. No Check values in the spec.'
+        comment: 'Spending $35-8,500, mortality 0.5-150 per 1,000, population 10-~60
+          M: plausible. The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -230,24 +228,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Single sns.scatterplot call encodes x, y, hue and size from a tidy
-          DataFrame; sns.set_theme rc and sns.move_legend are idiomatic.
+          DataFrame; sns.set_theme rc and sns.move_legend are idiomatic. Raised for
+          size_norm/sizes control of the size mapping.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Uses seaborn's combined hue+size 'brief' legend and sns.move_legend
-          with legend kwargs, seaborn-specific conveniences.
+        comment: seaborn's combined hue+size 'brief' legend and sns.move_legend with
+          legend kwargs, seaborn-specific conveniences.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T06:27:36Z'
+  rendered_at: '2026-12-03T06:35:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - bubble-sizing
+  - legend-customization
+  - log-scale
   patterns:
   - data-generation
   - iteration-over-groups
@@ -255,3 +256,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready
