@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-weighted
 created: '2026-01-08T15:59:07Z'
-updated: '2026-11-22T06:33:26Z'
+updated: '2026-12-03T13:29:05Z'
 generated_by: claude-sonnet
-workflow_run: 44993807713
+workflow_run: 47115050833
 issue: 3290
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,74 +12,64 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-w
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 77
+quality_score: 81
 review:
   strengths:
+  - 'Weighted Fruchterman-Reingold spring layout pulls heavy partners together: USA,
+    Canada and Mexico cluster, China sits beside its Asian partners'
   - Edge widths scale clearly with trade volume, from a visible 30 to a dominant 620,
     in both themes
-  - Legend line samples are labelled with the weights they stand for and match the
-    drawn edges
+  - Legend line samples are labelled with the weights they stand for (30/320/620)
+    and match the drawn edges
+  - Subtitle names both encodings, edge thickness and node size (weighted degree)
   - Theme tokens threaded through title, subtitle, labels and legend; no dark-on-dark
     text
-  - Nodes and labels drawn on top of the edges, INK outline keeps nodes crisp on both
-    backgrounds
   weaknesses:
-  - 'SC-02 (both): nodes sit on a fixed wobbling circle in order of first appearance,
-    not on the force-directed or spring layout the spec asks for (C2), so USA, China
-    and their heavy partners are spread around the ring and many edges cross the centre
-    (C5) → positions from a spring layout weighted by trade volume. Likely cause:
-    the np.linspace angle/radius block.'
-  - 'SC-02 (both): node size encodes weighted degree but no legend or caption names
-    it (C4) → name it, e.g. in the subtitle (''node size = total trade''). Likely
-    cause: the per-node geom_point layers carry no guide and the subtitle mentions
-    only edge thickness.'
-  - 'VQ-01 (both): legend entries at 7 pt, below the style guide''s 8 pt legend reference
-    → 8 pt (+1 pt). Likely cause: legend_text=element_text(size=7).'
-  - 'VQ-05 (both): the legend title ''Trade volume'' runs into the legend frame''s
-    right edge with no padding → keep a few px of padding inside the frame. Likely
-    cause: legend title width at size 8 against the framed legend_background.'
-  - 'CQ-01 (code): line 39 assigns EDGES the list ["Source", "Target"], not one string
-    constant per column role → SOURCE and TARGET string constants with # role: comments.
-    Likely cause: the two edge columns bundled into one constant.'
-  - 'Suggestion: emphasise the USA-China-Canada-Mexico hub with a label weight or
+  - 'SC-02 (both): the Germany-China edge (170) runs almost collinear with the Germany-Japan
+    edge (45) and passes under the Japan node, so the two thicknesses merge and the
+    line reads as Germany-Japan-China (C5) → a layout start or force balance that
+    keeps Japan off the Germany-China line. Likely cause: the seed rng(3) and the
+    0.3 + strength attraction term in the spring loop (lines 79-93).'
+  - 'Suggestion: emphasise the USA-China-Canada-Mexico core with a label weight or
     size step.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: bold title 'network-weighted · python · plotnine · anyplot.ai', grey subtitle, bold dark node labels, framed legend 'Trade volume (billion USD)' with 30/320/620 samples; all readable (legend title touches its frame's right edge)
-      Data: 14 green #009E73 nodes with dark outlines on a wobbling circle, sized by weighted degree (USA and China largest); blue #4467A3 edges at alpha 0.55, thickness from thin India-UK to heavy USA-Canada
+      Chrome: bold title 'network-weighted · python · plotnine · anyplot.ai', grey subtitle naming edge thickness and node size, bold dark node labels, framed legend 'Trade volume (billion USD)' with 30/320/620 samples; all readable
+      Data: 14 green #009E73 nodes with dark outlines placed by a weighted spring layout (USA hub bottom-centre with Canada and Mexico, China to its right), sized by weighted degree; blue #4467A3 edges at alpha 0.55 from the thin Mexico-Canada and UK-India to the heavy USA-Canada; the Germany-China edge runs under the Japan node
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, labels and legend in light ink; legend frame light grey; no dark-on-dark text
-      Data: same green nodes (outline now light ink) and same blue edges and widths as the light render; thinnest edge faint but visible
+      Chrome: title, subtitle, node labels and legend in light ink; legend frame light grey on the elevated fill; no dark-on-dark text
+      Data: same green nodes (outlines now light ink), same blue edges, widths and positions as the light render; thinnest edges faint but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 12 pt, subtitle 9 pt, node labels bold, readable in both themes;
-          legend entries at 7 pt sit below the 8 pt legend reference (defect line)
+        passed: true
+        comment: Title 12 pt, subtitle 9 pt, legend 8 pt, bold node labels; all set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels clear of nodes and of each other; labels drawn over edges
+        comment: No text collides with other text; node labels sit above their nodes
+          and are drawn over the edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thinnest edge (30) visible in both themes; legend line samples clearly
-          graded 30/320/620; nodes outlined in INK
+        comment: The thinnest edges (30, 35) stay visible in both themes; legend line
+          samples match the edges; nodes outlined in INK
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,11 +78,11 @@ review:
         comment: Green nodes and blue edges, CVD-safe, good contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800 canvas; the legend title 'Trade volume' runs into the legend
-          frame's right edge (defect line)
+        passed: true
+        comment: The spring layout spreads across the 3200x1800 canvas; the legend
+          sits next to the drawing and has padding inside its frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -115,7 +105,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -127,9 +117,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Hubs read through the spring layout and node size, both of which
+          the Notes ask for; no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,26 +131,25 @@ review:
         comment: Weighted network with edge thickness mapped to weight
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'C2 missed: nodes on a fixed circle, not a force-directed/spring
-          layout, so heavily linked nodes are not drawn together and many edges cross
-          the centre (C5); C4 missed: node size encodes weighted degree but no legend
-          or caption names it (defect lines)'
+        comment: 'C1-C4 met (spring layout weighted by trade, weight legend, node
+          size named in the subtitle); C5 partly missed: the Germany-China edge runs
+          along the Germany-Japan edge and under the Japan node (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; edge widths follow weights
+        comment: Layout-positioned type; edge widths follow the weights
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'network-weighted · python · plotnine · anyplot.ai'; legend
-          'Trade volume (billion USD)'
+          'Trade volume (billion USD)'; node size named in the subtitle
     data_quality:
       score: 15
       max: 15
@@ -169,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, heavy and light links, peripheral single-link nodes, weighted-degree
-          node sizes
+        comment: Hubs, heavy and light links, peripheral single-link nodes, varied
+          weighted degree
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,25 +172,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 30-620 billion USD, plausible magnitudes; no Check values
-          in the spec
+        comment: 'Checked: weights from 30 to 620 billion USD match the legend breaks
+          30/320/620 (lines 46-67, 112); no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: EDGES is a two-item list, not one string constant per column role
-          (static check; defect line)
+        passed: true
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and layout
+        comment: Seeded default_rng(3) for the layout start
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,8 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised positions and degree; the per-node geom_point list keeps
-          node size off the edge size scale, which plotnine's single size scale requires
+        comment: 'The Fruchterman-Reingold loop (lines 79-94) is allowed: networkx
+          is not available, and no available call computes a spring layout'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,6 +219,7 @@ review:
         max: 5
         passed: false
         comment: Grammar-of-graphics layers with geom_segment/geom_point/geom_text
+          and a size scale
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,18 +228,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-22T06:29:59Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T13:25:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
-  - normalization
+  - network-layout
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
