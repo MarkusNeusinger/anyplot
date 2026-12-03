@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -82,7 +82,7 @@ df = pd.DataFrame(
 table = df.pivot_table(index=SOURCE, columns=TARGET, values=WEIGHT, sort=False)
 names = list(table.index)
 table = table.reindex(index=names, columns=names)
-lo, hi = 0.0, float(np.nanmax(table.to_numpy()))
+lo, hi = 0.0, float(np.ceil(np.nanmax(table.to_numpy()) * 4) / 4)
 n_nodes = len(names)
 
 SIZE = 2400
@@ -113,8 +113,8 @@ chart = pygal.StackedBar(
         opacity="1",
         opacity_hover="1",
         title_font_size=66,
-        label_font_size=36,
-        major_label_font_size=36,
+        label_font_size=44,
+        major_label_font_size=44,
         stroke_width=0,
     ),
 )
@@ -155,7 +155,7 @@ for tick in np.linspace(lo, hi, 5):
         f'<line x1="{bar_x + bar_w}" y1="{y:.1f}" x2="{bar_x + bar_w + 12}" y2="{y:.1f}" stroke="{INK_SOFT}" stroke-width="3"/>'
     )
     bar.append(
-        f'<text x="{bar_x + bar_w + 20}" y="{y + 13:.1f}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">{tick:.2f}</text>'
+        f'<text x="{bar_x + bar_w + 20}" y="{y + 15:.1f}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">{tick:.2f}</text>'
     )
 svg = svg.replace("</svg>", "".join(bar) + "</svg>")
 
