@@ -2,126 +2,128 @@ library: altair
 language: python
 specification_id: calibration-curve
 created: '2025-12-26T19:36:31Z'
-updated: '2026-05-10T10:57:15Z'
-generated_by: claude-haiku
-workflow_run: 25626640636
+updated: '2026-12-03T10:29:59Z'
+generated_by: claude-sonnet
+workflow_run: 47085330236
 issue: 2331
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/altair/plot-dark.html
-quality_score: 63
+quality_score: 85
 review:
   strengths:
-  - Two-panel layout pairs the calibration curve with the distribution of predictions
-  - Light render chrome uses the theme tokens with a subtle grid
-  - Tooltips on the bin points for the HTML output
+  - Brier score sits in the subtitle next to the model name, so it is clear which
+    model it belongs to
+  - Histogram binned by Vega-Lite's bin transform and count() aggregate, sharing the
+    0-1 probability scale with the curve
+  - Color and strokeDash on one Series field give a single legend that keys both the
+    model curve and the dashed diagonal
+  - Calibration bins computed with sklearn.calibration.calibration_curve
+  - Tooltips with formatted bin values on the points in the HTML output
   weaknesses:
-  - 'VQ-05 (both): canvas is 5079x4593, neither 3200x1800 nor 2400x2400 → 3200x1800
-    landscape. Likely cause: width=1600/height=900 views at scale_factor=3.0 with
-    no pad-to-target step.'
-  - 'VQ-01, VQ-07 (dark): the subtitle ''Brier Score: 0.1388'' renders near-black
-    on #1A1A17 and cannot be read → INK_SOFT light text. Likely cause: alt.Title color=INK
-    set for the title only, no subtitleColor.'
-  - 'VQ-03 (both): the histogram is 20 hairline slivers instead of contiguous bins
-    → bars spanning each bin''s width. Likely cause: mark_bar on bin centers with
-    a quantitative x and no x2.'
-  - 'SC-04 (both): title ''calibration-curve · altair · anyplot.ai'' lacks the language
-    → ''calibration-curve · python · altair · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'DQ-02 (both): no model name or domain appears anywhere → name a concrete model
-    and use. Likely cause: the subtitle only shows the score.'
-  - 'CQ-04 (code): lines 36-45 hand-write the per-bin loop → sklearn.calibration.calibration_curve(y_true,
-    y_prob, n_bins=10). Likely cause: manual binning.'
-  - 'Suggestion: thinner tick steps (0.1 / 0.2) and a y-only grid would calm the chart.'
+  - 'VQ-05 (both): the y-axis title ''Fraction of positives (observed default rate)''
+    is longer than the 185 px calibration panel and overruns its axis by about 80
+    px at the top and down to the x-axis title at the bottom → a title that fits the
+    axis length (taller calibration panel, about +60 px, or a shorter label). Likely
+    cause: calibration_panel height=185 with the long FRAC_POS title.'
+  - 'Suggestion: the histogram''s y axis shows only the 0 and 100 ticks; a tickCount
+    of 4 would make bin counts easier to read off.'
+  - 'Suggestion: the histogram could use the same 0.1 tick step as the curve above
+    so both x axes read alike.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 5079x4593 (near-square, oversized)
-      Chrome: title 'calibration-curve · altair · anyplot.ai', subtitle 'Brier Score: 0.1388', axis titles in title case, dense ticks every 0.04 (x) and 0.05 (y), grid on both axes; all readable
-      Data: #009E73 line with 10 points in an S-shape around a purple dashed diagonal; lower panel 'Distribution of Predicted Probabilities' shows 20 hairline green slivers instead of histogram bars
+      Background: warm off-white #FAF8F1, 3200x1800 landscape
+      Chrome: left-anchored title 'calibration-curve · python · altair · anyplot.ai', muted subtitle 'Gradient boosting classifier on loan default screening · Brier score 0.1388', axis titles and ticks dark and readable; subtle grid; long y-axis title overruns the short calibration panel
+      Data: #009E73 line with 10 filled points in an S-shape around a purple #C475FD dashed diagonal; boxed legend lower right; smaller histogram panel below with 20 contiguous green bars sharing the 0-1 axis
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks light; the subtitle 'Brier Score: 0.1388' stays near-black and is practically invisible (dark-on-dark)
-      Data: same green curve, purple diagonal and hairline histogram as the light render
-      Legibility verdict: FAIL (subtitle dark-on-dark)
+      Chrome: title, subtitle (light grey), axis titles, ticks and legend all light text and readable; no dark-on-dark
+      Data: identical green curve, purple diagonal and green histogram as the light render; grid subtle
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 13
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: subtitle ''Brier Score: 0.1388'' is near-black on #1A1A17
-          and practically unreadable (defect line)'
+        passed: true
+        comment: Explicit sizes (title 16, subtitle 11, axis titles 12, ticks 10,
+          legend 11); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; the legend sits in the empty lower-right area
+          below the curve
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Histogram drawn as hairline slivers (default bar width on a quantitative
-          x) instead of contiguous bins (defect line)
+        comment: Ten bin points at size 70 plus a 2.5 px line, contiguous histogram
+          bars with page-colored separators; legend line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple dashed line, CVD-safe
+        comment: 'Green solid curve vs purple dashed diagonal: hue plus dash, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
         passed: false
-        comment: Canvas 5079x4593, neither 3200x1800 nor 2400x2400 (defect line)
+        comment: 3200x1800 canvas well used, but the y-axis title overruns the short
+          calibration panel above and below its axis (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: Descriptive axis titles; probabilities are unitless
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark chrome wrong-theme: subtitle keeps the default black text on
-          the near-black page (defect line)'
+        passed: true
+        comment: 'Curve #009E73, diagonal second Imprint position #C475FD; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: 'Left-anchored title with a muted INK_SOFT subtitle carrying model,
+          domain and Brier score: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Dense grid on both axes with 0.04/0.05 tick steps; baseline only
+        comment: Legend boxed and placed in the empty corner under the curve; histogram
+          bars separated by page-colored strokes; x ticks every 0.1 match the calibration
+          bin edges
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy beyond the Notes
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -129,28 +131,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct calibration curve
+        comment: Correct reliability diagram with the optional histogram panel the
+          Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal, 10 bins, Brier score, histogram present
+        comment: 'Diagonal, 10 equal-width bins, Brier score in the subtitle naming
+          the model, histogram sharing the 0-1 axis and smaller, legend: all present
+          (C1-C4 met; C5 n/a for one model)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes 0-1, bin means plotted correctly
+        comment: Points at sklearn's per-bin (mean predicted, fraction positive) pairs,
+          straight segments, both axes 0-1
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'Title lacks the language segment: ''calibration-curve · altair ·
-          anyplot.ai'' (defect line)'
+        comment: Title 'calibration-curve · python · altair · anyplot.ai'; legend
+          keys both the model curve and the diagonal
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,23 +164,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: S-shaped miscalibration across the range plus distribution
+        comment: S-shaped miscalibration across the full range plus the prediction
+          distribution
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible classifier but no model name or domain anywhere (defect
-          line)
+        comment: Gradient boosting classifier on loan default screening, plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 10 equal-width bins, fractions 0-1, Brier 0.1388 computed
-          from the data'
+        comment: 'Checked: 10 equal-width bins via calibration_curve(n_bins=10), fractions
+          within 0-1, Brier 0.1388 computed from the data (np.mean((prob-outcome)**2))'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,47 +201,59 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas pad, sklearn for binning)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Hand-written bin loop that sklearn.calibration.calibration_curve
-          computes (defect line)
+        comment: Binning by sklearn.calibration.calibration_curve, histogram by Vega-Lite
+          bin + count(); no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with the current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Standard alt.Chart / layer / vconcat usage
+        passed: false
+        comment: Shared alt.X/alt.Y/alt.Scale objects across layers, vconcat panels,
+          histogram via the Vega-Lite bin transform and count() aggregate instead
+          of precomputed numpy
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip on the bin points for the HTML output
+        comment: strokeDash channel merged with color into one legend; tooltips with
+          formatted values on the bin points in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T10:26:17Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scikit-learn
+  - pillow
   techniques:
   - layer-composition
   - subplots
+  - legend-styling
+  - hover-tooltips
+  - histogram
   patterns:
   - data-generation
+  - dataframe-input
   dataprep:
   - binning
+  - calibration
   styling:
-  - grid-styling
+  - alpha-blending
+  - publication-ready
