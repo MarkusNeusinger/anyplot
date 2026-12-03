@@ -1,63 +1,74 @@
 """ anyplot.ai
 scatter-3d: 3D Scatter Plot
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 72/100 | Created: 2026-05-08
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 77/100 | Updated: 2026-12-03
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+import seaborn as sns
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# Imprint palette, position 1
 BRAND = "#009E73"
 
+sns.set_theme(
+    style="ticks",
+    rc={
+        "figure.facecolor": PAGE_BG,
+        "axes.facecolor": PAGE_BG,
+        "axes.edgecolor": INK_SOFT,
+        "axes.labelcolor": INK,
+        "text.color": INK,
+        "xtick.color": INK_SOFT,
+        "ytick.color": INK_SOFT,
+    },
+)
+
+# Constants
+N_SAMPLES = 150
+SEED = 42
+SOIL_PH = "Soil pH"  # role: x
+ORGANIC_MATTER = "Organic matter (%)"  # role: y
+MOISTURE = "Moisture content (%)"  # role: z
+
 # Data
-np.random.seed(42)
-n_points = 150
-cluster1_x = np.random.normal(-2, 0.8, n_points // 3)
-cluster1_y = np.random.normal(2, 0.8, n_points // 3)
-cluster1_z = np.random.normal(1, 0.8, n_points // 3)
-
-cluster2_x = np.random.normal(1, 0.8, n_points // 3)
-cluster2_y = np.random.normal(-1, 0.8, n_points // 3)
-cluster2_z = np.random.normal(3, 0.8, n_points // 3)
-
-cluster3_x = np.random.normal(2, 0.8, n_points - 2 * (n_points // 3))
-cluster3_y = np.random.normal(1, 0.8, n_points - 2 * (n_points // 3))
-cluster3_z = np.random.normal(-1, 0.8, n_points - 2 * (n_points // 3))
-
-x = np.concatenate([cluster1_x, cluster2_x, cluster3_x])
-y = np.concatenate([cluster1_y, cluster2_y, cluster3_y])
-z = np.concatenate([cluster1_z, cluster2_z, cluster3_z])
+np.random.seed(SEED)
+n_per_site = [N_SAMPLES // 3, N_SAMPLES // 3, N_SAMPLES - 2 * (N_SAMPLES // 3)]
+site_means = [(5.4, 6.0, 24.0), (6.8, 3.0, 36.0), (7.4, 5.0, 12.0)]
+blocks = [
+    np.column_stack([np.random.normal(mean[i], spread, n) for i, spread in enumerate((0.3, 0.8, 4.0))])
+    for mean, n in zip(site_means, n_per_site, strict=True)
+]
+df = pd.DataFrame(np.vstack(blocks), columns=[SOIL_PH, ORGANIC_MATTER, MOISTURE])
 
 # Plot
-fig = plt.figure(figsize=(16, 9), facecolor=PAGE_BG)
+fig = plt.figure(figsize=(8, 4.5), dpi=400)
 ax = fig.add_subplot(111, projection="3d")
-ax.set_facecolor(PAGE_BG)
 
-ax.scatter(x, y, z, c=BRAND, s=200, alpha=0.7, edgecolors=PAGE_BG, linewidth=0.5)
+ax.scatter(df[SOIL_PH], df[ORGANIC_MATTER], df[MOISTURE], c=BRAND, s=60, alpha=0.7, edgecolors=PAGE_BG, linewidth=0.4)
 
-# Style
-ax.set_xlabel("Feature A", fontsize=20, color=INK, labelpad=10)
-ax.set_ylabel("Feature B", fontsize=20, color=INK, labelpad=10)
-ax.set_zlabel("Feature C", fontsize=20, color=INK, labelpad=10)
-ax.set_title("scatter-3d · seaborn · anyplot.ai", fontsize=24, fontweight="medium", color=INK, pad=20)
+ax.set_xlabel(SOIL_PH, fontsize=10, labelpad=6)
+ax.set_ylabel(ORGANIC_MATTER, fontsize=10, labelpad=6)
+ax.set_zlabel(MOISTURE, fontsize=10, labelpad=6)
+ax.set_title("Soil sample properties · scatter-3d · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium")
+ax.tick_params(axis="both", labelsize=8)
 
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-ax.xaxis.pane.set_facecolor(PAGE_BG)
-ax.yaxis.pane.set_facecolor(PAGE_BG)
-ax.zaxis.pane.set_facecolor(PAGE_BG)
-ax.xaxis.pane.set_edgecolor(INK_SOFT)
-ax.yaxis.pane.set_edgecolor(INK_SOFT)
-ax.zaxis.pane.set_edgecolor(INK_SOFT)
+for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+    axis.pane.set_facecolor(PAGE_BG)
+    axis.pane.set_edgecolor(INK_SOFT)
+    axis._axinfo["grid"].update(color=INK_SOFT, linewidth=0.5, alpha=0.5)
 
 ax.view_init(elev=20, azim=45)
 
+# Save
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
