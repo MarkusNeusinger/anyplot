@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 silhouette-basic: Silhouette Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -83,7 +83,7 @@ plot = (
     + geom_text(aes(x="x", y="row", label="label"), data=labels_df, size=4, hjust=1, color=INK_SOFT)
     + geom_text(aes(x="x", y="row", label="label"), data=avg_label, size=4, hjust=0, vjust=0, color=INK_SOFT)
     + scale_color_manual(values=IMPRINT_PALETTE)
-    + scale_x_continuous(limits=[low - 0.3, 1.0])
+    + scale_x_continuous(limits=[low - 0.17, 1.0])
     + labs(
         x=SILHOUETTE,
         y="Sample Index (sorted within cluster)",
