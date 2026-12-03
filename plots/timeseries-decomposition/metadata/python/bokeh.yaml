@@ -2,112 +2,101 @@ library: bokeh
 language: python
 specification_id: timeseries-decomposition
 created: '2025-12-31T10:55:05Z'
-updated: '2026-05-14T23:02:19Z'
-generated_by: claude-haiku
-workflow_run: 25890104219
+updated: '2026-12-03T15:49:59Z'
+generated_by: claude-sonnet
+workflow_run: 47141506703
 issue: 2992
-python_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/python/bokeh/plot-dark.html
-quality_score: 70
+quality_score: 83
 review:
   strengths:
-  - Decomposition computed with statsmodels seasonal_decompose (additive, period 12)
-  - Shared x_range links all four panels for synchronized pan and zoom in the HTML
-  - Each panel labelled with its component name and drawn on its own y scale
-  - Imprint positions 1-4 in canonical order with theme-correct text in both renders
+  - statsmodels seasonal_decompose (additive, period 12) computes the components
+  - One ColumnDataSource(df) feeds every panel by column name
+  - Shared DataRange1d links pan and zoom across all four panels in the HTML
+  - Canvas pinned to 3200x1800 with the CDP device-metrics override and the page background
+    set on the document, so no seams
+  - Panels aligned on a common left border, date axis only under the residual panel
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2561 instead of the canonical 3200x1800 (+1600
-    x +761 px) → 3200x1800. Likely cause: total_width = 4800, panel_height = 650 and
-    W, H = 4800, 2700 without the CDP Emulation.setDeviceMetricsOverride that pins
-    the viewport.'
-  - 'VQ-01 (both): tick labels at 16 pt and axis titles at 20 pt on a 4800 px canvas
-    read small beside the 26 pt panel titles (reference 34 pt ticks, 42 pt axis titles
-    at 3200 px) → about 22-24 pt ticks on a 3200 px canvas. Likely cause: major_label_text_font_size
-    = ''16pt'' with an oversized canvas.'
-  - 'VQ-06 (both): the y titles of panels 2-4 read ''Trend'', ''Seasonal'', ''Residual''
-    without a unit → ''Passengers (thousands)'' or a component title with the unit.
-    Likely cause: y_label arguments in the create_themed_figure calls.'
-  - 'VQ-07 (both): 1 px seams in an off-theme color run between the panels and along
-    the top/left canvas edge, light gray on the dark page → the page color. Likely
-    cause: the browser-default document background showing through the column layout
-    gaps.'
-  - 'CQ-01 (code): lines 60-113 define a helper create_themed_figure, and the file
-    has no Data/Plot zone markers or column constants → a flat loop over the panels
-    with DATE/VALUE constants above a single Data block. Likely cause: helper-function
-    structure.'
-  - 'CQ-04 (code): line 25 defines ELEVATED_BG, never used, and the comment on line
-    29 calls the Imprint hexes ''Okabe-Ito'' → remove the constant and correct the
-    comment. Likely cause: leftovers from an older palette.'
+  - 'VQ-01 (both): tick labels at 22 pt and axis titles at 22-24 pt are far below
+    the bokeh reference (34 pt ticks, 42 pt axis titles on 3200 px) and read small
+    beside the 28 pt panel titles → about 28-30 pt ticks and 30-32 pt axis titles
+    (+6 to +8 pt), with panel heights or min_border_left adjusted to keep the fit.
+    Likely cause: major_label_text_font_size = ''22pt'', axis_label_text_font_size
+    = ''22pt''/''24pt''.'
   - 'Suggestion: a HoverTool showing date and component value would add value to the
     HTML view.'
+  - 'Suggestion: the IMPRINT_PALETTE comment says ''all eight positions, one per component''
+    while only four components exist; a shorter list would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4800x2561.
-      Chrome: four stacked framed panels titled 'Original Series', 'Trend Component', 'Seasonal Component', 'Residual Component' in bold; italic y titles 'Passengers (thousands)', 'Trend', 'Seasonal', 'Residual'; a shared date axis 2018-2028 under the bottom panel only, without a visible axis title. Tick labels are small for the large canvas. Light grids in every panel. Thin near-white seams between panels and at the top/left edge. All text dark and readable.
-      Data: Original #009E73, Trend #C475FD, Seasonal #4467A3, Residual #BD8233, thin 3 px lines; trend smooth and slow, seasonal a repeating annual wave, residual irregular.
-      Legibility verdict: PASS (text small but readable)
+      Background: warm off-white #FAF8F1, canvas 3200x1800, no seams.
+      Chrome: four stacked framed panels titled 'Original Series · timeseries-decomposition · python · bokeh · anyplot.ai', 'Trend Component', 'Seasonal Component', 'Residual Component' in bold; every y title 'Passengers (thousands)'; shared date axis 2018-2028 with title 'Date' under the bottom panel only. Light grids in every panel. All text dark and readable; ticks on the small side (22 pt).
+      Data: Original #009E73, Trend #C475FD, Seasonal #4467A3, Residual #BD8233, 4 px lines; trend smooth and slow with unestimated edges, seasonal identical annual wave +/-30 over ten cycles, residual irregular +/-20.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: same layout; titles and labels in light ink, ticks soft gray; no dark-on-dark text. The seams between panels and at the top/left edge are visible light-gray lines on the dark page.
-      Data: colors identical to the light render; brand green clearly visible.
-      Legibility verdict: PASS (text small but readable)
+      Background: warm near-black #1A1A17, no seams.
+      Chrome: same layout; titles and axis titles in light ink, ticks soft gray; no dark-on-dark text.
+      Data: line colors identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 6
         max: 8
         passed: false
-        comment: Sizes set explicitly, but 16 pt ticks and 20 pt axis titles on a
-          4800 px wide canvas read small beside the 26 pt panel titles (defect line)
+        comment: Readable in both themes, but ticks 22 pt and axis titles 22-24 pt
+          sit well below the bokeh reference 34/42 pt and read small beside the 28
+          pt panel titles (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines visible in every panel
+        comment: 4 px lines clearly visible for 120 monthly points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One series per panel, good contrast
+        comment: Four distinct Imprint hues, each in its own panel; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 4800x2561, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800, panels fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Panels 2-4 y titles 'Trend', 'Seasonal', 'Residual' carry no unit
-          (defect line)
+        passed: true
+        comment: Every y axis 'Passengers (thousands)', x axis 'Date'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint positions 1-4 and correct backgrounds; off-theme 1 px seams
-          between panels and at the canvas edge (defect line)
+        passed: true
+        comment: Imprint positions 1-4 in canonical order; page background set on
+          the document, no seams; both themes correct
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -115,19 +104,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Panels stacked with spacing=0 and identical left borders so the four
+          plot frames align exactly, x axis only under the last panel, panel heights
+          computed to fill the canvas
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,19 +134,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Order, panel names, shared axis, own y scales, light grids all present
+        comment: Order original/trend/seasonal/residual, component titles, one shared
+          time axis, own y scales, light grids in every panel
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, components on y
+        comment: Date on x, each component on its own fitted y scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Legend N/A; panel titles name the components
+        comment: Title 'Original Series · timeseries-decomposition · python · bokeh
+          · anyplot.ai' (descriptive prefix allowed); legend N/A, each panel titled
     data_quality:
       score: 15
       max: 15
@@ -165,32 +158,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, repeating seasonal and irregular residual all visible over
-          10 cycles
+        comment: Rising trend, repeating annual season over 10 cycles, irregular residual
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly airline passengers
+        comment: Monthly airline passengers in thousands
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: seasonal amplitude about +/-30 matches 30*sin; trend 110-243
-          inside the 100-250 linspace'
+          inside the 100-250 linspace; residual within about +/-20 for sigma 10'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Helper function create_themed_figure, no Data/Plot zones, no column
-          constants (defect line)
+        passed: true
+        comment: 'Flat file: constants, Data block, one loop over the panels, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,35 +196,38 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused ELEVATED_BG and four copy-pasted panel blocks (defect line)
+        passed: true
+        comment: seasonal_decompose does the computation; one loop instead of copy-paste
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: figure, ColumnDataSource, column; correct but basic
+        passed: false
+        comment: One ColumnDataSource(df) read by every glyph through column names,
+          figure kwargs for borders and labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: x_range shared from p1 links pan and zoom across panels in the HTML
+        comment: A shared DataRange1d links pan and zoom of all four panels in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-03T15:46:15Z'
 impl_tags:
   dependencies:
   - statsmodels
@@ -243,8 +237,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
   dataprep:
   - time-series
+  - interpolation
   styling:
   - grid-styling
