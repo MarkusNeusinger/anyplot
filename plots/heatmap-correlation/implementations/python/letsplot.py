@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
-Library: letsplot 4.11.0 | Python 3.13.15
-Quality: 88/100 | Updated: 2026-08-18
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -35,8 +35,13 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 MIDPOINT = PAGE_BG  # imprint_div midpoint is theme-adaptive
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - realistic dataset with meaningful correlations
+# Column constants
+AXIS_LABEL = "Financial Metric"  # role: variables
+CORRELATION = "Correlation"  # role: correlation_matrix
+
+# Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
 np.random.seed(42)
 n = 200
 
@@ -60,52 +65,31 @@ df = pd.DataFrame(
         "Innovation": innovation_index,
         "Debt Ratio": debt_ratio,
     }
-)
+).corr()
 
-corr_matrix = df.corr()
-variables = corr_matrix.columns.tolist()
-var_pos = {v: i for i, v in enumerate(variables)}
+# Plot
+variables = df.columns.tolist()
 
-# Long format for geom_tile; annotation color adapts to per-cell contrast
-# (near-zero cells sit on the theme-adaptive midpoint, extremes on saturated
-# red/blue) rather than a single hardcoded color. Upper triangle is masked
-# (spec: "Consider masking upper or lower triangle to reduce redundancy") —
-# every pair is symmetric, so only the lower triangle + diagonal is kept.
-corr_data = []
-for var_y in variables:
-    for var_x in variables:
-        if var_pos[var_x] > var_pos[var_y]:
-            continue
-        corr_val = corr_matrix.loc[var_y, var_x]
-        corr_data.append(
-            {
-                "x": var_x,
-                "y": var_y,
-                "correlation": corr_val,
-                "label": f"{corr_val:.2f}",
-                "text_color": "#FFFFFF" if abs(corr_val) > 0.5 else INK,
-            }
-        )
-
-corr_df = pd.DataFrame(corr_data)
-corr_df["x"] = pd.Categorical(corr_df["x"], categories=variables, ordered=True)
-corr_df["y"] = pd.Categorical(corr_df["y"], categories=variables[::-1], ordered=True)
-
-# Storytelling focal point: outline the strongest off-diagonal correlation
-# so the reader's eye lands on the standout relationship, not just a flat grid.
-off_diagonal = corr_df[corr_df["x"].astype(str) != corr_df["y"].astype(str)]
-strongest = off_diagonal.loc[off_diagonal["correlation"].abs().idxmax()]
-highlight_df = pd.DataFrame([strongest])
+# Long format for geom_tile, lower triangle + diagonal only (the matrix is symmetric)
+long_df = df.stack().rename(CORRELATION).reset_index()
+long_df.columns = [AXIS_LABEL + " (y)", AXIS_LABEL + " (x)", CORRELATION]
+Y_COL, X_COL = long_df.columns[0], long_df.columns[1]
+pos = {v: i for i, v in enumerate(variables)}
+long_df = long_df[[pos[x] <= pos[y] for x, y in zip(long_df[X_COL], long_df[Y_COL], strict=True)]].copy()
+long_df["label"] = long_df[CORRELATION].round(2).map(lambda v: f"{v:.2f}")
+# Annotation color switches with cell darkness: white on saturated cells, ink near the midpoint
+long_df["text_color"] = np.where(long_df[CORRELATION].abs() > 0.5, "#FFFFFF", INK)
+long_df[X_COL] = pd.Categorical(long_df[X_COL], categories=variables, ordered=True)
+long_df[Y_COL] = pd.Categorical(long_df[Y_COL], categories=variables[::-1], ordered=True)
 
 # Title — mandated format, scaled per prompts/plot-generator.md
 title = "heatmap-correlation · python · letsplot · anyplot.ai"
 title_fontsize = round(16 * min(1.0, 67 / len(title)))
 
-# Plot — square canvas for a symmetric matrix (600x600 @ scale=4 -> 2400x2400)
+# Square canvas for a symmetric matrix (600x600 @ scale=4 -> 2400x2400)
 plot = (
-    ggplot(corr_df, aes(x="x", y="y", fill="correlation"))
+    ggplot(long_df, aes(x=X_COL, y=Y_COL, fill=CORRELATION))
     + geom_tile(color=PAGE_BG, size=1.5)
-    + geom_tile(data=highlight_df, fill=PAGE_BG, alpha=0, color=INK, size=3, tooltips="none")
     + geom_text(aes(label="label", color="text_color"), size=4.5, fontface="bold", tooltips="none")
     + scale_color_identity()
     + scale_fill_gradient2(
@@ -114,12 +98,12 @@ plot = (
         high="#4467A3",  # Imprint diverging — positive correlation
         midpoint=0,
         limits=[-1, 1],
-        name="Correlation",
+        name=CORRELATION,
     )
-    + labs(x="Financial Metric", y="Financial Metric", title=title)
+    + labs(x=AXIS_LABEL, y=AXIS_LABEL, title=title)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
