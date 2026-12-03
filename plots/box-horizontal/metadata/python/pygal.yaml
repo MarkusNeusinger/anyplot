@@ -2,173 +2,149 @@ library: pygal
 language: python
 specification_id: box-horizontal
 created: '2025-12-30T09:34:54Z'
-updated: '2026-05-12T01:19:48Z'
-generated_by: claude-haiku
-workflow_run: 25706859723
+updated: '2026-12-03T10:27:56Z'
+generated_by: claude-sonnet
+workflow_run: 47084951698
 issue: 2548
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/python/pygal/plot-dark.html
-quality_score: 50
+quality_score: 85
 review:
   strengths:
-  - 'Theme tokens threaded through Style: correct backgrounds and readable text colors
-    in both renders'
-  - 'Imprint palette with #009E73 first'
-  - Native box_mode='tukey' computes quartiles and whiskers
-  - Plausible, neutral salary-by-job-title data, seeded
+  - 'Correct horizontal box plot in both themes: quartile boxes, ink median, 1.5 IQR
+    whiskers and outliers at their values on each category row'
+  - 'Visual hierarchy: Imprint green boxes lead, muted INK_MUTED whiskers and outliers
+    recede, the INK median line reads clearly on the green fill in both themes'
+  - Categories sorted by median (Designer at the bottom, Product Manager at the top)
+    on a shared value axis fitted to the data, not forced to zero
+  - 'Theme tokens threaded through pygal''s Style, including the guide stroke colors,
+    so chrome is correct on #FAF8F1 and #1A1A17'
+  - Uses pygal's documented css=['inline:...'] hook to set the box stroke widths,
+    plus x_value_formatter for thousands separators
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2700 and two quartile boxes run past the bottom
-    canvas edge → 3200x1800 with every box inside the plot area. Likely cause: width=4800,
-    height=2700 and the untransposed box rects.'
-  - 'VQ-01 (both): title 28 px, ticks 18 px and legend 16 px on a 4800 px canvas read
-    tiny → the style guide''s 66/56/44/44 px on a 3200 px canvas. Likely cause: the
-    Style font sizes.'
-  - 'VQ-02 (both): all five quartile boxes pile onto the bottom Software Engineer
-    row and cover the x tick labels around 0-100000 → one box per category row, clear
-    of the axis. Likely cause: HorizontalGraph transposes pygal''s lines but not the
-    box rect nodes.'
-  - 'VQ-03 (both): the legend sits as a tiny list in the top-left corner and the boxes
-    are detached from their whiskers → boxes drawn with their whiskers and a legend
-    at the style-guide size. Likely cause: untransposed rects and legend_font_size=16.'
-  - 'SC-01 (both): the quartile boxes are not drawn horizontally on their categories,
-    so the chart does not read as a horizontal box plot → each rect transposed onto
-    its category row. Likely cause: the bare type(''HorizontalBox'', (HorizontalGraph,
-    Box), {}) mixin.'
-  - 'SC-02 (both): C2 missed — no box spans Q1-Q3 around its median, and outlier circles
-    sit off their rows → boxes around the medians, outliers at their values on their
-    rows. Likely cause: rect and circle coordinates not swapped.'
-  - 'SC-03 (both): the value axis is forced to start at 0 and the boxes sit at wrong
-    salary values (one at 0-25000) → a shared axis around the data range (about 60k-220k)
-    with each box at its quartiles. Likely cause: Box''s zero default and the untransposed
-    rects.'
-  - 'SC-04 (both): the title reads ''box-horizontal · pygal · anyplot.ai'' without
-    the language segment and the legend truncates ''Software Engin…'' → ''box-horizontal
-    · python · pygal · anyplot.ai'' and full legend labels. Likely cause: the title
-    string and the narrow top-left legend column.'
-  - 'CQ-01 (code): a type()-built HorizontalBox class breaks the flat Imports → Data
-    → Plot → Save structure → no class in the script beyond what pygal needs. Likely
-    cause: pygal ships no HorizontalBox.'
-  - 'LM-01 (code): HorizontalGraph is mixed into Box without handling the rect and
-    circle nodes it does not transpose, which produces the broken render → transpose
-    those nodes or use a pygal pattern that renders horizontally. Likely cause: the
-    empty attribute dict of the type() call.'
-  - 'Suggestion: sorting the categories by median would make the ranking read at a
-    glance.'
+  - 'Suggestion: a small gap between the category names and the y-axis line (the names
+    currently end right at the spine) would let them breathe.'
+  - 'Suggestion: short whisker caps would make the whisker ends easier to read against
+    the dotted guides.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 4800x2700.
-      Chrome: small title "box-horizontal · pygal · anyplot.ai" at top center; tiny legend top-left with "Software Engin…" truncated; category labels left of the axis; raw tick numbers 0-220000 along the bottom; "Salary (USD)" axis title. Text is dark and legible in color but very small for the canvas.
-      Data: whiskers and median lines sit on their category rows, but the five quartile rectangles are drawn untransposed, all piled at the bottom near the Software Engineer row at wrong x positions (one starting at 0), two of them running past the bottom canvas edge and over the x tick labels. Outlier circles are also misplaced. Colors follow Imprint, #009E73 first.
-      Legibility verdict: PASS for contrast, but the chart is visually broken
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'box-horizontal · python · pygal · anyplot.ai' centered at the top; category names Designer, Software Engineer, Data Scientist, DevOps Engineer, Product Manager left of a thin y-axis line; x ticks 50,000-250,000 every 20,000; 'Salary (USD)' x title; dotted muted vertical guides. All text dark and readable.
+      Data: five horizontal #009E73 quartile boxes, one per row, sorted by median bottom to top; a near-black median bar inside each box; grey whiskers to 1.5 IQR; grey outlier dots (PM at ~59k and ~236k, DevOps ~200k, Data Scientist ~190k, Software Engineer ~73k).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks and legend in light ink; no dark-on-dark text; guides barely visible.
-      Data: identical colors and the same misplaced boxes as the light render.
-      Legibility verdict: PASS for contrast, but the chart is visually broken
+      Chrome: title, category names, ticks and axis title in light ink; guides muted grey; no dark-on-dark text.
+      Data: boxes identical #009E73; median bars flip to light ink and stay visible on the green; whiskers and outliers light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 11
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 2
+        score: 8
         max: 8
-        passed: false
-        comment: All text far below style-guide sizes for the canvas (defect line)
+        passed: true
+        comment: Style-guide sizes (title 66, ticks 44); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: Boxes pile onto the bottom row and over the x tick labels (defect
-          line)
+        passed: true
+        comment: No collisions; category labels, ticks and boxes clear of each other
       - id: VQ-03
         name: Element Visibility
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: Tiny legend; boxes detached from whiskers (defect line)
+        passed: true
+        comment: Boxes, whiskers, medians and outliers all clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe
+        comment: 'Green boxes, ink median, grey whiskers: no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 4800x2700 canvas, boxes spill past the bottom edge (defect line)
+        passed: true
+        comment: 3200x1800, rows evenly spaced, drawing fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Salary (USD) with unit
+        comment: Salary (USD) with unit; readable category names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint order, correct backgrounds'
+        comment: '#009E73 boxes, theme-correct backgrounds and chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Deliberate hierarchy: green boxes lead, muted grey whiskers and
+          outliers recede, ink median punches through'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Value-axis guides only (y guides off), dotted and muted; generous
+          row spacing chosen for five rows
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: No hierarchy beyond the Notes
+        passed: true
+        comment: Sorting by median is the Notes' suggestion; no further hierarchy
     spec_compliance:
-      score: 4
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Quartile boxes not drawn on their category rows (defect line)
+        passed: true
+        comment: Horizontal box plot, no unasked additions
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: boxes do not span Q1-Q3 around the median; outliers misplaced
-          (defect line)'
+        passed: true
+        comment: Median, quartile box, 1.5 IQR whiskers, outliers; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Boxes at wrong values; axis forced to zero, C3 missed (defect line)
+        passed: true
+        comment: Values on x, categories on y, axis 50k-250k not forced to zero; marks
+          at computed values
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the python segment; legend label truncated (defect line)
+        passed: true
+        comment: Mandated title; no legend needed (single encoding, category names
+          on the axis)
     data_quality:
       score: 15
       max: 15
@@ -178,29 +154,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Data has differing medians, spreads and outliers
+        comment: Different medians, spreads, outliers on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Salaries by job title, neutral
+        comment: Salaries by job title, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible salary values
+        comment: Salaries 60k-240k are plausible; checked quartiles computed with
+          np.percentile, whiskers at 1.5 IQR
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: type()-built class (defect line)
+        comment: Flat Imports -> Data -> Plot -> Save; only a formatter lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,37 +195,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for a type pygal has no horizontal form of
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 3
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: HorizontalGraph mixed into Box without handling its rect/circle nodes
-          (defect line)
+        passed: true
+        comment: pygal.XY series with stroke_style and y_labels dicts; default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: pygal's css=['inline:...'] hook to size the strokes and x_value_formatter
+          beyond the mandated Style
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T10:24:09Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
