@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -110,7 +111,17 @@ ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 legend_patches = [
     plt.Rectangle((0, 0), 1, 1, facecolor=IMPRINT_PALETTE[i], edgecolor=INK_SOFT, alpha=0.85) for i in range(n_levels)
 ]
-leg = ax.legend(legend_patches, levels, title=LEVEL, loc="upper right", fontsize=8)
+mean_handle = Line2D(
+    [], [], marker="D", linestyle="none", markerfacecolor=PAGE_BG, markeredgecolor=INK, markersize=7, markeredgewidth=1
+)
+leg = ax.legend(
+    [*legend_patches, mean_handle],
+    [*levels, "Mean"],
+    title=LEVEL,
+    loc="upper left",
+    bbox_to_anchor=(1.01, 1),
+    fontsize=8,
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 leg.get_title().set_color(INK_SOFT)
@@ -127,8 +138,8 @@ for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
     ax.spines[s].set_linewidth(1)
 
-# Value axis follows the data (not forced to zero); headroom keeps the legend clear of whiskers and fliers
-ax.set_ylim(np.floor(df[SCORE].min() / 10) * 10 - 5, df[SCORE].max() * 1.3)
+# Value axis follows the data (not forced to zero) and stops just above the top score
+ax.set_ylim(np.floor(df[SCORE].min() / 10) * 10 - 5, df[SCORE].max() + 5)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

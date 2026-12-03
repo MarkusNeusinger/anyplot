@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-nested: Nested Donut Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import math
@@ -20,6 +20,22 @@ def lerp_hex(c0, c1, t):
     r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
     r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
     return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def luminance(color):
+    """Relative luminance (WCAG) of a hex color."""
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ink_on(fill):
+    """Dark or light ink, whichever has the higher contrast on the given fill."""
+    dark, light = "#1A1A17", "#F0EFE8"
+    lum = luminance(fill)
+    dark_contrast = (lum + 0.05) / (luminance(dark) + 0.05)
+    light_contrast = (luminance(light) + 0.05) / (lum + 0.05)
+    return dark if dark_contrast >= light_contrast else light
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -156,9 +172,8 @@ svg_markup = chart.render().decode("utf-8")
 # so the center and radius are measured from the render. The inner ring's wedge
 # path ends on the true center: 'M<pt0> A<radius> ... <pt1> L<center> A0 ... z'.
 # With a single department pygal draws a plain pie, whose slices have that shape.
-wedge_class = "big_slice" if 'class="big_slice"' in svg_markup else "slice"
 center_match = re.search(
-    rf'class="{wedge_class}"><path d="M[\d.]+ [\d.]+ A([\d.]+) [\d.]+ 0 \d \d [\d.]+ [\d.]+ L([\d.]+) ([\d.]+)',
+    r'class="(?:big_)?slice"><path d="M[\d.]+ [\d.]+ A([\d.]+) [\d.]+ 0 \d \d [\d.]+ [\d.]+ L([\d.]+) ([\d.]+)',
     svg_markup,
 )
 dept_wedge_radius, center_x, center_y = (float(g) for g in center_match.groups())
@@ -194,7 +209,7 @@ def label_pill(x, y, width, height):
     """Light rounded plate behind a ring label, the same in both themes so dark text always reads."""
     return (
         f'<rect x="{x - width / 2:.1f}" y="{y:.1f}" width="{width:.1f}" height="{height}" rx="14" '
-        f'fill="{TINT_TARGET}" fill-opacity="0.92"/>'
+        f'fill="{TINT_TARGET}" fill-opacity="0.72"/>'
     )
 
 
@@ -227,9 +242,9 @@ for i, (department, group) in enumerate(departments):
         if rank < LABELED_RANKS:
             # Two lines (name, then value) keep neighbouring labels from colliding
             x, y = polar_to_xy(child_label_radius, child_mid_angle)
-            overlay.append(label_pill(x, y - 40, len(str(category)) * 19 + 24, 96))
-            overlay.append(svg_text(x, y - 6, 34, "#1A1A17", "middle", "normal", str(category)))
-            overlay.append(svg_text(x, y + 34, 34, "#1A1A17", "middle", "normal", f"${amount:g}K"))
+            overlay.append(label_pill(x, y - 34, len(str(category)) * 16 + 20, 80))
+            overlay.append(svg_text(x, y - 6, 30, "#1A1A17", "middle", "normal", str(category)))
+            overlay.append(svg_text(x, y + 28, 30, "#1A1A17", "middle", "normal", f"${amount:g}K"))
         else:
             # Callout legend entry for a smaller category: one column per department
             row = callout_rows.get(i, 0)
@@ -246,8 +261,9 @@ for i, (department, group) in enumerate(departments):
 
     dept_mid_angle = (dept_start_angle + current_angle) / 2
     x, y = polar_to_xy(dept_label_radius, dept_mid_angle)
-    overlay.append(svg_text(x, y - 14, 40, INK, "middle", "bold", str(department)))
-    overlay.append(svg_text(x, y + 34, 40, INK, "middle", "bold", f"${dept_total:g}K"))
+    wedge_ink = ink_on(base)
+    overlay.append(svg_text(x, y - 14, 40, wedge_ink, "middle", "bold", str(department)))
+    overlay.append(svg_text(x, y + 34, 40, wedge_ink, "middle", "bold", f"${dept_total:g}K"))
 
 svg_markup = svg_markup.replace("</svg>", "".join(overlay) + "</svg>")
 
