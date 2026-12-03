@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -33,6 +33,7 @@ QUARTER = "Quarter"  # role: x
 VALUE = ["Solar", "Wind", "Hydro"]  # role: y
 LOWER = ["Solar lower", "Wind lower", "Hydro lower"]  # role: y_lower
 UPPER = ["Solar upper", "Wind upper", "Hydro upper"]  # role: y_upper
+SOURCE = "source"  # role: category
 
 # Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 # One row per quarter: each series' own (unstacked) value and its own 90% interval bounds.
@@ -59,7 +60,7 @@ for i, col in enumerate(VALUE):
         pd.DataFrame(
             {
                 "x": np.arange(len(df)),
-                "source": col,
+                SOURCE: col,
                 "edge": edge[col],
                 "base": edge[col] - df[col],
                 "band_lo": edge[col] - (df[col] - df[LOWER[i]]),
@@ -73,7 +74,7 @@ fills = dict(zip(sources, IMPRINT_PALETTE, strict=False))
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major_y=element_line(color=GRID, size=0.3),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
@@ -90,9 +91,9 @@ anyplot_theme = theme(
 
 plot = (
     ggplot(plot_df)
-    + geom_ribbon(aes(x="x", ymin="band_lo", ymax="band_hi", fill="source"), alpha=0.25, size=0)
-    + geom_ribbon(aes(x="x", ymin="base", ymax="edge", fill="source"), alpha=0.7, size=0)
-    + geom_line(aes(x="x", y="edge", color="source"), size=1.0)
+    + geom_ribbon(aes(x="x", ymin="band_lo", ymax="band_hi", fill=SOURCE), alpha=0.25, size=0)
+    + geom_ribbon(aes(x="x", ymin="base", ymax="edge", fill=SOURCE), alpha=0.7, size=0)
+    + geom_line(aes(x="x", y="edge", color=SOURCE), size=1.0)
     + scale_fill_manual(values=[fills[s] for s in sources], breaks=sources, name="Energy Source")
     + scale_color_manual(values=[fills[s] for s in sources], breaks=sources, guide="none")
     + scale_x_continuous(
