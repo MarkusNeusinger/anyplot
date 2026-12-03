@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
 Library: seaborn 0.13.2 | Python 3.13.16
 Quality: 84/100 | Updated: 2026-10-09
@@ -52,62 +52,87 @@ sns.set_theme(
     },
 )
 
-# Data — U.S. Treasury yield curves on three dates
+# Constants
+SHORT_YEARS = 2  # the "2s10s" spread: short end of the inversion zone
+LONG_YEARS = 10  # long end of the inversion zone
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+MATURITY = "Maturity"  # role: maturity
+MATURITY_YEARS = "Maturity (years)"  # role: maturity_years
+YIELD = "Yield (%)"  # role: yield_pct
+
+# Data: replace this block with your own table, for example df = pd.read_csv("yields.csv")
 maturities = ["1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"]
 maturity_years = [1 / 12, 0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30]
-
 curves = {
     "2021-07-15 (Normal)": [0.05, 0.05, 0.06, 0.09, 0.25, 0.46, 0.83, 1.13, 1.34, 1.86, 1.99],
     "2023-07-15 (Inverted)": [5.28, 5.40, 5.47, 5.40, 4.87, 4.55, 4.18, 4.07, 3.98, 4.22, 4.05],
-    "2024-09-15 (Flat)": [4.96, 4.92, 4.72, 4.25, 3.60, 3.48, 3.44, 3.52, 3.65, 4.03, 4.01],
+    "2024-09-15 (Partly inverted)": [4.96, 4.92, 4.72, 4.25, 3.60, 3.48, 3.44, 3.52, 3.65, 4.03, 4.01],
 }
+df = pd.DataFrame(
+    {
+        DATE: [date for date in curves for _ in maturities],
+        MATURITY: maturities * len(curves),
+        MATURITY_YEARS: maturity_years * len(curves),
+        YIELD: [y for yields in curves.values() for y in yields],
+    }
+)
 
-rows = []
-for date_label, yields in curves.items():
-    for m_label, m_years, y_pct in zip(maturities, maturity_years, yields, strict=True):
-        rows.append({"Date": date_label, "maturity": m_label, "maturity_years": m_years, "yield_pct": y_pct})
-df = pd.DataFrame(rows)
-
-# Canvas — 3200×1800 px landscape (figsize=(8, 4.5) × dpi=400)
+# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Plot
+n_curves = df[DATE].nunique()
 sns.lineplot(
     data=df,
-    x="maturity_years",
-    y="yield_pct",
-    hue="Date",
-    style="Date",
+    x=MATURITY_YEARS,
+    y=YIELD,
+    hue=DATE,
+    style=DATE,
     markers=True,
     dashes=False,
-    palette=IMPRINT_PALETTE[:3],
+    palette=IMPRINT_PALETTE[:n_curves],
     linewidth=2.5,
     markersize=8,
     ax=ax,
 )
 
-# Shade 2Y–10Y inversion zone (Imprint semantic-red: loss / danger)
-inv_yields = np.array(curves["2023-07-15 (Inverted)"])
-idx_2y = maturity_years.index(2)
-idx_10y = maturity_years.index(10)
-yield_2y = inv_yields[idx_2y]
-yield_10y = inv_yields[idx_10y]
-if yield_2y > yield_10y:
-    ax.fill_between([2, 10], yield_10y, yield_2y, alpha=0.18, color=SEMANTIC_RED, zorder=0)
-    ax.text(6, (yield_2y + yield_10y) / 2, "2Y–10Y Inversion", fontsize=9, color=SEMANTIC_RED, ha="center", va="center")
+# Shade the inversion zone of the curve with the widest short-over-long spread (semantic red: loss / danger)
+table = df.pivot_table(index=MATURITY_YEARS, columns=DATE, values=YIELD, sort=False)
+years = table.index.to_numpy(dtype=float)
+x_short = years[np.abs(years - SHORT_YEARS).argmin()]
+x_long = years[np.abs(years - LONG_YEARS).argmin()]
+spread = table.loc[x_short] - table.loc[x_long]
+if x_short < x_long and spread.max() > 0:
+    inverted = spread.idxmax()
+    y_short = table.loc[x_short, inverted]
+    y_long = table.loc[x_long, inverted]
+    labels = df.drop_duplicates(MATURITY_YEARS).set_index(MATURITY_YEARS)[MATURITY]
+    ax.fill_between([x_short, x_long], y_long, y_short, alpha=0.18, color=SEMANTIC_RED, zorder=0)
+    ax.annotate(
+        f"{labels.loc[x_short]}–{labels.loc[x_long]} Inversion",
+        xy=(np.sqrt(x_short * x_long), y_short),
+        xytext=(0, 8),
+        textcoords="offset points",
+        fontsize=10,
+        color=INK,
+        ha="center",
+        va="bottom",
+    )
 
 # Style
 title = "U.S. Treasury Yield Curves · line-yield-curve · python · seaborn · anyplot.ai"
 n = len(title)
 title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
-ax.set_xlabel("Maturity", fontsize=10, color=INK)
-ax.set_ylabel("Yield (%)", fontsize=10, color=INK)
+ax.set_xlabel(MATURITY, fontsize=10, color=INK)
+ax.set_ylabel(YIELD, fontsize=10, color=INK)
 
 ax.set_xscale("log")
-ax.set_xticks(maturity_years)
-ax.set_xticklabels(maturities, fontsize=8)
+ticks = df.drop_duplicates(MATURITY_YEARS)
+ax.set_xticks(ticks[MATURITY_YEARS])
+ax.set_xticklabels(ticks[MATURITY], fontsize=8)
 ax.xaxis.set_minor_locator(mticker.NullLocator())
 ax.xaxis.set_minor_formatter(mticker.NullFormatter())
 ax.tick_params(axis="y", labelsize=8)
@@ -117,7 +142,8 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.8)
 # Seaborn-idiomatic refinements
 sns.despine(ax=ax)
 handles, labels = ax.get_legend_handles_labels()
-ax.legend(handles, labels, loc="center left", title="Date", fontsize=8, title_fontsize=9, frameon=False)
+ax.legend(handles, labels, loc="center left", title=DATE, fontsize=8, title_fontsize=9, frameon=False)
 
 # Save — no bbox_inches='tight' (avoids canvas trimming from 3200×1800)
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
