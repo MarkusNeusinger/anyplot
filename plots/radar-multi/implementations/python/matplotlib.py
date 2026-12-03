@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -31,9 +31,9 @@ PRODUCT = "Product"  # role: series
 # for example df = pd.read_csv("scores.csv")
 _attributes = ["Performance", "Battery Life", "Camera", "Display", "Build Quality", "Value"]
 _scores = {
-    "Product A": [85, 70, 90, 88, 75, 65],
-    "Product B": [72, 95, 78, 82, 88, 80],
-    "Product C": [90, 60, 85, 75, 70, 90],
+    "Aria X1": [85, 70, 90, 88, 75, 65],
+    "Nova S2": [72, 95, 78, 82, 88, 80],
+    "Orbit Pro": [90, 60, 85, 75, 70, 90],
 }
 df = pd.DataFrame(
     {
@@ -65,7 +65,6 @@ for idx, product in enumerate(table.columns):
     is_leader = product == leader
     values_closed = table[product].tolist()
     values_closed += values_closed[:1]
-    z = 1.5 if is_leader else 1
     ax.plot(
         angles,
         values_closed,
@@ -77,9 +76,9 @@ for idx, product in enumerate(table.columns):
         markersize=12 if is_leader else 8,
         markeredgecolor=PAGE_BG,
         markeredgewidth=1,
-        zorder=z,
+        zorder=3 + (1 if is_leader else 0),
     )
-    ax.fill(angles, values_closed, alpha=0.35 if is_leader else 0.18, color=IMPRINT_PALETTE[idx], zorder=z)
+    ax.fill(angles, values_closed, alpha=0.35 if is_leader else 0.18, color=IMPRINT_PALETTE[idx], zorder=1)
 
 # Set category labels at each axis, nudged outward and aligned by their
 # rendered screen position (accounting for the N-zero/clockwise rotation
@@ -87,7 +86,7 @@ for idx, product in enumerate(table.columns):
 # and top/bottom labels stay centered — none collide with their own markers
 ax.set_xticks(angles[:-1])
 tick_labels = ax.set_xticklabels(categories, fontsize=13, fontweight="bold", color=INK)
-ax.tick_params(axis="x", pad=14)
+ax.tick_params(axis="x", pad=10)
 for label, raw_angle in zip(tick_labels, angles[:-1], strict=True):
     cos_disp = np.cos(np.pi / 2 - raw_angle)
     if cos_disp > 0.3:
@@ -98,18 +97,16 @@ for label, raw_angle in zip(tick_labels, angles[:-1], strict=True):
         label.set_horizontalalignment("center")
 
 # Set radial grid — fewer labels (25/50/75/100) placed in the empty sector
-# between Display and Build Quality, away from every category axis, so they
-# no longer collide with each other or with the data. Labels keep an opaque
-# halo so they stay legible where polygon fills cross the radial axis
+# between Performance and Battery Life, where the polygons run lowest
 ax.set_ylim(0, 100)
 ax.set_yticks([25, 50, 75, 100])
-r_tick_labels = ax.set_yticklabels(["25", "50", "75", "100"], fontsize=13, color=INK_SOFT)
-# set_rlabel_position takes a RAW (pre-rotation) angle; raw=210 (Build
-# Quality's own axis) renders at display angle 240 = between Display (270)
-# and Build Quality (210) after the theta_zero_location/direction rotation
-ax.set_rlabel_position(210)
-for label in r_tick_labels:
-    label.set_bbox({"facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.9, "pad": 1.5})
+ax.set_yticklabels(["25", "50", "75", "100"], fontsize=13, color=INK_SOFT)
+# set_rlabel_position takes a raw (pre-rotation) angle: 30 sits midway between
+# the Performance and Battery Life spokes
+ax.set_rlabel_position(30)
+ax.spines["polar"].set_color(INK_SOFT)
+ax.spines["polar"].set_alpha(0.4)
+ax.spines["polar"].set_linewidth(0.8)
 
 # Grid styling
 ax.yaxis.grid(True, linestyle="-", alpha=0.15, linewidth=0.8, color=INK_SOFT)
@@ -143,5 +140,5 @@ for text in leg.get_texts():
 # Explicit margins (not tight_layout) so the polar axes sit vertically
 # centered in the square canvas — top/bottom margins balanced, right margin
 # reserved for the legend
-fig.subplots_adjust(left=0.25, right=0.75, top=0.82, bottom=0.18)
+fig.subplots_adjust(left=0.23, right=0.77, top=0.84, bottom=0.27)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
