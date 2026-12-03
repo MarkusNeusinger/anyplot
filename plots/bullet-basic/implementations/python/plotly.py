@@ -1,7 +1,7 @@
 """ anyplot.ai
 bullet-basic: Basic Bullet Chart
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 73/100 | Updated: 2026-05-29
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -13,115 +13,87 @@ import sys
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 
-# Theme-adaptive chrome — Imprint palette
+# Theme-adaptive chrome
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+FONT = "Helvetica Neue, Arial, sans-serif"
 
-# Semantic status colors (Imprint palette positions 1 and 5)
-ABOVE_TARGET = "#009E73"  # brand green → good / pass / above target
-BELOW_TARGET = "#AE3030"  # matte red → bad / fail / below target
+# Imprint palette: position 1 is the measure bar
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Qualitative range band colors: poor → satisfactory → good
-if THEME == "light":
-    range_colors = ["#8B9DAF", "#B4C0CA", "#D5DDE2"]
-else:
-    # Semi-transparent blue-gray overlays on dark bg
-    range_colors = ["rgba(120,160,190,0.30)", "rgba(120,160,190,0.15)", "rgba(120,160,190,0.06)"]
+# Qualitative bands: grayscale ink at graded opacity, darkest for the poor range
+BAND_INK = "26,26,23" if THEME == "light" else "240,239,232"
+BAND_OPACITY = [0.34, 0.2, 0.09]
 
-# Data — KPI dashboard covering all three qualitative zones:
-# Revenue in "good" (above target), Profit in "poor" (far below target),
-# Customers and Satisfaction both in "satisfactory" (below target)
-metrics = [
-    {"label": "Revenue ($K)", "actual": 275, "target": 250, "ranges": [150, 200, 300]},
-    {"label": "Profit ($K)", "actual": 41, "target": 80, "ranges": [50, 70, 120]},
-    {"label": "Customers", "actual": 320, "target": 400, "ranges": [200, 350, 500]},
-    {"label": "Satisfaction", "actual": 4.2, "target": 4.5, "ranges": [3.0, 4.0, 5.0]},
-]
+# Columns: set these to your table's column names
+LABEL = "Metric"  # role: label
+ACTUAL = "Actual"  # role: actual
+TARGET = "Target"  # role: target
+RANGES = ["Poor up to", "Satisfactory up to", "Good up to"]  # role: range_
 
+# Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
+df = pd.DataFrame(
+    {
+        LABEL: ["Revenue ($K)", "Profit ($K)", "Customers", "Satisfaction (score)"],
+        ACTUAL: [275, 41, 320, 4.2],
+        TARGET: [250, 80, 400, 4.5],
+        RANGES[0]: [150, 50, 200, 3.0],
+        RANGES[1]: [200, 70, 350, 4.0],
+        RANGES[2]: [300, 120, 500, 5.0],
+    }
+)
+
+# Plot: reads only df and the constants above
 fig = go.Figure()
-n = len(metrics)
-spacing = 0.025
-row_height = (1.0 - spacing * (n - 1)) / n
+n = len(df)
+row_height = 1.0 / (n + 0.5 * (n - 1))  # the gap below each bullet holds its tick row
+spacing = 0.5 * row_height
 
-for i, m in enumerate(metrics):
+for i, (_, row) in enumerate(df.iterrows()):
     y_end = 1.0 - i * (row_height + spacing)
-    y_start = max(0.0, y_end - row_height)
-    meets_target = m["actual"] >= m["target"]
-    bar_color = ABOVE_TARGET if meets_target else BELOW_TARGET
-
+    y_start = max(0.0, y_end - row_height)  # guards float rounding below zero
+    limits = [row[col] for col in RANGES]
+    edges = [0, *limits]
     fig.add_trace(
         go.Indicator(
             mode="number+gauge",
-            value=m["actual"],
-            number={"font": {"size": 13, "color": bar_color, "family": "Helvetica Neue, Arial, sans-serif"}},
-            domain={"x": [0.17, 0.94], "y": [y_start, y_end]},
-            title={
-                "text": m["label"],
-                "font": {"size": 11, "color": INK, "family": "Helvetica Neue, Arial, sans-serif"},
-                "align": "left",
-            },
+            value=row[ACTUAL],
+            number={"font": {"size": 15, "color": INK, "family": FONT}},
+            domain={"x": [0.2, 0.94], "y": [y_start, y_end]},
+            title={"text": row[LABEL], "font": {"size": 13, "color": INK, "family": FONT}, "align": "left"},
             gauge={
                 "shape": "bullet",
-                "axis": {
-                    "range": [0, m["ranges"][-1]],
-                    "tickfont": {"size": 10, "color": INK_SOFT, "family": "Helvetica Neue, Arial, sans-serif"},
-                },
-                "bar": {"color": bar_color, "thickness": 0.4},
+                "axis": {"range": [0, limits[-1]], "tickfont": {"size": 11, "color": INK_SOFT, "family": FONT}},
+                "bar": {"color": IMPRINT_PALETTE[0], "thickness": 0.4},
                 "bgcolor": PAGE_BG,
-                "threshold": {"line": {"color": INK, "width": 3}, "thickness": 0.8, "value": m["target"]},
+                "threshold": {"line": {"color": INK, "width": 3}, "thickness": 0.8, "value": row[TARGET]},
                 "steps": [
-                    {"range": [0, m["ranges"][0]], "color": range_colors[0]},
-                    {"range": [m["ranges"][0], m["ranges"][1]], "color": range_colors[1]},
-                    {"range": [m["ranges"][1], m["ranges"][2]], "color": range_colors[2]},
+                    {"range": [edges[k], edges[k + 1]], "color": f"rgba({BAND_INK},{BAND_OPACITY[k]})"}
+                    for k in range(len(limits))
                 ],
             },
         )
     )
 
-# Status legend — centered below the chart as a footer (more connected to data)
-fig.add_annotation(
-    x=0.38,
-    y=-0.10,
-    xref="paper",
-    yref="paper",
-    text="▲ Above target",
-    showarrow=False,
-    font={"size": 10, "color": ABOVE_TARGET, "family": "Helvetica Neue, Arial, sans-serif"},
-    xanchor="center",
-)
-fig.add_annotation(
-    x=0.62,
-    y=-0.10,
-    xref="paper",
-    yref="paper",
-    text="▼ Below target",
-    showarrow=False,
-    font={"size": 10, "color": BELOW_TARGET, "family": "Helvetica Neue, Arial, sans-serif"},
-    xanchor="center",
-)
-
 fig.update_layout(
     autosize=False,
     title={
         "text": "bullet-basic · python · plotly · anyplot.ai",
-        "font": {"size": 16, "family": "Helvetica Neue, Arial, sans-serif", "color": INK},
+        "font": {"size": 18, "family": FONT, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    font={"color": INK, "family": "Helvetica Neue, Arial, sans-serif"},
-    margin={"l": 40, "r": 40, "t": 60, "b": 72},
-    width=800,
-    height=450,
+    font={"color": INK, "family": FONT},
+    margin={"l": 40, "r": 40, "t": 60, "b": 30},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
