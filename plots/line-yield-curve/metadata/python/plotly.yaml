@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: line-yield-curve
 created: '2026-03-14T22:17:00Z'
-updated: '2026-12-03T07:59:44Z'
+updated: '2026-12-03T08:07:20Z'
 generated_by: claude-sonnet
-workflow_run: 47061463548
+workflow_run: 47062748101
 issue: 4664
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yiel
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - 'Log-scaled maturity axis with tickvals at the maturity years and ticktext from
@@ -28,12 +28,6 @@ review:
   - 'Plotly-native interactivity in the HTML: unified x hover with dotted across-spikes
     and per-point maturity labels in the hovertemplate'
   weaknesses:
-  - 'DQ-03 (both): the curve labelled ''Jun 2023 (Flat)'' sits at 4.38-4.55 % across
-    all maturities, but in June 2023 Treasury bills yielded above 5 % with the curve
-    inverted (Fed funds 5.00-5.25 %) → relabel it with a date when the curve was genuinely
-    flat near these levels (for example Feb 2006), or use real June 2023 levels under
-    a correct shape label. Likely cause: the ''Jun 2023 (Flat)'' key in the curves
-    dict.'
   - 'Suggestion: the green ''+290 bps at 5Y'' label floats between the curves and
     reads as part of the Jan 2022 curve; naming the two curves it compares would make
     it self-explanatory.'
@@ -42,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: bold 'U.S. Treasury Yield Curves' in dark ink with the muted subtitle 'line-yield-curve · python · plotly · anyplot.ai' near the top; axis titles 'Maturity' and 'Yield (%)'; ticks 1M-30Y on a log axis and 0%-7%; subtle y-grid only; L-frame axis lines; bordered 'Inversion Zone' callout with an arrow to the Oct 2023 6M point; green '+290 bps at 5Y' label between the curves; legend titled 'Curve date' in the lower right — all readable
-      Data: Jan 2022 (Normal) #009E73 circles rising 0.08%->2.3%; Jun 2023 (Flat) #C475FD diamonds flat at 4.4-4.55%; Oct 2023 (Inverted) #4467A3 squares 5.56%->4.62%; straight segments; faint blue-grey band 4.62-5.56% marks the inversion
+      Chrome: bold 'U.S. Treasury Yield Curves' headline with the muted subtitle 'line-yield-curve · python · plotly · anyplot.ai' at the top; axis titles 'Maturity' and 'Yield (%)'; log x-axis ticked 1M-30Y at the maturity years, y ticks 0%-7% with % suffix; subtle y-grid only, L-shaped axis lines; bordered 'Inversion Zone' callout with an arrow to the Oct 2023 6M point; green '+290 bps at 5Y' label on an elevated box between the curves; legend 'Curve date' in the free lower-right corner - all text dark on light and readable
+      Data: Jan 2022 (Normal) #009E73 circles rising 0.08%->2.3%; Feb 2006 (Flat) #C475FD diamonds flat at 4.38-4.55%; Oct 2023 (Inverted) #4467A3 squares falling 5.56%->4.62% then rising at 20Y; straight segments; faint blue-grey band 4.62-5.56% marks the inversion range
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: title, subtitle, axis titles and ticks in light inks; callout, spread label and legend boxes on the #242420 elevated surface — all readable, no dark-on-dark text
-      Data: identical green/lavender/blue curves and marker shapes; inversion band reads as a dark bluish strip; marker halos in the dark elevated color
+      Chrome: title, subtitle, axis titles and ticks in light inks; callout, spread label and legend on the #242420 elevated surface with light text; grid subtle - no dark-on-dark text
+      Data: identical #009E73 / #C475FD / #4467A3 curves and marker shapes as the light render; inversion band reads as a dark bluish strip; marker halos in the dark elevated color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,51 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 12 px, ticks/legend 10 px at scale 4; every
-          text readable in both themes
+        comment: Title 16 px, axis titles 12 px, ticks/legend/annotations 10-11 px
+          at scale 4, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the callout arrowhead ends on
-          the 6M point it names, by design
+        comment: No text collides with text or data; callout and spread label sit
+          in free space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 points per curve, 10 px markers with distinct circle/diamond/square
-          symbols and 2.5 px lines; legend samples match the marks in both themes
+        comment: 11 points per curve, 10 px markers with distinct symbols and 2.5
+          px lines; legend samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue plus redundant marker shapes; no red-green reliance
+        comment: Green/lavender/blue plus redundant circle/diamond/square markers;
+          no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title near the top, plot fills the canvas, legend in the free lower-right
-          corner; margins balanced
+        comment: Title near the top, plot fills the canvas, legend in the empty lower-right
+          corner; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Maturity'' with maturity-label ticks and ''Yield (%)'' with %
-          tick suffix'
+        comment: '''Maturity'' with maturity-unit tick labels (M/Y) and ''Yield (%)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73, #C475FD, #4467A3 in canonical order; inversion band in
-          the inverted curve''s color at 10 %; backgrounds #FAF8F1 / #1A1A17'
+        comment: '#009E73, #C475FD, #4467A3 in canonical Imprint order; band in the
+          inverted curve''s color at 10 %; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -113,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Two-level title (bold headline, muted mandated subtitle), callout
-          and legend on the elevated surface, marker halos in the elevated color
+        comment: Two-level title (bold headline over the muted mandated line), callout,
+          spread label and legend on the elevated surface, marker halos in the elevated
+          color
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: x-grid dropped in favour of the labelled maturity ticks; legend parked
-          in the empty lower-right quadrant
+          in the empty lower-right quadrant; headroom above 6 % reserved for the callout
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Legend labels name each curve's shape (Normal/Flat/Inverted), guiding
-          the reading beyond the Notes' date legend
+        comment: Legend names each curve's shape (Normal/Flat/Inverted) and a computed
+          '+290 bps at 5Y' spread label gives a focal comparison beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: straight segments through the points, maturity-label
-          ticks at their positions, three curves with a date legend, inversion band
-          plus callout, yield axis in percent with a subtle y-grid'
+        comment: 'C1-C5 met: straight segments through points at maturity years on
+          a log axis, maturity-label ticks, three curves with a date legend, inversion
+          band plus callout, percent yield axis with a subtle y-grid behind the curves'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = maturity years on a log axis, y = yield; linear segments, no
-          overshoot; y-axis spans all curves
+        comment: x = maturity years (log), y = yield; linear segments, no overshoot;
+          y-axis spans all curves with round 1 % ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +157,7 @@ review:
         comment: '''U.S. Treasury Yield Curves'' plus ''line-yield-curve · python
           · plotly · anyplot.ai''; legend titled ''Curve date'' with each date'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,7 +166,7 @@ review:
         max: 6
         passed: true
         comment: Normal, flat and inverted shapes across 11 maturities; inversion
-          region shown
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,13 +175,12 @@ review:
         comment: Real, neutral U.S. Treasury scenario on named dates
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked: spread label 4.62 (Oct 2023, 5Y) - 1.72 (Jan 2022, 5Y)
-          = 290 bps, matches; Jan 2022 and Oct 2023 levels plausible; the ''Jun 2023
-          (Flat)'' curve at 4.38-4.55 % does not fit June 2023, when bills yielded
-          above 5 % (defect line)'
+          = 290 bps, matches; Jan 2022 and Oct 2023 levels and shapes plausible; Feb
+          2006 flat curve near 4.4-4.55 % fits the flat curve of that period'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme tokens -> column constants -> Data -> Plot -> Style
-          -> Save, all top level
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Style ->
+          Save, all top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Data-driven inversion detection is short and readable; no fake UI
+        comment: Short data-driven inversion detection; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +218,7 @@ review:
         comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,29 +227,29 @@ review:
         max: 5
         passed: false
         comment: go.Scatter per df group, add_hrect for the band, add_annotation in
-          log-axis coordinates, per-point hovertemplate
+          log-axis coordinates, tickvals/ticktext for maturity labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: hovermode='x unified' with dotted across-spikes and spikedistance=-1
-          for cross-curve comparison in the HTML
+        comment: hovermode='x unified' with dotted across-spikes, spikedistance=-1
+          and a per-point hovertemplate for cross-curve comparison in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T07:56:07Z'
+  rendered_at: '2026-12-03T08:04:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
