@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: bullet-basic
 created: '2025-12-23T09:20:31Z'
-updated: '2026-11-27T21:14:36Z'
+updated: '2026-12-03T23:07:15Z'
 generated_by: claude-sonnet
-workflow_run: 46068179806
+workflow_run: 47223354619
 issue: 999
 language_version: 3.14.10
 library_version: 0.13.2
@@ -15,30 +15,29 @@ preview_html_dark: null
 quality_score: 83
 review:
   strengths:
-  - One Imprint-green measure bar per bullet, drawn narrower than the bands with sns.barplot
-    on the tidy df, exactly the basic variant's three layers
+  - 'One Imprint-green measure bar per bullet, drawn narrower than the bands with
+    sns.barplot on the tidy df: exactly the basic variant''s three layers'
   - Grayscale bands with their own stops per theme stay distinct from each other and
     from the page in both renders
   - Target markers in INK flip with the theme and contrast with both bar and bands
-  - Legend placed in one row below the axis keeps the plot area free of chrome
-  - Thresholds read from per-row limit columns, so every bullet's bands end at its
+  - Thresholds read from per-row range columns, so every bullet's bands end at its
     own thresholds on a common 0-100 scale
   weaknesses:
   - 'Suggestion: the seaborn default white outline on the measure bars reads as a
     bright rim on the dark render; edgecolor=''none'' would match the flat bands.'
-  - 'Suggestion: the x-axis spine runs past 100 to 105; a limit at 100 plus label
-    room would end the scale with the bands.'
+  - 'Suggestion: the x-axis spine runs past 100 to 105; ending the spine at 100 would
+    close the scale with the bands.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'bullet-basic · python · seaborn · anyplot.ai' in dark ink, x-axis 'Performance (%)' with ticks 0-100 in soft ink, y labels Revenue, Customer Satisfaction, Efficiency, Quality Score at left; single-row framed legend below the axis (Poor range, Satisfactory range, Good range, Actual, Target). All readable.
-      Data: four stacked horizontal bullets; three grayscale bands per row (dark #888780 poor → light #CECDC7 good) ending at each metric's thresholds; narrow #009E73 measure bars (78, 85, 35, 91) with a thin white outline; black target markers at 90, 80, 75, 85 spanning the band height; bold ink value labels right of each bar.
+      Chrome: title 'bullet-basic · python · seaborn · anyplot.ai' in dark ink, x-axis 'Performance (%)' with ticks 0-100 in soft ink, y labels Revenue, Customer Satisfaction, Efficiency, Quality Score; single-row framed legend below the axis (Poor range, Satisfactory range, Good range, Actual, Target). All readable.
+      Data: four stacked horizontal bullets; three grayscale bands per row (#888780 poor, #AEADA6, #CECDC7 good) ending at each metric's thresholds; narrow #009E73 measure bars at 78, 85, 35, 91 with a thin white outline; black target markers at 90, 80, 75, 85 spanning the band height; bold ink value labels right of each bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis label, ticks and metric labels in light ink; legend on #242420 with light text; no dark-on-dark text.
-      Data: measure bars the same #009E73 as in light; bands use dark stops #3A3A37 / #53534F / #6E6E69, each distinct from its neighbors and from the page; targets in light ink; value labels light. Bars keep a white outline, which reads as a bright rim here.
+      Data: measure bars the same #009E73 as in light; bands use dark stops #3A3A37 / #53534F / #6E6E69, each distinct from its neighbors and from the page; targets and value labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,50 +50,48 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis label 10 pt, tick, value and legend labels 8 pt,
-          all explicitly set; every text reads cleanly in both themes, value labels
-          in INK on the bands
+          all explicitly set at the style-guide sizes; every text reads cleanly in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the legend sits below the axis in one row, clear
-          of all bullets
+        comment: No text collisions; value labels sit clear right of each bar, legend
+          in one row below the axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Measure bars, target markers and all three band shades distinct
-          in both themes; dark bands #3A3A37/#53534F/#6E6E69 separate from each other
-          and from the page; legend swatches visible'
+        comment: Measure bars, target markers and all three band shades distinct in
+          both themes; legend swatches visible on the elevated legend surface
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single measure color plus grayscale bands and an ink target; no red-green
-          signal
+        comment: One green measure, grayscale bands, ink target; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the bullets fill the width, legend
-          and labels fit with balanced margins
+        comment: Canvas gate passed (3200x1800); bullets fill the width, labels and
+          legend fit with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis 'Performance (%)' with unit; mandated title
+        comment: x-axis 'Performance (%)' with unit; metric names as y labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Measure bar is Imprint position 1 #009E73; grayscale bands; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Measure bar Imprint position 1 #009E73 in both themes; grayscale
+          bands with own stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -111,15 +108,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the spine/grid rules: the legend is placed as a single row
-          below the axis, so the plot area holds only data, and the bands span the
-          full row height with even gaps'
+        comment: 'Beyond the spine/grid rules: x-only grid at 20 % steps aligned to
+          the band thresholds and a single-row legend below the axis keep the plot
+          area to data only'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed without a chosen focal point beyond the Notes
+        passed: true
+        comment: Data displayed without a focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,31 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bullet chart with the basic variant's three layers
-          only; one measure color throughout
+        comment: Horizontal bullet chart with the basic variant's three layers only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Measure bar narrower than bands (C1), thin perpendicular target in
-          INK contrasting in both themes (C2), steady grayscale bands ending at thresholds
-          (C3), stacked bullets with labels on a common 0-100 scale (C4), value labels
-          and no extra layers (C5)
+        comment: C1 narrow measure bar from zero; C2 thin perpendicular target contrasting
+          in both themes; C3 steady grayscale bands ending at thresholds; C4 stacked
+          labelled bullets on a common 0-100 scale; C5 value labels, one bar color,
+          no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero to the actual value; bands end at thresholds; targets
-          at their values; ticks at 20 % steps
+        comment: Bars from zero to actual, bands end at thresholds, targets at their
+          values; ticks every 20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries 'Poor range', 'Satisfactory range',
-          'Good range', 'Actual', 'Target' match the marks
+        comment: Mandated title; legend entries match bands, bar and target
     data_quality:
       score: 15
       max: 15
@@ -163,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four bullets showing below-target, above-target and poor-range measures
-          against differing thresholds
+        comment: Bullets below target, above target and inside the poor range, with
+          differing thresholds
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Percent values 0-100 with sensible thresholds and targets; no Check
-          values in the spec
+        comment: Percent values 0-100 with sensible thresholds and targets; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,8 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: imports, tokens, constants, data, plot,
-          save; no functions'
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +195,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patches, matplotlib.pyplot, pandas, seaborn all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact logic; bands loop over the threshold columns, no dead code
+        comment: Compact; bands loop over the threshold columns; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,16 +226,16 @@ review:
         max: 5
         passed: false
         comment: Bands and targets are matplotlib; no distinctive seaborn feature
-          beyond the prompt's baseline
+          beyond the prompt baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T21:11:06Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-03T23:04:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
   - annotations
   patterns:
   - iteration-over-groups
