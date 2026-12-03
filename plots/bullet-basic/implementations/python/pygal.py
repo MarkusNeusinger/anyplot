@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-03
@@ -6,10 +6,8 @@ Quality: 79/100 | Updated: 2026-12-03
 
 import importlib.util
 import os
-import re
 import sys
 
-import cairosvg
 import pandas as pd
 
 
@@ -42,6 +40,7 @@ BAND_COLORS = ["#E4E3DC", "#C0BFB8", "#8E8D87"] if THEME == "light" else ["#3A3A
 BAND_NAMES = ["Poor", "Satisfactory", "Good"]
 COLOR_MEASURE = IMPRINT_PALETTE[0]  # one measure-bar color throughout
 COLOR_TARGET = INK  # theme-adaptive neutral for the target marker
+MARKER_HALF = 0.5  # half-width of the target marker, in % of the scale
 
 # Columns: set these to your table's column names
 METRIC = "Metric"  # role: label
@@ -84,6 +83,45 @@ band_labels = [
     for name, lo, hi in zip(BAND_NAMES, [0.0, *first_row_edges[:-1]], first_row_edges, strict=True)
 ]
 
+# Each bullet is a stack of thin bar rows: band | marker | bar x3 | marker | band.
+# The outer rows hold the bands alone, the inner rows split the bands where the
+# measure bar ends and the target marker sits, so every mark is a pygal bar segment.
+ROW_KINDS = ["band", "marker", "bar", "bar", "bar", "marker", "band"]
+CENTER = len(ROW_KINDS) // 2
+
+
+def row_pieces(kind, i):
+    """Colored (width, color, label) pieces of one row of bullet i, left to right."""
+    actual, target = actual_pcts[i], target_pcts[i]
+    lo, hi = target - MARKER_HALF, target + MARKER_HALF
+    cuts = {0.0, *edges.iloc[i].tolist(), min(max(lo, 0.0), 100.0), min(hi, 100.0)}
+    if kind == "bar":
+        cuts.add(actual)
+    cuts = sorted(cuts)
+    pieces = []
+    for a, b in zip(cuts[:-1], cuts[1:], strict=True):
+        mid = (a + b) / 2
+        if kind != "band" and lo <= mid <= hi:
+            pieces.append((b - a, COLOR_TARGET, f"Target {target:g}%"))
+        elif kind == "bar" and mid < actual:
+            pieces.append((b - a, COLOR_MEASURE, f"Actual {actual:g}%"))
+        else:
+            band = sum(mid > e for e in edges.iloc[i].tolist()[:-1])
+            pieces.append((b - a, BAND_COLORS[band], band_labels[band]))
+    return pieces
+
+
+# One chart row per bar row, with an empty gutter row between the bullets
+x_labels, rows = [], []
+for i, name in enumerate(labels):
+    if i:
+        x_labels.append("")
+        rows.append(None)
+    for r, kind in enumerate(ROW_KINDS):
+        x_labels.append(name if r == CENTER else "")
+        rows.append((kind, i))
+slots = max(len(row_pieces(kind, i)) for kind, i in (row for row in rows if row))
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -93,7 +131,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    colors=(COLOR_MEASURE, COLOR_TARGET, *BAND_COLORS),
+    colors=(*BAND_COLORS, *[PAGE_BG] * slots),
     opacity="1",
     opacity_hover="1",
     title_font_size=66,
@@ -114,69 +152,36 @@ chart = pygal.HorizontalStackedBar(
     truncate_legend=-1,
     legend_box_size=26,
     print_values=False,
-    print_zeroes=False,
-    show_y_guides=False,
-    show_x_guides=True,
+    show_y_guides=True,
+    show_x_guides=False,
     margin=40,
-    spacing=0,
-    rounded_bars=2,
+    spacing=24,
     truncate_label=-1,
-    x_title="Performance (% of Maximum)",
+    x_title="Performance (% of Maximum) · tick = target",
     range=(0, 100),
 )
-chart.x_labels = labels
+chart.x_labels = x_labels
 
-# Legend-only placeholders for the injected measure bar and target marker (serie-0/1)
-chart.add(ACTUAL, [None] * len(df))
-chart.add(TARGET, [None] * len(df))
-
-# Background bands: one stacked segment per qualitative range (serie-2/3/4)
-for name, widths in zip(band_labels, band_widths.to_numpy().T.tolist(), strict=True):
-    chart.add(name, [{"value": w, "label": lbl} for w, lbl in zip(widths, labels, strict=True)])
-
-# Inject the measure bars and target markers in the SVG's own coordinates
-svg = chart.render().decode("utf-8")
-
-# Leave a clear gap between the x-axis title and the bottom legend
-svg = re.sub(
-    r'<g transform="translate\(([\d.]+), ([\d.]+)\)"( class="legends")',
-    lambda m: f'<g transform="translate({m[1]}, {float(m[2]) + 40})"{m[3]}',
-    svg,
-)
-
-# The first band's rects are the coordinate reference (serie-2, up to serie-3)
-band_svg = svg[svg.index('class="series serie-2') : svg.index('class="series serie-3')]
-band_bars = [
-    tuple(float(v) for v in m.groups())
-    for m in re.finditer(
-        r'<rect x="([\d.]+)" y="([\d.]+)" rx="[\d.]+" ry="[\d.]+" width="([\d.]+)" height="([\d.]+)"', band_svg
-    )
-]
-
-marks = []
-for i, (bx, by, bw, bh) in enumerate(band_bars):
-    px_per_pct = bw / band_widths.iloc[i, 0]
-    cy = by + bh / 2
-
-    # Measure bar at 42% of band height (classic bullet chart layering)
-    bar_h = bh * 0.42
-    marks.append(
-        f'<rect x="{bx:.1f}" y="{cy - bar_h / 2:.1f}" width="{actual_pcts[i] * px_per_pct:.1f}" '
-        f'height="{bar_h:.1f}" rx="2" fill="{COLOR_MEASURE}" />'
+# Bands behind every bullet: the outer rows, one named series per qualitative range
+for b, name in enumerate(band_labels):
+    chart.add(
+        name,
+        [{"value": band_widths.iloc[row[1], b], "label": name} if row and row[0] == "band" else None for row in rows],
     )
 
-    # Target marker: thin vertical rectangle at the target percentage
-    tx = bx + target_pcts[i] * px_per_pct
-    marker_h = bh * 0.75
-    marks.append(
-        f'<rect x="{tx - 6:.1f}" y="{cy - marker_h / 2:.1f}" width="12" height="{marker_h:.1f}" fill="{COLOR_TARGET}" />'
-    )
-
-# Append the marks to the plot group, after the last band so they draw on top
-plot_end = svg.rfind("<g", 0, svg.index('class="plot text-overlay"'))
-svg_modified = (svg[: plot_end - len("</g>")] + "".join(marks) + svg[plot_end - len("</g>") :]).encode("utf-8")
+# Inner rows: slot k holds the k-th piece (band, measure bar or target marker); no legend entry
+for k in range(slots):
+    values = []
+    for row in rows:
+        pieces = row_pieces(*row) if row and row[0] != "band" else []
+        if k < len(pieces):
+            width, color, label = pieces[k]
+            values.append({"value": width, "color": color, "label": label})
+        else:
+            values.append(None)
+    chart.add(None, values)
 
 # Save PNG at canonical 3200x1800 and interactive HTML
-cairosvg.svg2png(bytestring=svg_modified, write_to=f"plot-{THEME}.png")
+chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(svg_modified)
+    f.write(chart.render())
