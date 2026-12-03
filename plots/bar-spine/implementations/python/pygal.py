@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: pygal 3.1.3 | Python 3.13.15
-Quality: 91/100 | Updated: 2026-09-27
+Quality: pending | Updated: 2026-09-27
 """
 
 import os
