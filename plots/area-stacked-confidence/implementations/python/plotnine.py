@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 74/100 | Updated: 2026-05-18
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -33,128 +33,114 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette (first three series)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per series in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Quarterly energy consumption forecast by source with prediction intervals
+# Columns: set these to your table's column names
+QUARTER = "Quarter"  # role: x
+SOURCE = "Energy source"  # role: category
+VALUES = ["Energy consumption (TWh)"]  # role: y
+LOWERS = ["Lower bound (TWh)"]  # role: y_lower
+UPPERS = ["Upper bound (TWh)"]  # role: y_upper
+
+# Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
+# One row per quarter and source: its own value and 90% bounds, not yet stacked.
 np.random.seed(42)
-
 quarters = np.arange(1, 21)  # 20 quarters (5 years)
-
-# Base values for three energy sources (in TWh)
-solar_base = 50 + quarters * 3 + np.random.randn(20) * 2
-wind_base = 80 + quarters * 2.5 + np.random.randn(20) * 3
-hydro_base = 120 + quarters * 0.5 + np.random.randn(20) * 2
-
-# Confidence intervals (uncertainty grows over time for forecasts)
-uncertainty_factor = 1 + quarters * 0.08
-
-solar_lower = solar_base - 8 * uncertainty_factor
-solar_upper = solar_base + 8 * uncertainty_factor
-
-wind_lower = wind_base - 10 * uncertainty_factor
-wind_upper = wind_base + 10 * uncertainty_factor
-
-hydro_lower = hydro_base - 6 * uncertainty_factor
-hydro_upper = hydro_base + 6 * uncertainty_factor
-
-# Create stacked values (cumulative)
-# Layer 1: Solar (bottom)
-solar_cum = solar_base
-solar_cum_lower = solar_lower
-solar_cum_upper = solar_upper
-
-# Layer 2: Wind (stacked on solar)
-wind_cum = solar_base + wind_base
-wind_cum_lower = solar_base + wind_lower
-wind_cum_upper = solar_base + wind_upper
-
-# Layer 3: Hydro (stacked on wind + solar)
-hydro_cum = solar_base + wind_base + hydro_base
-hydro_cum_lower = solar_base + wind_base + hydro_lower
-hydro_cum_upper = solar_base + wind_base + hydro_upper
-
-# Create long-form dataframe for proper legend support
-df_areas = pd.concat(
+base = {
+    "Solar": 50 + quarters * 3 + np.random.randn(20) * 2,
+    "Wind": 80 + quarters * 2.5 + np.random.randn(20) * 3,
+    "Hydro": 120 + quarters * 0.5 + np.random.randn(20) * 2,
+}
+half_width = {"Solar": 8, "Wind": 10, "Hydro": 6}
+uncertainty_factor = 1 + quarters * 0.08  # forecast uncertainty grows over time
+df = pd.concat(
     [
         pd.DataFrame(
             {
-                "quarter": quarters,
-                "y": solar_cum,
-                "ymin": np.zeros(20),
-                "ymax": solar_cum,
-                "lower": solar_cum_lower,
-                "upper": solar_cum_upper,
-                "series": "Solar",
+                QUARTER: quarters,
+                SOURCE: name,
+                VALUES[0]: values,
+                LOWERS[0]: values - half_width[name] * uncertainty_factor,
+                UPPERS[0]: values + half_width[name] * uncertainty_factor,
             }
-        ),
-        pd.DataFrame(
-            {
-                "quarter": quarters,
-                "y": wind_cum,
-                "ymin": solar_cum,
-                "ymax": wind_cum,
-                "lower": wind_cum_lower,
-                "upper": wind_cum_upper,
-                "series": "Wind",
-            }
-        ),
-        pd.DataFrame(
-            {
-                "quarter": quarters,
-                "y": hydro_cum,
-                "ymin": wind_cum,
-                "ymax": hydro_cum,
-                "lower": hydro_cum_lower,
-                "upper": hydro_cum_upper,
-                "series": "Hydro",
-            }
-        ),
+        )
+        for name, values in base.items()
     ],
     ignore_index=True,
 )
 
-# Set order for legend
-df_areas["series"] = pd.Categorical(df_areas["series"], categories=["Solar", "Wind", "Hydro"], ordered=True)
+# Plot: reads only df and the constants above
+STACK_BOTTOM = "stack bottom"
+STACK_TOP = "stack top"
+BAND_LOW = "band low"
+BAND_HIGH = "band high"
+BAND_GROUP = "band group"
 
-# Color mapping using Okabe-Ito palette
-color_map = {"Solar": IMPRINT[0], "Wind": IMPRINT[1], "Hydro": IMPRINT[2]}
+sources = df[SOURCE].unique().tolist()
+table = df.pivot_table(index=QUARTER, columns=SOURCE, values=VALUES[0], sort=False)[sources]
+below_lower = table - df.pivot_table(index=QUARTER, columns=SOURCE, values=LOWERS[0], sort=False)[sources]
+above_upper = df.pivot_table(index=QUARTER, columns=SOURCE, values=UPPERS[0], sort=False)[sources] - table
+stack_top = table.cumsum(axis=1)
 
-# Theme customization
+stacked = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                QUARTER: table.index,
+                SOURCE: name,
+                STACK_BOTTOM: (stack_top[name] - table[name]).to_numpy(),
+                STACK_TOP: stack_top[name].to_numpy(),
+                BAND_LOW: (stack_top[name] - below_lower[name]).to_numpy(),
+                BAND_HIGH: (stack_top[name] + above_upper[name]).to_numpy(),
+                BAND_GROUP: f"{name} 90% CI",
+            }
+        )
+        for name in sources
+    ],
+    ignore_index=True,
+)
+stacked[SOURCE] = pd.Categorical(stacked[SOURCE], categories=sources, ordered=True)
+
+
+def lighten(color, share):
+    """Mix a hex color with white."""
+    rgb = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c + (255 - c) * share):02X}" for c in rgb)
+
+
+layer_colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(sources)}
+band_colors = {f"{name} 90% CI": lighten(IMPRINT_PALETTE[i], 0.45) for i, name in enumerate(sources)}
+
 anyplot_theme = theme(
+    figure_size=(8, 4.5),
+    text=element_text(size=7),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_blank(),
-    panel_border=element_rect(color=INK_SOFT, fill=None, size=0.5),
-    axis_title=element_text(color=INK, size=20),
-    axis_text=element_text(color=INK_SOFT, size=16),
+    axis_title=element_text(color=INK, size=10),
+    axis_text=element_text(color=INK_SOFT, size=8),
     axis_line=element_line(color=INK_SOFT, size=0.5),
-    plot_title=element_text(color=INK, size=24, weight="medium"),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-    legend_text=element_text(color=INK_SOFT, size=16),
-    legend_title=element_text(color=INK, size=18),
-    figure_size=(16, 9),
+    plot_title=element_text(color=INK, size=12),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_text=element_text(color=INK_SOFT, size=8),
+    legend_title=element_text(color=INK, size=9),
 )
 
-# Create the plot with stacked areas and confidence bands
 plot = (
-    ggplot(df_areas, aes(x="quarter"))
-    # Confidence bands (lighter, drawn first)
-    + geom_ribbon(aes(ymin="lower", ymax="upper", fill="series"), alpha=0.25)
-    # Stacked areas (main fill)
-    + geom_ribbon(aes(ymin="ymin", ymax="ymax", fill="series"), alpha=0.7)
-    # Central lines for each series
-    + geom_line(aes(y="y", color="series"), size=1.5)
-    # Color scales
-    + scale_fill_manual(values=color_map, name="Energy Source\n(with 90% CI)")
-    + scale_color_manual(values=color_map, guide=None)
-    # Labels and styling
-    + labs(x="Quarter", y="Energy Consumption (TWh)", title="area-stacked-confidence · Python · plotnine · anyplot.ai")
-    + scale_x_continuous(breaks=range(1, 21, 2))
+    ggplot(stacked, aes(x=QUARTER))
+    # Stacked layers first, then each 90% band as a lighter, semi-transparent shade on the layer's edge
+    + geom_ribbon(aes(ymin=STACK_BOTTOM, ymax=STACK_TOP, fill=SOURCE), alpha=0.7)
+    + geom_ribbon(aes(ymin=BAND_LOW, ymax=BAND_HIGH, fill=BAND_GROUP), alpha=0.5)
+    + geom_line(aes(y=STACK_TOP, color=SOURCE), size=1.0)
+    + scale_fill_manual(values={**layer_colors, **band_colors}, breaks=sources, name=f"{SOURCE}\n(bands: 90% CI)")
+    + scale_color_manual(values=layer_colors, guide=None)
+    + labs(x=QUARTER, y=VALUES[0], title="area-stacked-confidence · python · plotnine · anyplot.ai")
+    + scale_x_continuous(breaks=df[QUARTER][::2].tolist())
     + theme_minimal()
     + anyplot_theme
 )
 
-# Save the plot
-plot.save(f"plot-{THEME}.png", dpi=300, verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)

@@ -2,54 +2,47 @@ library: plotnine
 language: python
 specification_id: area-stacked-confidence
 created: '2026-01-09T21:54:43Z'
-updated: '2026-05-18T06:45:29Z'
-generated_by: claude-haiku
-workflow_run: 26017658577
+updated: '2026-12-03T09:45:25Z'
+generated_by: claude-sonnet
+workflow_run: 47077931272
 issue: 3549
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 83
 review:
   strengths:
-  - Bands placed on each series' cumulative edge, so layer and band stack order match
-  - Theme tokens on all chrome; both renders readable
-  - Descriptive y-axis title with unit (TWh)
-  - Legend title states the bands are 90% CIs
+  - Bands are computed on each series' cumulative edge and drawn after the layers
+    in a lighter, 0.5-alpha shade of the series' color, so each band reads lighter
+    on both sides of its edge in both themes
+  - One scale_fill_manual serves layers and bands, with breaks=sources keeping the
+    legend to the three series while its title states the bands are 90% CIs
+  - Theme tokens on every chrome element; both renders fully readable on the 3200x1800
+    canvas
   weaknesses:
-  - 'VQ-05 (both): the PNG is saved at 4800x2700 → the 3200x1800 landscape canvas
-    (-1600 x -900 px). Likely cause: figure_size=(16, 9) with dpi=300 instead of width=8,
-    height=4.5, dpi=400.'
-  - 'SC-04 (both): the title reads ''Python'' → the mandated lowercase ''python''.
-    Likely cause: the title string literal.'
-  - 'CQ-01 (code): no column-0 # Data / # Plot block markers, no column constants
-    for the x, y, y_lower, y_upper and category roles, and an IMPRINT list of 3 of
-    8 positions → constants above one Data block that binds df, and the full eight-position
-    palette. Likely cause: column names and the palette typed for the sample data.'
-  - 'VQ-03 (both): the lower half of each 90% band lies under its own layer''s 0.7-alpha
-    fill and reads darker than the layer, not as a lighter shade (C2); visible only
-    in the strip above each edge → draw the bands after the stacked layers (or lower
-    the layer alpha) so each band reads as a lighter, semi-transparent shade on both
-    sides of its edge. Likely cause: the band geom_ribbon is added before the 0.7-alpha
-    layer ribbon.'
+  - 'Suggestion: lines 80-103 rebuild the stacking through three pivot_table calls;
+    a df.groupby(QUARTER)[VALUES[0]].cumsum() on the tidy frame would compute the
+    stacked edge and band in fewer lines.'
+  - 'Suggestion: scale_y_continuous(expand=(0, 0, 0.05, 0)) would seat the zero baseline
+    on the x-axis line instead of leaving a strip below it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (saved at 4800x2700).
-      Chrome: title 'area-stacked-confidence · Python · plotnine · anyplot.ai'; x 'Quarter' ticks 1-19 odd; y 'Energy Consumption (TWh)' 0-400; framed panel; legend 'Energy Source (with 90% CI)' in a bordered box. All text readable.
-      Data: Solar #009E73 bottom, Wind #C475FD middle, Hydro #4467A3 top, edge lines, translucent bands widening over 20 quarters.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'area-stacked-confidence · python · plotnine · anyplot.ai' in dark ink; x 'Quarter' ticks 1-19 odd; y 'Energy consumption (TWh)' 0-400; L-shaped axis frame, subtle major grid; legend 'Energy source (bands: 90% CI)' on the elevated fill with Solar, Wind, Hydro swatches. All text readable.
+      Data: Solar #009E73 from zero, Wind #C475FD stacked above, Hydro #4467A3 on top, each with a solid edge line and a lighter semi-transparent band around the edge that widens over 20 quarters.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles, ticks and legend text; no dark-on-dark.
-      Data: same colors as light render.
+      Chrome: light title, axis titles, ticks and legend text; legend on the #242420 elevated fill; no dark-on-dark.
+      Data: same categorical colors as light; the 0.7-alpha layers read darker over the dark page and the lightened bands read as paler strips around each edge, all visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,46 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 pt, axis 20 pt, ticks 16 pt at 16x9 in; readable in both
-          themes
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks and legend
+          8, legend title 9 pt); all text readable in both themes; title about 58%
+          of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend sits outside the panel
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Edges and layers clear; the lower half of each 90% band lies under
-          its own layer's 0.7-alpha fill and reads darker than the layer, not as a
-          lighter shade (C2); visible only in the strip above each edge (defect line)
+        passed: true
+        comment: Edge lines at size 1.0 and 0.7-alpha layers read clearly; legend
+          swatches match the layer fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue separate well
+        comment: Green, lavender and blue separate by lightness as well as hue; bands
+          stay distinct on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Saved at 4800x2700 instead of the 3200x1800 canvas (defect line)
+        passed: true
+        comment: 3200x1800 canvas; panel fills the width, legend beside it, balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Energy Consumption (TWh)'' with unit, ''Quarter'''
+        comment: '''Energy consumption (TWh)'' with unit, ''Quarter'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint order in the render; correct backgrounds in both themes
+        comment: 'Imprint order #009E73, #C475FD, #4467A3 identical in both renders;
+          bands are lighter mixes of the same hues; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -106,21 +103,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: The style-guide baseline (Imprint palette, theme tokens, explicit
+          sizes) and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; nothing beyond
+        comment: 'L-shaped axis frame, subtle major grid, no minor grid: the baseline,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,27 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked area with confidence bands
+        comment: Stacked area chart with a confidence band on each stacked edge
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacked layers from zero, edge lines, bands on stacked edges, symmetric,
-          legend names the CI
+        comment: C1 layers from a zero baseline with edge lines; C2 bands drawn after
+          the layers in a lighter shade at alpha 0.5; C3 bands computed on the cumulative
+          edge; C4 symmetric bands; C5 legend title states the bands are 90% CIs
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands placed on cumulative edges; marks at their values
+        comment: Quarter on x, stacked TWh on y; zero baseline included; ticks every
+          2 quarters and every 100 TWh
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title capitalises 'Python' instead of the mandated 'python' (defect
-          line)
+        passed: true
+        comment: 'Title ''area-stacked-confidence · python · plotnine · anyplot.ai'';
+          legend ''Energy source (bands: 90% CI)'' with Solar, Wind, Hydro'
     data_quality:
       score: 15
       max: 15
@@ -158,30 +159,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series with widening intervals
+        comment: Three series of different size, bands of different widths that widen
+          along the axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly energy consumption by source; neutral
+        comment: Quarterly energy consumption by source with 90% forecast intervals;
+          neutral and real-world
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50-230 TWh per source per quarter; plausible scale. No Check values
+        comment: 'No Check values; checked: per-source values 50-130 TWh/quarter,
+          total 260-370 TWh read off the axis, bands symmetric by construction (lines
+          64-65)'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot block markers, no column constants, palette sized to
-          3 positions (defect line)
+        passed: true
+        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; one short
+          lighten() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,23 +204,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Verbose but no fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: geom_ribbon layering with manual scales
+        passed: true
+        comment: Grammar layering of two geom_ribbon layers and geom_line from one
+          tidy frame; scale_fill_manual(breaks=sources) keeps the band fills out of
+          the legend while one fill scale serves layers and bands
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -224,14 +231,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-bf70a1c05e
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T09:41:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  - long-format
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
