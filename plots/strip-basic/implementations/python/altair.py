@@ -1,7 +1,7 @@
 """ anyplot.ai
 strip-basic: Basic Strip Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
@@ -24,6 +24,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 JITTER_WIDTH = 0.27  # standard deviation of the sideways jitter, in category-band units
+JITTER = "Jitter"  # name of the layout column that holds the sideways offsets
 
 # Columns: set these to your table's column names
 DEPARTMENT = "Department"  # role: category
@@ -38,6 +39,7 @@ for dept, (mean, std) in distributions.items():
     for score in np.clip(np.random.normal(mean, std, n), 20, 100):
         rows.append({DEPARTMENT: dept, SCORE: score})
 df = pd.DataFrame(rows)
+df[JITTER] = np.random.normal(0, JITTER_WIDTH, len(df))  # seeded, so both themes draw the same positions
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -58,13 +60,12 @@ strip = (
             title=SCORE,
             scale=alt.Scale(domain=[df[SCORE].min() - 5, df[SCORE].max() + 5]),
         ),
-        xOffset="jitter:Q",
+        xOffset=alt.XOffset(JITTER, type="quantitative"),
         tooltip=[
             alt.Tooltip(dept_field, type="nominal", title=DEPARTMENT),
             alt.Tooltip(score_field, type="quantitative", title=SCORE, format=".1f"),
         ],
     )
-    .transform_calculate(jitter=f"sqrt(-2*log(random()))*cos(2*PI*random())*{JITTER_WIDTH}")
 )
 
 mean_ticks = (
