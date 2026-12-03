@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:37:23Z'
-updated: '2026-12-03T03:48:45Z'
+updated: '2026-12-03T03:55:15Z'
 generated_by: claude-sonnet
-workflow_run: 47029759781
+workflow_run: 47030637335
 issue: 5243
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,93 +12,92 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - 'Correct Archimedean spiral: Jan 1 at 12 o''clock, radius grows linearly with
-    elapsed time, one revolution per calendar year with leap years handled through
+    elapsed time, one revolution per calendar year with leap years normalised through
     day_of_year / days_in_year, so seasons line up along radii.'
   - 'Uses the imprint_div marks ramp with the theme''s grey midpoint (#6B6A63 light,
-    #686762 dark), so every day of the series stays visible against both pages while
-    hot/cold read red/blue.'
+    #686762 dark), so every day stays visible against both pages while cold reads
+    blue and hot reads red.'
   - Year labels sit in the gaps between revolutions just left of the Jan grid line,
-    clear of the path; radial month grid is translucent and stays behind the spiral.
-  - 'Theme-adaptive chrome throughout: title, labels, legend box and grid all follow
-    the ink tokens; both renders are readable.'
+    clear of the path; the radial month grid starts at an inner hole and stays translucent
+    behind the spiral.
+  - 'Theme-adaptive chrome throughout: title, month and year labels, color bar box
+    and grid all follow the ink tokens; both renders are readable.'
   weaknesses:
-  - 'VQ-01 (both): month labels at geom_text size=3.8 (~3.8 pt) and year labels at
-    size=3.4 render far below the style guide''s 8 pt tick-label reference and read
-    small beside the 8-9 pt legend text → about 8 pt for months and 7-8 pt for years
-    (+4 pt). Likely cause: geom_text size=3.8 / size=3.4 (plotnine geom_text size
-    here renders as pt).'
   - 'Suggestion: the slow warming trend could be made easier to read, e.g. by noting
     it in the legend title or a subtitle.'
+  - 'Suggestion: the color bar box could drop its INK_SOFT outline (legend_background
+    color=''none'') to match the library prompt''s frameless legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title 'spiral-timeseries · python · plotnine · anyplot.ai' in dark ink at top left (~70% width, no clipping). Month labels Jan-Dec in soft ink around the rim at month-boundary grid lines; year labels 2019-2023 in muted ink inside each ring left of the Jan line. Legend box 'Temp (°C)' with color bar ticks 0/10/20/30 on an elevated off-white fill, right side. All text dark on light and readable; month/year labels are small.
-      Data: Five-revolution Archimedean spiral of daily temperature, 2019 at the center, expanding outward to an incomplete-looking end at Dec 2023 near the top. Color from blue #4467A3 (cold, Jan at top) through grey #6B6A63 to red #AE3030 (hot, Jul at bottom); near-mean days (Apr/Oct) remain visible grey. Translucent radial month grid lines behind the path.
+      Chrome: Title 'spiral-timeseries · python · plotnine · anyplot.ai' in dark ink at top left (~75% width, no clipping). Month labels Jan-Dec in soft ink around the rim at month-boundary grid lines, now at a size close to the legend text; year labels 2019-2023 in muted ink inside the gaps between revolutions left of the Jan line. Color bar box 'Temp (°C)' with ticks 0/10/20/30 on an elevated off-white fill, right side. All text dark on light and readable.
+      Data: Five-revolution Archimedean spiral of daily temperature, 2019 at the center, expanding outward to Dec 2023 just left of the top. Continuous diverging ramp from blue #4467A3 (cold, Jan at top) through grey #6B6A63 to red #AE3030 (hot, Jul at bottom); no categorical series. Translucent radial month grid behind the path.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title in light ink, month and year labels in light grey, legend box on #242420 with light border and text; no dark-on-dark text.
-      Data: Same spiral and same red/blue poles; the diverging midpoint uses the dark marks stop #686762, so near-mean segments stay visible against the dark page. Grid lines subtle grey.
+      Chrome: Title in light ink, month and year labels in light grey, color bar box on #242420 with a light border and light text; no dark-on-dark text.
+      Data: Same spiral and same blue/red poles; the diverging midpoint uses the dark marks stop #686762 so near-mean segments stay visible. Grid lines subtle grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend readable in both themes, but month labels (geom_text
-          size=3.8, ~3.8 pt) and year labels (size=3.4) sit far below the 8 pt tick
-          reference and read small beside the 8-9 pt legend (defect line).
+        comment: 'All text readable in both themes: title 13 pt, month labels around
+          the rim and year labels at the revolution starts now sit close to the legend
+          text size.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with the spiral, grid or other text; year labels
-          sit in the gaps between rings left of the Jan line.
+          sit in the gaps between revolutions left of the Jan grid line.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Path at size 1.3 is clearly visible everywhere in both renders; the
-          grey diverging midpoint keeps near-mean days visible.
+        comment: Path at size 1.3 clearly visible along all five revolutions in both
+          renders; the grey diverging midpoint keeps near-mean days visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging pair is CVD-safe; no red-green signal.
+        comment: Blue/red diverging pair is CVD-safe; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; spiral centered and large, legend clear
+        comment: Square 2400x2400 canvas; spiral centered and large, color bar clear
           to the right, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No x/y axes on a spiral; color bar titled 'Temp (°C)' with unit,
+        comment: No x/y axes on a spiral; color bar titled 'Temp (°C)' with unit;
           months and years labeled.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div marks ramp: #AE3030 / #6B6A63 (light) or #686762 (dark)
-          / #4467A3; backgrounds #FAF8F1 and #1A1A17; chrome theme-correct.'
+        comment: 'imprint_div marks ramp #4467A3 / #6B6A63 (light) or #686762 (dark)
+          / #AE3030 with red on the hot side; backgrounds #FAF8F1 and #1A1A17; chrome
+          theme-correct.'
     design_excellence:
       score: 9
       max: 20
@@ -115,9 +114,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: radial grid starts at an inner hole radius and
-          stays translucent behind the path, year labels are placed in the gaps between
-          revolutions left of the Jan line.'
+        comment: 'Beyond baseline: radial grid begins at an inner hole radius and
+          stays translucent behind the path; year labels placed in the gaps between
+          revolutions next to the Jan line.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,22 +140,23 @@ review:
         max: 4
         passed: true
         comment: 'All Notes present: one revolution per cycle, color encodes value,
-          radial month grid, year labels at cycle starts, earliest data at center,
-          Archimedean spacing, color bar.'
+          radial month grid labeled at the rim, year labels at cycle starts, earliest
+          data at center, Archimedean spacing, color bar; all A-good-version bullets
+          met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle = phase within year, radius = elapsed time, color = temperature;
-          marks at their values.
+        comment: Angle = phase within year (leap years normalised), radius = elapsed
+          time, color = temperature; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spiral-timeseries · python · plotnine · anyplot.ai'; legend
-          'Temp (°C)'.
+        comment: Title 'spiral-timeseries · python · plotnine · anyplot.ai'; color
+          bar 'Temp (°C)'.
     data_quality:
       score: 15
       max: 15
@@ -166,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five yearly cycles show the seasonal alignment along radii, a slow
-          warming trend and daily noise.
+        comment: Five yearly cycles show seasonal alignment along radii, a slow warming
+          trend and daily noise.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -208,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised trig geometry, no fake UI, nothing a library call would
-          replace.
+        comment: Vectorised trig geometry, no fake UI, nothing an available call would
+          compute.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,18 +237,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T03:45:14Z'
+  rendered_at: '2026-12-03T03:52:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - polar-projection
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - minimal-chrome
-  - custom-colormap
   - alpha-blending
+  - publication-ready
