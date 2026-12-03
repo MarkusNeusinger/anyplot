@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: pygal 3.1.3 | Python 3.13.15
 Quality: 88/100 | Updated: 2026-08-18
@@ -6,41 +6,42 @@ Quality: 88/100 | Updated: 2026-08-18
 
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Sentiment semantic exception (Imprint palette + anchors) — a Likert-scale
-# response is a diverging polarity, not an abstract category, so we map it
-# green (positive) -> lime -> muted (neutral) -> amber (warning) -> red (negative)
-# instead of the canonical 1..N ordinal order. #009E73 stays series 1.
-SENTIMENT_COLORS = ("#009E73", "#99B314", INK_MUTED, "#DDCC77", "#AE3030")
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-custom_style = Style(
-    background=PAGE_BG,
-    plot_background=PAGE_BG,
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle=INK_MUTED,
-    colors=SENTIMENT_COLORS,
-    font_family="'Helvetica Neue', Helvetica, Arial, sans-serif",
-    title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
-    legend_font_size=44,
-    value_font_size=36,
-    stroke_width=2.5,
-)
+# Constants
+# Sentiment semantic exception (Imprint palette + anchors): a Likert response is a
+# diverging polarity, so it runs green (positive) -> lime -> muted (neutral) ->
+# amber (warning) -> red (negative); other component names fall back to the palette.
+SEMANTIC = {
+    "Strongly Agree": "#009E73",
+    "Agree": "#99B314",
+    "Neutral": INK_MUTED,
+    "Disagree": "#DDCC77",
+    "Strongly Disagree": "#AE3030",
+}
+LIKERT_ORDER = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
+MIN_LABEL_SHARE = 7  # segments thinner than this (in %) are too short to hold a printed value
 
-# Employee engagement survey, 400 respondents per topic, response counts per
-# Likert level. Topics are listed in descending order of favorable response
-# (Agree + Strongly Agree share) so the chart reads as a ranked story from
-# the org's strongest area to its weakest.
+# Columns: set these to your table's column names
+TOPIC = "Survey Topic"  # role: category
+RESPONSE = "Response"  # role: component
+RESPONDENTS = "Respondents"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+# Employee engagement survey, response counts per Likert level and topic, listed from
+# the highest favorable share (Agree + Strongly Agree) to the lowest.
 topics = [
     "Team Collaboration",
     "Management Support",
@@ -51,54 +52,71 @@ topics = [
     "Job Security",
     "Compensation",
 ]
-strongly_disagree = [10, 15, 20, 25, 35, 45, 50, 60]
-disagree = [25, 35, 45, 55, 70, 80, 85, 90]
-neutral = [40, 60, 70, 80, 90, 85, 95, 100]
-agree = [180, 170, 155, 140, 125, 110, 100, 90]
-strongly_agree = [145, 120, 110, 100, 80, 80, 70, 60]
+counts = {
+    "Strongly Agree": [145, 120, 110, 100, 80, 80, 70, 60],
+    "Agree": [180, 170, 155, 140, 125, 110, 100, 90],
+    "Neutral": [40, 60, 70, 80, 90, 85, 95, 100],
+    "Disagree": [25, 35, 45, 55, 70, 80, 85, 90],
+    "Strongly Disagree": [10, 15, 20, 25, 35, 45, 50, 60],
+}
+df = pd.DataFrame(
+    {
+        TOPIC: [topic for _ in counts for topic in topics],
+        RESPONSE: [level for level, values in counts.items() for _ in values],
+        RESPONDENTS: [n for values in counts.values() for n in values],
+    }
+)
 
-percent_strongly_agree = []
-percent_agree = []
-percent_neutral = []
-percent_disagree = []
-percent_strongly_disagree = []
+# Plot
+table = df.pivot_table(index=TOPIC, columns=RESPONSE, values=RESPONDENTS, sort=False, aggfunc="sum")
+levels = [level for level in LIKERT_ORDER if level in table.columns] + [
+    level for level in table.columns if level not in LIKERT_ORDER
+]
+share = table[levels].div(table[levels].sum(axis=1), axis=0).mul(100).round(1)
+colors = [SEMANTIC.get(level, IMPRINT_PALETTE[i]) for i, level in enumerate(levels)]
 
-for i in range(len(topics)):
-    total = strongly_disagree[i] + disagree[i] + neutral[i] + agree[i] + strongly_agree[i]
-    percent_strongly_agree.append(round(strongly_agree[i] / total * 100, 1))
-    percent_agree.append(round(agree[i] / total * 100, 1))
-    percent_neutral.append(round(neutral[i] / total * 100, 1))
-    percent_disagree.append(round(disagree[i] / total * 100, 1))
-    percent_strongly_disagree.append(round(strongly_disagree[i] / total * 100, 1))
+custom_style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    colors=colors,
+    font_family="'Helvetica Neue', Helvetica, Arial, sans-serif",
+    title_font_size=66,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=36,
+    stroke_width=2.5,
+)
 
 chart = pygal.StackedBar(
     width=3200,
     height=1800,
     style=custom_style,
     title="bar-stacked-percent · python · pygal · anyplot.ai",
-    x_title="Survey Topic",
+    x_title=TOPIC,
     y_title="Respondents (%)",
     show_y_guides=True,
     show_x_guides=False,
     legend_at_bottom=True,
     print_values=True,
     print_values_position="center",
-    # Segments below ~7% are shorter than value_font_size can render without
-    # spilling outside their own colored band, so those labels are suppressed
-    # rather than printed (their share is still visible from the band + legend).
-    value_formatter=lambda x: f"{x:.0f}%" if x >= 7 else "",
+    # Segments below MIN_LABEL_SHARE are shorter than value_font_size can render
+    # without spilling outside their own band, so those labels are suppressed.
+    value_formatter=lambda x: f"{x:.0f}%" if x >= MIN_LABEL_SHARE else "",
     x_label_rotation=25,
     truncate_label=-1,
     margin=60,
     margin_bottom=90,
 )
 
-chart.x_labels = topics
-chart.add("Strongly Agree", percent_strongly_agree)
-chart.add("Agree", percent_agree)
-chart.add("Neutral", percent_neutral)
-chart.add("Disagree", percent_disagree)
-chart.add("Strongly Disagree", percent_strongly_disagree)
+chart.x_labels = share.index.tolist()
+for level in levels:
+    chart.add(str(level), share[level].tolist())
 
 chart.range = (0, 100)
 
