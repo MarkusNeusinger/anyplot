@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import os
@@ -42,12 +42,16 @@ df = pd.DataFrame(
                 np.random.normal(28, 4.0, per_region),  # Desert - hot
             ]
         ),
-        HUMIDITY: np.concatenate(
-            [
-                np.random.normal(72, 8, per_region),  # Coastal - high
-                np.random.normal(65, 10, per_region),  # Mountain - moderate
-                np.random.normal(35, 12, per_region),  # Desert - low
-            ]
+        HUMIDITY: np.clip(
+            np.concatenate(
+                [
+                    np.random.normal(72, 8, per_region),  # Coastal - high
+                    np.random.normal(65, 10, per_region),  # Mountain - moderate
+                    np.random.normal(35, 12, per_region),  # Desert - low
+                ]
+            ),
+            0,
+            100,  # relative humidity cannot exceed 100 %
         ),
         PRESSURE: np.concatenate(
             [
