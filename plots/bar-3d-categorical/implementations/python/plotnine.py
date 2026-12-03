@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: pending | Created: 2026-08-24
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-03
 """
 
 import os
