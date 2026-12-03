@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 88/100 | Updated: 2026-12-03
 """
 
 import os
@@ -83,7 +83,7 @@ sns.kdeplot(data=df, x=VOLUME, y=PRICE, levels=3, color=INK_SOFT, alpha=0.2, lin
 norm = plt.Normalize(order[0], order[-1])
 points = np.column_stack([volume, price])
 segments = np.stack([points[:-1], points[1:]], axis=1)
-lc = LineCollection(segments, cmap=imprint_seq, norm=norm, linewidths=1.8, zorder=2, alpha=0.85)
+lc = LineCollection(segments, cmap=imprint_seq, norm=norm, linewidths=1.8, zorder=2)
 lc.set_array(order[:-1])
 ax.add_collection(lc)
 
@@ -119,7 +119,7 @@ ax.annotate(
 peak_before_end = int(np.nanargmax(price[:-1]))
 key_points = {
     0: (-8, -22),
-    int(np.nanargmax(volume)): (-6, -24),
+    int(np.nanargmax(volume)): (-70, -24),
     n // 2 - 1: (-62, 30),
     peak_before_end: (6, 14),
     n - 1: (14, 8),
@@ -169,7 +169,7 @@ tick_idx = np.unique(np.linspace(0, n - 1, 5).round().astype(int))
 cbar.set_ticks(tick_idx)
 cbar.set_ticklabels(month_labels.iloc[tick_idx])
 cbar.set_label(MONTH, fontsize=8, color=INK)
-cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
+cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
