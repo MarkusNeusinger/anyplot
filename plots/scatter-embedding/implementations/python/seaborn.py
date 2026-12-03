@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-08-11
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -21,6 +21,9 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
 sns.set_theme(
     style="ticks",
     rc={
@@ -36,9 +39,18 @@ sns.set_theme(
     },
 )
 
-# Data — synthetic customer behavioral feature vectors (purchase frequency, order
-# value, session depth, email engagement, support load, tenure, ...), reduced to
-# 2D via t-SNE to surface latent segment structure, mirroring a clustering-QC workflow.
+# Constants
+SEMANTIC = {"Churn Risk": IMPRINT_PALETTE[4]}  # semantic exception: red marks the risk segment
+
+# Columns: set these to your table's column names
+TSNE_1 = "t-SNE 1"  # role: x
+TSNE_2 = "t-SNE 2"  # role: y
+SEGMENT = "Segment"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
+# Synthetic customer behavioral feature vectors (purchase frequency, order value, session
+# depth, email engagement, support load, tenure, ...), reduced to 2D via t-SNE to surface
+# latent segment structure, mirroring a clustering-QC workflow.
 np.random.seed(42)
 segment_names = [
     "Power Users",
@@ -48,33 +60,30 @@ segment_names = [
     "Cart Abandoners",
     "Churn Risk",
 ]
-segment_colors = {
-    "Power Users": "#009E73",
-    "Loyal Subscribers": "#C475FD",
-    "Occasional Buyers": "#4467A3",
-    "New Signups": "#BD8233",
-    "Cart Abandoners": "#2ABCCD",
-    "Churn Risk": "#AE3030",
-}
-n_segments = len(segment_names)
-
-X, y = make_blobs(n_samples=1500, n_features=32, centers=n_segments, cluster_std=8.0, random_state=42)
-
-tsne = TSNE(n_components=2, perplexity=30, random_state=42, max_iter=1000)
-X_embedded = tsne.fit_transform(X)
-
-df = pd.DataFrame({"tsne_1": X_embedded[:, 0], "tsne_2": X_embedded[:, 1], "segment": [segment_names[i] for i in y]})
+X, y = make_blobs(n_samples=1500, n_features=32, centers=len(segment_names), cluster_std=8.0, random_state=42)
+X_embedded = TSNE(n_components=2, perplexity=30, random_state=42, max_iter=1000).fit_transform(X)
+df = pd.DataFrame(
+    {
+        TSNE_1: X_embedded[:, 0],
+        TSNE_2: X_embedded[:, 1],
+        SEGMENT: pd.Categorical([segment_names[i] for i in y], categories=segment_names),
+    }
+)
 
 # Plot
+segments = list(df[SEGMENT].astype("category").cat.categories)
+pool = iter(c for c in IMPRINT_PALETTE if c not in SEMANTIC.values())
+segment_colors = {name: SEMANTIC.get(name) or next(pool) for name in segments}
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 sns.scatterplot(
     data=df,
-    x="tsne_1",
-    y="tsne_2",
-    hue="segment",
-    hue_order=segment_names,
+    x=TSNE_1,
+    y=TSNE_2,
+    hue=SEGMENT,
+    hue_order=segments,
     palette=segment_colors,
     alpha=0.5,
     s=45,
@@ -89,10 +98,9 @@ sns.scatterplot(
 ax.margins(x=0.20, y=0.12)
 
 # Annotate segment centroids
-for name in segment_names:
-    mask = df["segment"] == name
-    cx = df.loc[mask, "tsne_1"].mean()
-    cy = df.loc[mask, "tsne_2"].mean()
+for name, group in df.groupby(SEGMENT, sort=False):
+    cx = group[TSNE_1].mean()
+    cy = group[TSNE_2].mean()
     ax.text(
         cx,
         cy,
@@ -112,8 +120,8 @@ for name in segment_names:
     )
 
 # Axes — no tick labels (embedding coordinates are not interpretable)
-ax.set_xlabel("t-SNE 1", fontsize=11, color=INK)
-ax.set_ylabel("t-SNE 2", fontsize=11, color=INK)
+ax.set_xlabel(TSNE_1, fontsize=11, color=INK)
+ax.set_ylabel(TSNE_2, fontsize=11, color=INK)
 ax.set_xticks([])
 ax.set_yticks([])
 
@@ -127,7 +135,7 @@ ax.spines["bottom"].set_color(INK_SOFT)
 # layout is data-dependent and any in-plot corner risks landing on a cluster)
 sns.move_legend(ax, "center left", bbox_to_anchor=(1.02, 0.5))
 legend = ax.get_legend()
-legend.set_title("Segment", prop={"size": 11, "weight": "medium"})
+legend.set_title(SEGMENT, prop={"size": 11, "weight": "medium"})
 legend.get_title().set_color(INK)
 for text in legend.get_texts():
     text.set_fontsize(10)
@@ -140,7 +148,7 @@ fig.suptitle("scatter-embedding · python · seaborn · anyplot.ai", fontsize=13
 fig.text(
     0.5,
     0.92,
-    "t-SNE (perplexity=30)  ·  1500 customers  ·  6 behavioral segments  ·  clustering QC",
+    f"t-SNE (perplexity=30)  ·  {len(df)} customers  ·  {len(segments)} behavioral segments  ·  clustering QC",
     fontsize=10,
     ha="center",
     va="top",
