@@ -1,8 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
 """
+
 import os
 
 import pandas as pd
@@ -89,13 +90,13 @@ chart = pygal.Line(
 
 # Add data series: the first line leads with a bolder solid stroke and larger
 # dots; the others use distinct dash patterns for redundant encoding with color.
-DASHES = ["10, 6", "2, 6", "14, 6, 2, 6"]
+DASHES = ["10, 6", "3, 9", "14, 6, 2, 6"]
 chart.x_labels = df[MONTH].tolist()
 for i, line in enumerate(LINES):
     if i == 0:
-        chart.add(str(line), df[line].tolist(), stroke_style={"width": 4}, dots_size=9)
+        chart.add(str(line), df[line].tolist(), stroke_style={"width": 6}, dots_size=9)
     else:
-        chart.add(str(line), df[line].tolist(), stroke_style={"width": 2.5, "dasharray": DASHES[(i - 1) % len(DASHES)]})
+        chart.add(str(line), df[line].tolist(), stroke_style={"width": 4.5, "dasharray": DASHES[(i - 1) % len(DASHES)]})
 
 # Save as PNG and HTML
 chart.render_to_png(f"plot-{THEME}.png")
