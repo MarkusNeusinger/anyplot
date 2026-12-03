@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -155,7 +155,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df, nodes and the constants above
 W, H = 3200, 1800
-BORDER_L, BORDER_R, BORDER_T, BORDER_B = 70, 70, 290, 60
+BORDER_L, BORDER_R, BORDER_T, BORDER_B = 70, 0, 290, 60
 NODE_SIZE = 72  # circle diameter in px; the canvas maps one data unit to one px
 
 # Edges run from the border of the source node to the border of the target node
@@ -174,30 +174,33 @@ edges = df.assign(
     origin=pos.loc[df[SOURCE], STATION].to_numpy(),
     dest=pos.loc[df[TARGET], STATION].to_numpy(),
 )
+edges["xs"] = edges["x1"] - 60 * unit[:, 0]  # the arrow's short shaft starts 60 px before the head
+edges["ys"] = edges["y1"] - 60 * unit[:, 1]
 edges["xm"] = (edges["x0"] + edges["x1"]) / 2
 edges["ym"] = (edges["y0"] + edges["y1"]) / 2
 
-# Station names go on the side (above, below, left or right) that is farthest from every route at the station
-name_dx, name_dy = [], []
+# Station names go on the side (above, below, left or right) that is farthest from every route at the station;
+# a two-word name that fits beside the node only on two lines may break after its first word
+name_dx, name_dy, name_text = [], [], []
 for sid, name in zip(nodes[STATION_ID], nodes[STATION], strict=True):
     here = pos.loc[sid, [X, Y]].to_numpy(dtype=float)
     ends = pd.concat([df.loc[df[SOURCE] == sid, TARGET], df.loc[df[TARGET] == sid, SOURCE]])
     vec = pos.loc[ends, [X, Y]].to_numpy(dtype=float) - here
     vec /= np.linalg.norm(vec, axis=1, keepdims=True)
     reach = NODE_SIZE / 2 + 34
-    half = 11 * len(name)  # half the width of the bold name at 28pt
-    sides = [(0, reach), (0, -reach)]
-    for sign in (-1, 1):  # left or right of the node, only where the whole name stays on the canvas
-        if (
-            0 < here[0] + sign * (NODE_SIZE / 2 + 24 + 2 * half) < W - BORDER_L - BORDER_R - 40
-            and abs(here[0] + sign * (NODE_SIZE / 2 + 12 + half) - 0) > half
-        ):
-            sides.append((sign * (NODE_SIZE / 2 + 12 + half), 0))
+    room = W - BORDER_L - BORDER_R
+    sides = [(0, reach, name), (0, -reach, name)]
+    for text in (name, name.replace(" ", "\n", 1)):
+        half = 11 * max(len(line) for line in text.split("\n"))  # half the width of the bold name at 28pt
+        for sign in (-1, 1):  # left or right of the node, only where the whole name stays on the canvas
+            if 0 < here[0] + sign * (NODE_SIZE / 2 + 12 + 2 * half) < room - 10:
+                sides.append((sign * (NODE_SIZE / 2 + 12 + half), 0, text))
     # the side whose direction is least aligned with its closest route wins
-    best = min(sides, key=lambda s: (vec @ (np.array(s) / np.linalg.norm(s))).max())
+    best = min(sides, key=lambda s: (vec @ (np.array(s[:2]) / np.linalg.norm(s[:2]))).max())
     name_dx.append(best[0])
     name_dy.append(best[1])
-nodes = nodes.assign(name_dx=name_dx, name_dy=name_dy)
+    name_text.append(best[2])
+nodes = nodes.assign(name_dx=name_dx, name_dy=name_dy, name_text=name_text)
 
 p = figure(
     width=W,
@@ -241,19 +244,18 @@ for i, service in enumerate(edges[SERVICE].unique()):
             legend_label=str(service),
         )
     )
-    for r in rows.itertuples():
-        direction = np.arctan2(r.y1 - r.y0, r.x1 - r.x0)
-        p.add_layout(
-            Arrow(
-                end=VeeHead(size=38, fill_color=color, line_color=color),
-                x_start=r.x1 - 60 * np.cos(direction),
-                y_start=r.y1 - 60 * np.sin(direction),
-                x_end=r.x1,
-                y_end=r.y1,
-                line_color=color,
-                line_width=7,
-            )
+    p.add_layout(
+        Arrow(
+            end=VeeHead(size=38, fill_color=color, line_color=color),
+            x_start="xs",
+            y_start="ys",
+            x_end="x1",
+            y_end="y1",
+            source=ColumnDataSource(rows),
+            line_color=color,
+            line_width=7,
         )
+    )
 p.add_tools(
     HoverTool(
         renderers=segments,
@@ -293,7 +295,7 @@ p.add_layout(
     LabelSet(
         x=X,
         y=Y,
-        text=STATION,
+        text="name_text",
         x_offset="name_dx",
         y_offset="name_dy",
         source=node_source,
